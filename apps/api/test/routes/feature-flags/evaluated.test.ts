@@ -80,11 +80,13 @@ describe('GET /api/v1/admin/feature-flags/evaluated', () => {
         expect(mine.status).toBe(200);
         expect((await mine.json()).data).toStrictEqual({
             'feedback-widget': false,
+            'accommodation-families': false,
             'for-user': true,
             'for-role': true
         });
         expect((await theirs.json()).data).toStrictEqual({
             'feedback-widget': false,
+            'accommodation-families': false,
             'for-user': false,
             'for-role': false
         });

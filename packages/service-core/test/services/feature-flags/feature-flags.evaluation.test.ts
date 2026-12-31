@@ -28,6 +28,8 @@ const OTHER_USER_ID = '00000000-0000-4000-8000-000000000998';
 const FLAG_ID = '00000000-0000-4000-8000-000000000001';
 /** Declared in the registry: on by default, `global`. */
 const GLOBAL_KEY = 'feedback-widget';
+/** The other declared one, off by default: it is in every answer of `evaluateAll`. */
+const DECLARED_OFF = { 'accommodation-families': false };
 
 const actor: Actor = {
     id: '00000000-0000-4000-8000-000000000100',
@@ -168,8 +170,16 @@ describe('evaluateAll()', () => {
 
         expect(
             await service.evaluateAll({ context: { userId: USER_ID, roles: [RoleEnum.HOST] } })
-        ).toEqual({ [GLOBAL_KEY]: true, mine: true, 'by-role': true, off: false, cut: false });
+        ).toEqual({
+            ...DECLARED_OFF,
+            [GLOBAL_KEY]: true,
+            mine: true,
+            'by-role': true,
+            off: false,
+            cut: false
+        });
         expect(await service.evaluateAll({ context: { userId: OTHER_USER_ID } })).toEqual({
+            ...DECLARED_OFF,
             [GLOBAL_KEY]: true,
             mine: false,
             'by-role': false,
@@ -183,7 +193,10 @@ describe('evaluateAll()', () => {
             row({ key: GLOBAL_KEY, enabled: true, isActive: false })
         ]);
 
-        expect(await service.evaluateAll({ context: {} })).toEqual({ [GLOBAL_KEY]: false });
+        expect(await service.evaluateAll({ context: {} })).toEqual({
+            ...DECLARED_OFF,
+            [GLOBAL_KEY]: false
+        });
     });
 });
 
@@ -253,7 +266,10 @@ describe('while the database is down (AC-F3-6.3)', () => {
 
         expect(await service.evaluateFlag(GLOBAL_KEY)).toBe(true);
         expect(await service.evaluateFlag('dark-launch')).toBe(false);
-        expect(await service.evaluateAll({ context: {} })).toEqual({ [GLOBAL_KEY]: true });
+        expect(await service.evaluateAll({ context: {} })).toEqual({
+            ...DECLARED_OFF,
+            [GLOBAL_KEY]: true
+        });
     });
 
     it('does not cache that default: the next read decides', async () => {
@@ -275,7 +291,10 @@ describe('while the database is down (AC-F3-6.3)', () => {
         vi.advanceTimersByTime(24 * 60 * 60_000);
 
         expect(await service.evaluateFlag(GLOBAL_KEY)).toBe(false);
-        expect(await service.evaluateAll({ context: {} })).toEqual({ [GLOBAL_KEY]: false });
+        expect(await service.evaluateAll({ context: {} })).toEqual({
+            ...DECLARED_OFF,
+            [GLOBAL_KEY]: false
+        });
     });
 
     it('a flag cut right before the outage stays cut', async () => {

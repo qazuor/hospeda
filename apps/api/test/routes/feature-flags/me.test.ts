@@ -50,6 +50,7 @@ const ROWS = [
 /** What nobody in particular gets; `feedback-widget` comes from the registry. */
 const ANONYMOUS = {
     'feedback-widget': true,
+    'accommodation-families': false,
     on: true,
     off: false,
     cut: false,
@@ -123,7 +124,10 @@ describe('feature flag reads (AC-F3-6.2)', () => {
         const res = await get(PUBLIC_ME);
 
         expect(res.status).toBe(200);
-        expect((await res.json()).data).toStrictEqual({ 'feedback-widget': true });
+        expect((await res.json()).data).toStrictEqual({
+            'feedback-widget': true,
+            'accommodation-families': false
+        });
     });
 
     it('the protected read still asks for a session', async () => {
