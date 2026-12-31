@@ -379,7 +379,7 @@ export async function readConversionSource({
                 updatedAt: photo.updatedAt,
                 state: photo.state,
                 isFeatured: photo.isFeatured,
-                isCoverProposal: photo.isCoverProposal,
+                isCoverProposal: photo.isCoverProposal ?? false,
                 isApproved: photo.moderationState === ModerationStatusEnum.APPROVED,
                 sortOrder: photo.sortOrder,
                 unitGroupId: readPhotoUnitGroupId({ photo })
