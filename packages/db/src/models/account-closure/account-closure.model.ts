@@ -313,7 +313,7 @@ export const accountClosureModel = {
      * (c) deletes the `verification` rows bound to the account (by `value`) or to its mailbox
      *     (by `identifier`), so a live reset token cannot mint a new credential (H6);
      * (d) deletes its sessions, with the same criterion as `revokeUserSessions`
-     *     (`packages/service-core/src/services/user/user.session-revocation.ts:42-55`);
+     *     (`packages/service-core/src/services/user/user.session-revocation.ts`);
      * (e) deletes its `account` rows: the password and every external provider link (AUT-015);
      * (f) clears its declared payer emails from subscription authorization attempts;
      * (f2) soft-closes its venue follows and event subscriptions (HOS-2266);
