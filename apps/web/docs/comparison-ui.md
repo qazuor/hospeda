@@ -80,7 +80,8 @@ comparison page itself.
   possible — the helper returns every tied ID, not a single winner.
 - **Complexes and hotels** (HOS-55) — their price is a "Desde", "por cama" when
   the cheapest place is a bed, and a "Capacidad" row ("Hasta 6 por cabaña")
-  appears only when one of them is compared. There is no best price between
+  appears only when one of them is compared. There a common listing says its own
+  capacity ("Hasta 4 personas"), and the row never has a best value. There is no best price between
   prices that buy different things: a "Desde" against a fixed price, or a bed
   against a whole unit.
 - **Mobile layout** — the attribute label column stays sticky-left
