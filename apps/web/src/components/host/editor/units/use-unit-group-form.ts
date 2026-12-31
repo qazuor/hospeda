@@ -235,14 +235,15 @@ export function useUnitGroupForm({
         }
         setGroup(next);
         setFieldErrors({});
-        setValues((onScreen) => {
-            const merged: Record<string, unknown> = { ...nextValues };
-            for (const field of Object.keys(nextValues) as (keyof UnitGroupFormValues)[]) {
-                // What was typed while saving stays, to be saved next.
-                if (onScreen[field] !== sentValues[field]) merged[field] = onScreen[field];
-            }
-            return merged as unknown as UnitGroupFormValues;
-        });
+        // What was typed while saving stays, to be saved next.
+        setValues((onScreen) => ({
+            ...nextValues,
+            ...Object.fromEntries(
+                Object.entries(onScreen).filter(
+                    ([field, value]) => value !== sentValues[field as keyof UnitGroupFormValues]
+                )
+            )
+        }));
         return { ok: true };
     }
 
