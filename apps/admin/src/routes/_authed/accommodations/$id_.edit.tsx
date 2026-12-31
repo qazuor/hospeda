@@ -1,4 +1,5 @@
 import {
+    type AccommodationFamily,
     AccommodationUpdateInputSchema,
     type AiTextImproveFieldType,
     PermissionEnum,
@@ -10,10 +11,11 @@ import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import { EntityEditContent } from '@/components/entity-pages/EntityEditContent';
 import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
 import { getAccommodationAnchorIds } from '@/components/entity-pages/utils/section-sorter';
-import { accommodationTabs, PageTabs } from '@/components/layout/PageTabs';
+import { PageTabs } from '@/components/layout/PageTabs';
 import { RevalidateEntityButton } from '@/components/RevalidateEntityButton';
 import { AccommodationQualityScore } from '@/features/accommodations/components/AccommodationQualityScore';
 import { AiTextImproveFieldAddon } from '@/features/accommodations/components/AiTextImproveFieldAddon';
+import { getAccommodationTabs } from '@/features/accommodations/config/accommodation-tabs';
 import { useAccommodationHeaderProps } from '@/features/accommodations/hooks/useAccommodationHeaderProps';
 import { useAccommodationPage } from '@/features/accommodations/hooks/useAccommodationPage';
 import { useAccommodationQuery } from '@/features/accommodations/hooks/useAccommodationQuery';
@@ -50,14 +52,23 @@ function AccommodationEditPage() {
         <EffectiveSetSubjectProvider
             value={{ userId: accommodation.ownerId, vertical: VerticalEnum.ACCOMMODATION }}
         >
-            <AccommodationEditContent id={id} />
+            <AccommodationEditContent
+                id={id}
+                family={accommodation.family}
+            />
         </EffectiveSetSubjectProvider>
     );
 }
 
 const AccommodationPending = createPendingComponent();
 
-function AccommodationEditContent({ id }: { readonly id: string }) {
+function AccommodationEditContent({
+    id,
+    family
+}: {
+    readonly id: string;
+    readonly family: AccommodationFamily | undefined;
+}) {
     const entityData = useAccommodationPage(id);
 
     // SPEC-198 AC-12 (SHOULD-only): client-side audit hint tracking which
@@ -119,7 +130,7 @@ function AccommodationEditContent({ id }: { readonly id: string }) {
             <div className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
                     <PageTabs
-                        tabs={accommodationTabs}
+                        tabs={getAccommodationTabs({ family })}
                         basePath={`/accommodations/${id}`}
                     />
                     <RevalidateEntityButton

@@ -1,11 +1,12 @@
-import { type PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
+import { type AccommodationFamily, type PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
 import { EntityViewContent } from '@/components/entity-pages/EntityViewContent';
 import { getAccommodationAnchorIds } from '@/components/entity-pages/utils/section-sorter';
-import { accommodationTabs, PageTabs } from '@/components/layout/PageTabs';
+import { PageTabs } from '@/components/layout/PageTabs';
 import { AccommodationQualityScore } from '@/features/accommodations/components/AccommodationQualityScore';
+import { getAccommodationTabs } from '@/features/accommodations/config/accommodation-tabs';
 import { useAccommodationHeaderProps } from '@/features/accommodations/hooks/useAccommodationHeaderProps';
 import { useAccommodationPage } from '@/features/accommodations/hooks/useAccommodationPage';
 import { useAccommodationQuery } from '@/features/accommodations/hooks/useAccommodationQuery';
@@ -41,6 +42,7 @@ function AccommodationViewPage() {
             <AccommodationViewContent
                 id={id}
                 name={accommodation.name ?? id}
+                family={accommodation.family}
                 publicationStatus={accommodation.publicationStatus}
             />
         </EffectiveSetSubjectProvider>
@@ -52,10 +54,12 @@ const AccommodationPending = createPendingComponent();
 function AccommodationViewContent({
     id,
     name,
+    family,
     publicationStatus
 }: {
     readonly id: string;
     readonly name: string;
+    readonly family: AccommodationFamily | undefined;
     readonly publicationStatus: PublicationStatusEnum | null | undefined;
 }) {
     const navigate = useNavigate();
@@ -74,7 +78,7 @@ function AccommodationViewContent({
     return (
         <div className="space-y-4">
             <PageTabs
-                tabs={accommodationTabs}
+                tabs={getAccommodationTabs({ family })}
                 basePath={`/accommodations/${id}`}
             />
 
