@@ -1086,6 +1086,14 @@
             "path": "/api/v1/admin/direct-emails/preview"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/segments"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/segments/:key/audience"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/direct-emails/test-send"
         },
