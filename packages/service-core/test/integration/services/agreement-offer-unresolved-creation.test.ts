@@ -4,6 +4,7 @@
  * report the offer closed until the creations sweep settles it.
  */
 import * as db from '@repo/db';
+import type { AuthorizeInput } from '@repo/payments';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { authorizeAgreement } from '../../../src/services/billing/agreement/authorize-agreement.service.js';
@@ -11,6 +12,8 @@ import { continueWithoutAgreement } from '../../../src/services/billing/agreemen
 import { expireAgreementOffers } from '../../../src/services/billing/agreement/expire-agreement-offers.service.js';
 import { withdrawAgreement } from '../../../src/services/billing/agreement/withdraw-agreement.service.js';
 import { runCreationsSweep } from '../../../src/services/billing/reconciliation/creations/creations-sweep.service.js';
+import { handleUnknownAuthorization } from '../../../src/services/billing/reconciliation/handle-unknown-authorization.service.js';
+import { runOurCancellationRetry } from '../../../src/services/billing/reconciliation/sweep/our-cancellation-retry.js';
 import { agreementFixtureNow } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
@@ -48,7 +51,9 @@ async function abandonedUnanswered(input: { readonly landed: boolean }) {
         honestAbout: [{ lie: 'M1', why: 'the case needs the lost creation to land' }]
     });
     const authorize = provider.authorize.bind(provider);
+    let lost: AuthorizeInput | undefined;
     vi.spyOn(provider, 'authorize').mockImplementationOnce(async (request) => {
+        lost = request;
         if (input.landed) await authorize(request);
         throw new Error('timeout');
     });
@@ -81,6 +86,12 @@ async function abandonedUnanswered(input: { readonly landed: boolean }) {
     return {
         o,
         ports,
+        provider,
+        /** The request whose answer was lost, to replay it at the provider. */
+        lostRequest: () => {
+            if (!lost) throw new Error('nothing was sent');
+            return lost;
+        },
         cancel,
         search,
         payerId: payer?.id ?? '',
@@ -115,6 +126,69 @@ const linksOf = (subscriptionId: string) =>
         .select()
         .from(db.providerLinks)
         .where(db.eq(db.providerLinks.subscriptionId, subscriptionId));
+
+/** The reconciliation sweep's retry of our decided cancellations, over one row only. */
+async function retryCancellations(
+    c: Awaited<ReturnType<typeof abandonedUnanswered>>,
+    at: Date
+): Promise<void> {
+    c.o.clock.set({ at });
+    const page = db.reconciliationInventoryModel.listCancellationRetryPage.bind(
+        db.reconciliationInventoryModel
+    );
+    let read = false;
+    const spy = vi
+        .spyOn(db.reconciliationInventoryModel, 'listCancellationRetryPage')
+        .mockImplementation(async (query) => {
+            if (read) return [];
+            read = true;
+            return (await page({ ...query, afterSubscriptionId: undefined, limit: 10_000 })).filter(
+                (row) => row.subscription.id === c.payerId
+            );
+        });
+    await runOurCancellationRetry(
+        { correlationId: crypto.randomUUID(), pageSize: 100_000 },
+        {
+            provider: c.provider,
+            clock: c.o.clock,
+            beforeCancelNotice: { beforeCancel: async () => 'SENT' as const }
+        }
+    );
+    spy.mockRestore();
+}
+
+/** The preapproval shows up after the offer closed, and its first notice links it. */
+async function appearsLate(c: Awaited<ReturnType<typeof abandonedUnanswered>>, at: Date) {
+    c.o.clock.set({ at });
+    const { authorizationId } = await c.provider.authorize(c.lostRequest());
+    await c.provider.approve({ authorizationId });
+    const notice = await handleUnknownAuthorization(
+        {
+            authorizationId,
+            arrival: { kind: 'AUTHORIZATION' },
+            correlationId: crypto.randomUUID()
+        },
+        { provider: c.provider, clock: c.o.clock }
+    );
+    expect(notice).toMatchObject({ outcome: 'RELINKED', subscriptionId: c.payerId });
+    return authorizationId;
+}
+
+const statusAt = async (
+    c: Awaited<ReturnType<typeof abandonedUnanswered>>,
+    authorizationId: string
+) => (await c.provider.readAuthorization({ authorizationId })).snapshot.status;
+
+const decisionsOf = (subscriptionId: string) =>
+    getServiceTestDb()
+        .select()
+        .from(db.domainEvent)
+        .where(
+            db.and(
+                db.eq(db.domainEvent.entityId, subscriptionId),
+                db.eq(db.domainEvent.eventType, 'subscription.provider_cancellation_decided')
+            )
+        );
 
 describe('AC-19.8 an abandoned attempt whose creation is unresolved', () => {
     it('keeps "continue without" CLOSING until the sweep settles it, then closes alone', async () => {
@@ -205,5 +279,105 @@ describe('AC-19.8 an abandoned attempt whose creation is unresolved', () => {
 
         expect(c.search).not.toHaveBeenCalled();
         expect(await blockOf(c.o.userId, day(5))).toBe(CLOSING);
+    });
+
+    it('cancels a preapproval authorized after the sweep found nothing', async () => {
+        const c = await abandonedUnanswered({ landed: false });
+        await c.sweep(day(16));
+        await c.expire(day(16));
+        const authorizationId = await appearsLate(c, day(17));
+
+        await retryCancellations(c, day(17));
+
+        expect(c.cancel).toHaveBeenCalledWith({ authorizationId });
+        expect(await statusAt(c, authorizationId)).toBe('cancelled');
+        expect((await agreementOf(c.o.agreementId))?.endReason).toBe('OFFER_EXPIRED');
+        expect((await stateOf(c.o.versionId))?.exitCompletedAt).not.toBeNull();
+        expect(await blockOf(c.o.userId, day(17))).toBeNull();
+    });
+
+    it('marks it for the team instead of cancelling once the retry window passed', async () => {
+        const c = await abandonedUnanswered({ landed: false });
+        await c.sweep(day(16));
+        const authorizationId = await appearsLate(c, day(20));
+
+        await retryCancellations(c, day(20));
+
+        expect(c.cancel).not.toHaveBeenCalled();
+        expect(await statusAt(c, authorizationId)).not.toBe('cancelled');
+        const marks = await getServiceTestDb()
+            .select()
+            .from(db.reconciliationMarks)
+            .where(db.eq(db.reconciliationMarks.subscriptionId, c.payerId));
+        expect(marks.map((mark) => mark.reason)).toContain('CANCELACION_SIN_CONFIRMAR');
+    });
+
+    it('keeps what a creation answered when it flags it as settled', async () => {
+        const c = await abandonedUnanswered({ landed: false });
+        const stored = {
+            outcome: 'THROTTLED_BY_PROVIDER',
+            code: 'RATE_LIMITED',
+            payerEmail: 'previous@example.test'
+        };
+        await getServiceTestDb()
+            .update(db.idempotencyKeys)
+            .set({ result: stored, completedAt: agreementFixtureNow })
+            .where(db.eq(db.idempotencyKeys.subjectId, c.payerId));
+
+        c.o.clock.set({ at: day(5) });
+        await c.press();
+        await c.sweep(day(5));
+
+        const keys = await getServiceTestDb()
+            .select()
+            .from(db.idempotencyKeys)
+            .where(db.eq(db.idempotencyKeys.subjectId, c.payerId));
+        expect(keys.map((key) => key.result)).toEqual([{ ...stored, settledBySweep: true }]);
+        expect(await blockOf(c.o.userId, day(5))).toBeNull();
+    });
+
+    it('leaves a decision the retry can act on when its own cancellation fails', async () => {
+        const c = await abandonedUnanswered({ landed: true });
+        c.cancel.mockRejectedValue(new Error('timeout'));
+        await c.sweep(day(5));
+        const [link] = await linksOf(c.payerId);
+        c.cancel.mockRestore();
+
+        await retryCancellations(c, day(5));
+
+        expect(await statusAt(c, link?.providerId ?? '')).toBe('cancelled');
+        // The row was already ABANDONED: the decision records no state change of its own.
+        expect((await decisionsOf(c.payerId)).map((event) => event.changes)).toEqual([[]]);
+    });
+
+    it('retries the linked preapproval even when the search no longer returns it', async () => {
+        const c = await abandonedUnanswered({ landed: true });
+        c.o.clock.set({ at: day(5) });
+        await c.press();
+        c.cancel.mockRejectedValue(new Error('timeout'));
+        await c.sweep(day(5));
+        c.search.mockResolvedValue({ authorizations: [] });
+
+        await c.sweep(day(5));
+        await c.expire(day(5));
+
+        const [link] = await linksOf(c.payerId);
+        expect(link?.cancelledSeenAt).toBeNull();
+        expect(await blockOf(c.o.userId, day(5))).toBe(CLOSING);
+    });
+
+    it('ignores another authorization of the same payer email', async () => {
+        const c = await abandonedUnanswered({ landed: false });
+        c.o.clock.set({ at: day(5) });
+        await c.press();
+        const other = await c.provider.authorize({
+            ...c.lostRequest(),
+            reference: crypto.randomUUID()
+        });
+
+        await c.sweep(day(5));
+
+        expect(await statusAt(c, other.authorizationId)).not.toBe('cancelled');
+        expect(await blockOf(c.o.userId, day(5))).toBeNull();
     });
 });

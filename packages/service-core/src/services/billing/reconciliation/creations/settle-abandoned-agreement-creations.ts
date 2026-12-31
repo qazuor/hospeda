@@ -9,13 +9,14 @@
 import { randomUUID } from 'node:crypto';
 import type { Clock } from '@repo/billing-verticals-contract';
 import {
-    and,
+    type DrizzleClient,
     eq,
     getDb,
     idempotencyKeys,
     inArray,
     providerLinks,
-    reconciliationInventoryModel
+    reconciliationInventoryModel,
+    sql
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
@@ -23,7 +24,7 @@ import {
     readUnresolvedAgreementCreations,
     type UnresolvedAgreementCreation
 } from '../../agreement/unresolved-agreement-creations.js';
-import { providerLinkCancellationSeen } from '../../subscription/provider-link-cancellation-seen.js';
+import { createProviderLinkCancellationSeen } from '../../subscription/provider-link-cancellation-seen.js';
 import { cancelOurAuthorization } from '../cancel-our-authorization.js';
 import { recordProviderCancellationDecided } from '../provider-cancellation-decision.js';
 import {
@@ -73,15 +74,57 @@ async function linkFound(input: {
             providerId: authorizationId,
             tx
         });
-        await recordProviderCancellationDecided({
-            tx,
-            subscriptionId,
-            transition: 'S40',
-            decidedAt: now,
-            actor: { type: 'job' },
-            correlationId: randomUUID(),
-            changes: [{ field: 'status', old: 'PENDING_AUTHORIZATION', new: 'ABANDONED' }]
-        });
+        await decideCancellation({ subscriptionId, now, tx });
+    });
+}
+
+/**
+ * Puts the row in the population the cancellation retry reads (AC:B11:6). The row is already
+ * `ABANDONED` (S3), so the decision carries no state change.
+ */
+async function decideCancellation(input: {
+    readonly subscriptionId: string;
+    readonly now: Date;
+    readonly tx: DrizzleClient;
+}): Promise<void> {
+    await recordProviderCancellationDecided({
+        tx: input.tx,
+        subscriptionId: input.subscriptionId,
+        transition: 'S40',
+        decidedAt: input.now,
+        actor: { type: 'job' },
+        correlationId: randomUUID()
+    });
+}
+
+/**
+ * Closes the lookup of one row. With nothing found and nothing linked it still records the
+ * decision to cancel, so a preapproval authorized later is cancelled when its notice links it
+ * (within the retry window; past it the team gets a mark). The stored answer of each creation
+ * (rejection, lookup email) is kept and only flagged as settled.
+ */
+async function recordSettled(input: {
+    readonly row: UnresolvedAgreementCreation;
+    readonly foundNothing: boolean;
+    readonly now: Date;
+}): Promise<void> {
+    const { row, foundNothing, now } = input;
+    const { subscriptionId } = row;
+    await getDb().transaction(async (tx) => {
+        await reconciliationInventoryModel.lockSubscriptionForLink({ subscriptionId, tx });
+        if (foundNothing) await decideCancellation({ subscriptionId, now, tx });
+        else
+            await createProviderLinkCancellationSeen({ db: tx }).annotateCancellationSeen({
+                subscriptionId,
+                seenAt: now
+            });
+        await tx
+            .update(idempotencyKeys)
+            .set({
+                result: sql`coalesce(${idempotencyKeys.result}, '{}'::jsonb) || '{"settledBySweep": true}'::jsonb`,
+                completedAt: now
+            })
+            .where(inArray(idempotencyKeys.key, [...row.unresolvedKeys]));
     });
 }
 
@@ -142,12 +185,11 @@ async function settleOne(
     // A partial answer is never proof that nothing else exists.
     if (found.failures.length > 0) throw found.failures[0];
     if (!confirmed) return false;
-    const now = ports.clock.now();
-    await providerLinkCancellationSeen.annotateCancellationSeen({ subscriptionId, seenAt: now });
-    await getDb()
-        .update(idempotencyKeys)
-        .set({ result: { outcome: 'SETTLED_BY_SWEEP' }, completedAt: now })
-        .where(and(inArray(idempotencyKeys.key, [...row.unresolvedKeys])));
+    await recordSettled({
+        row,
+        foundNothing: candidates.size === 0 && !link,
+        now: ports.clock.now()
+    });
     return true;
 }
 
@@ -180,7 +222,8 @@ export async function settleAbandonedAgreementCreations(
             failures.push({ subscriptionId, message });
             logger.error(
                 { subscriptionId, error: message },
-                'Abandoned agreement creation could not be settled'
+                'Abandoned agreement creation could not be settled',
+                { capture: true }
             );
         }
     }

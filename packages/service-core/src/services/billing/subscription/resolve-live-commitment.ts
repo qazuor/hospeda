@@ -79,6 +79,12 @@ const ThrottledCreationResultSchema = z.object({
     payerEmail: z.string().min(1).optional()
 });
 
+/**
+ * Flag the creations sweep adds to a stored result once it looked the creation up at the
+ * provider (HOS-4546); the rest of the result stays as it was.
+ */
+const SettledBySweepResultSchema = z.object({ settledBySweep: z.literal(true) });
+
 const logger = createLogger('resolve-live-commitment');
 
 /** The result persisted when the provider rejects a creation before returning an authorization. */
@@ -118,6 +124,8 @@ export function readCreationLookup(input: {
     readonly completedAt: Date | null;
 }): { readonly unresolved: boolean; readonly payerEmail: string | null } {
     if (input.completedAt === null) return { unresolved: true, payerEmail: null };
+    if (SettledBySweepResultSchema.safeParse(input.result).success)
+        return { unresolved: false, payerEmail: null };
     const rejected = RejectedCreationResultSchema.safeParse(input.result);
     if (rejected.success)
         return {
