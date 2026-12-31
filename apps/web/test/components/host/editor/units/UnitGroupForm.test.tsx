@@ -66,6 +66,17 @@ function saved(changes: Partial<OwnerListedUnitGroup> = {}): OwnerListedUnitGrou
     });
 }
 
+/** What a group has when only its name was typed. */
+const NOTHING = {
+    description: null,
+    price: null,
+    capacity: null,
+    bedrooms: null,
+    bathrooms: null,
+    beds: [],
+    areaM2: null
+} satisfies Partial<OwnerListedUnitGroup>;
+
 const fetchMock = vi.fn();
 let answers: Record<string, () => Response | Promise<Response>>;
 
@@ -214,7 +225,6 @@ describe('creating a group', () => {
     it.each([
         [/Precio por noche/, '0', 'El precio debe ser mayor a 0'],
         [/Precio por noche/, '-5', 'El precio debe ser mayor a 0'],
-        [/Precio por noche/, '10,999', 'El precio puede tener hasta 2 decimales'],
         [/Personas, máximo/, '0', 'Tiene que entrar al menos 1 persona']
     ])('does not send %s with "%s" (AC-2.5)', async (name, text, message) => {
         renderForm();
@@ -227,19 +237,38 @@ describe('creating a group', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ['es', '15,000', 'Precio por noche', 'Nombre', '15.000 o 15000,50'],
+        ['pt', '15,000', 'Preço por noite', 'Nome', '15.000 ou 15000,50'],
+        ['en', '15.000', 'Price per night', 'Name', '15,000 or 15000.50']
+    ] as const)('asks how to write a price it cannot tell, in %s', async (locale, text, price, name, example) => {
+        renderForm({ locale });
+        await type(new RegExp(`^${name}`), 'Loft');
+        await type(new RegExp(price), text);
+        await userEvent.keyboard('{Control>}s{/Control}');
+
+        expect(await screen.findByText(new RegExp(example))).toBeInTheDocument();
+        expect(field(new RegExp(price))).toHaveValue(text);
+        expect(field(new RegExp(price))).toHaveAttribute('aria-invalid', 'true');
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('asks for whole numbers without marks, also in the beds', async () => {
+        renderForm();
+        await type(/^Nombre/, 'Loft');
+        await type(/Personas, máximo/, '1,000');
+        await type(/Superficie/, '1,000');
+        await userEvent.click(screen.getByRole('button', { name: 'Agregar un tipo de cama' }));
+        await type(/^Cantidad$/, '2,000');
+        await save();
+
+        expect(await screen.findAllByText(/sin puntos ni comas/)).toHaveLength(3);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('finds the group after a lost answer instead of creating it again', async () => {
         answers[CREATE] = fail(503, 'SERVICE_UNAVAILABLE');
-        const created = saved({
-            id: id(2),
-            name: 'Loft',
-            description: null,
-            price: null,
-            capacity: null,
-            bedrooms: null,
-            bathrooms: null,
-            beds: [],
-            areaM2: null
-        });
+        const created = saved({ ...NOTHING, id: id(2), name: 'Loft' });
         // The first one was already there: it is not the one that was sent.
         answers[LIST] = listed([saved({ name: 'Loft', beds: [] }), created]);
         renderForm();
@@ -253,6 +282,63 @@ describe('creating a group', () => {
             })
         );
         expect(sent(CREATE)).toHaveLength(1);
+    });
+
+    it('looks at the list before trying again, so a slow server does not make it twice', async () => {
+        answers[CREATE] = fail(504, 'GATEWAY_TIMEOUT');
+        answers[LIST] = listed([]);
+        renderForm();
+        await type(/^Nombre/, 'Loft');
+        await save();
+        // It is not there yet, which is not the same as not being made.
+        expect(await screen.findByText(/No pudimos confirmar si se guardó/)).toBeInTheDocument();
+
+        const { unitCount: _unitCount, ...body } = sent(CREATE)[0] ?? {};
+        const late = saved({
+            ...NOTHING,
+            ...(body as Partial<OwnerListedUnitGroup>),
+            id: id(2)
+        });
+        answers[LIST] = listed([late]);
+        await save();
+        await waitFor(() =>
+            expect(hardNavigate).toHaveBeenCalledWith({
+                href: `${PAGES}/${id(2)}/`,
+                replace: true
+            })
+        );
+        expect(sent(CREATE)).toHaveLength(1);
+    });
+
+    it('does not make another one when it was changed after the lost answer', async () => {
+        answers[CREATE] = fail(504, 'GATEWAY_TIMEOUT');
+        answers[LIST] = listed([]);
+        renderForm();
+        await type(/^Nombre/, 'Loft');
+        await save();
+        await screen.findByText(/No pudimos confirmar si se guardó/);
+
+        answers[LIST] = listed([saved({ ...NOTHING, name: 'Loft', id: id(2) })]);
+        await type(/^Nombre/, 'Loft grande');
+        await save();
+        expect(await screen.findByText(/ya se había guardado/)).toBeInTheDocument();
+        expect(field(/^Nombre/)).toHaveValue('Loft grande');
+        expect(sent(CREATE)).toHaveLength(1);
+        expect(hardNavigate).not.toHaveBeenCalled();
+    });
+
+    it('sends it again when it really was not made', async () => {
+        answers[CREATE] = fail(504, 'GATEWAY_TIMEOUT');
+        answers[LIST] = listed([]);
+        renderForm();
+        await type(/^Nombre/, 'Loft');
+        await save();
+        await screen.findByText(/No pudimos confirmar si se guardó/);
+
+        answers[CREATE] = ok(saved({ id: id(2) }));
+        await save();
+        await waitFor(() => expect(hardNavigate).toHaveBeenCalledTimes(1));
+        expect(sent(CREATE)).toHaveLength(2);
     });
 
     it('says it does not know when the list cannot be read either', async () => {
@@ -315,6 +401,41 @@ describe('selling by the bed', () => {
         expect(sent(CREATE)[0]).toMatchObject({ saleMode: 'BED', capacity: 6 });
     });
 
+    it('keeps the numbers and asks to check them, because they mean something else', async () => {
+        renderForm({
+            family: 'HOTEL',
+            group: saved(),
+            knownGroupIds: [id(1)]
+        });
+        const reviews = () => screen.queryAllByText(/^Revisá este/).map((one) => one.textContent);
+        expect(reviews()).toEqual([]);
+
+        await userEvent.click(screen.getByRole('radio', { name: 'Por cama' }));
+        expect(reviews()).toEqual([
+            'Revisá este precio: ahora es el de una cama, no el de la habitación entera.',
+            'Revisá este número: ahora cuenta camas, no personas.'
+        ]);
+        expect(field(/^Precio por cama/)).toHaveValue('70000,5');
+        expect(field(/^Precio por cama/)).toHaveAccessibleDescription(/Revisá este precio/);
+        expect(field(/^Cantidad de camas/)).toHaveValue('4');
+
+        // What is typed now was typed for this way of selling.
+        await type(/^Precio por cama/, '20.000');
+        expect(reviews()).toEqual(['Revisá este número: ahora cuenta camas, no personas.']);
+        await userEvent.click(screen.getByRole('radio', { name: 'La habitación entera' }));
+        expect(reviews()).toEqual([
+            'Revisá este precio: ahora es el de la habitación entera, no el de una cama.'
+        ]);
+        await userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+        expect(reviews()).toEqual([]);
+    });
+
+    it('asks to check nothing when nothing was typed', async () => {
+        renderForm({ family: 'HOTEL' });
+        await userEvent.click(screen.getByRole('radio', { name: 'Por cama' }));
+        expect(screen.queryByText(/^Revisá este/)).not.toBeInTheDocument();
+    });
+
     it('never says studio of a room, and says it of a cabin (U9.2)', () => {
         const { unmount } = renderForm({ family: 'HOTEL' });
         expect(document.body.textContent).not.toMatch(/monoambiente|1 dormitorio|MISSING/);
@@ -364,6 +485,32 @@ describe('editing a group', () => {
         ).toBeInTheDocument();
         expect(field(/Precio por noche/)).toHaveValue('80.000');
         expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        // What this form has as saved is old, so it asks the server for the last one.
+        expect(hardNavigate).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+        expect(hardNavigate).toHaveBeenCalledWith({ href: `${PAGES}/${id(1)}/`, replace: true });
+        expect(field(/Precio por noche/)).not.toHaveValue('70000,5');
+    });
+
+    it('does not blame another tab for its own save, when it tries again after a lost answer', async () => {
+        answers[UPDATE] = fail(504, 'GATEWAY_TIMEOUT');
+        answers[LIST] = listed([saved()]);
+        renderForm(editing);
+        await type(/Personas, máximo/, '5');
+        await save();
+        expect(await screen.findByText(/Probá guardar otra vez/)).toBeInTheDocument();
+
+        answers[UPDATE] = fail(409, 'STALE_VERSION', { currentVersion: 4 });
+        answers[LIST] = listed([saved({ capacity: 5, version: 4 })]);
+        await save();
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('button', { name: 'Guardar cambios' })
+            ).not.toBeInTheDocument()
+        );
+        expect(screen.queryByText(/Alguien cambió/)).not.toBeInTheDocument();
+        expect(field(/Personas, máximo/)).toHaveValue('5');
     });
 
     it('says it with the gender of the word', async () => {
@@ -479,6 +626,16 @@ describe('editing a group', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
         expect(field(/Precio por noche/)).toHaveValue('70000,5');
         expect(screen.queryByRole('button', { name: 'Guardar cambios' })).not.toBeInTheDocument();
+        expect(hardNavigate).not.toHaveBeenCalled();
+    });
+
+    it('says the currency of the group, and does not send it', async () => {
+        const currency = 'USD' as UnitGroupFormProps['currency'];
+        answers[UPDATE] = ok(saved({ currency, price: 90, version: 4 }));
+        renderForm({ ...editing, group: saved({ currency }), currency });
+        await type(/^Precio por noche \(USD\)/, '90');
+        await save();
+        await waitFor(() => expect(sent(UPDATE)).toEqual([{ price: 90, version: 3 }]));
     });
 
     it('opens at the field the list pointed to', () => {

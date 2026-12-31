@@ -21,7 +21,7 @@ import { UnitGroupBeds } from './UnitGroupBeds';
 import styles from './UnitGroupForm.module.css';
 import { UNIT_GROUP_TEXT_LIMITS, type UnitGroupFormValues } from './unit-group-form.schema';
 import { readUnitWords } from './unit-words';
-import { useUnitGroupForm } from './use-unit-group-form';
+import { type ResoldField, useUnitGroupForm } from './use-unit-group-form';
 
 const ROOT = 'accommodation-units.editor.form';
 const PREFIX = 'unit-group';
@@ -47,7 +47,7 @@ interface TextFieldOptions {
         'beds' | 'saleMode' | 'bathroomKind' | 'description'
     >;
     readonly label: string;
-    readonly hint?: string;
+    readonly hint?: ReactNode;
     readonly inputMode?: 'numeric' | 'decimal';
     readonly maxLength?: number;
     readonly required?: boolean;
@@ -82,7 +82,7 @@ export function UnitGroupForm({
         words,
         t
     });
-    const { values, fieldErrors, isByBed, change } = form;
+    const { values, fieldErrors, isByBed, toReview, change } = form;
 
     // The unit list links to the field that is missing.
     useEffect(() => {
@@ -108,6 +108,11 @@ export function UnitGroupForm({
             />
         </Field>
     );
+    /** Asks to look again at a number that was typed for the other way of selling. */
+    const reviewHint = (name: ResoldField): ReactNode =>
+        toReview.includes(name) ? (
+            <span className={styles.review}>{t(`${ROOT}.review.${name}.${values.saleMode}`)}</span>
+        ) : undefined;
     const full = (children: ReactNode) => <div className={styles.full}>{children}</div>;
 
     return (
@@ -165,11 +170,13 @@ export function UnitGroupForm({
                         label: t(`${ROOT}.${isByBed ? 'pricePerBed' : 'price'}`, undefined, {
                             currency
                         }),
+                        hint: reviewHint('price'),
                         inputMode: 'decimal'
                     })}
                     {renderText({
                         name: 'capacity',
                         label: t(`${ROOT}.${isByBed ? 'bedCapacity' : 'capacity'}`),
+                        hint: reviewHint('capacity'),
                         inputMode: 'numeric'
                     })}
                     {renderText({

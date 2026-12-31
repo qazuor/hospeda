@@ -4,7 +4,12 @@
  * sent (HOS-55).
  */
 
-import type { AccommodationFamily, OwnerListedUnitGroup, OwnerUnitGroup } from '@repo/schemas';
+import type {
+    AccommodationFamily,
+    OwnerListedUnitGroup,
+    OwnerUnitGroup,
+    UnitGroupCreateHttpBody
+} from '@repo/schemas';
 import { useEffect, useRef, useState } from 'react';
 import type { SaveOutcome } from '@/components/account/ui/use-save-bar';
 import type { ApiError } from '@/lib/api/types';
@@ -18,6 +23,7 @@ import { describeUnitGroupError } from './unit-group-errors';
 import {
     buildCreateRequest,
     buildUpdateRequest,
+    findUnclearNumbers,
     holdsData,
     isSameForm,
     NEW_UNIT_GROUP_VALUES,
@@ -27,7 +33,7 @@ import {
 } from './unit-group-form.schema';
 import { buildUnitGroupUrl } from './unit-pages';
 import type { UnitWords } from './unit-words';
-import { mayHaveHappened } from './unit-write-outcome';
+import { mayHaveHappened, mayStillHappen } from './unit-write-outcome';
 
 const ROOT = 'accommodation-units.editor.form';
 
@@ -45,6 +51,9 @@ export interface UseUnitGroupFormOptions {
     readonly t: TranslationFn;
 }
 
+/** The numbers that mean something else by the bed. */
+export type ResoldField = 'price' | 'capacity';
+
 /** What {@link useUnitGroupForm} gives to the form. */
 export interface UnitGroupFormState {
     readonly values: UnitGroupFormValues;
@@ -52,9 +61,17 @@ export interface UnitGroupFormState {
     readonly isDirty: boolean;
     /** It is sold by the bed, which only a hotel does. */
     readonly isByBed: boolean;
+    /** The numbers that were typed for the other way of selling, so now they mean something else. */
+    readonly toReview: readonly ResoldField[];
     readonly change: (changes: Partial<UnitGroupFormValues>) => void;
     readonly save: () => Promise<SaveOutcome>;
     readonly discard: () => void;
+}
+
+/** Loads a page without asking about what was typed. */
+function load(href: string): void {
+    allowConfirmedUnload();
+    hardNavigate({ href, replace: true });
 }
 
 /** Loads a page and keeps the form busy until it comes, so nothing is sent twice. */
@@ -66,8 +83,7 @@ function leaveFor({
     readonly message: string;
 }): Promise<never> {
     queueToastForNextPage({ type: 'success', message });
-    allowConfirmedUnload();
-    hardNavigate({ href, replace: true });
+    load(href);
     return new Promise(() => {});
 }
 
@@ -97,11 +113,23 @@ export function useUnitGroupForm({
         latest.current = values;
     }, [values]);
 
+    /** The creations nobody answered: any of them may have been made. */
+    const unanswered = useRef<readonly UnitGroupCreateHttpBody[]>([]);
+    /** An edit nobody answered: the version it left would look like somebody else's. */
+    const hasLostEdit = useRef(false);
+    /** The server has a newer version than this form. */
+    const isStale = useRef(false);
+    const saleMode = initialGroup?.saleMode ?? NEW_UNIT_GROUP_VALUES.saleMode;
+    const [typedFor, setTypedFor] = useState({ price: saleMode, capacity: saleMode });
+
     const saved = group ? toFormValues({ group, locale }) : NEW_UNIT_GROUP_VALUES;
     const isByBed = family === 'HOTEL' && values.saleMode === 'BED';
 
     function change(changes: Partial<UnitGroupFormValues>): void {
         setValues((current) => ({ ...current, ...changes }));
+        const { price, capacity } = changes;
+        if (price !== undefined) setTypedFor((now) => ({ ...now, price: values.saleMode }));
+        if (capacity !== undefined) setTypedFor((now) => ({ ...now, capacity: values.saleMode }));
         const touched = Object.keys(changes);
         // These two decide what another field means.
         if (changes.saleMode) touched.push('capacity');
@@ -115,9 +143,20 @@ export function useUnitGroupForm({
         );
     }
 
-    function discard(): void {
-        setValues(saved);
+    /** Shows a saved group, or an empty form. */
+    function show(shown: UnitGroupFormValues): void {
+        setValues(shown);
         setFieldErrors({});
+        setTypedFor({ price: shown.saleMode, capacity: shown.saleMode });
+    }
+
+    function discard(): void {
+        if (group && isStale.current) {
+            // What this form has as saved is old: only the server knows the rest.
+            load(buildUnitGroupUrl({ locale, accommodationId, groupId: group.id }));
+            return;
+        }
+        show(saved);
     }
 
     function refuse({
@@ -135,14 +174,31 @@ export function useUnitGroupForm({
         issues
     }: Extract<UnitGroupRequest<unknown>, { readonly ok: false }>): SaveOutcome {
         const errors = zodIssuesToFieldErrors(issues, t);
+        // The rule is the same, but by the bed that number counts beds and not people.
+        if (isByBed && errors.capacity) errors.capacity = t(`${ROOT}.bedCapacityError`);
+        for (const field of findUnclearNumbers({ values, locale })) {
+            if (!errors[field]) continue;
+            errors[field] = t(`${ROOT}.${field === 'price' ? 'priceUnclear' : 'integerUnclear'}`);
+        }
+        return refuse({ message: t(`${ROOT}.error.fields`), fieldErrors: errors });
+    }
+
+    /** A refusal of the whole form, by the name of its text. */
+    function refuseWith(key: string): SaveOutcome {
         return refuse({
-            message: t(`${ROOT}.error.fields`),
-            // The rule is the same, but by the bed that number counts beds and not people.
-            fieldErrors:
-                isByBed && errors.capacity
-                    ? { ...errors, capacity: t(`${ROOT}.bedCapacityError`) }
-                    : errors
+            message: t(`${ROOT}.error.${key}`, undefined, { noun: words.noun, nouns: words.nouns }),
+            fieldErrors: {}
         });
+    }
+
+    function refuseStale(): SaveOutcome {
+        isStale.current = true;
+        return refuseWith(`stale.${words.gender}`);
+    }
+
+    function refuseError(error: ApiError): SaveOutcome {
+        if ((error.reason ?? error.code) === 'STALE_VERSION') return refuseStale();
+        return refuse(describeUnitGroupError({ error, words, t }));
     }
 
     /** The groups as the server has them now. `null` when they cannot be read. */
@@ -151,44 +207,58 @@ export function useUnitGroupForm({
         return units.ok ? units.data.groups : null;
     }
 
+    /** The new group that holds what one of the requests asked for. */
+    function findCreated({
+        groups,
+        requests
+    }: {
+        readonly groups: readonly OwnerListedUnitGroup[];
+        readonly requests: readonly UnitGroupCreateHttpBody[];
+    }): OwnerListedUnitGroup | undefined {
+        return groups.find(
+            (candidate) =>
+                !knownGroupIds.includes(candidate.id) &&
+                requests.some(
+                    ({ unitCount, amenityIds: _amenityIds, currency: _currency, ...sent }) =>
+                        candidate.units.length === unitCount &&
+                        holdsData({ group: candidate, sent })
+                )
+        );
+    }
+
+    function goToCreated(groupId: string): Promise<never> {
+        return leaveFor({
+            href: buildUnitGroupUrl({ locale, accommodationId, groupId }),
+            message: t(`${ROOT}.created`)
+        });
+    }
+
     async function create(): Promise<SaveOutcome> {
         const request = buildCreateRequest({ values, currency, locale });
         if (!request.ok) return refuseInvalid(request);
         const { body } = request;
-        const result = await unitsApi.createGroup({ accommodationId, group: body });
 
-        let createdId = result.ok ? result.data.id : undefined;
-        if (!result.ok && mayHaveHappened(result.error)) {
+        // One of the earlier ones may have been made after all: sending another would repeat it.
+        if (unanswered.current.length > 0) {
             const groups = await readGroups();
-            if (!groups) {
-                return refuse({
-                    message: t(`${ROOT}.error.unconfirmed`, undefined, { nouns: words.nouns }),
-                    fieldErrors: {}
-                });
+            if (!groups) return refuseWith('unconfirmed');
+            const same = findCreated({ groups, requests: [body] });
+            if (same) return goToCreated(same.id);
+            if (findCreated({ groups, requests: unanswered.current })) {
+                return refuseWith('alreadySaved');
             }
-            const { unitCount, amenityIds: _amenityIds, currency: _currency, ...sent } = body;
-            createdId = groups.find(
-                (candidate) =>
-                    !knownGroupIds.includes(candidate.id) &&
-                    candidate.units.length === unitCount &&
-                    holdsData({ group: candidate, sent })
-            )?.id;
         }
-        if (createdId) {
-            return leaveFor({
-                href: buildUnitGroupUrl({ locale, accommodationId, groupId: createdId }),
-                message: t(`${ROOT}.created`)
-            });
-        }
-        return refuseError(result);
-    }
 
-    function refuseError(
-        result: { readonly ok: true } | { readonly ok: false; readonly error: ApiError }
-    ): SaveOutcome {
-        return result.ok
-            ? { ok: false }
-            : refuse(describeUnitGroupError({ error: result.error, words, t }));
+        const result = await unitsApi.createGroup({ accommodationId, group: body });
+        if (result.ok) return goToCreated(result.data.id);
+        if (!mayHaveHappened(result.error)) return refuseError(result.error);
+
+        unanswered.current = [...unanswered.current, body];
+        const groups = await readGroups();
+        if (!groups) return refuseWith('unconfirmed');
+        const made = findCreated({ groups, requests: [body] });
+        if (made) return goToCreated(made.id);
+        return mayStillHappen(result.error) ? refuseWith('unconfirmed') : refuseError(result.error);
     }
 
     async function update(current: OwnerUnitGroup): Promise<SaveOutcome> {
@@ -208,17 +278,19 @@ export function useUnitGroupForm({
             if (result.ok) {
                 next = result.data;
             } else {
-                const now = mayHaveHappened(result.error)
-                    ? (await readGroups())?.find(({ id }) => id === current.id)
-                    : undefined;
-                if (!now || now.version === version) return refuseError(result);
+                const { error } = result;
+                const now =
+                    mayHaveHappened(error) || hasLostEdit.current
+                        ? (await readGroups())?.find(({ id }) => id === current.id)
+                        : undefined;
+                hasLostEdit.current ||= mayHaveHappened(error);
+                if (!now || now.version === version) {
+                    return mayStillHappen(error)
+                        ? refuseWith('unconfirmedEdit')
+                        : refuseError(error);
+                }
                 if (now.version !== version + 1 || !holdsData({ group: now, sent })) {
-                    return refuse({
-                        message: t(`${ROOT}.error.stale.${words.gender}`, undefined, {
-                            noun: words.noun
-                        }),
-                        fieldErrors: {}
-                    });
+                    return refuseStale();
                 }
                 next = now;
             }
@@ -233,8 +305,10 @@ export function useUnitGroupForm({
                 message: t(`${ROOT}.saved`)
             });
         }
+        hasLostEdit.current = false;
         setGroup(next);
         setFieldErrors({});
+        setTypedFor({ price: next.saleMode, capacity: next.saleMode });
         // What was typed while saving stays, to be saved next.
         setValues((onScreen) => ({
             ...nextValues,
@@ -252,6 +326,9 @@ export function useUnitGroupForm({
         fieldErrors,
         isDirty: !isSameForm({ values, saved }),
         isByBed,
+        toReview: (['price', 'capacity'] as const).filter(
+            (field) => values[field].trim() !== '' && typedFor[field] !== values.saleMode
+        ),
         change,
         save: () => (group ? update(group) : create()),
         discard

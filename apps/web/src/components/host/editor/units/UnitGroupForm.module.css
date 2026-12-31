@@ -36,3 +36,7 @@
     font: var(--app-control);
     color: var(--core-foreground);
 }
+
+.review {
+    color: var(--status-warning-fg);
+}

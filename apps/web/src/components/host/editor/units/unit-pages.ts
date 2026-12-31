@@ -4,7 +4,12 @@
  * each one shows.
  */
 
-import type { OwnerListedUnitGroup, OwnerUnits } from '@repo/schemas';
+import {
+    type OwnerListedUnitGroup,
+    type OwnerUnits,
+    PriceCurrencyEnum,
+    PriceCurrencyEnumSchema
+} from '@repo/schemas';
 import type { ApiResult } from '@/lib/api/types';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
@@ -70,4 +75,24 @@ export function resolveUnitGroupPage({
     if (groupId === NEW_GROUP_ID) return { kind: 'create', groups };
     const group = groups.find(({ id }) => id === groupId);
     return group ? { kind: 'edit', group, groups } : { kind: 'notFound' };
+}
+
+/**
+ * The currency of the prices of a group. Every group of a listing shares it, so it is never chosen
+ * here: the first one takes the currency the listing has.
+ *
+ * @param input.view - What the page shows
+ * @param input.listingCurrency - The currency of the listing, if it has one
+ */
+export function resolveUnitGroupCurrency({
+    view,
+    listingCurrency
+}: {
+    readonly view: Extract<UnitGroupPageView, { readonly kind: 'create' | 'edit' }>;
+    readonly listingCurrency: string | null;
+}): PriceCurrencyEnum {
+    const shared = view.kind === 'edit' ? view.group : view.groups[0];
+    if (shared) return shared.currency;
+    const listing = PriceCurrencyEnumSchema.safeParse(listingCurrency);
+    return listing.success ? listing.data : PriceCurrencyEnum.ARS;
 }

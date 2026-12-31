@@ -30,7 +30,7 @@ function readDetail({ error, key }: { readonly error: ApiError; readonly key: st
 }
 
 /**
- * Explains why the API refused a group.
+ * Explains why the API refused a group. `STALE_VERSION` is not here: the form also has to remember it.
  *
  * @param input.error - What the API answered
  * @param input.words - The word for the units
@@ -51,8 +51,6 @@ export function describeUnitGroupError({
     const only = (message: string): UnitGroupFailure => ({ message, fieldErrors: {} });
 
     switch (error.reason ?? error.code) {
-        case 'STALE_VERSION':
-            return only(tell(`stale.${gender}`));
         case 'PUBLISHED_UNIT_REQUIREMENT': {
             const missing = readDetail({ error, key: 'missing' });
             const fields = REQUIRED_FIELDS.filter(

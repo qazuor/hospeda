@@ -89,7 +89,10 @@ export const NEW_UNIT_GROUP_VALUES: UnitGroupFormValues = {
  * Reads a number the way it is written in each language: "15.000,50" in Spanish and Portuguese,
  * "15,000.50" in English. Without thousands, both decimal marks are understood.
  *
- * @returns `null` for an empty text, `NaN` for one that is not a number
+ * It never guesses. "15,000" in Spanish may be 15 or the fifteen thousand of another language, so a
+ * mark followed by anything but one or two decimals is not read.
+ *
+ * @returns `null` for an empty text, `NaN` for one that cannot be read
  */
 export function parseNumber({
     text,
@@ -101,12 +104,47 @@ export function parseNumber({
     const compact = text.replace(/\s/g, '');
     if (compact === '') return null;
     const grouped =
-        locale === 'en' ? /^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/ : /^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/;
+        locale === 'en'
+            ? /^-?[1-9]\d{0,2}(,\d{3})+(\.\d{1,2})?$/
+            : /^-?[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/;
     if (grouped.test(compact)) {
         const thousands = locale === 'en' ? /,/g : /\./g;
         return Number(compact.replace(thousands, '').replace(',', '.'));
     }
-    return /^-?\d+([.,]\d+)?$/.test(compact) ? Number(compact.replace(',', '.')) : Number.NaN;
+    return /^-?\d+([.,]\d{1,2})?$/.test(compact) ? Number(compact.replace(',', '.')) : Number.NaN;
+}
+
+/** Whether the text is a number whose marks cannot be read, and not something else like letters. */
+export function isUnclearNumber({
+    text,
+    locale
+}: {
+    readonly text: string;
+    readonly locale: SupportedLocale;
+}): boolean {
+    return /^[-\d.,\s]*\d[\d.,\s]*$/.test(text) && Number.isNaN(parseNumber({ text, locale }));
+}
+
+/**
+ * The fields whose number cannot be read, by the name their error has.
+ *
+ * @param input.values - The form
+ * @param input.locale - Page locale
+ */
+export function findUnclearNumbers({
+    values,
+    locale
+}: {
+    readonly values: UnitGroupFormValues;
+    readonly locale: SupportedLocale;
+}): readonly string[] {
+    const { price, capacity, bedrooms, bathrooms, areaM2, unitCount } = values;
+    return [
+        ...Object.entries({ price, capacity, bedrooms, bathrooms, areaM2, unitCount }),
+        ...values.beds.map(({ count }, index) => [`beds.${index}.count`, count] as const)
+    ]
+        .filter(([, text]) => isUnclearNumber({ text, locale }))
+        .map(([field]) => field);
 }
 
 /** Writes a number so {@link parseNumber} reads the same one. */

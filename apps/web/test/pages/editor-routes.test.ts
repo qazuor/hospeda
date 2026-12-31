@@ -63,6 +63,7 @@ describe('editor routes: the unit list of a complex or hotel (HOS-55)', () => {
             /view\.kind === 'notFound'\) \{\s*return Astro\.rewrite\(buildAccountNotFoundTarget\(\{ locale, back: 'properties' \}\)\)/
         );
         expect(groupPage).toContain('saveModel="bar"');
+        expect(groupPage).toContain('currency={resolveUnitGroupCurrency({');
         expect(groupPage).not.toMatch(/\bfetch\(/);
         expect(groupPage).not.toMatch(/<h1[\s>]/);
         for (const file of [...ROUTE_FILES, 'unidades/index.astro'])

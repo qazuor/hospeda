@@ -8,10 +8,12 @@
  * of this listing gets the same not-found page as a listing of somebody else.
  */
 
-import { PriceCurrencyEnum, PriceCurrencyEnumSchema } from '@repo/schemas';
 import { PageLoadError } from '@/components/account/PageLoadError.client';
 import { UnitGroupForm } from '@/components/host/editor/units/UnitGroupForm.client';
-import { resolveUnitGroupPage } from '@/components/host/editor/units/unit-pages';
+import {
+	resolveUnitGroupCurrency,
+	resolveUnitGroupPage,
+} from '@/components/host/editor/units/unit-pages';
 import { readUnitWords } from '@/components/host/editor/units/unit-words';
 import EditorSectionLayout from '@/layouts/EditorSectionLayout.astro';
 import { guardPublisherArea } from '@/lib/account/publisher-access';
@@ -55,8 +57,6 @@ const title =
 		: view.kind === 'create'
 			? t('accommodation-units.editor.list.add', undefined, { noun })
 			: t(`accommodation-units.editor.sectionTitle.${unitNoun}`);
-// Every group shares the currency. The first one takes the one the listing already has.
-const listingCurrency = PriceCurrencyEnumSchema.safeParse(data.accommodation.currency);
 ---
 
 <EditorSectionLayout
@@ -82,10 +82,10 @@ const listingCurrency = PriceCurrencyEnumSchema.safeParse(data.accommodation.cur
 				unitNoun={unitNoun}
 				group={view.kind === 'edit' ? view.group : null}
 				knownGroupIds={view.groups.map(({ id }) => id)}
-				currency={
-					(view.kind === 'edit' ? view.group : view.groups[0])?.currency ??
-					(listingCurrency.success ? listingCurrency.data : PriceCurrencyEnum.ARS)
-				}
+				currency={resolveUnitGroupCurrency({
+					view,
+					listingCurrency: data.accommodation.currency,
+				})}
 			/>
 		)
 	}
