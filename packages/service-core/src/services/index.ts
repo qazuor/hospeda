@@ -133,6 +133,10 @@ export {
     type ContinueWithoutAgreementPorts,
     continueWithoutAgreement
 } from './billing/agreement/continue-without-agreement.service';
+export {
+    endAgreement,
+    previewAgreementEndModes
+} from './billing/agreement/end-agreement.service';
 export { failAgreementVersionInTx } from './billing/agreement/fail-agreement-version.ts';
 export {
     AGREEMENT_LINK_NO_LONGER_VALID,
