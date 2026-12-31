@@ -33,6 +33,7 @@ vi.mock('@repo/db', async () => {
         notificationLogModel: {},
         mailDeliveryEventModel: { record: mocks.record },
         // Built by default by the service and the engine; the test replaces the ones it uses.
+        CommercialProposalSendsModel: class {},
         DirectEmailAudienceModel: class {},
         DirectEmailGroupSendModel: class {},
         DirectEmailMessageModel: class {},
