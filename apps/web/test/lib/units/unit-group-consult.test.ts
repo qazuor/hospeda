@@ -14,7 +14,11 @@ let window: JSDOM['window'];
 beforeEach(() => {
     vi.mocked(openListingContactPanel).mockClear();
     window = new JSDOM(
-        `<a href="#contact" data-unit-group-consult data-panel-id="${PANEL_ID}">Consultar</a>`
+        `<a href="#contact" data-unit-group-consult data-panel-id="${PANEL_ID}">Consultar</a>
+        <a id="card" data-unit-group-consult data-panel-id="${PANEL_ID}" data-unit-group-id="g1"></a>
+        <a id="option" data-unit-group-consult data-panel-id="${PANEL_ID}" data-unit-guests="8"
+            data-unit-items='[{"groupId":"g1","count":2}]'></a>
+        <a id="anyway" data-unit-group-consult data-panel-id="${PANEL_ID}" data-unit-guests="25"></a>`
     ).window;
     vi.stubGlobal('Element', window.Element);
     initUnitGroupConsult({ document: window.document });
@@ -23,9 +27,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 /** Clicks the link and says whether the browser would still follow its anchor. */
-function click(init: { readonly ctrlKey?: boolean } = {}): boolean {
+function click(init: { readonly ctrlKey?: boolean } = {}, selector = 'a'): boolean {
     const event = new window.MouseEvent('click', { bubbles: true, cancelable: true, ...init });
-    return window.document.querySelector('a')?.dispatchEvent(event) ?? false;
+    return window.document.querySelector(selector)?.dispatchEvent(event) ?? false;
 }
 
 it('keeps the anchor to the contact block until the panel is ready', () => {
@@ -42,4 +46,21 @@ it('opens the panel on its form, once, and leaves a modified click to the browse
 
     expect(openListingContactPanel).toHaveBeenCalledOnce();
     expect(openListingContactPanel).toHaveBeenCalledWith({ origin: 'summary', focus: 'form' });
+});
+
+it.each([
+    ['#card', { items: [{ groupId: 'g1', count: 1 }] }],
+    ['#option', { guests: 8, items: [{ groupId: 'g1', count: 2 }] }],
+    ['#anyway', { guests: 25, items: [] }]
+])('tells the panel what %s asks about', (selector, units) => {
+    const clear = markListingContactPanelReady({ panelId: PANEL_ID });
+
+    click({}, selector);
+    clear();
+
+    expect(openListingContactPanel).toHaveBeenCalledWith({
+        origin: 'summary',
+        focus: 'form',
+        units
+    });
 });
