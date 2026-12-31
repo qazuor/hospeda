@@ -7,6 +7,7 @@
  */
 import type { AccommodationFamily, BedKind, UnitNoun } from '../../enums/index.js';
 import {
+    type OwnerListedUnitGroup,
     type OwnerUnitGroup,
     type UnitGroupCreateHttpBody,
     UnitGroupCreateHttpBodySchema,
@@ -263,6 +264,34 @@ export function holdsUnitGroupData({
     const held = { ...group, beds: group.beds.map(({ kind, count }) => ({ kind, count })) };
     return Object.entries(sent).every(([field, value]) =>
         isSame(value, held[field as keyof UnitGroupFormData])
+    );
+}
+
+/**
+ * Finds the new group that holds what one of the requests asked for. It tells whether a creation
+ * whose answer got lost was made, so nobody sends it twice.
+ *
+ * @param input.groups - The groups as the API has them now
+ * @param input.knownGroupIds - The ones there were before
+ * @param input.requests - The creations nobody answered
+ */
+export function findCreatedUnitGroup({
+    groups,
+    knownGroupIds,
+    requests
+}: {
+    readonly groups: readonly OwnerListedUnitGroup[];
+    readonly knownGroupIds: readonly string[];
+    readonly requests: readonly UnitGroupCreateHttpBody[];
+}): OwnerListedUnitGroup | undefined {
+    return groups.find(
+        (candidate) =>
+            !knownGroupIds.includes(candidate.id) &&
+            requests.some(
+                ({ unitCount, amenityIds: _amenityIds, currency: _currency, ...sent }) =>
+                    candidate.units.length === unitCount &&
+                    holdsUnitGroupData({ group: candidate, sent })
+            )
     );
 }
 

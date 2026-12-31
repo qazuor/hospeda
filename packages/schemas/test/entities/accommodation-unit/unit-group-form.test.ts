@@ -3,8 +3,10 @@
  * admin panel share it.
  */
 import { describe, expect, it } from 'vitest';
+import type { OwnerListedUnitGroup } from '../../../src/entities/accommodation-unit/index.js';
 import {
     buildUnitGroupCreateRequest,
+    findCreatedUnitGroup,
     findFieldsToReview,
     findUnclearFormNumbers,
     isUnclearFormNumber,
@@ -98,4 +100,29 @@ it('asks to review only the filled numbers that were typed for the other way of 
 it('calls the units of a hotel rooms, whatever word it kept', () => {
     expect(resolveUnitNoun({ family: 'HOTEL', unitNoun: 'CABIN' })).toBe('ROOM');
     expect(resolveUnitNoun({ family: 'COMPLEX', unitNoun: 'CABIN' })).toBe('CABIN');
+});
+
+describe('findCreatedUnitGroup', () => {
+    const request = buildUnitGroupCreateRequest({
+        values: { ...NEW_UNIT_GROUP_VALUES, name: 'Loft', unitCount: '2' },
+        currency: PriceCurrencyEnum.ARS,
+        locale: 'es'
+    });
+    if (!request.ok) throw new Error('The form must be valid');
+    const { unitCount: _unitCount, amenityIds: _amenityIds, ...data } = request.body;
+    const made = { ...data, id: 'new', units: [{}, {}] } as unknown as OwnerListedUnitGroup;
+    const find = (group: OwnerListedUnitGroup, knownGroupIds: readonly string[] = ['old']) =>
+        findCreatedUnitGroup({ groups: [group], knownGroupIds, requests: [request.body] });
+
+    it('finds the new group that holds what was asked for', () => {
+        expect(find(made)).toBe(made);
+    });
+
+    it.each([
+        ['was there before', made, ['new']],
+        ['has another name', { ...made, name: 'Other' }, []],
+        ['has another amount of units', { ...made, units: made.units.slice(1) }, []]
+    ])('skips one that %s', (_name, group, known) => {
+        expect(find(group, known)).toBeUndefined();
+    });
 });

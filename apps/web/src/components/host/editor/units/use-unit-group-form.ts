@@ -8,6 +8,7 @@ import {
     type AccommodationFamily,
     buildUnitGroupCreateRequest,
     buildUnitGroupUpdateRequest,
+    findCreatedUnitGroup,
     findFieldsToReview,
     findUnclearFormNumbers,
     holdsUnitGroupData,
@@ -206,25 +207,6 @@ export function useUnitGroupForm({
         return units.ok ? units.data.groups : null;
     }
 
-    /** The new group that holds what one of the requests asked for. */
-    function findCreated({
-        groups,
-        requests
-    }: {
-        readonly groups: readonly OwnerListedUnitGroup[];
-        readonly requests: readonly UnitGroupCreateHttpBody[];
-    }): OwnerListedUnitGroup | undefined {
-        return groups.find(
-            (candidate) =>
-                !knownGroupIds.includes(candidate.id) &&
-                requests.some(
-                    ({ unitCount, amenityIds: _amenityIds, currency: _currency, ...sent }) =>
-                        candidate.units.length === unitCount &&
-                        holdsUnitGroupData({ group: candidate, sent })
-                )
-        );
-    }
-
     function goToCreated(groupId: string): Promise<never> {
         return leaveFor({
             href: buildUnitGroupUrl({ locale, accommodationId, groupId }),
@@ -241,9 +223,9 @@ export function useUnitGroupForm({
         if (unanswered.current.length > 0) {
             const groups = await readGroups();
             if (!groups) return refuseWith('unconfirmed');
-            const same = findCreated({ groups, requests: [body] });
+            const same = findCreatedUnitGroup({ groups, knownGroupIds, requests: [body] });
             if (same) return goToCreated(same.id);
-            if (findCreated({ groups, requests: unanswered.current })) {
+            if (findCreatedUnitGroup({ groups, knownGroupIds, requests: unanswered.current })) {
                 return refuseWith('alreadySaved');
             }
         }
@@ -255,7 +237,7 @@ export function useUnitGroupForm({
         unanswered.current = [...unanswered.current, body];
         const groups = await readGroups();
         if (!groups) return refuseWith('unconfirmed');
-        const made = findCreated({ groups, requests: [body] });
+        const made = findCreatedUnitGroup({ groups, knownGroupIds, requests: [body] });
         if (made) return goToCreated(made.id);
         return mayStillHappen(result.error) ? refuseWith('unconfirmed') : refuseError(result.error);
     }
