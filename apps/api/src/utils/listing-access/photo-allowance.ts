@@ -181,6 +181,42 @@ export async function readMultiUnitGalleryLimits({
     };
 }
 
+/**
+ * Reads the cap a restore of an archived photo is judged against (HOS-55): only the photo of a
+ * unit group has one, the same an upload to its group reads.
+ *
+ * @param input.accommodationId - The listing
+ * @param input.mediaId - The photo being restored
+ * @returns The cap; `undefined` for any other photo, whose restore has none.
+ */
+export async function readUnitPhotoRestoreLimit({
+    accommodationId,
+    mediaId
+}: {
+    readonly accommodationId: string;
+    readonly mediaId: string;
+}): Promise<{ readonly maxUnitPhotos: number } | undefined> {
+    // Only a complex or hotel has unit groups: a common listing reads nothing more.
+    const { facts } = await getListingAccessPorts().loadFacts({
+        vertical: VerticalEnum.ACCOMMODATION,
+        listingId: accommodationId
+    });
+    if ((facts?.family ?? 'SINGLE') === 'SINGLE') return undefined;
+    // TYPE-WORKAROUND: the row carries `unitGroupId`, which the entity schema does not declare.
+    const photo = (await accommodationMediaModel.findById(mediaId)) as {
+        readonly accommodationId: string;
+        readonly unitGroupId?: string | null;
+    } | null;
+    if (!photo?.unitGroupId || photo.accommodationId !== accommodationId) return undefined;
+    return {
+        maxUnitPhotos: await readListingPhotoCap({
+            vertical: VerticalEnum.ACCOMMODATION,
+            listingId: accommodationId,
+            key: LimitKeyEnum.MAX_PHOTOS_PER_UNIT
+        })
+    };
+}
+
 /** Whether the contributions add up to the cap step 7 reads (AC-5). */
 function addsUp({
     contributions,

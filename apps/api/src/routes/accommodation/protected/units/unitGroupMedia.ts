@@ -12,14 +12,16 @@ import {
     UnitGroupHttpParamsSchema,
     type UnitGroupPhotoHttpBody,
     UnitGroupPhotoHttpBodySchema,
+    UnitGroupPhotoHttpParamsSchema,
     type UnitGroupPhotoOrderHttp,
     UnitGroupPhotoOrderHttpSchema,
     VerticalEnum
 } from '@repo/schemas';
-import type { Actor } from '@repo/service-core';
+import { AccommodationService, type Actor } from '@repo/service-core';
 import { getActorFromContext } from '../../../../utils/actor';
 import { readListingPhotoCap } from '../../../../utils/listing-access/photo-allowance';
 import { unitGroupPhotoLimit } from '../../../../utils/listing-access/photo-limit';
+import { apiLogger } from '../../../../utils/logger';
 import { resolveOwnedUploadMedia } from '../../../../utils/media/owned-upload-media';
 import { createProtectedRoute } from '../../../../utils/route-factory';
 import {
@@ -29,6 +31,8 @@ import {
     unitReadService,
     unitResult
 } from './unit-routes.shared';
+
+const accommodationService = new AccommodationService({ logger: apiLogger });
 
 /**
  * Registers an image already uploaded to the listing as the last photo of a group. The cap the
@@ -88,12 +92,19 @@ export async function readOwnerUnitGroupPhotos(input: {
     readonly groupId: string;
 }): Promise<OwnerUnitGroupPhotos> {
     const media = unitResult(await unitReadService.listGroupPhotos(input));
+    const archived = unitResult(
+        await unitReadService.listGroupPhotos({ ...input, state: 'archived' })
+    );
     const max = await readListingPhotoCap({
         vertical: VerticalEnum.ACCOMMODATION,
         listingId: input.accommodationId,
         key: LimitKeyEnum.MAX_PHOTOS_PER_UNIT
     });
-    return { media, maxPhotos: isUnlimitedLimit({ value: max }) ? null : max };
+    return {
+        media,
+        maxPhotos: isUnlimitedLimit({ value: max }) ? null : max,
+        ...(archived.length > 0 ? { archivedMedia: archived } : {})
+    };
 }
 
 /** GET /:id/unit-groups/:groupId/media: the photos of a group, and its maximum. */
@@ -104,7 +115,7 @@ export const protectedGetUnitGroupPhotosRoute = createProtectedRoute({
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'READ_OWN', idParam: 'id' },
     summary: 'List the photos of a unit group of an own complex or hotel',
     description:
-        'Returns every visible photo of the group in order, whatever its moderation state, and the maximum of the plan per group (null when it has none). The first photo is the cover of the group.',
+        'Returns every visible photo of the group in order, whatever its moderation state, and the maximum of the plan per group (null when it has none). The first photo is the cover of the group. The archived ones, which the owner may restore, come apart in archivedMedia.',
     tags: ['Accommodations', 'Media'],
     requestParams: UnitGroupHttpParamsSchema.shape,
     responseSchema: OwnerUnitGroupPhotosSchema,
@@ -165,4 +176,38 @@ export const protectedReorderUnitGroupPhotosRoute = createProtectedRoute({
                 mediaIds: (body as UnitGroupPhotoOrderHttp).mediaIds
             })
         )
+});
+
+/** POST /:id/unit-groups/:groupId/media/:mediaId/restore: brings an archived photo back. */
+export const protectedRestoreUnitGroupPhotoRoute = createProtectedRoute({
+    method: 'post',
+    actAs: 'ALLOW',
+    path: '/{id}/unit-groups/{groupId}/media/{mediaId}/restore',
+    // No step-7 limit: it would refuse before knowing whether the photo exists. The service
+    // judges the cap under the lock of the group.
+    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' },
+    summary: 'Restore an archived photo of a unit group of an own complex or hotel',
+    description:
+        'Puts an archived photo back as the last visible one of its group. A group that is full for the plan of the owner answers 403 LIMIT_REACHED with max_photos_per_unit; a photo that is not of the group, 404; one that is not archived, 400.',
+    tags: ['Accommodations', 'Media'],
+    requestParams: UnitGroupPhotoHttpParamsSchema.shape,
+    responseSchema: OwnerUnitGroupPhotoSchema,
+    handler: async (ctx, params) => {
+        const accommodationId = params.id as string;
+        const groupId = params.groupId as string;
+        const maxUnitPhotos = await readListingPhotoCap({
+            vertical: VerticalEnum.ACCOMMODATION,
+            listingId: accommodationId,
+            key: LimitKeyEnum.MAX_PHOTOS_PER_UNIT
+        });
+        const { media } = unitResult(
+            await accommodationService.restoreMedia(
+                getActorFromContext(ctx),
+                { accommodationId, mediaId: params.mediaId as string },
+                undefined,
+                { maxUnitPhotos, unitGroupId: groupId }
+            )
+        );
+        return { media: { ...media, unitGroupId: groupId } };
+    }
 });

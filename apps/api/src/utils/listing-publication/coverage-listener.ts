@@ -4,6 +4,7 @@ import { recalculateCoverage } from '../../../../../packages/verticals/src/publi
 import { getListingAccessPorts } from '../listing-access/ports';
 import { apiLogger } from '../logger';
 import { getListingPublicationPorts } from './ports';
+import { archiveOwnerUnitPhotoSurplus } from './unit-photo-surplus-step';
 
 let unsubscribe: (() => void) | undefined;
 const inFlightRecalculations = new Set<Promise<void>>();
@@ -38,6 +39,17 @@ export function subscribeListingCoverageRecalculation(): () => void {
                 apiLogger.error(
                     { error, userId: event.userId, vertical: event.vertical },
                     'Coverage change reconciliation failed'
+                );
+            }
+            // HOS-55: a smaller plan may leave room for fewer photos per unit. Apart from the
+            // recalculation, so neither failure hides the other; running it again is safe.
+            if (event.vertical !== VerticalEnum.ACCOMMODATION) return;
+            try {
+                await archiveOwnerUnitPhotoSurplus({ userId: event.userId });
+            } catch (error) {
+                apiLogger.error(
+                    { error, userId: event.userId },
+                    'Unit photo surplus archiving failed'
                 );
             }
         })();

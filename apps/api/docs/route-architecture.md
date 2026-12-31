@@ -672,9 +672,10 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 | `POST` | `/unit-groups` | `EDIT` | **201** the group with its 1 to 50 units, all in draft |
 | `PUT` | `/unit-groups/order` | `EDIT` | `{ groupIds }`; the body names every live group once |
 | `PATCH` | `/unit-groups/{groupId}` | `EDIT` | The group. `version` is required: an old one answers 409 `STALE_VERSION`, and taking away what a published unit needs 409 `PUBLISHED_UNIT_REQUIREMENT` |
-| `GET` | `/unit-groups/{groupId}/media` | `READ_OWN` | `{ media, maxPhotos }`: every visible photo in order, in any moderation state; `maxPhotos` is `null` without a maximum |
+| `GET` | `/unit-groups/{groupId}/media` | `READ_OWN` | `{ media, maxPhotos }`: every visible photo in order, in any moderation state; `maxPhotos` is `null` without a maximum; the archived ones come apart in `archivedMedia` |
 | `POST` | `/unit-groups/{groupId}/media` | `EDIT` + `max_photos_per_unit` | **201** `{ media }`, last in the group |
 | `PUT` | `/unit-groups/{groupId}/media/order` | `EDIT` | `{ mediaIds }`; the body names every visible photo of the group once, and the first is its cover |
+| `POST` | `/unit-groups/{groupId}/media/{mediaId}/restore` | `EDIT` | **201** `{ media }`: an archived photo back, last in the group; 403 `LIMIT_REACHED` when the group is full (judged under the lock, HOS-55) |
 | `POST` | `/unit-groups/{groupId}/units` | `EDIT` | **201** `{ units }`, only the new ones |
 | `POST` | `/units/occupancy/batch` | `EDIT` of the calendar (`can_use_calendar`) and `ACCOMMODATION_OCCUPANCY_MANAGE` | `{ occupancy }`, what those units have in the range afterwards. Body `{ unitIds, from, to, action: 'block' \| 'free', note? }`, `to` is the check-out. All or nothing: a taken night answers 409 `UNIT_DATES_TAKEN` |
 | `POST` | `/units/visibility` | `EDIT`, and the unit cap of the family | `{ groups, usage }`, as `GET /units`. Body `{ publish, hide }`, unit ids without repetitions. All or nothing, judged on the final result: 409 `LISTING_NOT_PUBLISHED` when publishing in a listing that is not published, 422 `UNIT_INCOMPLETE`, 403 `LIMIT_REACHED`, 409 `LAST_OPERATIVE_UNIT` |
