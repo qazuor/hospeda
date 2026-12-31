@@ -302,3 +302,23 @@ it('still names the business subscriptions when the agreements are unread', asyn
         })
     );
 });
+
+it('keeps a paid tourist plan when the agreements are unread', async () => {
+    vi.clearAllMocks();
+    catalog.mockResolvedValue({ ok: true, plans: [floor, paid] });
+    pricingSituation.mockResolvedValue({
+        ok: true,
+        data: { situation: 'SUBSCRIBED', status: 'ACTIVE', currentPlanSlug: paid.slug }
+    });
+    listMine.mockResolvedValue({
+        ok: true,
+        data: {
+            subscriptions: [{ vertical: 'tourist', status: 'ACTIVE', plan: { slug: paid.slug } }]
+        }
+    });
+    agreementsMine.mockResolvedValueOnce({ ok: false });
+
+    const { result } = renderHook(() => useTouristMenuPlan({ account: 'account', open: true }));
+
+    await waitFor(() => expect(result.current).toMatchObject({ name: paid.name, paid: true }));
+});
