@@ -4,6 +4,7 @@
  */
 import { AccommodationAdminSchema, AccommodationAdminSearchSchema } from '@repo/schemas';
 import { AccommodationService, ServiceError } from '@repo/service-core';
+import { withAdminUnitFields } from '../../../utils/accommodation-unit-fields';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { extractPaginationParams, getPaginationResponse } from '../../../utils/pagination';
@@ -42,7 +43,7 @@ export const adminListAccommodationsRoute = createAdminListRoute({
         }
 
         return {
-            items: result.data?.items || [],
+            items: await withAdminUnitFields({ listings: result.data?.items || [] }),
             pagination: getPaginationResponse(result.data?.total || 0, { page, pageSize })
         };
     }
