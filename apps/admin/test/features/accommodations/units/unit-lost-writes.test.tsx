@@ -283,3 +283,26 @@ it('does not let a deletion on its way look cancelled', async () => {
     finish(ok({ deleted: true }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
+
+it.each([
+    ['Agregar grupo', 'Nombre', 'Loft'],
+    ['Agregar unidades a Cabaña del río', 'Cuántas unidades (1 a 50)', '2']
+])('"%s" stays open until it knows how the write ended', async (name, label, value) => {
+    await open();
+    let finish: (response: Response) => void = () => undefined;
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)))
+    );
+    click(name);
+    type(label, value);
+    submit();
+    await inDialog().findByRole('button', { name: 'Guardando...' });
+    submit('Cancelar');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+
+    finish(refuse(422, { code: 'UNIT_COUNT_EXCEEDED', details: { max: 50 } }));
+    await inDialog().findByText(/No se cambió nada/);
+    submit('Cancelar');
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+});

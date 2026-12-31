@@ -159,20 +159,20 @@ export function UnitGroupFormDialog({
         );
     }
 
-    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+    const { handleOpenChange: closeUnlessDirty, confirmDialog } = useDirtyDialog({
         open: true,
         isDirty: () => !isSameUnitGroupForm({ values: form.state.values, saved }),
         onOpenChange
     });
     /** What is being saved cannot be taken back: the dialog waits to tell how it ended. */
-    const requestClose = (open: boolean): void => {
-        if (!form.state.isSubmitting) handleOpenChange(open);
+    const handleOpenChange = (open: boolean): void => {
+        if (!form.state.isSubmitting) closeUnlessDirty(open);
     };
 
     return (
         <Dialog
             open
-            onOpenChange={requestClose}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
@@ -229,7 +229,7 @@ export function UnitGroupFormDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => requestClose(false)}
+                            onClick={() => handleOpenChange(false)}
                         >
                             {t(`${PANEL}.cancel`)}
                         </Button>

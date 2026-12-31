@@ -58,20 +58,20 @@ export function UnitPromptDialog({
             }
         }
     });
-    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+    const { handleOpenChange: closeUnlessDirty, confirmDialog } = useDirtyDialog({
         open: true,
         isDirty: () => hasFormChanges({ form }),
         onOpenChange
     });
     /** What is being saved cannot be taken back: the dialog waits to tell how it ended. */
-    const requestClose = (open: boolean): void => {
-        if (!form.state.isSubmitting) handleOpenChange(open);
+    const handleOpenChange = (open: boolean): void => {
+        if (!form.state.isSubmitting) closeUnlessDirty(open);
     };
 
     return (
         <Dialog
             open
-            onOpenChange={requestClose}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent>
                 <DialogHeader>
@@ -116,7 +116,7 @@ export function UnitPromptDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => requestClose(false)}
+                            onClick={() => handleOpenChange(false)}
                         >
                             {t('admin-pages.accommodations.units.form.cancel')}
                         </Button>
