@@ -497,15 +497,15 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
                 basePaths: [],
                 iaRoutes: [
                     {
-                        file: 'apps/admin/src/config/ia/dashboards.ts',
+                        file: 'apps/admin/src/config/ia/create-actions.ts',
                         address: '/access/ghost'
                     },
                     {
-                        file: 'apps/admin/src/config/ia/dashboards.ts',
+                        file: 'apps/admin/src/config/ia/create-actions.ts',
                         address: '/accommodations/:param/edit'
                     },
                     {
-                        file: 'apps/admin/src/config/ia/dashboards.ts',
+                        file: 'apps/admin/src/config/ia/create-actions.ts',
                         address: 'ADMIN_ROUTES.accountProfile.list'
                     }
                 ]
@@ -521,30 +521,30 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
         const declared = collectDeclaredAddresses({
             iaFiles: [
                 {
-                    path: 'apps/admin/src/config/ia/dashboards.ts',
+                    path: 'apps/admin/src/config/ia/create-actions.ts',
                     content:
                         "href: '/account/profile', hrefTemplate: '/accommodations/{id}/edit', href: ADMIN_ROUTES.accountProfile.list"
                 }
             ],
             adminSrcFiles: []
         });
-        const dashboards = declared.iaRoutes.filter(
-            (entry) => entry.file === 'apps/admin/src/config/ia/dashboards.ts'
+        const extracted = declared.iaRoutes.filter(
+            (entry) => entry.file === 'apps/admin/src/config/ia/create-actions.ts'
         );
-        expect(dashboards).toEqual([
-            { file: 'apps/admin/src/config/ia/dashboards.ts', address: '/account/profile' },
+        expect(extracted).toEqual([
+            { file: 'apps/admin/src/config/ia/create-actions.ts', address: '/account/profile' },
             {
-                file: 'apps/admin/src/config/ia/dashboards.ts',
+                file: 'apps/admin/src/config/ia/create-actions.ts',
                 address: '/accommodations/:param/edit'
             },
             {
-                file: 'apps/admin/src/config/ia/dashboards.ts',
+                file: 'apps/admin/src/config/ia/create-actions.ts',
                 address: 'ADMIN_ROUTES.accountProfile.list'
             }
         ]);
     });
 
-    it('pins every dashboard link of config/ia to a real route (I3)', () => {
+    it('pins every quick-create link of config/ia to a real route (I3)', () => {
         const routesRoot = resolve(import.meta.dirname, '../..', 'apps/admin/src/routes');
         const routeFiles = readdirSync(routesRoot, { recursive: true, encoding: 'utf8' })
             .filter((file) => /\.(?:ts|tsx)$/.test(file) && !/\.test\.|routeTree\.gen/.test(file))
@@ -554,13 +554,13 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
             }));
         const routes = collectRoutePatterns(routeFiles);
         const source = readFileSync(
-            resolve(import.meta.dirname, '../..', 'apps/admin/src/config/ia/dashboards.ts'),
+            resolve(import.meta.dirname, '../..', 'apps/admin/src/config/ia/create-actions.ts'),
             'utf8'
         );
         const declared = collectDeclaredAddresses({
             iaFiles: [
                 {
-                    path: 'apps/admin/src/config/ia/dashboards.ts',
+                    path: 'apps/admin/src/config/ia/create-actions.ts',
                     content: stripComments({ source })
                 }
             ],
@@ -574,6 +574,7 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
                 )
             })
         );
+        expect(declared.iaRoutes.length).toBeGreaterThan(0);
         expect(rule1Violations({ declared, routes, adminRoutesLiterals: literals })).toEqual([]);
     });
 
