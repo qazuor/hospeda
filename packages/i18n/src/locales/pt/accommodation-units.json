@@ -256,8 +256,8 @@
             "saveFirst": "Salve primeiro para adicionar fotos.",
             "needed": "Para publicar é necessária pelo menos uma foto.",
             "add": "Adicionar fotos",
-            "count": "{{count}} de {{max}} fotos",
-            "countOfOne": "{{count}} de 1 foto",
+            "count_one": "{{used}} de até {{count}} foto",
+            "count_other": "{{used}} de até {{count}} fotos",
             "cover": "Capa",
             "state": {
                 "PENDING": "Em revisão: ainda não aparece",
@@ -282,8 +282,8 @@
                 "unconfirmed": "Não foi possível confirmar se a alteração foi salva. Atualize a página para ver como as fotos ficaram.",
                 "changed": "As fotos mudaram em outra aba. Estas são as atuais: ordene-as de novo.",
                 "last": {
-                    "feminine": "Há {{nouns}} publicadas que precisam de pelo menos uma foto. Envie outra antes de excluir esta.",
-                    "masculine": "Há {{nouns}} publicados que precisam de pelo menos uma foto. Envie outra antes de excluir esta."
+                    "feminine": "Esta é a última foto e há {{nouns}} no ar. Envie outra antes de excluir esta.",
+                    "masculine": "Esta é a última foto e há {{nouns}} no ar. Envie outra antes de excluir esta."
                 }
             }
         },

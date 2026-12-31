@@ -383,7 +383,7 @@ describe('changing them', () => {
 
         expect(
             await screen.findByText(
-                'Hay cabañas publicadas que necesitan al menos una foto. Subí otra antes de borrar esta.'
+                'Para seguir publicadas, tus cabañas necesitan al menos una foto. Subí otra antes de borrar esta.'
             )
         ).toBeInTheDocument();
         expect(images()).toEqual(['Foto de prueba 11']);

@@ -256,8 +256,8 @@
             "saveFirst": "Guardá primero para sumar fotos.",
             "needed": "Para publicar hace falta al menos una foto.",
             "add": "Agregar fotos",
-            "count": "{{count}} de {{max}} fotos",
-            "countOfOne": "{{count}} de 1 foto",
+            "count_one": "{{used}} de {{count}} foto",
+            "count_other": "{{used}} de {{count}} fotos",
             "cover": "Portada",
             "state": {
                 "PENDING": "En revisión: todavía no se ve",
@@ -282,8 +282,8 @@
                 "unconfirmed": "No pudimos confirmar si el cambio se guardó. Actualizá la página para ver cómo quedaron las fotos.",
                 "changed": "Las fotos cambiaron en otra pestaña. Te mostramos las de ahora: ordenalas de nuevo.",
                 "last": {
-                    "feminine": "Hay {{nouns}} publicadas que necesitan al menos una foto. Subí otra antes de borrar esta.",
-                    "masculine": "Hay {{nouns}} publicados que necesitan al menos una foto. Subí otra antes de borrar esta."
+                    "feminine": "Para seguir publicadas, tus {{nouns}} necesitan al menos una foto. Subí otra antes de borrar esta.",
+                    "masculine": "Para seguir publicados, tus {{nouns}} necesitan al menos una foto. Subí otra antes de borrar esta."
                 }
             }
         },

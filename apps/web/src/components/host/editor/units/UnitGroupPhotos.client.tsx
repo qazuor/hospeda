@@ -117,11 +117,11 @@ function UnitGroupGallery({
         };
     }, [locale]);
 
-    const { confirm, confirmDialog } = useConfirm({ locale });
+    const { confirm: askConfirm, confirmDialog } = useConfirm({ locale });
     const confirmRemoval = useCallback(() => {
         const { t: tell } = createTranslations(locale);
-        return confirm(photoRemovalConfirmRequest({ t: tell }));
-    }, [confirm, locale]);
+        return askConfirm(photoRemovalConfirmRequest({ t: tell }));
+    }, [askConfirm, locale]);
 
     const photos = usePhotoSection({
         locale,
@@ -180,9 +180,9 @@ function UnitGroupGallery({
             {confirmDialog}
             {capView.kind === 'limited' ? (
                 <p className={styles.count}>
-                    {t(`${ROOT}.${capView.cap === 1 ? 'countOfOne' : 'count'}`, undefined, {
-                        count: items.length,
-                        max: capView.cap
+                    {tPlural(`${ROOT}.count`, capView.cap, {
+                        used: items.length,
+                        count: capView.cap
                     })}
                 </p>
             ) : null}

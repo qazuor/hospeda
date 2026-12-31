@@ -256,8 +256,8 @@
             "saveFirst": "Save first to add photos.",
             "needed": "You need at least one photo to publish.",
             "add": "Add photos",
-            "count": "{{count}} of {{max}} photos",
-            "countOfOne": "{{count}} of 1 photo",
+            "count_one": "{{used}} of {{count}} photo",
+            "count_other": "{{used}} of {{count}} photos",
             "cover": "Cover",
             "state": {
                 "PENDING": "Under review: not visible yet",
