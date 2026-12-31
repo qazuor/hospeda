@@ -87,3 +87,19 @@
 .instructions {
     white-space: pre-line;
 }
+
+.welcome {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.welcome h4 {
+    margin: 0;
+    font: var(--app-card-title);
+}
+
+.welcome[data-highlighted="true"] {
+    padding: var(--space-4);
+    border: 2px solid var(--brand-primary);
+    border-radius: var(--radius-card);
+}

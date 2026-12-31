@@ -193,6 +193,21 @@ describe('the own read and the public link while an offer waits', () => {
     });
 });
 
+describe('the welcome acknowledgement route', () => {
+    it('answers 409 before activation and 404 to another account', async () => {
+        const f = await getDb().transaction((tx) => offered(tx));
+        const post = (userId: string) =>
+            app.request(`/api/v1/protected/billing/agreements/${f.agreementId}/welcome-seen`, {
+                method: 'POST',
+                headers: actorHeaders({ id: userId }),
+                body: '{}'
+            });
+
+        expect((await post(f.userId)).status).toBe(409);
+        expect((await post(crypto.randomUUID())).status).toBe(404);
+    });
+});
+
 describe('who is told about a response', () => {
     async function account(effect?: 'grant' | 'deny') {
         const [row] = await getDb()

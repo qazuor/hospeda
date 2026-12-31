@@ -8,6 +8,7 @@ import { AgreedPlanSummary } from './AgreedPlanSummary';
 import { AgreementAuthorizeForm } from './AgreementAuthorizeForm.client';
 import { AgreementCancel } from './AgreementCancel.client';
 import { AgreementManualPayment } from './AgreementManualPayment';
+import { AgreementWelcome } from './AgreementWelcome.client';
 
 /** SSR-seeded account cards. An unknown read offers a quiet retry, never claims an agreement exists. */
 export function AgreedPlanCard({
@@ -91,6 +92,11 @@ export function AgreedPlanCard({
                                 accountEmail={accountEmail}
                             />
                         )}
+                    <AgreementWelcome
+                        entry={entry}
+                        locale={locale}
+                        readOnly={readOnly}
+                    />
                     <AgreementCancel
                         entry={entry}
                         locale={locale}

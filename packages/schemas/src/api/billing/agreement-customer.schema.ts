@@ -55,6 +55,32 @@ const AgreementAdjustmentEntrySchema = z.strictObject({
     createdAt: z.string().datetime()
 });
 
+/** A listing that is public today. */
+const AgreementPublishedListingSchema = z.strictObject({
+    vertical: VerticalEnumSchema,
+    listingId: z.string().uuid(),
+    name: z.string()
+});
+
+/** The one thing an included vertical still needs from the customer. */
+const AgreementNextActionSchema = z.strictObject({
+    vertical: VerticalEnumSchema,
+    kind: z.enum(['CREATE_LISTING', 'COMPLETE_LISTING', 'USE_SERVICE', 'PARTNER_PROFILE']),
+    /** The unpublished listing to finish; null for every other kind. */
+    listingId: z.string().uuid().nullable()
+});
+
+/** The activated package (US-20). `highlighted` until the owner acknowledges it once. */
+export const AgreementWelcomeSchema = z.strictObject({
+    highlighted: z.boolean(),
+    included: z.strictObject({
+        lines: z.array(AgreementLineSummarySchema),
+        items: AgreementItemsSchema
+    }),
+    published: z.array(AgreementPublishedListingSchema),
+    nextActions: z.array(AgreementNextActionSchema)
+});
+
 export const AgreementsMineResponseSchema = z.strictObject({
     /**
      * One ACTIVE (its payer may be CANCEL_SCHEDULED) and one OFFERED (D14), ACTIVE first, plus any
@@ -155,7 +181,9 @@ export const AgreementsMineResponseSchema = z.strictObject({
             /** False once closing or expired, and under read-only impersonation. */
             canRespond: z.boolean(),
             /** MANUAL only: the issued installment lapsed; unlike waiting, nothing reissues it. */
-            installmentLapsed: z.boolean()
+            installmentLapsed: z.boolean(),
+            /** Only for an ACTIVE agreement. */
+            welcome: AgreementWelcomeSchema.nullable()
         })
     )
 });
@@ -244,6 +272,7 @@ export type AgreementLineSummary = z.infer<typeof AgreementLineSummarySchema>;
 export type AgreementItems = z.infer<typeof AgreementItemsSchema>;
 export type AgreementAuthorizeBlockReason = z.infer<typeof AgreementAuthorizeBlockReasonSchema>;
 export type AgreementsMineResponse = z.infer<typeof AgreementsMineResponseSchema>;
+export type AgreementWelcome = z.infer<typeof AgreementWelcomeSchema>;
 export type AgreementResponseState = z.infer<typeof AgreementResponseStateSchema>;
 export type AgreementContinuationPreview = z.infer<typeof AgreementContinuationPreviewSchema>;
 export type AgreementLinkResolveResponse = z.infer<typeof AgreementLinkResolveResponseSchema>;

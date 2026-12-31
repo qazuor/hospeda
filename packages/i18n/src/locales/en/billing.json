@@ -1357,6 +1357,14 @@
             "MANUAL": "Bank transfer",
             "availableAfter": "Available after {{date}}"
         },
+        "welcome": {
+            "title": "Your agreement is active",
+            "published": "Already published",
+            "add": "Add {{vertical}}",
+            "complete": "Finish adding {{vertical}}",
+            "tourist": "Use your benefits",
+            "partner": "Complete your partner profile"
+        },
         "card": {
             "OFFERED": "Your agreed plan is ready to authorize",
             "OFFERED_BLOCKED": "You cannot authorize this agreement yet",

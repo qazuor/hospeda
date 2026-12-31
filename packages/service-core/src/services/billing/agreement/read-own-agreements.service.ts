@@ -2,7 +2,8 @@ import { type DrizzleClient, getDb, readOwnAgreementRows } from '@repo/db';
 import {
     type AgreementsMineResponse,
     AgreementsMineResponseSchema,
-    ServiceErrorCode
+    ServiceErrorCode,
+    type VerticalEnum
 } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { readCreationRejectionCause } from '../subscription/resolve-live-commitment';
@@ -10,6 +11,7 @@ import { evaluateAgreementAuthorize } from './evaluate-agreement-authorize';
 import { readAgreementHowToPay } from './read-agreement-how-to-pay';
 import { readAgreementOpenInstallment } from './read-agreement-open-installment';
 import { readAgreementResponse } from './read-agreement-response.service';
+import { readAgreementWelcome } from './read-agreement-welcome.service';
 import { isCheckoutPending, maskPayerEmail } from './resolve-agreement-payer-reuse';
 
 /**
@@ -72,6 +74,20 @@ export async function readOwnAgreements(input: {
             throw error;
         }
         const openInstallment = await readAgreementOpenInstallment({ tx, payer });
+        const content = {
+            lines: rows.lines
+                .filter(({ versionId }) => versionId === version.id)
+                .map((line) => ({
+                    vertical: line.vertical as VerticalEnum,
+                    planName: line.planName,
+                    complements: rows.complements
+                        .filter(({ planVersionId }) => planVersionId === line.planVersionId)
+                        .map(({ slug, name, quantity }) => ({ slug, name, quantity }))
+                })),
+            items: rows.items
+                .filter(({ agreementVersionId }) => agreementVersionId === version.id)
+                .map(({ text }) => text)
+        };
         entries.push({
             agreementId: agreement.id,
             status: agreement.status,
@@ -82,18 +98,7 @@ export async function readOwnAgreements(input: {
                 amountMinor: version.amountMinor,
                 currency: version.currency,
                 cycle: version.cycle,
-                lines: rows.lines
-                    .filter(({ versionId }) => versionId === version.id)
-                    .map((line) => ({
-                        vertical: line.vertical,
-                        planName: line.planName,
-                        complements: rows.complements
-                            .filter(({ planVersionId }) => planVersionId === line.planVersionId)
-                            .map(({ slug, name, quantity }) => ({ slug, name, quantity }))
-                    })),
-                items: rows.items
-                    .filter(({ agreementVersionId }) => agreementVersionId === version.id)
-                    .map(({ text }) => text)
+                ...content
             },
             pendingVersion: applying
                 ? { amountMinor: applying.amountMinor, status: 'APPLYING' }
@@ -118,6 +123,15 @@ export async function readOwnAgreements(input: {
                 : null,
             authorize,
             ...response,
+            welcome:
+                agreement.status === 'ACTIVE'
+                    ? await readAgreementWelcome({
+                          tx,
+                          userId: input.userId,
+                          agreementId: agreement.id,
+                          included: content
+                      })
+                    : null,
             openInstallment,
             howToPay: openInstallment ? await readAgreementHowToPay({ tx }) : null
         });

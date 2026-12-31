@@ -1357,6 +1357,14 @@
             "MANUAL": "Transferencia",
             "availableAfter": "Disponible después del {{date}}"
         },
+        "welcome": {
+            "title": "Tu acuerdo está activo",
+            "published": "Ya publicado",
+            "add": "Cargar {{vertical}}",
+            "complete": "Terminar de cargar {{vertical}}",
+            "tourist": "Usar tus beneficios",
+            "partner": "Completar tu perfil de partner"
+        },
         "card": {
             "OFFERED": "Tu plan acordado está listo para autorizar",
             "OFFERED_BLOCKED": "Todavía no podés autorizar este acuerdo",

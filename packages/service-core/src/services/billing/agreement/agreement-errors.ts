@@ -4,6 +4,7 @@ import type { AgreementBlockingRow } from './find-agreement-blockers.ts';
 
 /** Closed refusal vocabulary for agreement-managed commercial acts. */
 export type AgreementRefusalReason =
+    | 'AGREEMENT_NOT_ACTIVE'
     | 'AGREEMENT_CHILD_ACT_ON_PAYER'
     | 'AGREEMENT_PAUSE_NOT_AVAILABLE'
     | 'AGREEMENT_COURTESY_NOT_AVAILABLE'
@@ -69,6 +70,8 @@ export const agreementPayerAuthorizing = (): ServiceError =>
     conflict('AGREEMENT_PAYER_AUTHORIZING');
 /** The agreement is no longer an open offer. */
 export const agreementNotLive = (): ServiceError => conflict('AGREEMENT_NOT_LIVE');
+/** The agreement never activated: there is no welcome to acknowledge. */
+export const agreementNotActive = (): ServiceError => conflict('AGREEMENT_NOT_ACTIVE');
 /** The version is not the first terms of an open offer; `details` names the one that is. */
 export const agreementVersionNotOffered = (details?: {
     readonly offeredVersionId: string | null;

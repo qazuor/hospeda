@@ -17,6 +17,7 @@ import { protectedAgreementContinuationPreviewRoute } from './continuation-previ
 import { protectedAgreementContinueWithoutRoute } from './continue-without';
 import { protectedAgreementInterestRoute } from './interest';
 import { protectedAgreementAdjustmentRoute } from './responses';
+import { protectedAgreementWelcomeSeenRoute } from './welcome';
 
 /** List the agreements of the authenticated account (AC-3.11). */
 export const protectedReadOwnAgreementsRoute = createProtectedRoute({
@@ -84,6 +85,7 @@ app.route('/', protectedAgreementAdjustmentRoute);
 app.route('/', protectedAgreementInterestRoute);
 app.route('/', protectedAgreementContinueWithoutRoute);
 app.route('/', protectedAgreementContinuationPreviewRoute);
+app.route('/', protectedAgreementWelcomeSeenRoute);
 
 /** Protected agreement routes of My account. */
 export const protectedBillingAgreementRoutes = app;

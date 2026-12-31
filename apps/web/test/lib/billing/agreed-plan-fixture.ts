@@ -36,6 +36,7 @@ export function agreementEntry(overrides: Partial<AgreedPlanEntry> = {}): Agreed
         existingTitles: [],
         canRespond: false,
         installmentLapsed: false,
+        welcome: null,
         ...overrides
     };
 }
