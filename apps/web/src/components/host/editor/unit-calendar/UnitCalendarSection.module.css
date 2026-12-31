@@ -81,9 +81,18 @@
     outline-offset: -1px;
 }
 
-/* Over the bars, or they would cover part of the ring. */
+/* The ring goes over the bars, or they would cover part of it. The day stays under them: with its
+ * background it would hide them. */
 .day:focus-visible {
+    outline: none;
+}
+
+.day:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 0;
     z-index: 3;
+    pointer-events: none;
     outline: 2px solid var(--focus-ring);
     outline-offset: -2px;
 }
@@ -182,8 +191,16 @@
     cursor: default;
 }
 
-.barIcon {
+.originMark,
+.originLetter {
     flex: none;
+}
+
+.originLetter {
+    padding-inline-end: 2px;
+    border-inline-end: 1px solid currentcolor;
+    font-weight: 700;
+    line-height: 1;
 }
 
 .barName {

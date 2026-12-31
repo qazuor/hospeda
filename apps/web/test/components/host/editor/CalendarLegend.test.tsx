@@ -94,12 +94,21 @@ describe('CalendarLegend', () => {
         rerender(
             <CalendarLegend
                 t={t}
-                presentSources={new Set()}
-                unitLabels={{ fullDay: 'Día completo', manual: 'Cargada por vos' }}
+                presentSources={new Set([OccupancySourceEnum.AIRBNB])}
+                unitLabels={{
+                    fullDay: 'Día completo',
+                    manual: 'Cargada por vos',
+                    renderMark: (source) => <i>{`mark-${source}`}</i>
+                }}
             />
         );
         expect(screen.getByText('Día completo')).toBeInTheDocument();
-        expect(screen.getByText('Cargada por vos')).toBeInTheDocument();
+        expect(screen.getByText('Cargada por vos')).toHaveTextContent(
+            `mark-${OccupancySourceEnum.MANUAL}`
+        );
+        expect(screen.getByText('Sincronizado — Airbnb')).toHaveTextContent(
+            `mark-${OccupancySourceEnum.AIRBNB}`
+        );
         expect(screen.queryByText('Bloqueado manualmente')).not.toBeInTheDocument();
         expect(screen.queryByText('Salida')).not.toBeInTheDocument();
     });

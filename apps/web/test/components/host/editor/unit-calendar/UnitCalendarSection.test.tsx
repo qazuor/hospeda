@@ -4,6 +4,8 @@
  * requests: only `fetch` is replaced.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
     LimitKeyEnum,
     listOccupancyNights,
@@ -11,7 +13,7 @@ import {
     type OwnerUnits,
     OwnerUnitsSchema
 } from '@repo/schemas';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shortenUnitName } from '@/components/host/editor/unit-calendar/UnitCalendarGrid';
@@ -294,6 +296,70 @@ describe('UnitCalendarSection', () => {
         expect(day('10 de enero, 6 ocupadas, 6 libres')).toHaveFocus();
         expect(grid.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
         expect(onDayOpen).toHaveBeenCalledOnce();
+    });
+
+    it('leaves the arrows with a modifier to the browser', async () => {
+        await renderCalendar();
+        const today = day('5 de enero, 0 ocupadas, 12 libres');
+        today.focus();
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+            // `true`: nobody called preventDefault.
+            expect(fireEvent.keyDown(today, { key: 'ArrowRight', [modifier]: true })).toBe(true);
+            expect(today).toHaveFocus();
+        }
+        expect(fireEvent.keyDown(today, { key: 'ArrowRight' })).toBe(false);
+        expect(day('6 de enero, 0 ocupadas, 12 libres')).toHaveFocus();
+    });
+
+    it('tells every origin apart without color, in the bars and in the legend', async () => {
+        const { GOOGLE_CALENDAR, BOOKING, OTHER } = OccupancySourceEnum;
+        stays = [MANUAL, GOOGLE_CALENDAR, AIRBNB, BOOKING, OTHER].map((source, index) => ({
+            unitId: LOFT,
+            from: `2026-01-1${index}`,
+            to: `2026-01-1${index + 1}`,
+            source
+        }));
+        await renderCalendar();
+        const marks = bars().map((bar) => bar.firstElementChild);
+        // What a phone shows: the mark and "L". The first two are drawings, the rest letters.
+        expect(marks.slice(2).map((mark) => mark?.textContent)).toEqual(['A', 'B', 'O']);
+        expect(new Set(marks.map((mark) => mark?.innerHTML)).size).toBe(5);
+        const legend = [/Airbnb/, /Booking/, /Otro calendario/].map(
+            (name) => screen.getByText(name, { selector: '[class*="legendItem"]' }).textContent
+        );
+        expect(legend).toEqual([
+            'ASincronizado — Airbnb',
+            'BSincronizado — Booking.com',
+            'OSincronizado — Otro calendario'
+        ]);
+    });
+
+    it('draws the focus over the bars without raising the day, which would hide them', () => {
+        // jsdom paints nothing, so this reads the rules.
+        const css = readFileSync(
+            resolve(
+                import.meta.dirname,
+                '../../../../../src/components/host/editor/unit-calendar/UnitCalendarSection.module.css'
+            ),
+            'utf8'
+        );
+        const rulesOf = (selector: string): string =>
+            [...css.matchAll(/^([^{}@/]+) \{([^}]*)\}/gm)]
+                .filter(([, selectors]) =>
+                    selectors?.split(',').some((one) => one.trim() === selector)
+                )
+                .map(([, , body]) => body)
+                .join('');
+        for (const state of ['.day', '.day:focus-visible', '.dayPast', '.dayFull']) {
+            expect(rulesOf(state)).not.toBe('');
+            expect(rulesOf(state)).not.toContain('z-index');
+        }
+        const ring = rulesOf('.day:focus-visible::after');
+        expect(ring).toContain('z-index: 3');
+        expect(ring).toContain('pointer-events: none');
+        expect(ring).toContain('outline: 2px solid var(--focus-ring)');
+        expect(ring).not.toContain('background');
+        expect(rulesOf('.bar')).toContain('z-index: 2');
     });
 
     it('hands the whole stay to who opens a bar, also when it leaves the month', async () => {

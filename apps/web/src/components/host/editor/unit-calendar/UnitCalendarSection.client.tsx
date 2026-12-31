@@ -26,6 +26,7 @@ import { buildUnitGroupUrl } from '../units/unit-pages';
 import { readUnitWords } from '../units/unit-words';
 import { UnitCalendarGrid, type UnitCalendarHandlers } from './UnitCalendarGrid';
 import styles from './UnitCalendarSection.module.css';
+import { UnitOriginMark } from './UnitOriginMark';
 import {
     ALL_UNITS,
     buildFilterValue,
@@ -198,7 +199,8 @@ export function UnitCalendarSection({
                         presentSources={new Set(occupancies.map(({ source }) => source))}
                         unitLabels={{
                             fullDay: t(`${ROOT}.fullDay`),
-                            manual: t(`${ROOT}.manual`)
+                            manual: t(`${ROOT}.manual`),
+                            renderMark: (source) => <UnitOriginMark source={source} />
                         }}
                     />
                 </>

@@ -8,7 +8,7 @@
  * day too.
  */
 
-import { EditIcon, GoogleIcon, LockIcon, SynchronizeIcon } from '@repo/icons';
+import { LockIcon } from '@repo/icons';
 import { OccupancySourceEnum, type OwnerUnit } from '@repo/schemas';
 import { type CSSProperties, type KeyboardEvent, useId, useMemo, useRef, useState } from 'react';
 import { type DateKey, parseDateKey, toDateKey } from '@/lib/calendar/occupancy-calendar-grid';
@@ -28,17 +28,18 @@ import { sourceFallbackLabel, sourceKeySuffix } from '../CalendarDayCell.client'
 import sourceStyles from '../CalendarSection.module.css';
 import type { UnitWords } from '../units/unit-words';
 import styles from './UnitCalendarSection.module.css';
+import { UnitOriginMark } from './UnitOriginMark';
 
 const ROOT = 'accommodation-units.editor.calendar';
 const COMMON_ROOT = 'host.properties.editor.calendar';
 
-/** The color and the mark of each origin. The mark is there because color alone says nothing. */
-const SOURCE_LOOK = {
-    [OccupancySourceEnum.MANUAL]: { className: sourceStyles.barManual, Icon: EditIcon },
-    [OccupancySourceEnum.GOOGLE_CALENDAR]: { className: sourceStyles.barGoogle, Icon: GoogleIcon },
-    [OccupancySourceEnum.AIRBNB]: { className: sourceStyles.barAirbnb, Icon: SynchronizeIcon },
-    [OccupancySourceEnum.BOOKING]: { className: sourceStyles.barBooking, Icon: SynchronizeIcon },
-    [OccupancySourceEnum.OTHER]: { className: sourceStyles.barOther, Icon: SynchronizeIcon }
+/** The color of each origin. {@link UnitOriginMark} says the same without color. */
+const SOURCE_CLASS = {
+    [OccupancySourceEnum.MANUAL]: sourceStyles.barManual,
+    [OccupancySourceEnum.GOOGLE_CALENDAR]: sourceStyles.barGoogle,
+    [OccupancySourceEnum.AIRBNB]: sourceStyles.barAirbnb,
+    [OccupancySourceEnum.BOOKING]: sourceStyles.barBooking,
+    [OccupancySourceEnum.OTHER]: sourceStyles.barOther
 } as const;
 
 /** How many days each key moves. */
@@ -114,6 +115,8 @@ export function UnitCalendarGrid({
         formatDate({ date, locale, options: { day: 'numeric', month: 'long' } });
 
     function moveFocus(event: KeyboardEvent<HTMLTableElement>): void {
+        // With a modifier the key belongs to the browser: Alt and the left arrow go back.
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         const step = KEY_STEPS[event.key];
         const from = event.target instanceof HTMLElement ? event.target.dataset.day : undefined;
         if (step === undefined || from === undefined) return;
@@ -132,7 +135,6 @@ export function UnitCalendarGrid({
 
     function renderBar({ occupancy, colStart, span, row, isStart, isEnd }: UnitBarSegment) {
         const { unitId, source, startKey, checkOutKey } = occupancy;
-        const { className, Icon } = SOURCE_LOOK[source];
         const name = names.get(unitId) ?? '';
         const text = t(`${ROOT}.bar`, undefined, {
             name,
@@ -147,7 +149,7 @@ export function UnitCalendarGrid({
                 tabIndex={-1}
                 className={cn(
                     styles.bar,
-                    className,
+                    SOURCE_CLASS[source],
                     isStart && styles.barStart,
                     isEnd && styles.barEnd
                 )}
@@ -158,12 +160,7 @@ export function UnitCalendarGrid({
                 aria-describedby={onBarOpen ? undefined : noteId}
                 onClick={() => onBarOpen?.(occupancy)}
             >
-                <Icon
-                    size={12}
-                    weight="regular"
-                    aria-hidden="true"
-                    className={styles.barIcon}
-                />
+                <UnitOriginMark source={source} />
                 <span className={styles.barName}>
                     {source === OccupancySourceEnum.MANUAL
                         ? name
