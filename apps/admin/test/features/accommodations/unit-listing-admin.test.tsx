@@ -29,6 +29,9 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 vi.mock('@/features/accommodations/components/AccommodationSubTabLayout', () => ({
     AccommodationSubTabLayout: ({ children }: { children: ReactNode }) => children
 }));
+vi.mock('@/components/auth/PermissionGate', () => ({
+    PermissionGate: ({ children }: { children: ReactNode }) => children
+}));
 vi.mock('@/features/billing/use-effective-set', () => ({
     useEffectiveSet: () => ({ has: () => false, isLoading: false })
 }));
@@ -164,6 +167,11 @@ describe('price and capacity (AC-19.6)', () => {
         expect(
             container.querySelectorAll('input, select, textarea, button, [contenteditable]')
         ).toHaveLength(0);
+        // Where they are changed: the tab of the units (HOS-4044).
+        expect(screen.getByRole('link', { name: `${CALCULATED}.editUnits` })).toHaveAttribute(
+            'href',
+            '/accommodations/$id/units'
+        );
     });
 
     it('should say that they are calculated even when no unit gives a price yet', async () => {

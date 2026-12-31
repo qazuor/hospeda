@@ -5,7 +5,7 @@
  * this one: the page loads it apart.
  */
 
-import type { AccommodationFamily, UnitNoun } from '@repo/schemas';
+import { type AccommodationFamily, resolveUnitNoun, type UnitNoun } from '@repo/schemas';
 import { useMemo, useState } from 'react';
 import { EmptyState } from '@/components/account/ui/EmptyState';
 import { ErrorState } from '@/components/account/ui/ErrorState';
@@ -68,8 +68,7 @@ export function UnitCalendarSection({
     const { groups, rows, viewedMonth } = month;
     const [chosen, setChosen] = useState(() => readUnitFilter({ accommodationId }));
     const [todayKey] = useState(() => toDateKey({ date: new Date() }));
-    // A hotel is always rented by the room, whatever word was stored.
-    const words = readUnitWords({ unitNoun: family === 'HOTEL' ? 'ROOM' : unitNoun, t });
+    const words = readUnitWords({ unitNoun: resolveUnitNoun({ family, unitNoun }), t });
     const filter = useMemo(
         () => resolveUnitFilter({ groups: groups ?? [], value: chosen }),
         [groups, chosen]

@@ -3,7 +3,7 @@
  * @description The beds of a unit group: a row for each kind, with how many of it (HOS-55).
  */
 
-import { BED_KINDS } from '@repo/schemas';
+import { BED_KINDS, type UnitGroupBedValues } from '@repo/schemas';
 import { useRef } from 'react';
 import { Field } from '@/components/account/ui/Field';
 import { Repeater } from '@/components/account/ui/Repeater';
@@ -12,7 +12,6 @@ import { TextInput } from '@/components/account/ui/TextInput';
 import type { FieldErrors } from '@/lib/forms/field-errors';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './UnitGroupForm.module.css';
-import type { UnitGroupBedValues } from './unit-group-form.schema';
 
 const ROOT = 'accommodation-units.editor.form.beds';
 

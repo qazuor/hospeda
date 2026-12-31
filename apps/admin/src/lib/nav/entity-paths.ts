@@ -13,6 +13,7 @@ export const ADMIN_ROUTES = {
         list: '/accommodations',
         detail: '/accommodations/$id',
         edit: '/accommodations/$id/edit',
+        units: '/accommodations/$id/units',
         create: '/accommodations/new'
     },
     accountProfile: {

@@ -1,11 +1,15 @@
+import { PermissionEnum } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
+import { PermissionGate } from '@/components/auth/PermissionGate';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import type { AccommodationCore } from '../schemas/accommodation-client.schema';
 
 /** Props of {@link CalculatedUnitValues}. */
 export interface CalculatedUnitValuesProps {
     /** A complex or hotel. */
-    readonly accommodation: Pick<AccommodationCore, 'extraInfo' | 'unitCount' | 'unitNoun'>;
+    readonly accommodation: Pick<AccommodationCore, 'id' | 'extraInfo' | 'unitCount' | 'unitNoun'>;
     /** The cheapest price, already formatted; `null` when no unit gives one. */
     readonly formattedPrice: string | null;
 }
@@ -16,7 +20,7 @@ export interface CalculatedUnitValuesProps {
  */
 export function CalculatedUnitValues({ accommodation, formattedPrice }: CalculatedUnitValuesProps) {
     const { t } = useTranslations();
-    const { extraInfo, unitCount, unitNoun } = accommodation;
+    const { id: accommodationId, extraInfo, unitCount, unitNoun } = accommodation;
     const noun =
         unitCount !== undefined && unitNoun
             ? t(
@@ -54,6 +58,15 @@ export function CalculatedUnitValues({ accommodation, formattedPrice }: Calculat
                         </div>
                     ))}
                 </dl>
+                <PermissionGate permissions={[PermissionEnum.ACCOMMODATION_VIEW_ALL]}>
+                    <Link
+                        to={ADMIN_ROUTES.accommodations.units}
+                        params={{ id: accommodationId }}
+                        className="mt-4 inline-block text-primary text-sm underline"
+                    >
+                        {t('admin-pages.accommodations.pricing.calculated.editUnits')}
+                    </Link>
+                </PermissionGate>
             </CardContent>
         </Card>
     );
