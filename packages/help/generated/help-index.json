@@ -1,5 +1,5 @@
 {
-  "contentHash": "3f15cbd186e3a3a5613a00de1291c7a5855515b7dffb03ff369799e5c2571432",
+  "contentHash": "48d40d83b9ded35e190c022a080bbcaaa5b1619efe908b34a79aedaa206743fe",
   "locales": {
     "es": [
       {
@@ -1908,7 +1908,7 @@
           "create-listing",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-30",
+        "reviewedAt": "2026-12-31",
         "sections": {
           "canDo": "Cargar la foto principal y sumar fotos a la galería desde la sección «Fotos» del editor:\n{{link:section:accommodation:fotos|Fotos de tu alojamiento}}, {{link:section:venue:fotos|Fotos de tu comercio}} o {{link:section:experience:fotos|Fotos de tu experiencia}}.\n\nEn los tres tipos de publicación podés reordenar la galería, elegir la portada y escribir el texto de cada foto.",
           "expect": "- Cada cambio se guarda al instante, sin un botón de guardar.\n- La foto principal es obligatoria para publicar: sin ella, {{article:publish-requirements|los requisitos para publicar}} no se cumplen.\n- Fotos que entran en la galería de un alojamiento: {{limit:max_photos_per_accommodation:accommodation}}. El editor te avisa cuántas te quedan.\n- Fotos que incluye el plan para la galería de tu ficha de Comer y salir: {{limit:max_photos_per_venue:venue}}. Para una experiencia: {{limit:max_photos_per_experience:experience}}. Los packs de fotos amplían el tope sin contar la portada.\n- Si tenés más fotos que tu tope (por ejemplo, porque terminó un pack), no se borra ninguna: las que pasan el tope llevan la marca «No se muestra: superás tu tope» y el público no las ve. Podés editarlas, reordenarlas o usarlas de portada.\n- Video propio de un alojamiento, un comercio o una experiencia: si tu plan lo incluye (o sumaste el complemento de video propio; mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}), tenés el bloque «Video propio (MP4)» debajo de las fotos, dentro de la tarjeta «Videos» (en un comercio o experiencia sin videos por enlace, aparece solo). El bloque te dice el largo y el peso máximos: ves el avance de la subida y después el estado «En revisión». Cuando el equipo de Hospeda lo aprueba, los visitantes ven una imagen de portada y lo reproducen cuando quieren, sin sonido automático. Cada publicación admite un solo video y podés eliminarlo cuando quieras.\n- Video de un comercio o de una experiencia: si tu plan lo incluye, en «Fotos», en la tarjeta «Videos», podés sumar el enlace de un video. Solo se aceptan enlaces de YouTube, Vimeo o Dailymotion; cualquier otro enlace se rechaza. Los visitantes lo ven en la ficha pública y podés quitarlo cuando quieras. Si tu plan no lo incluye, el editor te lo avisa.\n- Sin un plan que incluya fotos, el editor te lo dice y te lleva a los planes; tus fotos siguen ahí.",

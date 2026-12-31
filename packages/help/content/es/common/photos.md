@@ -49,7 +49,7 @@ covers:
   - "limit:max_photos_per_experience"
 entryFor:
   - "section:accommodation.fotos"
-reviewedAt: "2026-12-30"
+reviewedAt: "2026-12-31"
 ---
 
 ## Qué podés hacer
