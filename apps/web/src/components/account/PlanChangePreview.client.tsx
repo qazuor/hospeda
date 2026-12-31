@@ -151,8 +151,8 @@ export function PlanChangePreview({
 }
 
 /**
- * The units and common listings a preview asks the owner to choose between, with the date of the change. `null`
- * carries over a failed read.
+ * The units and common listings a preview asks the owner to choose between, with the date of the
+ * change. `null` carries over a failed read.
  */
 export function toKeepUnitsList({
     preview
