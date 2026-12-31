@@ -112,6 +112,10 @@ export {
     mapAddonVersionPublicationWriteError
 } from './billing/addon-catalog/addon-version-publication-authorization.js';
 export * from './billing/addon-catalog/admin-addon-catalog.read.js';
+export {
+    type AbandonAgreementVersionResult,
+    abandonAgreementVersion
+} from './billing/agreement/abandon-agreement-version.service.ts';
 export type { AgreementResponsePorts } from './billing/agreement/agreement-customer-response';
 export { readAgreementPublicationBlock } from './billing/agreement/agreement-publication-policy';
 export { AgreementVersionRaceError } from './billing/agreement/agreement-version-race-error.ts';
