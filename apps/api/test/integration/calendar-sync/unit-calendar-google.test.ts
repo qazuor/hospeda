@@ -564,6 +564,8 @@ describe('one account with a calendar per unit', () => {
         const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
         const swept = await calendarSyncGoogleJob.handler({
+            runId: 'run-1',
+            correlationId: 'correlation-1',
             logger,
             startedAt: new Date(),
             dryRun: false
