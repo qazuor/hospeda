@@ -59,11 +59,16 @@ export interface AmenityCatalogBrowserProps {
     readonly onToggleFeature: (id: string) => void;
     /** Declared relation attributes, keyed by amenity id. */
     readonly amenityAttributes?: Readonly<Record<string, AmenityAttributeValue>>;
-    /** Replaces the declared attributes of one amenity (the dialog's "Aplicar"). */
-    readonly onChangeAmenityAttributes: (input: {
+    /**
+     * Replaces the declared attributes of one amenity (the dialog's "Aplicar"). Omitted where an
+     * amenity has none, and then no tile offers details.
+     */
+    readonly onChangeAmenityAttributes?: (input: {
         readonly amenityId: string;
         readonly value: AmenityAttributeValue;
     }) => void;
+    /** Amenities shown as marked that cannot be changed here, and why (HOS-55). They count as none. */
+    readonly locked?: { readonly amenityIds: ReadonlySet<string>; readonly label: string };
 }
 
 /**
@@ -82,7 +87,8 @@ export function AmenityCatalogBrowser({
     onToggleAmenity,
     onToggleFeature,
     amenityAttributes,
-    onChangeAmenityAttributes
+    onChangeAmenityAttributes,
+    locked
 }: AmenityCatalogBrowserProps): JSX.Element | null {
     const { t, tPlural } = createTranslations(locale);
     const idPrefix = useId();
@@ -119,7 +125,8 @@ export function AmenityCatalogBrowser({
 
     const renderTile = (item: AmenityData, kind: CatalogBrowserKind): JSX.Element => {
         const label = getLabel(item, kind);
-        const selected = isSelected(item, kind);
+        const isLocked = kind === 'amenity' && (locked?.amenityIds.has(item.id) ?? false);
+        const selected = isLocked || isSelected(item, kind);
         const summary =
             kind === 'amenity' ? summarizeAmenityAttributes({ value: attributes[item.id], t }) : [];
         const hasDetails = summary.length > 0;
@@ -137,6 +144,7 @@ export function AmenityCatalogBrowser({
                     className={styles.tile}
                     aria-pressed={selected}
                     data-kind={kind}
+                    disabled={isLocked}
                     onClick={() =>
                         kind === 'amenity' ? onToggleAmenity(item.id) : onToggleFeature(item.id)
                     }
@@ -152,9 +160,12 @@ export function AmenityCatalogBrowser({
                             />
                         )}
                     </span>
-                    <span className={styles.tileLabel}>{label}</span>
+                    <span className={styles.tileLabel}>
+                        {label}
+                        {isLocked && <span className={styles.tileNote}> {locked?.label}</span>}
+                    </span>
                 </button>
-                {selected && kind === 'amenity' && (
+                {selected && kind === 'amenity' && onChangeAmenityAttributes && (
                     <div className={styles.details}>
                         <button
                             type="button"
@@ -387,13 +398,15 @@ export function AmenityCatalogBrowser({
                 </section>
             </div>
 
-            <AmenityDetailsDialog
-                locale={locale}
-                target={detailsTarget}
-                declared={detailsTarget ? attributes[detailsTarget.id] : undefined}
-                onApply={onChangeAmenityAttributes}
-                onClose={() => setDetailsTarget(null)}
-            />
+            {onChangeAmenityAttributes ? (
+                <AmenityDetailsDialog
+                    locale={locale}
+                    target={detailsTarget}
+                    declared={detailsTarget ? attributes[detailsTarget.id] : undefined}
+                    onApply={onChangeAmenityAttributes}
+                    onClose={() => setDetailsTarget(null)}
+                />
+            ) : null}
         </div>
     );
 }
