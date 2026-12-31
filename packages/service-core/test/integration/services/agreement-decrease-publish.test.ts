@@ -338,3 +338,27 @@ describe('AC-8.16 the validations of a decrease', () => {
         expect(x.change).not.toHaveBeenCalled();
     });
 });
+
+describe('a database error while publishing', () => {
+    it('carries neither the query nor the free text of the items', async () => {
+        const x = await fixture();
+        const [item = ''] = x.terms.items;
+        vi.spyOn(db.agreementModel, 'insertVersion').mockRejectedValue(
+            Object.assign(new Error(`insert failed, params: ${item}`), {
+                params: [item],
+                cause: { code: '23514' }
+            })
+        );
+
+        const error = await x.publish().catch((raw: unknown) => raw);
+
+        expect(error).toMatchObject({
+            code: 'INTERNAL_ERROR',
+            reason: 'AGREEMENT_ACCOUNT_WRITE_FAILED'
+        });
+        expect((error as Error).message).not.toContain(item);
+        expect(error).not.toHaveProperty('params');
+        expect((error as Error).cause).toBeUndefined();
+        expect(x.change).not.toHaveBeenCalled();
+    });
+});

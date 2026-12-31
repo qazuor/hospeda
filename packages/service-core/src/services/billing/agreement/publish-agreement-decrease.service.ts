@@ -34,6 +34,7 @@ import {
     confirmAgreementAmount
 } from './confirm-agreement-amount.ts';
 import { failAgreementVersionInTx } from './fail-agreement-version.ts';
+import { mapAgreementQueryError } from './map-agreement-query-error';
 import { promoteAgreementVersionInTx } from './promote-agreement-version.ts';
 import { readAgreementVersionTerms } from './read-agreement-version-terms.ts';
 
@@ -241,9 +242,12 @@ export async function publishAgreementDecrease(
     const { actor, agreementId } = input;
     const db = getDb();
     const { terms } = await readAgreementForVersionAct({ ...input, db });
-    const published = await db.transaction((tx) =>
-        insertApplyingVersion({ tx, agreementId, actor, terms, now: ports.clock.now() })
-    );
+    // The version's free items travel as query parameters: a raw database error must not leave.
+    const published = await db
+        .transaction((tx) =>
+            insertApplyingVersion({ tx, agreementId, actor, terms, now: ports.clock.now() })
+        )
+        .catch((error: unknown) => mapAgreementQueryError(error));
     const { versionId } = published;
     const confirmation = await confirmAgreementAmount(
         {
