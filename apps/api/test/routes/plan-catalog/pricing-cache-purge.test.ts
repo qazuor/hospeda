@@ -9,6 +9,7 @@ import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../../src/types';
+import { injectClock, systemClock } from '../../../src/utils/clock';
 
 const { mockPurge, service } = vi.hoisted(() => ({
     mockPurge: vi.fn(),
@@ -192,6 +193,8 @@ function send(input: {
 }
 
 beforeEach(() => {
+    // The composition root injects it in the app; publishing a plan version reads it.
+    injectClock({ clock: systemClock });
     mockPurge.mockReset().mockResolvedValue(undefined);
     for (const fn of Object.values(service)) fn.mockReset();
 });
