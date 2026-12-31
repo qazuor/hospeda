@@ -1245,11 +1245,11 @@
             ]
         },
         {
-            "file": "packages/service-core/src/services/billing/agreement/withdraw-agreement.service.ts",
-            "symbol": "readLivePayer",
+            "file": "packages/service-core/src/services/billing/agreement/read-offered-version.ts",
+            "symbol": "readLiveVersionPayer",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "Reads the live payer of the version being withdrawn; its children close with it through the propagation.",
+            "reason": "Reads the live payer of the offered version being withdrawn or replaced; its children close with it through the propagation.",
             "evidence": [
                 {
                     "code": "eq(subscriptions.class, 'ACUERDO')"
