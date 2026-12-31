@@ -640,6 +640,27 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
   - The recovery with the notice missing: integration `addon-credited-pending-recovery.test.ts`. On
     staging the notice normally arrives, so the step may only show that nothing breaks.
 
+### S29 — A plan version is published with its prices (HOS-4516)
+
+- **Preconditions:** On `staging`, a super admin, a plan on sale with a monthly and an annual price,
+  and an account subscribed to it.
+- **Steps:**
+  1. In the admin plan catalog, open the publish form of that plan and read the price of each cycle.
+  2. Change only the monthly price, ask for the review and publish.
+  3. Open the public plans page and start a purchase of that plan, without paying.
+  4. In the form, check a cycle without a price and ask for the review.
+  5. Publish the plan again with its original monthly price.
+- **Expected:** The form starts from the current prices. The review shows the previous and the new
+  price. The plan never leaves the public page, and the page and the checkout show the new monthly
+  price and the same annual one. Step 4 is rejected before the review. The existing subscription keeps
+  its plan version and its amount.
+- **Evidence:** The `billing_option` rows of both versions; the `billing_option.price_set` event; the
+  `subscription` row before and after; the public page.
+- **Covers:** HOS-4516.
+- **Coverage:**
+  - The rules and the saved rows: integration `plan-publication.prices.test.ts`.
+  - The public page and the checkout after a real publication: this step.
+
 ## Part 2 — Production (cutover step 5c)
 
 Executed in step 5c of the cutover, after step 5. **Owner only.**

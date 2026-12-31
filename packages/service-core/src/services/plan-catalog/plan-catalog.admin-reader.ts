@@ -38,15 +38,15 @@ export async function readAdminPlanCatalog(input: {
             )
         );
     const byPlan = new Map(currentRows.map((version) => [version.planId, version]));
-    const { loadEffects, loadVersionCycles } = await import('./plan-publication.reader.js');
+    const { loadEffects, loadVersionPrices } = await import('./plan-publication.reader.js');
     const plans = await Promise.all(
         planRows.map(async (plan) => {
             const version = byPlan.get(plan.id);
             let currentVersion: AdminCatalogPlanVersion | null = null;
             if (version) {
-                const [effects, cycleResult] = await Promise.all([
+                const [effects, prices] = await Promise.all([
                     loadEffects({ client, versionId: version.id }),
-                    loadVersionCycles({ client, versionId: version.id })
+                    loadVersionPrices({ client, versionId: version.id })
                 ]);
                 currentVersion = {
                     versionId: version.id,
@@ -60,7 +60,8 @@ export async function readAdminPlanCatalog(input: {
                         compareKey(a.key, b.key)
                     ),
                     limits: [...effects.limits].sort((a, b) => compareKey(a.key, b.key)),
-                    cycles: [...(cycleResult.cycles ?? [])].sort()
+                    cycles: prices.map(({ cycle }) => cycle).sort(),
+                    prices: [...prices].sort((a, b) => compareKey(a.cycle, b.cycle))
                 };
             }
             return {

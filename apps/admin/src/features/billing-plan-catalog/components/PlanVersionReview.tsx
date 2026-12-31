@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
+import { formatMinorUnits } from '@/lib/format-helpers';
 import { usePublishPlanVersion } from '../hooks/usePlanCatalog';
 
 /** Shows a server preview and publishes its exact reviewed content. */
@@ -34,6 +35,10 @@ export function PlanVersionReview({
     const absent = tr(`${root}review.absent`);
     const display = (value: unknown) =>
         value == null ? absent : typeof value === 'string' ? value : JSON.stringify(value);
+    const price = (amount: number | null) =>
+        amount === null
+            ? tr(`${root}review.noPrice`)
+            : formatMinorUnits({ amountMinor: amount, currency: 'ARS' });
     const publishVersion = async () => {
         setError(null);
         try {
@@ -84,6 +89,32 @@ export function PlanVersionReview({
                     </table>
                 </div>
             )}
+            {confirmation.prices.length > 0 ? (
+                <table
+                    className="w-full text-sm"
+                    data-testid="plan-version-review-prices"
+                >
+                    <caption className="text-left font-medium">
+                        {tr(`${root}review.pricesTitle`)}
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th>{tr(`${root}cyclePrice.cycle`)}</th>
+                            <th>{tr(`${root}review.from`)}</th>
+                            <th>{tr(`${root}review.to`)}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {confirmation.prices.map(({ cycle, previousAmount, newAmount }) => (
+                            <tr key={cycle}>
+                                <td>{tr(`${root}cycles.${cycle}`)}</td>
+                                <td>{price(previousAmount)}</td>
+                                <td>{price(newAmount)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            ) : null}
             <p>
                 {tPlural(`${root}review.reach` as TranslationKey, confirmation.anchoredCustomers)}
             </p>

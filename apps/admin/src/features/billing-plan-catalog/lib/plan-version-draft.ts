@@ -17,6 +17,8 @@ export type PlanVersionDraft = {
     readonly allowsPause: boolean;
     readonly inheritsTouristVip: boolean;
     readonly cycles: BillingCycle[];
+    /** Typed price of each cycle, in centavos; kept while a cycle is unchecked. */
+    readonly prices: Partial<Record<BillingCycle, string>>;
     readonly entitlements: EntitlementDraft[];
     readonly limits: LimitDraft[];
 };
@@ -36,6 +38,7 @@ export function toDraft({
             allowsPause: false,
             inheritsTouristVip: false,
             cycles: [],
+            prices: {},
             entitlements: [],
             limits: []
         };
@@ -48,6 +51,9 @@ export function toDraft({
         allowsPause: currentVersion.allowsPause,
         inheritsTouristVip: currentVersion.inheritsTouristVip,
         cycles: [...(currentVersion.cycles ?? [])],
+        prices: Object.fromEntries(
+            (currentVersion.prices ?? []).map(({ cycle, amount }) => [cycle, String(amount)])
+        ),
         entitlements: currentVersion.entitlements.map((item, index) => ({
             rowId: `entitlement-${index}`,
             key: item.key,
@@ -76,6 +82,10 @@ export function toContent({
         allowsPause: draft.allowsPause,
         inheritsTouristVip: draft.inheritsTouristVip,
         cycles: draft.cycles,
+        prices: draft.cycles.flatMap((cycle) => {
+            const amount = draft.prices[cycle]?.trim();
+            return amount ? [{ cycle, amount: Number(amount) }] : [];
+        }),
         entitlements: draft.entitlements
             .filter((item) => item.key.trim())
             .map((item) => ({
