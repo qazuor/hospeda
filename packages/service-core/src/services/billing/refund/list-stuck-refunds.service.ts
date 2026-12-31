@@ -1,5 +1,9 @@
-import { and, asc, count, eq, getDb, payments, refunds, sql } from '@repo/db';
-import { ServiceErrorCode } from '@repo/schemas';
+import { and, asc, count, type DrizzleClient, eq, getDb, payments, refunds, sql } from '@repo/db';
+import {
+    type ReadStuckRefundRejection,
+    ServiceErrorCode,
+    StuckRefundParamsSchema
+} from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
 import {
@@ -98,6 +102,61 @@ export function suggestStuckRefundAction(input: {
     return tally.acceptedAmount < input.refundAmount ? 'SETTLE_REMAINDER' : 'RETRY';
 }
 
+/** The columns a stuck refund is built from. */
+const stuckRefundColumns = () => ({
+    refundId: refunds.id,
+    amount: refunds.amount,
+    paymentId: refunds.paymentId,
+    manualPaymentId: refunds.manualPaymentId,
+    createdAt: refunds.createdAt,
+    currency: payments.currency
+});
+
+type StuckRefundRow = {
+    readonly refundId: string;
+    readonly amount: number;
+    readonly paymentId: string | null;
+    readonly manualPaymentId: string | null;
+    readonly createdAt: Date;
+    readonly currency: string | null;
+};
+
+/** Adds to each row its call tally, its suggested exit and the name of its payment. */
+async function describeStuckRefunds(input: {
+    readonly rows: readonly StuckRefundRow[];
+    readonly now: Date;
+    readonly tx: DrizzleClient;
+}): Promise<readonly StuckRefund[]> {
+    const { rows, now, tx } = input;
+    const tallies = await readRefundCallTallies({
+        db: tx,
+        refundIds: rows.map((row) => row.refundId)
+    });
+    const paymentOf = await resolveRefundPayments({ rows, tx });
+    return rows.map((row): StuckRefund => {
+        const tally = tallies.get(row.refundId);
+        const unanswered = tally?.unanswered ?? [];
+        const oldest = unanswered.reduce<Date | null>(
+            (min, call) => (min === null || call.createdAt < min ? call.createdAt : min),
+            null
+        );
+        return {
+            refundId: row.refundId,
+            amountMinor: row.amount,
+            currency: row.currency,
+            createdAt: row.createdAt,
+            payment: paymentOf(row),
+            providerCallCount: tally?.calls.length ?? 0,
+            unansweredCallCount: unanswered.length,
+            oldestUnansweredAt: oldest,
+            acceptedAmountMinor: tally?.acceptedAmount ?? 0,
+            suggestedAction: tally
+                ? suggestStuckRefundAction({ tally, refundAmount: row.amount, now })
+                : null
+        };
+    });
+}
+
 /**
  * HOS-2560 — lists the `CONFIRMED` refunds stuck on a live provider call
  * ({@link hasLiveProviderCallSql}: one the provider accepted, or one with no stored answer), the
@@ -131,48 +190,72 @@ export async function listStuckRefunds(input: {
         const stuck = stuckRefundsWhere();
         const [{ total = 0 } = {}] = await tx.select({ total: count() }).from(refunds).where(stuck);
         const rows = await tx
-            .select({
-                refundId: refunds.id,
-                amount: refunds.amount,
-                paymentId: refunds.paymentId,
-                manualPaymentId: refunds.manualPaymentId,
-                createdAt: refunds.createdAt,
-                currency: payments.currency
-            })
+            .select(stuckRefundColumns())
             .from(refunds)
             .leftJoin(payments, eq(payments.id, refunds.paymentId))
             .where(stuck)
             .orderBy(asc(refunds.createdAt), asc(refunds.id))
             .limit(pageSize)
             .offset((page - 1) * pageSize);
-        const tallies = await readRefundCallTallies({
-            db: tx,
-            refundIds: rows.map((row) => row.refundId)
-        });
-
-        const paymentOf = await resolveRefundPayments({ rows, tx });
-        const items = rows.map((row): StuckRefund => {
-            const tally = tallies.get(row.refundId);
-            const unanswered = tally?.unanswered ?? [];
-            const oldest = unanswered.reduce<Date | null>(
-                (min, call) => (min === null || call.createdAt < min ? call.createdAt : min),
-                null
-            );
-            return {
-                refundId: row.refundId,
-                amountMinor: row.amount,
-                currency: row.currency,
-                createdAt: row.createdAt,
-                payment: paymentOf(row),
-                providerCallCount: tally?.calls.length ?? 0,
-                unansweredCallCount: unanswered.length,
-                oldestUnansweredAt: oldest,
-                acceptedAmountMinor: tally?.acceptedAmount ?? 0,
-                suggestedAction: tally
-                    ? suggestStuckRefundAction({ tally, refundAmount: row.amount, now })
-                    : null
-            };
-        });
+        const items = await describeStuckRefunds({ rows, now, tx });
         return { items, total };
+    });
+}
+
+function readRejection(input: {
+    readonly code: ServiceErrorCode;
+    readonly message: string;
+    readonly reason: ReadStuckRefundRejection;
+}): ServiceError {
+    return new ServiceError(input.code, input.message, undefined, input.reason);
+}
+
+/**
+ * HOS-4608 — reads one stuck refund by its id, with the same data {@link listStuckRefunds} gives
+ * for a row, so a refund operated by id is named before it is confirmed. A failed read of the
+ * names rejects. Call it only after checking the actor's permission.
+ *
+ * @param input.refundId - The refund
+ * @param input.now - The current instant, from the injected clock (the 24-hour retry limit)
+ * @returns The stuck refund
+ * @throws {ServiceError} NOT_FOUND `REFUND_NOT_FOUND` when no such refund exists, ALREADY_EXISTS
+ * `REFUND_NOT_STUCK` when it exists and {@link listStuckRefunds} would leave it out
+ */
+export async function readStuckRefund(input: {
+    readonly refundId: string;
+    readonly now: Date;
+}): Promise<StuckRefund> {
+    const parsed = StuckRefundParamsSchema.safeParse({ refundId: input.refundId });
+    if (!parsed.success)
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            'Invalid refund id',
+            undefined,
+            'STUCK_REFUNDS_INPUT_INVALID'
+        );
+    const { refundId } = parsed.data;
+
+    return getDb().transaction(async (tx) => {
+        const [row] = await tx
+            .select({ ...stuckRefundColumns(), stuck: sql<boolean>`${stuckRefundsWhere()}` })
+            .from(refunds)
+            .leftJoin(payments, eq(payments.id, refunds.paymentId))
+            .where(eq(refunds.id, refundId))
+            .limit(1);
+        if (!row)
+            throw readRejection({
+                code: ServiceErrorCode.NOT_FOUND,
+                message: 'Refund not found',
+                reason: 'REFUND_NOT_FOUND'
+            });
+        if (!row.stuck)
+            throw readRejection({
+                code: ServiceErrorCode.ALREADY_EXISTS,
+                message: 'Refund is not stuck on a provider call',
+                reason: 'REFUND_NOT_STUCK'
+            });
+        const [refund] = await describeStuckRefunds({ rows: [row], now: input.now, tx });
+        if (!refund) throw new Error('A described refund is missing');
+        return refund;
     });
 }

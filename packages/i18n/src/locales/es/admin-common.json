@@ -528,6 +528,13 @@
                 "missing": "Complemento que ya no existe",
                 "forbidden": "Complemento (sin permiso para verlo)",
                 "unnamed": "Complemento sin datos"
+            },
+            "plan": {
+                "deleted": "{{name}} (borrado)",
+                "deletedUnnamed": "Plan borrado",
+                "missing": "Plan que ya no existe",
+                "forbidden": "Plan (sin permiso para verlo)",
+                "unnamed": "Plan sin nombre"
             }
         }
     }
