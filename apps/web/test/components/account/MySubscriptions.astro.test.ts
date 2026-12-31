@@ -14,7 +14,7 @@ describe('MySubscriptions SSR block', () => {
             'utf8'
         );
         expect(page).toMatch(
-            /const showSubscriptions = shouldShowMySubscriptions\(\{\s*readFailed: shownSubscriptions === null,\s*hasOwnContent: shownSubscriptions !== null && hasOwnSubscriptionContent\(\{ result: shownSubscriptions \}\),\s*hasAgreement,\s*hasActiveTrial: activeTrials.length > 0\s*\}\);/u
+            /const showSubscriptions = shouldShowMySubscriptions\(\{\s*readFailed: shownSubscriptions === null,\s*hasOwnContent: shownSubscriptions !== null && hasOwnSubscriptionContent\(\{ result: shownSubscriptions \}\),\s*hasAgreement: agreements === null \? null : hasAgreement,\s*hasActiveTrial: activeTrials.length > 0\s*\}\);/u
         );
         expect(page).toMatch(/\{showSubscriptions && <MySubscriptions\s/u);
         expect(source).not.toContain('hasAgreement');

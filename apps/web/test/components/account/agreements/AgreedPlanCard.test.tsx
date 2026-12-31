@@ -155,6 +155,18 @@ describe('AgreedPlanCard', () => {
         await waitFor(() => expect(screen.getByRole('article')).toBeTruthy());
         expect(mocks.refresh).toHaveBeenCalledWith({ delayMs: 0 });
     });
+    it('refreshes SSR state when the retry finds no agreement, to bring the empty state back', async () => {
+        mocks.mine.mockResolvedValue({ ok: true, data: { agreements: [] } });
+        render(
+            <AgreedPlanCard
+                initialEntries={null}
+                locale="es"
+                accountEmail="owner@mail.test"
+            />
+        );
+        fireEvent.click(screen.getByRole('button'));
+        await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith({ delayMs: 0 }));
+    });
     it('a repeated read failure remains retryable without an alarming error card', async () => {
         mocks.mine.mockResolvedValue({ ok: false, error: { status: 503 } });
         render(

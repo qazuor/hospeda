@@ -39,8 +39,9 @@ export function AgreedPlanCard({
             const result = await agreementsApi.mine();
             if (result.ok) {
                 setEntries(result.data.agreements);
-                // Refresh the SSR tabs, empty state and trial summary together with the cards.
-                if (result.data.agreements.length > 0) scheduleSubscriptionRefresh({ delayMs: 0 });
+                // Refresh the SSR tabs, empty state and trial summary together with the cards,
+                // also with no agreement: the unread render left the empty state out.
+                scheduleSubscriptionRefresh({ delayMs: 0 });
             }
         } catch {
             // Keep the neutral retry: failure is not evidence that this account has an agreement.

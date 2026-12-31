@@ -25,4 +25,20 @@ describe('H2 own-subscriptions section visibility', () => {
             shouldShowMySubscriptions({ readFailed, hasOwnContent, hasAgreement, hasActiveTrial })
         ).toBe(expected);
     });
+
+    it.each([
+        // own content, active trial, visible
+        [false, false, false],
+        [false, true, false],
+        [true, false, true]
+    ])('unread agreements, content=%s trial=%s renders=%s', (hasOwnContent, hasActiveTrial, expected) => {
+        expect(
+            shouldShowMySubscriptions({
+                readFailed: false,
+                hasOwnContent,
+                hasAgreement: null,
+                hasActiveTrial
+            })
+        ).toBe(expected);
+    });
 });
