@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { apiClient } from '@/lib/api/client';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import type { ApiResult } from '@/lib/api/types';
+import { agreementRefusalKey } from '@/lib/billing/agreement-refusal';
 import {
     buildPlanChangeOfferView,
     type PlanChangeOfferView,
@@ -222,6 +223,11 @@ export function planChangeErrorMessage({
     readonly locale: SupportedLocale;
 }): string {
     const { t } = createTranslations(locale);
+    const details = result.error.details;
+    const detailsReason =
+        details && typeof details === 'object' && 'reason' in details ? details.reason : null;
+    const agreement = agreementRefusalKey({ reason: result.error.reason ?? detailsReason });
+    if (agreement) return t(agreement);
     if (
         result.error.status === 502 &&
         result.error.code === 'PROVIDER_ERROR' &&
@@ -234,9 +240,7 @@ export function planChangeErrorMessage({
         return t('account.subscription.mine.planChange.reason.providerNotApplied');
     if (result.error.status !== 409 && result.error.status !== 422)
         return t('account.subscription.mine.planChange.error');
-    const details = result.error.details;
-    const reason =
-        details && typeof details === 'object' && 'reason' in details ? details.reason : null;
+    const reason = detailsReason;
     if (
         reason === 'CHANGE_WINDOW_TOO_SHORT' &&
         details &&

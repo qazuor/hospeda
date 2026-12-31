@@ -117,6 +117,46 @@ describe('TEST:B8b:25 PauseOffer', () => {
             view.unmount();
         }
     });
+    it.each([
+        ['preview', 'pause-refusal'],
+        ['act', 'pause-offer']
+    ] as const)('HOS-3461 says on the %s that an agreed plan cannot be paused', async (step, testId) => {
+        fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+            if (step === 'act' && init?.method === 'POST')
+                return {
+                    ok: false,
+                    status: 409,
+                    json: async () => ({
+                        success: false,
+                        error: {
+                            code: 'ALREADY_EXISTS',
+                            message: 'x',
+                            reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE'
+                        }
+                    })
+                };
+            return response(
+                step === 'act'
+                    ? courtesyPreview
+                    : { offered: false, reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' }
+            );
+        });
+        render(
+            <PauseOffer
+                subscriptionId={id}
+                locale="es"
+            />
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Pausar suscripción' }));
+        if (step === 'act')
+            fireEvent.click(await screen.findByTestId('pause-confirm-courtesy-forfeit'));
+        await waitFor(() =>
+            expect(screen.getByTestId(testId)).toHaveTextContent(
+                'Los planes acordados no se pueden pausar. Si necesitás ayuda, escribinos.'
+            )
+        );
+    });
+
     it('TEST:B9b:8 warns with the courtesy end date and confirms the forfeit with the selected months', async () => {
         fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
             init?.method === 'POST'

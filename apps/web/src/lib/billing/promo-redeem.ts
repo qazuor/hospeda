@@ -1,6 +1,8 @@
 /** Pure display and parsing helpers for promo-code redemption. */
+
 import { RedeemPromoCodeResponseSchema } from '@repo/schemas';
 import type { z } from 'zod';
+import { agreementRefusalKey } from '@/lib/billing/agreement-refusal';
 import type { OwnSubscriptionStatus } from '@/lib/billing/self-cancel';
 import { formatPrice } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -40,8 +42,18 @@ const PROMO_REDEMPTION_REASONS = [
     'NO_TRIAL',
     'TRIAL_ENDED',
     'CEILING_REACHED',
-    'REDEMPTION_KEY_CONFLICT'
+    'REDEMPTION_KEY_CONFLICT',
+    'AGREEMENT_MANAGED'
 ] as const;
+
+/** The translation key of a known redemption refusal. */
+export function redeemRejectionKey({
+    reason
+}: {
+    readonly reason: (typeof PROMO_REDEMPTION_REASONS)[number];
+}): string {
+    return agreementRefusalKey({ reason }) ?? `common.apiError.${reason}`;
+}
 
 /** Parse a successful redemption response; malformed payloads fail closed. */
 export function parseRedeemResult({

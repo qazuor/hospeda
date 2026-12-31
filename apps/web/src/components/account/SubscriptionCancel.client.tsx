@@ -1,6 +1,7 @@
 import { CancellationReasonEnum } from '@repo/schemas';
 import { useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
+import { agreementRefusalKey } from '@/lib/billing/agreement-refusal';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 import {
     ADDON_LINE_KEY,
@@ -49,6 +50,7 @@ export function SubscriptionCancel({
     const [state, setState] = useState<State>('idle');
     const [preview, setPreview] = useState<Preview | null>(null);
     const [endDate, setEndDate] = useState<string | null>(null);
+    const [refusalKey, setRefusalKey] = useState<string | null>(null);
     const [reason, setReason] = useState<CancellationReasonEnum | ''>('');
     const headingId = `self-cancel-heading-${subscriptionId}`;
 
@@ -77,7 +79,10 @@ export function SubscriptionCancel({
                 ...(reason ? { reason } : {})
             });
             if (!result.ok) {
-                setState(result.error?.status === 409 ? 'stateChanged' : 'actError');
+                const refusal = agreementRefusalKey({ reason: result.error?.reason });
+                setRefusalKey(refusal);
+                if (refusal) setState('actError');
+                else setState(result.error?.status === 409 ? 'stateChanged' : 'actError');
                 return;
             }
             const parsed = result.data;
@@ -180,7 +185,7 @@ export function SubscriptionCancel({
                 className={styles.flow}
                 data-expanded="true"
             >
-                <p>{t('account.subscription.cancel.actError')}</p>
+                <p>{t(refusalKey ?? 'account.subscription.cancel.actError')}</p>
                 <div className={styles.actions}>
                     <Button
                         variant="danger"
