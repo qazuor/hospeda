@@ -43,8 +43,8 @@ type State =
     | {
           readonly kind: 'done';
           readonly result: AccountClaimResult;
-          /** The preview announced an unanswered agreement proposal. */
-          readonly pendingProposal: boolean;
+          /** What the preview announced. */
+          readonly view: AccountClaimView;
       };
 
 /** The link is worth nothing, or the account could not be read. */
@@ -72,31 +72,56 @@ function ClaimProblem({
     );
 }
 
+/** Identifies one draft in both the preview and the result of a claim. */
+const listingKey = ({ vertical, slug }: { readonly vertical: string; readonly slug: string }) =>
+    `${vertical}:${slug}`;
+
+/** What the proposal holds back, as the server announced it: nothing, some drafts or all. */
+function proposalTextKey(input: { readonly waiting: number; readonly total: number }) {
+    if (input.waiting === 0) return 'account.claim.pendingProposal';
+    return input.waiting === input.total
+        ? 'account.claim.pendingProposalWaiting'
+        : 'account.claim.pendingProposalSome';
+}
+
 /** The account is claimed: what was published and what still needs something. */
 function ClaimDone({
     locale,
     result,
-    pendingProposal
+    view
 }: AccountClaimProps & {
     readonly result: AccountClaimResult;
-    readonly pendingProposal: boolean;
+    readonly view: AccountClaimView;
 }) {
     const { t, tPlural } = createTranslations(locale);
     const { listings, signedIn } = result;
     const pending = listings.some((listing) => listing.state !== 'PUBLISHED');
     const outcome = listings.length === 0 ? 'account' : pending ? 'someMissing' : 'published';
+    const pendingProposal = view.pendingAgreementResponse;
+    const held = new Set(view.listings.filter((item) => item.waitsForProposal).map(listingKey));
+    // Only what was announced to wait and did not get published.
+    const waiting = new Set(
+        listings
+            .filter((item) => item.state === 'PENDING' && held.has(listingKey(item)))
+            .map(listingKey)
+    );
+    const outcomeText =
+        outcome === 'published'
+            ? tPlural('account.claim.done.published', listings.length)
+            : t(`account.claim.done.${outcome}`);
     return (
         <ClaimMessage
             tone="success"
             title={t('account.claim.done.title')}
             text={
-                pendingProposal
-                    ? t('account.claim.pendingProposal')
-                    : outcome === 'published'
-                      ? tPlural('account.claim.done.published', listings.length)
-                      : t(`account.claim.done.${outcome}`)
+                waiting.size > 0
+                    ? t(proposalTextKey({ waiting: waiting.size, total: listings.length }))
+                    : outcomeText
             }
         >
+            {pendingProposal && waiting.size === 0 && (
+                <p className={styles.text}>{t('account.claim.pendingProposal')}</p>
+            )}
             {listings.length > 0 && (
                 <ul className={styles.list}>
                     {listings.map(({ vertical, id, slug, name, state: listingState, reason }) => (
@@ -106,6 +131,11 @@ function ClaimDone({
                         >
                             <span className={styles.itemName}>
                                 {name}
+                                {waiting.has(listingKey({ vertical, slug })) && (
+                                    <span className={styles.itemReason}>
+                                        {t('account.claim.waitsForProposal')}
+                                    </span>
+                                )}
                                 {reason && (
                                     <span className={styles.itemReason}>
                                         {publishRefusalText({
@@ -209,15 +239,16 @@ export function AccountClaim({ locale }: AccountClaimProps) {
             <ClaimDone
                 locale={locale}
                 result={state.result}
-                pendingProposal={state.pendingProposal}
+                view={state.view}
             />
         );
     }
 
     const { view } = state;
     const publishes = view.listings.length > 0;
-    // Nothing goes live while a proposal is unanswered, so nothing here may promise it.
-    const publishesNow = publishes && !view.pendingAgreementResponse;
+    // The server says which drafts a pending proposal holds; promise only a whole publication.
+    const waiting = view.listings.filter((item) => item.waitsForProposal).length;
+    const publishesNow = publishes && waiting === 0;
     const passwordI18n: PasswordFieldI18n = {
         showPassword: t('auth.signUp.showPassword'),
         hidePassword: t('auth.signUp.hidePassword'),
@@ -259,11 +290,7 @@ export function AccountClaim({ locale }: AccountClaimProps) {
                 // This sign-in never leaves the page: same resolution, in place (HOS-3226).
                 await applySessionPreferences({ pageLocale: locale });
             }
-            setState({
-                kind: 'done',
-                result: result.data,
-                pendingProposal: view.pendingAgreementResponse
-            });
+            setState({ kind: 'done', result: result.data, view });
             return;
         }
         setBusy(false);
@@ -290,33 +317,48 @@ export function AccountClaim({ locale }: AccountClaimProps) {
                     : t('account.claim.intro')}
             </p>
             {view.pendingAgreementResponse && (
-                <p className={styles.text}>{t('account.claim.pendingProposal')}</p>
+                <p className={styles.text}>
+                    {t(proposalTextKey({ waiting, total: view.listings.length }))}
+                </p>
+            )}
+            {waiting > 0 && waiting < view.listings.length && (
+                <p className={styles.text}>{t('account.claim.pendingProposalOthers')}</p>
             )}
             {publishes && (
                 <ul className={styles.list}>
-                    {view.listings.map(({ vertical, slug, name, previewToken }) => (
-                        <li
-                            key={previewToken}
-                            className={styles.item}
-                        >
-                            <span className={styles.itemName}>{name}</span>
-                            <a
-                                className={styles.link}
-                                href={buildListingPreviewUrl({
-                                    origin: '',
-                                    vertical,
-                                    locale,
-                                    slug,
-                                    token: previewToken
-                                })}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={t('account.claim.previewOf', undefined, { name })}
+                    {view.listings.map((item) => {
+                        const { vertical, slug, name, previewToken, waitsForProposal } = item;
+                        return (
+                            <li
+                                key={previewToken}
+                                className={styles.item}
                             >
-                                {t('account.claim.preview')}
-                            </a>
-                        </li>
-                    ))}
+                                <span className={styles.itemName}>
+                                    {name}
+                                    {waitsForProposal && waiting < view.listings.length && (
+                                        <span className={styles.itemReason}>
+                                            {t('account.claim.waitsForProposal')}
+                                        </span>
+                                    )}
+                                </span>
+                                <a
+                                    className={styles.link}
+                                    href={buildListingPreviewUrl({
+                                        origin: '',
+                                        vertical,
+                                        locale,
+                                        slug,
+                                        token: previewToken
+                                    })}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={t('account.claim.previewOf', undefined, { name })}
+                                >
+                                    {t('account.claim.preview')}
+                                </a>
+                            </li>
+                        );
+                    })}
                 </ul>
             )}
             {view.trials.map(({ vertical, days }) => (

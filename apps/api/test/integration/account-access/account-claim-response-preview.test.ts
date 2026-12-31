@@ -13,13 +13,19 @@ import {
 import { AccountClaimViewSchema } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { offered } from '../../../../../packages/service-core/test/integration/services/support/agreement-dry-run-fixtures';
+import { seedTitleSubscription } from '../../../../../packages/service-core/test/integration/services/support/agreement-title-fixtures';
+import { initApp } from '../../../src/app';
 import { viewClaim } from '../../../src/services/account-claim/account-claim.service';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
 
-vi.mock('../../../src/routes/plan-catalog/public/read-sellable-catalog', () => ({
-    readCurrentTrialPlanDays: async () => 14
-}));
+vi.mock(
+    '../../../src/routes/plan-catalog/public/read-sellable-catalog',
+    async (importOriginal) => ({
+        ...(await importOriginal<object>()),
+        readCurrentTrialPlanDays: async () => 14
+    })
+);
 
 const now = new Date('2026-12-26T12:00:00Z');
 const token = 'a'.repeat(43);
@@ -27,6 +33,7 @@ const token = 'a'.repeat(43);
 beforeAll(async () => {
     await testDb.setup();
     validateApiEnv();
+    initApp({ clock: { now: () => now } });
 });
 afterEach(() => vi.restoreAllMocks());
 afterAll(async () => {
@@ -99,6 +106,25 @@ describe('the claim preview of a customer with a proposal', () => {
         });
 
         expect(await trialVerticals()).toEqual({ pending: false, trials: ALL });
+    });
+
+    it('says which drafts wait: not the ones an independent title publishes', async () => {
+        const offer = await invited();
+        const waiting = async () =>
+            (await viewClaim({ token, now })).listings.map(
+                ({ vertical, waitsForProposal }) => [vertical, waitsForProposal] as const
+            );
+        expect(await waiting()).toEqual([
+            ['accommodation', true],
+            ['experience', true]
+        ]);
+
+        await seedTitleSubscription({ userId: offer.userId, vertical: 'accommodation' });
+
+        expect(await waiting()).toEqual([
+            ['accommodation', false],
+            ['experience', true]
+        ]);
     });
 
     it('carries the fact only: no id, title nor amount of the proposal', async () => {

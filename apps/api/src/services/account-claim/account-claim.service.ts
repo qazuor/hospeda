@@ -28,6 +28,7 @@ import type { Context } from 'hono';
 import { getAuth } from '../../lib/auth';
 import { linkAnonymousConversations } from '../../lib/link-anonymous-conversations';
 import { readCurrentTrialPlanDays } from '../../routes/plan-catalog/public/read-sellable-catalog';
+import { getListingPublicationPorts } from '../../utils/listing-publication/ports';
 import { apiLogger } from '../../utils/logger';
 import { fingerprintAddress } from '../email-outbox/bounced-address-log';
 import { notifyClaimOperator } from './account-claim-notices';
@@ -53,6 +54,26 @@ export const ownedListingsById = async (input: {
     new Map((await accountClaimModel.listOwnedListings(input)).map((item) => [item.id, item]));
 
 /**
+ * The verticals publication would refuse for the pending proposal: only an uncovered one reads the
+ * agreement block, so an independent title publishes its draft anyway. Same coverage read as
+ * `publishListing`.
+ */
+const uncoveredVerticals = async (input: {
+    readonly userId: string;
+    readonly chosen: Awaited<ReturnType<typeof accountClaimModel.listListings>>;
+}): Promise<ReadonlySet<string>> => {
+    const { userId, chosen } = input;
+    const { billing } = getListingPublicationPorts();
+    const uncovered = await Promise.all(
+        [...new Set(chosen.map(({ vertical }) => vertical))].map(async (vertical) => {
+            const { covered } = await billing.coverage({ userId, vertical });
+            return covered ? [] : [vertical];
+        })
+    );
+    return new Set(uncovered.flat());
+};
+
+/**
  * What the customer is about to accept. It does not use the link up.
  *
  * @throws {ServiceError} NOT_FOUND for any link that is no longer worth anything.
@@ -75,12 +96,21 @@ export async function viewClaim(input: {
     ]);
     // Only the fact travels: the preview never names the proposal (AC-19.1).
     const pendingAgreementResponse = agreementBlock !== null;
+    const waiting = pendingAgreementResponse
+        ? await uncoveredVerticals({ userId, chosen })
+        : new Set<string>();
     const listings = chosen.flatMap(({ vertical, listingId }) => {
         const listing = owned.get(listingId);
         if (!listing) return [];
         const { slug, name } = listing;
         return [
-            { vertical, slug, name, previewToken: claimPreviewTokenOf({ inviteId, listingId }) }
+            {
+                vertical,
+                slug,
+                name,
+                previewToken: claimPreviewTokenOf({ inviteId, listingId }),
+                waitsForProposal: waiting.has(vertical)
+            }
         ];
     });
     const trials: AccountClaimView['trials'] = [];

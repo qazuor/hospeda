@@ -25,7 +25,8 @@ const VIEW = {
             vertical: 'accommodation',
             slug: 'cabanas-del-rio',
             name: 'Cabañas del Río',
-            previewToken: 'b'.repeat(43)
+            previewToken: 'b'.repeat(43),
+            waitsForProposal: true
         }
     ],
     trials: [],
@@ -84,5 +85,82 @@ describe('claiming an account with an unanswered proposal', () => {
             '/es/mi-cuenta/'
         );
         expect(screen.getByText(REASON)).toBeInTheDocument();
+    });
+});
+
+const SECOND = {
+    vertical: 'venue',
+    slug: 'salon-azul',
+    name: 'Salón Azul',
+    previewToken: 'c'.repeat(43),
+    waitsForProposal: false
+};
+const COVERED = { ...VIEW.listings[0], waitsForProposal: false };
+const WAITING_TEXT = /Tus borradores esperan/;
+
+const settled = (name: string, slug: string, vertical: string, state: string) => ({
+    vertical,
+    id: slug,
+    slug,
+    name,
+    state,
+    reason: null
+});
+
+const claimWith = async (button: string) => {
+    await user.type(await screen.findByLabelText(/Elegí tu contraseña/), PASSWORD);
+    await user.type(screen.getByLabelText(/Confirmar contraseña/), PASSWORD);
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: button }));
+    await screen.findByRole('link', { name: 'Ir a mi cuenta' });
+};
+
+describe('claiming with a proposal when coverage publishes the drafts anyway', () => {
+    it('says nothing waits, still promises the publication and reports it', async () => {
+        api.view.mockResolvedValue({ ok: true, data: { ...VIEW, listings: [COVERED] } });
+        api.claim.mockResolvedValue({
+            ok: true,
+            data: {
+                listings: [settled(COVERED.name, COVERED.slug, 'accommodation', 'PUBLISHED')],
+                signedIn: true
+            }
+        });
+        render(<AccountClaim locale="es" />);
+
+        expect(await screen.findByText(REASON)).toBeInTheDocument();
+        expect(screen.queryByText(WAITING_TEXT)).not.toBeInTheDocument();
+        expect(screen.queryByText('Espera tu respuesta')).not.toBeInTheDocument();
+        await claimWith('Aceptar y publicar mi ficha');
+
+        expect(screen.getByText(REASON)).toBeInTheDocument();
+        expect(screen.getByText(/Tu ficha ya está publicada/)).toBeInTheDocument();
+        expect(screen.queryByText(WAITING_TEXT)).not.toBeInTheDocument();
+    });
+
+    it('marks only the waiting draft when one waits and another is published', async () => {
+        api.view.mockResolvedValue({
+            ok: true,
+            data: { ...VIEW, listings: [VIEW.listings[0], SECOND] }
+        });
+        api.claim.mockResolvedValue({
+            ok: true,
+            data: {
+                listings: [
+                    settled('Cabañas del Río', 'cabanas-del-rio', 'accommodation', 'PENDING'),
+                    settled(SECOND.name, SECOND.slug, 'venue', 'PUBLISHED')
+                ],
+                signedIn: true
+            }
+        });
+        render(<AccountClaim locale="es" />);
+
+        expect(await screen.findByText(/Las fichas marcadas esperan/)).toBeInTheDocument();
+        expect(screen.getByText(/Las demás se publican cuando aceptes/)).toBeInTheDocument();
+        expect(screen.queryByText(WAITING_TEXT)).not.toBeInTheDocument();
+        expect(screen.getAllByText('Espera tu respuesta')).toHaveLength(1);
+        await claimWith('Aceptar y activar mi cuenta');
+
+        expect(screen.getByText(/Las fichas marcadas esperan/)).toBeInTheDocument();
+        expect(screen.getAllByText('Espera tu respuesta')).toHaveLength(1);
     });
 });
