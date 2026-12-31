@@ -1,6 +1,6 @@
 import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
-import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
+import { settingsRouteComponent } from '@/components/layout/settings-route-component';
 import { AgreementSettingsPage } from '@/features/billing-agreements/components/AgreementSettingsPage';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
@@ -8,13 +8,8 @@ import { requireAdminPermission } from '@/lib/admin-api-access';
 export const Route = createFileRoute('/_authed/clientes/acuerdos/ajustes')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.BILLING_MANAGE_AGREEMENTS),
-    component: SettingsRoute
+    component: settingsRouteComponent({
+        titleKey: 'admin-billing.agreements.settings.title',
+        Page: AgreementSettingsPage
+    })
 });
-
-function SettingsRoute() {
-    return (
-        <SidebarPageLayout titleKey="admin-billing.agreements.settings.title">
-            <AgreementSettingsPage />
-        </SidebarPageLayout>
-    );
-}
