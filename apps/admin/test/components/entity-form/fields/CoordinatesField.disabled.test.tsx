@@ -78,6 +78,9 @@ describe('CoordinatesField — disabled (HOS-4569)', () => {
         await moveOnMap();
 
         expect(values()).toMatchObject({ meetingPointLat: -32.1, meetingPointLong: -58.1 });
+        // Positive control for the disabled case below: an enabled move does ask.
+        await new Promise((resolve) => setTimeout(resolve, 1300));
+        expect(geocodeReverse).toHaveBeenCalled();
     });
 
     it('keeps the pin and asks no geocoder when disabled', async () => {
