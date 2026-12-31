@@ -21,7 +21,6 @@ export type PublishDeniedReason =
     | 'TRIAL_LIMIT_REACHED'
     | 'NEW_PAID_SIGNUPS_FROZEN'
     | 'TRIAL_START_BLOCKED'
-    | 'AGREEMENT_RESPONSE_REQUIRED'
     | 'STATE_CHANGED'
     | TrialStartDeniedReason;
 

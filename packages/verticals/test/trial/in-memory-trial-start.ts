@@ -88,8 +88,11 @@ export function createInMemoryTrialStart() {
         }
     };
 
+    let agreementBlock: () => Promise<'AGREEMENT_RESPONSE_REQUIRED' | null> = async () => null;
+
     const transaction: TrialStartTransaction = {
         ...reader,
+        readAgreementPublicationBlock: () => agreementBlock(),
         async insertTrial({ row }) {
             log.push('insert');
             const userKey = `${row.userId}:${row.vertical}`;
@@ -175,6 +178,10 @@ export function createInMemoryTrialStart() {
         get trialRows() {
             return new Map(trialRows);
         },
+        /** Sets what the owner's unanswered-offer policy answers, or how it fails. */
+        setAgreementBlock(read: () => Promise<'AGREEMENT_RESPONSE_REQUIRED' | null>) {
+            agreementBlock = read;
+        },
         /** Sets the activation event declared by a vertical. */
         setActivationEvent(vertical: Vertical, event: VerticalActivationEvent | null) {
             activationEvents.set(vertical, event);
@@ -202,6 +209,7 @@ export function createInMemoryTrialStart() {
         reset() {
             activationEvents.clear();
             trialPlans.clear();
+            agreementBlock = async () => null;
             sellableVersions.clear();
             trialRows.clear();
             campaigns.length = 0;

@@ -207,6 +207,9 @@ export async function startTrialInTransaction(args: {
     assertValidInput(input);
     const outcome = await evaluateTrialStart({ reader: tx, billing, input });
     if (!outcome.starts) return { started: false, reason: outcome.reason };
+    // After the guards: a covered customer or a trial already there keeps its own answer.
+    const agreementBlock = await tx.readAgreementPublicationBlock();
+    if (agreementBlock) return { started: false, reason: agreementBlock };
 
     const startedAt = clock.now();
     const endsAt = new Date(startedAt.getTime() + outcome.plan.trialDays * 86_400_000);

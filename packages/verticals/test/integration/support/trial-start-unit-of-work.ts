@@ -160,6 +160,7 @@ export function createTrialStartAdapter(args: {
     /** Build a transactional port from a Drizzle transaction handle. */
     function buildTransaction(tx: DrizzleClient): TrialStartTransaction {
         return {
+            readAgreementPublicationBlock: async () => null,
             ...readerOf(tx),
 
             async insertTrial({ row }: { readonly row: NewTrialRow }) {
