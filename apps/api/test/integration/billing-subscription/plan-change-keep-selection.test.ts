@@ -59,14 +59,15 @@ async function seed(tx: Tx) {
         }
     });
     const { published } = await seedUnits({ ownerId: row.userId, published: 3 });
-    const post = (keepSelection?: Record<string, string[]>) =>
+    const post = (keepSelection?: Record<string, string[]>, extra: object = {}) =>
         app.request(`/api/v1/protected/billing-subscription/${row.subscriptionId}/plan-change`, {
             method: 'POST',
             headers: actorHeaders({ id: row.userId, role: 'USER', permissions: [] }),
             body: JSON.stringify({
                 billingOptionId: row.targetOptionId,
                 payerEmail: 'payer@example.test',
-                ...(keepSelection ? { keepSelection } : {})
+                ...(keepSelection ? { keepSelection } : {}),
+                ...extra
             })
         });
     return { row, published, post };
@@ -211,6 +212,85 @@ describe('the list of units to keep (U10.9)', () => {
                 billingOptionId: row.targetOptionId,
                 surpluses: [{ limitKey: COMPLEX, surplusCount: 1 }]
             });
+        });
+    });
+});
+
+describe('saving the choice on a queued downgrade (U10.9)', () => {
+    /** Queues the downgrade and tells what a second tab still shows of it. */
+    async function queue(tx: Tx) {
+        const seeded = await seed(tx);
+        const { row, published } = seeded;
+        const [option] = await tx
+            .select({ planVersionId: billingOptions.planVersionId })
+            .from(billingOptions)
+            .where(eq(billingOptions.id, row.targetOptionId));
+        await tx
+            .insert(planVersionLimits)
+            .values({ planVersionId: option!.planVersionId, key: COMPLEX, value: 2 });
+        const first = SubscriptionPlanChangeResponseSchema.parse(
+            (await (await seeded.post()).json()).data
+        );
+        if (first.outcome !== 'DOWNGRADE') throw new Error(`Got ${first.outcome}`);
+        const save = () =>
+            seeded.post(
+                { [COMPLEX]: [published[0]!] },
+                { expectQueuedChange: { effectiveAt: first.effectiveAt } }
+            );
+        const queued = () =>
+            tx
+                .select()
+                .from(subscriptionScheduledChanges)
+                .where(eq(subscriptionScheduledChanges.subscriptionId, row.subscriptionId));
+        return { ...seeded, save, queued };
+    }
+
+    it('saves only the choice, asking the provider nothing', async () => {
+        await withCompositionRollback(async (tx) => {
+            const { published, save, queued } = await queue(tx);
+            const [before] = await queued();
+            const mutate = vi.spyOn(fake, 'changeAmount');
+
+            const response = await save();
+
+            expect(response.status, await response.clone().text()).toBe(200);
+            expect(await queued()).toEqual([
+                { ...before, keepSelection: { [COMPLEX]: [published[0]] } }
+            ]);
+            expect(mutate).not.toHaveBeenCalled();
+            mutate.mockRestore();
+        });
+    });
+
+    it.each([
+        'cancelled',
+        'replaced'
+    ] as const)('answers 409 and writes nothing when the downgrade was %s elsewhere', async (change) => {
+        await withCompositionRollback(async (tx) => {
+            const { row, save, queued } = await queue(tx);
+            if (change === 'cancelled') {
+                await tx
+                    .delete(subscriptionScheduledChanges)
+                    .where(eq(subscriptionScheduledChanges.subscriptionId, row.subscriptionId));
+            } else {
+                // Another date stands for another change: same option, not the one seen.
+                await tx
+                    .update(subscriptionScheduledChanges)
+                    .set({ effectiveAt: new Date('2027-03-01T00:00:00.000Z') })
+                    .where(eq(subscriptionScheduledChanges.subscriptionId, row.subscriptionId));
+            }
+            const before = await queued();
+            const mutate = vi.spyOn(fake, 'changeAmount');
+
+            const response = await save();
+
+            expect(response.status, await response.clone().text()).toBe(409);
+            expect((await response.json()).error).toMatchObject({
+                reason: 'SCHEDULED_CHANGE_GONE'
+            });
+            expect(await queued()).toEqual(before);
+            expect(mutate).not.toHaveBeenCalled();
+            mutate.mockRestore();
         });
     });
 });

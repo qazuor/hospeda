@@ -11,11 +11,19 @@ export const SubscriptionPlanChangeParamsSchema = z.strictObject({ subscriptionI
  * `payerEmail` is required, like the signup's (HOS-2218): the payer declares the
  * provider account email that will authorize a succession. It is not a confirmed
  * email and is never stored as one; the form prefills the one already declared.
+ *
+ * `keepSelection` absent does not always mean "keep what was stored": in a same-cycle downgrade it
+ * clears it, exactly like `{}`; only a change that goes through a new authorization keeps it.
+ *
+ * `expectQueuedChange` (HOS-55) turns the request into "save this choice on the downgrade that is
+ * already queued": the queued change must still target `billingOptionId` on that date, otherwise
+ * it answers 409 and nothing is written nor asked of the payment provider.
  */
 export const SubscriptionPlanChangeRequestSchema = z.strictObject({
     billingOptionId: z.uuid(),
     payerEmail: z.string().trim().email().max(255),
-    keepSelection: z.record(z.string(), z.array(z.string())).optional()
+    keepSelection: z.record(z.string(), z.array(z.string())).optional(),
+    expectQueuedChange: z.strictObject({ effectiveAt: z.iso.datetime() }).optional()
 });
 
 /**

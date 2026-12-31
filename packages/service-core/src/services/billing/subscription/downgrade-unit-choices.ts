@@ -2,7 +2,14 @@
  * What an owner can choose to keep published when a downgrade leaves units over (HOS-55): the list
  * the screen shows, and what a queued change leaves over. Reads only.
  */
-import { accommodationUnitModel, listingNoticesModel } from '@repo/db';
+import {
+    accommodationUnitModel,
+    and,
+    eq,
+    getDb,
+    listingNoticesModel,
+    subscriptions
+} from '@repo/db';
 import {
     type DowngradeSurplusEntry,
     LimitKeyEnum,
@@ -109,4 +116,26 @@ export async function readQueuedUnitSurplus(
     return surpluses.length > 0
         ? { billingOptionId: queued.targetBillingOptionId, surpluses }
         : null;
+}
+
+/**
+ * The choice stored on the successor that still waits for its authorization, if there is one: a
+ * change of cycle keeps it there instead of on a queued row.
+ */
+export async function readPendingSuccessorKeepSelection({
+    subscriptionId
+}: {
+    readonly subscriptionId: string;
+}): Promise<Record<string, string[]> | null> {
+    const [row] = await getDb()
+        .select({ keepSelection: subscriptions.keepSelection })
+        .from(subscriptions)
+        .where(
+            and(
+                eq(subscriptions.succeedsId, subscriptionId),
+                eq(subscriptions.status, 'PENDING_AUTHORIZATION')
+            )
+        )
+        .limit(1);
+    return row?.keepSelection ?? null;
 }

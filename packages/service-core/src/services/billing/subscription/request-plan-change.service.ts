@@ -27,6 +27,7 @@ import {
     replaceQueuedDowngrade
 } from './request-plan-change-support.js';
 import { restorePlanChangeAmount } from './restore-plan-change-amount.js';
+import { saveQueuedKeepSelection } from './save-queued-keep-selection.js';
 import { resolveScheduledChangeHold } from './scheduled-change-hold.js';
 import {
     type StartSuccessionInput,
@@ -43,7 +44,9 @@ const inputSchema = z.strictObject({
     billingOptionId: z.uuid(),
     payerEmail: z.email().optional(),
     returnUrl: z.url(),
-    keepSelection: z.record(z.string(), z.array(z.string())).optional()
+    keepSelection: z.record(z.string(), z.array(z.string())).optional(),
+    /** HOS-55: only save the choice on the downgrade queued for this date. */
+    expectQueuedChange: z.strictObject({ effectiveAt: z.iso.datetime() }).optional()
 });
 
 /** AC:B8b:7 request input. */
@@ -84,6 +87,8 @@ export type RequestPlanChangeResult =
               | 'MIGRATION_CHANGE_QUEUED'
               /** The queued change reached its date and only waits to be applied. */
               | 'SCHEDULED_CHANGE_DUE'
+              /** HOS-55: the queued change a choice was made for is no longer queued. */
+              | 'SCHEDULED_CHANGE_GONE'
               | 'CYCLE_END_PENDING';
       }
     /** AC-16.9 (HOS-55): which limit the selection breaks, and how. */
@@ -114,6 +119,20 @@ export async function requestPlanChange(
         userId: value.actor.id
     });
     const target = await readPlanChangeTarget({ billingOptionId: value.billingOptionId });
+    // Before every other path: saving a choice never creates, moves or undoes a change.
+    if (value.expectQueuedChange)
+        return saveQueuedKeepSelection(
+            {
+                userId: value.actor.id,
+                subscriptionId: value.subscriptionId,
+                billingOptionId: target.id,
+                amountMinor: target.amount,
+                vertical: VerticalEnumSchema.parse(target.vertical),
+                effectiveAt: new Date(value.expectQueuedChange.effectiveAt),
+                keepSelection: value.keepSelection ?? {}
+            },
+            ports
+        );
     if (origin.subscription.status === 'GRACE_PERIOD')
         return { path: 'REJECTED', reason: 'GRACE_PERIOD' };
     const queued = await readScheduledPlanChange({ subscriptionId: value.subscriptionId });

@@ -6,7 +6,10 @@ import {
     type DowngradeSurplusPorts,
     previewDowngradeSurplus
 } from './downgrade-surplus-preview.js';
-import { readDowngradeUnitChoices } from './downgrade-unit-choices.js';
+import {
+    readDowngradeUnitChoices,
+    readPendingSuccessorKeepSelection
+} from './downgrade-unit-choices.js';
 import { peekCycleDeadlines } from './plan-change-cycle-deadlines.js';
 import {
     readPlanChangeOrigin,
@@ -115,7 +118,7 @@ export async function previewPlanChange(
             ? await readScheduledPlanChange({ subscriptionId: value.subscriptionId })
             : null;
     /** The units left over on `effectiveAt`, as `requestPlanChange` would judge a choice. */
-    const readUnits = async (effectiveAt: Date) => {
+    const readUnits = async (effectiveAt: Date, successorChoice?: Record<string, string[]>) => {
         if (direction !== 'DOWN') return {};
         const units = await readDowngradeUnitChoices(
             {
@@ -123,7 +126,7 @@ export async function previewPlanChange(
                 vertical: VerticalEnumSchema.parse(target.vertical),
                 targetPlanVersionId: target.planVersionId,
                 effectiveAt,
-                stored: queued?.keepSelection ?? null
+                stored: successorChoice ?? queued?.keepSelection ?? null
             },
             ports
         );
@@ -185,6 +188,14 @@ export async function previewPlanChange(
             bornAt: now,
             creditDays
         }).firstChargeAt,
-        ...(await readUnits(now))
+        // A choice already sent with a checkout that is still pending is the one to show.
+        ...(direction === 'DOWN'
+            ? await readUnits(
+                  now,
+                  (await readPendingSuccessorKeepSelection({
+                      subscriptionId: value.subscriptionId
+                  })) ?? undefined
+              )
+            : {})
     };
 }

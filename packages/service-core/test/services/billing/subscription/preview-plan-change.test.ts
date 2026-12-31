@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     credit: vi.fn(),
     surplus: vi.fn(),
     units: vi.fn(),
+    pendingChoice: vi.fn(),
     deadlines: vi.fn(),
     hasCreditedCharge: vi.fn()
 }));
@@ -27,7 +28,8 @@ vi.mock('../../../../src/services/billing/subscription/downgrade-surplus-preview
     previewDowngradeSurplus: mocks.surplus
 }));
 vi.mock('../../../../src/services/billing/subscription/downgrade-unit-choices.js', () => ({
-    readDowngradeUnitChoices: mocks.units
+    readDowngradeUnitChoices: mocks.units,
+    readPendingSuccessorKeepSelection: mocks.pendingChoice
 }));
 vi.mock('../../../../src/services/billing/subscription/plan-change-cycle-deadlines.js', () => ({
     peekCycleDeadlines: mocks.deadlines
@@ -66,6 +68,7 @@ describe('previewPlanChange (P-133, P-134)', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.units.mockResolvedValue([]);
+        mocks.pendingChoice.mockResolvedValue(null);
         mocks.origin.mockResolvedValue({ subscription, providerId: 'pre-1' });
         mocks.originCycle.mockResolvedValue('monthly');
         mocks.target.mockResolvedValue(target);
@@ -159,6 +162,19 @@ describe('previewPlanChange (P-133, P-134)', () => {
                 effectiveAt,
                 stored: { max_complex_units: [id(7)] }
             }),
+            expect.anything()
+        );
+    });
+
+    it('shows the choice already sent with a pending checkout of another period', async () => {
+        mocks.target.mockResolvedValue({ ...target, cycle: 'annual' });
+        mocks.pendingChoice.mockResolvedValue({ max_complex_units: [id(8)] });
+        mocks.units.mockResolvedValue([{ limitKey: 'max_complex_units' }]);
+
+        await preview();
+
+        expect(mocks.units).toHaveBeenCalledWith(
+            expect.objectContaining({ stored: { max_complex_units: [id(8)] } }),
             expect.anything()
         );
     });
