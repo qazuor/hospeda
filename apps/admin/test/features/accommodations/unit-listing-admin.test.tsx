@@ -118,7 +118,9 @@ describe('accommodation list (AC-19.1)', () => {
         const text = (id: 'family' | 'unitCount') => {
             const column = columns.find((candidate) => candidate.id === id);
             if (!column) throw new Error(`Missing column ${id}`);
-            const { container, unmount } = render(renderCellByType(column, row[id], row));
+            const { container, unmount } = render(
+                renderCellByType({ ...column, accessorKey: id }, row[id], row)
+            );
             const content = container.textContent;
             unmount();
             return content;
