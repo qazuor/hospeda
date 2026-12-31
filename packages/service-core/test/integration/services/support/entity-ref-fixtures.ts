@@ -18,7 +18,8 @@ import { creditedPayment, manualPaymentWithCoverage } from './refund-fixtures.js
 
 const uid = () => crypto.randomUUID().slice(0, 8);
 
-async function seedHostTrade(tx: DrizzleClient, destinationId: string): Promise<string> {
+/** A provider with two trades, plus another one with its own. */
+export async function seedHostTrade(tx: DrizzleClient, destinationId: string): Promise<string> {
     const [group] = await tx
         .insert(hostTradeCategoryGroups)
         .values({ slug: `g-${uid()}`, nameI18n: { es: 'Grupo', en: 'Group', pt: 'Grupo' } })

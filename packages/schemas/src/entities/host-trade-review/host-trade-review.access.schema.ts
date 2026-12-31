@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 import { HostTradeReviewSchema } from './host-trade-review.schema.js';
 
 /**
@@ -50,3 +51,17 @@ export const HostTradeReviewAdminSchema = HostTradeReviewSchema;
 
 /** Inferred type for {@link HostTradeReviewAdminSchema}. */
 export type HostTradeReviewAdmin = z.infer<typeof HostTradeReviewAdminSchema>;
+
+/**
+ * One row of the review moderation queue (HOS-4586): the review plus the provider it is about and
+ * who wrote it. They travel with the row because the row carries the approve and reject buttons.
+ */
+export const HostTradeReviewAdminListItemSchema = HostTradeReviewAdminSchema.extend({
+    /** The provider being reviewed. */
+    provider: EntityRefSchema,
+    /** The host who wrote the review. */
+    author: EntityRefSchema
+});
+
+/** Inferred type for {@link HostTradeReviewAdminListItemSchema}. */
+export type HostTradeReviewAdminListItem = z.infer<typeof HostTradeReviewAdminListItemSchema>;

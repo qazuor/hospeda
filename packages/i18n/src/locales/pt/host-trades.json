@@ -294,11 +294,14 @@
     "moderation": {
         "title": "Moderação de fornecedores",
         "subtitle": "Duas filas com significados diferentes: uma resposta pendente bloqueia um fornecedor, uma avaliação pendente não bloqueia ninguém.",
+        "provider": "Fornecedor",
         "replies": {
             "title": "Respostas pendentes",
             "help": "Um fornecedor não pode responder a uma reclamação sobre o próprio negócio até que isto seja aprovado. Esta fila vem primeiro.",
             "empty": "Não há respostas aguardando revisão.",
-            "onReview": "Responde à avaliação {{id}}",
+            "answered": "Avaliação respondida",
+            "author": "Escreveu a resposta",
+            "reviewDeleted": "Esta avaliação foi excluída.",
             "editedAfterReply": "O anfitrião editou a avaliação depois desta resposta."
         },
         "reviews": {
@@ -307,7 +310,9 @@
             "empty": "Não há avaliações para revisar.",
             "benefitYes": "Respeitou o benefício",
             "benefitNo": "NÃO respeitou o benefício",
-            "noContent": "Sem comentário escrito."
+            "noContent": "Sem comentário escrito.",
+            "author": "Escreveu a avaliação",
+            "rating": "Nota: {{rating}} de 5"
         },
         "filters": {
             "stateLabel": "Estado de moderação",

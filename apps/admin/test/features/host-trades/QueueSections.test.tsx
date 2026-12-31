@@ -7,7 +7,7 @@
  * a blocking queue apart from a backlog.
  */
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockRepliesQueue = vi.fn();
@@ -24,14 +24,25 @@ vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key, tPlural: (key: string) => key })
 }));
 
+vi.mock('@tanstack/react-router', () => ({
+    Link: ({ children }: { readonly children: React.ReactNode }) => <a href="/">{children}</a>
+}));
+vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
+
 import { ReplyQueueSection } from '@/routes/_authed/clientes/oficios/moderacion/-components/ReplyQueueSection';
 import { ReviewQueueSection } from '@/routes/_authed/clientes/oficios/moderacion/-components/ReviewQueueSection';
+import { entityRefFixture } from '../../helpers/entity-ref-fixture';
+
+const provider = entityRefFixture({ type: 'hostTrade', name: 'Plomería López' });
+const author = entityRefFixture({ name: 'Ana Anfitriona' });
+const createdAt = '2026-12-01T15:00:00.000Z';
 
 /** An empty, settled query result. */
 const EMPTY = {
     data: { items: [], pagination: { page: 1, pageSize: 20, total: 0, totalPages: 1 } },
     isLoading: false,
-    error: null
+    error: null,
+    refetch: vi.fn()
 };
 
 describe('the two moderation queues', () => {
@@ -79,6 +90,19 @@ describe('the two moderation queues', () => {
         expect(screen.queryByText('host-trades.moderation.replies.empty')).not.toBeInTheDocument();
     });
 
+    it.each([
+        ['reply', mockRepliesQueue, ReplyQueueSection],
+        ['review', mockReviewsQueue, ReviewQueueSection]
+    ])('should read the %s queue again from the retry button', (_queue, mock, Section) => {
+        const refetch = vi.fn();
+        mock.mockReturnValue({ ...EMPTY, data: undefined, error: new Error('boom'), refetch });
+        render(<Section />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'admin-common.listStates.retry' }));
+
+        expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
     it('should render a reply row with the edited-after-reply warning', () => {
         mockRepliesQueue.mockReturnValue({
             ...EMPTY,
@@ -87,6 +111,15 @@ describe('the two moderation queues', () => {
                     {
                         id: 'reply-1',
                         reviewId: 'review-1',
+                        provider,
+                        author: entityRefFixture({ name: 'Pablo Plomero' }),
+                        review: {
+                            overallRating: 2,
+                            content: 'Llegó tarde.',
+                            createdAt,
+                            deletedAt: null,
+                            author
+                        },
                         content: 'Ya lo resolvimos.',
                         moderationState: 'PENDING',
                         reviewEditedAfterReply: true
@@ -115,6 +148,9 @@ describe('the two moderation queues', () => {
                     {
                         id: 'review-1',
                         overallRating: 2,
+                        provider,
+                        author,
+                        createdAt,
                         moderationState: 'APPROVED',
                         respectedBenefit: false,
                         content: 'No me hizo el descuento.'
@@ -137,6 +173,9 @@ describe('the two moderation queues', () => {
                     {
                         id: 'review-1',
                         overallRating: 5,
+                        provider,
+                        author,
+                        createdAt,
                         moderationState: 'APPROVED',
                         respectedBenefit: true,
                         content: null
