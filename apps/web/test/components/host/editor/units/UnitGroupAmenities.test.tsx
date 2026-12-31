@@ -39,8 +39,8 @@ const UPDATE = `PATCH /unit-groups/${GROUP}`;
 const CREATE = 'POST /unit-groups';
 const READ_LISTING = 'GET ';
 
-const saved = (changes: Partial<OwnerUnitGroup> = {}) =>
-    OwnerUnitGroupSchema.parse({
+const saved = (changes: Partial<OwnerUnitGroup> = {}) => ({
+    ...OwnerUnitGroupSchema.parse({
         id: GROUP,
         name: 'Coral',
         description: null,
@@ -57,7 +57,9 @@ const saved = (changes: Partial<OwnerUnitGroup> = {}) =>
         version: 3,
         amenityIds: [GRILL],
         ...changes
-    });
+    }),
+    units: []
+});
 
 const fetchMock = vi.fn();
 let answers: Record<string, () => Response>;
@@ -95,6 +97,7 @@ const renderForm = (props: Partial<UnitGroupFormProps> = {}) =>
             family="COMPLEX"
             unitNoun="CABIN"
             group={saved()}
+            publicationStatus="PUBLISHED"
             knownGroupIds={[GROUP]}
             currency={'ARS' as UnitGroupFormProps['currency']}
             amenities={AMENITIES}
@@ -182,6 +185,16 @@ describe('one of the group that is of everyone now', () => {
         expect(screen.getByText(NOTICE)).toBeInTheDocument();
         expect(tile(/^Parrilla Ya está para todos$/)).toBeDisabled();
         expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull();
+    });
+
+    it('names two of them in plural', () => {
+        renderForm({
+            group: saved({ amenityIds: [GRILL, TV] }),
+            sharedAmenityIds: [WIFI, GRILL, TV]
+        });
+        expect(
+            screen.getByText(/^Ya están para todos: Parrilla y Televisor\. .*dejan de figurar/)
+        ).toBeInTheDocument();
     });
 
     it('is found when the server refuses it, and the next save goes without it', async () => {
