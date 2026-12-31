@@ -1,8 +1,9 @@
-import es from '@repo/i18n/locales/es/admin-billing.json';
 import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { plainText, VISIBLE_UUID } from '../../../../../test/helpers/payment-entity-ref';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { ReconciliationMarksScreen } from '../ReconciliationMarksScreen';
 
 function renderScreen() {
@@ -27,16 +28,7 @@ vi.mock('../../hooks/useSettleExternal', () => ({
     useSettleExternalRefund: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useSettleExternalCharge: () => ({ mutateAsync: vi.fn(), isPending: false })
 }));
-vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({
-        t: (key: string) =>
-            key
-                .split('.')
-                .slice(1)
-                .reduce((obj: any, part) => obj?.[part], es),
-        locale: 'es'
-    })
-}));
+vi.unmock('@/hooks/use-translations');
 const permissions = vi.hoisted(() => ({ current: ['billing.subscription.inspect'] as string[] }));
 vi.mock('@/hooks/use-user-permissions', () => ({
     useUserPermissions: () => permissions.current,
@@ -48,7 +40,8 @@ vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast: v
 const subject = {
     kind: 'SUBSCRIPTION',
     id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    status: 'GRACE_PERIOD'
+    status: 'GRACE_PERIOD',
+    ref: SUBSCRIPTION_ENTITY_REF
 };
 const payment = (id: string) => ({
     source: 'PAYMENT',
@@ -195,6 +188,54 @@ describe('TEST:1620:9 actionable reconciliation marks screen', () => {
             }
             permissions.current = [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT];
         });
+    });
+
+    it('says whose each mark is: subscription, add-on without one, or one that is gone', () => {
+        const withRef = (index: number, kind: string, ref: object) => ({
+            ...marks[index]!,
+            subject: { ...subject, kind, ref }
+        });
+        query.current = {
+            isLoading: false,
+            isError: false,
+            refetch: vi.fn(),
+            data: {
+                items: [
+                    marks[0],
+                    withRef(1, 'ADDON_INSTANCE', {
+                        type: 'addonInstance',
+                        id: subject.id,
+                        name: 'Ana Pérez · Destacado',
+                        context: [
+                            { kind: 'text', value: 'ana@example.test' },
+                            { kind: 'withoutSubscription' }
+                        ],
+                        status: 'ok'
+                    }),
+                    withRef(2, 'SUBSCRIPTION', {
+                        type: 'subscription',
+                        id: subject.id,
+                        name: null,
+                        context: [],
+                        status: 'missing'
+                    })
+                ],
+                pagination: { page: 1, pageSize: 50, total: 3, totalPages: 1 }
+            }
+        };
+        renderScreen();
+
+        const [subscription, addon, gone] = screen.getAllByTestId('reconciliation-mark-subject');
+        expect(plainText(subscription!)).toContain('Suscripción:Ana Pérez · Profesional');
+        expect(plainText(subscription!)).toContain('ana@example.test · Alojamiento · Mensual');
+        expect(within(subscription!).getByRole('link')).toBeInTheDocument();
+        expect(plainText(addon!)).toBe(
+            'Complemento:Ana Pérez · Destacadoana@example.test · sin suscripción'
+        );
+        expect(within(addon!).queryByRole('link')).not.toBeInTheDocument();
+        expect(plainText(gone!)).toBe('Suscripción:Suscripción que ya no existe');
+        for (const article of screen.getAllByTestId('reconciliation-mark'))
+            expect(plainText(article)).not.toMatch(VISIBLE_UUID);
     });
 
     it('shows the empty state', () => {

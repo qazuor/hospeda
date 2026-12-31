@@ -10,12 +10,14 @@ import {
     type ReconciliationMarkReason,
     reconciliationMarks
 } from '@repo/db';
-import { ServiceErrorCode } from '@repo/schemas';
+import { type EntityRef, ServiceErrorCode } from '@repo/schemas';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
+import { type EntityRefRequest, resolveEntityRefs } from '../../entity-ref/resolve-entity-refs.js';
 import { LATE_PAYMENT_FAILED_CONDITION_FIELD } from '../subscription/late-payment-conditions.js';
 import type { ReconciliationMarkEventEntry } from './actionable-marks.js';
+import { markSubjectRefRequest } from './mark-subject-ref.js';
 
 const inputSchema = z.object({ markId: z.uuid() });
 const OUTCOME_FIELD = 'reconciliation_mark.outcome';
@@ -41,7 +43,19 @@ function failedCondition(value: unknown): 1 | 2 | 3 | 4 | null {
     return value === 1 || value === 2 || value === 3 || value === 4 ? value : null;
 }
 
-/** Reads a mark and its critical events using subject, reason, and the mark's database placement instant. */
+/** Who acted, when it was a person. A job or the provider is told by its type alone. */
+function actorRefRequest(event: {
+    readonly actorType: string;
+    readonly actorId: string | null;
+}): EntityRefRequest | null {
+    const isPerson = ['owner', 'admin', 'delegate'].includes(event.actorType);
+    return isPerson && event.actorId ? { type: 'user', id: event.actorId } : null;
+}
+
+/**
+ * Reads a mark and its critical events using subject, reason, and the mark's database placement instant.
+ * It names the subject and the people who acted: call it only after checking the actor's permission.
+ */
 export async function readReconciliationMarkEvents(input: { readonly markId: string }): Promise<{
     readonly mark: {
         readonly markId: string;
@@ -49,7 +63,11 @@ export async function readReconciliationMarkEvents(input: { readonly markId: str
         readonly reasonNumber: number;
         readonly openedAt: Date;
         readonly liftedAt: Date | null;
-        readonly subject: { readonly kind: 'SUBSCRIPTION' | 'ADDON_INSTANCE'; readonly id: string };
+        readonly subject: {
+            readonly kind: 'SUBSCRIPTION' | 'ADDON_INSTANCE';
+            readonly id: string;
+            readonly ref: EntityRef;
+        };
     };
     readonly events: readonly ReconciliationMarkEventEntry[];
 }> {
@@ -107,7 +125,13 @@ export async function readReconciliationMarkEvents(input: { readonly markId: str
                 )
             )
             .orderBy(asc(domainEvent.occurredAt), asc(domainEvent.seq));
+        const subjectRequest = markSubjectRefRequest(row);
+        const { refFor } = await resolveEntityRefs({
+            refs: [subjectRequest, ...events.flatMap((event) => actorRefRequest(event) ?? [])],
+            tx
+        });
         const parsedEvents = events.map((event): ReconciliationMarkEventEntry => {
+            const actor = actorRefRequest(event);
             const outcome = fieldValue(event.changes, OUTCOME_FIELD);
             const condition = fieldValue(event.changes, LATE_PAYMENT_FAILED_CONDITION_FIELD);
             return {
@@ -115,6 +139,7 @@ export async function readReconciliationMarkEvents(input: { readonly markId: str
                 occurredAt: event.occurredAt,
                 actorType: event.actorType,
                 actorId: event.actorId,
+                actor: actor ? refFor(actor) : null,
                 correlationId: event.correlationId,
                 outcome: typeof outcome.value === 'string' ? outcome.value : null,
                 failedCondition: failedCondition(condition.value),
@@ -129,7 +154,7 @@ export async function readReconciliationMarkEvents(input: { readonly markId: str
                 reasonNumber: RECONCILIATION_MARK_REASON_CATALOG[reason].number,
                 openedAt: row.openedAt,
                 liftedAt: row.liftedAt,
-                subject
+                subject: { ...subject, ref: refFor(subjectRequest) }
             },
             events: parsedEvents
         };

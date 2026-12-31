@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 import { CHARGEBACK_OUTCOME_VALUES } from './reconciliation-mark-vocabulary.js';
 
 /** Outcome recorded when a `CONTRACARGO` mark is lifted (HOS-2780 D-6). */
@@ -27,7 +28,9 @@ export const ActionableReconciliationMarkSchema = z.object({
     subject: z.object({
         kind: z.enum(['SUBSCRIPTION', 'ADDON_INSTANCE']),
         id: z.string().uuid(),
-        status: z.string().nullable()
+        status: z.string().nullable(),
+        /** Whose subscription or add-on it is. */
+        ref: EntityRefSchema
     }),
     payments: z.array(ReconciliationMarkHungPaymentSchema),
     paymentCount: z.number().int().nonnegative(),
@@ -112,7 +115,9 @@ export const ReconciliationMarkEventsResponseSchema = z.object({
         liftedAt: z.string().datetime().nullable(),
         subject: z.object({
             kind: z.enum(['SUBSCRIPTION', 'ADDON_INSTANCE']),
-            id: z.string().uuid()
+            id: z.string().uuid(),
+            /** Whose subscription or add-on it is. */
+            ref: EntityRefSchema
         })
     }),
     events: z.array(
@@ -121,6 +126,8 @@ export const ReconciliationMarkEventsResponseSchema = z.object({
             occurredAt: z.string().datetime(),
             actorType: z.string(),
             actorId: z.string().nullable(),
+            /** The person who acted; null when a job or the provider did. */
+            actor: EntityRefSchema.nullable(),
             correlationId: z.string(),
             outcome: z.string().nullable(),
             failedCondition: z
