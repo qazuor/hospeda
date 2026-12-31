@@ -1,7 +1,7 @@
 /**
  * @file group-picker.test.tsx
- * HOS-3830: choosing a group in the compose form shows who it reaches, and nothing can be sent
- * in that mode. The real hooks and the real Spanish texts, over a stubbed API.
+ * HOS-3830: choosing a group in the compose form shows who it reaches, and the typed addresses
+ * get nothing in that mode. Sending to the group is in `group-send-confirm.test.tsx`. The real hooks and the real Spanish texts, over a stubbed API.
  */
 import { DIRECT_EMAIL_SEGMENTS } from '@repo/schemas';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -233,7 +233,7 @@ describe('choosing a group (HOS-3830)', () => {
     });
 });
 
-describe('nothing is sent to a group yet (HOS-3830)', () => {
+describe('the typed addresses in group mode (HOS-3830)', () => {
     it('keeps the text and the addresses when the mode changes', async () => {
         renderWithProviders(<ComposeForm />);
         writeEmail();
@@ -252,21 +252,19 @@ describe('nothing is sent to a group yet (HOS-3830)', () => {
         expect(sendButton()).toBeEnabled();
     });
 
-    it('disables the send with a full valid form, and says why', async () => {
+    it('cannot send until a group is chosen, and then never to the addresses', async () => {
         renderWithProviders(<ComposeForm />);
         writeEmail();
         expect(sendButton()).toBeEnabled();
 
         chooseMode('A un grupo');
+        expect(sendButton()).toBeDisabled();
         await chooseGroup(FIRST.name);
         await screen.findByText('Les llega a 143 personas');
 
-        expect(sendButton()).toBeDisabled();
-        expect(sendButton()).toHaveAccessibleDescription(
-            'El envío a grupos todavía no está disponible.'
-        );
-        fireEvent.click(sendButton());
         fireEvent.keyDown(screen.getByLabelText('Asunto'), { key: 'Enter' });
+        fireEvent.click(sendButton());
+        expect(await screen.findByText('¿Enviar a este grupo?')).toBeInTheDocument();
         expect(screen.queryByTestId('send-confirm-recipients')).not.toBeInTheDocument();
         expect(sends()).toHaveLength(0);
     });

@@ -5,12 +5,14 @@
  */
 
 import {
+    DIRECT_EMAIL_GROUP_MAX_RECIPIENTS,
     type DirectEmailAudiencePreview,
     DirectEmailExclusionReasonSchema,
     type DirectEmailSegmentKey
 } from '@repo/schemas';
 import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { useTranslations } from '@/hooks/use-translations';
+import { formatCount } from './group-confirm';
 import { useDirectEmailAudience } from './use-direct-email-segments';
 
 /** Props for GroupAudiencePreview. */
@@ -51,9 +53,12 @@ function describeExcluded({
  */
 export function GroupAudiencePreview({ segment }: GroupAudiencePreviewProps) {
     const { t, tPlural } = useTranslations();
-    const { data, isFetching, isError, error, refetch } = useDirectEmailAudience({ segment });
+    const { data, fetchStatus, isError, error, refetch } = useDirectEmailAudience({ segment });
 
-    if (isError && !isFetching) {
+    // Not `isFetching`: without a connection a new count is waiting, and the old one is no use.
+    const isCounting = fetchStatus !== 'idle';
+
+    if (isError && !isCounting) {
         return (
             <QueryErrorState
                 error={error}
@@ -62,7 +67,7 @@ export function GroupAudiencePreview({ segment }: GroupAudiencePreviewProps) {
             />
         );
     }
-    if (!data || isFetching) {
+    if (!data || isCounting) {
         return (
             <p
                 role="status"
@@ -89,6 +94,13 @@ export function GroupAudiencePreview({ segment }: GroupAudiencePreviewProps) {
                     ? t('admin-direct-email.group.nobody')
                     : tPlural('admin-direct-email.group.reach', recipientCount)}
             </p>
+            {recipientCount > DIRECT_EMAIL_GROUP_MAX_RECIPIENTS && (
+                <p className="font-medium text-destructive">
+                    {t('admin-direct-email.group.tooMany', {
+                        max: formatCount({ count: DIRECT_EMAIL_GROUP_MAX_RECIPIENTS })
+                    })}
+                </p>
+            )}
             {sample.length > 0 && (
                 <div className="space-y-1">
                     <p className="text-muted-foreground">

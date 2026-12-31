@@ -3,9 +3,10 @@
  * HOS-2685: compose submit payload, suppressed blocking, test send and the
  * per-recipient results shown after a send.
  */
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ComposeForm } from '@/routes/_authed/comunicacion/correos/-components/ComposeForm';
+import { renderWithProviders } from '../../helpers/render-with-providers';
 
 const BODY = {
     type: 'doc',
@@ -123,13 +124,13 @@ beforeEach(() => {
 
 describe('ComposeForm', () => {
     it('renders the editor without dynamic blocks', () => {
-        render(<ComposeForm />);
+        renderWithProviders(<ComposeForm />);
 
         expect(screen.getByTestId('editor').getAttribute('data-dynamic')).toBe('false');
     });
 
     it('checks each new recipient against the suppression list', async () => {
-        render(<ComposeForm />);
+        renderWithProviders(<ComposeForm />);
 
         addRecipient('a@x.com');
 
@@ -138,7 +139,7 @@ describe('ComposeForm', () => {
 
     it('blocks the send and marks the chip when a recipient is suppressed', async () => {
         mocks.check.mockResolvedValue({ suppressed: ['b@x.com'] });
-        render(<ComposeForm />);
+        renderWithProviders(<ComposeForm />);
 
         fillValidForm();
 
@@ -147,7 +148,7 @@ describe('ComposeForm', () => {
     });
 
     it('shows field errors and does not open the confirmation when invalid', () => {
-        render(<ComposeForm />);
+        renderWithProviders(<ComposeForm />);
 
         fireEvent.click(screen.getByText('admin-direct-email.compose.send'));
 
@@ -171,7 +172,7 @@ describe('ComposeForm', () => {
                 }
             ]
         });
-        render(<ComposeForm />);
+        renderWithProviders(<ComposeForm />);
         fillValidForm();
 
         fireEvent.click(screen.getByText('admin-direct-email.compose.send'));
@@ -208,7 +209,7 @@ describe('ComposeForm', () => {
         mocks.send
             .mockRejectedValueOnce(new Error('timeout'))
             .mockResolvedValue({ messageId: 'msg-1', results: [] });
-        render(<ComposeForm />);
+        renderWithProviders(<ComposeForm />);
         fillValidForm();
         const confirmSend = async () => {
             fireEvent.click(screen.getByText('admin-direct-email.compose.send'));
@@ -237,7 +238,7 @@ describe('ComposeForm', () => {
 
     it('generates a new idempotency key for the next compose after a successful send', async () => {
         mocks.send.mockResolvedValue({ messageId: 'msg-1', results: [] });
-        render(<ComposeForm />);
+        renderWithProviders(<ComposeForm />);
         fillValidForm();
 
         fireEvent.click(screen.getByText('admin-direct-email.compose.send'));
@@ -260,7 +261,7 @@ describe('ComposeForm', () => {
             delivered: false,
             providerError: 'sender not verified'
         });
-        render(<ComposeForm />);
+        renderWithProviders(<ComposeForm />);
         fireEvent.change(screen.getByLabelText('admin-direct-email.compose.subjectLabel'), {
             target: { value: 'Propuesta' }
         });
@@ -278,7 +279,7 @@ describe('ComposeForm', () => {
     });
 
     it('applies a template by copying its subject', () => {
-        render(<ComposeForm />);
+        renderWithProviders(<ComposeForm />);
 
         fireEvent.change(screen.getByLabelText('admin-direct-email.compose.templateLabel'), {
             target: { value: 'tpl-1' }
@@ -296,7 +297,7 @@ describe('ComposeForm', () => {
             delivered: true,
             providerError: null
         });
-        render(<ComposeForm />);
+        renderWithProviders(<ComposeForm />);
         fireEvent.change(screen.getByLabelText('admin-direct-email.compose.subjectLabel'), {
             target: { value: 'Propuesta' }
         });
@@ -312,7 +313,7 @@ describe('ComposeForm', () => {
 
     it('disables send and test send without DIRECT_EMAIL_SEND', () => {
         mocks.canSend.value = false;
-        render(<ComposeForm />);
+        renderWithProviders(<ComposeForm />);
 
         expect(screen.getByText('admin-direct-email.compose.send')).toBeDisabled();
         expect(screen.getByText('admin-direct-email.compose.testSend')).toBeDisabled();
@@ -331,7 +332,7 @@ describe('ComposeForm — unsaved changes (HOS-3930)', () => {
         ['recipient', () => addRecipient('a@x.com')],
         ['body', () => fireEvent.click(screen.getByTestId('editor'))]
     ] as const)('tells the guard about a draft with only a %s', (_name, type) => {
-        render(<ComposeForm />);
+        renderWithProviders(<ComposeForm />);
         expect(guard.isDirty?.()).toBe(false);
 
         type();
@@ -342,7 +343,7 @@ describe('ComposeForm — unsaved changes (HOS-3930)', () => {
 
 describe('ComposeForm — draft sizes for the crash report (HOS-3960)', () => {
     it('reports the sizes of the draft, never its content, and clears them on leaving', () => {
-        const { unmount } = render(<ComposeForm />);
+        const { unmount } = renderWithProviders(<ComposeForm />);
         fillValidForm();
 
         expect(setSentrySizes).toHaveBeenLastCalledWith({
