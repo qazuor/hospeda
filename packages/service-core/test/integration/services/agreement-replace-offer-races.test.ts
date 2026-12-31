@@ -11,11 +11,7 @@ import { agreementFixtureNow as now } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { staffActor } from './support/agreement-cancel-fixtures.js';
 import { offered } from './support/agreement-dry-run-fixtures.js';
-import {
-    agreementClock,
-    recordingPorts,
-    waitForLockWaiters
-} from './support/agreement-lifecycle-fixtures.js';
+import { agreementClock, waitForLockWaiters } from './support/agreement-lifecycle-fixtures.js';
 import { untouchedProvider } from './support/agreement-offer-harness.js';
 import { termsOf, versionsOf } from './support/agreement-publish-fixtures.js';
 
@@ -55,7 +51,11 @@ async function race(changes: Partial<AgreementVersionTerms>) {
     customers.push(offer.userId);
     const actor = await staffActor();
     const terms = await termsOf(offer.versionId, changes);
-    const { ports } = recordingPorts({ provider: untouchedProvider, clock: agreementClock() });
+    const ports = {
+        provider: untouchedProvider,
+        clock: agreementClock(),
+        beforeCancelNotice: { beforeCancel: vi.fn(async () => 'SENT' as const) }
+    };
     return {
         ...offer,
         replace: () =>
