@@ -2,11 +2,19 @@
  * HOS-55, U10.5: the answers of a downgrade with units, through the owner and the admin routes
  * and the real limit reader (AC-16.1, AC-16.9).
  */
-import { eq, subscriptionScheduledChanges } from '@repo/db';
+import {
+    accommodationUnits,
+    billingOptions,
+    eq,
+    planVersionLimits,
+    subscriptionScheduledChanges
+} from '@repo/db';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import {
     AdminSubscriptionPlanChangeResponseSchema,
+    OwnSubscriptionsResponseSchema,
     PermissionEnum,
+    SubscriptionPlanChangePreviewResponseSchema,
     SubscriptionPlanChangeResponseSchema
 } from '@repo/schemas';
 import { createAdjustableClock } from '@repo/test-clock';
@@ -143,6 +151,66 @@ describe('plan change with units', () => {
                 (await response.json()).data
             );
             expect(data).toMatchObject({ surpluses: [{ limitKey: COMPLEX, surplusCount: 3 }] });
+        });
+    });
+});
+
+describe('the list of units to keep (U10.9)', () => {
+    it('lists them oldest first, keeps the saved choice and offers to change it', async () => {
+        await withCompositionRollback(async (tx) => {
+            const { row, published, post } = await seed(tx);
+            const [option] = await tx
+                .select({ planVersionId: billingOptions.planVersionId })
+                .from(billingOptions)
+                .where(eq(billingOptions.id, row.targetOptionId));
+            await tx
+                .insert(planVersionLimits)
+                .values({ planVersionId: option!.planVersionId, key: COMPLEX, value: 2 });
+            // Newest id first, so that the order cannot come from the ids.
+            const oldestFirst = [...published].sort().reverse();
+            for (const [index, id] of oldestFirst.entries()) {
+                await tx
+                    .update(accommodationUnits)
+                    .set({ firstPublishedAt: new Date(Date.UTC(2026, 0, index + 1)) })
+                    .where(eq(accommodationUnits.id, id));
+            }
+            const headers = actorHeaders({
+                id: row.userId,
+                role: 'USER',
+                permissions: [PermissionEnum.BILLING_VIEW_OWN]
+            });
+            const base = '/api/v1/protected/billing-subscription';
+            const preview = async () => {
+                const response = await app.request(
+                    `${base}/${row.subscriptionId}/plan-change-preview?billingOptionId=${row.targetOptionId}`,
+                    { headers }
+                );
+                expect(response.status, await response.clone().text()).toBe(200);
+                const data = SubscriptionPlanChangePreviewResponseSchema.parse(
+                    (await response.json()).data
+                );
+                if (data.outcome !== 'DOWNGRADE') throw new Error(`Got ${data.outcome}`);
+                return data;
+            };
+
+            const before = await preview();
+            expect(before.units).toMatchObject([
+                { limitKey: COMPLEX, targetLimit: 2, selected: [] }
+            ]);
+            expect(before.units?.[0]?.units.map(({ id }) => id)).toEqual(oldestFirst);
+            const newest = oldestFirst[2]!;
+            expect((await post({ [COMPLEX]: [newest] })).status).toBe(200);
+
+            expect((await preview()).units?.[0]?.selected).toEqual([newest]);
+            const mine = await app.request(base, { headers });
+            expect(mine.status, await mine.clone().text()).toBe(200);
+            const [own] = OwnSubscriptionsResponseSchema.parse(
+                (await mine.json()).data
+            ).subscriptions;
+            expect(own?.scheduledChange).toMatchObject({
+                billingOptionId: row.targetOptionId,
+                surpluses: [{ limitKey: COMPLEX, surplusCount: 1 }]
+            });
         });
     });
 });
