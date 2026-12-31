@@ -1331,6 +1331,42 @@
             "combined_one": "Hasta {{count}} persona combinando {{nouns}}",
             "combined_other": "Hasta {{count}} personas combinando {{nouns}}"
         },
+        "finder": {
+            "guestsLabel": "¿Cuántos son?",
+            "guestsUnset": "Sin indicar",
+            "guests_one": "{{count}} persona",
+            "guests_other": "{{count}} personas",
+            "removeGuest": "Quitar una persona",
+            "addGuest": "Sumar una persona",
+            "amenitiesLabel": "Que tenga",
+            "withAmenities": "{{units}} con esos filtros",
+            "options_one": "{{count}} alternativa",
+            "options_other": "{{count}} alternativas",
+            "all": "Estás viendo todas las opciones.",
+            "combineTitle": "Para {{guests}}, combinando {{nouns}}",
+            "combineBeds": "camas",
+            "combineBedsAndUnits": "camas y {{nouns}}",
+            "bedsIn_one": "{{count}} cama en {{name}}",
+            "bedsIn_other": "{{count}} camas en {{name}}",
+            "exactPlaces": "Lugar justo para {{count}}",
+            "morePlaces": "Lugar para {{count}}",
+            "cheapest": "{{places}}, la más económica",
+            "total": "por noche en total",
+            "oneByOne": {
+                "feminine": "Una por una",
+                "masculine": "Uno por uno"
+            },
+            "maxPlaces_one": "Entra hasta {{count}} persona.",
+            "maxPlaces_other": "Entran hasta {{count}} personas.",
+            "consultAnyway": "Consultar igual",
+            "noMatch": {
+                "feminine": "Ninguna {{noun}} tiene todo eso junto.",
+                "masculine": "Ningún {{noun}} tiene todo eso junto.",
+                "withBeds": "Ninguna opción tiene todo eso junto."
+            },
+            "noRoom": "No hay lugar para {{guests}} con esos filtros.",
+            "clearFilters": "Quitar filtros"
+        },
         "commonAreas": {
             "title": "Áreas comunes",
             "included": "Incluida",
