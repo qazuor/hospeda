@@ -49,14 +49,17 @@ afterEach(() => {
 
 const dialog = () => screen.getByRole('alertdialog', { name: '¿Borrar Coral 1?' });
 const inDialog = (name: string) => within(dialog()).getByRole('button', { name });
-const ask = () => userEvent.click(screen.getByRole('button', { name: 'Borrar Coral 1' }));
+async function ask(): Promise<void> {
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar Coral 1' }));
+    // The dialog takes the focus some frames later: what comes next must not be mistaken for it.
+    await waitFor(() => expect(inDialog('Cancelar')).toHaveFocus());
+}
 
 it('asks first, deletes without a token and gives the focus to the next row', async () => {
     api.answers[remove(11)] = DELETED;
     renderRows([unit(1), unit(2)]);
     await ask();
     expect(api.sent(remove(11))).toHaveLength(0);
-    await waitFor(() => expect(inDialog('Cancelar')).toHaveFocus());
     await userEvent.click(inDialog('Borrar'));
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
