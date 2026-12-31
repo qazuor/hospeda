@@ -136,7 +136,9 @@ describe('a customer who authorizes while staff replaces the offer', () => {
         const result = await x.replace();
 
         expect(result).toMatchObject({ status: 'OFFERED' });
-        expect(await claim).toMatchObject({ reason: 'AGREEMENT_VERSION_NOT_OFFERED' });
+        const claimed = await claim;
+        expect(String((claimed as Error).message)).not.toContain('40P01');
+        expect(claimed).toMatchObject({ reason: 'AGREEMENT_VERSION_NOT_OFFERED' });
         expect((await versionsOf(x.agreementId)).map(({ status }) => status)).toEqual([
             'WITHDRAWN',
             'OFFERED'
