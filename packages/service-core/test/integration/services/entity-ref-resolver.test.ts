@@ -15,50 +15,22 @@ import {
     payments,
     posts,
     receipts,
-    schema,
     users,
     venues
 } from '@repo/db';
 import { type EntityRef, EntityRefSchema, EntityRefTypeSchema } from '@repo/schemas';
-import { drizzle } from 'drizzle-orm/node-postgres';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
     type EntityRefRequest,
     resolveEntityRefs
 } from '../../../src/services/entity-ref/resolve-entity-refs.js';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    getServiceTestPool,
-    seedAccommodation
-} from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb, seedAccommodation } from './helpers.js';
 import { seedComplement, seedOrphanProduct } from './support/addon-orphan-fixtures.js';
+import { inTransaction } from './support/counted-transaction.js';
 import { seedEveryEntityRefType } from './support/entity-ref-fixtures.js';
 import { creditedPayment, manualPaymentWithCoverage } from './support/refund-fixtures.js';
 
 afterAll(closeServiceTestPool);
-
-class Rollback extends Error {}
-
-/** Runs a test in a transaction that is rolled back, recording every query sent in it. */
-async function inTransaction(
-    run: (tx: DrizzleClient, queries: string[]) => Promise<void>
-): Promise<void> {
-    const queries: string[] = [];
-    const db = drizzle({
-        client: getServiceTestPool(),
-        schema,
-        logger: { logQuery: (query) => queries.push(query) }
-    });
-    await db
-        .transaction(async (tx) => {
-            await run(tx as unknown as DrizzleClient, queries);
-            throw new Rollback();
-        })
-        .catch((error: unknown) => {
-            if (!(error instanceof Rollback)) throw error;
-        });
-}
 
 describe('resolveEntityRefs (HOS-4583)', () => {
     it('names one row of every type with one query each, whatever the number of ids', async () => {

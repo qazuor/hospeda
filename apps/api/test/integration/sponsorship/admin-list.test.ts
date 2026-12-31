@@ -121,6 +121,29 @@ describe('Admin Sponsorship List Route', () => {
         expect(body.data.pagination).toMatchObject({ page: 1, total: seededCount });
     });
 
+    it('names the sponsor, the sponsored event and the level of each row (HOS-4578)', async () => {
+        const res = await list({ query: '?page=1&pageSize=10', permissions: lister });
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        for (const item of body.data.items) {
+            expect(item.sponsor).toMatchObject({
+                type: 'user',
+                id: actorId,
+                name: expect.any(String),
+                status: 'ok'
+            });
+            // The seeded target ids point to no event: that is said, not hidden.
+            expect(item.target).toEqual({
+                type: 'event',
+                id: item.targetId,
+                name: null,
+                context: [],
+                status: 'missing'
+            });
+            expect(item.level).toMatchObject({ id: levelId, name: expect.any(String) });
+        }
+    });
+
     it('answers 403 when the actor has SPONSORSHIP_VIEW but not SPONSORSHIP_VIEW_ANY', async () => {
         const res = await list({
             permissions: [...ADMIN_GATE_PERMISSIONS, PermissionEnum.SPONSORSHIP_VIEW]
