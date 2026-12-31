@@ -44,7 +44,10 @@ import {
     getNewsletterDeliveryService
 } from './services/newsletter/delivery-factory';
 import { createTranslationServiceAdapter } from './services/translation-service.adapter';
-import { subscribeAgreementReadiness } from './utils/agreement-readiness/coverage-listener';
+import {
+    drainAgreementReadiness,
+    subscribeAgreementReadiness
+} from './utils/agreement-readiness/coverage-listener';
 import { AuditEventType, auditLog } from './utils/audit-logger';
 import { closeDatabase, initializeDatabase } from './utils/database';
 import { subscribeEffectiveSetCoverageInvalidation } from './utils/effective-set-coverage-invalidation';
@@ -495,6 +498,7 @@ const startServer = async (): Promise<void> => {
             try {
                 // Let the redundant add-ons checks already running finish their outbox write.
                 await drainRedundantAddonsNotices();
+                await drainAgreementReadiness();
 
                 // Drain in-flight BullMQ jobs first — must complete BEFORE Redis
                 // disconnects or the worker will throw on its outstanding ops.
