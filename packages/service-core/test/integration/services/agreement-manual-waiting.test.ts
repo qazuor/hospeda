@@ -180,6 +180,21 @@ describe('a MANUAL offer made over live titles', () => {
         expect(await installments(o.userId)).toEqual([]);
     });
 
+    it('waits while a declined card attempt appears under the lock', async () => {
+        const o = await manualOffer({ titled: true });
+        await endTitle(o.titleId ?? '');
+        vi.spyOn(db.subscriptionModel, 'findDeclinedWithProviderLinks')
+            .mockResolvedValueOnce([])
+            .mockResolvedValue([
+                { subscription: { id: crypto.randomUUID() }, providerLink: null }
+            ] as never);
+
+        await expect(issue(o, day(3))).rejects.toMatchObject({
+            reason: 'PREVIOUS_ATTEMPT_CLOSING'
+        });
+        expect(await installments(o.userId)).toEqual([]);
+    });
+
     it('never recreates an issued installment that lapsed', async () => {
         const o = await manualOffer({ titled: true });
         await endTitle(o.titleId ?? '');
