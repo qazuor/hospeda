@@ -102,13 +102,13 @@
     color: var(--core-foreground);
 }
 
-.dialog {
+.body {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
 }
 
-.dialog:empty {
+.body:empty {
     display: none;
 }
 

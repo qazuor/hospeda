@@ -113,7 +113,7 @@ export function UnitLimitDialog({
                 </>
             }
         >
-            <div className={styles.dialog}>
+            <div className={styles.body}>
                 <p
                     id={textId}
                     className={styles.text}

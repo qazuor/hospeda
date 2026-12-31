@@ -127,12 +127,12 @@ export function DeleteUnitDialog({
         >
             <div
                 id={descriptionId}
-                className={styles.dialog}
+                className={styles.body}
             >
                 {/* Always there, so that what comes into it is announced. */}
                 <div
                     aria-live="assertive"
-                    className={styles.dialog}
+                    className={styles.body}
                 >
                     {occupancy ? (
                         <>
