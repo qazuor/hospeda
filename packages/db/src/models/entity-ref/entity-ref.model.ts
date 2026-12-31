@@ -184,6 +184,23 @@ export const entityRefModel = {
             .where(inArray(subscriptions.id, [...ids]));
     },
 
+    /** Acquired add-ons, with owner, name and the subscription that renews them when there is one. */
+    async findAddonInstances({ ids, tx }: FindInput) {
+        return (tx ?? getDb())
+            .select({
+                id: addonInstances.id,
+                subscriptionId: addonInstances.complementSubscriptionId,
+                acquiredAt: addonInstances.createdAt,
+                addonName: addons.name,
+                person: PERSON_COLUMNS
+            })
+            .from(addonInstances)
+            .leftJoin(addonProducts, eq(addonProducts.id, addonInstances.productId))
+            .leftJoin(addons, eq(addons.id, addonProducts.addonId))
+            .leftJoin(users, eq(users.id, addonInstances.ownerId))
+            .where(inArray(addonInstances.id, [...ids]));
+    },
+
     /**
      * Provider payments, with person and what was paid. A payment belongs to a subscription or to
      * a one-time add-on, never to both, so the add-on join yields at most one row.

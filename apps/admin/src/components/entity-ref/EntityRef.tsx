@@ -24,9 +24,14 @@ type EntityRefProps =
 /** The id its page is opened with, or `null` when there is no page to open. */
 function linkIdOf(entity: EntityRefValue): string | null {
     if (entity.status !== 'ok') return null;
-    return entity.type === 'payment' || entity.type === 'manualPayment'
-        ? (entity.subscriptionId ?? null)
-        : entity.id;
+    switch (entity.type) {
+        case 'payment':
+        case 'manualPayment':
+        case 'addonInstance':
+            return entity.subscriptionId ?? null;
+        default:
+            return entity.id;
+    }
 }
 
 /**

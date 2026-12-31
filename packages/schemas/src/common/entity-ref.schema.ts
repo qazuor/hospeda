@@ -28,6 +28,7 @@ export const EntityRefTypeSchema = z.enum([
     'hostTrade',
     'partner',
     'subscription',
+    'addonInstance',
     'payment',
     'manualPayment',
     'refund'
@@ -56,6 +57,8 @@ export const EntityRefContextPartSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('paymentMethod'), value: z.enum(['CARD', 'MANUAL']) }),
     z.object({ kind: z.literal('vertical'), value: VerticalEnumSchema }),
     z.object({ kind: z.literal('cycle'), value: BillingCycleSchema }),
+    /** An add-on paid once or granted: nothing renews it, so there is no subscription to open. */
+    z.object({ kind: z.literal('withoutSubscription') }),
     z.object({ kind: z.literal('venueType'), value: VenueTypeEnumSchema }),
     z.object({ kind: z.literal('lifecycleState'), value: LifecycleStatusEnumSchema }),
     z.object({ kind: z.literal('subscriptionStatus'), value: AdminSubscriptionStatusSchema }),
@@ -119,7 +122,7 @@ export const EntityRefSchema = z.discriminatedUnion('status', [
     z.object({
         ...known,
         status: z.literal('ok'),
-        /** Payments only: the subscription they belong to, which is the page they link to. */
+        /** Payments and add-ons only: the subscription they belong to, which is the page they link to. */
         subscriptionId: z.string().min(1).optional()
     }),
     z.object({ ...known, status: z.literal('deleted') }),

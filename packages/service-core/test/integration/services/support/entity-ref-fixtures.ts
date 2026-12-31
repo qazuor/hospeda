@@ -1,4 +1,5 @@
 import {
+    addonInstances,
     type DrizzleClient,
     eq,
     events,
@@ -12,6 +13,7 @@ import {
 } from '@repo/db';
 import type { EntityRef } from '@repo/schemas';
 import { seedAccommodation, seedEvent, seedExperience, seedPost, seedVenue } from '../helpers.js';
+import { seedOrphanProduct } from './addon-orphan-fixtures.js';
 import { creditedPayment, manualPaymentWithCoverage } from './refund-fixtures.js';
 
 const uid = () => crypto.randomUUID().slice(0, 8);
@@ -94,6 +96,20 @@ export async function seedEveryEntityRefType(tx: DrizzleClient) {
             status: 'REQUESTED'
         })
         .returning();
+    const product = await seedOrphanProduct(tx, {
+        scopeType: 'USER',
+        compatibleVerticals: ['accommodation']
+    });
+    const [addon] = await tx
+        .insert(addonInstances)
+        .values({
+            productId: product.productId,
+            addonVersionId: product.versionId,
+            ownerId: lodging.userId,
+            status: 'ACTIVE',
+            createdAt: new Date('2026-12-06T15:00:00.000Z')
+        })
+        .returning();
     return {
         credited,
         manual,
@@ -108,6 +124,7 @@ export async function seedEveryEntityRefType(tx: DrizzleClient) {
             hostTrade,
             partner: partner?.id as string,
             subscription: credited.fixture.started.subscriptionId,
+            addonInstance: addon?.id as string,
             payment: credited.payment.id,
             manualPayment: manual.manual.id,
             refund: refund?.id as string

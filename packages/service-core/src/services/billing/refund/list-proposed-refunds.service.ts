@@ -20,6 +20,7 @@ import { z } from 'zod';
 import { ServiceError } from '../../../types';
 import { heldByPageChargeMark } from '../addon/one-time-page-charge-marks';
 import { noLiveProviderCallSql } from './refund-moved-money';
+import { type ReferencedRefundPayment, resolveRefundPayments } from './refund-payment-ref';
 
 /** The reconciliation mark behind a proposed refund. */
 export type ProposedRefundMark = {
@@ -63,7 +64,7 @@ export type ProposedRefund = {
     readonly amountMinor: number;
     readonly currency: string | null;
     readonly requestedAt: Date;
-    readonly payment: { readonly source: 'PAYMENT' | 'MANUAL_PAYMENT'; readonly id: string };
+    readonly payment: ReferencedRefundPayment;
     readonly providerCallCount: number;
     readonly closesHeldCharge: boolean;
     readonly marks: readonly ProposedRefundMark[];
@@ -79,7 +80,8 @@ const listInputSchema = z.object({
  * `REQUESTED`, plus `CONFIRMED` ones for which {@link noLiveProviderCallSql} is false, the
  * very predicate decline uses: a call the provider accepted or has not answered excludes the refund,
  * while one the provider answered without an id (a rejection kept confirmed) does not. Oldest first. Each
- * item carries the marks that hang its payment, so the operator sees what originated it.
+ * item carries the marks that hang its payment, so the operator sees what originated it, and names
+ * that payment (person, plan, amount and date): call it only after checking the actor's permission.
  *
  * @param input.page - One-based page
  * @param input.pageSize - Page size, 1 to 100
@@ -193,10 +195,9 @@ export async function listProposedRefunds(input: {
             marksByPayment.set(key, list);
         }
 
+        const paymentOf = await resolveRefundPayments({ rows, tx });
         const items = rows.map((row): ProposedRefund => {
-            const payment = row.paymentId
-                ? ({ source: 'PAYMENT', id: row.paymentId } as const)
-                : ({ source: 'MANUAL_PAYMENT', id: row.manualPaymentId as string } as const);
+            const payment = paymentOf(row);
             return {
                 refundId: row.refundId,
                 status: row.status as ProposedRefund['status'],

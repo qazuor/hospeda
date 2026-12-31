@@ -152,9 +152,23 @@ describe('resolveEntityRefs (HOS-4583)', () => {
                     { kind: 'subscriptionStatus', value: 'ACTIVE' }
                 ]
             });
+            // Nothing renews it: it says so, and there is no subscription to open.
+            expect(named('addonInstance')).toEqual({
+                name: expect.stringMatching(/^Seed Owner · .+/),
+                context: [
+                    text(expect.stringContaining('@example.com') as unknown as string),
+                    { kind: 'date', at: '2026-12-06T15:00:00.000Z' },
+                    { kind: 'withoutSubscription' }
+                ]
+            });
             expect(resolved.refFor({ type: 'payment', id: ids.payment })).toMatchObject({
                 name: { kind: 'payment', amountMinor: 12500, currency: 'ARS', paidAt },
-                context: [payer, text('Payment plan'), { kind: 'paymentMethod', value: 'CARD' }],
+                context: [
+                    payer,
+                    text(credited.fixture.user.email),
+                    text('Payment plan'),
+                    { kind: 'paymentMethod', value: 'CARD' }
+                ],
                 subscriptionId: ids.subscription
             });
             // Nothing recorded how much a manual payment without a receipt was: not zero.
@@ -163,6 +177,7 @@ describe('resolveEntityRefs (HOS-4583)', () => {
                     name: { kind: 'payment', amountMinor: null, currency: null },
                     context: [
                         payer,
+                        text(manual.fixture.user.email),
                         text('Payment plan'),
                         { kind: 'paymentMethod', value: 'MANUAL' }
                     ],
@@ -173,6 +188,7 @@ describe('resolveEntityRefs (HOS-4583)', () => {
                 name: { kind: 'refund', amountMinor: 5000, currency: 'ARS' },
                 context: [
                     payer,
+                    text(credited.fixture.user.email),
                     text('Payment plan'),
                     { kind: 'paymentDate', at: paidAt },
                     { kind: 'refundStatus', value: 'REQUESTED' }
@@ -313,6 +329,7 @@ describe('resolveEntityRefs (HOS-4583)', () => {
             const { refFor } = await resolveEntityRefs({
                 refs: [
                     { type: 'payment', id: paymentId },
+                    { type: 'addonInstance', id: instance?.id as string },
                     { type: 'subscription', id: complementId }
                 ],
                 tx
@@ -322,10 +339,14 @@ describe('resolveEntityRefs (HOS-4583)', () => {
             expect(ref).not.toHaveProperty('subscriptionId');
             expect(ref.context).toEqual([
                 { kind: 'person', name: 'Seed Owner', deleted: false },
+                { kind: 'text', value: expect.stringContaining('@example.com') },
                 { kind: 'text', value: expect.any(String) },
                 { kind: 'paymentMethod', value: 'CARD' },
                 { kind: 'providerPaymentId', value: '987654' }
             ]);
+            const addon = refFor({ type: 'addonInstance', id: instance?.id as string });
+            expect(addon).toMatchObject({ status: 'ok', subscriptionId: complementId });
+            expect(addon.context).not.toContainEqual({ kind: 'withoutSubscription' });
             expect(refFor({ type: 'subscription', id: complementId }).name).toMatch(
                 /^Seed Owner · .+/
             );

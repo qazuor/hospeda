@@ -4,7 +4,7 @@
  */
 
 import type { TranslationKey } from '@repo/i18n';
-import type { ProposedRefund } from '@repo/schemas';
+import type { EntityRef, ProposedRefund } from '@repo/schemas';
 import { useRef, useState } from 'react';
 import {
     AlertDialog,
@@ -24,6 +24,7 @@ import {
     readRefundDecisionReason,
     refundDecisionErrorKey
 } from '../refund-decision-reasons';
+import { RefundPaymentText } from './RefundPaymentText';
 
 /**
  * The part of a refund the actions read. A proposed refund satisfies it, and so does any other
@@ -37,6 +38,11 @@ export interface ProposedRefundActionsProps {
     readonly refund: RefundActionsTarget;
     /** The amount, already formatted. */
     readonly amountLabel: string;
+    /**
+     * The payment it returns, named in both dialogs. The revocation screen omits it until its
+     * open refunds carry the reference.
+     */
+    readonly payment?: EntityRef;
     /**
      * Whether the decline button is offered. Defaults to true; the revocation screen offers only
      * confirm, because declining a revocation refund is not part of that flow.
@@ -59,6 +65,7 @@ export interface ProposedRefundActionsProps {
 export function ProposedRefundActions({
     refund,
     amountLabel,
+    payment,
     allowDecline = true,
     onNotProviderRefundable
 }: ProposedRefundActionsProps) {
@@ -204,6 +211,7 @@ export function ProposedRefundActions({
                             {t('admin-billing.proposedRefunds.confirm.description', {
                                 amount: amountLabel
                             })}
+                            {payment ? <RefundPaymentText payment={payment} /> : null}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     {errorKey ? (
@@ -249,6 +257,7 @@ export function ProposedRefundActions({
                             {t('admin-billing.proposedRefunds.decline.description', {
                                 amount: amountLabel
                             })}
+                            {payment ? <RefundPaymentText payment={payment} /> : null}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     {refund.status === 'CONFIRMED' ? (

@@ -86,6 +86,8 @@ function partText({
             return t(`admin-billing.subscriptionAdmin.verticals.${part.value}`);
         case 'cycle':
             return t(`admin-billing.subscriptionAdmin.cycles.${part.value}`);
+        case 'withoutSubscription':
+            return t('admin-common.entityRef.context.withoutSubscription');
         case 'venueType':
             return t(`admin-entities.venue.types.${part.value}`);
         case 'lifecycleState': {
