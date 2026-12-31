@@ -40,7 +40,12 @@ export interface AccountClaimProps {
 type State =
     | { readonly kind: 'loading' | 'invalid' | 'failed' }
     | { readonly kind: 'form'; readonly view: AccountClaimView }
-    | { readonly kind: 'done'; readonly result: AccountClaimResult };
+    | {
+          readonly kind: 'done';
+          readonly result: AccountClaimResult;
+          /** The preview announced an unanswered agreement proposal. */
+          readonly pendingProposal: boolean;
+      };
 
 /** The link is worth nothing, or the account could not be read. */
 function ClaimProblem({
@@ -70,8 +75,12 @@ function ClaimProblem({
 /** The account is claimed: what was published and what still needs something. */
 function ClaimDone({
     locale,
-    result
-}: AccountClaimProps & { readonly result: AccountClaimResult }) {
+    result,
+    pendingProposal
+}: AccountClaimProps & {
+    readonly result: AccountClaimResult;
+    readonly pendingProposal: boolean;
+}) {
     const { t, tPlural } = createTranslations(locale);
     const { listings, signedIn } = result;
     const pending = listings.some((listing) => listing.state !== 'PUBLISHED');
@@ -81,9 +90,11 @@ function ClaimDone({
             tone="success"
             title={t('account.claim.done.title')}
             text={
-                outcome === 'published'
-                    ? tPlural('account.claim.done.published', listings.length)
-                    : t(`account.claim.done.${outcome}`)
+                pendingProposal
+                    ? t('account.claim.pendingProposal')
+                    : outcome === 'published'
+                      ? tPlural('account.claim.done.published', listings.length)
+                      : t(`account.claim.done.${outcome}`)
             }
         >
             {listings.length > 0 && (
@@ -130,9 +141,15 @@ function ClaimDone({
             <div className={styles.actions}>
                 <GradientButton
                     as="a"
-                    href={buildUrl({ locale, path: signedIn ? 'mi-cuenta' : 'auth/signin' })}
+                    // A pending proposal is answered in My account, which asks for the session.
+                    href={buildUrl({
+                        locale,
+                        path: signedIn || pendingProposal ? 'mi-cuenta' : 'auth/signin'
+                    })}
                     label={t(
-                        signedIn ? 'account.claim.done.toAccount' : 'account.claim.done.signIn'
+                        signedIn || pendingProposal
+                            ? 'account.claim.done.toAccount'
+                            : 'account.claim.done.signIn'
                     )}
                     variant="primary"
                     shape="rounded"
@@ -192,12 +209,15 @@ export function AccountClaim({ locale }: AccountClaimProps) {
             <ClaimDone
                 locale={locale}
                 result={state.result}
+                pendingProposal={state.pendingProposal}
             />
         );
     }
 
     const { view } = state;
     const publishes = view.listings.length > 0;
+    // Nothing goes live while a proposal is unanswered, so nothing here may promise it.
+    const publishesNow = publishes && !view.pendingAgreementResponse;
     const passwordI18n: PasswordFieldI18n = {
         showPassword: t('auth.signUp.showPassword'),
         hidePassword: t('auth.signUp.hidePassword'),
@@ -239,7 +259,11 @@ export function AccountClaim({ locale }: AccountClaimProps) {
                 // This sign-in never leaves the page: same resolution, in place (HOS-3226).
                 await applySessionPreferences({ pageLocale: locale });
             }
-            setState({ kind: 'done', result: result.data });
+            setState({
+                kind: 'done',
+                result: result.data,
+                pendingProposal: view.pendingAgreementResponse
+            });
             return;
         }
         setBusy(false);
@@ -261,10 +285,13 @@ export function AccountClaim({ locale }: AccountClaimProps) {
                     : t('account.claim.title')}
             </h1>
             <p className={styles.text}>
-                {publishes
+                {publishesNow
                     ? tPlural('account.claim.introListings', view.listings.length)
                     : t('account.claim.intro')}
             </p>
+            {view.pendingAgreementResponse && (
+                <p className={styles.text}>{t('account.claim.pendingProposal')}</p>
+            )}
             {publishes && (
                 <ul className={styles.list}>
                     {view.listings.map(({ vertical, slug, name, previewToken }) => (
@@ -386,7 +413,7 @@ export function AccountClaim({ locale }: AccountClaimProps) {
                     label={
                         busy
                             ? t('account.claim.submitting')
-                            : publishes
+                            : publishesNow
                               ? tPlural('account.claim.submitListings', view.listings.length)
                               : t('account.claim.submit')
                     }

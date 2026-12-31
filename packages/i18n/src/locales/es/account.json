@@ -3447,6 +3447,7 @@
         "submit": "Aceptar y activar mi cuenta",
         "submitListings_one": "Aceptar y publicar mi ficha",
         "submitListings_other": "Aceptar y publicar mis fichas",
+        "pendingProposal": "Tenés una propuesta sin responder. Después de activar tu cuenta, entrá a Mi cuenta para elegir cómo seguir. Tus borradores esperan; no se inicia una prueba.",
         "submitting": "Activando tu cuenta…",
         "expires": "Este link funciona hasta el {{date}}.",
         "contact": "Escribirnos",

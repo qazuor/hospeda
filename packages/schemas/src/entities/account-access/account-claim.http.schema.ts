@@ -90,7 +90,9 @@ export const AccountClaimViewSchema = z.object({
         })
     ),
     /** Free trials that publishing starts, with the days of the catalog. */
-    trials: z.array(z.object({ vertical: Vertical, days: z.number().int().positive() }))
+    trials: z.array(z.object({ vertical: Vertical, days: z.number().int().positive() })),
+    /** An agreement proposal awaits an answer: no trial starts and the drafts stay pending. */
+    pendingAgreementResponse: z.boolean()
 });
 /** TypeScript type for {@link AccountClaimViewSchema}. */
 export type AccountClaimView = z.infer<typeof AccountClaimViewSchema>;

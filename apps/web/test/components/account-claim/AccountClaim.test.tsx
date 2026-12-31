@@ -34,7 +34,8 @@ const VIEW = {
             previewToken: PREVIEW
         }
     ],
-    trials: [{ vertical: 'accommodation', days: 17 }]
+    trials: [{ vertical: 'accommodation', days: 17 }],
+    pendingAgreementResponse: false
 };
 const listing = (state: string, reason: string | null = null, vertical = 'accommodation') => ({
     vertical,

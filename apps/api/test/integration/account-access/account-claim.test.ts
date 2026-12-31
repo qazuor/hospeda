@@ -1227,7 +1227,8 @@ describe('a vertical its agreement covers has no trial (HOS-3373, AC-18.8)', () 
 
     it.each([
         ['ACTIVE', ['venue']],
-        ['PENDING', ['venue']],
+        // An unanswered proposal suppresses every trial (HOS-4558, AC-19.1).
+        ['PENDING', []],
         ['SUSPENDED', ['venue']],
         ['ENDED', ['accommodation', 'venue']],
         [undefined, ['accommodation', 'venue']]

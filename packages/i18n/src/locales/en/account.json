@@ -3447,6 +3447,7 @@
         "submit": "Accept and activate my account",
         "submitListings_one": "Accept and publish my listing",
         "submitListings_other": "Accept and publish my listings",
+        "pendingProposal": "You have a proposal awaiting your response. After activating your account, open My account to choose how to continue. Your drafts stay pending; no trial starts.",
         "submitting": "Activating your account…",
         "expires": "This link works until {{date}}.",
         "contact": "Contact us",

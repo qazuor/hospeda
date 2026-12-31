@@ -10,6 +10,7 @@ import {
     accountClaimModel,
     accountClosureModel,
     buildAccountEmailPseudonym,
+    getDb,
     type OwnedDraft,
     withTransaction
 } from '@repo/db';
@@ -20,6 +21,7 @@ import {
     entityNotFoundError,
     findLiveAgreementVerticals,
     pseudonymiseIntegrationDataOfUser,
+    readAgreementPublicationBlock,
     ServiceError
 } from '@repo/service-core';
 import type { Context } from 'hono';
@@ -65,11 +67,14 @@ export async function viewClaim(input: {
     });
     if (!invite) throw linkNotFound();
     const { id: inviteId, userId } = invite;
-    const [chosen, owned, coveredByAgreement] = await Promise.all([
+    const [chosen, owned, coveredByAgreement, agreementBlock] = await Promise.all([
         accountClaimModel.listListings({ userId }),
         ownedListingsById({ userId }),
-        findLiveAgreementVerticals({ userId })
+        findLiveAgreementVerticals({ userId }),
+        readAgreementPublicationBlock({ tx: getDb(), userId, now: input.now })
     ]);
+    // Only the fact travels: the preview never names the proposal (AC-19.1).
+    const pendingAgreementResponse = agreementBlock !== null;
     const listings = chosen.flatMap(({ vertical, listingId }) => {
         const listing = owned.get(listingId);
         if (!listing) return [];
@@ -79,7 +84,10 @@ export async function viewClaim(input: {
         ];
     });
     const trials: AccountClaimView['trials'] = [];
-    for (const vertical of new Set(listings.map((listing) => listing.vertical))) {
+    const trialVerticals = pendingAgreementResponse
+        ? []
+        : new Set(listings.map((listing) => listing.vertical));
+    for (const vertical of trialVerticals) {
         // AC-18.8: no trial starts in a vertical the agreement covers, or is about to cover.
         if (coveredByAgreement.includes(vertical)) continue;
         const days = await readCurrentTrialPlanDays({ vertical });
@@ -90,7 +98,8 @@ export async function viewClaim(input: {
         name: invite.displayName,
         expiresAt: invite.expiresAt,
         listings,
-        trials
+        trials,
+        pendingAgreementResponse
     };
 }
 
