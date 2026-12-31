@@ -118,6 +118,21 @@
     white-space: nowrap;
 }
 
+/* "Complejo, 12 cabañas" (HOS-55): shared `.units-badge` look, left of the actions column (the
+ * photo count is the widest action) and below the "Nuevo" corner. */
+.cardUnitsBadge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    max-inline-size: calc(100% - 136px);
+    pointer-events: none;
+}
+
+.cardUnitsBadgeBelowNew {
+    top: 68px;
+}
+
 /* Featured badge: same look as AccommodationCard.astro mobile (bottom-left
  * above the wave so it doesn't collide with the actions column). Sidebar
  * cards always render at ~mobile widths, so we keep the mobile placement

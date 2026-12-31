@@ -9,6 +9,7 @@ import { createTranslations } from '@/lib/i18n';
 import { formatRating } from '@/lib/rating-format';
 import type { AccommodationListingItem } from './ListingMap.client';
 import styles from './ListingMap.module.css';
+import { MapUnitRows } from './MapUnitRows';
 
 const FLOATING_CARD_PADDING = 12;
 const FLOATING_CARD_GAP_ABOVE_MARKER = 18;
@@ -117,6 +118,24 @@ export function AccommodationCardPopup({
     );
 }
 
+/** The price of the popup. A complex or hotel says "Desde" and what the price is for (HOS-55). */
+function PopupPrice({
+    item: { units, priceFromLabel },
+    priceLabel
+}: {
+    readonly item: Pick<AccommodationListingItem, 'units' | 'priceFromLabel'>;
+    readonly priceLabel: string;
+}) {
+    if (!units) return <span className={styles.popupPrice}>{priceLabel}</span>;
+    return (
+        <span className={cn(styles.popupPrice, styles.popupPriceFrom)}>
+            {priceFromLabel ? <small>{priceFromLabel} </small> : null}
+            {priceLabel}
+            <small> {units.priceUnitLabel}</small>
+        </span>
+    );
+}
+
 /** Render the accommodation popup body with its localized price and CTA copy. */
 export function AccommodationPopupContent({
     item,
@@ -178,7 +197,15 @@ export function AccommodationPopupContent({
                     <h3 className={styles.popupTitle}>{item.name}</h3>
                     {item.cityName ? <p className={styles.popupCity}>{item.cityName}</p> : null}
                 </div>
-                {item.summary ? <p className={styles.popupSummary}>{item.summary}</p> : null}
+                {item.units ? (
+                    <span className={`units-badge ${styles.popupUnitsBadge}`}>
+                        {item.units.badgeLabel}
+                    </span>
+                ) : null}
+                {item.summary && !item.units?.groups.length ? (
+                    <p className={styles.popupSummary}>{item.summary}</p>
+                ) : null}
+                {item.units ? <MapUnitRows units={item.units} /> : null}
                 {hasRating ? (
                     <span
                         className={styles.popupRating}
@@ -194,7 +221,10 @@ export function AccommodationPopupContent({
                 ) : null}
                 <div className={styles.popupFooter}>
                     {item.priceLabel ? (
-                        <span className={styles.popupPrice}>{item.priceLabel}</span>
+                        <PopupPrice
+                            item={item}
+                            priceLabel={item.priceLabel}
+                        />
                     ) : (
                         <span className={cn(styles.popupPrice, styles.popupPriceConsult)}>
                             {priceConsultLabel}

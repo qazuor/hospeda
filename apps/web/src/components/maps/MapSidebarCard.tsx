@@ -10,6 +10,7 @@ import { createTranslations } from '@/lib/i18n';
 import { formatRating } from '@/lib/rating-format';
 import type { MapSidebarCardData } from './MapCardsSidebar.client';
 import styles from './MapSidebarCard.module.css';
+import { MapUnitRows } from './MapUnitRows';
 
 /**
  * Renders the card body inside either an `<a>` (mobile, taps go straight to
@@ -167,6 +168,19 @@ export function MapSidebarCard({
                         </div>
                     ) : null}
 
+                    {/* What it is and its units (HOS-55) */}
+                    {item.units ? (
+                        <span
+                            className={cn(
+                                'units-badge',
+                                styles.cardUnitsBadge,
+                                item.isNew && styles.cardUnitsBadgeBelowNew
+                            )}
+                        >
+                            {item.units.badgeLabel}
+                        </span>
+                    ) : null}
+
                     {/* Featured badge */}
                     {item.isFeatured && item.featuredLabel ? (
                         <div className={`${styles.cardFeaturedBadge} featured-badge`}>
@@ -259,7 +273,10 @@ export function MapSidebarCard({
                     <h3 className={styles.cardName}>{item.name}</h3>
 
                     {/* Description */}
-                    {item.summary ? <p className={styles.cardDescription}>{item.summary}</p> : null}
+                    {item.summary && !item.units?.groups.length ? (
+                        <p className={styles.cardDescription}>{item.summary}</p>
+                    ) : null}
+                    {item.units ? <MapUnitRows units={item.units} /> : null}
 
                     {/* Amenities row */}
                     {item.amenities && item.amenities.length > 0 ? (

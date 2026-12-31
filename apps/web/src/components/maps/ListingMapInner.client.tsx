@@ -198,7 +198,13 @@ export function ListingMapInner(props: ListingMapProps) {
             for (const item of props.items as ReadonlyArray<AccommodationListingItem>) {
                 seenIds.add(item.id);
                 const isHovered = hoveredItemId === item.id;
-                const priceLabel = item.priceLabel?.trim();
+                // HOS-55: the price of a complex or hotel is where its units start.
+                const priceLabel = [
+                    item.units && item.priceLabel ? item.priceFromLabel : undefined,
+                    item.priceLabel?.trim()
+                ]
+                    .filter(Boolean)
+                    .join(' ');
                 /*
                  * Signature: every field that, if changed, should rebuild
                  * the Circle+Marker pair (position, label text, hover state,

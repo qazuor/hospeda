@@ -211,6 +211,23 @@
     color: var(--core-foreground);
 }
 
+/* HOS-55: "Desde $ 70.000 /noche". The labels are secondary and wrap before the CTA. */
+.popupPriceFrom {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.popupPriceFrom small {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--core-muted-foreground);
+}
+
+.popupUnitsBadge {
+    align-self: flex-start;
+    max-width: 100%;
+}
+
 .popupPriceConsult {
     min-width: 0;
     font-size: 0.6875rem;
