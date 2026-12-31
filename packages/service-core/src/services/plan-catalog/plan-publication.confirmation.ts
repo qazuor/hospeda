@@ -1,4 +1,8 @@
-import type { PlanPublicationChange, PlanPublicationConfirmation } from '@repo/schemas';
+import type {
+    PlanPublicationChange,
+    PlanPublicationConfirmation,
+    PlanPublicationPrice
+} from '@repo/schemas';
 import type { DrizzleClient } from '../../types';
 import { loadEffects } from './plan-publication.reader.js';
 import { CONFIRMATION_MESSAGE } from './plan-publication.rejections.js';
@@ -42,6 +46,7 @@ function buildChanges(input: { context: PublicationContext }): PlanPublicationCh
 export async function buildConfirmation(input: {
     client: DrizzleClient;
     context: PublicationContext;
+    prices: PlanPublicationPrice[];
     countAnchoredCustomers: CountAnchoredCustomersPort;
 }): Promise<PlanPublicationConfirmation> {
     const { client, context, countAnchoredCustomers } = input;
@@ -111,6 +116,7 @@ export async function buildConfirmation(input: {
             additions: [...privatePlans.additions],
             agreementsToNotify: privatePlans.agreementsToNotify
         },
+        prices: input.prices,
         message: CONFIRMATION_MESSAGE
     };
 }

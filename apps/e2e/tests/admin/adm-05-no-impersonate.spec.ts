@@ -59,7 +59,7 @@ test.describe('ADM-05: no impersonation in the admin panel @p1 @admin', () => {
         await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
 
         // ── Act + Assert 1: the user detail header ────────────────────────
-        await page.goto(`${ADMIN_URL}/access/users/${target.id}`, {
+        await page.goto(`${ADMIN_URL}/clientes/usuarios/${target.id}`, {
             waitUntil: 'domcontentloaded'
         });
         const headerActions = page.getByTestId('header-extra-actions');
@@ -70,7 +70,7 @@ test.describe('ADM-05: no impersonation in the admin panel @p1 @admin', () => {
         await expectNoImpersonateControl(page);
 
         // ── Act + Assert 2: the user edit header ──────────────────────────
-        await page.goto(`${ADMIN_URL}/access/users/${target.id}/edit`, {
+        await page.goto(`${ADMIN_URL}/clientes/usuarios/${target.id}/edit`, {
             waitUntil: 'domcontentloaded'
         });
         const editHeaderActions = page.getByTestId('header-extra-actions');

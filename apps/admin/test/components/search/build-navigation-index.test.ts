@@ -126,7 +126,7 @@ describe('build-navigation-index (HOS-4208)', () => {
             ).route;
         // Without USER_READ_ALL the section cannot offer its landing list.
         expect(landing([PermissionEnum.PARTNER_MANAGE])).toBe('/partners');
-        expect(landing(SUPER_ADMIN_PERMISSIONS)).toBe('/access/users');
+        expect(landing(SUPER_ADMIN_PERMISSIONS)).toBe('/clientes/usuarios');
     });
 
     it('a section without any permitted link is not listed (H1)', () => {

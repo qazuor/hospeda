@@ -4,6 +4,7 @@ export async function adminFetch({ url }: { readonly url: string }) {
     const example = {
         id: 'example',
         name: 'Example record',
+        displayName: 'Example record',
         placeName: 'Example record',
         title: 'Example record',
         label: 'Example record',

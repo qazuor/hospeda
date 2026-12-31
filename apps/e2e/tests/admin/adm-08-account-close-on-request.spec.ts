@@ -33,7 +33,7 @@ async function openClosureDialog(page: Page, userId: string) {
             response.url().endsWith(`/api/v1/admin/users/${userId}/close-on-request`) &&
             response.request().method() === 'GET'
     );
-    await page.goto(`${ADMIN_URL}/access/users/${userId}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${ADMIN_URL}/clientes/usuarios/${userId}`, { waitUntil: 'domcontentloaded' });
 
     // A loaded page is a prerequisite: an empty page must never satisfy it.
     const button = page.getByTestId('account-close-on-request');

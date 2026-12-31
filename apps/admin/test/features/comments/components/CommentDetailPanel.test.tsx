@@ -111,7 +111,7 @@ describe('CommentDetailPanel', () => {
             render(<CommentDetailPanel comment={baseComment} />);
             const link = screen.getByTestId('author-link');
             expect(link).toBeInTheDocument();
-            expect(link).toHaveAttribute('href', expect.stringContaining('access/users'));
+            expect(link).toHaveAttribute('href', expect.stringContaining('clientes/usuarios'));
         });
 
         it('renders author name without link when authorId is null', () => {

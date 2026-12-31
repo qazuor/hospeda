@@ -15,7 +15,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 /**
  * User Edit Route Configuration
  */
-export const Route = createFileRoute('/_authed/access/users/$id_/edit')({
+export const Route = createFileRoute('/_authed/clientes/usuarios/$id_/edit')({
     component: UserEditPage,
     loader: async ({ params }) => ({ userId: params.id }),
     errorComponent: createErrorComponent('User'),
@@ -49,14 +49,14 @@ function UserEditPage() {
             permission={PermissionEnum.USER_DELETE}
             useDeleteMutation={useDeleteUserMutation}
             variant="responsive"
-            onDeleted={() => navigate({ to: '/access/users' })}
+            onDeleted={() => navigate({ to: '/clientes/usuarios' })}
         />
     );
 
     const headerTabs = (
         <PageTabs
             tabs={userTabs}
-            basePath={`/access/users/${id}`}
+            basePath={`/clientes/usuarios/${id}`}
             className="!mb-0 !border-b-0"
         />
     );

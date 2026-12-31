@@ -474,7 +474,7 @@ describe('KpiWidget', () => {
                     key: 'users',
                     label: 'Usuarios',
                     value: 569,
-                    href: '/access/users'
+                    href: '/clientes/usuarios'
                 }
             ]
         };

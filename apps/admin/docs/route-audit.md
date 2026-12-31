@@ -81,12 +81,11 @@
 | 61 | `/billing/cron` | `routes/_authed/billing/cron.tsx` | **Yes** | Hardcoded .. developer tool displaying scheduled cron job config | Sidebar "Tareas Programadas" (dev section) |
 | 62 | `/billing/webhook-events` | `routes/_authed/billing/webhook-events.tsx` | **Yes** | **TanStack Query** .. webhook events list query | Sidebar (internal admin) |
 | 63 | `/billing/notification-logs` | `routes/_authed/billing/notification-logs.tsx` | **Yes** | **TanStack Query** .. notification logs list query | Sidebar (internal admin) |
-| 64 | `/access/users` | `routes/_authed/access/users/index.tsx` | **Yes** | **Feature config** .. imports `UsersRoute` + `UsersPageComponent` from feature config (TanStack Query + TanStack Table). Requires `PermissionEnum` check. | Sidebar "Usuarios" under Control de Acceso |
-| 65 | `/access/users/new` | `routes/_authed/access/users/new.tsx` | **Yes** | **TanStack Query** .. `useCreateUserMutation()` | Action button on users list |
-| 66 | `/access/users/:id` | `routes/_authed/access/users/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `userId`, `useUserPage(id)` fetches entity data | Row click in users list |
-| 67 | `/access/users/:id/edit` | `routes/_authed/access/users/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on user detail |
-| 68 | `/access/users/:id/permissions` | `routes/_authed/access/users/$id.permissions.tsx` | **Yes** | **TanStack Query** .. user permissions management | Tab on user detail page |
-| 69 | `/access/users/:id/activity` | `routes/_authed/access/users/$id.activity.tsx` | **Yes** | **TanStack Query** .. user activity log | Tab on user detail page |
+| 64 | `/clientes/usuarios` | `routes/_authed/clientes/usuarios/index.tsx` | **Yes** | **Feature config** .. imports `UsersRoute` + `UsersPageComponent` from feature config (TanStack Query + TanStack Table). Requires `PermissionEnum` check. | Sidebar "Usuarios" under Clientes y cobros |
+| 65 | `/clientes/usuarios/new` | `routes/_authed/clientes/usuarios/new.tsx` | **Yes** | **TanStack Query** .. `useCreateUserMutation()` | Action button on users list |
+| 66 | `/clientes/usuarios/:id` | `routes/_authed/clientes/usuarios/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `userId`, `useUserPage(id)` fetches entity data | Row click in users list |
+| 67 | `/clientes/usuarios/:id/edit` | `routes/_authed/clientes/usuarios/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on user detail |
+| 68 | `/clientes/usuarios/:id/permissions` | `routes/_authed/clientes/usuarios/$id_.permissions.tsx` | **Yes** | **TanStack Query** .. user permissions management | Tab on user detail page |
 | 70 | `/plataforma/roles` | `routes/_authed/plataforma/roles.tsx` | **Yes** | **Feature config** .. imports `RolesRoute` from feature config (TanStack Query) | Sidebar "Roles" under Control de Acceso |
 | 71 | `/plataforma/permisos` | `routes/_authed/plataforma/permisos.tsx` | **Yes** | **Feature config** .. imports `PermissionsRoute` from feature config (TanStack Query) | Sidebar "Permisos" under Control de Acceso |
 | 72 | `/catalogo/amenidades` | `routes/_authed/catalogo/amenidades/index.tsx` | **Yes** | **Feature config** .. imports from feature config (TanStack Query + TanStack Table) | Sidebar "Amenidades" under Catalogos |
@@ -138,7 +137,7 @@
 | Dashboard | DashboardIcon | `/dashboard` | Resumen, Notificaciones, Mi Perfil, Configuracion, Mis Alojamientos |
 | Contenido | ContentIcon | `/accommodations` | Alojamientos (CRUD), Destinos (CRUD), Atracciones (CRUD), Eventos (CRUD + locations + organizers), Blog (CRUD + SEO + sponsorship) |
 | Facturacion | CreditCardIcon | `/billing/plans` | Planes, Suscripciones, Add-ons, Pagos, Facturas, Codigos Promo, Patrocinios, Promociones, Tasas de Cambio, Metricas, Config, Cron, Webhooks, Notification Logs |
-| Administracion | AdminIcon | `/access/users` | Control de Acceso (Users, Roles, Permissions), Catalogos (Amenities, Features, Attractions, Tags), Config (SEO, Critical), Patrocinadores |
+| Administracion | AdminIcon | `/clientes/usuarios` | Control de Acceso (Users, Roles, Permissions), Catalogos (Amenities, Features, Attractions, Tags), Config (SEO, Critical), Patrocinadores |
 | Analiticas | AnalyticsIcon | `/plataforma/metricas/uso` | Uso, Negocio, Debug |
 
 ---
@@ -152,7 +151,6 @@
 | 3 | `/catalogo/atracciones/:id` | **High** | Same as above .. no detail view for destination attractions. |
 | 4 | `/catalogo/atracciones/:id/edit` | **High** | Same as above .. no edit form for destination attractions. |
 | 5 | `/billing/dashboard` | **Medium** | Billing has 14 sub-routes but no overview/dashboard page. A billing summary with KPIs (MRR, active subscriptions, churn rate) would reduce context switching between metrics, payments, and subscriptions pages. |
-| 6 | `/access/audit-log` | **Medium** | User activity page (`/access/users/:id/activity`) references an "audit log system" as "coming soon". A centralized audit log page under Access would be the natural home for cross-user activity tracking. |
 | 7 | `/settings/general` | **Low** | Settings section has tags, SEO, and critical .. but no general/site settings page for things like site name, logo, timezone, default language. These may live elsewhere but are expected under settings. |
 | 8 | `/me/notifications-settings` | **Low** | Notifications are localStorage-only. When notifications get API backing, a notification preferences page (email frequency, push categories, etc.) would be expected. |
 
@@ -166,7 +164,6 @@ These routes exist but have incomplete or placeholder functionality:
 |---|-------|--------|------------|-------------------|
 | 1 | `/dashboard` | **Partial** | KPI cards use `useDashboardStats()` with real API data (accommodation/destination/event/post counts). KPI card config is hardcoded in component. | Traffic chart section shows "Connect analytics provider" placeholder. Recent activity feed shows "available once audit log system is implemented". |
 | 2 | `/notifications` | **Placeholder** | Renders notification list UI with mark-read/delete actions. | Uses `localStorage` key `hospeda-admin-notifications` only. No API integration. Content is always empty ("No new notifications") unless manually seeded in localStorage. |
-| 5 | `/access/users/:id/activity` | **Partial** | Shows `createdAt` and `updatedAt` from real user data via `useUserQuery(id)`. | Activity history section is "Coming Soon" placeholder. Depends on audit log system that doesn't exist yet. |
 | 6 | `/plataforma/metricas/diagnostico` | **Dev tool** | Real API calls to `/api/v1/health` and `/api/v1/health/db` via TanStack Query. Reset metrics mutation works. | Functional but is a **dev/debug tool** that should be restricted in production. |
 | 7 | `/billing/cron` | **Dev tool** | Uses `CronJobsPanel` feature component with `useTranslations()` for i18n. Shows cron job configuration. | Informational panel about scheduled tasks. Developer-oriented tool .. should be restricted in production. |
 
@@ -183,7 +180,7 @@ Currently, only `/dashboard` uses the `.lazy.tsx` pattern for code splitting. Ot
 | # | Route | Reason | Priority |
 |---|-------|--------|----------|
 | 1 | `/billing/*` (14 routes) | Billing section has heavy UI (charts, tables, forms, CRUD panels) and is only accessed by admins/finance. Lazy loading the entire billing section would reduce initial bundle. | **High** |
-| 2 | `/access/users/:id/permissions` | Permissions management UI is complex (permission tree, role assignment). Not loaded frequently. | **Medium** |
+| 2 | `/clientes/usuarios/:id/permissions` | Permissions management UI is complex (permission tree, role assignment). Not loaded frequently. | **Medium** |
 | 3 | `/settings/critical` | Critical settings page likely has dangerous operations (reset, purge). Rarely accessed. | **Medium** |
 | 4 | `/analytics/*` (3 routes) | Analytics pages likely have chart libraries. Lazy loading avoids bundling chart deps for non-analytics users. | **Medium** |
 | 5 | `/sponsor/*` (4 routes) | Sponsor section is only for sponsor-role users. No need to include in main bundle. | **Low** |
@@ -228,7 +225,6 @@ The admin app is documented as "Spanish-only UI" but uses `useTranslations()` fr
 | 1 | `/notifications` | localStorage | Migrate to API-backed notifications (WebSocket or polling). localStorage notifications are not persistent across devices and cannot be triggered by server events (new booking, review, etc.). | **High** |
 | 2 | `/dashboard` traffic chart | Placeholder | Integrate with analytics provider (Umami, which replaced PostHog in HOS-2119, or custom). This is the main landing page .. empty charts reduce confidence in the tool. | **High** |
 | 3 | `/dashboard` activity feed | Placeholder | Depends on audit log system. Implement audit log service first, then feed recent events here. | **Medium** |
-| 6 | `/access/users/:id/activity` history | Stub | Depends on audit log system. Same dependency as dashboard activity feed. | **Low** |
 | 7 | `/billing/plans` static fallback | `ALL_PLANS` from `@repo/billing` | The fallback to static plan data is fine for bootstrapping but should log a warning when API fails. Ensure the static data stays in sync with database plans. | **Low** |
 
 > Row 8 here (`/dev/icon-comparison`, hardcoded `ICON_CATEGORIES`) is gone — the route was removed

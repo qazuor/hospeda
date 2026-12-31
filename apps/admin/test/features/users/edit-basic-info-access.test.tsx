@@ -15,8 +15,8 @@ import { EntityEditContent } from '@/components/entity-pages/EntityEditContent';
 import { createBasicInfoConsolidatedSection } from '@/features/users/config/sections/basic-info.consolidated';
 import { useUserPage } from '@/features/users/hooks/useUserPage';
 import { ApiError } from '@/lib/errors';
-import { Route } from '@/routes/_authed/access/users/$id_.edit';
-import { Route as PermissionsRoute } from '@/routes/_authed/access/users/$id_.permissions';
+import { Route } from '@/routes/_authed/clientes/usuarios/$id_.edit';
+import { Route as PermissionsRoute } from '@/routes/_authed/clientes/usuarios/$id_.permissions';
 import { ROLE_PERMISSIONS } from '../../../../../packages/seed/src/required/rolePermissions.seed';
 
 const { addToast, permissions, guard } = vi.hoisted(() => ({
@@ -123,7 +123,7 @@ describe('saving a privileged account (HOS-4498)', () => {
         sections: [section],
         viewSections: [],
         editSections: [section],
-        routes: { base: '/access/users', view: '', edit: '', sections: {}, editSections: {} },
+        routes: { base: '/clientes/usuarios', view: '', edit: '', sections: {}, editSections: {} },
         permissions: { view: [], edit: [], create: [], delete: [] }
     } as unknown as EntityConfig;
 

@@ -25,7 +25,7 @@ import { isUserBanned } from '@/features/users/utils/ban-expiry';
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/access/users/$id')({
+export const Route = createFileRoute('/_authed/clientes/usuarios/$id')({
     component: UserViewPage,
     loader: async ({ params }) => ({ userId: params.id }),
     errorComponent: createErrorComponent('User'),
@@ -70,7 +70,7 @@ function UserViewPage() {
                 permission={PermissionEnum.USER_DELETE}
                 useDeleteMutation={useDeleteUserMutation}
                 variant="responsive"
-                onDeleted={() => navigate({ to: '/access/users' })}
+                onDeleted={() => navigate({ to: '/clientes/usuarios' })}
             />
         </>
     );
@@ -78,7 +78,7 @@ function UserViewPage() {
     const headerTabs = (
         <PageTabs
             tabs={userTabs}
-            basePath={`/access/users/${id}`}
+            basePath={`/clientes/usuarios/${id}`}
             className="!mb-0 !border-b-0"
         />
     );
@@ -115,7 +115,7 @@ function UserViewPage() {
                 />
                 <AccountCloseOnRequestCard
                     userId={id}
-                    onClosed={() => navigate({ to: '/access/users' })}
+                    onClosed={() => navigate({ to: '/clientes/usuarios' })}
                 />
             </div>
         </EntityPageBase>
