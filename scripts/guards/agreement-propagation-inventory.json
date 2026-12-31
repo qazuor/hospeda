@@ -774,6 +774,14 @@
         },
         {
             "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
+            "symbol": "findStaleApplyingAgreementVersions",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The live payer of a decrease stuck APPLYING, for the consistency job: a version anchor is compared with the provider on the payer alone.",
+            "evidence": [{ "code": "eq(subscriptions.class, 'ACUERDO')" }]
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
             "symbol": "findDuplicatedTouristVipPrincipals",
             "sites": 1,
             "decision": "EXCLUDES_CHILDREN",
