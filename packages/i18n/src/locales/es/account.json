@@ -1138,7 +1138,8 @@
                     "providerNotApplied": "Mercado Pago no pudo aplicar el cambio. Tu plan actual sigue vigente. Intentá de nuevo más tarde.",
                     "payerEmail": "Falta el correo con el que entrás a Mercado Pago. Ingresalo y volvé a intentar.",
                     "other": "No se puede hacer este cambio ahora. Revisá tu suscripción e intentá de nuevo.",
-                    "keepSelection": "La lista cambió mientras elegías. Revisá tu elección y volvé a confirmar."
+                    "keepSelection": "La lista cambió mientras elegías. Revisá tu elección y volvé a confirmar.",
+                    "scheduledGone": "Este cambio programado ya no está o es otro. No guardamos nada; actualizamos lo que ves."
                 },
                 "checkoutClosed": "Mercado Pago no pudo completar el pago, así que cerramos ese intento. No se te cobró nada. Podés probar de nuevo con otra tarjeta.",
                 "declined": "No se pudo completar el cambio al plan {{plan}}: Mercado Pago no pudo completar el pago. No se te cobró nada y tu plan actual sigue igual. Podés intentarlo de nuevo con otra tarjeta.",
@@ -1163,7 +1164,8 @@
                     "saving": "Guardando...",
                     "saved": "Guardamos tu elección.",
                     "nothing": "Ya no hay nada para elegir.",
-                    "error": "No pudimos cargar la lista. Intentá de nuevo."
+                    "error": "No pudimos cargar la lista. Intentá de nuevo.",
+                    "retry": "Reintentar"
                 }
             },
             "graceChangePlan": {

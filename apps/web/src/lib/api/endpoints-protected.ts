@@ -6293,17 +6293,28 @@ export const billingSubscriptionApi = {
         subscriptionId,
         billingOptionId,
         payerEmail,
-        keepSelection
+        keepSelection,
+        expectQueuedChange
     }: {
         readonly subscriptionId: string;
         readonly billingOptionId: string;
         readonly payerEmail: string;
-        /** Units to keep, by limit key; `{}` clears the stored choice, absent keeps it. */
+        /**
+         * Units to keep, by limit key. `{}` clears the stored choice. Absent clears it too in a
+         * same-cycle downgrade; only a change that needs a new authorization keeps it.
+         */
         readonly keepSelection?: Readonly<Record<string, readonly string[]>>;
+        /** Only save the choice on the downgrade queued for this date (HOS-55); else 409. */
+        readonly expectQueuedChange?: { readonly effectiveAt: string };
     }): Promise<ApiResult<z.infer<typeof SubscriptionPlanChangeResponseSchema>>> {
         return apiClient.postProtected({
             path: `${PROTECTED}/billing-subscription/${subscriptionId}/plan-change`,
-            body: { billingOptionId, payerEmail, ...(keepSelection ? { keepSelection } : {}) }
+            body: {
+                billingOptionId,
+                payerEmail,
+                ...(keepSelection ? { keepSelection } : {}),
+                ...(expectQueuedChange ? { expectQueuedChange } : {})
+            }
         });
     },
     /** Read what a plan change would do (path, amount, date) without applying it. */

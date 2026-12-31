@@ -7,7 +7,7 @@ import { StatusPill } from '@/components/account/ui/StatusPill';
 import { PayerEmailPlusWarning } from '@/components/billing/PayerEmailPlusWarning';
 import { RememberedPayerEmailNote } from '@/components/billing/RememberedPayerEmailNote';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
-import { useKeepUnits } from '@/lib/billing/keep-units';
+import { hasUnitsAtStake, useKeepUnits } from '@/lib/billing/keep-units';
 import { totalCourtesyMonths } from '@/lib/billing/my-subscription-notices';
 import {
     findActiveSubscriptionId,
@@ -39,7 +39,8 @@ export function PlanCardCta({
     billingOptions,
     planName,
     planLimits,
-    inheritedPlanVersionId
+    inheritedPlanVersionId,
+    unitPlanVersionIds
 }: {
     readonly locale: SupportedLocale;
     readonly vertical: PricingSituationVertical;
@@ -50,6 +51,8 @@ export function PlanCardCta({
     /** The catalog limits of the plan, compared with the owner's units (HOS-55). */
     readonly planLimits?: Readonly<Record<string, number>>;
     readonly inheritedPlanVersionId?: string;
+    /** The plan versions of complexes and hotels, to know what the owner holds (HOS-55). */
+    readonly unitPlanVersionIds?: readonly string[];
     readonly billingOptions: { readonly monthly: string; readonly annual: string | null };
 }) {
     const [result, setResult] = useState<Awaited<ReturnType<typeof loadPricingSituation>> | null>(
@@ -200,6 +203,17 @@ export function PlanCardCta({
         planLimits && ['checkout', 'planChange', 'current'].includes(view.kind)
             ? buildUnitFitCopy({ usage: unitUsage, limits: planLimits, locale })
             : null;
+    // With units, confirming waits for the list of which ones stay.
+    const unitsAtStake = hasUnitsAtStake({
+        usage: unitUsage,
+        currentFamily:
+            result?.ok &&
+            result.data.situation === 'SUBSCRIBED' &&
+            result.data.planVersionId &&
+            unitPlanVersionIds?.includes(result.data.planVersionId)
+                ? 'COMPLEX'
+                : 'SINGLE'
+    });
     const isCurrentTouristPlan = vertical === 'tourist' && view.kind === 'current';
     return (
         <div
@@ -363,6 +377,8 @@ export function PlanCardCta({
                     <KeepUnitsSelector
                         keep={keep}
                         locale={locale}
+                        isRequired={unitsAtStake}
+                        disabled={changePending}
                     />
                     {view.kind === 'planChange' &&
                         unitFit?.details.map((detail) => (
@@ -436,9 +452,7 @@ export function PlanCardCta({
                     <button
                         type="button"
                         className={styles.primary}
-                        disabled={
-                            changePending || ((unitUsage?.families.length ?? 0) > 0 && !keep.isRead)
-                        }
+                        disabled={changePending || (unitsAtStake && !keep.isRead)}
                         onClick={() => void confirmPlanChange()}
                     >
                         {t('account.subscription.mine.planChange.confirm')}

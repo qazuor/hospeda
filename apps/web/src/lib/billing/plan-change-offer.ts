@@ -157,6 +157,8 @@ export type PlanChangeResult =
           readonly applied: boolean;
           /** HOS-55: the choice of units no longer holds; read the list again. */
           readonly invalidSelection?: true;
+          /** The server refused it because what the page shows is no longer true (409). */
+          readonly conflict?: true;
       };
 
 /** Submit a selected option and resolve the server's outcome without inferring direction. */
@@ -165,6 +167,7 @@ export async function submitPlanChange({
     billingOptionId,
     payerEmail,
     keepSelection,
+    expectQueuedChange,
     locale
 }: {
     readonly subscriptionId: string;
@@ -176,6 +179,8 @@ export async function submitPlanChange({
      * stored choice.
      */
     readonly keepSelection: Readonly<Record<string, readonly string[]>>;
+    /** Only save the choice on the downgrade queued for this date. */
+    readonly expectQueuedChange?: { readonly effectiveAt: string };
     readonly locale: SupportedLocale;
 }): Promise<PlanChangeResult> {
     const { t } = createTranslations(locale);
@@ -184,7 +189,8 @@ export async function submitPlanChange({
             subscriptionId,
             billingOptionId,
             payerEmail,
-            keepSelection
+            keepSelection,
+            expectQueuedChange
         });
         if (!response.ok)
             return {
@@ -193,7 +199,8 @@ export async function submitPlanChange({
                 applied: false,
                 ...(response.error.code === KEEP_SELECTION_INVALID
                     ? { invalidSelection: true as const }
-                    : {})
+                    : {}),
+                ...(response.error.status === 409 ? { conflict: true as const } : {})
             };
         const parsed = SubscriptionPlanChangeResponseSchema.safeParse(response.data);
         if (!parsed.success)
@@ -267,25 +274,28 @@ export function planChangeErrorMessage({
             });
     }
     const key =
-        reason === 'SUCCESSION_IN_PROGRESS'
-            ? 'succession'
-            : reason === 'LAST_CHARGE_NOT_ENTERED' || reason === 'PREAPPROVAL_NOT_AUTHORIZED'
-              ? 'lastCharge'
-              : reason === 'GRACE_PERIOD'
-                ? 'grace'
-                : reason === 'CYCLE_END_PENDING'
-                  ? 'cycleEndPending'
-                  : reason === 'CHANGE_WINDOW_TOO_SHORT' || reason === 'SUCCESSION_WINDOW_TOO_SHORT'
-                    ? 'window'
-                    : reason === 'NO_CHANGE'
-                      ? 'same'
-                      : reason === 'PAYER_EMAIL_UNDECLARED'
-                        ? 'payerEmail'
-                        : reason === 'SCHEDULED_CHANGE_EXISTS' ||
-                            reason === 'MIGRATION_CHANGE_QUEUED'
-                          ? 'scheduled'
-                          : reason === 'SCHEDULED_CHANGE_DUE'
-                            ? 'scheduledDue'
-                            : 'other';
+        reason === 'SCHEDULED_CHANGE_GONE'
+            ? 'scheduledGone'
+            : reason === 'SUCCESSION_IN_PROGRESS'
+              ? 'succession'
+              : reason === 'LAST_CHARGE_NOT_ENTERED' || reason === 'PREAPPROVAL_NOT_AUTHORIZED'
+                ? 'lastCharge'
+                : reason === 'GRACE_PERIOD'
+                  ? 'grace'
+                  : reason === 'CYCLE_END_PENDING'
+                    ? 'cycleEndPending'
+                    : reason === 'CHANGE_WINDOW_TOO_SHORT' ||
+                        reason === 'SUCCESSION_WINDOW_TOO_SHORT'
+                      ? 'window'
+                      : reason === 'NO_CHANGE'
+                        ? 'same'
+                        : reason === 'PAYER_EMAIL_UNDECLARED'
+                          ? 'payerEmail'
+                          : reason === 'SCHEDULED_CHANGE_EXISTS' ||
+                              reason === 'MIGRATION_CHANGE_QUEUED'
+                            ? 'scheduled'
+                            : reason === 'SCHEDULED_CHANGE_DUE'
+                              ? 'scheduledDue'
+                              : 'other';
     return t(`account.subscription.mine.planChange.reason.${key}`);
 }

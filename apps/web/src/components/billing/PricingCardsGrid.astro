@@ -32,6 +32,7 @@ import { selectInheritedTouristPlan } from '@/lib/billing/plan-badge';
 import { PlanCardTrialGate } from '@/components/billing/PlanCardTrialGate.client';
 import { SubscribeButton } from '@/components/billing/SubscribeButton.client';
 import { buildPricingCardGroups } from '@/components/billing/pricing-card-view';
+import { resolvePlanFamily } from '@/lib/billing/plan-families';
 import { resolvePlanWatermarkIcon } from '@/components/billing/plan-watermark-icon';
 import type { PricingPlan } from '@/components/billing/pricing-card-view';
 import type { TouristVipBenefitKeys } from '@/lib/billing/tourist-vip-benefits';
@@ -231,6 +232,11 @@ const selectGroupName = `pricing-select-${audience}`;
  * audience today) the grid is the only thing rendered.
  */
 const isGrouped = groups.length > 1;
+
+/** HOS-55: which plan versions are of complexes and hotels, for the per-card island. */
+const unitPlanVersionIds = plans.flatMap((plan) =>
+	resolvePlanFamily({ plan }) === 'SINGLE' ? [] : (plan.planVersionId ?? [])
+);
 ---
 
 <div
@@ -583,7 +589,7 @@ const isGrouped = groups.length > 1;
 						</div>
 					)}
 					{ctaMode === 'checkout' && pricingVertical !== null && card.plan.planVersionId && card.plan.billingOptions && (
-						<PlanCardCta client:idle locale={locale} vertical={pricingVertical} planId={card.plan.id} planVersionId={card.plan.planVersionId} billingOptions={card.plan.billingOptions} planName={card.fullName} inheritedPlanVersionId={inheritedPlanVersionId} planLimits={pricingVertical === 'accommodation' ? card.plan.limits : undefined} />
+						<PlanCardCta client:idle locale={locale} vertical={pricingVertical} planId={card.plan.id} planVersionId={card.plan.planVersionId} billingOptions={card.plan.billingOptions} planName={card.fullName} inheritedPlanVersionId={inheritedPlanVersionId} planLimits={pricingVertical === 'accommodation' ? card.plan.limits : undefined} unitPlanVersionIds={unitPlanVersionIds} />
 					)}
 					{ctaMode === 'checkout' && pricingVertical === 'tourist' && card.plan.monthlyPriceArs === 0 && (
 						<TouristPlanAction client:idle locale={locale} plans={[card.plan]} mode="freeCard" href="#pricing-comparison-heading" label={t('pricing.comparison.link')} />

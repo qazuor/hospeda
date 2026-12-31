@@ -28,6 +28,7 @@ function Harness({
         <KeepUnitsSelector
             keep={keep}
             locale="es"
+            isRequired
         />
     );
 }
@@ -50,6 +51,16 @@ describe('KeepUnitsSelector', () => {
         expect(
             screen.getByRole('heading', { name: 'Elegí qué unidades siguen publicadas' })
         ).toHaveFocus();
+    });
+
+    it('does not take the focus from a field the owner is typing in', () => {
+        const input = document.body.appendChild(document.createElement('input'));
+        input.focus();
+
+        render(<Harness choices={COMPLEX} />);
+
+        expect(input).toHaveFocus();
+        input.remove();
     });
 
     it('says the change applies on authorization when there is no date', () => {

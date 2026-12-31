@@ -9,7 +9,7 @@ import {
 } from '@/lib/i18n';
 import { formatNoticeInstant } from '@/lib/listing/listing-notices';
 import styles from './KeepUnitsSelector.module.css';
-import { Checkbox, CheckboxGroup } from './ui';
+import { Button, Checkbox, CheckboxGroup } from './ui';
 
 const ROOT = 'account.subscription.mine.planChange.keepUnits';
 
@@ -18,18 +18,50 @@ export interface KeepUnitsSelectorProps {
     /** The state of the choice; nothing is drawn while there is no list. */
     readonly keep: KeepUnits;
     readonly locale: SupportedLocale;
+    /** The owner may have units: a list that could not be read is said, with a retry. */
+    readonly isRequired: boolean;
+    /** Nothing can be ticked while the choice is being sent. */
+    readonly disabled?: boolean;
+    /** Reads the list again; defaults to asking the preview for it. */
+    readonly onRetry?: () => void;
 }
 
 /**
  * The lists where the owner ticks which units stay published after a downgrade (HOS-55), one per
  * limit that leaves something over. Choosing fewer than the cap, or none, is valid.
  */
-export function KeepUnitsSelector({ keep, locale }: KeepUnitsSelectorProps) {
+export function KeepUnitsSelector({
+    keep,
+    locale,
+    isRequired,
+    disabled = false,
+    onRetry
+}: KeepUnitsSelectorProps) {
+    const { t } = createTranslations(locale);
+    if (keep.hasFailed && isRequired)
+        return (
+            <div
+                className={styles.root}
+                data-testid="keep-units-failed"
+            >
+                <p role="alert">{t(`${ROOT}.error`)}</p>
+                <div>
+                    <Button
+                        variant="secondary"
+                        size="md"
+                        onClick={onRetry ?? keep.reload}
+                    >
+                        {t(`${ROOT}.retry`)}
+                    </Button>
+                </div>
+            </div>
+        );
     return keep.list ? (
         <UnitLists
             keep={keep}
             list={keep.list}
             locale={locale}
+            disabled={disabled}
         />
     ) : null;
 }
@@ -38,12 +70,18 @@ export function KeepUnitsSelector({ keep, locale }: KeepUnitsSelectorProps) {
 function UnitLists({
     keep,
     list: { choices, effectiveAt },
-    locale
-}: KeepUnitsSelectorProps & { readonly list: NonNullable<KeepUnits['list']> }) {
+    locale,
+    disabled
+}: Pick<KeepUnitsSelectorProps, 'keep' | 'locale'> & {
+    readonly list: NonNullable<KeepUnits['list']>;
+    readonly disabled: boolean;
+}) {
     const { t } = createTranslations(locale);
     const titleId = useId();
     const titleRef = useRef<HTMLHeadingElement>(null);
     useEffect(() => {
+        // The list may arrive while the owner is already typing: never take them out of a field.
+        if (document.activeElement?.matches('input, textarea, select')) return;
         titleRef.current?.focus();
     }, []);
     const date = effectiveAt ? formatNoticeInstant({ iso: effectiveAt, locale }) : null;
@@ -73,6 +111,7 @@ function UnitLists({
                     choice={choice}
                     chosen={keep.selection[choice.limitKey] ?? []}
                     onChange={keep.change}
+                    disabled={disabled}
                     locale={locale}
                     t={t}
                 />
@@ -103,9 +142,11 @@ function UnitList({
     choice: { limitKey, targetLimit, units },
     chosen,
     onChange,
+    disabled,
     locale,
     t
 }: {
+    readonly disabled: boolean;
     readonly choice: PlanChangeUnitChoice;
     readonly chosen: readonly string[];
     readonly onChange: KeepUnits['change'];
@@ -129,6 +170,7 @@ function UnitList({
             <CheckboxGroup
                 legend={unitWords({ nouns, locale, t })}
                 locale={locale}
+                disabled={disabled}
             >
                 {units.map(({ id, name, listingName }) => {
                     const isChecked = chosen.includes(id);
@@ -139,7 +181,7 @@ function UnitList({
                             label={name}
                             description={hasSeveralListings ? listingName : undefined}
                             checked={isChecked}
-                            disabled={isLocked}
+                            disabled={disabled || isLocked}
                             aria-describedby={isLocked ? reasonId : undefined}
                             onChange={() =>
                                 onChange({

@@ -32,12 +32,17 @@ vi.mock('@/lib/api/endpoints-protected', async (importOriginal) => {
     };
 });
 
-const card = (version: string, planLimits: Record<string, number>) => (
+const card = (
+    version: string,
+    planLimits: Record<string, number>,
+    unitPlanVersionIds: readonly string[] = []
+) => (
     <PlanCardCta
         locale="es"
         vertical="accommodation"
         planVersionId={version}
         planLimits={planLimits}
+        unitPlanVersionIds={unitPlanVersionIds}
         billingOptions={{ monthly: `${version}-m`, annual: null }}
     />
 );
@@ -200,5 +205,37 @@ describe('PlanCardCta for complexes and hotels', () => {
                 })
             )
         );
+    });
+
+    it('does not confirm without the list when the usage is unknown and they hold complexes', async () => {
+        situation({
+            situation: 'SUBSCRIBED',
+            status: 'ACTIVE',
+            planVersionId: 'other',
+            billingOptionId: 'other-m'
+        });
+        listMine.mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [
+                    {
+                        id: '123e4567-e89b-42d3-a456-426614174099',
+                        vertical: 'accommodation',
+                        status: 'ACTIVE',
+                        promo: null,
+                        succession: null,
+                        paymentMethod: 'CARD'
+                    }
+                ]
+            }
+        });
+        listingNotices.mockResolvedValue({ ok: false, error: { status: 500 } });
+        render(card('v1', { max_complex_units: 2 }, ['other']));
+
+        fireEvent.click(await screen.findByRole('button', { name: /Cambiar a este plan/ }));
+
+        expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Confirmar cambio' })).toBeDisabled();
+        expect(requestPlanChange).not.toHaveBeenCalled();
     });
 });

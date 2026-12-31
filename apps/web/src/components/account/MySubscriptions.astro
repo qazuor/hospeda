@@ -179,7 +179,7 @@ const renewalKind = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
                         targetPlan={getPlanDisplayName({ plan: { slug: row.scheduledChange.target.slug, name: row.scheduledChange.target.name, description: '' }, vertical: row.vertical, t })}
                         locale={locale}
                     />}
-                    {row.status === 'ACTIVE' && row.scheduledChange?.billingOptionId && row.scheduledChange.surpluses && <ScheduledKeepUnits client:visible subscriptionId={row.id} billingOptionId={row.scheduledChange.billingOptionId} accountEmail={accountEmail} locale={locale} />}
+                    {row.status === 'ACTIVE' && row.scheduledChange?.billingOptionId && row.scheduledChange.surpluses && <ScheduledKeepUnits client:visible subscriptionId={row.id} billingOptionId={row.scheduledChange.billingOptionId} effectiveAt={row.scheduledChange.effectiveAt} accountEmail={accountEmail} locale={locale} />}
                     {row.succession?.checkoutOpen && row.succession.successorId && <PlanChangeCheckoutPending client:visible successorId={row.succession.successorId} checkoutUrl={row.succession.checkoutUrl ?? null} locale={locale} />}
                     {row.status === 'PAUSED' && row.pause?.reason === 'CUSTOMER_REQUEST' && <ResumeOffer client:visible subscriptionId={row.id} locale={locale} />}
                     {row.status === 'PAUSED' && <PausedCancel client:visible subscriptionId={row.id} locale={locale} planName={summary.title} verticalLabel={t(summary.verticalLabelKey)} />}

@@ -8,6 +8,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlanChangeOffer } from '@/components/account/PlanChangeOffer.client';
 import { ScheduledKeepUnits } from '@/components/account/ScheduledKeepUnits.client';
+import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 import { unitChoice } from '../../helpers/unit-keep-fixtures';
 import { unitListing } from '../../helpers/unit-usage-fixtures';
 
@@ -62,7 +63,9 @@ const refused = response(
 );
 
 let posts: Record<string, unknown>[];
-let previews: (readonly PlanChangeUnitChoice[])[];
+/** One entry per preview read; `null` is a read that fails. */
+let previews: (readonly PlanChangeUnitChoice[] | null)[];
+let usageFails: boolean;
 let previewOutcome: 'DOWNGRADE' | 'SUCCESSION';
 let answers: ReturnType<typeof response>[];
 
@@ -71,6 +74,7 @@ beforeEach(() => {
     previews = [[unitChoice({ count: 8, targetLimit: 2 })]];
     previewOutcome = 'DOWNGRADE';
     answers = [ok(downgraded)];
+    usageFails = false;
     vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
@@ -86,9 +90,12 @@ beforeEach(() => {
                     plans: [plan(3, 'Complejo Básico', 2), plan(4, 'Complejo Pro', 8)]
                 });
             if (url.includes('/listing-notices/'))
-                return ok({ trialRunning: false, items: [unitListing({ loaded: 8 })] });
+                return usageFails
+                    ? response({ success: false }, 500)
+                    : ok({ trialRunning: false, items: [unitListing({ loaded: 8 })] });
             if (url.includes('plan-change-preview')) {
                 const units = previews.length > 1 ? previews.shift() : previews[0];
+                if (units === null) return response({ success: false }, 500);
                 return ok({
                     outcome: previewOutcome,
                     amountMinor: 100_000,
@@ -111,6 +118,19 @@ afterEach(() => vi.unstubAllGlobals());
 const confirmButton = () => screen.getByRole('button', { name: 'Confirmar cambio' });
 const box = (name: string) => screen.getByRole('checkbox', { name });
 const ids = () => previews[0]![0]!.units.map(({ id }) => id);
+const retryButton = () => screen.findByRole('button', { name: 'Reintentar' });
+const renderScheduled = () =>
+    render(
+        <ScheduledKeepUnits
+            subscriptionId={uuid(99)}
+            billingOptionId={uuid(43)}
+            effectiveAt={EFFECTIVE_AT}
+            accountEmail="account@example.test"
+            locale="es"
+        />
+    );
+const openScheduled = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar cuáles quedan' }));
 
 async function chooseBasic() {
     render(
@@ -222,19 +242,117 @@ describe('choosing units while asking for a downgrade', () => {
     });
 });
 
+describe('when the list cannot be read', () => {
+    it('does not let the change be confirmed until a retry brings it', async () => {
+        const list = [unitChoice({ count: 3, targetLimit: 2, selected: [2] })];
+        previews = [null, list];
+        await chooseBasic();
+
+        fireEvent.click(await retryButton());
+        await screen.findByTestId('keep-units');
+
+        expect(box('Cabaña 3')).toBeChecked();
+        expect(confirmButton()).toBeEnabled();
+    });
+
+    it('keeps what was ticked when the read after a refusal fails', async () => {
+        const list = [unitChoice({ count: 3, targetLimit: 2 })];
+        previews = [list, null, list];
+        answers = [refused, ok(downgraded)];
+        await chooseBasic();
+        await screen.findByTestId('keep-units');
+        fireEvent.click(box('Cabaña 3'));
+        fireEvent.click(confirmButton());
+
+        const retry = await retryButton();
+        expect(confirmButton()).toBeDisabled();
+        fireEvent.click(retry);
+        await screen.findByTestId('keep-units');
+
+        expect(box('Cabaña 3')).toBeChecked();
+    });
+
+    it('waits for the list when the usage is unknown and the plan held is for complexes', async () => {
+        usageFails = true;
+        previews = [null];
+        await chooseBasic();
+
+        await retryButton();
+
+        expect(confirmButton()).toBeDisabled();
+        expect(posts).toEqual([]);
+    });
+});
+
 describe('changing the choice of a queued downgrade', () => {
-    it('opens with the saved choice and saves another one on the same option', async () => {
+    it('drops on reopening what was ticked and never saved', async () => {
         previews = [[unitChoice({ count: 3, targetLimit: 2, selected: [2] })]];
-        render(
-            <ScheduledKeepUnits
-                subscriptionId={uuid(99)}
-                billingOptionId={uuid(43)}
-                accountEmail="account@example.test"
-                locale="es"
-            />
+        renderScheduled();
+        openScheduled();
+        await screen.findByTestId('keep-units');
+        fireEvent.click(box('Cabaña 1'));
+        fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+
+        openScheduled();
+        await screen.findByTestId('keep-units');
+
+        expect(box('Cabaña 1')).not.toBeChecked();
+        expect(box('Cabaña 3')).toBeChecked();
+    });
+
+    it('locks the list while saving and says when the change is no longer queued', async () => {
+        previews = [[unitChoice({ count: 3, targetLimit: 2 })]];
+        let answer: (value: ReturnType<typeof response>) => void = () => {};
+        answers = [
+            new Promise((resolve) => {
+                answer = resolve;
+            }) as never
+        ];
+        renderScheduled();
+        openScheduled();
+        await screen.findByTestId('keep-units');
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar la elección' }));
+
+        expect(box('Cabaña 1')).toBeDisabled();
+        answer(
+            response(
+                {
+                    success: false,
+                    error: {
+                        code: 'CONFLICT',
+                        message: 'Plan change rejected',
+                        reason: 'SCHEDULED_CHANGE_GONE',
+                        details: { reason: 'SCHEDULED_CHANGE_GONE' }
+                    }
+                },
+                409
+            )
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Cambiar cuáles quedan' }));
+        expect(
+            await screen.findByText(/Este cambio programado ya no está o es otro/)
+        ).toBeInTheDocument();
+        expect(scheduleSubscriptionRefresh).toHaveBeenCalled();
+    });
+
+    it('on a refused choice reads the list again and stays open', async () => {
+        previews = [[unitChoice({ count: 3, targetLimit: 2, selected: [2] })]];
+        answers = [refused];
+        renderScheduled();
+        openScheduled();
+        await screen.findByTestId('keep-units');
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar la elección' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('La lista cambió');
+        await screen.findByTestId('keep-units');
+        expect(box('Cabaña 3')).toBeChecked();
+    });
+
+    it('opens with the saved choice and saves another one on the same option', async () => {
+        previews = [[unitChoice({ count: 3, targetLimit: 2, selected: [2] })]];
+        renderScheduled();
+
+        openScheduled();
         await screen.findByTestId('keep-units');
         expect(box('Cabaña 3')).toBeChecked();
         const all = ids();
@@ -247,7 +365,8 @@ describe('changing the choice of a queued downgrade', () => {
             {
                 billingOptionId: uuid(43),
                 payerEmail: 'owner@example.test',
-                keepSelection: { [KEY]: [all[0]] }
+                keepSelection: { [KEY]: [all[0]] },
+                expectQueuedChange: { effectiveAt: EFFECTIVE_AT }
             }
         ]);
     });

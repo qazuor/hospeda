@@ -4,8 +4,9 @@
  * The list, its order and its cap come from the server; this only keeps what was ticked.
  */
 
-import type { PlanChangeUnitChoice } from '@repo/schemas';
+import type { AccommodationFamily, PlanChangeUnitChoice } from '@repo/schemas';
 import { useCallback, useState } from 'react';
+import type { UnitUsage } from '@/lib/billing/unit-usage';
 
 /** Ids to keep, by limit key: the shape the plan-change request takes. */
 export type KeepUnitSelection = Readonly<Record<string, readonly string[]>>;
@@ -49,15 +50,34 @@ export interface KeepUnits {
     readonly list: KeepUnitsList | null;
     /** `true` once the lists of the option on screen were read, even if there are none. */
     readonly isRead: boolean;
+    /** `true` when they could not be read: what was ticked is kept. */
+    readonly hasFailed: boolean;
     /** Bumped to read the lists again. */
     readonly version: number;
     readonly change: (input: { readonly limitKey: string; readonly ids: string[] }) => void;
-    /** The lists of the option on screen arrived. */
-    readonly receive: (list: KeepUnitsList) => void;
+    /** The lists of the option on screen arrived; `null` when the read failed. */
+    readonly receive: (list: KeepUnitsList | null) => void;
     /** Another option was picked: its lists are not read yet. */
     readonly reset: () => void;
     /** The server refused the choice: read the lists again, keeping what still holds. */
     readonly reload: () => void;
+    /** A screen opening again: what was ticked and never saved is dropped. */
+    readonly clear: () => void;
+}
+
+/**
+ * Whether the owner may have units to choose between, so that confirming must wait for the list.
+ * When the usage could not be read, the family of the plan they hold decides: an owner of common
+ * listings never waits for a read they did not need before.
+ */
+export function hasUnitsAtStake({
+    usage,
+    currentFamily
+}: {
+    readonly usage: UnitUsage | null;
+    readonly currentFamily: AccommodationFamily;
+}): boolean {
+    return usage ? usage.families.length > 0 : currentFamily !== 'SINGLE';
 }
 
 /** Holds the choice of units across reads of the list. */
@@ -65,6 +85,7 @@ export function useKeepUnits(): KeepUnits {
     const [selection, setSelection] = useState<KeepUnitSelection>({});
     const [list, setList] = useState<KeepUnitsList | null>(null);
     const [isRead, setIsRead] = useState(false);
+    const [hasFailed, setHasFailed] = useState(false);
     const [version, setVersion] = useState(0);
 
     const change = useCallback(
@@ -73,7 +94,11 @@ export function useKeepUnits(): KeepUnits {
         },
         []
     );
-    const receive = useCallback((next: KeepUnitsList) => {
+    const receive = useCallback((next: KeepUnitsList | null) => {
+        if (!next) {
+            setHasFailed(true);
+            return;
+        }
         setSelection((current) => reconcileKeepUnits({ current, choices: next.choices }));
         setList(next.choices.length > 0 ? next : null);
         setIsRead(true);
@@ -81,11 +106,16 @@ export function useKeepUnits(): KeepUnits {
     const reset = useCallback(() => {
         setList(null);
         setIsRead(false);
+        setHasFailed(false);
     }, []);
+    const clear = useCallback(() => {
+        setSelection({});
+        reset();
+    }, [reset]);
     const reload = useCallback(() => {
         reset();
         setVersion((current) => current + 1);
     }, [reset]);
 
-    return { selection, list, isRead, version, change, receive, reset, reload };
+    return { selection, list, isRead, hasFailed, version, change, receive, reset, reload, clear };
 }

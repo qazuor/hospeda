@@ -66,6 +66,13 @@ async function openOffer({
                 return response({ vertical, floor: null, trialOffer: null, plans });
             if (url.includes('/listing-notices/'))
                 return items ? response({ trialRunning: false, items }) : response(null, 500);
+            if (url.includes('plan-change-preview'))
+                return response({
+                    outcome: 'DOWNGRADE',
+                    amountMinor: 100_000,
+                    effectiveAt: '2027-03-15T15:00:00.000Z',
+                    listingsToUnpublish: 0
+                });
             return response({
                 status: 'ACTIVE',
                 billingOptionId: uuid(42),

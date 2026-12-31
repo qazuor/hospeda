@@ -16,6 +16,8 @@ export interface ScheduledKeepUnitsProps {
     readonly subscriptionId: string;
     /** The option of the queued change, asked for again with the new choice. */
     readonly billingOptionId: string;
+    /** The date of the queued change the page shows; the choice is saved only on that one. */
+    readonly effectiveAt: string;
     /** Sent as the payer email the request requires when the subscription declared none. */
     readonly accountEmail: string;
     readonly locale: SupportedLocale;
@@ -25,6 +27,7 @@ export interface ScheduledKeepUnitsProps {
 export function ScheduledKeepUnits({
     subscriptionId,
     billingOptionId,
+    effectiveAt,
     accountEmail,
     locale
 }: ScheduledKeepUnitsProps) {
@@ -39,7 +42,7 @@ export function ScheduledKeepUnits({
         const preview = await readPlanChangePreview({ subscriptionId, billingOptionId });
         const list = toKeepUnitsList({ preview });
         keep.receive(list);
-        if (preview.outcome === 'DOWNGRADE' && list.choices.length > 0) {
+        if (!preview || (preview.outcome === 'DOWNGRADE' && list?.choices.length)) {
             setState('choosing');
             return;
         }
@@ -56,6 +59,11 @@ export function ScheduledKeepUnits({
     async function open() {
         setState('loading');
         setRefusal('');
+        keep.clear();
+        await load();
+    }
+
+    async function retry() {
         keep.reset();
         await load();
     }
@@ -69,6 +77,7 @@ export function ScheduledKeepUnits({
             billingOptionId,
             payerEmail: declared || accountEmail,
             keepSelection: keep.selection,
+            expectQueuedChange: { effectiveAt },
             locale
         });
         if (result.kind === 'redirect') {
@@ -83,7 +92,8 @@ export function ScheduledKeepUnits({
         }
         setMessage(result.applied ? t(`${ROOT}.keepUnits.saved`) : result.message);
         setState('done');
-        if (result.applied) scheduleSubscriptionRefresh({});
+        // A conflict means the card is out of date too: read the state again.
+        if (result.applied || result.conflict) scheduleSubscriptionRefresh({});
     }
 
     return (
@@ -101,11 +111,14 @@ export function ScheduledKeepUnits({
                     <KeepUnitsSelector
                         keep={keep}
                         locale={locale}
+                        isRequired
+                        disabled={state === 'saving'}
+                        onRetry={() => void retry()}
                     />
                     <div className={styles.actions}>
                         <Button
                             size="md"
-                            disabled={state === 'saving'}
+                            disabled={state === 'saving' || !keep.isRead}
                             onClick={() => void save()}
                         >
                             {t(

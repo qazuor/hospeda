@@ -2,7 +2,7 @@ import type { AccommodationFamily, BillingCycle, PricingSituationVertical } from
 import { useId, useState } from 'react';
 import { PayerEmailPlusWarning } from '@/components/billing/PayerEmailPlusWarning';
 import { RememberedPayerEmailNote } from '@/components/billing/RememberedPayerEmailNote';
-import { useKeepUnits } from '@/lib/billing/keep-units';
+import { hasUnitsAtStake, useKeepUnits } from '@/lib/billing/keep-units';
 import type { PlanChangeOfferView } from '@/lib/billing/plan-change-cards';
 import {
     loadPlanChangeChoices,
@@ -62,6 +62,8 @@ export function PlanChangeOffer({
 
     async function open() {
         setState('loading');
+        keep.clear();
+        setRefusal('');
         const [loaded, loadedUsage] = await Promise.all([
             loadPlanChangeChoices({ subscriptionId, vertical, locale }),
             vertical === 'accommodation' ? loadUnitUsage() : null
@@ -126,8 +128,12 @@ export function PlanChangeOffer({
         selectedPlan && !selectedPlan.isCurrentPlan
             ? (buildUnitFitCopy({ usage, limits: selectedPlan.limits, locale })?.details ?? [])
             : [];
-    // With units loaded, confirming waits for the list: the choice is made before asking.
-    const isWaitingForUnits = (usage?.families.length ?? 0) > 0 && !keep.isRead;
+    // With units, confirming waits for the list: the choice is made before asking.
+    const unitsAtStake = hasUnitsAtStake({
+        usage: vertical === 'accommodation' ? usage : null,
+        currentFamily: view?.plans.find((plan) => plan.isCurrentPlan)?.family ?? 'SINGLE'
+    });
+    const isWaitingForUnits = unitsAtStake && !keep.isRead;
     return (
         <SubscriptionActionOffer
             testId="plan-change-offer"
@@ -225,6 +231,7 @@ export function PlanChangeOffer({
                     <KeepUnitsSelector
                         keep={keep}
                         locale={locale}
+                        isRequired={unitsAtStake}
                     />
                     {reductions.length > 0 && (
                         <div data-testid="plan-change-reductions">
