@@ -21,6 +21,33 @@ const RECIPIENT_STATUS_BY_RESULT = {
 } as const;
 
 /**
+ * Send result reported for each stored status. The `Record` makes a new status a compile
+ * error here instead of a mail reported as sent. Rows the webhook already advanced
+ * (`delivered`, `opened`, `bounced`) were all sent; `pending`, `sending` and `not_sent` are
+ * not confirmed as sent.
+ */
+const REPLAY_RESULT_BY_STATUS: Readonly<
+    Record<DirectEmailRecipientStatusEnum, SendDirectEmailResponse['results'][number]['status']>
+> = {
+    [DirectEmailRecipientStatusEnum.SENT]: 'sent',
+    [DirectEmailRecipientStatusEnum.DELIVERED]: 'sent',
+    [DirectEmailRecipientStatusEnum.OPENED]: 'sent',
+    [DirectEmailRecipientStatusEnum.BOUNCED]: 'sent',
+    [DirectEmailRecipientStatusEnum.FAILED]: 'failed',
+    [DirectEmailRecipientStatusEnum.PENDING]: 'failed',
+    [DirectEmailRecipientStatusEnum.SENDING]: 'failed',
+    [DirectEmailRecipientStatusEnum.NOT_SENT]: 'failed',
+    [DirectEmailRecipientStatusEnum.SUPPRESSED]: 'suppressed'
+};
+
+/** Statuses that are not an outcome: without an error text, the status itself is reported. */
+const UNCONFIRMED_STATUSES: ReadonlySet<DirectEmailRecipientStatusEnum> = new Set([
+    DirectEmailRecipientStatusEnum.PENDING,
+    DirectEmailRecipientStatusEnum.SENDING,
+    DirectEmailRecipientStatusEnum.NOT_SENT
+]);
+
+/**
  * Wall-clock budget of one send batch. The admin request has to answer before the proxy
  * cuts it (about 100 s), so past this point no new recipient is started.
  */
@@ -98,7 +125,7 @@ export async function sendToOneRecipient(input: {
 
 /**
  * Rebuilds the per-recipient results of a stored message, for an idempotent replay.
- * Rows the webhook already advanced (`delivered`, `opened`, `bounced`) were all sent.
+ * Each status is translated by {@link REPLAY_RESULT_BY_STATUS}.
  *
  * @param rows - The message's recipient rows
  * @returns The results in the shape of the original response
@@ -108,24 +135,20 @@ export function replayResultsFromRows(
 ): SendDirectEmailResponse['results'] {
     return rows.map((row) => ({
         email: row.email,
-        status:
-            row.status === DirectEmailRecipientStatusEnum.FAILED
-                ? ('failed' as const)
-                : row.status === DirectEmailRecipientStatusEnum.SUPPRESSED
-                  ? ('suppressed' as const)
-                  : ('sent' as const),
+        status: REPLAY_RESULT_BY_STATUS[row.status],
         providerMessageId: row.providerMessageId,
-        error: row.errorMessage
+        error: row.errorMessage ?? (UNCONFIRMED_STATUSES.has(row.status) ? row.status : null)
     }));
 }
 
 /**
- * The stored result of a message already sent with this idempotency key.
+ * The stored result of a message already sent by hand with this idempotency key. The key of
+ * a group send is refused before its recipients are read: there can be thousands of them.
  *
  * @param input.idempotencyKey - Client UUID of the compose session
  * @param input.actorId - The sending admin; a key owned by another admin is refused
  * @returns The original response shape, or `null` when the key is new
- * @throws {ServiceError} ALREADY_EXISTS when another admin owns the key
+ * @throws {ServiceError} ALREADY_EXISTS when another admin or a group send owns the key
  */
 export async function findReplay(input: {
     readonly messageModel: DirectEmailMessageModel;
@@ -136,7 +159,7 @@ export async function findReplay(input: {
 }): Promise<SendDirectEmailResponse | null> {
     const existing = await input.messageModel.findByIdempotencyKey(input.idempotencyKey, input.tx);
     if (!existing) return null;
-    if (existing.sentBy !== input.actorId) {
+    if (existing.sentBy !== input.actorId || existing.segmentKey) {
         throw new ServiceError(
             ServiceErrorCode.ALREADY_EXISTS,
             'That send key belongs to another message.',
