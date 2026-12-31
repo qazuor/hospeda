@@ -8,10 +8,11 @@ import { publishAgreementVersion } from '../../../src/services/billing/agreement
 import { readAgreementAmountAt } from '../../../src/services/billing/agreement/read-agreement-amount.js';
 import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger.js';
 import { openDueManualInstallments } from '../../../src/services/billing/subscription/open-manual-installment.service.js';
-import { agreementFixtureNow, seedAgreement } from './agreement-fixtures.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { decisionsOf, mailsOf, staffActor } from './support/agreement-cancel-fixtures.js';
 import {
+    agreementClock,
     holdTransaction,
     recordingPorts,
     threeLines,
@@ -58,14 +59,7 @@ async function manual(
         .update(db.subscriptions)
         .set({ nextChargeAt: DUE })
         .where(db.eq(db.subscriptions.id, f.payerId));
-    let now = agreementFixtureNow;
-    const clock = {
-        now: () => now,
-        set: (at: Date) => {
-            now = at;
-        },
-        advance: () => undefined
-    };
+    const clock = agreementClock();
     const actor = await staffActor();
     const terms = await termsOf(f.versionId, { amountMinor: NEW });
     const { ports } = recordingPorts({ provider: f.provider, clock });
@@ -201,7 +195,7 @@ describe('AC-12.30 an installment open or due refuses', () => {
         ['past', 1]
     ])('a next charge that is %s', async (_name, ms) => {
         const x = await manual();
-        x.clock.set(new Date(DUE.getTime() + ms));
+        x.clock.set({ at: new Date(DUE.getTime() + ms) });
 
         await expect(x.publish()).rejects.toMatchObject(NOT_ACTIVE);
 
@@ -220,7 +214,7 @@ describe('AC-12.30 an installment open or due refuses', () => {
         await held.ready;
         const publishing = x.publish().catch((error: unknown) => error);
         await waitForLockWaiters();
-        x.clock.set(DUE);
+        x.clock.set({ at: DUE });
         await held.release();
 
         expect(await publishing).toMatchObject(NOT_ACTIVE);
@@ -250,7 +244,7 @@ describe('AC-12.30 an installment open or due refuses', () => {
 
     it('refuses when published together with the job on the due instant', async () => {
         const x = await manual();
-        x.clock.set(DUE);
+        x.clock.set({ at: DUE });
 
         const [published, opened] = await Promise.allSettled([
             x.publish(),
