@@ -1,3 +1,4 @@
+import { VerticalEnum } from '@repo/schemas';
 import { addCalendarMonths } from '@repo/utils';
 import { z } from 'zod';
 
@@ -43,4 +44,24 @@ export function computeTemporaryCourtesyWindow(input: {
                 COURTESY_RESUME_LEAD_MS
         )
     };
+}
+
+/**
+ * From when the owner can change plans by themselves after their gift months: the next charge.
+ * Between the end of the gift and that charge every change that opens a checkout is refused as too
+ * close to it (`resolveSuccessorWindow`), with this same date as its `availableFrom`.
+ *
+ * @param input.expectedEndAt - The stored end of the courtesy pause.
+ * @returns `null` without that end, and for whom never changes plans alone: a partner, whose plans
+ *   are not self-service, and a manual payer.
+ */
+export function resolveCourtesyPlanChangeFrom(input: {
+    readonly vertical: string | null;
+    readonly paymentMethod: string | null;
+    readonly expectedEndAt: Date | null;
+}): Date | null {
+    const { vertical, paymentMethod, expectedEndAt } = input;
+    if (!expectedEndAt || vertical === VerticalEnum.PARTNER || paymentMethod !== 'CARD')
+        return null;
+    return new Date(expectedEndAt.getTime() + COURTESY_RESUME_LEAD_MS);
 }
