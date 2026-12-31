@@ -2,14 +2,11 @@
 
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import type { StuckRefund } from '@repo/schemas';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatMinorUnits } from '@/lib/format-helpers';
-import {
-    PAYMENT_ENTITY_REF,
-    plainText,
-    VISIBLE_UUID
-} from '../../../../../test/helpers/payment-entity-ref';
+import { plainText, VISIBLE_UUID } from '../../../../../test/helpers/payment-entity-ref';
+import { renderWithQueries, stuckRefund } from '../../../../../test/helpers/stuck-refund';
 import { buildStuckRefundsPath } from '../../hooks/useStuckRefunds';
 import { formatStuckRefundAge } from '../../stuck-refund-format';
 import { StuckRefundsWorkspace } from '../StuckRefundsWorkspace';
@@ -19,6 +16,7 @@ const state = vi.hoisted(() => ({
     items: [] as unknown[],
     failed: false,
     refetch: vi.fn(),
+    read: vi.fn(),
     retry: vi.fn(),
     settle: vi.fn()
 }));
@@ -42,6 +40,7 @@ vi.mock('@/hooks/use-user-permissions', () => ({
 }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ isLoading: false }) }));
 vi.unmock('@/hooks/use-translations');
+vi.mock('@/lib/api/client', () => ({ fetchApi: state.read }));
 vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 vi.mock('../../hooks/useStuckRefunds', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
@@ -72,26 +71,12 @@ vi.mock('../../hooks/useSettleRefundRemainder', async (importOriginal) => ({
 const RETRY_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const SETTLE_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const NONE_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
-const PAYMENT_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const copy = es.proposedRefunds;
 const ACTION = new RegExp(`^(${Object.values(copy.stuck.actions).join('|')})$`);
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
-function stuck(overrides: Partial<StuckRefund> = {}): StuckRefund {
-    return {
-        refundId: RETRY_ID,
-        amountMinor: 10000,
-        currency: 'ARS',
-        createdAt: hoursAgo(40),
-        payment: { source: 'PAYMENT', id: PAYMENT_ID, ref: PAYMENT_ENTITY_REF },
-        providerCallCount: 1,
-        unansweredCallCount: 1,
-        oldestUnansweredAt: hoursAgo(2),
-        acceptedAmountMinor: 0,
-        suggestedAction: 'RETRY',
-        ...overrides
-    };
-}
+const stuck = (overrides: Partial<StuckRefund> = {}) =>
+    stuckRefund({ createdAt: hoursAgo(40), oldestUnansweredAt: hoursAgo(2), ...overrides });
 
 const row = (refundId: string) =>
     screen
@@ -116,12 +101,13 @@ beforeEach(() => {
     ];
     state.retry.mockReset();
     state.settle.mockReset();
+    state.read.mockReset();
 });
 
 describe('StuckRefundsWorkspace', () => {
     it('lists each stuck refund with its calls, age, accepted amount and one suggested action', () => {
         // Act
-        render(<StuckRefundsWorkspace />);
+        renderWithQueries(<StuckRefundsWorkspace />);
 
         // Assert
         expect(screen.getAllByTestId('stuck-refund')).toHaveLength(3);
@@ -148,7 +134,7 @@ describe('StuckRefundsWorkspace', () => {
 
     it('shows the empty state when nothing is stuck', () => {
         state.items = [];
-        render(<StuckRefundsWorkspace />);
+        renderWithQueries(<StuckRefundsWorkspace />);
         expect(screen.getByTestId('stuck-refunds-empty')).toHaveTextContent(copy.stuck.empty);
     });
 
@@ -160,7 +146,7 @@ describe('StuckRefundsWorkspace', () => {
             calls: [],
             execution: 'EXECUTED'
         });
-        render(<StuckRefundsWorkspace />);
+        renderWithQueries(<StuckRefundsWorkspace />);
 
         // Act
         fireEvent.click(
@@ -181,7 +167,7 @@ describe('StuckRefundsWorkspace', () => {
     });
 
     it('picks the refund in the remainder settlement when its row action is clicked', () => {
-        render(<StuckRefundsWorkspace />);
+        renderWithQueries(<StuckRefundsWorkspace />);
         fireEvent.click(
             within(row(SETTLE_ID)).getByRole('button', {
                 name: copy.stuck.actions.SETTLE_REMAINDER
@@ -195,7 +181,7 @@ describe('StuckRefundsWorkspace', () => {
     });
 
     it('offers every stuck refund in the selectors', () => {
-        render(<StuckRefundsWorkspace />);
+        renderWithQueries(<StuckRefundsWorkspace />);
         const select = within(retryForm()).getByLabelText(copy.picker.label);
         const options = within(select).getAllByRole('option');
         expect(options.map((option) => (option as HTMLOptionElement).value)).toEqual([
@@ -211,7 +197,7 @@ describe('StuckRefundsWorkspace', () => {
         state.permissions = ['billing.refund'];
 
         // Act
-        render(<StuckRefundsWorkspace />);
+        renderWithQueries(<StuckRefundsWorkspace />);
 
         // Assert
         expect(within(row(SETTLE_ID)).queryByRole('button', { name: ACTION })).toBeNull();
@@ -222,7 +208,7 @@ describe('StuckRefundsWorkspace', () => {
 
     it('goes back to the review step instead of confirming a blank id when the list drops the picked refund', async () => {
         // Arrange: pick a refund and reach the confirm step.
-        const { rerender } = render(<StuckRefundsWorkspace />);
+        const { rerender } = renderWithQueries(<StuckRefundsWorkspace />);
         fireEvent.click(
             within(row(RETRY_ID)).getByRole('button', { name: copy.stuck.actions.RETRY })
         );
@@ -255,7 +241,8 @@ describe('StuckRefundsWorkspace', () => {
             calls: [],
             execution: 'EXECUTED'
         });
-        render(<StuckRefundsWorkspace />);
+        state.read.mockResolvedValue({ data: stuck({ refundId: typed }) });
+        renderWithQueries(<StuckRefundsWorkspace />);
         const fallback = within(screen.getByTestId('refund-operate-by-id'));
         const byId = within(screen.getByTestId('refund-provider-call-retry-by-id'));
         expect(fallback.getByText(copy.operateById.title)).toBeTruthy();
@@ -270,7 +257,7 @@ describe('StuckRefundsWorkspace', () => {
             target: { value: typed }
         });
         fireEvent.click(review);
-        fireEvent.click(byId.getByRole('button', { name: copy.providerRetry.confirm }));
+        fireEvent.click(await byId.findByRole('button', { name: copy.providerRetry.confirm }));
 
         // Assert
         await waitFor(() => expect(state.retry).toHaveBeenCalledWith({ refundId: typed }));
@@ -287,7 +274,7 @@ describe('HOS-4575 whose stuck refund it is', () => {
             .map(plainText);
 
     it('says the person, the plan and the payment of each row, with no id', () => {
-        render(<StuckRefundsWorkspace />);
+        renderWithQueries(<StuckRefundsWorkspace />);
 
         const text = plainText(within(row(RETRY_ID)).getByTestId('stuck-refund-payment'));
         expect(text).toContain('$ 12.500,00 del 03/12/2026');
@@ -305,7 +292,7 @@ describe('HOS-4575 whose stuck refund it is', () => {
             }),
             stuck({ refundId: NONE_ID, createdAt: '2026-12-09T15:00:00.000Z' })
         ];
-        render(<StuckRefundsWorkspace />);
+        renderWithQueries(<StuckRefundsWorkspace />);
 
         const [, first, otherAmount, otherDate] = optionTexts();
         expect(first).toContain(
@@ -317,7 +304,7 @@ describe('HOS-4575 whose stuck refund it is', () => {
     });
 
     it('repeats them before retrying, with no id and no idempotency key', () => {
-        render(<StuckRefundsWorkspace />);
+        renderWithQueries(<StuckRefundsWorkspace />);
         fireEvent.click(within(row(RETRY_ID)).getByRole('button', { name: ACTION }));
         fireEvent.click(
             within(retryForm()).getByRole('button', { name: copy.providerRetry.review })
@@ -332,7 +319,7 @@ describe('HOS-4575 whose stuck refund it is', () => {
     });
 
     it('repeats them before settling the remainder, with no id', () => {
-        render(<StuckRefundsWorkspace />);
+        renderWithQueries(<StuckRefundsWorkspace />);
         fireEvent.click(within(row(SETTLE_ID)).getByRole('button', { name: ACTION }));
         const form = within(settleForm());
         fireEvent.change(form.getByLabelText(copy.remainder.amount), { target: { value: '60' } });
@@ -345,31 +332,32 @@ describe('HOS-4575 whose stuck refund it is', () => {
         expect(plainText(settleForm())).not.toMatch(VISIBLE_UUID);
     });
 
-    it('keeps the by-id fields folded, and names a typed refund that is in the list', () => {
-        render(<StuckRefundsWorkspace />);
+    it('keeps the by-id fields folded, and names a typed refund the list does not hold (HOS-4608)', async () => {
+        const typed = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+        state.read.mockResolvedValue({ data: stuck({ refundId: typed }) });
+        renderWithQueries(<StuckRefundsWorkspace />);
         expect(screen.getByTestId('refund-operate-by-id')).not.toHaveAttribute('open');
         const byId = within(screen.getByTestId('refund-provider-call-retry-by-id'));
-        const review = (id: string) => {
-            fireEvent.change(byId.getByLabelText(copy.providerRetry.refundId), {
-                target: { value: id }
-            });
-            fireEvent.click(byId.getByRole('button', { name: copy.providerRetry.review }));
-        };
 
-        review(RETRY_ID.toUpperCase());
+        fireEvent.change(byId.getByLabelText(copy.providerRetry.refundId), {
+            target: { value: typed.toUpperCase() }
+        });
+        fireEvent.click(byId.getByRole('button', { name: copy.providerRetry.review }));
 
-        expect(plainText(byId.getByTestId('stuck-refund-text'))).toContain(WHOSE);
-        fireEvent.click(byId.getByRole('button', { name: copy.providerRetry.back }));
-        review('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
-        expect(byId.queryByTestId('stuck-refund-text')).toBeNull();
-        expect(byId.getByTestId('stuck-refund-unlisted')).toHaveTextContent(
-            copy.operateById.unlisted
+        expect(plainText(await byId.findByTestId('stuck-refund-text'))).toContain(WHOSE);
+        // The refunds of the list are already named: picking one reads nothing.
+        state.read.mockClear();
+        fireEvent.click(within(row(RETRY_ID)).getByRole('button', { name: ACTION }));
+        fireEvent.click(
+            within(retryForm()).getByRole('button', { name: copy.providerRetry.review })
         );
+        expect(within(retryForm()).getByTestId('stuck-refund-text')).toBeTruthy();
+        expect(state.read).not.toHaveBeenCalled();
     });
 
     it('does not say there is nothing to pick when the list failed, nor offer an older answer', () => {
         state.failed = true;
-        render(<StuckRefundsWorkspace />);
+        renderWithQueries(<StuckRefundsWorkspace />);
 
         expect(optionTexts()).toHaveLength(1);
         expect(retryForm()).toHaveTextContent(copy.picker.loadFailed);

@@ -11,8 +11,7 @@ import type { TranslationKey } from '@repo/i18n';
 import {
     type RefundRemainderSettlementRequest,
     RefundRemainderSettlementRequestSchema,
-    type SettleRefundRemainderRejection,
-    type StuckRefund
+    type SettleRefundRemainderRejection
 } from '@repo/schemas';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -27,8 +26,10 @@ import {
     readAction14Rejection
 } from '../../billing-reconciliation/components/action14-shared';
 import { useSettleRefundRemainder } from '../hooks/useSettleRefundRemainder';
+import { useStuckRefundReview } from '../hooks/useStuckRefundReview';
 import { formatTypedRefundAmount, RefundAmountField } from './RefundAmountField';
 import { StuckRefundPicker, type StuckRefundPickerProps } from './StuckRefundPicker';
+import { StuckRefundReadNotice } from './StuckRefundReadNotice';
 import { StuckRefundText } from './StuckRefundText';
 
 /**
@@ -81,14 +82,11 @@ export function readRemainderRejection({ error }: { readonly error: unknown }): 
  * Renders the remainder settlement form.
  *
  * @param props.picker - Picks the refund from the stuck-refund list; when absent the id is typed.
- * @param props.listed - Without a picker: the loaded stuck refunds, to name a typed id found there.
  */
 export function RefundRemainderSettlementForm({
-    picker,
-    listed
+    picker
 }: {
     readonly picker?: StuckRefundPickerProps;
-    readonly listed?: readonly StuckRefund[];
 }) {
     const { t } = useTranslations();
     const mutation = useSettleRefundRemainder();
@@ -96,27 +94,23 @@ export function RefundRemainderSettlementForm({
     const [amount, setAmount] = useState('');
     const [reference, setReference] = useState('');
     const [note, setNote] = useState('');
-    const [confirming, setConfirming] = useState(false);
     const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
     const [result, setResult] = useState<string | null>(null);
     const pickedId = picker?.value ?? '';
+    const trimmedId = (picker ? picker.value : refundId).trim();
+    // Without a refund to name there is no confirm step, so nobody confirms a blank or unknown id.
+    const review = useStuckRefundReview({
+        byId: !picker,
+        refundId: trimmedId,
+        picked: picker?.refunds.find((item) => item.refundId === trimmedId)
+    });
     // A refund picked from the list (a row's action or the selector) starts a fresh decision; the
     // selection going empty, as when a settled refund leaves the list, keeps the last outcome shown.
     useEffect(() => {
         if (pickedId === '') return;
         setResult(null);
-        setConfirming(false);
         setErrorKey(null);
     }, [pickedId]);
-    const trimmedId = (picker ? picker.value : refundId).trim();
-    const refund = (picker?.refunds ?? listed)?.find(
-        (item) => item.refundId === trimmedId.toLowerCase()
-    );
-    // The list refetching can empty the picked id while the confirm step shows: never confirm a blank id.
-    const idIsValid = RefundIdSchema.safeParse(trimmedId).success;
-    useEffect(() => {
-        if (!idIsValid) setConfirming(false);
-    }, [idIsValid]);
     const amountMinor = parseMajorToMinor({ text: amount });
     const body: RefundRemainderSettlementRequest = {
         amount: amountMinor ?? 0,
@@ -141,7 +135,7 @@ export function RefundRemainderSettlementForm({
             );
         } catch (error) {
             setErrorKey(readRemainderRejection({ error }));
-            setConfirming(false);
+            review.close();
         }
     };
     return (
@@ -161,9 +155,9 @@ export function RefundRemainderSettlementForm({
                     </p>
                     {result ? (
                         <p role="status">{result}</p>
-                    ) : confirming ? (
+                    ) : review.refund ? (
                         <div className="space-y-2">
-                            <StuckRefundText refund={refund} />
+                            <StuckRefundText refund={review.refund} />
                             <p data-testid="refund-remainder-confirmation">
                                 {t('admin-billing.proposedRefunds.remainder.confirmText', {
                                     amount: formatTypedRefundAmount({ amountMinor: body.amount }),
@@ -179,7 +173,7 @@ export function RefundRemainderSettlementForm({
                                 </Button>
                                 <Button
                                     variant="outline"
-                                    onClick={() => setConfirming(false)}
+                                    onClick={review.close}
                                 >
                                     {t('admin-billing.proposedRefunds.remainder.back')}
                                 </Button>
@@ -212,16 +206,17 @@ export function RefundRemainderSettlementForm({
                                 onChange={setNote}
                             />
                             <Button
-                                disabled={!valid}
+                                disabled={!valid || review.isReading}
                                 onClick={() => {
                                     setErrorKey(null);
-                                    setConfirming(true);
+                                    review.open();
                                 }}
                             >
                                 {t('admin-billing.proposedRefunds.remainder.review')}
                             </Button>
                         </div>
                     )}
+                    <StuckRefundReadNotice review={review} />
                     {errorKey ? <p role="alert">{t(errorKey)}</p> : null}
                 </section>
             </CardContent>

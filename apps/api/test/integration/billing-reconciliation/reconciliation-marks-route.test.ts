@@ -201,7 +201,13 @@ describe('TEST:1620:7 actionable reconciliation mark routes', () => {
                     ref: expect.objectContaining({ type: 'addonInstance', status: 'ok' })
                 }),
                 eventLink: null,
-                payments: [expect.objectContaining({ amountMinor: 10000, currency: 'ARS' })]
+                payments: [
+                    expect.objectContaining({
+                        amountMinor: 10000,
+                        currency: 'ARS',
+                        ref: expect.objectContaining({ type: 'payment', status: 'ok' })
+                    })
+                ]
             })
         );
         const manualItem = items.find((row: any) => row.markId === unknownMark.mark.id) as any;
@@ -213,7 +219,8 @@ describe('TEST:1620:7 actionable reconciliation mark routes', () => {
                 expect.objectContaining({
                     source: 'MANUAL_PAYMENT',
                     amountMinor: null,
-                    currency: null
+                    currency: null,
+                    ref: expect.objectContaining({ type: 'manualPayment', status: 'ok' })
                 })
             ]
         });

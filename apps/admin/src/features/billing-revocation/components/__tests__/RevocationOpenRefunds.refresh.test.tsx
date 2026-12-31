@@ -7,6 +7,7 @@ import { PermissionEnum, type SubscriptionOpenRefund } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PAYMENT_ENTITY_REF } from '../../../../../test/helpers/payment-entity-ref';
 import { RevocationOpenRefunds } from '../RevocationOpenRefunds';
 
 const state = vi.hoisted(() => ({
@@ -59,7 +60,7 @@ const baseItem: SubscriptionOpenRefund = {
     providerRejection: null,
     reason: 'REVOCATION',
     requestedAt: '2026-10-05T12:00:00.000Z',
-    payment: { source: 'PAYMENT', id: PAYMENT_ID },
+    payment: { source: 'PAYMENT', id: PAYMENT_ID, ref: PAYMENT_ENTITY_REF },
     providerRefundWindow: { open: true, closesAt: '2027-04-03T12:00:00.000Z' }
 };
 const listOf = (items: readonly SubscriptionOpenRefund[]) => ({
@@ -143,7 +144,7 @@ describe('HOS-2788 RevocationOpenRefunds refresh after settling', () => {
         await waitFor(() => expect(listReads).toBe(2));
         await waitFor(() =>
             expect(screen.getByTestId('subscription-revocation-settled-refund')).toHaveTextContent(
-                'Devolución asentada como eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+                'asentada, en respuesta al pedido rechazado.'
             )
         );
         expect(screen.queryByTestId('subscription-revocation-failed-refund')).toBeNull();
@@ -161,7 +162,7 @@ describe('HOS-2788 RevocationOpenRefunds refresh after settling', () => {
             'subscription-revocation-settlement'
         );
         expect(within(settlement).getByRole('status')).toHaveTextContent(
-            'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+            'asentada, en respuesta al pedido rechazado.'
         );
         expect(screen.queryByTestId('subscription-revocation-failed-refund')).toBeNull();
         expect(screen.queryByTestId('subscription-revocation-open-refunds-empty')).toBeNull();

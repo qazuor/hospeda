@@ -250,5 +250,6 @@ export const ENTITY_REF_ROUTES = {
     addonInstance: ADMIN_ROUTES.subscriptions.detail,
     payment: ADMIN_ROUTES.subscriptions.detail,
     manualPayment: ADMIN_ROUTES.subscriptions.detail,
-    refund: null
+    refund: null,
+    plan: null
 } as const satisfies Record<EntityRefType, string | null>;

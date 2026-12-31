@@ -1,10 +1,13 @@
 import type { TranslationKey } from '@repo/i18n';
 import {
+    type EntityRef,
     type ExternalRefundSettlementRequest,
     ExternalRefundSettlementRequestSchema,
     type ExternalRefundSettlementResponse
 } from '@repo/schemas';
 import { type ReactNode, useState } from 'react';
+import { EntityRefText } from '@/components/entity-ref/EntityRef';
+import { entityRefContext, entityRefTitle } from '@/components/entity-ref/entity-ref-text';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/hooks/use-translations';
@@ -13,6 +16,7 @@ import {
     formatTypedRefundAmount,
     RefundAmountField
 } from '../../billing-refunds/components/RefundAmountField';
+import { RefundPaymentText } from '../../billing-refunds/components/RefundPaymentText';
 import { refundAmountFieldText } from '../../billing-refunds/refund-amount';
 import { useSettleExternalRefund } from '../hooks/useSettleExternal';
 import { Action14Field, readAction14Rejection } from './action14-shared';
@@ -22,6 +26,8 @@ export interface ExternalRefundSettlementPayment {
     readonly paymentId: string;
     readonly source: 'PAYMENT' | 'MANUAL_PAYMENT';
     readonly amountMinor: number | null;
+    /** Whose payment it is, what it paid, how much and when. */
+    readonly ref: EntityRef;
 }
 
 /** Props for {@link ExternalRefundSettlementForm}. RO-RO. */
@@ -36,8 +42,10 @@ interface ExternalRefundSettlementFormBaseProps {
     readonly subject?: ReactNode;
     readonly payments: readonly ExternalRefundSettlementPayment[];
     readonly defaultChannel: 'BANK_TRANSFER' | 'PROVIDER_PANEL';
+    /** Writes the success text; `amount` is the settled amount, already formatted. */
     readonly describeSuccess: (input: {
         readonly response: ExternalRefundSettlementResponse;
+        readonly amount: string;
     }) => string;
     /**
      * Called once, after a settlement was recorded, with the response and the success text. It
@@ -127,7 +135,10 @@ export function ExternalRefundSettlementForm({
         setErrorKey(null);
         try {
             const response = await mutation.mutateAsync(body);
-            const message = describeSuccess({ response });
+            const message = describeSuccess({
+                response,
+                amount: formatTypedRefundAmount({ amountMinor })
+            });
             setResult(message);
             onSettled?.({ response, message });
         } catch (error) {
@@ -154,6 +165,7 @@ export function ExternalRefundSettlementForm({
                 <div className="space-y-2">
                     <p data-testid={`${testId}-confirmation`}>
                         {confirmText}
+                        {payment ? <RefundPaymentText payment={payment.ref} /> : null}
                         {subject}
                     </p>
                     {differs && requestedRefund ? (
@@ -234,14 +246,20 @@ export function ExternalRefundSettlementForm({
                                         key={item.paymentId}
                                         value={item.paymentId}
                                     >
-                                        {item.source} · {item.paymentId}
+                                        {[
+                                            entityRefTitle({ entity: item.ref, t }),
+                                            entityRefContext({ entity: item.ref, t })
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </option>
                                 ))}
                             </select>
                         </div>
                     ) : (
                         <p className="self-end text-sm">
-                            {t('admin-billing.reconciliationMarks.action14.payment')}: {selectedId}
+                            {t('admin-billing.reconciliationMarks.action14.payment')}:{' '}
+                            {payment ? <EntityRefText entity={payment.ref} /> : null}
                         </p>
                     )}
                     <RefundAmountField

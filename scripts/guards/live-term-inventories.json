@@ -356,6 +356,13 @@
             "row": null,
             "subject": "subscription",
             "why": "HOS-2589 §7.7: the weekly VIP digest pre-selects users holding a live subscription title; each candidate is then confirmed VIP through the effective set (vip_promotions_access), so the live set only narrows the scan."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/grant/permanent-grant-preview.ts",
+            "symbol": "readStoppedSubscriptionIds",
+            "row": null,
+            "why": "HOS-4576: read-only preview of a revocation; it lists the live complement subscriptions that the act would stop charging, before anybody confirms it.",
+            "subject": "subscription"
         }
     ],
     "grant_vivo_ancla_viva": [

@@ -1,7 +1,7 @@
 import { type EntityRef, VerticalEnum } from '@repo/schemas';
 
 /** The reference a subscription preview answers, for the tests of the screens that confirm on it. */
-export const SUBSCRIPTION_ENTITY_REF: EntityRef = {
+export const SUBSCRIPTION_ENTITY_REF: Extract<EntityRef, { status: 'ok' }> = {
     type: 'subscription',
     id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     name: 'Ana Pérez · Profesional',

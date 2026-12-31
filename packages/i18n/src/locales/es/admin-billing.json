@@ -2072,7 +2072,7 @@
         "result": {
             "title": "Suscripción revocada",
             "cancelled": "Quedó cancelada y sin servicio desde el {serviceEndedAt}.",
-            "refund": "Se pidió la devolución de {amount} (pedido {refundId}). La plata sale cuando una persona la confirme.",
+            "refund": "Se pidió la devolución de {amount}. La plata sale cuando una persona la confirme.",
             "cancelCall": {
                 "SENT": "Se mandó la cancelación a Mercado Pago.",
                 "NOT_NEEDED": "Mercado Pago ya la tenía cancelada.",
@@ -2089,7 +2089,7 @@
         "errorTitle": "No se pudo revocar la suscripción",
         "settlement": {
             "title": "Asentar la devolución (acción 14)",
-            "intro": "Primero devolvé el pago desde el panel de Mercado Pago. Después asentalo acá con la referencia de esa devolución: así se cierra el pedido {{refundId}} y no nace otra devolución.",
+            "intro": "Primero devolvé el pago desde el panel de Mercado Pago. Después asentalo acá con la referencia de esa devolución: así se cierra el pedido de {{amount}} y no nace otra devolución.",
             "noPermission": "Asentar la devolución lo hace otra persona del equipo con el permiso para asentar lo que pasó por fuera.",
             "mismatch": {
                 "notice": "El monto a asentar ({{amount}}) no es el del pedido ({{requested}}). Elegí qué hacer antes de confirmar.",
@@ -2097,13 +2097,13 @@
                 "SETTLE_SEPARATELY": "Asentarla aparte y dejar el pedido abierto"
             },
             "success": {
-                "closed": "Devolución asentada: el pedido {{refundId}} quedó ejecutado ({{status}}).",
-                "separate": "Devolución asentada aparte como {{refundId}} ({{status}}). El pedido {{requestedRefundId}} sigue abierto."
+                "closed": "Devolución de {{amount}} asentada. El pedido quedó cerrado.",
+                "separate": "Devolución de {{amount}} asentada aparte. El pedido de {{requested}} sigue abierto."
             },
             "failed": {
                 "title": "Asentar la devolución rechazada",
-                "intro": "El pedido {{refundId}} quedó rechazado y no se reabre: lo que asientes nace como una devolución nueva.",
-                "success": "Devolución asentada como {{refundId}} ({{status}}), en respuesta al pedido rechazado {{failedRefundId}}."
+                "intro": "El pedido de {{amount}} quedó rechazado y no se reabre: lo que asientes nace como una devolución nueva.",
+                "success": "Devolución de {{amount}} asentada, en respuesta al pedido rechazado."
             }
         },
         "openRefunds": {
@@ -2111,7 +2111,7 @@
             "intro": "Pedidos de devolución abiertos y rechazos de Mercado Pago sobre los pagos de esta suscripción. Devolvé cada uno desde el panel de Mercado Pago y asentalo acá con la referencia de esa devolución.",
             "loading": "Buscando pedidos de devolución abiertos…",
             "empty": "Esta suscripción no tiene pedidos de devolución abiertos.",
-            "loadError": "No pudimos leer los pedidos de devolución abiertos. Recargá la página para volver a intentar.",
+            "loadError": "No pudimos leer los pedidos de devolución abiertos.",
             "noPermission": "Ver y asentar los pedidos de devolución abiertos lo hace otra persona del equipo con los permisos para inspeccionar suscripciones y asentar lo que pasó por fuera.",
             "confirm": {
                 "hint": "Si el sistema debe enviarla a Mercado Pago, confirmala acá. Si ya la hiciste por fuera, asentala.",
@@ -2119,8 +2119,8 @@
                 "noPermission": "Confirmar la devolución lo hace otra persona del equipo con el permiso para confirmar devoluciones."
             },
             "failed": {
-                "notice": "MP rechazó la devolución {{refundId}} el {{at}}: {{message}}. Detalle: {{detail}}. No se reintenta sola: devolvela desde el panel de Mercado Pago o por transferencia y asentala acá.",
-                "noticeUnrecorded": "MP rechazó la devolución {{refundId}} el {{at}}: Mercado Pago rechazó la devolución (sin detalle registrado). No se reintenta sola: devolvela desde el panel de Mercado Pago o por transferencia y asentala acá.",
+                "notice": "MP rechazó la devolución de {{amount}} el {{at}}: {{message}}. Detalle: {{detail}}. No se reintenta sola: devolvela desde el panel de Mercado Pago o por transferencia y asentala acá.",
+                "noticeUnrecorded": "MP rechazó la devolución de {{amount}} el {{at}}: Mercado Pago rechazó la devolución (sin detalle registrado). No se reintenta sola: devolvela desde el panel de Mercado Pago o por transferencia y asentala acá.",
                 "noMessage": "Mercado Pago rechazó la devolución (sin detalle registrado)",
                 "noDetail": "sin detalle adicional"
             }
@@ -2233,8 +2233,8 @@
             "back": "Volver al formulario",
             "confirmRefund": "Se va a registrar una devolución de {{amount}} ya hecha por {{channel}}, con el comprobante {{reference}}. Queda a tu nombre y no se devuelve plata.",
             "confirmCharge": "Se va a registrar el cobro {{chargeId}} que el proveedor ya aprobó y correr la regla que lo recibe. Queda a tu nombre.",
-            "refundSuccess": "Devolución {{refundId}} asentada con estado {{status}}. La marca sigue para revisión.",
-            "chargeSuccess": "Cobro asentado como pago {{paymentId}}; recepción: {{reception}}. La marca sigue para revisión.",
+            "refundSuccess": "Devolución de {{amount}} asentada. La marca sigue para revisión.",
+            "chargeSuccess": "Cobro {{chargeId}} asentado; recepción: {{reception}}. La marca sigue para revisión.",
             "genericError": "No se pudo asentar la acción. Revisá los datos e intentá de nuevo.",
             "serverError": "El servidor no pudo completar el asiento. Intentá de nuevo más tarde.",
             "rejections": {
@@ -2466,7 +2466,10 @@
         "operateById": {
             "title": "Operar por ID",
             "description": "Para una devolución que la lista no muestra: pegá su ID a mano.",
-            "unlisted": "Esta devolución no está en la lista de arriba, así que no podemos decirte de quién es. Antes de confirmar, verificá en el panel de Mercado Pago la persona, el monto y la fecha del pago."
+            "loading": "Buscando la devolución...",
+            "notFound": "No encontramos ninguna devolución con ese ID. Fijate que esté completo.",
+            "notStuck": "Esta devolución no está trabada: no hay nada para reintentar ni para asentar acá.",
+            "loadFailed": "No pudimos leer de quién es esta devolución, así que todavía no la podés confirmar."
         },
         "refundedPayment": "Pago que se devuelve",
         "refundOf": "Devolución de {{amount}}"
@@ -2614,9 +2617,8 @@
         "copied": "Enlace copiado."
     },
     "permanentGrants": {
-        "beneficiary": "ID del beneficiario",
-        "search": "Buscar",
-        "invalidUserId": "Ingresá un UUID válido.",
+        "beneficiary": "Persona",
+        "beneficiaryPlaceholder": "Buscá por nombre o mail",
         "loading": "Cargando…",
         "loadError": "No se pudo leer la información.",
         "noGrant": "Sin grant vivo.",
@@ -2637,11 +2639,11 @@
         "confirmRevoke": "Confirmar revocación",
         "cancel": "Volver",
         "result": "Acto realizado",
-        "resultGrant": "Grant otorgado: {{id}}",
-        "resultAnchor": "Ancla creada: {{id}}",
+        "resultGrant": "Grant otorgado.",
+        "resultAnchor": "Vertical anclada.",
         "resultRevoke": "Revocado el {{date}}",
         "stoppedCharges": "Cobros que dejan de ocurrir",
-        "stoppedCharge": "La suscripción {{id}} de {{vertical}} deja de cobrarse.",
+        "stoppedCharge": "Deja de cobrarse.",
         "endingCourtesies": "Cortesías vigentes que terminan",
         "endingCourtesy": "La cortesía de {{vertical}} termina el {{date}}. En el proveedor pasa de paused a cancelled.",
         "endingCourtesyAnchor": "La cortesía vigente en esa vertical ({{vertical}}) termina el {{date}}. En el proveedor pasa de paused a cancelled.",
@@ -2662,6 +2664,8 @@
         "addonsOff": "Complementos que se apagan y no vuelven solos",
         "addonOff": "{{name}} se apaga y no vuelve solo.",
         "noneAddonsOff": "Sin complementos que apagar.",
+        "revocationStopped": "Suscripciones que dejan de cobrarse",
+        "noneRevocationStopped": "Ninguna suscripción deja de cobrarse.",
         "trialNoReturn": "El trial no vuelve.",
         "oldDebitNoResume": "El débito viejo no se reanuda: el cliente debe autorizar uno nuevo.",
         "revocationReason": "Motivo de la revocación (se guarda)",
@@ -2995,6 +2999,7 @@
     "subscriptionRefunds": {
         "title": "Reembolsos de la suscripción",
         "intro": "Pagos de esta suscripción. Si un pago se devolvió por fuera del sistema (por ejemplo desde el panel de MercadoPago), asentalo acá con la acción 14 sin esperar a la conciliación nocturna.",
+        "subject": "Suscripción de:",
         "loading": "Leyendo los pagos…",
         "loadError": "No se pudieron cargar los pagos de la suscripción.",
         "empty": "Esta suscripción no tiene pagos.",
@@ -3012,7 +3017,7 @@
         },
         "notSettleable": "Este pago no admite asentar un reembolso: está en estado «{{status}}».",
         "settleNoPermission": "No tenés permiso para asentar reembolsos hechos por fuera del sistema.",
-        "settled": "Reembolso {{refundId}} asentado con estado {{status}}."
+        "settled": "Devolución de {{amount}} asentada."
     },
     "referrals": {
         "title": "Referidos",

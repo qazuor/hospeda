@@ -8,12 +8,15 @@ import {
     addonProducts,
     addons,
     and,
+    type DrizzleClient,
     eq,
     getDb,
     inArray,
     isNull,
+    LIVE_SUBSCRIPTION_STATUSES,
     permanentGrants,
-    permanentGrantVerticals
+    permanentGrantVerticals,
+    subscriptions
 } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
@@ -46,8 +49,10 @@ export type PermanentGrantPreviewEffects = Awaited<ReturnType<typeof readPermane
 
 /** Grant preview result; generated grant and anchor IDs are deliberately omitted. */
 export type PermanentGrantGrantPreview = PermanentGrantPreviewEffects;
-/** Anchor preview result; generated anchor ID is deliberately omitted. */
-export type PermanentGrantAnchorPreview = PermanentGrantPreviewEffects;
+/** Anchor preview result, with whose grant it is; generated anchor ID is deliberately omitted. */
+export type PermanentGrantAnchorPreview = PermanentGrantPreviewEffects & {
+    readonly beneficiaryUserId: string;
+};
 
 class PermanentGrantPreviewRollback<T> extends Error {
     constructor(readonly result: T) {
@@ -263,7 +268,10 @@ export async function previewPermanentGrantAnchor(
                 converted: s20.rows,
                 openCourtesies
             });
-            throw new PermanentGrantPreviewRollback(effects);
+            throw new PermanentGrantPreviewRollback({
+                ...effects,
+                beneficiaryUserId: grant.beneficiaryUserId
+            });
         });
     } catch (error) {
         return returnPreview<PermanentGrantAnchorPreview>(error);
@@ -271,9 +279,35 @@ export async function previewPermanentGrantAnchor(
     throw new Error('Permanent grant anchor preview unexpectedly committed');
 }
 
+/** The live complement subscriptions that stop being charged when these add-on instances end. */
+async function readStoppedSubscriptionIds({
+    db,
+    endingIds
+}: {
+    readonly db: DrizzleClient;
+    readonly endingIds: readonly string[];
+}): Promise<readonly string[]> {
+    if (endingIds.length === 0) return [];
+    const rows = await db
+        .select({ id: subscriptions.id })
+        .from(addonInstances)
+        .innerJoin(subscriptions, eq(subscriptions.id, addonInstances.complementSubscriptionId))
+        .where(
+            and(
+                inArray(addonInstances.id, [...endingIds]),
+                inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
+            )
+        )
+        .orderBy(subscriptions.id);
+    return rows.map(({ id }) => id);
+}
+
 /**
  * Revocation preview: the live addons the act cancels, both the ones this grant's anchors titled
  * and the ones the beneficiary pays that no plan would hold any more (HOS-4522).
+ *
+ * `stoppedSubscriptionIds` are the live subscriptions behind those addons. No other charge stops:
+ * the grant already cancelled the ones it replaced, and revoking it does not bring them back.
  */
 export async function previewPermanentGrantRevocation(
     input: {
@@ -283,6 +317,9 @@ export async function previewPermanentGrantRevocation(
     ports: Pick<PermanentGrantPorts, 'orphanhood'>
 ): Promise<{
     readonly permanentGrantId: string;
+    readonly beneficiaryUserId: string;
+    readonly planIds: readonly string[];
+    readonly stoppedSubscriptionIds: readonly string[];
     readonly verticalsLosingService: readonly string[];
     readonly addonsTurnedOff: readonly {
         readonly addonInstanceId: string;
@@ -319,7 +356,11 @@ export async function previewPermanentGrantRevocation(
             'PERMANENT_GRANT_NOT_LIVE'
         );
     const anchors = await db
-        .select({ id: permanentGrantVerticals.id, vertical: permanentGrantVerticals.vertical })
+        .select({
+            id: permanentGrantVerticals.id,
+            vertical: permanentGrantVerticals.vertical,
+            planId: permanentGrantVerticals.planId
+        })
         .from(permanentGrantVerticals)
         .where(eq(permanentGrantVerticals.permanentGrantId, grant.id));
     const anchorIds = anchors.map(({ id }) => id);
@@ -355,8 +396,12 @@ export async function previewPermanentGrantRevocation(
               .where(inArray(addonInstances.id, endingIds))
               .orderBy(addonInstances.id)
         : [];
+    const stoppedSubscriptionIds = await readStoppedSubscriptionIds({ db, endingIds });
     return {
         permanentGrantId: grant.id,
+        beneficiaryUserId: grant.beneficiaryUserId,
+        planIds: [...new Set(anchors.map(({ planId }) => planId))],
+        stoppedSubscriptionIds,
         verticalsLosingService: [...new Set(anchors.map(({ vertical }) => vertical))],
         addonsTurnedOff: instances,
         trialReturns: false,

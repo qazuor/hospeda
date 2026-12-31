@@ -390,6 +390,46 @@ describe('TEST:1620:6 — actionable reconciliation mark reads', () => {
         }
     });
 
+    it('names each hung payment with one query per kind, and never answers without the names (HOS-4581)', async () => {
+        const fixture = await seedFixture();
+        const first = await seedProviderPayment(fixture.subscriptionId, 1200);
+        const second = await seedProviderPayment(fixture.subscriptionId, 2500);
+        const manual = await seedManualPayment(fixture.subscriptionId);
+        const card = await open(fixture, 'COBRO_DUPLICADO', first);
+        await open(fixture, 'COBRO_DUPLICADO', second);
+        const byHand = await open(fixture, 'REEMBOLSO_POR_CONFIRMAR', manual);
+        const findCard = vi.spyOn(entityRefModel, 'findPayments');
+        const findManual = vi.spyOn(entityRefModel, 'findManualPayments');
+        try {
+            const items = await allActionableMarks();
+            const pages = Math.ceil(items.length / 100);
+            expect(findCard.mock.calls.length).toBeLessThanOrEqual(pages);
+            expect(findManual.mock.calls.length).toBeLessThanOrEqual(pages);
+
+            const cardRefs = items
+                .find((item) => item.markId === card.mark.id)
+                ?.payments.map(({ ref }) => ref);
+            expect(cardRefs).toMatchObject([
+                { type: 'payment', id: first.id, name: { amountMinor: 1200 }, status: 'ok' },
+                { type: 'payment', id: second.id, name: { amountMinor: 2500 }, status: 'ok' }
+            ]);
+            expect(cardRefs?.[0]?.context).toContainEqual({
+                kind: 'person',
+                name: 'Actionable mark test',
+                deleted: false
+            });
+            expect(
+                items.find((item) => item.markId === byHand.mark.id)?.payments[0]?.ref
+            ).toMatchObject({ type: 'manualPayment', id: manual.id, status: 'ok' });
+
+            findCard.mockRejectedValue(new Error('names unavailable'));
+            await expect(allActionableMarks()).rejects.toThrow('names unavailable');
+        } finally {
+            findCard.mockRestore();
+            findManual.mockRestore();
+        }
+    });
+
     it('d: prices an anchored manual payment and counts an unanchored amount as unknown', async () => {
         const anchored = await seedFixture();
         const unanchored = await seedFixture({ anchored: false });

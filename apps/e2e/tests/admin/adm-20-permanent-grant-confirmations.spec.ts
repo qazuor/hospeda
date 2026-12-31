@@ -162,9 +162,7 @@ test.describe('TEST:B13a:5 — the permanent grant confirmations say what happen
             copy.noneAddons
         );
         await confirmation.getByTestId('permanent-grant-confirm-submit').click();
-        await expect(page.getByTestId('permanent-grant-result')).toContainText(
-            copy.resultGrant.split('{{id}}')[0]!
-        );
+        await expect(page.getByTestId('permanent-grant-result')).toContainText(copy.resultGrant);
         expect(
             cancellationRequestsFor({
                 requests: world.fakeServer.requests(),
@@ -293,9 +291,7 @@ test.describe('TEST:B13a:5 — the permanent grant confirmations say what happen
             ((await grantResponse.json()) as { data: unknown }).data
         );
         expect(grantResult.closedCourtesyIds).toContain(courtesyGrantId);
-        await expect(page.getByTestId('permanent-grant-result')).toContainText(
-            copy.resultGrant.split('{{id}}')[0]!
-        );
+        await expect(page.getByTestId('permanent-grant-result')).toContainText(copy.resultGrant);
         const [closed] = await execSQL<{
             balance_months: number | null;
             balance_closed_at: Date | null;
@@ -355,8 +351,6 @@ test.describe('TEST:B13a:5 — the permanent grant confirmations say what happen
         await expect(confirmation).toBeVisible();
         await expect(confirmation.getByTestId('permanent-grant-stopped-charges')).toContainText(
             copy.stoppedCharge
-                .replace('{{id}}', card.subscriptionId)
-                .replace('{{vertical}}', copy.verticals.accommodation)
         );
         await expect(confirmation.getByTestId('permanent-grant-ending-courtesies')).toContainText(
             copy.endingCourtesyAnchor
@@ -374,9 +368,7 @@ test.describe('TEST:B13a:5 — the permanent grant confirmations say what happen
             addons.getByText(copy.providerEmailPerPreapproval, { exact: false })
         ).toHaveCount(2);
         await confirmation.getByTestId('permanent-grant-confirm-submit').click();
-        await expect(page.getByTestId('permanent-grant-result')).toContainText(
-            copy.resultAnchor.split('{{id}}')[0]!
-        );
+        await expect(page.getByTestId('permanent-grant-result')).toContainText(copy.resultAnchor);
         const [deferred] = await execSQL<{ balance_closed_at: Date | null }>(
             'SELECT balance_closed_at FROM courtesy_grant WHERE id = $1',
             [deferredId]

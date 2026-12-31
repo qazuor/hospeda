@@ -38,11 +38,8 @@ export interface ProposedRefundActionsProps {
     readonly refund: RefundActionsTarget;
     /** The amount, already formatted. */
     readonly amountLabel: string;
-    /**
-     * The payment it returns, named in both dialogs. The revocation screen omits it until its
-     * open refunds carry the reference.
-     */
-    readonly payment?: EntityRef;
+    /** The payment it returns, named in both dialogs. */
+    readonly payment: EntityRef;
     /**
      * Whether the decline button is offered. Defaults to true; the revocation screen offers only
      * confirm, because declining a revocation refund is not part of that flow.
@@ -211,7 +208,7 @@ export function ProposedRefundActions({
                             {t('admin-billing.proposedRefunds.confirm.description', {
                                 amount: amountLabel
                             })}
-                            {payment ? <RefundPaymentText payment={payment} /> : null}
+                            <RefundPaymentText payment={payment} />
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     {errorKey ? (
@@ -257,7 +254,7 @@ export function ProposedRefundActions({
                             {t('admin-billing.proposedRefunds.decline.description', {
                                 amount: amountLabel
                             })}
-                            {payment ? <RefundPaymentText payment={payment} /> : null}
+                            <RefundPaymentText payment={payment} />
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     {refund.status === 'CONFIRMED' ? (

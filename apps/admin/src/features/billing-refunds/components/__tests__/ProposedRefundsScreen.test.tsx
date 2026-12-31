@@ -50,6 +50,15 @@ vi.mock('../../hooks/useStuckRefunds', () => ({
         refetch: vi.fn()
     })
 }));
+vi.mock('../../hooks/useStuckRefundReview', () => ({
+    useStuckRefundReview: () => ({
+        refund: null,
+        isReading: false,
+        failure: null,
+        open: vi.fn(),
+        close: vi.fn()
+    })
+}));
 vi.mock('../../hooks/useRetryRefundProviderCalls', () => ({
     useRetryRefundProviderCalls: () => ({ mutateAsync: vi.fn(), isPending: false })
 }));

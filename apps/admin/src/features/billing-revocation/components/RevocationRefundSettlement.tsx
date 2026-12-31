@@ -1,13 +1,16 @@
-import type { SubscriptionRevocationResponse } from '@repo/schemas';
+import type { EntityRef, SubscriptionRevocationResponse } from '@repo/schemas';
 import { PermissionEnum } from '@repo/schemas';
 import { ExternalRefundSettlementForm } from '@/features/billing-reconciliation/components/ExternalRefundSettlementForm';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
+import { formatTypedRefundAmount } from '../../billing-refunds/components/RefundAmountField';
 
 /** Props for {@link RevocationRefundSettlement}. RO-RO. */
 export interface RevocationRefundSettlementProps {
     /** The S36 result in memory, or one open request read back after a reload. */
     readonly result: Pick<SubscriptionRevocationResponse, 'refundId' | 'refundAmount' | 'payment'>;
+    /** The payment it returns, named in the form and in its confirmation. */
+    readonly payment: EntityRef;
     readonly failedRefund?: boolean;
     /** Called with the success text once the settlement is recorded. */
     readonly onSettled?: (input: { readonly message: string }) => void;
@@ -20,6 +23,7 @@ export interface RevocationRefundSettlementProps {
  */
 export function RevocationRefundSettlement({
     result,
+    payment,
     failedRefund = false,
     onSettled
 }: RevocationRefundSettlementProps) {
@@ -31,6 +35,7 @@ export function RevocationRefundSettlement({
                 {t('admin-billing.subscriptionRevocation.settlement.noPermission')}
             </p>
         );
+    const requestedAmount = formatTypedRefundAmount({ amountMinor: result.refundAmount });
     return (
         <section
             data-testid="subscription-revocation-settlement"
@@ -48,9 +53,7 @@ export function RevocationRefundSettlement({
                     failedRefund
                         ? 'admin-billing.subscriptionRevocation.settlement.failed.intro'
                         : 'admin-billing.subscriptionRevocation.settlement.intro',
-                    {
-                        refundId: result.refundId
-                    }
+                    { amount: requestedAmount }
                 )}
             </p>
             <ExternalRefundSettlementForm
@@ -60,7 +63,8 @@ export function RevocationRefundSettlement({
                     {
                         paymentId: result.payment.id,
                         source: result.payment.source,
-                        amountMinor: result.refundAmount
+                        amountMinor: result.refundAmount,
+                        ref: payment
                     }
                 ]}
                 defaultChannel={
@@ -75,22 +79,18 @@ export function RevocationRefundSettlement({
                           }
                       })}
                 {...(onSettled ? { onSettled: ({ message }) => onSettled({ message }) } : {})}
-                describeSuccess={({ response }) =>
+                describeSuccess={({ response, amount }) =>
                     failedRefund
                         ? t('admin-billing.subscriptionRevocation.settlement.failed.success', {
-                              refundId: response.refundId,
-                              status: response.status,
-                              failedRefundId: result.refundId
+                              amount
                           })
                         : response.closedRequestedRefund
                           ? t('admin-billing.subscriptionRevocation.settlement.success.closed', {
-                                refundId: response.refundId,
-                                status: response.status
+                                amount
                             })
                           : t('admin-billing.subscriptionRevocation.settlement.success.separate', {
-                                refundId: response.refundId,
-                                status: response.status,
-                                requestedRefundId: result.refundId
+                                amount,
+                                requested: requestedAmount
                             })
                 }
             />
