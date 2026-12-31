@@ -3,6 +3,7 @@ import type { FilterGroup } from '@/components/shared/filters/FilterSidebar.clie
 import type { toAccommodationCardProps } from '@/lib/api/transforms';
 import { getAccommodationTypeLabel, getBadgeStatusColor } from '@/lib/colors';
 import type { AccommodationFilterCatalog } from '@/lib/filters/accommodation-filter-catalog';
+import { buildComplexFilterGroup } from '@/lib/filters/complex-filter-group';
 import { formatPrice } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -37,6 +38,7 @@ export function buildAccommodationMapFilters({
             label: t('accommodations.sidebar.featured', 'Solo destacados'),
             type: 'toggle'
         },
+        buildComplexFilterGroup({ t }),
         {
             id: 'types',
             label: t('accommodations.sidebar.type', 'Tipo de Alojamiento'),

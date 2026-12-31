@@ -41,11 +41,13 @@ import ItemListJsonLd from '@/components/seo/ItemListJsonLd.astro';
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro';
 import { FilterSidebar } from '@/components/shared/filters/FilterSidebar.client';
 import { buildAccommodationsFilterGroups } from '@/lib/filters/accommodations-filter-groups';
+import { buildComplexInitialParams, getComplexFilterLabel } from '@/lib/filters/complex-filter-group';
 import { canonicalizeFacetValues } from '@/lib/filters/canonical-facet-order';
 import { AiSearchEntry } from '@/components/ai-search/AiSearchEntry.client';
 import { accommodationsApi, destinationsApi, SSR_PUBLIC_CACHE_TTL_MS } from '@/lib/api/endpoints';
 import { fetchAccommodationFilterCatalog } from '@/lib/filters/accommodation-filter-catalog';
 import { toAccommodationCardProps } from '@/lib/api/transforms';
+import { COMPLEX_FILTER_PARAM } from '@/lib/accommodation-listing-filters/listing-filter-params';
 import { parseAccommodationListingFilters } from '@/lib/accommodation-listing-filters/parse-listing-filters';
 import { buildAccommodationPassthroughFilters } from '@/lib/accommodation-listing-filters/passthrough-filters';
 import { createTranslations } from '@/lib/i18n';
@@ -133,7 +135,7 @@ const parsedFilters = parseAccommodationListingFilters({
 	ignoreTypeFacet: true
 });
 const {
-	q, destinationIds, minPrice, maxPrice, hasWifi, hasPool, hasParking, allowsPets,
+	q, family, destinationIds, minPrice, maxPrice, hasWifi, hasPool, hasParking, allowsPets,
 	isFeatured, minBedrooms, minBathrooms, minRating, amenitiesParam, featuresParam,
 	includeNoPrice, includeNoReviews, latitude, longitude, radius, hasLatLongRadius,
 	poiIdRaw, poiSlugRaw, hasGeoRadius, checkIn, checkOut, adults,
@@ -223,6 +225,7 @@ const { canonicalPath, prevPath, nextPath } = buildPaginationLinks({
 
 /** Build the sidebar's `initialParams` so server-rendered state matches the URL on first paint. */
 const initialParams: Record<string, string> = {};
+Object.assign(initialParams, buildComplexInitialParams({ family }));
 if (q) initialParams.q = q;
 if (destinationIds) initialParams.destinationIds = destinationIds;
 if (minPrice !== undefined) initialParams.minPrice = String(minPrice);
@@ -338,6 +341,12 @@ if (minPrice !== undefined || maxPrice !== undefined) {
 	activeFilterChips.push({
 		label: t('accommodations.emptyChip.price', 'Precio'),
 		removeUrl: urlWithoutKeys(['minPrice', 'maxPrice', 'includeNoPrice'])
+	});
+}
+if (family !== undefined) {
+	activeFilterChips.push({
+		label: getComplexFilterLabel({ family, t }),
+		removeUrl: urlWithoutKeys([COMPLEX_FILTER_PARAM])
 	});
 }
 if (isFeatured) {

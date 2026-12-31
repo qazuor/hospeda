@@ -89,6 +89,7 @@ interface RadioFilterGroup {
     readonly id: string;
     readonly label: string;
     readonly type: 'radio';
+    /** An option with an empty value means "no filter": checked by default, never in the URL. */
     readonly options: readonly { readonly value: string; readonly label: string }[];
 }
 

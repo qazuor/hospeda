@@ -36,7 +36,7 @@
 
 import { StarIcon } from '@repo/icons';
 import { type CSSProperties, type FC, type ReactNode, useEffect, useState } from 'react';
-import type { AccommodationCardData } from '@/data/types';
+import type { AccommodationCardData, CardUnits } from '@/data/types';
 import { useCompareGuard } from '@/hooks/useCompareGuard';
 import { protectedAccommodationsApi } from '@/lib/api/endpoints-protected';
 import { toAccommodationCardProps } from '@/lib/api/transforms';
@@ -50,6 +50,7 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
 import { formatRating } from '@/lib/rating-format';
+import { buildCapacityLabel } from '@/lib/units/unit-card-view';
 import { MIN_TO_COMPARE } from '@/store/compare-limits';
 import { useCompareStore } from '@/store/compare-store';
 import { ComparisonEmpty, type ComparisonSuggestion } from './ComparisonEmpty';
@@ -60,12 +61,18 @@ import { buildSignInHref } from './sign-in-href';
 /** Why a comparison request failed, mapped to user-facing messaging. */
 type CompareErrorReason = 'signin' | 'upsell' | 'limit' | 'generic';
 
+/** One compared accommodation. */
+interface ComparedAccommodation extends AccommodationCardData {
+    /** "Hasta 6 por cabaña", or "Hasta 4 personas" in a common listing (HOS-55). */
+    readonly capacityLabel?: string;
+}
+
 /** Internal view state of the matrix island. */
 type MatrixStatus =
     | { readonly kind: 'empty' }
     | { readonly kind: 'loading' }
     | { readonly kind: 'error'; readonly reason: CompareErrorReason }
-    | { readonly kind: 'ready'; readonly items: readonly AccommodationCardData[] };
+    | { readonly kind: 'ready'; readonly items: readonly ComparedAccommodation[] };
 
 /** Props for the comparison matrix island. */
 export interface ComparisonMatrixProps {
@@ -90,13 +97,13 @@ interface MatrixRow {
     /** Localized row label shown in the sticky first column. */
     readonly label: string;
     /** Renders the display value for one accommodation. */
-    readonly render: (a: AccommodationCardData) => ReactNode;
+    readonly render: (a: ComparedAccommodation) => ReactNode;
     /**
      * Extracts the underlying comparable value for one accommodation, used by
      * {@link rowValuesDiffer} to decide whether this row should be highlighted.
      * Must return a primitive so equality can be checked with `===`.
      */
-    readonly getValue: (a: AccommodationCardData) => string | number | boolean | null;
+    readonly getValue: (a: ComparedAccommodation) => string | number | boolean | null;
     /**
      * `id`s of the accommodation(s) holding the "best value" for this row
      * (price = cheapest, rating = highest). Omitted for rows with no
@@ -118,8 +125,8 @@ interface MatrixRow {
  * @returns `true` if at least one item's value differs from the first item's.
  */
 function rowValuesDiffer(
-    items: readonly AccommodationCardData[],
-    getValue: (a: AccommodationCardData) => string | number | boolean | null
+    items: readonly ComparedAccommodation[],
+    getValue: (a: ComparedAccommodation) => string | number | boolean | null
 ): boolean {
     if (items.length === 0) {
         return false;
@@ -196,15 +203,16 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
                     setStatus({ kind: 'error', reason: classifyError(result.error) });
                     return;
                 }
-                const items = result.data.items.map((item) =>
-                    toAccommodationCardProps({
-                        // TYPE-WORKAROUND: compare-response items are typed by the
-                        // schema; toAccommodationCardProps takes the structurally
-                        // compatible Record<string, unknown> the transform expects.
-                        item: item as unknown as Record<string, unknown>,
-                        locale
-                    })
-                );
+                const items = result.data.items.map((compared) => {
+                    // TYPE-WORKAROUND: compare-response items are typed by the
+                    // schema; toAccommodationCardProps takes the structurally
+                    // compatible Record<string, unknown> the transform expects.
+                    const item = compared as unknown as Record<string, unknown>;
+                    return {
+                        ...toAccommodationCardProps({ item, locale }),
+                        capacityLabel: buildCapacityLabel({ item, locale })
+                    };
+                });
                 setStatus({ kind: 'ready', items });
             } catch {
                 if (!cancelled) {
@@ -321,6 +329,13 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
     const bestPriceIdSet = new Set(bestPriceIds);
     const bestRatingIdSet = new Set(bestRatingIds);
 
+    /** "Desde $ 70.000", or "Desde $ 9.000 por cama". */
+    const describeUnitPrice = ({ priceLabel, bedLabel }: CardUnits): string | undefined =>
+        priceLabel &&
+        [t('home.accommodations.price.from', 'Desde'), priceLabel, bedLabel]
+            .filter(Boolean)
+            .join(' ');
+
     const rows: readonly MatrixRow[] = [
         {
             key: 'type',
@@ -332,12 +347,32 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
             key: 'price',
             label: t('accommodations.comparison.matrix.price', 'Precio'),
             render: (a) =>
-                a.price
-                    ? formatPrice({ amount: a.price.amount, currency: a.price.currency, locale })
-                    : na,
-            getValue: (a) => a.price?.amount ?? null,
+                a.units
+                    ? (describeUnitPrice(a.units) ?? na)
+                    : a.price
+                      ? formatPrice({
+                            amount: a.price.amount,
+                            currency: a.price.currency,
+                            locale
+                        })
+                      : na,
+            // A "Desde" and a fixed price of the same amount are different values.
+            getValue: (a) =>
+                a.units ? (describeUnitPrice(a.units) ?? null) : (a.price?.amount ?? null),
             bestValueIds: bestPriceIdSet
         },
+        // HOS-55: the capacity of a complex is the one of its largest unit. Only a comparison with
+        // a complex or hotel has the row, and it never marks a best value.
+        ...(items.some((a) => a.units)
+            ? [
+                  {
+                      key: 'capacity',
+                      label: t('accommodations.comparison.matrix.capacity', 'Capacidad'),
+                      render: (a: ComparedAccommodation) => a.capacityLabel ?? na,
+                      getValue: (a: ComparedAccommodation) => a.capacityLabel ?? null
+                  }
+              ]
+            : []),
         {
             key: 'location',
             label: t('accommodations.comparison.matrix.location', 'Ubicación'),

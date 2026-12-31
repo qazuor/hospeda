@@ -84,6 +84,7 @@
             "name": "Nombre",
             "type": "Tipo",
             "price": "Precio",
+            "capacity": "Capacidad",
             "location": "Ubicación",
             "rating": "Calificación",
             "reviews": "Reseñas",
@@ -585,6 +586,8 @@
         "bathrooms": "Baños",
         "activeCurrency": "Moneda: {{value}}",
         "featured": "Solo destacados",
+        "complexes": "Complejos",
+        "complexesAll": "Mostrar todo",
         "clearAll": "Limpiar filtros",
         "activeFilters": "Filtros activos",
         "removeFilter": "Quitar filtro {{name}}",
@@ -1329,7 +1332,8 @@
             "badge": "{{kind}}, {{units}}",
             "perBed": "por cama",
             "combined_one": "Hasta {{count}} persona combinando {{nouns}}",
-            "combined_other": "Hasta {{count}} personas combinando {{nouns}}"
+            "combined_other": "Hasta {{count}} personas combinando {{nouns}}",
+            "capacity": "Hasta {{count}} por {{noun}}"
         },
         "finder": {
             "guestsLabel": "¿Cuántos son?",

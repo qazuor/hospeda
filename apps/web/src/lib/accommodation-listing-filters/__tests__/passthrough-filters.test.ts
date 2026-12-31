@@ -35,17 +35,13 @@ describe('buildAccommodationPassthroughFilters (HOS-3197)', () => {
         expect(result[4]?.label).toBe('accommodations.sidebar.activeCurrency|ARS');
     });
 
-    it.each([
-        ['solo', 'familyMulti'],
-        ['sin', 'familySingle']
-    ])('keeps complejos=%s as a removable filter (HOS-55)', (value, labelKey) => {
+    it('leaves complejos out: the panel has its own control (HOS-55)', () => {
         const filters = parseAccommodationListingFilters({
-            searchParams: new URLSearchParams({ complejos: value })
+            searchParams: new URLSearchParams({ complejos: 'solo' })
         });
 
-        expect(buildAccommodationPassthroughFilters({ filters, t, tPlural })).toEqual([
-            { id: 'complejos', label: `aiSearch.chips.${labelKey}|`, params: { complejos: value } }
-        ]);
+        expect(filters.family).toBe('MULTI');
+        expect(buildAccommodationPassthroughFilters({ filters, t, tPlural })).toEqual([]);
     });
 
     it('returns nothing when none of those params is present or valid', () => {

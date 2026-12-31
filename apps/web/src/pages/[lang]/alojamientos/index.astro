@@ -26,6 +26,7 @@ import FilterChips from '@/components/shared/ui/FilterChips.astro';
 import { AccommodationTypeEnum } from '@repo/schemas';
 import { FilterSidebar } from '@/components/shared/filters/FilterSidebar.client';
 import { buildAccommodationsFilterGroups } from '@/lib/filters/accommodations-filter-groups';
+import { buildComplexInitialParams, getComplexFilterLabel } from '@/lib/filters/complex-filter-group';
 import { canonicalizeFacetValues } from '@/lib/filters/canonical-facet-order';
 import { accommodationsApi, destinationsApi, SSR_PUBLIC_CACHE_TTL_MS } from '@/lib/api/endpoints';
 import { fetchAccommodationFilterCatalog } from '@/lib/filters/accommodation-filter-catalog';
@@ -47,6 +48,7 @@ import { buildClearFacetChip } from '@/lib/filters/build-clear-facet-chip';
 import { XCircleIcon } from '@repo/icons';
 import { getAccommodationTypeIcon } from '@/lib/accommodation-type-icons';
 import { getAccommodationTypeLabel } from '@/lib/colors';
+import { COMPLEX_FILTER_PARAM } from '@/lib/accommodation-listing-filters/listing-filter-params';
 import { parseAccommodationListingFilters } from '@/lib/accommodation-listing-filters/parse-listing-filters';
 import { buildAccommodationPassthroughFilters } from '@/lib/accommodation-listing-filters/passthrough-filters';
 import { readAccommodationListingQuery } from '@/lib/listing/accommodation-listing-query';
@@ -450,6 +452,7 @@ const typeClearChip = buildClearFacetChip({
 // singular-only `?type=HOTEL` link too — mirrors the events/blog pages,
 // which already seed their sidebar from their own hoisted active-values var.
 const initialParams: Record<string, string> = {};
+Object.assign(initialParams, buildComplexInitialParams({ family }));
 if (q) initialParams.q = q;
 if (typeActiveValues.length > 0)
 	initialParams.types = canonicalizeFacetValues({ values: typeActiveValues }).join(',');
@@ -587,11 +590,8 @@ if (minPrice !== undefined || maxPrice !== undefined) {
 }
 if (family !== undefined) {
 	activeFilterChips.push({
-		label:
-			family === 'MULTI'
-				? t('aiSearch.chips.familyMulti', 'Solo complejos')
-				: t('aiSearch.chips.familySingle', 'Sin complejos'),
-		removeUrl: urlWithoutKeys(['complejos']),
+		label: getComplexFilterLabel({ family, t }),
+		removeUrl: urlWithoutKeys([COMPLEX_FILTER_PARAM]),
 	});
 }
 if (isFeatured) {

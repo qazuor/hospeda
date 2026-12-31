@@ -14,6 +14,7 @@ import {
 } from '@/lib/catalog-categories';
 import { getAccommodationTypeLabel } from '@/lib/colors';
 import type { TranslationFn } from '@/lib/i18n';
+import { buildComplexFilterGroup } from './complex-filter-group';
 
 interface BuildAccommodationsFilterGroupsParams {
     /** Bound translation function for the active locale. */
@@ -37,7 +38,7 @@ interface BuildAccommodationsFilterGroupsParams {
 /**
  * Builds the `filterGroups` config consumed by `FilterSidebar` on the
  * accommodations listing: search, location (destination + geo-radius), type
- * and characteristics (featured toggle, type checkbox, amenities, features),
+ * and characteristics (featured toggle, complexes, type checkbox, amenities, features),
  * dates, capacity, and price/quality.
  */
 export function buildAccommodationsFilterGroups({
@@ -180,6 +181,7 @@ export function buildAccommodationsFilterGroups({
             label: t('accommodations.sidebar.featured', 'Solo destacados'),
             type: 'toggle'
         },
+        buildComplexFilterGroup({ t }),
         ...(excludeType ? [] : [typeGroup]),
         {
             id: 'amenities',

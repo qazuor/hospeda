@@ -84,6 +84,7 @@
             "name": "Name",
             "type": "Type",
             "price": "Price",
+            "capacity": "Capacity",
             "location": "Location",
             "rating": "Rating",
             "reviews": "Reviews",
@@ -247,6 +248,8 @@
         "bathrooms": "Bathrooms",
         "activeCurrency": "Currency: {{value}}",
         "featured": "Featured only",
+        "complexes": "Complexes",
+        "complexesAll": "Show all",
         "clearAll": "Clear filters",
         "activeFilters": "Active filters",
         "removeFilter": "Remove {{name}} filter",
@@ -1329,7 +1332,8 @@
             "badge": "{{kind}}, {{units}}",
             "perBed": "per bed",
             "combined_one": "Up to {{count}} person combining {{nouns}}",
-            "combined_other": "Up to {{count}} people combining {{nouns}}"
+            "combined_other": "Up to {{count}} people combining {{nouns}}",
+            "capacity": "Up to {{count}} per {{noun}}"
         },
         "finder": {
             "guestsLabel": "How many are you?",
