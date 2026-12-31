@@ -6,8 +6,11 @@ import {
     accommodationUnits,
     billingOptions,
     eq,
+    plans,
     planVersionLimits,
-    subscriptionScheduledChanges
+    planVersions,
+    subscriptionScheduledChanges,
+    subscriptions
 } from '@repo/db';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import {
@@ -262,24 +265,87 @@ describe('saving the choice on a queued downgrade (U10.9)', () => {
         });
     });
 
+    type Queued = Awaited<ReturnType<typeof queue>>;
+
+    /** Another plan with its own option, to queue in place of the one the tab shows. */
+    async function seedOtherPlan(tx: Tx) {
+        const [plan] = await tx
+            .insert(plans)
+            .values({
+                vertical: 'accommodation',
+                family: 'SINGLE',
+                slug: `replacement-${crypto.randomUUID()}`,
+                name: 'Replacement'
+            })
+            .returning({ id: plans.id });
+        const [version] = await tx
+            .insert(planVersions)
+            .values({
+                planId: plan!.id,
+                vertical: 'accommodation',
+                rank: Math.floor(Math.random() * 1_000_000_000) + 1,
+                sellable: true,
+                current: true,
+                trialDays: 0,
+                allowsPause: false
+            })
+            .returning({ id: planVersions.id });
+        const [option] = await tx
+            .insert(billingOptions)
+            .values({
+                planVersionId: version!.id,
+                cycle: 'monthly',
+                amount: 200000,
+                currency: 'ARS'
+            })
+            .returning({ id: billingOptions.id });
+        return { targetPlanVersionId: version!.id, targetBillingOptionId: option!.id };
+    }
+
+    const queueOf = ({ row }: Queued) =>
+        eq(subscriptionScheduledChanges.subscriptionId, row.subscriptionId);
+
+    /** What another tab, or the scheduler, did before the choice arrived. */
+    const elsewhere: Record<string, (tx: Tx, seeded: Queued) => Promise<unknown>> = {
+        cancelled: (tx, seeded) => tx.delete(subscriptionScheduledChanges).where(queueOf(seeded)),
+        'moved to another date': (tx, seeded) =>
+            tx
+                .update(subscriptionScheduledChanges)
+                .set({ effectiveAt: new Date('2027-03-01T00:00:00.000Z') })
+                .where(queueOf(seeded)),
+        'replaced by another plan on the same date': async (tx, seeded) =>
+            tx
+                .update(subscriptionScheduledChanges)
+                .set(await seedOtherPlan(tx))
+                .where(queueOf(seeded)),
+        'already applied': async (tx, seeded) => {
+            const { row } = seeded;
+            const [option] = await tx
+                .select({ planVersionId: billingOptions.planVersionId })
+                .from(billingOptions)
+                .where(eq(billingOptions.id, row.targetOptionId));
+            await tx
+                .update(subscriptions)
+                .set({ billingOptionId: row.targetOptionId, planVersionId: option!.planVersionId })
+                .where(eq(subscriptions.id, row.subscriptionId));
+            await tx.delete(subscriptionScheduledChanges).where(queueOf(seeded));
+        }
+    };
+
     it.each([
         'cancelled',
-        'replaced'
-    ] as const)('answers 409 and writes nothing when the downgrade was %s elsewhere', async (change) => {
+        'moved to another date',
+        'replaced by another plan on the same date',
+        'already applied'
+    ])('answers 409 and writes nothing when the downgrade was %s', async (change) => {
         await withCompositionRollback(async (tx) => {
-            const { row, save, queued } = await queue(tx);
-            if (change === 'cancelled') {
-                await tx
-                    .delete(subscriptionScheduledChanges)
-                    .where(eq(subscriptionScheduledChanges.subscriptionId, row.subscriptionId));
-            } else {
-                // Another date stands for another change: same option, not the one seen.
-                await tx
-                    .update(subscriptionScheduledChanges)
-                    .set({ effectiveAt: new Date('2027-03-01T00:00:00.000Z') })
-                    .where(eq(subscriptionScheduledChanges.subscriptionId, row.subscriptionId));
-            }
+            const seeded = await queue(tx);
+            const { row, save, queued } = seeded;
+            await elsewhere[change]!(tx, seeded);
+            const subscription = () =>
+                tx.select().from(subscriptions).where(eq(subscriptions.id, row.subscriptionId));
             const before = await queued();
+            const subscriptionBefore = await subscription();
             const mutate = vi.spyOn(fake, 'changeAmount');
 
             const response = await save();
@@ -289,6 +355,7 @@ describe('saving the choice on a queued downgrade (U10.9)', () => {
                 reason: 'SCHEDULED_CHANGE_GONE'
             });
             expect(await queued()).toEqual(before);
+            expect(await subscription()).toEqual(subscriptionBefore);
             expect(mutate).not.toHaveBeenCalled();
             mutate.mockRestore();
         });
