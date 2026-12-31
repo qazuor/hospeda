@@ -88,22 +88,25 @@ export async function readClaimResumptions(input: {
 }
 
 /**
- * Resolves and stores the disposition of the drafts before any of them is published.
+ * Resolves and stores the disposition of the pending drafts before any of them is published.
+ * It reads the drafts itself, under the customer lock: rows read earlier could undo what
+ * another sign-in stored meanwhile.
  *
  * @param input.userId - The customer
- * @param input.listings - The drafts about to be published
- * @returns By claim row id; a draft that never had to wait has no entry
+ * @returns The drafts still pending, and by claim row id the disposition of those that had to
+ * wait
  */
-export async function persistClaimResumptions(input: {
-    readonly userId: string;
-    readonly listings: readonly ClaimListing[];
-}): Promise<ReadonlyMap<string, ClaimResumption>> {
-    const { userId, listings } = input;
+export async function persistClaimResumptions(input: { readonly userId: string }): Promise<{
+    readonly pending: readonly ClaimListing[];
+    readonly resumptions: ReadonlyMap<string, ClaimResumption>;
+}> {
+    const { userId } = input;
     return withTransaction(async (tx) => {
         await lockCustomerRow({ tx, userId });
-        const resumptions = await readClaimResumptions({ tx, userId, listings });
+        const pending = await accountClaimModel.listListings({ userId, onlyPending: true }, tx);
+        const resumptions = await readClaimResumptions({ tx, userId, listings: pending });
         for (const [id, resumption] of resumptions)
             await accountClaimModel.setListingResumption({ id, ...resumption }, tx);
-        return resumptions;
+        return { pending, resumptions };
     });
 }

@@ -41,7 +41,7 @@ beforeEach(() => {
         { id: 'listing-1', slug: 'salon', name: 'Salón', publicationStatus: 'DRAFT' }
     ]);
     accountClaimModel.listListings.mockResolvedValue([listing]);
-    persistClaimResumptions.mockResolvedValue(new Map());
+    persistClaimResumptions.mockResolvedValue({ pending: [listing], resumptions: new Map() });
 });
 
 describe('a claimed draft an agreement holds back', () => {

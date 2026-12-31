@@ -60,7 +60,20 @@ export async function publishClaimedListings(input: {
     const actor = await buildActorForUser({ user: await findActiveUserForActor({ userId }) });
     if (actor.id !== userId) return settled;
     const service = new ListingPublicationService();
-    const resumptions = await persistClaimResumptions({ userId, listings: pending });
+    const { pending: stillPending, resumptions } = await persistClaimResumptions({ userId });
+    // Another sign-in may have settled some since `pending` was read: those keep their result.
+    const open = new Set(stillPending.map(({ id }) => id));
+    const stored = new Map(
+        open.size === pending.length
+            ? []
+            : (await accountClaimModel.listListings({ userId })).map((row) => [row.id, row])
+    );
+    const storedResult = (id: string): Pick<SettledListing, 'state' | 'reason'> => {
+        const row = stored.get(id);
+        if (row?.publishedAt) return { state: 'PUBLISHED', reason: null };
+        const reason = row?.failureReason ?? null;
+        return { state: reason ? 'FAILED' : 'PENDING', reason };
+    };
 
     const publish = async ({
         id,
@@ -121,6 +134,10 @@ export async function publishClaimedListings(input: {
             slug: listing?.slug ?? '',
             name: listing?.name ?? ''
         };
+        if (!open.has(item.id)) {
+            settled.push({ ...base, ...storedResult(item.id) });
+            continue;
+        }
         try {
             const result = await publish(item);
             const { reason } = result;

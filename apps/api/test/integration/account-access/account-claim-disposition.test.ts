@@ -4,24 +4,29 @@
  */
 
 import {
+    accountClaimListings,
     accountClaimModel,
     agreements,
     eq,
     getDb,
     inArray,
     subscriptions,
+    trials,
     withTransaction
 } from '@repo/db';
+import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { lockCustomerRow } from '@repo/service-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitForLockWaiters } from '../../../../../packages/service-core/test/integration/services/support/agreement-lifecycle-fixtures';
 import { initApp } from '../../../src/app';
 import { persistClaimResumptions } from '../../../src/services/account-claim/account-claim-disposition';
+import { publishClaimedListings } from '../../../src/services/account-claim/account-claim-publication';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
 import {
     MATRIX_NOW,
     publicationControls,
+    readVerticalStatus,
     resetPublicationControls
 } from '../listing-publication/publication-routes.helpers';
 import {
@@ -32,6 +37,7 @@ import {
     type Claimed,
     claimedDrafts,
     closeAgreement,
+    coverVenue,
     explicitDrafts,
     signIn
 } from './account-claim-agreement.helpers';
@@ -157,7 +163,6 @@ describe('a claimed draft whose agreement ran and ended (HOS-4544)', () => {
 describe('a sign-in against the closure of the offer (HOS-4544)', () => {
     it('waits for the customer lock and cannot undo the explicit mark', async () => {
         const c = await claimedDrafts();
-        // Read before the withdrawal, as an older sign-in would have.
         const listings = await accountClaimModel.listListings({
             userId: c.userId,
             onlyPending: true
@@ -176,7 +181,7 @@ describe('a sign-in against the closure of the offer (HOS-4544)', () => {
                 .update(agreements)
                 .set({ status: 'WITHDRAWN', endReason: 'WITHDRAWN', endedAt: at(0) })
                 .where(inArray(agreements.id, [c.agreementId]));
-            pending = persistClaimResumptions({ userId: c.userId, listings }).finally(() => {
+            pending = persistClaimResumptions({ userId: c.userId }).finally(() => {
                 settled = true;
             });
             await waitForLockWaiters();
@@ -198,5 +203,80 @@ describe('a sign-in against the closure of the offer (HOS-4544)', () => {
             'EXPLICIT_PUBLICATION_REQUIRED',
             'EXPLICIT_PUBLICATION_REQUIRED'
         ]);
+    });
+});
+
+/**
+ * Starts a sign-in while the customer is locked, so it has read its drafts but not resolved
+ * them, and commits what another sign-in did meanwhile.
+ */
+async function signInBehind(c: Claimed, meanwhile: (tx: ReturnType<typeof getDb>) => unknown) {
+    let pending: ReturnType<typeof publishClaimedListings> | undefined;
+    await withTransaction(async (tx) => {
+        await lockCustomerRow({ tx, userId: c.userId });
+        pending = publishClaimedListings({ userId: c.userId });
+        await waitForLockWaiters();
+        await meanwhile(tx);
+    });
+    return pending;
+}
+
+const venueRow = async (c: Claimed) => {
+    const rows = await accountClaimModel.listListings({ userId: c.userId });
+    const row = rows.find(({ vertical }) => vertical === VerticalEnum.VENUE);
+    if (!row) throw new Error('Missing venue draft');
+    return row;
+};
+
+describe('a sign-in that read its drafts before another one resolved them (HOS-4544)', () => {
+    it('keeps the explicit mark although the vertical got covered meanwhile', async () => {
+        const c = await claimedDrafts();
+        await signIn(c);
+        await activate(c, c.versionId);
+        publicationControls.covered = true;
+        const { id } = await venueRow(c);
+
+        await signInBehind(c, async (tx) => {
+            await accountClaimModel.setListingResumption(
+                {
+                    id,
+                    waitingAgreementId: c.agreementId,
+                    resumeDisposition: 'EXPLICIT_PUBLICATION_REQUIRED'
+                },
+                tx
+            );
+            await coverVenue(c);
+        });
+
+        expect(await readVerticalStatus(VerticalEnum.VENUE, c.venueId)).toBe(
+            PublicationStatusEnum.DRAFT
+        );
+        expect((await venueRow(c)).resumeDisposition).toBe('EXPLICIT_PUBLICATION_REQUIRED');
+    });
+
+    it('reports a draft settled meanwhile without publishing it again', async () => {
+        const c = await claimedDrafts();
+        publicationControls.covered = true;
+        const { id } = await venueRow(c);
+
+        const result = await signInBehind(c, (tx) =>
+            tx
+                .update(accountClaimListings)
+                .set({ failureReason: 'REFUSED_MEANWHILE' })
+                .where(eq(accountClaimListings.id, id))
+        );
+
+        expect(result?.find((one) => one.id === c.venueId)).toMatchObject({
+            state: 'FAILED',
+            reason: 'REFUSED_MEANWHILE'
+        });
+        expect(await readVerticalStatus(VerticalEnum.VENUE, c.venueId)).toBe(
+            PublicationStatusEnum.DRAFT
+        );
+        expect(await venueRow(c)).toMatchObject({
+            publishedAt: null,
+            failureReason: 'REFUSED_MEANWHILE'
+        });
+        expect(await getDb().select().from(trials).where(eq(trials.userId, c.userId))).toEqual([]);
     });
 });
