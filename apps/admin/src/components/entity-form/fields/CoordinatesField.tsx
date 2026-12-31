@@ -431,7 +431,7 @@ export function CoordinatesField({
     }, [latNum, lngNum, addressFields?.street, addressFields?.number, streetValue, numberValue, t]);
 
     const applyReverseUpdates = React.useCallback(() => {
-        if (!reversePreview) return;
+        if (!reversePreview || disabled) return;
         for (const u of reversePreview.updates) {
             formContext.setFieldValue(u.fieldId, u.value);
         }
@@ -442,11 +442,21 @@ export function CoordinatesField({
             })
         });
         setReversePreview(null);
-    }, [reversePreview, formContext, t]);
+    }, [reversePreview, disabled, formContext, t]);
 
     const dismissReversePreview = React.useCallback(() => {
         setReversePreview(null);
     }, []);
+
+    // A field that turns disabled mid-flight (pages pass `isSaving`) must not
+    // be written by a lookup it started before: cancel it and drop its
+    // pending preview (HOS-4570).
+    React.useEffect(() => {
+        if (!disabled) return;
+        abortRef.current?.abort();
+        setGeocoding(null);
+        setReversePreview(null);
+    }, [disabled]);
 
     // SSR guard — Leaflet touches `window` during map init. Wait for client
     // mount before rendering the MapContainer; the lat/long inputs above can
