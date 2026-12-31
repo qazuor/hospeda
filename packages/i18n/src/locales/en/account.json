@@ -3495,7 +3495,9 @@
             "doneText": "The account and everything prepared in it are gone. Sorry for the trouble.",
             "keep": "No, keep the account",
             "keptTitle": "Nothing was deleted",
-            "keptText": "Whenever you want to activate it, use the link in the email we sent you."
+            "keptText": "Whenever you want to activate it, use the link in the email we sent you.",
+            "agreementTitle": "We did not delete the account",
+            "agreementText": "This account has an agreement with Hospeda. Write to us."
         }
     }
 }

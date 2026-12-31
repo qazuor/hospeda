@@ -3495,7 +3495,9 @@
             "doneText": "A conta e tudo o que foi preparado já não existem. Desculpe o incômodo.",
             "keep": "Não, quero manter a conta",
             "keptTitle": "Não excluímos nada",
-            "keptText": "Quando quiser ativá-la, use o link do email que enviamos."
+            "keptText": "Quando quiser ativá-la, use o link do email que enviamos.",
+            "agreementTitle": "Não excluímos a conta",
+            "agreementText": "Esta conta tem um acordo com a Hospeda. Fale com a gente."
         }
     }
 }
