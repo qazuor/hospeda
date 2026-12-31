@@ -17,6 +17,7 @@ import { useHasPermission } from '@/hooks/use-user-permissions';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { requireDirectEmailPermission } from './-components/direct-email-route-guard';
 import { formatDateTime } from './-components/format-date';
+import { GroupSendSummary } from './-components/GroupSendSummary';
 
 export const Route = createFileRoute('/_authed/comunicacion/correos/')({
     beforeLoad: requireDirectEmailPermission({ permission: PermissionEnum.DIRECT_EMAIL_VIEW }),
@@ -152,7 +153,13 @@ function DirectEmailsListPage() {
                                         className="border-t hover:bg-muted/20"
                                     >
                                         <td className="px-4 py-3 font-medium">{message.subject}</td>
-                                        <td className="px-4 py-3">{message.recipientCount}</td>
+                                        <td className="px-4 py-3">
+                                            {message.recipientCount}
+                                            <GroupSendSummary
+                                                segmentKey={message.segmentKey}
+                                                groupStatus={message.groupStatus}
+                                            />
+                                        </td>
                                         <td className="px-4 py-3 text-muted-foreground">
                                             {message.replyToEmail}
                                         </td>

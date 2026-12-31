@@ -4,13 +4,15 @@
  *
  * Optional template, subject, recipient chips (checked against the suppression
  * list), the rich text editor WITHOUT dynamic blocks, a server-rendered preview,
- * a test send and a confirmed send. After the send the per-recipient results are
+ * a test send and a confirmed send. It can also be aimed at a group (HOS-3830), for now only to
+ * see who it would reach: nothing can be sent in that mode. After the send the per-recipient results are
  * shown and the admin continues to the detail page.
  */
 
 import type { TranslationKey } from '@repo/i18n';
 import {
     DIRECT_EMAIL_MAX_RECIPIENTS,
+    type DirectEmailSegmentKey,
     type DirectEmailSendResult,
     PermissionEnum
 } from '@repo/schemas';
@@ -34,10 +36,17 @@ import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
-import { buildSendPayload, buildTestSendPayload, type ComposeErrors } from './compose-payload';
+import { AudienceModePicker } from './AudienceModePicker';
+import {
+    buildSendPayload,
+    buildTestSendPayload,
+    type ComposeErrors,
+    type ComposeMode
+} from './compose-payload';
 import { DirectEmailSendConfirmDialog } from './DirectEmailSendConfirmDialog';
 import { DirectEmailTestSendDialog } from './DirectEmailTestSendDialog';
 import { EmailPreviewFrame } from './EmailPreviewFrame';
+import { GroupPicker } from './GroupPicker';
 import { RecipientsInput } from './RecipientsInput';
 import { pickSuppressed } from './recipient-utils';
 import { SendResultsDialog } from './SendResultsDialog';
@@ -60,6 +69,8 @@ export function ComposeForm() {
     const [subject, setSubject] = useState('');
     const [bodyJson, setBodyJson] = useState<TiptapDocument | null>(null);
     const [recipients, setRecipients] = useState<ReadonlyArray<string>>([]);
+    const [mode, setMode] = useState<ComposeMode>('addresses');
+    const [segment, setSegment] = useState<DirectEmailSegmentKey | null>(null);
     const [templateId, setTemplateId] = useState<string | null>(null);
     // One key per compose session: a retry after an ambiguous failure reuses it, so the API
     // replays the stored result instead of sending again. Regenerated after a success.
@@ -79,6 +90,7 @@ export function ComposeForm() {
     useComposeSizeReport({ subject, bodyJson, recipients });
 
     const hasSuppressed = pickSuppressed({ recipients, suppressed }).length > 0;
+    const isGroup = mode === 'group';
     const templates = templatesQuery.data?.items ?? [];
 
     function translateIssue(message: string | undefined): string | null {
@@ -101,9 +113,15 @@ export function ComposeForm() {
         addToast({ message: t('admin-direct-email.compose.templateApplied'), variant: 'success' });
     }
 
+    function changeMode(next: ComposeMode): void {
+        setMode(next);
+        // A confirmation opened for the typed addresses says nothing about a group.
+        setConfirmOpen(false);
+    }
+
     function handleOpenConfirm(): void {
         const built = buildSendPayload({
-            values: { subject, bodyJson, recipients, templateId, idempotencyKey }
+            values: { mode, subject, bodyJson, recipients, templateId, idempotencyKey }
         });
         if (!built.success) {
             setErrors(built.errors);
@@ -119,7 +137,7 @@ export function ComposeForm() {
 
     async function handleSend(): Promise<void> {
         const built = buildSendPayload({
-            values: { subject, bodyJson, recipients, templateId, idempotencyKey }
+            values: { mode, subject, bodyJson, recipients, templateId, idempotencyKey }
         });
         if (!built.success) {
             setConfirmOpen(false);
@@ -246,20 +264,37 @@ export function ComposeForm() {
                     )}
                 </div>
 
-                <RecipientsInput
-                    recipients={recipients}
-                    onChange={setRecipients}
-                    suppressed={suppressed}
-                    max={DIRECT_EMAIL_MAX_RECIPIENTS}
-                    error={translateIssue(errors.recipients)}
+                <AudienceModePicker
+                    mode={mode}
+                    onChange={changeMode}
+                    disabled={sendMutation.isPending}
                 />
-                {checkFailed && (
-                    <p
-                        role="status"
-                        className="text-muted-foreground text-xs"
-                    >
-                        {t('admin-direct-email.compose.recipientsCheckError')}
-                    </p>
+                {/* Hidden, not unmounted: it holds what was typed and not added yet. */}
+                <div
+                    hidden={isGroup}
+                    className="space-y-5"
+                >
+                    <RecipientsInput
+                        recipients={recipients}
+                        onChange={setRecipients}
+                        suppressed={suppressed}
+                        max={DIRECT_EMAIL_MAX_RECIPIENTS}
+                        error={translateIssue(errors.recipients)}
+                    />
+                    {checkFailed && (
+                        <p
+                            role="status"
+                            className="text-muted-foreground text-xs"
+                        >
+                            {t('admin-direct-email.compose.recipientsCheckError')}
+                        </p>
+                    )}
+                </div>
+                {isGroup && (
+                    <GroupPicker
+                        segment={segment}
+                        onChange={setSegment}
+                    />
                 )}
 
                 <div className="flex flex-col gap-1.5">
@@ -280,7 +315,15 @@ export function ComposeForm() {
                     )}
                 </div>
 
-                <div className="flex flex-wrap justify-end gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    {isGroup && (
+                        <p
+                            id="direct-email-group-unavailable"
+                            className="text-muted-foreground text-sm"
+                        >
+                            {t('admin-direct-email.group.unavailable')}
+                        </p>
+                    )}
                     <Button
                         type="button"
                         variant="outline"
@@ -291,7 +334,8 @@ export function ComposeForm() {
                     </Button>
                     <Button
                         type="button"
-                        disabled={!canSend || hasSuppressed || sendMutation.isPending}
+                        disabled={!canSend || isGroup || hasSuppressed || sendMutation.isPending}
+                        aria-describedby={isGroup ? 'direct-email-group-unavailable' : undefined}
                         onClick={handleOpenConfirm}
                     >
                         {t('admin-direct-email.compose.send')}
@@ -312,7 +356,7 @@ export function ComposeForm() {
                 onSubmit={handleTestSend}
             />
             <DirectEmailSendConfirmDialog
-                open={confirmOpen}
+                open={confirmOpen && !isGroup}
                 onOpenChange={setConfirmOpen}
                 subject={subject.trim()}
                 recipients={recipients}
