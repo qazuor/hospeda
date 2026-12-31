@@ -1396,9 +1396,9 @@
             "photosHint": "Las fotos y las comodidades de cada grupo todavía no se editan desde acá.",
             "usage": {
                 "title": "Uso del plan del dueño",
-                "capped": "{{published}} de {{max}} publicadas",
-                "open": "{{published}} publicadas, sin tope",
-                "none": "{{published}} publicadas. El plan no incluye unidades, o no pudimos leer su tope.",
+                "capped": "Publicadas: {{published}} de {{max}}",
+                "open": "Publicadas: {{published}}, sin tope",
+                "none": "Publicadas: {{published}}. El plan no incluye unidades, o no pudimos leer su tope.",
                 "scope": "Suma lo publicado en todas las fichas del dueño de esta misma categoría."
             },
             "reason": {
@@ -1500,7 +1500,7 @@
             },
             "errors": {
                 "unconfirmed": "No pudimos confirmar si el cambio se guardó. Mirá la lista antes de repetirlo.",
-                "limit": "El plan del dueño permite {{max}} unidades publicadas y ya usa {{current}}. No se cambió nada.",
+                "limit": "No se cambió nada. Unidades publicadas: {{current}}. Máximo del plan del dueño: {{max}}.",
                 "limitZero": "El plan del dueño no permite publicar unidades. No se cambió nada.",
                 "stale": "Alguien cambió este grupo mientras lo editabas. Cargá la última versión para seguir.",
                 "gone": "Este grupo ya no existe.",

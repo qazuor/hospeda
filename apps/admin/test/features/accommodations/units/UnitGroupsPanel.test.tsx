@@ -179,13 +179,13 @@ describe('what the panel shows', () => {
         expect(rowOf('Dos').getByText('Publicada')).toBeInTheDocument();
         expect(rowOf('Dos').getByText('En arreglo')).toBeInTheDocument();
         expect(rowOf('Tres').getByText('Guardada por el plan')).toBeInTheDocument();
-        expect(screen.getByText('1 de 5 publicadas')).toBeInTheDocument();
+        expect(screen.getByText('Publicadas: 1 de 5')).toBeInTheDocument();
         expect(screen.getByText('3 cabañas')).toBeInTheDocument();
     });
 
     it.each([
-        [null, '1 publicadas, sin tope'],
-        [2_147_483_647, '1 publicadas, sin tope'],
+        [null, 'Publicadas: 1, sin tope'],
+        [2_147_483_647, 'Publicadas: 1, sin tope'],
         [0, /El plan no incluye unidades/]
     ])('tells a maximum of %s with words', async (max, text) => {
         await open({ data: { ...listed, usage: { ...listed.usage, max } } });
@@ -278,8 +278,7 @@ describe('publishing and repair', () => {
 
         await waitFor(() =>
             expect(addToast).toHaveBeenCalledWith({
-                message:
-                    'El plan del dueño permite 5 unidades publicadas y ya usa 5. No se cambió nada.',
+                message: 'No se cambió nada. Unidades publicadas: 5. Máximo del plan del dueño: 5.',
                 variant: 'error'
             })
         );
