@@ -120,7 +120,7 @@ describe('Google calendar picker (HOS-3112)', () => {
         onSynced.mockClear();
 
         await userEvent.click(screen.getByLabelText(/Reservas/));
-        await userEvent.click(screen.getByRole('button', { name: 'Usar este calendario' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Guardar y sincronizar' }));
 
         await waitFor(() =>
             expect(mockSelect).toHaveBeenCalledWith({
@@ -151,7 +151,7 @@ describe('Google calendar picker (HOS-3112)', () => {
         );
 
         expect(await screen.findByText('Reservas')).toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'Cambiar calendario' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Cambiar calendario o eventos' }));
         expect(await screen.findByText('Elegí qué calendario sincronizar')).toBeInTheDocument();
         expect(mockCalendars).toHaveBeenCalledWith({ id: ACC_ID });
     });
@@ -168,7 +168,9 @@ describe('Google calendar picker (HOS-3112)', () => {
         expect(
             await screen.findByText('No encontramos reservas en este calendario. ¿Es el correcto?')
         ).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Cambiar calendario' })).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Cambiar calendario o eventos' })
+        ).toBeInTheDocument();
     });
 
     it('does not warn when reservations were found', async () => {
@@ -194,7 +196,7 @@ describe('Google calendar picker (HOS-3112)', () => {
             />
         );
         await screen.findByText('Elegí qué calendario sincronizar');
-        await userEvent.click(screen.getByRole('button', { name: 'Usar este calendario' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Guardar y sincronizar' }));
 
         expect(
             await screen.findByText('No pudimos guardar el calendario elegido. Probá de nuevo.')
@@ -225,7 +227,7 @@ describe('picker save with a failed sync (HOS-3112)', () => {
         );
         await screen.findByText('Elegí qué calendario sincronizar');
         onSynced.mockClear();
-        await userEvent.click(screen.getByRole('button', { name: 'Usar este calendario' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Guardar y sincronizar' }));
 
         expect(
             await screen.findByText(
@@ -302,5 +304,98 @@ describe('auto-sync and live refresh (HOS-3113)', () => {
             await screen.findByText('No pudimos sincronizar. Probá de nuevo en un rato.')
         ).toBeInTheDocument();
         expect(onSynced).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('event scope, unknown name and lost access (HOS-4604)', () => {
+    const renderPanel = () =>
+        render(
+            <CalendarSyncPanel
+                locale="es"
+                accommodationId={ACC_ID}
+            />
+        );
+    const openPicker = async () =>
+        userEvent.click(
+            await screen.findByRole('button', { name: 'Cambiar calendario o eventos' })
+        );
+
+    it('shows «all events» by default and saves a change to busy only', async () => {
+        mockStatus.mockResolvedValue(statusWith(googleConnection()));
+        renderPanel();
+
+        expect(await screen.findByText('Todos los eventos')).toBeInTheDocument();
+        await openPicker();
+        expect(await screen.findByLabelText('Todos los eventos')).toBeChecked();
+        expect(screen.getByText(/Los cumpleaños nunca bloquean/)).toBeInTheDocument();
+        await userEvent.click(screen.getByLabelText('Sólo los marcados como Ocupado'));
+        await userEvent.click(screen.getByRole('button', { name: 'Guardar y sincronizar' }));
+
+        await waitFor(() =>
+            expect(mockSelect).toHaveBeenCalledWith({
+                id: ACC_ID,
+                calendarId: 'host@gmail.com',
+                eventScope: 'BUSY_ONLY'
+            })
+        );
+    });
+
+    it('preselects the stored scope and omits it when untouched', async () => {
+        mockStatus.mockResolvedValue(statusWith(googleConnection({ eventScope: 'BUSY_ONLY' })));
+        renderPanel();
+        await openPicker();
+
+        expect(await screen.findByLabelText('Sólo los marcados como Ocupado')).toBeChecked();
+        await userEvent.click(screen.getByRole('button', { name: 'Guardar y sincronizar' }));
+        await waitFor(() =>
+            expect(mockSelect).toHaveBeenCalledWith({ id: ACC_ID, calendarId: 'host@gmail.com' })
+        );
+    });
+
+    it('says free events are not loaded in the no-reservations notice under busy only', async () => {
+        mockStatus.mockResolvedValue(
+            statusWith(googleConnection({ eventScope: 'BUSY_ONLY', noOccupancyFound: true }))
+        );
+        renderPanel();
+
+        expect(
+            await screen.findByText(/marcados como «Disponible» no se cargan/)
+        ).toBeInTheDocument();
+    });
+
+    it('never shows the internal calendar id when there is no name', async () => {
+        mockStatus.mockResolvedValue(
+            statusWith(
+                googleConnection({
+                    externalCalendarId: 'abc@group.calendar.google.com',
+                    externalCalendarName: null
+                })
+            )
+        );
+        renderPanel();
+
+        expect(await screen.findByText('Calendario de Google')).toBeInTheDocument();
+        expect(screen.queryByText(/group\.calendar\.google\.com/)).not.toBeInTheDocument();
+    });
+
+    it('says access was lost and offers to reconnect', async () => {
+        mockStatus.mockResolvedValue(
+            statusWith(googleConnection({ lastSyncStatus: 'ERROR', requiresReconnect: true }))
+        );
+        renderPanel();
+
+        expect(await screen.findByText(/Se perdió el acceso/)).toBeInTheDocument();
+        expect(screen.getByText('Hay que reconectar')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Reconectar' })).toBeInTheDocument();
+    });
+
+    it('does not ask to reconnect after a passing failure', async () => {
+        mockStatus.mockResolvedValue(
+            statusWith(googleConnection({ lastSyncStatus: 'ERROR', requiresReconnect: false }))
+        );
+        renderPanel();
+
+        expect(await screen.findByText('La última sincronización falló')).toBeInTheDocument();
+        expect(screen.queryByText(/Se perdió el acceso/)).not.toBeInTheDocument();
     });
 });

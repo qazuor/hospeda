@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CalendarEventScopeEnumSchema } from '../../enums/calendar-event-scope.schema.js';
 import { CalendarSyncResultSchema } from './accommodation-calendar-sync.http.schema.js';
 
 /**
@@ -47,7 +48,9 @@ export const SelectGoogleCalendarBodySchema = z.object({
     calendarId: z
         .string({ message: 'zodError.accommodationCalendarSync.calendarId.required' })
         .min(1, { message: 'zodError.accommodationCalendarSync.calendarId.required' })
-        .max(1024, { message: 'zodError.accommodationCalendarSync.calendarId.max' })
+        .max(1024, { message: 'zodError.accommodationCalendarSync.calendarId.max' }),
+    /** Which events block days (HOS-4604). Absent keeps the stored choice. */
+    eventScope: CalendarEventScopeEnumSchema.optional()
 });
 
 /** TypeScript type for {@link SelectGoogleCalendarBodySchema}. */

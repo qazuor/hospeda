@@ -261,6 +261,30 @@ describe('PUT /:id/calendar-sync/google/calendar', () => {
         });
     });
 
+    it('passes a chosen event scope to the service (HOS-4604)', async () => {
+        mockSelect.mockResolvedValue({
+            status: 'ok',
+            calendarId: 'host@gmail.com',
+            calendarName: 'Host',
+            sync: { status: 'ok' }
+        });
+        const app = buildApp(ownerActor, [protectedCalendarGoogleSelectCalendarRoute]);
+        const res = await put(app, { calendarId: 'host@gmail.com', eventScope: 'BUSY_ONLY' });
+        expect(res.status).toBe(200);
+        expect(mockSelect).toHaveBeenCalledWith({
+            accommodationId: ACCOMMODATION_ID,
+            calendarId: 'host@gmail.com',
+            eventScope: 'BUSY_ONLY'
+        });
+    });
+
+    it('answers 400 for an unknown event scope before reaching the service', async () => {
+        const app = buildApp(ownerActor, [protectedCalendarGoogleSelectCalendarRoute]);
+        const res = await put(app, { calendarId: 'x', eventScope: 'SOME' });
+        expect(res.status).toBe(400);
+        expect(mockSelect).not.toHaveBeenCalled();
+    });
+
     it('answers 404 for a foreign listing without touching the connection', async () => {
         mockAssertOccupancyManageAccess.mockRejectedValue(
             new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found')
@@ -317,7 +341,9 @@ describe('GET /:id/calendar-sync/status (Google extras)', () => {
         mockDescribe.mockResolvedValue({
             externalCalendarId: 'reservas@group.calendar.google.com',
             externalCalendarName: 'Reservas',
-            noOccupancyFound: true
+            noOccupancyFound: true,
+            eventScope: 'BUSY_ONLY',
+            requiresReconnect: true
         });
         const app = buildApp(ownerActor, [protectedCalendarSyncStatusRoute]);
         const res = await app.request(url('status'));
@@ -329,7 +355,9 @@ describe('GET /:id/calendar-sync/status (Google extras)', () => {
         const airbnb = data.connections.find((c: { provider: string }) => c.provider === 'AIRBNB');
         expect(google).toMatchObject({
             externalCalendarName: 'Reservas',
-            noOccupancyFound: true
+            noOccupancyFound: true,
+            eventScope: 'BUSY_ONLY',
+            requiresReconnect: true
         });
         expect(airbnb.noOccupancyFound).toBeUndefined();
         expect(mockDescribe).toHaveBeenCalledTimes(1);

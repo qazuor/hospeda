@@ -709,16 +709,23 @@
                     "loading": "Loading your calendars...",
                     "loadError": "We could not read your Google calendars. Please try again.",
                     "saveError": "We could not save the chosen calendar. Please try again.",
-                    "save": "Use this calendar",
+                    "save": "Save and sync",
                     "saving": "Saving and syncing...",
                     "cancel": "Cancel",
-                    "change": "Change calendar",
+                    "change": "Change calendar or events",
                     "currentLabel": "Synced calendar:",
                     "primaryName": "Primary calendar",
                     "primaryBadge": "Primary",
                     "noReservations": "We did not find any bookings in this calendar. Is it the right one?",
-                    "syncError": "We saved the calendar, but we could not sync it. Please try again in a moment."
-                }
+                    "syncError": "We saved the calendar, but we could not sync it. Please try again in a moment.",
+                    "unknownName": "Google Calendar",
+                    "scopeTitle": "Which events block days",
+                    "scopeAll": "All events",
+                    "scopeBusyOnly": "Only the ones marked Busy",
+                    "scopeHint": "With \"All events\", informational all-day events, such as a reminder, also block days. Birthdays never do.",
+                    "noReservationsBusyOnly": "Events marked \"Free\" are not loaded."
+                },
+                "statusReconnect": "Reconnection needed"
             },
             "group": {
                 "property": "The property",

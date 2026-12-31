@@ -8,7 +8,7 @@
  * @module test/services/google-calendar/google-calendar-selection.service
  */
 
-import { CalendarSyncStatusEnum } from '@repo/schemas';
+import { CalendarEventScopeEnum, CalendarSyncStatusEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     describeGoogleConnection,
@@ -153,7 +153,8 @@ describe('selectGoogleCalendar', () => {
         expect(mockUpdateExternalCalendarId).toHaveBeenCalledWith({
             accommodationId: ACC,
             provider: 'GOOGLE_CALENDAR',
-            externalCalendarId: 'reservas@group.calendar.google.com'
+            externalCalendarId: 'reservas@group.calendar.google.com',
+            externalCalendarName: 'Reservas'
         });
         // Empty desired set + all-time lower bound = nothing of the old calendar survives.
         expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith({
@@ -175,6 +176,24 @@ describe('selectGoogleCalendar', () => {
         await selectGoogleCalendar({ accommodationId: ACC, calendarId: 'host@gmail.com' });
         expect(mockReplaceFutureSyncOccupancy).not.toHaveBeenCalled();
         expect(mockSync).toHaveBeenCalledTimes(1);
+    });
+
+    it('stores a new event scope and re-syncs without wiping the same calendar', async () => {
+        await selectGoogleCalendar({
+            accommodationId: ACC,
+            calendarId: 'host@gmail.com',
+            eventScope: CalendarEventScopeEnum.BUSY_ONLY
+        });
+        expect(mockUpdateExternalCalendarId).toHaveBeenCalledWith(
+            expect.objectContaining({ eventScope: 'BUSY_ONLY' })
+        );
+        expect(mockReplaceFutureSyncOccupancy).not.toHaveBeenCalled();
+        expect(mockSync).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the stored event scope alone when none is sent', async () => {
+        await selectGoogleCalendar({ accommodationId: ACC, calendarId: 'host@gmail.com' });
+        expect(mockUpdateExternalCalendarId.mock.calls[0]?.[0]).not.toHaveProperty('eventScope');
     });
 
     it('rejects an id that is not in the account list and changes nothing', async () => {
@@ -210,8 +229,39 @@ describe('describeGoogleConnection', () => {
         expect(result).toEqual({
             externalCalendarId: 'reservas@group.calendar.google.com',
             externalCalendarName: 'Reservas',
-            noOccupancyFound: true
+            noOccupancyFound: true,
+            eventScope: 'ALL',
+            requiresReconnect: false
         });
+    });
+
+    it.each([
+        ['terminal', true],
+        ['transient', false],
+        [null, false]
+    ])('requires a reconnect after an ERROR of kind %s: %s', async (lastErrorKind, expected) => {
+        const result = await describeGoogleConnection({
+            ...base,
+            lastSyncStatus: CalendarSyncStatusEnum.ERROR,
+            lastErrorKind,
+            eventScope: CalendarEventScopeEnum.BUSY_ONLY
+        });
+        expect(result.requiresReconnect).toBe(expected);
+        expect(result.eventScope).toBe('BUSY_ONLY');
+    });
+
+    it('falls back to the stored name, never to an internal calendar id', async () => {
+        mockGetValidGoogleToken.mockRejectedValue(new Error('token'));
+        const stored = await describeGoogleConnection({
+            ...base,
+            storedCalendarName: 'Reservas'
+        });
+        const internal = await describeGoogleConnection({
+            ...base,
+            storedCalendarName: 'abc123@group.calendar.google.com'
+        });
+        expect(stored.externalCalendarName).toBe('Reservas');
+        expect(internal.externalCalendarName).toBeNull();
     });
 
     it('does not flag when a Google row exists', async () => {
@@ -299,7 +349,9 @@ describe('describeGoogleConnection deadline (HOS-3112)', () => {
             await expect(pending).resolves.toEqual({
                 externalCalendarId: 'reservas@group.calendar.google.com',
                 externalCalendarName: null,
-                noOccupancyFound: false
+                noOccupancyFound: false,
+                eventScope: 'ALL',
+                requiresReconnect: false
             });
         } finally {
             vi.useRealTimers();

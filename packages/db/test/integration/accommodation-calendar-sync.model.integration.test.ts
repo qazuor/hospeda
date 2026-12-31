@@ -18,10 +18,16 @@
  *   6. `findAllActiveByProvider` only returns active rows for the requested
  *      provider.
  */
-import { CalendarSyncStatusEnum, OccupancySourceEnum, PublicationStatusEnum } from '@repo/schemas';
+import {
+    CalendarEventScopeEnum,
+    CalendarSyncStatusEnum,
+    OccupancySourceEnum,
+    PublicationStatusEnum
+} from '@repo/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { AccommodationCalendarSyncModel } from '../../src/models/accommodation/accommodationCalendarSync.model.ts';
+import { AccommodationOccupancyModel } from '../../src/models/accommodation/accommodationOccupancy.model.ts';
 import { accommodations, destinations, users } from '../../src/schemas/index.ts';
 import type { DrizzleClient } from '../../src/types.ts';
 import { closeTestPool, testData, withTestTransaction } from './helpers.ts';
@@ -693,6 +699,56 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
             expect(stamped?.lastSyncAt?.toISOString()).toBe(syncedAt.toISOString());
             // The credential columns are untouched.
             expect(stamped?.accessTokenCiphertext).toBe('ciphertext-stamp');
+        });
+    });
+});
+
+describe('AccommodationCalendarSyncModel event scope (HOS-4604)', () => {
+    const provider = OccupancySourceEnum.GOOGLE_CALENDAR;
+    const tokens = { accessTokenCiphertext: 'c', accessTokenIv: 'i', accessTokenAuthTag: 't' };
+
+    it('defaults to ALL, keeps a chosen scope across a reconnect and blocks a stale write', async () => {
+        await withTestTransaction(async (tx) => {
+            const { owner, accommodation } = await seedAccommodation(tx, 'event-scope');
+            const model = new AccommodationCalendarSyncModel();
+            const connect = {
+                accommodationId: accommodation.id,
+                provider,
+                externalCalendarId: 'primary',
+                createdById: owner.id,
+                ...tokens
+            };
+
+            const first = await model.upsertConnection(connect, tx);
+            expect(first.eventScope).toBe(CalendarEventScopeEnum.ALL);
+
+            await model.updateExternalCalendarId(
+                {
+                    accommodationId: accommodation.id,
+                    provider,
+                    externalCalendarId: 'primary',
+                    externalCalendarName: 'Reservas',
+                    eventScope: CalendarEventScopeEnum.BUSY_ONLY
+                },
+                tx
+            );
+            const stale = await new AccommodationOccupancyModel().replaceFutureSyncOccupancy(
+                {
+                    accommodationId: accommodation.id,
+                    source: provider,
+                    fromDate: '2027-01-01',
+                    rows: [{ date: '2027-01-02', externalEventId: 'ev' }],
+                    createdById: owner.id,
+                    onlyIfCalendarId: 'primary',
+                    onlyIfEventScope: CalendarEventScopeEnum.ALL
+                },
+                tx
+            );
+            expect(stale).toEqual({ removed: 0, inserted: 0, aborted: true });
+
+            const reconnected = await model.upsertConnection(connect, tx);
+            expect(reconnected.eventScope).toBe(CalendarEventScopeEnum.BUSY_ONLY);
+            expect(reconnected.lastErrorKind).toBeNull();
         });
     });
 });

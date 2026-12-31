@@ -21,6 +21,7 @@
 
 import { accommodationCalendarSyncModel, accommodationOccupancyModel } from '@repo/db';
 import {
+    CalendarEventScopeEnum,
     type CalendarSyncResult,
     CalendarSyncStatusEnum,
     type GoogleCalendarOption,
@@ -156,13 +157,16 @@ export const listGoogleCalendars = async (params: {
  *
  * @param params.accommodationId - The accommodation whose connection changes.
  * @param params.calendarId - The id of one of the account's calendars.
+ * @param params.eventScope - Which events block days (HOS-4604); omit to keep
+ * the stored choice.
  * @returns The new selection plus the sync result, or a failure.
  */
 export const selectGoogleCalendar = async (params: {
     accommodationId: string;
     calendarId: string;
+    eventScope?: CalendarEventScopeEnum;
 }): Promise<SelectGoogleCalendarResult> => {
-    const { accommodationId, calendarId } = params;
+    const { accommodationId, calendarId, eventScope } = params;
     const credential = await loadActiveConnection(accommodationId);
     if (credential === null) {
         return { status: 'not_connected' };
@@ -190,7 +194,9 @@ export const selectGoogleCalendar = async (params: {
     await accommodationCalendarSyncModel.updateExternalCalendarId({
         accommodationId,
         provider: PROVIDER,
-        externalCalendarId: chosen.id
+        externalCalendarId: chosen.id,
+        externalCalendarName: Array.from(chosen.name).slice(0, 255).join(''),
+        ...(eventScope === undefined ? {} : { eventScope })
     });
 
     if (!unchanged) {
@@ -263,24 +269,42 @@ export interface GoogleConnectionDescription {
     readonly externalCalendarName: string | null;
     /** `true` when the last sync succeeded and left no occupancy row from this calendar. */
     readonly noOccupancyFound: boolean;
+    /** Which events of that calendar block days (HOS-4604). */
+    readonly eventScope: CalendarEventScopeEnum;
+    /** `true` when access was lost and only a reconnect fixes it (HOS-4604). */
+    readonly requiresReconnect: boolean;
 }
+
+/** Google's generated calendar ids, which are never shown to a host as a name. */
+const INTERNAL_CALENDAR_ID_PATTERN = /@[\w.-]*calendar\.google\.com$/;
+
+/** A name fit to show, or `null` when there is none or it is an internal id. */
+const toDisplayName = (name: string | null | undefined): string | null =>
+    name && !INTERNAL_CALENDAR_ID_PATTERN.test(name) ? name : null;
 
 /**
  * Describes an active Google connection for the status read: which calendar it
  * reads (name best-effort) and whether the last successful sync found nothing.
  *
- * Never throws: a Google or token failure only leaves the name `null`.
+ * Never throws: a Google or token failure only falls back to the stored name,
+ * or `null` when there is none.
  *
  * @param params.accommodationId - The accommodation.
  * @param params.lastSyncStatus - The connection's last sync outcome.
  * @param params.lastSyncAt - When the last sync ran, if ever.
  * @param params.externalCalendarId - The stored calendar id.
+ * @param params.storedCalendarName - The last name seen for it, if any.
+ * @param params.eventScope - The stored event scope.
+ * @param params.lastErrorKind - The kind of the last failure, if any.
  */
 export const describeGoogleConnection = async (params: {
     accommodationId: string;
     lastSyncStatus: CalendarSyncStatusEnum;
     lastSyncAt: Date | null;
     externalCalendarId: string | null;
+    storedCalendarName?: string | null;
+    eventScope?: CalendarEventScopeEnum | null;
+    lastErrorKind?: string | null;
 }): Promise<GoogleConnectionDescription> => {
     const { accommodationId, lastSyncStatus, lastSyncAt, externalCalendarId } = params;
 
@@ -312,5 +336,13 @@ export const describeGoogleConnection = async (params: {
         noOccupancyFound = !rows.some((row) => row.source === PROVIDER);
     }
 
-    return { externalCalendarId, externalCalendarName, noOccupancyFound };
+    return {
+        externalCalendarId,
+        externalCalendarName:
+            toDisplayName(externalCalendarName) ?? toDisplayName(params.storedCalendarName),
+        noOccupancyFound,
+        eventScope: params.eventScope ?? CalendarEventScopeEnum.ALL,
+        requiresReconnect:
+            lastSyncStatus === CalendarSyncStatusEnum.ERROR && params.lastErrorKind === 'terminal'
+    };
 };

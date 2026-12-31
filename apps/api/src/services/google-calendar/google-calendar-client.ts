@@ -110,6 +110,8 @@ export interface ListEventsResult {
     readonly nextPageToken?: string;
     /** Present ONLY on the final page — store for the next incremental sync. */
     readonly nextSyncToken?: string;
+    /** Title of the calendar the events belong to (HOS-4604). */
+    readonly summary?: string;
 }
 
 /**
@@ -179,6 +181,45 @@ export class GoogleCalendarApiError extends Error {
         this.body = body;
     }
 }
+
+/**
+ * `error.errors[].reason` values Google sends with a 403 when the caller hit a
+ * usage limit, as opposed to having lost access to the calendar.
+ *
+ * @see https://developers.google.com/workspace/calendar/api/guides/errors
+ */
+const RATE_LIMIT_REASONS: ReadonlySet<string> = new Set([
+    'rateLimitExceeded',
+    'userRateLimitExceeded',
+    'quotaExceeded',
+    'dailyLimitExceeded'
+]);
+
+/**
+ * Tells whether a Calendar API failure is a rate or quota limit (HOS-4604).
+ *
+ * @param input.error - The API error, with the parsed body Google returned.
+ * @returns `true` for a 429, or a 403 whose reason is a usage limit.
+ */
+export const isGoogleRateLimitError = (input: { error: GoogleCalendarApiError }): boolean => {
+    const { status, body } = input.error;
+    if (status === 429) {
+        return true;
+    }
+    if (status !== 403) {
+        return false;
+    }
+    const detail = body?.error as { errors?: unknown; status?: unknown } | undefined;
+    if (detail?.status === 'RESOURCE_EXHAUSTED') {
+        return true;
+    }
+    return (
+        Array.isArray(detail?.errors) &&
+        detail.errors.some((entry) =>
+            RATE_LIMIT_REASONS.has((entry as { reason?: string } | null)?.reason ?? '')
+        )
+    );
+};
 
 /**
  * Attempts to parse a fetch `Response` body as JSON, returning `undefined` on
@@ -312,10 +353,12 @@ export const listEvents = async (input: ListEventsInput): Promise<ListEventsResu
         items?: GoogleCalendarEvent[];
         nextPageToken?: string;
         nextSyncToken?: string;
+        summary?: string;
     };
 
     return {
         items: raw.items ?? [],
+        ...(raw.summary === undefined ? {} : { summary: raw.summary }),
         ...(raw.nextPageToken === undefined ? {} : { nextPageToken: raw.nextPageToken }),
         ...(raw.nextSyncToken === undefined ? {} : { nextSyncToken: raw.nextSyncToken })
     };

@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useState } from 'react';
-import type { GoogleCalendarOption } from '@/lib/api/endpoints-protected';
+import type { CalendarEventScope, GoogleCalendarOption } from '@/lib/api/endpoints-protected';
 import { accommodationCalendarSyncApi } from '@/lib/api/endpoints-protected';
 import type { TranslationFn } from '@/lib/i18n';
 import { webLogger } from '@/lib/logger';
@@ -32,6 +32,9 @@ export interface UseGoogleCalendarPickerResult {
     /** The calendar currently highlighted (primary preselected on first open). */
     readonly draftId: string | null;
     readonly error: string | null;
+    /** The event scope the host picked, `null` while the stored one is untouched. */
+    readonly draftScope: CalendarEventScope | null;
+    readonly selectScope: (scope: CalendarEventScope) => void;
     readonly open: () => Promise<void>;
     readonly close: () => void;
     readonly select: (calendarId: string) => void;
@@ -50,11 +53,13 @@ export function useGoogleCalendarPicker({
     const [calendars, setCalendars] = useState<readonly GoogleCalendarOption[]>([]);
     const [draftId, setDraftId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [draftScope, setDraftScope] = useState<CalendarEventScope | null>(null);
 
     const open = useCallback(async () => {
         setIsOpen(true);
         setIsLoading(true);
         setError(null);
+        setDraftScope(null);
         const result = await accommodationCalendarSyncApi.googleCalendars({ id: accommodationId });
         if (result.ok) {
             const list = result.data.calendars;
@@ -84,7 +89,8 @@ export function useGoogleCalendarPicker({
         setError(null);
         const result = await accommodationCalendarSyncApi.selectGoogleCalendar({
             id: accommodationId,
-            calendarId: draftId
+            calendarId: draftId,
+            ...(draftScope === null ? {} : { eventScope: draftScope })
         });
         if (!result.ok) {
             webLogger.warn('[GoogleCalendarPicker] select failed:', result.error);
@@ -112,7 +118,7 @@ export function useGoogleCalendarPicker({
         }
         setIsOpen(false);
         await onSaved();
-    }, [accommodationId, draftId, onSaved, t]);
+    }, [accommodationId, draftId, draftScope, onSaved, t]);
 
     return {
         isOpen,
@@ -121,6 +127,8 @@ export function useGoogleCalendarPicker({
         calendars,
         draftId,
         error,
+        draftScope,
+        selectScope: setDraftScope,
         open,
         close,
         select: setDraftId,

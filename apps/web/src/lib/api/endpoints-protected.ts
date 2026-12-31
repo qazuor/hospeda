@@ -5367,7 +5367,14 @@ export interface CalendarProviderConnectionStatus {
     readonly externalCalendarName?: string | null;
     /** Google only (HOS-3112): the last sync succeeded but left no reservation from this calendar. */
     readonly noOccupancyFound?: boolean;
+    /** Google only (HOS-4604): which events of the calendar block days. */
+    readonly eventScope?: CalendarEventScope;
+    /** Google only (HOS-4604): access was lost and the host must reconnect. */
+    readonly requiresReconnect?: boolean;
 }
+
+/** Which events block days (HOS-4604). Mirrors `CalendarEventScopeEnum`. */
+export type CalendarEventScope = 'ALL' | 'BUSY_ONLY';
 
 /** One calendar of the connected Google account (HOS-3112). Mirrors `GoogleCalendarOption`. */
 export interface GoogleCalendarOption {
@@ -5532,15 +5539,18 @@ export const accommodationCalendarSyncApi = {
     /**
      * Chooses which Google calendar to sync and re-syncs it (HOS-3112).
      *
-     * @param params - Accommodation ID and the chosen calendar id.
+     * @param params - Accommodation ID, the chosen calendar id and, when the
+     *   host changed it, which events block days (HOS-4604).
      * @returns The new selection and the result of the re-sync.
      */
     selectGoogleCalendar({
         id,
-        calendarId
+        calendarId,
+        eventScope
     }: {
         readonly id: string;
         readonly calendarId: string;
+        readonly eventScope?: CalendarEventScope;
     }): Promise<
         ApiResult<{
             readonly calendarId: string;
@@ -5550,7 +5560,7 @@ export const accommodationCalendarSyncApi = {
     > {
         return apiClient.put({
             path: `${PROTECTED}/accommodations/${id}/calendar-sync/google/calendar`,
-            body: { calendarId }
+            body: eventScope ? { calendarId, eventScope } : { calendarId }
         });
     },
 
