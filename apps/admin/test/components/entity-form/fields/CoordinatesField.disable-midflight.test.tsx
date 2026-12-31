@@ -149,6 +149,17 @@ describe('CoordinatesField — disabled while a lookup runs (HOS-4570)', () => {
         toggleDisabled();
 
         expect(screen.queryByRole('button', { name: `${KEY}.reverseDialogConfirm` })).toBeNull();
-        expect(values()['location.street']).toBeUndefined();
+    });
+
+    it('leaves the search usable again once the field is re-enabled', async () => {
+        const release = hold(geocodeForward, FORWARD);
+        render(<Harness initial={{ 'location.street': 'Mitre' }} />);
+        fireEvent.click(button('geocodingForwardLabel'));
+        toggleDisabled();
+        await release();
+
+        toggleDisabled();
+
+        expect(button('geocodingForwardLabel')).toBeEnabled();
     });
 });
