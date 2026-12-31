@@ -183,8 +183,9 @@ export class AgreementModel {
 
     /**
      * Inserts one version of an existing agreement with its lines and free items: an `OFFERED`
-     * `INITIAL` replacement (AV1) or an `APPLYING` `DECREASE`. The caller holds the agreement
-     * lock, chose the number and has already validated the terms.
+     * `INITIAL` replacement (AV1), an `APPLYING` `DECREASE` (CARD) or a `DECREASE` born `ACTIVE`
+     * at `now` (MANUAL, AV9). The caller holds the agreement lock, chose the number and has
+     * already validated the terms.
      */
     async insertVersion({
         tx,
@@ -199,7 +200,7 @@ export class AgreementModel {
         readonly agreementId: string;
         readonly versionNumber: number;
         readonly changeKind: 'INITIAL' | 'DECREASE';
-        readonly status: 'OFFERED' | 'APPLYING';
+        readonly status: 'OFFERED' | 'APPLYING' | 'ACTIVE';
     }): Promise<{ readonly versionId: string }> {
         const [version] = await tx
             .insert(agreementVersions)
@@ -212,6 +213,7 @@ export class AgreementModel {
                 graceDays: terms.graceDays,
                 changeKind,
                 status,
+                activatedAt: status === 'ACTIVE' ? now : null,
                 createdBy,
                 createdAt: now,
                 updatedAt: now

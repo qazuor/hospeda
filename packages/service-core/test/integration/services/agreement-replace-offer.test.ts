@@ -319,11 +319,12 @@ describe('the dispatcher', () => {
         });
     });
 
-    it('refuses a MANUAL decrease, which is not available yet', async () => {
+    it('sends a MANUAL decrease to its own transaction', async () => {
         const f = await getServiceTestDb().transaction((tx) =>
             seedAgreement({ tx, paymentMethod: 'MANUAL', amountMinor: 900_000 })
         );
 
+        // No next charge was seeded, so the MANUAL path itself refuses the payer.
         await expect(
             publishAgreementVersion(
                 {
@@ -333,7 +334,7 @@ describe('the dispatcher', () => {
                 },
                 recordingPorts({ provider: f.provider, clock: agreementClock() }).ports
             )
-        ).rejects.toMatchObject({ code: 'NOT_IMPLEMENTED' });
+        ).rejects.toMatchObject({ reason: 'AGREEMENT_PAYER_NOT_ACTIVE' });
         expect(await versionsOf(f.agreementId)).toHaveLength(1);
         await getServiceTestDb()
             .update(db.subscriptions)
@@ -357,6 +358,7 @@ describe('the dispatcher', () => {
         const x = await seeded({ state: 'PENDING', approved: false });
         const terms = await termsOf(x.f.versionId);
 
+        // No next charge was seeded, so the MANUAL path itself refuses the payer.
         await expect(
             publishAgreementVersion(
                 { actor: x.actor, agreementId: crypto.randomUUID(), terms },

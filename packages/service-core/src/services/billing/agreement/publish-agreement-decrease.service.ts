@@ -2,35 +2,26 @@ import type { Clock } from '@repo/billing-verticals-contract';
 import {
     agreementBlockersReads,
     agreementModel,
-    agreements,
     type DrizzleClient,
-    eq,
     getDb,
     reconciliationInventoryModel
 } from '@repo/db';
 import type { PaymentProvider } from '@repo/payments';
-import { type AgreementVersionTerms, ServiceErrorCode } from '@repo/schemas';
-import { type Actor, ServiceError } from '../../../types';
+import type { AgreementVersionTerms } from '@repo/schemas';
+import type { Actor } from '../../../types';
 import { readAgreementDefaults } from '../../platformSettings/agreement-settings.reader';
 import { recordAmountMutationDecided } from '../reconciliation/sweep/comparisons/amount-mutation-decision.ts';
 import {
-    agreementChangeRequiresNewAgreement,
-    agreementNotLive,
     agreementPayerNotActive,
     agreementProviderRejectedAmount,
     agreementVersionChangeInProgress,
-    agreementVersionNoChange,
     agreementVersionNotApplying
 } from './agreement-errors.ts';
-import { lockAgreementScope } from './agreement-scope-lock.ts';
 import { readAgreementForVersionAct } from './assert-agreement-version-actor.ts';
-import {
-    assertAgreementDecreaseValid,
-    classifyAgreementVersionChange
-} from './classify-agreement-version-change.ts';
+import { assertAgreementDecreaseValid } from './classify-agreement-version-change.ts';
 import { confirmAgreementAmount } from './confirm-agreement-amount.ts';
+import { lockAgreementForDecrease } from './lock-agreement-for-decrease.ts';
 import { mapAgreementQueryError } from './map-agreement-query-error';
-import { readAgreementVersionTerms } from './read-agreement-version-terms.ts';
 import { settleAgreementAmountConfirmation } from './settle-agreement-amount-confirmation.ts';
 
 /** Provider and clock of a decrease. */
@@ -55,14 +46,6 @@ interface PublishedDecrease {
     readonly authorizationId: string;
 }
 
-async function readAgreementStatus(input: { tx: DrizzleClient; agreementId: string }) {
-    const [row] = await input.tx
-        .select({ status: agreements.status })
-        .from(agreements)
-        .where(eq(agreements.id, input.agreementId));
-    return row?.status;
-}
-
 /** Tx 1: every check, then the `APPLYING` version and its amount decision. */
 async function insertApplyingVersion(input: {
     readonly tx: DrizzleClient;
@@ -72,24 +55,10 @@ async function insertApplyingVersion(input: {
     readonly now: Date;
 }): Promise<PublishedDecrease> {
     const { tx, agreementId, actor, terms, now } = input;
-    await lockAgreementScope({ tx, agreementId });
-    const versions = await agreementModel.findVersions({ tx, agreementId });
-    const active = versions.find((version) => version.status === 'ACTIVE');
-    if ((await readAgreementStatus({ tx, agreementId })) !== 'ACTIVE' || !active)
-        throw agreementNotLive();
-    const change = classifyAgreementVersionChange({
-        current: await readAgreementVersionTerms({ tx, versionId: active.id }),
-        next: terms
-    });
-    if (change === 'NEW_AGREEMENT') throw agreementChangeRequiresNewAgreement();
-    if (change === 'NO_CHANGE') throw agreementVersionNoChange();
-    // The MANUAL decrease is one local transaction of its own (HOS-2211 A4b.21), which must
-    // call `enqueueAgreementPriceDecreasedNotice` when it arrives.
+    const { versions, active } = await lockAgreementForDecrease({ tx, agreementId, terms });
+    // `publishAgreementVersion` sends a MANUAL decrease to its own single transaction.
     if (terms.paymentMethod === 'MANUAL')
-        throw new ServiceError(
-            ServiceErrorCode.NOT_IMPLEMENTED,
-            'Lowering the price of a MANUAL agreement is not available yet'
-        );
+        throw new Error('A MANUAL decrease is published by publishManualAgreementDecrease');
     const { maxChargeMinor } = await readAgreementDefaults({ tx });
     assertAgreementDecreaseValid({ next: terms, maxChargeMinor });
     const payerId = await agreementBlockersReads.findLivePayerIdForVersion({
@@ -148,7 +117,7 @@ async function insertApplyingVersion(input: {
  *   `AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT`, `AGREEMENT_PAYER_NOT_ACTIVE`,
  *   `AGREEMENT_VERSION_CHANGE_IN_PROGRESS` or `AGREEMENT_VERSION_NOT_APPLYING`; 422
  *   `AGREEMENT_VERSION_NO_CHANGE`, an amount or grace problem or
- *   `AGREEMENT_PROVIDER_REJECTED_AMOUNT`; `NOT_IMPLEMENTED` for a MANUAL decrease
+ *   `AGREEMENT_PROVIDER_REJECTED_AMOUNT`
  */
 export async function publishAgreementDecrease(
     input: {
