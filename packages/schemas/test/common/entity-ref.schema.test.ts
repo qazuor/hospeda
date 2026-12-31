@@ -27,7 +27,7 @@ describe('EntityRefSchema (HOS-4574)', () => {
     });
 
     it('refuses an unknown type and an empty name', () => {
-        expect(EntityRefSchema.safeParse({ ...known, type: 'plan', status: 'ok' }).success).toBe(
+        expect(EntityRefSchema.safeParse({ ...known, type: 'invoice', status: 'ok' }).success).toBe(
             false
         );
         expect(EntityRefSchema.safeParse({ ...known, name: '', status: 'ok' }).success).toBe(false);

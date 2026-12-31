@@ -1,11 +1,20 @@
 import { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 import { VerticalEnumSchema } from '../../enums/vertical.schema.js';
+
+/** Who an act on a permanent grant is about: the person and the plans, by name (HOS-4576). */
+const actSubject = {
+    beneficiary: EntityRefSchema,
+    plans: z.array(EntityRefSchema)
+};
 
 /** Projected effects of granting or anchoring a permanent grant. */
 export const PermanentGrantPreviewResponseSchema = z.object({
+    ...actSubject,
     stoppedCharges: z.array(
         z.object({
             subscriptionId: z.uuid(),
+            subscription: EntityRefSchema,
             vertical: VerticalEnumSchema,
             status: z.enum([
                 'ACTIVE',
@@ -46,9 +55,12 @@ export const PermanentGrantPreviewResponseSchema = z.object({
 
 /** Projected loss of service and addons after revocation. */
 export const PermanentGrantRevocationPreviewResponseSchema = z.object({
+    ...actSubject,
     permanentGrantId: z.uuid(),
     verticalsLosingService: z.array(VerticalEnumSchema),
     addonsTurnedOff: z.array(z.object({ addonInstanceId: z.uuid(), addonName: z.string() })),
+    /** The add-on subscriptions the act cancels: the only charges a revocation stops. */
+    stoppedCharges: z.array(z.object({ subscriptionId: z.uuid(), subscription: EntityRefSchema })),
     trialReturns: z.literal(false),
     oldDebitResumes: z.literal(false)
 });
@@ -56,8 +68,9 @@ export const PermanentGrantRevocationPreviewResponseSchema = z.object({
 /** Path parameters for reading a beneficiary's live grant. */
 export const LivePermanentGrantParamsSchema = z.object({ userId: z.uuid() });
 
-/** The live grant and its anchors, or null when no live grant exists. */
+/** Who was asked about, with their live grant and its anchors, or null when none is live. */
 export const LivePermanentGrantResponseSchema = z.object({
+    beneficiary: EntityRefSchema,
     grant: z
         .object({
             permanentGrantId: z.uuid(),
@@ -67,6 +80,7 @@ export const LivePermanentGrantResponseSchema = z.object({
                 z.object({
                     vertical: VerticalEnumSchema,
                     planId: z.uuid(),
+                    plan: EntityRefSchema,
                     floorPlanVersionId: z.uuid()
                 })
             )

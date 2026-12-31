@@ -60,6 +60,10 @@ async function data(response: Response) {
     return envelope.data;
 }
 
+/** A reference to something that exists and has a name (HOS-4576). */
+const named = (type: string, id: string) =>
+    expect.objectContaining({ type, id, status: 'ok', name: expect.any(String) });
+
 async function grant(who: Actor, beneficiaryUserId: string, vertical: VerticalEnum) {
     const anchor = await seedGrantPlan(vertical);
     const body = {
@@ -103,7 +107,10 @@ describe('AC:B13a:6 (support) — grant confirmation reads over real routes', ()
         expect(LivePermanentGrantResponseSchema.safeParse(await data(absent)).success).toBe(true);
         expect(
             await data(await request(`${BASE}/by-beneficiary/${principal.ownerId}`, 'GET', who))
-        ).toEqual({ grant: null });
+        ).toEqual({
+            beneficiary: named('user', principal.ownerId),
+            grant: null
+        });
         const before = await grantState(principal.ownerId);
         const callsBefore = observed.calls.length;
         const previewResponse = await request(`${BASE}/preview`, 'POST', who, body);
@@ -113,9 +120,12 @@ describe('AC:B13a:6 (support) — grant confirmation reads over real routes', ()
         expect(previewResponse.status).toBe(200);
         const preview = await data(previewResponse);
         expect(PermanentGrantPreviewResponseSchema.safeParse(preview).success).toBe(true);
+        expect(preview.beneficiary).toEqual(named('user', principal.ownerId));
+        expect(preview.plans).toEqual([named('plan', anchor.planId)]);
         expect(preview.stoppedCharges).toEqual([
             {
                 subscriptionId: principal.subscriptionId,
+                subscription: named('subscription', principal.subscriptionId),
                 vertical: VerticalEnum.ACCOMMODATION,
                 status: 'ACTIVE',
                 providerEmail: true
@@ -138,8 +148,9 @@ describe('AC:B13a:6 (support) — grant confirmation reads over real routes', ()
         expect(LivePermanentGrantResponseSchema.safeParse(live).success).toBe(true);
         expect(live.grant).toMatchObject({
             permanentGrantId: result.permanentGrantId,
-            anchors: [anchor]
+            anchors: [{ ...anchor, plan: named('plan', anchor.planId) }]
         });
+        expect(live.beneficiary).toEqual(named('user', principal.ownerId));
         const beforeRevoke = await grantState(principal.ownerId);
         const callsBeforeRevoke = observed.calls.length;
         const revokePreviewResponse = await request(
@@ -158,6 +169,9 @@ describe('AC:B13a:6 (support) — grant confirmation reads over real routes', ()
             permanentGrantId: result.permanentGrantId,
             verticalsLosingService: [VerticalEnum.ACCOMMODATION],
             addonsTurnedOff: [],
+            stoppedCharges: [],
+            beneficiary: named('user', principal.ownerId),
+            plans: [named('plan', anchor.planId)],
             trialReturns: false,
             oldDebitResumes: false
         });
@@ -195,9 +209,12 @@ describe('AC:B13a:6 (support) — grant confirmation reads over real routes', ()
         expect(previewResponse.status).toBe(200);
         const preview = await data(previewResponse);
         expect(PermanentGrantPreviewResponseSchema.safeParse(preview).success).toBe(true);
+        expect(preview.beneficiary).toEqual(named('user', beneficiaryId));
+        expect(preview.plans).toEqual([named('plan', accommodation.planId)]);
         expect(preview.stoppedCharges).toEqual([
             {
                 subscriptionId: activePrincipal.subscriptionId,
+                subscription: named('subscription', activePrincipal.subscriptionId),
                 vertical: VerticalEnum.ACCOMMODATION,
                 status: 'ACTIVE',
                 providerEmail: true

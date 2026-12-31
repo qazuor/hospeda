@@ -19,6 +19,8 @@ function PermanentGrantsPage() {
     return (
         <SidebarPageLayout title={menuTitle({ route: '/clientes/accesos-permanentes' })}>
             <PermanentGrantsScreen
+                // Another person starts from scratch: no half-made act survives the change.
+                key={userId ?? ''}
                 initialUserId={userId}
                 onSearch={(next) => {
                     void navigate({ search: { userId: next } });

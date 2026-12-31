@@ -76,11 +76,14 @@ function providerCancels(s: Scenario) {
         .length;
 }
 
-async function previewIds(s: Scenario, ports = s.ports) {
-    const preview = await previewPermanentGrantRevocation(
+const previewOf = (s: Scenario, ports = s.ports) =>
+    previewPermanentGrantRevocation(
         { permanentGrantId: s.grant.permanentGrantId, actor: grantSignerActor(s.signerId) },
         ports
     );
+
+async function previewIds(s: Scenario, ports = s.ports) {
+    const preview = await previewOf(s, ports);
     return preview.addonsTurnedOff.map(({ addonInstanceId }) => addonInstanceId);
 }
 
@@ -110,12 +113,15 @@ describe('HOS-4522 — revoking a grant ends the paid addons left without a plan
         const spy = addonFactSpy();
 
         // Act
+        const { stoppedSubscriptionIds } = await previewOf(s);
         const previewed = await previewIds(s);
         const afterPreview = await stateOf(s);
         const result = await revoke(s, { ...s.ports, billingFacts: spy.sink });
 
         // Assert
         expect(previewed).toEqual([s.addon.instanceId]);
+        // The one the owner pays: the charge the act really stops (HOS-4576).
+        expect(stoppedSubscriptionIds).toEqual([s.addon.complementId]);
         expect(afterPreview.instance?.status).toBe('ACTIVE');
         expect(result.cancelledAddonInstanceIds).toEqual(previewed);
         expect(await stateOf(s)).toMatchObject({
