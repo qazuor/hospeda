@@ -14,10 +14,9 @@
     min-block-size: 24rem;
 }
 
-.note {
-    margin: 0 0 var(--space-3);
-    font: var(--app-meta);
-    color: var(--core-muted-foreground);
+/* It takes the focus while the month is read again after a change. */
+.month:focus {
+    outline: none;
 }
 
 .table {
@@ -183,12 +182,6 @@
 .bar:hover,
 .more:hover {
     filter: brightness(0.95);
-}
-
-.day[aria-disabled="true"],
-.bar[aria-disabled="true"],
-.more[aria-disabled="true"] {
-    cursor: default;
 }
 
 .originMark,

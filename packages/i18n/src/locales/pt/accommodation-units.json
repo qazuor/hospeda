@@ -279,8 +279,70 @@
             "manual": "Adicionada por você",
             "bar": "{{name}}, {{source}}. Entram em {{from}}, saem em {{to}}.",
             "more": "Ver todas as ocupações de {{date}}: {{count}}",
-            "readOnly": "Por enquanto este calendário é só para consulta: tocar em um dia ou em uma barra não abre nada.",
-            "loadError": "Não foi possível carregar o calendário. Tente de novo."
+            "loadError": "Não foi possível carregar o calendário. Tente de novo.",
+            "dorm": {
+                "fullCount": "Dormitórios compartilhados lotados: {{count}}",
+                "freeCount": "Dormitórios compartilhados com vaga: {{count}}",
+                "free": "Com vaga",
+                "help": "Marque como lotado quando não sobrar nenhuma cama."
+            },
+            "day": {
+                "list": "Ocupações de {{date}}",
+                "none": "Não há nada marcado para este dia.",
+                "markOther": {
+                    "feminine": "Marcar outra como ocupada",
+                    "masculine": "Marcar outro como ocupado"
+                },
+                "markOtherDorm": "Marcar outro como lotado"
+            },
+            "stay": {
+                "arrive": "Entram",
+                "leave": "Saem",
+                "note": "Nota",
+                "change": "Para mudar as datas ou a nota, remova e marque de novo.",
+                "synced": "Para mudar, entre em {{source}}. Aqui se atualiza sozinha.",
+                "syncedOther": "Para mudar, entre no calendário de onde ela veio. Aqui se atualiza sozinha.",
+                "remove": "Remover, ficou livre",
+                "removeDorm": "Remover, tem vaga",
+                "removed": "Pronto. {{name}} ficou livre {{dates}}.",
+                "removedDorm": "Pronto. {{name}} tem vaga {{dates}}.",
+                "stillTaken": "Pronto. Removemos o que você tinha adicionado, mas {{name}} ainda tem datas ocupadas por {{source}}.",
+                "error": "Não foi possível remover. Tente de novo.",
+                "unconfirmed": "Não foi possível confirmar se foi removida. Veja o calendário antes de tentar outra vez."
+            },
+            "block": {
+                "title": {
+                    "feminine": "Marcar como ocupada",
+                    "masculine": "Marcar como ocupado"
+                },
+                "titleDorm": "Marcar como lotado",
+                "units": "Quais {{nouns}} você quer marcar?",
+                "all": {
+                    "feminine": "Escolher todas",
+                    "masculine": "Escolher todos"
+                },
+                "leaveHint": "Esse dia fica livre para outra entrada.",
+                "save": "Salvar",
+                "saved": "Pronto. Datas marcadas: {{dates}}.",
+                "dates": "de {{from}} a {{to}}",
+                "taken": {
+                    "feminine": "{{name}} já está ocupada {{dates}}.",
+                    "masculine": "{{name}} já está ocupado {{dates}}."
+                },
+                "takenDorm": "{{name}} já está lotado {{dates}}.",
+                "error": {
+                    "units": {
+                        "feminine": "Escolha pelo menos uma.",
+                        "masculine": "Escolha pelo menos um."
+                    },
+                    "date": "Escolha uma data.",
+                    "past": "A entrada não pode ser antes de hoje.",
+                    "order": "A saída precisa ser depois da entrada.",
+                    "fields": "Confira os dados marcados.",
+                    "save": "Não foi possível salvar. Tente de novo.",
+                    "unconfirmed": "Não foi possível confirmar se foi salvo. Veja o calendário antes de salvar outra vez."
+                }
+            }
         }
     },
     "create": {

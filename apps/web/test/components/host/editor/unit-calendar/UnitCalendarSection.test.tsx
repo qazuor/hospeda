@@ -6,13 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import {
-    LimitKeyEnum,
-    listOccupancyNights,
-    OccupancySourceEnum,
-    type OwnerUnits,
-    OwnerUnitsSchema
-} from '@repo/schemas';
+import { OccupancySourceEnum, type OwnerUnits } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,79 +15,20 @@ import {
     UnitCalendarSection,
     type UnitCalendarSectionProps
 } from '@/components/host/editor/unit-calendar/UnitCalendarSection.client';
+import {
+    coral,
+    id,
+    LISTING,
+    LOFT,
+    nightsOf,
+    PATH,
+    type Stay,
+    TWELVE,
+    tenth,
+    unitsOf
+} from './unit-calendar-fixtures';
 
-const id = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-const LISTING = id(900);
-const PATH = `/api/v1/protected/accommodations/${LISTING}`;
 const { MANUAL, AIRBNB } = OccupancySourceEnum;
-
-/** A group whose units are `<name> 1`, `<name> 2`…, all published. */
-const group = (n: number, name: string, unitCount: number): OwnerUnits['groups'][number] => ({
-    id: id(n),
-    name,
-    description: null,
-    saleMode: 'UNIT',
-    bathroomKind: 'PRIVATE',
-    price: 70_000,
-    currency: 'ARS' as OwnerUnits['groups'][number]['currency'],
-    capacity: 4,
-    bedrooms: 1,
-    bathrooms: 1,
-    beds: [],
-    areaM2: null,
-    sortOrder: n,
-    version: 1,
-    amenityIds: [],
-    units: Array.from({ length: unitCount }, (_, index) => ({
-        id: id(n * 100 + index + 1),
-        unitGroupId: id(n),
-        name: unitCount === 1 ? name : `${name} ${index + 1}`,
-        status: 'PUBLISHED',
-        outOfService: false,
-        sortOrder: index
-    })),
-    coverUrl: null,
-    missing: []
-});
-
-/** `Coral 1` to `Coral 11`, and `Loft`. */
-const TWELVE = [group(1, 'Coral', 11), group(2, 'Loft', 1)];
-const coral = (n: number): string => id(100 + n);
-const LOFT = id(201);
-
-interface Stay {
-    readonly unitId: string;
-    readonly from: string;
-    readonly to: string;
-    readonly source?: OccupancySourceEnum;
-}
-
-/** The nights of some stays, as the API lists them. */
-const nightsOf = (stays: readonly Stay[]) =>
-    stays.flatMap(({ unitId, from, to, source = MANUAL }) =>
-        listOccupancyNights({ from, to }).map((date) => ({
-            id: id(1),
-            accommodationId: LISTING,
-            unitId,
-            date,
-            isBlocked: true,
-            source,
-            externalEventId: source === MANUAL ? null : `event-${from}`,
-            eventTitle: null,
-            note: null,
-            createdById: id(1),
-            createdAt: '2026-01-01T00:00:00.000Z',
-            updatedAt: '2026-01-01T00:00:00.000Z'
-        }))
-    );
-
-/** One night of the first `count` Corals on 10 January. */
-const tenth = (count: number): Stay[] =>
-    Array.from({ length: count }, (_, index) => ({
-        unitId: coral(index + 1),
-        from: '2026-01-10',
-        to: '2026-01-11'
-    }));
 
 const fetchMock = vi.fn();
 let groups: OwnerUnits['groups'];
@@ -127,13 +62,7 @@ beforeEach(() => {
             );
         }
         if (kind === 'units') {
-            const data = OwnerUnitsSchema.parse({
-                unitNoun: 'CABIN',
-                plannedUnitCount: null,
-                groups,
-                usage: { limitKey: LimitKeyEnum.MAX_COMPLEX_UNITS, published: 12, max: null }
-            });
-            return Response.json({ success: true, data });
+            return Response.json({ success: true, data: unitsOf(groups) });
         }
         const from = String(searchParams.get('from'));
         const to = String(searchParams.get('to'));
@@ -199,22 +128,15 @@ describe('UnitCalendarSection', () => {
 
     it('draws 3 of 6 occupancies and opens the day, with all of them, from "+3 más"', async () => {
         stays = tenth(6);
-        const onDayOpen = vi.fn();
         const user = userEvent.setup({ delay: null });
-        await renderCalendar({ onDayOpen, onBarOpen: vi.fn() });
+        await renderCalendar();
         expect(bars()).toHaveLength(3);
         const more = day('Ver todas las ocupaciones del 10 de enero: 6');
         expect(more).toHaveTextContent('+3 más');
         await user.click(more);
-        expect(onDayOpen).toHaveBeenCalledExactlyOnceWith(
-            expect.objectContaining({
-                dateKey: '2026-01-10',
-                busyCount: 6,
-                freeCount: 6,
-                isFull: false
-            })
-        );
-        expect(onDayOpen.mock.calls[0]?.[0].occupancies).toHaveLength(6);
+        const dialog = screen.getByRole('dialog', { name: '10 de enero' });
+        expect(dialog).toHaveTextContent('6 ocupadas, 6 libres');
+        expect(within(dialog).getAllByRole('listitem')).toHaveLength(6);
     });
 
     it('paints a day only when the last unit is taken, and then says so', async () => {
@@ -278,9 +200,8 @@ describe('UnitCalendarSection', () => {
 
     it('is one stop of the Tab key, moves with the arrows and opens with Enter', async () => {
         stays = tenth(6);
-        const onDayOpen = vi.fn();
         const user = userEvent.setup({ delay: null });
-        await renderCalendar({ onDayOpen, onBarOpen: vi.fn() });
+        await renderCalendar();
         const grid = screen.getByRole('grid');
         expect(grid.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
         const today = day('5 de enero, 0 ocupadas, 12 libres');
@@ -292,10 +213,11 @@ describe('UnitCalendarSection', () => {
         await user.keyboard('{ArrowRight}{ArrowUp}{ArrowUp}');
         // The 5th is a Monday of the first full week: above it there is no day of the month.
         expect(today).toHaveFocus();
-        await user.keyboard('{ArrowRight>5/}{Enter}');
+        await user.keyboard('{ArrowRight>5/}');
         expect(day('10 de enero, 6 ocupadas, 6 libres')).toHaveFocus();
         expect(grid.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
-        expect(onDayOpen).toHaveBeenCalledOnce();
+        await user.keyboard('{Enter}');
+        expect(screen.getByRole('dialog', { name: '10 de enero' })).toBeInTheDocument();
     });
 
     it('leaves the arrows with a modifier to the browser', async () => {
@@ -362,21 +284,14 @@ describe('UnitCalendarSection', () => {
         expect(rulesOf('.bar')).toContain('z-index: 2');
     });
 
-    it('hands the whole stay to who opens a bar, also when it leaves the month', async () => {
+    it('opens the whole stay from its bar, also when it leaves the month', async () => {
         stays = [{ unitId: LOFT, from: '2026-01-30', to: '2026-04-20', source: AIRBNB }];
-        const onBarOpen = vi.fn();
         const user = userEvent.setup({ delay: null });
-        await renderCalendar({ onDayOpen: vi.fn(), onBarOpen });
+        await renderCalendar();
         await user.click(day('Loft, Airbnb. Entran el 30 de enero, se van el 20 de abril.'));
-        expect(onBarOpen).toHaveBeenCalledExactlyOnceWith(
-            expect.objectContaining({
-                unitId: LOFT,
-                startKey: '2026-01-30',
-                endKey: '2026-04-19',
-                checkOutKey: '2026-04-20'
-            })
-        );
-        expect(screen.queryByText(/solo para mirar/)).not.toBeInTheDocument();
+        const dialog = screen.getByRole('dialog', { name: 'Loft' });
+        expect(dialog).toHaveTextContent('30 de enero de 2026');
+        expect(dialog).toHaveTextContent('20 de abril de 2026');
     });
 
     it('reads at most 62 days at a time, and goes on only for a stay of the month', async () => {
@@ -395,15 +310,12 @@ describe('UnitCalendarSection', () => {
         ]);
     });
 
-    it('says why a day or a bar opens nothing while there are no dialogs', async () => {
+    it('no longer says that it is only for looking', async () => {
         stays = tenth(1);
         await renderCalendar();
-        const why =
-            'Por ahora este calendario es solo para mirar: tocar un día o una barra no abre nada.';
-        expect(screen.getByText(why)).toBeVisible();
+        expect(screen.queryByText(/solo para mirar/)).not.toBeInTheDocument();
         for (const button of [day('10 de enero, 1 ocupada, 11 libres'), ...bars()]) {
-            expect(button).toHaveAttribute('aria-disabled', 'true');
-            expect(button).toHaveAccessibleDescription(why);
+            expect(button).not.toHaveAttribute('aria-disabled');
         }
     });
 
