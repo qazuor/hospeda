@@ -218,6 +218,36 @@ describe('claiming a draft whose proposal closed without covering it', () => {
         expect(screen.getByText('La publicás vos')).toBeInTheDocument();
     });
 
+    it('asks no press for a marked draft that the claim did publish', async () => {
+        api.view.mockResolvedValue({
+            ok: true,
+            data: {
+                ...VIEW,
+                pendingAgreementResponse: false,
+                listings: [
+                    { ...COVERED, needsPublishPress: true },
+                    { ...SECOND, needsPublishPress: true }
+                ]
+            }
+        });
+        api.claim.mockResolvedValue({
+            ok: true,
+            data: {
+                listings: [
+                    settled(COVERED.name, COVERED.slug, 'accommodation', 'PENDING'),
+                    settled(SECOND.name, SECOND.slug, 'venue', 'PUBLISHED')
+                ],
+                signedIn: true
+            }
+        });
+        render(<AccountClaim locale="es" />);
+
+        expect(await screen.findAllByText('La publicás vos')).toHaveLength(2);
+        await claimWith('Aceptar y activar mi cuenta');
+
+        expect(screen.getAllByText('La publicás vos')).toHaveLength(1);
+    });
+
     it('does not promise the unmarked drafts when another one needs a press', async () => {
         api.view.mockResolvedValue({
             ok: true,
