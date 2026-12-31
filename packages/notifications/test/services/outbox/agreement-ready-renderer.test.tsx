@@ -41,6 +41,16 @@ describe('billing.agreement-ready', () => {
         expect(mail.html).toContain(contact);
     });
 
+    it.each([
+        ['es', 'no tenés cobertura ni días de gracia'],
+        ['en', 'no grace days'],
+        ['pt', 'não há cobertura nem dias de carência']
+    ])('states the %s coverage gap only when a previous title ended', (locale, gap) => {
+        expect(render({ locale, previousTitleEnded: true }).html).toContain(gap);
+        expect(render({ locale }).html).not.toContain(gap);
+        expect(render({ locale, previousTitleEnded: false }).html).not.toContain(gap);
+    });
+
     it('refuses a malformed payload', () => {
         expect(() => render({ versionId: 'x' })).toThrow(TypeError);
         expect(() => render({ amountMinor: 1 })).toThrow(TypeError);

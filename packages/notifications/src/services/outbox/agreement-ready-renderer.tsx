@@ -11,7 +11,9 @@ const payloadSchema = z.strictObject({
     versionId: z.string().uuid(),
     tradeName: z.string().min(1),
     locale: z.enum(AgreementNoticeLocaleSchema),
-    accountUnclaimed: z.boolean()
+    accountUnclaimed: z.boolean(),
+    /** True only when a title of the customer really ended: the mail then states the gap. */
+    previousTitleEnded: z.boolean().optional()
 });
 
 /**
@@ -43,6 +45,7 @@ export function renderAgreementReady(payload: unknown, siteUrl: string) {
                 paragraphs={[
                     text('intro'),
                     text('noCharge'),
+                    ...(data.previousTitleEnded ? [text('noCoverage')] : []),
                     ...(data.accountUnclaimed ? [text('unclaimed')] : [])
                 ]}
                 accountUnclaimed={data.accountUnclaimed}

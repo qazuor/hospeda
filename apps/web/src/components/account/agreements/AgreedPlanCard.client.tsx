@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { agreementsApi } from '@/lib/api/endpoints-protected-agreements';
-import type { AgreedPlanEntry } from '@/lib/billing/agreed-plan-view';
+import { type AgreedPlanEntry, resolveAgreedPlanView } from '@/lib/billing/agreed-plan-view';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { Button, Section } from '../ui';
@@ -74,17 +74,20 @@ export function AgreedPlanCard({
                     entry={entry}
                     locale={locale}
                 >
-                    {entry.version.paymentMethod === 'MANUAL' && (
-                        <AgreementManualPayment
-                            installment={entry.openInstallment}
-                            howToPay={entry.howToPay}
-                            locale={locale}
-                            suspended={entry.payer?.status === 'SUSPENDED'}
-                        />
-                    )}
+                    {entry.version.paymentMethod === 'MANUAL' &&
+                        (entry.status !== 'OFFERED' ||
+                            resolveAgreedPlanView(entry) === 'MANUAL_PAYMENT_DUE') && (
+                            <AgreementManualPayment
+                                installment={entry.openInstallment}
+                                howToPay={entry.howToPay}
+                                locale={locale}
+                                suspended={entry.payer?.status === 'SUSPENDED'}
+                            />
+                        )}
                     {!readOnly &&
                         entry.status === 'OFFERED' &&
-                        entry.version.paymentMethod === 'CARD' && (
+                        entry.version.paymentMethod === 'CARD' &&
+                        resolveAgreedPlanView(entry) !== 'OFFER_EXPIRED' && (
                             <AgreementAuthorizeForm
                                 key={entry.version.versionId}
                                 entry={entry}

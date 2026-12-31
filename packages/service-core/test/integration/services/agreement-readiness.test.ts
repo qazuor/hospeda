@@ -14,6 +14,7 @@ import { lockCustomerRow } from '../../../src/services/billing/agreement/lock-cu
 import { recordAgreementInterest } from '../../../src/services/billing/agreement/record-agreement-interest.service.js';
 import { reevaluateAgreementReadiness } from '../../../src/services/billing/agreement/reevaluate-agreement-readiness.service.js';
 import { replaceAgreementOffer } from '../../../src/services/billing/agreement/replace-agreement-offer.service.js';
+import { withdrawAgreement } from '../../../src/services/billing/agreement/withdraw-agreement.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     day,
@@ -197,6 +198,40 @@ describe('AC-21.4 one readiness mail per version', () => {
             (row) => (row.payload as { versionId: string }).versionId
         );
         expect(versions.sort()).toEqual([o.versionId, replaced.versionId].sort());
+    });
+
+    it('is no longer current once the offer is withdrawn', async () => {
+        const o = await waiting();
+        await endTitle(o.titleId);
+        await o.run(day(2));
+        const [mail] = await readyMails(o.userId);
+        o.clock.set({ at: day(3) });
+
+        await withdrawAgreement(
+            { actor: o.actor, agreementId: o.agreementId },
+            { ...o.ports, clock: o.clock }
+        );
+
+        expect(await isAgreementReadyNoticeCurrent({ payload: mail?.payload, now: day(3) })).toBe(
+            false
+        );
+    });
+
+    it.each([
+        ['ended with its service', true],
+        ['closed without any service date', false]
+    ])('states the coverage gap only for a title that %s', async (_n, ended) => {
+        const o = await waiting();
+        await getServiceTestDb()
+            .update(db.subscriptions)
+            .set({ status: 'CANCELLED', serviceEndsAt: ended ? day(1) : null })
+            .where(db.eq(db.subscriptions.id, o.titleId));
+
+        await o.run(day(2));
+
+        expect((await readyMails(o.userId))[0]?.payload).toMatchObject({
+            previousTitleEnded: ended
+        });
     });
 
     it('is no longer current once the deadline passed', async () => {

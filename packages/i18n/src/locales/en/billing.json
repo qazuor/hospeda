@@ -1355,13 +1355,14 @@
             "title": "Agreed plan",
             "CARD": "Card",
             "MANUAL": "Bank transfer",
-            "availableAfter": "Available after {{date}}"
+            "availableAfter": "Available after {{date}}",
+            "waitingGap": "If you have a current plan, from the moment it ends until you activate this agreement you will have no coverage: there are no grace days."
         },
         "welcome": {
             "title": "Your agreement is active",
             "published": "Already published",
             "add": "Add {{vertical}}",
-            "complete": "Finish adding {{vertical}}",
+            "complete": "Finish adding {{vertical}}: {{name}}",
             "tourist": "Use your benefits",
             "partner": "Complete your partner profile"
         },
@@ -1371,12 +1372,13 @@
             "CHECKOUT_PENDING": "Complete your authorization in Mercado Pago",
             "MANUAL_PAYMENT_DUE": "You have an installment to pay",
             "MANUAL_OFFER_EXPIRED": "The payment window has ended. Contact Hospeda to continue.",
+            "OFFER_EXPIRED": "The time to activate this agreement has ended. Contact Hospeda to continue.",
             "ACTIVE": "Your agreed plan is active",
             "GRACE_PERIOD": "You have a payment due",
             "SUSPENDED": "Your agreed plan is suspended",
             "CANCEL_SCHEDULED": "Your agreed plan has a scheduled end date",
             "WAITING_FOR_TITLES": "You cannot activate this agreement yet",
-            "CLOSING": "We are closing the payment attempt. We will let you know when you can continue.",
+            "CLOSING": "We are closing the payment attempt. Once it is done you can continue from My account.",
             "PENDING_PRICE": "We are confirming your agreement's new price"
         },
         "link": {

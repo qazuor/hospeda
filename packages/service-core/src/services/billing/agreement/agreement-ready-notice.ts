@@ -15,6 +15,10 @@ import {
     eq,
     getDb,
     gt,
+    inArray,
+    lte,
+    permanentGrants,
+    permanentGrantVerticals,
     subscriptions
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
@@ -55,6 +59,51 @@ async function hasOpenFirstInstallment(input: {
 }
 
 /**
+ * Whether the customer really had a title over these verticals whose service already ended: a
+ * plan cancelled with a past end of service, or a revoked permanent grant (AC-21.5).
+ */
+async function hasEndedTitle(input: {
+    readonly tx: DrizzleClient;
+    readonly userId: string;
+    readonly verticals: readonly string[];
+    readonly now: Date;
+}): Promise<boolean> {
+    const { tx, userId, now } = input;
+    const verticals = [...input.verticals];
+    if (verticals.length === 0) return false;
+    const [plan] = await tx
+        .select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(
+            and(
+                eq(subscriptions.userId, userId),
+                eq(subscriptions.class, 'PRINCIPAL'),
+                eq(subscriptions.status, 'CANCELLED'),
+                inArray(subscriptions.vertical, verticals),
+                lte(subscriptions.serviceEndsAt, now)
+            )
+        )
+        .limit(1);
+    if (plan) return true;
+    const [grant] = await tx
+        .select({ id: permanentGrants.id })
+        .from(permanentGrants)
+        .innerJoin(
+            permanentGrantVerticals,
+            eq(permanentGrantVerticals.permanentGrantId, permanentGrants.id)
+        )
+        .where(
+            and(
+                eq(permanentGrants.beneficiaryUserId, userId),
+                inArray(permanentGrantVerticals.vertical, verticals),
+                lte(permanentGrants.revokedAt, now)
+            )
+        )
+        .limit(1);
+    return grant !== undefined;
+}
+
+/**
  * Queues the readiness mail of one offered version, unless it was already queued or the customer
  * has no way to activate it (a MANUAL offer without an open first installment).
  *
@@ -90,7 +139,13 @@ export async function enqueueAgreementReady(input: {
                 versionId,
                 tradeName: terms.agreement.tradeName,
                 locale: recipient.locale,
-                accountUnclaimed: recipient.accountUnclaimed
+                accountUnclaimed: recipient.accountUnclaimed,
+                previousTitleEnded: await hasEndedTitle({
+                    tx,
+                    userId: terms.agreement.customerUserId,
+                    verticals: terms.lines.map(({ vertical }) => vertical),
+                    now
+                })
             },
             dedupKey: buildEmailDedupKey({
                 recipient: recipient.userId,

@@ -82,4 +82,18 @@ describe('resolveAgreedPlanView', () => {
             resolveAgreedPlanView(agreementEntry({ status: 'WITHDRAWN', responseState: 'CLOSING' }))
         ).toBe('CLOSING');
     });
+
+    it('closes the payment door of a blocked manual offer and of an expired card offer', () => {
+        const version = { ...agreementEntry().version, paymentMethod: 'MANUAL' as const };
+        const blocked = agreementEntry({
+            version,
+            openInstallment: { ...openInstallment, first: true },
+            responseState: 'WAITING_FOR_TITLES'
+        });
+
+        expect(resolveAgreedPlanView(blocked)).toBe('WAITING_FOR_TITLES');
+        expect(resolveAgreedPlanView(agreementEntry({ responseState: 'EXPIRED' }))).toBe(
+            'OFFER_EXPIRED'
+        );
+    });
 });

@@ -10,6 +10,7 @@ export type AgreedPlanView =
     | 'CHECKOUT_PENDING'
     | 'MANUAL_PAYMENT_DUE'
     | 'MANUAL_OFFER_EXPIRED'
+    | 'OFFER_EXPIRED'
     | 'ACTIVE'
     | 'GRACE_PERIOD'
     | 'SUSPENDED'
@@ -23,12 +24,17 @@ export function resolveAgreedPlanView(entry: AgreedPlanEntry): AgreedPlanView {
     if (entry.responseState === 'CLOSING') return 'CLOSING';
     if (entry.status === 'OFFERED') {
         if (manual) {
-            if (entry.openInstallment) return 'MANUAL_PAYMENT_DUE';
+            if (entry.openInstallment)
+                // A later blocker closes the payment door: the signed link answers BLOCKED too.
+                return entry.responseState === 'WAITING_FOR_TITLES'
+                    ? 'WAITING_FOR_TITLES'
+                    : 'MANUAL_PAYMENT_DUE';
             // Waiting is not a lapsed installment: there was never anything to pay.
             return entry.responseState === 'WAITING_FOR_TITLES' && !entry.installmentLapsed
                 ? 'WAITING_FOR_TITLES'
                 : 'MANUAL_OFFER_EXPIRED';
         }
+        if (entry.responseState === 'EXPIRED') return 'OFFER_EXPIRED';
         if (entry.authorize?.allowed === false) return 'OFFERED_BLOCKED';
         return entry.payer?.checkoutPending ? 'CHECKOUT_PENDING' : 'OFFERED';
     }

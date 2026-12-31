@@ -424,7 +424,8 @@
         "heading": "You can now activate your agreement",
         "intro": "Nothing prevents activating your agreement {{tradeName}} anymore.",
         "noCharge": "Nothing has been charged or activated yet: open My account to do it.",
-        "unclaimed": "If you cannot find that link, contact us.",
+        "unclaimed": "If you cannot find the link to activate your account, contact us.",
+        "noCoverage": "Your previous plan has ended: until you activate the agreement you have no coverage and there are no grace days.",
         "cta": "Activate in My account"
     },
     "agreementLinkUsed": {
