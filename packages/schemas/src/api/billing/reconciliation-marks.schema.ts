@@ -13,7 +13,9 @@ export const ReconciliationMarkHungPaymentSchema = z.object({
     currency: z.string().nullable(),
     status: z.string(),
     hungAt: z.string().datetime(),
-    resolvedAt: z.string().datetime().nullable()
+    resolvedAt: z.string().datetime().nullable(),
+    /** Whose payment it is, what it paid, how much and when. */
+    ref: EntityRefSchema
 });
 
 /** One open mark and the evidence needed to review its system proposal. */

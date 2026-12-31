@@ -66,7 +66,9 @@ export const SubscriptionRevocationPreviewResponseSchema = z.object({
         amount: z.number().int().nonnegative(),
         currency: z.string().nullable(),
         chargedAt: z.string().datetime(),
-        ownerSubscriptionId: z.string().uuid()
+        ownerSubscriptionId: z.string().uuid(),
+        /** Whose payment it is, what it paid, how much and when. */
+        ref: EntityRefSchema
     }),
     windowEndsAt: z.string().datetime(),
     effects: z.object({

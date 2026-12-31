@@ -8,6 +8,7 @@ import {
     hostTrades,
     partners,
     partnerTypes,
+    plans,
     refunds,
     rHostTradeCategory
 } from '@repo/db';
@@ -111,6 +112,10 @@ export async function seedEveryEntityRefType(tx: DrizzleClient) {
             createdAt: new Date('2026-12-06T15:00:00.000Z')
         })
         .returning();
+    const [plan] = await tx
+        .insert(plans)
+        .values({ vertical: 'accommodation', slug: `pl-${uid()}`, name: 'Plan de prueba' })
+        .returning();
     return {
         credited,
         manual,
@@ -128,7 +133,8 @@ export async function seedEveryEntityRefType(tx: DrizzleClient) {
             addonInstance: addon?.id as string,
             payment: credited.payment.id,
             manualPayment: manual.manual.id,
-            refund: refund?.id as string
+            refund: refund?.id as string,
+            plan: plan?.id as string
         } satisfies Record<EntityRef['type'], string>
     };
 }

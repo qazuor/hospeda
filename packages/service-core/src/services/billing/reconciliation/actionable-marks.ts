@@ -22,7 +22,7 @@ import {
 import { type EntityRef, ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
-import { resolveEntityRefs } from '../../entity-ref/resolve-entity-refs.js';
+import { type EntityRefRequest, resolveEntityRefs } from '../../entity-ref/resolve-entity-refs.js';
 import { readAnchoredBillingOption } from '../read-anchored-billing-option.js';
 import { isHeldChargeMark, liftRequiresRefund } from './held-charge-mark.js';
 import { markSubjectRefRequest } from './mark-subject-ref.js';
@@ -36,6 +36,8 @@ export type ReconciliationMarkHungPayment = {
     readonly status: string;
     readonly hungAt: Date;
     readonly resolvedAt: Date | null;
+    /** Whose payment it is, what it paid, how much and when. */
+    readonly ref: EntityRef;
 };
 
 /** One open reconciliation mark and the evidence needed to act on its catalog proposal. */
@@ -121,6 +123,16 @@ export function actionableReconciliationMarkMetadata(
     };
 }
 
+/** What to ask to name a hung payment; exactly one of its two columns is set. */
+function hungPaymentRefRequest(row: {
+    readonly paymentId: string | null;
+    readonly manualPaymentId: string | null;
+}): EntityRefRequest {
+    return row.manualPaymentId
+        ? { type: 'manualPayment', id: row.manualPaymentId }
+        : { type: 'payment', id: row.paymentId as string };
+}
+
 function openMarksWhere() {
     return isNull(reconciliationMarks.liftedAt);
 }
@@ -141,7 +153,7 @@ export async function summarizeActionableReconciliationMarks() {
 
 /**
  * Lists open reconciliation marks with real subject state, all hung payments, and catalog defaults.
- * Each one names its subject (person, email and plan or add-on): call it only after checking the
+ * Each one names its subject (person, email and plan or add-on) and its payments: call it only after checking the
  * actor's permission.
  */
 export async function listActionableReconciliationMarks(input: {
@@ -212,6 +224,14 @@ export async function listActionableReconciliationMarks(input: {
                   )
             : [];
 
+        const { refFor } = await resolveEntityRefs({
+            refs: [
+                ...pageRows.map(markSubjectRefRequest),
+                ...paymentRows.map(hungPaymentRefRequest)
+            ],
+            tx
+        });
+
         const paymentByMark = new Map<string, ReconciliationMarkHungPayment[]>();
         for (const row of paymentRows) {
             let amountMinor: number | null = row.amount;
@@ -263,17 +283,14 @@ export async function listActionableReconciliationMarks(input: {
                 currency,
                 status: status as string,
                 hungAt: row.hungAt,
-                resolvedAt: row.resolvedAt
+                resolvedAt: row.resolvedAt,
+                ref: refFor(hungPaymentRefRequest(row))
             };
             const list = paymentByMark.get(row.markId) ?? [];
             list.push(payment);
             paymentByMark.set(row.markId, list);
         }
 
-        const { refFor } = await resolveEntityRefs({
-            refs: pageRows.map(markSubjectRefRequest),
-            tx
-        });
         const items = pageRows.map((row): ActionableReconciliationMark => {
             const ref = refFor(markSubjectRefRequest(row));
             const reason = row.reason as ReconciliationMarkReason;

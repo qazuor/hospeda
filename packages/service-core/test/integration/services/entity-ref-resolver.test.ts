@@ -166,6 +166,10 @@ describe('resolveEntityRefs (HOS-4583)', () => {
                     { kind: 'refundStatus', value: 'REQUESTED' }
                 ]
             });
+            expect(named('plan')).toEqual({
+                name: 'Plan de prueba',
+                context: [{ kind: 'vertical', value: 'accommodation' }]
+            });
         });
     });
 

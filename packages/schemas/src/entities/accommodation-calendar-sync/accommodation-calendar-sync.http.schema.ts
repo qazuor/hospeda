@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CalendarEventScopeEnumSchema } from '../../enums/calendar-event-scope.schema.js';
 import { CalendarSyncStatusEnumSchema } from '../../enums/calendar-sync-status.schema.js';
 import { OccupancySourceEnumSchema } from '../../enums/occupancy-source.schema.js';
 import { AccommodationCalendarSyncStatusSchema } from './accommodation-calendar-sync-status.schema.js';
@@ -114,7 +115,11 @@ export const CalendarProviderConnectionSchema = z.object({
      * Google only (HOS-3112): `true` when the last sync succeeded but left no
      * occupancy row from this calendar, so the host should check it is the right one.
      */
-    noOccupancyFound: z.boolean().optional()
+    noOccupancyFound: z.boolean().optional(),
+    /** Google only (HOS-4604): which events of that calendar block days. */
+    eventScope: CalendarEventScopeEnumSchema.optional(),
+    /** Google only (HOS-4604): access was lost and the host must reconnect. */
+    requiresReconnect: z.boolean().optional()
 });
 
 /** TypeScript type for {@link CalendarProviderConnectionSchema}. */

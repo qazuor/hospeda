@@ -52,6 +52,25 @@ describe('reconciliation mark schemas', () => {
         ).toBe(false);
     });
 
+    it('requires the reference that names each hung payment (HOS-4581)', () => {
+        const payment = {
+            source: 'PAYMENT',
+            paymentId: uuid,
+            amountMinor: 10000,
+            currency: 'ARS',
+            status: 'HUNG',
+            hungAt: '2026-01-01T00:00:00.000Z',
+            resolvedAt: null
+        };
+        const withPayment = (extra: object) =>
+            ActionableReconciliationMarkSchema.safeParse({
+                ...mark(5, null),
+                payments: [{ ...payment, ...extra }]
+            }).success;
+        expect(withPayment({ ref: { ...ref, type: 'payment' } })).toBe(true);
+        expect(withPayment({})).toBe(false);
+    });
+
     it('accepts marks with and without an event link', () => {
         expect(
             ActionableReconciliationMarkSchema.safeParse(mark(7, { markId: uuid })).success

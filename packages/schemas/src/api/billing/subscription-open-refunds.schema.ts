@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 import { SubscriptionRevocationPaymentSourceSchema } from './subscription-revocation.schema.js';
 
 /** One requested or provider-rejected refund requiring operator action (AC:B5:41). */
@@ -20,7 +21,9 @@ export const SubscriptionOpenRefundSchema = z
         requestedAt: z.string().datetime(),
         payment: z.object({
             source: SubscriptionRevocationPaymentSourceSchema,
-            id: z.string().uuid()
+            id: z.string().uuid(),
+            /** Whose payment it is, what it paid, how much and when. */
+            ref: EntityRefSchema
         }),
         /** Provider deadline for card payments; null for a manual payment. */
         providerRefundWindow: z

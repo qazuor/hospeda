@@ -2423,6 +2423,13 @@
       "when": 1798642357008,
       "tag": "0346_glossy_exiles",
       "breakpoints": true
+    },
+    {
+      "idx": 347,
+      "version": "7",
+      "when": 1798736412846,
+      "tag": "0347_wakeful_jimmy_woo",
+      "breakpoints": true
     }
   ]
 }

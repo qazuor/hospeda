@@ -98,6 +98,7 @@ describe('google-calendar-credential.repository', () => {
                 refreshTokenAuthTag: 'tag',
                 tokenExpiresAt: expiresAt,
                 externalCalendarId: 'primary',
+                eventScope: 'BUSY_ONLY',
                 syncToken: 'sync-token-abc',
                 isActive: true,
                 createdById: 'host-1'
@@ -112,6 +113,7 @@ describe('google-calendar-credential.repository', () => {
                 refreshToken: 'refresh-plain',
                 expiresAt,
                 externalCalendarId: 'primary',
+                eventScope: 'BUSY_ONLY',
                 syncToken: 'sync-token-abc',
                 isActive: true,
                 createdById: 'host-1'

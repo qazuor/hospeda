@@ -9,22 +9,12 @@ import { formatMinorUnits } from '@/lib/format-helpers';
 import { RefundPaymentText } from './RefundPaymentText';
 
 /**
- * Names the stuck refund a form is about to act on, or warns that nobody can tell whose it is: an
- * id typed by hand can belong to a refund the list does not hold.
+ * Names the stuck refund a form is about to act on: its amount, and whose payment it returns.
  *
- * @param props - The refund as the list returned it, or `undefined` when it is not there.
+ * @param props - The refund as the API returned it.
  */
-export function StuckRefundText({ refund }: { readonly refund: StuckRefund | undefined }) {
+export function StuckRefundText({ refund }: { readonly refund: StuckRefund }) {
     const { t } = useTranslations();
-    if (!refund)
-        return (
-            <p
-                className="font-medium"
-                data-testid="stuck-refund-unlisted"
-            >
-                {t('admin-billing.proposedRefunds.operateById.unlisted')}
-            </p>
-        );
     return (
         <div data-testid="stuck-refund-text">
             <strong>

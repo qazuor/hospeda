@@ -1,9 +1,11 @@
 /** Tests for the remainder settlement of a partially accepted refund (action 14, HOS-2406). */
 
 import es from '@repo/i18n/locales/es/admin-billing.json';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import { plainText } from '../../../../../test/helpers/payment-entity-ref';
+import { renderWithQueries, stuckRefund } from '../../../../../test/helpers/stuck-refund';
 import { buildRefundRemainderPath } from '../../hooks/useSettleRefundRemainder';
 import { ProposedRefundsScreen } from '../ProposedRefundsScreen';
 import { RefundRemainderSettlementForm } from '../RefundRemainderSettlementForm';
@@ -11,6 +13,7 @@ import { RefundRemainderSettlementForm } from '../RefundRemainderSettlementForm'
 const state = vi.hoisted(() => ({
     permissions: [] as string[],
     settle: vi.fn(),
+    read: vi.fn(),
     pending: false
 }));
 
@@ -20,6 +23,7 @@ vi.mock('@/hooks/use-user-permissions', () => ({
 }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ isLoading: false }) }));
 vi.unmock('@/hooks/use-translations');
+vi.mock('@/lib/api/client', () => ({ fetchApi: state.read }));
 vi.mock('../../hooks/useProposedRefunds', () => ({
     useProposedRefunds: () => ({
         isLoading: false,
@@ -64,6 +68,8 @@ describe('RefundRemainderSettlementForm', () => {
     beforeEach(() => {
         state.permissions = [];
         state.settle.mockReset();
+        state.read.mockReset();
+        state.read.mockResolvedValue({ data: stuckRefund() });
         state.pending = false;
     });
 
@@ -77,7 +83,7 @@ describe('RefundRemainderSettlementForm', () => {
             paymentOutcome: 'P4',
             coverageReleased: false
         });
-        render(<RefundRemainderSettlementForm />);
+        renderWithQueries(<RefundRemainderSettlementForm />);
 
         // Act
         fill({
@@ -87,10 +93,13 @@ describe('RefundRemainderSettlementForm', () => {
             note: 'panel'
         });
         fireEvent.click(screen.getByRole('button', { name: remainder.review }));
-        const confirmation = screen.getByTestId('refund-remainder-confirmation').textContent;
-        fireEvent.click(screen.getByRole('button', { name: remainder.confirm }));
+        const confirmation = (await screen.findByTestId('refund-remainder-confirmation'))
+            .textContent;
+        const whose = plainText(screen.getByTestId('stuck-refund-text'));
+        fireEvent.click(await screen.findByRole('button', { name: remainder.confirm }));
 
         // Assert
+        expect(whose).toContain('Ana Pérez · ana@example.test · Profesional');
         expect(confirmation).toContain('mp-99');
         expect(confirmation).not.toContain(REFUND_ID);
         expect(confirmation?.replace(/\s/g, ' ')).toContain('$ 2.000,50');
@@ -110,12 +119,12 @@ describe('RefundRemainderSettlementForm', () => {
     ])('sends the amount "%s" as %i cents, the same it showed', async (amount, minor) => {
         // Arrange
         state.settle.mockResolvedValue({ acceptedAmount: 0, remainderAmount: minor });
-        render(<RefundRemainderSettlementForm />);
+        renderWithQueries(<RefundRemainderSettlementForm />);
 
         // Act
         fill({ refundId: REFUND_ID, amount, reference: 'mp-1' });
         fireEvent.click(screen.getByRole('button', { name: remainder.review }));
-        fireEvent.click(screen.getByRole('button', { name: remainder.confirm }));
+        fireEvent.click(await screen.findByRole('button', { name: remainder.confirm }));
 
         // Assert
         await waitFor(() => expect(state.settle.mock.calls[0]?.[0].body.amount).toBe(minor));
@@ -123,7 +132,7 @@ describe('RefundRemainderSettlementForm', () => {
 
     it('sends nothing when the cents come with a dot', () => {
         // Arrange
-        render(<RefundRemainderSettlementForm />);
+        renderWithQueries(<RefundRemainderSettlementForm />);
 
         // Act
         fill({ refundId: REFUND_ID, amount: '1234.56', reference: 'mp-1' });
@@ -137,9 +146,27 @@ describe('RefundRemainderSettlementForm', () => {
         expect(state.settle).not.toHaveBeenCalled();
     });
 
+    it('does not let settle a refund that is not stuck (HOS-4608)', async () => {
+        state.read.mockRejectedValue(
+            new ApiError('Conflict', {
+                status: 409,
+                body: { error: { reason: 'REFUND_NOT_STUCK' } }
+            })
+        );
+        renderWithQueries(<RefundRemainderSettlementForm />);
+
+        fill({ refundId: REFUND_ID, amount: '20', reference: 'mp-1' });
+        fireEvent.click(screen.getByRole('button', { name: remainder.review }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            es.proposedRefunds.operateById.notStuck
+        );
+        expect(screen.queryByRole('button', { name: remainder.confirm })).toBeNull();
+    });
+
     it('keeps review disabled without a valid refund id, amount or reference', () => {
         // Arrange
-        render(<RefundRemainderSettlementForm />);
+        renderWithQueries(<RefundRemainderSettlementForm />);
         const review = () => screen.getByRole('button', { name: remainder.review });
 
         // Act
@@ -179,12 +206,12 @@ describe('RefundRemainderSettlementForm', () => {
         state.settle.mockRejectedValue(
             new ApiError('Conflict', { status: 409, body: { error: { reason } } })
         );
-        render(<RefundRemainderSettlementForm />);
+        renderWithQueries(<RefundRemainderSettlementForm />);
 
         // Act
         fill({ refundId: REFUND_ID, amount: '20', reference: 'mp-1' });
         fireEvent.click(screen.getByRole('button', { name: remainder.review }));
-        fireEvent.click(screen.getByRole('button', { name: remainder.confirm }));
+        fireEvent.click(await screen.findByRole('button', { name: remainder.confirm }));
 
         // Assert
         expect((await screen.findByRole('alert')).textContent).toBe(message);
@@ -196,11 +223,11 @@ describe('RefundRemainderSettlementForm', () => {
         state.permissions = ['billing.refund'];
 
         // Act
-        const { unmount } = render(<ProposedRefundsScreen />);
+        const { unmount } = renderWithQueries(<ProposedRefundsScreen />);
         const hidden = screen.queryByTestId('refund-remainder-settlement');
         unmount();
         state.permissions = ['billing.refund', 'billing.settleExternal'];
-        render(<ProposedRefundsScreen />);
+        renderWithQueries(<ProposedRefundsScreen />);
 
         // Assert
         expect(hidden).toBeNull();

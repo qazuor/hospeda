@@ -1,4 +1,4 @@
-import type { EntityRef as EntityRefValue } from '@repo/schemas';
+import { type EntityRef as EntityRefValue, VerticalEnum } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EntityRef, EntityRefText } from '@/components/entity-ref/EntityRef';
@@ -206,6 +206,24 @@ describe('EntityRef (HOS-4574)', () => {
         expect(screen.getByText('Pago del 03/12/2026')).toBeVisible();
         expect(shown()).toMatch(/Devolución de \$ 5\.000/);
         expect(screen.getByText('pago del 03/12/2026 · Esperando confirmación')).toBeVisible();
+    });
+
+    it('names a plan and its vertical, without a page to open (HOS-4576)', () => {
+        render(
+            <EntityRef
+                entity={{
+                    type: 'plan',
+                    id: ID,
+                    name: 'Profesional',
+                    context: [{ kind: 'vertical', value: VerticalEnum.ACCOMMODATION }],
+                    status: 'ok'
+                }}
+            />
+        );
+
+        expect(shown()).toMatch(/^Profesional.+/);
+        expect(shown()).not.toContain('accommodation');
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
     it('opens the subscription of an add-on, and says so when it has none (HOS-4572)', () => {
