@@ -76,8 +76,24 @@ describe('admin accommodations by category (HOS-55)', () => {
         mocks.adminList.mockResolvedValue({ data: { items: [COMMON], total: 1 } });
         mocks.summaries.mockResolvedValue(
             new Map([
-                [COMPLEX.id, { unitCount: 12, unitGroupSummaries: [], matchedPlaces: 48 }],
-                [HOTEL.id, { unitCount: 0, unitGroupSummaries: [], matchedPlaces: 0 }]
+                [
+                    COMPLEX.id,
+                    {
+                        unitCount: 12,
+                        unitGroupSummaries: [],
+                        fromPriceSaleMode: null,
+                        matchedPlaces: 48
+                    }
+                ],
+                [
+                    HOTEL.id,
+                    {
+                        unitCount: 0,
+                        unitGroupSummaries: [],
+                        fromPriceSaleMode: null,
+                        matchedPlaces: 0
+                    }
+                ]
             ])
         );
         mocks.ready.mockResolvedValue(new Set([COMPLEX.id]));

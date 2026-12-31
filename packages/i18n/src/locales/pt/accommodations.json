@@ -1324,6 +1324,13 @@
                 "full_other": "{{count}} sofás-cama"
             }
         },
+        "listing": {
+            "complex": "Complexo",
+            "badge": "{{kind}}, {{units}}",
+            "perBed": "por cama",
+            "combined_one": "Até {{count}} pessoa combinando {{nouns}}",
+            "combined_other": "Até {{count}} pessoas combinando {{nouns}}"
+        },
         "commonAreas": {
             "title": "Áreas comuns",
             "included": "Incluída",

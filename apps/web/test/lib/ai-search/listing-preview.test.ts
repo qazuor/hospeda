@@ -8,6 +8,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadListingPreview } from '../../../src/lib/ai-search/listing-preview';
 import { readAccommodationListingQuery } from '../../../src/lib/listing/accommodation-listing-query';
+import { COMMON_ITEM, complexItem, hostelItem } from '../../helpers/unit-card-items';
 
 const mockList = vi.fn();
 
@@ -94,6 +95,22 @@ describe('loadListingPreview (accommodation)', () => {
         expect(mockList).toHaveBeenCalledTimes(1);
         expect(result?.typeFallback).toBeNull();
         expect(result?.href).toBe(LISTING_HREF);
+    });
+
+    it('says the price is per bed only when the cheapest place is a bed (HOS-55)', async () => {
+        mockList.mockResolvedValueOnce(page([hostelItem(), complexItem(), COMMON_ITEM]));
+
+        const result = await loadListingPreview({
+            href: LISTING_HREF,
+            vertical: 'accommodation',
+            locale: 'es'
+        });
+
+        const [hostel, complex, common] = (result?.items ?? []).map(({ detail }) => detail);
+        const perNight = 'aiSearch.chat.pricePerNight';
+        expect(hostel?.endsWith(`${perNight} accommodations.units.listing.perBed`)).toBe(true);
+        expect(complex?.endsWith(perNight)).toBe(true);
+        expect(common?.endsWith(perNight)).toBe(true);
     });
 
     it('returns null when the listing request fails', async () => {

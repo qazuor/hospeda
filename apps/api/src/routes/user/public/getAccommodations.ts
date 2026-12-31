@@ -16,11 +16,12 @@
  * fields must be absent regardless of the owner's plan. Stripping at the DATA
  * level is fail-closed and independent of any schema change.
  */
-import { AccommodationPublicSchema } from '@repo/schemas';
+import { AccommodationPublicListItemSchema } from '@repo/schemas';
 import { AccommodationService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 
+import { buildUnitFields, readUnitSummaries } from '../../../utils/accommodation-unit-fields';
 import { createGuestActor } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { extractPaginationParams, getPaginationResponse } from '../../../utils/pagination';
@@ -51,7 +52,7 @@ export const publicGetUserAccommodationsRoute = createPublicListRoute({
     requestParams: {
         id: z.string().uuid()
     },
-    responseSchema: AccommodationPublicSchema,
+    responseSchema: AccommodationPublicListItemSchema,
     handler: async (ctx: Context, params: Record<string, unknown>, _body, query) => {
         const ownerId = params.id as string;
         const { page, pageSize } = extractPaginationParams(query ?? {});
@@ -96,10 +97,18 @@ export const publicGetUserAccommodationsRoute = createPublicListRoute({
 
         // Apply the owner-effective paid-field grants to the returned page.
         const rawItems = result.data?.items ?? [];
-        const items = await projectPublicAccommodations({
+        const gatedItems = await projectPublicAccommodations({
             listings: rawItems,
             onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
         });
+
+        // HOS-55: the unit summary of the complexes and hotels of this page, in one query.
+        // None when the page has only common listings.
+        const unitSummaries = await readUnitSummaries({ listings: rawItems, params: {} });
+        const items = rawItems.map((listing, index) => ({
+            ...gatedItems[index],
+            ...buildUnitFields({ listing, summary: unitSummaries.get(listing.id) })
+        }));
 
         return {
             items,

@@ -1,8 +1,8 @@
 /**
  * The unit fields of a complex or hotel in a listing item (HOS-55).
  *
- * The public list, the similar listings and the by-destination listings answer the same item,
- * so the fields are read and built only here. The admin list and detail reuse the same count.
+ * The public list, the similar, by-destination and by-owner listings answer the same item, so
+ * the fields are read and built only here. The admin list and detail reuse the same count.
  */
 import {
     findUnitSummariesForPage,

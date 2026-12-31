@@ -86,7 +86,7 @@ import {
 import type { z } from 'zod';
 import type { MediaAttribution } from '../media';
 import { apiClient } from './client';
-import { transformProtectedEffectiveSet } from './transforms';
+import { transformProtectedEffectiveSet } from './transform-effective-set';
 import type { ApiResult, PaginatedResponse } from './types';
 
 /**

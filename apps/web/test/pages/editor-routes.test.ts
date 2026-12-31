@@ -49,6 +49,26 @@ describe('editor routes: the unit list of a complex or hotel (HOS-55)', () => {
         for (const file of ROUTE_FILES)
             expect(readRoute(file), file).not.toContain('UnitGroupList');
     });
+
+    it('has a page for each group, which saves with the bar and hides what is not of the listing', () => {
+        const groupPage = readRoute('unidades/[groupId].astro');
+
+        expect(groupPage).toContain('export const prerender = false');
+        expect(groupPage).toContain(
+            "guardPublisherArea({ astro: Astro, area: 'accommodationEdit' })"
+        );
+        expect(groupPage).toContain("sectionSlug: 'unidades'");
+        expect(groupPage).toMatch(/if \(resolution\.redirect\) return resolution\.redirect/);
+        expect(groupPage).toMatch(
+            /view\.kind === 'notFound'\) \{\s*return Astro\.rewrite\(buildAccountNotFoundTarget\(\{ locale, back: 'properties' \}\)\)/
+        );
+        expect(groupPage).toContain('saveModel="bar"');
+        expect(groupPage).toContain('currency={resolveUnitGroupCurrency({');
+        expect(groupPage).not.toMatch(/\bfetch\(/);
+        expect(groupPage).not.toMatch(/<h1[\s>]/);
+        for (const file of [...ROUTE_FILES, 'unidades/index.astro'])
+            expect(readRoute(file), file).not.toMatch(/UnitGroupForm|saveModel=/);
+    });
 });
 
 /** Section components that must appear on exactly one route each. */

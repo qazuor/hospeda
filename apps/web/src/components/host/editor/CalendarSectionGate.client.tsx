@@ -10,18 +10,29 @@
  * When the catalog names no such plan, a kit info `Alert` says the same thing
  * without inventing a plan name.
  *
+ * HOS-4104: a complex or hotel gets the calendar of its units, loaded apart so a common listing
+ * never downloads it.
+ *
  * @module components/host/editor/CalendarSectionGate
  */
 
-import type { JSX } from 'react';
+import type { AccommodationFamily, UnitNoun } from '@repo/schemas';
+import { type JSX, lazy, Suspense } from 'react';
 import { Alert } from '@/components/account/ui/Alert';
 import { LockedState } from '@/components/account/ui/LockedState';
 import { Section } from '@/components/account/ui/Section';
+import { Skeleton } from '@/components/account/ui/Skeleton';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { CalendarSection } from './CalendarSection.client';
 import { PlanEntitlementGate } from './PlanEntitlementGate.client';
+
+const UnitCalendarSection = lazy(() =>
+    import('./unit-calendar/UnitCalendarSection.client').then((module) => ({
+        default: module.UnitCalendarSection
+    }))
+);
 
 /** The entitlement the calendar requires. */
 export const CALENDAR_ENTITLEMENT = 'can_use_calendar';
@@ -34,6 +45,12 @@ export interface CalendarSectionGateProps {
     readonly upsellPlanName: string | null;
     /** Where «Ver planes» goes. */
     readonly plansHref: string;
+    /** The family of the listing. @default 'SINGLE' */
+    readonly family?: AccommodationFamily;
+    /** The owner's word for the units. Every complex and hotel has one. */
+    readonly unitNoun?: UnitNoun | null;
+    /** The status of the listing: it decides which units make a day full. */
+    readonly publicationStatus?: string;
 }
 
 /**
@@ -46,7 +63,7 @@ export function CalendarLockedSection({
     locale,
     upsellPlanName,
     plansHref
-}: Omit<CalendarSectionGateProps, 'accommodationId'>): JSX.Element {
+}: Pick<CalendarSectionGateProps, 'locale' | 'upsellPlanName' | 'plansHref'>): JSX.Element {
     const { t } = createTranslations(locale);
     const title = t('host.properties.editor.calendar.title', 'Calendario de ocupación');
     const description = t(
@@ -91,7 +108,10 @@ export function CalendarSectionGate({
     locale,
     accommodationId,
     upsellPlanName,
-    plansHref
+    plansHref,
+    family = 'SINGLE',
+    unitNoun,
+    publicationStatus = 'DRAFT'
 }: CalendarSectionGateProps): JSX.Element {
     return (
         <PlanEntitlementGate
@@ -106,10 +126,29 @@ export function CalendarSectionGate({
                 />
             }
         >
-            <CalendarSection
-                locale={locale}
-                accommodationId={accommodationId}
-            />
+            {family === 'SINGLE' ? (
+                <CalendarSection
+                    locale={locale}
+                    accommodationId={accommodationId}
+                />
+            ) : (
+                <Suspense
+                    fallback={
+                        <Skeleton
+                            shape="block"
+                            locale={locale}
+                        />
+                    }
+                >
+                    <UnitCalendarSection
+                        locale={locale}
+                        accommodationId={accommodationId}
+                        family={family}
+                        unitNoun={unitNoun ?? 'ROOM'}
+                        publicationStatus={publicationStatus}
+                    />
+                </Suspense>
+            )}
         </PlanEntitlementGate>
     );
 }

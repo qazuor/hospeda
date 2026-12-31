@@ -22,6 +22,7 @@ import type { ComponentType } from 'react';
 import { useEffect, useState } from 'react';
 import { MapCardsSheetTrigger } from '@/components/maps/MapCardsSheetTrigger';
 import { Spinner } from '@/components/shared/feedback/Spinner';
+import type { CardUnits } from '@/data/types';
 import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { MapListingEntityType } from './ListingMap.client';
@@ -50,6 +51,8 @@ export interface MapSidebarCardData {
     readonly TypeIcon?: ComponentType<IconProps>;
     readonly cityName?: string;
     readonly summary?: string;
+    /** HOS-55: only in a complex or hotel. Its groups replace the summary. */
+    readonly units?: CardUnits;
     readonly isFeatured?: boolean;
     readonly featuredLabel?: string;
     readonly averageRating?: number;

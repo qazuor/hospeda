@@ -5,7 +5,15 @@
  *
  * @module lib/api/unit-endpoints
  */
-import type { OwnerUnits, OwnerUnitVisibility, UnitNoun } from '@repo/schemas';
+import type {
+    OwnerUnitGroup,
+    OwnerUnitGroupWithUnits,
+    OwnerUnits,
+    OwnerUnitVisibility,
+    UnitGroupCreateHttpBody,
+    UnitGroupPatchHttpBody,
+    UnitNoun
+} from '@repo/schemas';
 import { apiClient } from './client';
 import type { ApiResult } from './types';
 
@@ -55,6 +63,49 @@ export const unitsApi = {
         return apiClient.put({
             path: `${listingPath({ accommodationId })}/unit-noun`,
             body: { unitNoun }
+        });
+    },
+
+    /**
+     * `POST /unit-groups`: creates a group with its units, all in draft.
+     *
+     * @param input.accommodationId - The complex or hotel
+     * @param input.group - The group, its price in pesos, and how many units it has
+     * @returns The group and its units. After a 5xx or a network failure it may have been created:
+     *   read the list again
+     */
+    createGroup({
+        accommodationId,
+        group
+    }: {
+        readonly accommodationId: string;
+        readonly group: UnitGroupCreateHttpBody;
+    }): Promise<ApiResult<OwnerUnitGroupWithUnits>> {
+        return apiClient.postProtected({
+            path: `${listingPath({ accommodationId })}/unit-groups`,
+            body: group
+        });
+    },
+
+    /**
+     * `PATCH /unit-groups/:groupId`: edits a group over the version its owner was looking at.
+     *
+     * @param input.accommodationId - The complex or hotel
+     * @param input.groupId - The group
+     * @param input.changes - Only what changes (`null` clears it) and the `version` it was read with
+     */
+    updateGroup({
+        accommodationId,
+        groupId,
+        changes
+    }: {
+        readonly accommodationId: string;
+        readonly groupId: string;
+        readonly changes: UnitGroupPatchHttpBody;
+    }): Promise<ApiResult<OwnerUnitGroup>> {
+        return apiClient.patch({
+            path: `${listingPath({ accommodationId })}/unit-groups/${encodeURIComponent(groupId)}`,
+            body: changes
         });
     },
 

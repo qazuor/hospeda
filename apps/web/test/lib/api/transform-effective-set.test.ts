@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { transformProtectedEffectiveSet } from '../../../src/lib/api/transforms';
+import { transformProtectedEffectiveSet } from '../../../src/lib/api/transform-effective-set';
 
 describe('HOS-1646 · cliente web de capacidades · effective set transform', () => {
     it('decodes Infinity and preserves finite values', () => {

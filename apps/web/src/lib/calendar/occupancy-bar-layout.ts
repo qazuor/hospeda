@@ -83,7 +83,7 @@ export interface WeekBarSegment {
 }
 
 /** Returns the local `YYYY-MM-DD` key of the day after `key`. */
-function nextDayKey(key: DateKey): DateKey {
+export function nextDayKey(key: DateKey): DateKey {
     const date = parseDateKey({ dateKey: key });
     date.setDate(date.getDate() + 1);
     return toDateKey({ date });

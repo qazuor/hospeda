@@ -22,6 +22,7 @@ import {
 	buildAccommodationEditorRegistry,
 	buildAccommodationEditorVisibility,
 } from '@/lib/editor/accommodation-editor-sections';
+import type { EditorSaveModel } from '@/lib/editor/editor-registry';
 import type { SupportedLocale } from '@/lib/i18n';
 
 interface Props {
@@ -39,6 +40,8 @@ interface Props {
 	readonly description?: string;
 	/** Optional subtitle under the page heading. */
 	readonly subtitle?: string;
+	/** How this page saves, when it is not how its section does. */
+	readonly saveModel?: EditorSaveModel;
 }
 
 const {
@@ -52,6 +55,7 @@ const {
 	title,
 	description,
 	subtitle,
+	saveModel,
 } = Astro.props;
 
 const registry = buildAccommodationEditorRegistry({
@@ -73,6 +77,7 @@ const registry = buildAccommodationEditorRegistry({
 	title={title}
 	description={description}
 	subtitle={subtitle}
+	saveModel={saveModel}
 >
 	<slot />
 </EditorShellLayout>

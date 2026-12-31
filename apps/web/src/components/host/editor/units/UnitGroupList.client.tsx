@@ -7,7 +7,6 @@
 import type { AccommodationFamily, OwnerUnits, UnitNoun } from '@repo/schemas';
 import { useEffect, useRef, useState } from 'react';
 import { EditorSection } from '@/components/account/editor-shell/EditorSection';
-import { Button } from '@/components/account/ui/Button';
 import { DataList } from '@/components/account/ui/DataList';
 import { EmptyState } from '@/components/account/ui/EmptyState';
 import { ErrorState } from '@/components/account/ui/ErrorState';
@@ -25,8 +24,9 @@ import { type MoveDelta, UnitGroupRow } from './UnitGroupRow';
 import { UnitNounCard } from './UnitNounCard';
 import { UnitUsage } from './UnitUsage';
 import { countShownUnits, resolvePlanUse } from './unit-group-status';
-import { buildUnitGroupUrl, UNIT_GROUP_PAGES_READY } from './unit-pages';
+import { buildUnitGroupUrl } from './unit-pages';
 import { readUnitWords } from './unit-words';
+import { mayHaveHappened } from './unit-write-outcome';
 
 const ROOT = 'accommodation-units.editor';
 
@@ -43,17 +43,10 @@ export interface UnitGroupListProps {
     readonly initialUnits: OwnerUnits | null;
     /** The owner is in the free trial. */
     readonly isTrial?: boolean;
-    /** Whether the pages that add and edit a group exist. */
-    readonly hasGroupPages?: boolean;
 }
 
 /** The change being saved. One at a time: the order needs every group, as the server has them. */
 type PendingChange = { readonly kind: 'order' } | { readonly kind: 'publish'; readonly id: string };
-
-/** Whether the change may have been made in spite of the error. */
-function mayHaveHappened({ status }: ApiError): boolean {
-    return status === 0 || status >= 500;
-}
 
 /**
  * The unit list.
@@ -67,8 +60,7 @@ export function UnitGroupList({
     unitNoun: listingNoun,
     publicationStatus,
     initialUnits,
-    isTrial = false,
-    hasGroupPages = UNIT_GROUP_PAGES_READY
+    isTrial = false
 }: UnitGroupListProps) {
     const { t } = createTranslations(locale);
     const [data, setData] = useState(initialUnits);
@@ -225,21 +217,13 @@ export function UnitGroupList({
         setPending(null);
     }
 
-    const addLabel = t(`${ROOT}.list.add`, undefined, { noun: words.noun });
-    const addButton = hasGroupPages ? (
+    const addButton = (
         <LinkButton
             size="lg"
             href={buildUnitGroupUrl({ locale, accommodationId })}
         >
-            {addLabel}
+            {t(`${ROOT}.list.add`, undefined, { noun: words.noun })}
         </LinkButton>
-    ) : (
-        <Button
-            size="lg"
-            disabled
-        >
-            {addLabel}
-        </Button>
     );
     const identicalHint = t(`${ROOT}.list.identicalHint.${words.gender}`);
 
@@ -293,7 +277,6 @@ export function UnitGroupList({
                                             words={words}
                                             publicationStatus={publicationStatus}
                                             repairUsesPlan={planUse.inRepair > 0}
-                                            hasGroupPages={hasGroupPages}
                                             isFirst={index === 0}
                                             isLast={index === groups.length - 1}
                                             isBusy={pending !== null}

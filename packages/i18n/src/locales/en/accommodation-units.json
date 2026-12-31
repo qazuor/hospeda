@@ -148,6 +148,139 @@
             "save": "Save",
             "saved": "Done. It now says {{nouns}}.",
             "error": "We couldn't change the word. Try again."
+        },
+        "form": {
+            "back": {
+                "feminine": "All the {{nouns}}",
+                "masculine": "All the {{nouns}}"
+            },
+            "data": "Details",
+            "help": "You can save with details missing and fill them in later. To publish you need all of them, except the optional ones and the beds, plus at least one photo.",
+            "saleMode": {
+                "question": "How do you sell it?",
+                "UNIT": "The whole room",
+                "BED": "By the bed"
+            },
+            "name": "Name",
+            "nameHint": "This is the name shown on your listing.",
+            "price": "Price per night ({{currency}})",
+            "pricePerBed": "Price per bed, per night ({{currency}})",
+            "capacity": "Maximum guests",
+            "bedCapacity": "Number of beds",
+            "bedCapacityError": "The number of beds must be a whole number from 1 to 100.",
+            "bedrooms": "Bedrooms",
+            "bedroomsHint": "If it is a studio, enter 0.",
+            "roomBedroomsHint": "How many separate sleeping areas it has. If there is only one, enter 1.",
+            "bathroomKind": {
+                "question": "Is the bathroom private or shared?",
+                "PRIVATE": "Private",
+                "SHARED": "Shared",
+                "sharedHint": "Your listing will say: {{text}}."
+            },
+            "bathrooms": "Bathrooms",
+            "beds": {
+                "title": "Beds",
+                "titlePerBed": "Bed types",
+                "row": "Bed type {{number}}",
+                "kind": "Type",
+                "count": "Quantity",
+                "add": "Add a bed type",
+                "empty": "You haven't added the beds yet.",
+                "kinds": {
+                    "SINGLE": "Single bed",
+                    "DOUBLE": "Double bed",
+                    "QUEEN": "Queen bed",
+                    "KING": "King bed",
+                    "BUNK": "Bunk bed",
+                    "SOFA_BED": "Sofa bed"
+                }
+            },
+            "area": "Area in m²",
+            "description": "Description",
+            "unitCount": {
+                "feminine": "How many identical ones do you have?",
+                "masculine": "How many identical ones do you have?"
+            },
+            "unitCountHint": {
+                "feminine": "Add them just once: they share these details, the photos and the amenities.",
+                "masculine": "Add them just once: they share these details, the photos and the amenities."
+            },
+            "saved": "Done. We saved your changes.",
+            "created": "Done. It is now on your list, not published yet.",
+            "priceUnclear": "We can't tell what this price is. Write it like this: 15,000 or 15000.50.",
+            "integerUnclear": "We can't tell what this number is. Write it without dots or commas.",
+            "review": {
+                "price": {
+                    "BED": "Check this price: it is now for one bed, not for the whole room.",
+                    "UNIT": "Check this price: it is now for the whole room, not for one bed."
+                },
+                "capacity": {
+                    "BED": "Check this number: it now counts beds, not guests.",
+                    "UNIT": "Check this number: it now counts guests, not beds."
+                }
+            },
+            "error": {
+                "fields": "Check the marked fields.",
+                "save": "We couldn't save. Try again.",
+                "unconfirmed": "We couldn't confirm whether it was saved. Check your list of {{nouns}} before saving again.",
+                "stale": {
+                    "feminine": "Someone changed this {{noun}} in another tab. Refresh to see the latest version.",
+                    "masculine": "Someone changed this {{noun}} in another tab. Refresh to see the latest version."
+                },
+                "published": {
+                    "feminine": "Some published {{nouns}} need the marked details. Fill them in to save.",
+                    "masculine": "Some published {{nouns}} need the marked details. Fill them in to save."
+                },
+                "requiredField": {
+                    "feminine": "This is required while any of the {{nouns}} are published.",
+                    "masculine": "This is required while any of the {{nouns}} are published."
+                },
+                "currency": {
+                    "feminine": "The other {{nouns}} on your listing are priced in {{currency}}. Refresh the page to add this one in the same currency.",
+                    "masculine": "The other {{nouns}} on your listing are priced in {{currency}}. Refresh the page to add this one in the same currency."
+                },
+                "maxUnits": "A listing can have up to {{max}} {{nouns}} in total.",
+                "maxGroups": "Your list is full: {{max}} groups of {{nouns}} per listing.",
+                "bedSale": "Only a hotel or a hostel can sell by the bed.",
+                "unconfirmedEdit": "We couldn't confirm whether it was saved. Try saving again.",
+                "alreadySaved": "This had already been saved, without your latest changes. Find it on your list of {{nouns}} to correct it."
+            }
+        },
+        "calendar": {
+            "title": {
+                "feminine": "Calendar of your {{nouns}}",
+                "masculine": "Calendar of your {{nouns}}"
+            },
+            "description": {
+                "feminine": "Each bar is one stay and tells you which {{noun}} it is. A day is fully colored when all of them are taken.",
+                "masculine": "Each bar is one stay and tells you which {{noun}} it is. A day is fully colored when all of them are taken."
+            },
+            "filter": {
+                "label": "What do you want to see",
+                "all": {
+                    "feminine": "All the {{nouns}}",
+                    "masculine": "All the {{nouns}}"
+                },
+                "group": {
+                    "feminine": "All in {{name}}",
+                    "masculine": "All in {{name}}"
+                }
+            },
+            "busy": {
+                "feminine_one": "{{count}} taken",
+                "feminine_other": "{{count}} taken",
+                "masculine_one": "{{count}} taken",
+                "masculine_other": "{{count}} taken"
+            },
+            "free_one": "{{count}} free",
+            "free_other": "{{count}} free",
+            "full": "Full",
+            "fullDay": "Full day",
+            "manual": "Added by you",
+            "bar": "{{name}}, {{source}}. Check-in {{from}}, check-out {{to}}.",
+            "more": "See the {{count}} stays on {{date}}",
+            "readOnly": "For now this calendar is only for viewing: tapping a day or a bar opens nothing.",
+            "loadError": "We couldn't load the calendar. Try again."
         }
     },
     "create": {

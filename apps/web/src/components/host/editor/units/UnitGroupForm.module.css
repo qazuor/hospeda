@@ -1,0 +1,42 @@
+/* UnitGroupForm.module.css — the page that creates or edits a group of units (HOS-55). */
+
+.root {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.back {
+    align-self: flex-start;
+}
+
+.help {
+    margin: 0 0 var(--space-4);
+    font: var(--app-ui);
+    color: var(--core-muted-foreground);
+}
+
+.grid {
+    composes: grid from "../../../account/editor/EditorFieldLayout.module.css";
+}
+
+.full {
+    composes: full from "../../../account/editor/EditorFieldLayout.module.css";
+}
+
+.beds {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.bedsTitle {
+    margin: 0;
+    font: var(--app-control);
+    color: var(--core-foreground);
+}
+
+.review {
+    color: var(--status-warning-fg);
+}

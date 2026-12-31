@@ -18,4 +18,17 @@ describe('buildListingViewHref', () => {
         });
         expect(searchParams.get('page')).toBe('3');
     });
+
+    it('keeps complejos=solo|sin from the list to the map and back (HOS-55)', () => {
+        const map = buildListingViewHref({
+            base: '/es/alojamientos/mapa/',
+            searchParams: new URLSearchParams('complejos=solo&adults=20&page=2')
+        }).href;
+        const back = buildListingViewHref({
+            base: '/es/alojamientos/',
+            searchParams: new URL(map, 'https://hospeda.test').searchParams
+        }).href;
+
+        expect(back).toBe('/es/alojamientos/?complejos=solo&adults=20');
+    });
 });

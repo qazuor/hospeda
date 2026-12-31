@@ -77,6 +77,7 @@ describe('alojamientos/mapa.astro — filters forwarded to the viewport-search r
         for (const key of [
             'q,',
             'types,',
+            'family,',
             'destinationIds,',
             'minPrice,',
             'maxPrice,',
@@ -101,5 +102,14 @@ describe('alojamientos/mapa.astro — filters forwarded to the viewport-search r
         const islandEnd = src.indexOf('</AccommodationsListingMap>');
         const islandSection = src.slice(islandStart, islandEnd);
         expect(islandSection).toContain('extraSearchParams={mapExtraSearchParams}');
+    });
+
+    it('reads complejos=solo|sin and keeps it when another filter is used (HOS-55)', () => {
+        expect(src).toContain(
+            'const { family } = parseAccommodationListingFilters({ searchParams: url.searchParams });'
+        );
+        const start = src.indexOf('<FilterSidebar');
+        const sidebar = src.slice(start, src.indexOf('/>', start));
+        expect(sidebar).toContain('passthroughFilters={passthroughFilters}');
     });
 });

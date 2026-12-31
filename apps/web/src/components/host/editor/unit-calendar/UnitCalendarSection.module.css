@@ -1,0 +1,249 @@
+/* UnitCalendarSection.module.css — the calendar of a complex or hotel (HOS-55).
+ *
+ * Each bar lives in the cell where it starts and grows over the next ones: `--span` days, on the
+ * row `--row`. Every cell has room for the same four rows (`MAX_DAY_ROWS` in
+ * `lib/calendar/unit-occupancy-bars.ts`), so the height never depends on how busy a week is.
+ * The colors of the origins are the ones of `CalendarSection.module.css` (`--bar-color`). */
+
+.filter {
+    max-inline-size: 24rem;
+    margin-block-end: var(--space-4);
+}
+
+.skeleton {
+    min-block-size: 24rem;
+}
+
+.note {
+    margin: 0 0 var(--space-3);
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}
+
+.table {
+    --rows: 4;
+    --head: 1.75rem;
+    --bar-height: 1.25rem;
+    --bar-gap: 0.25rem;
+
+    inline-size: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-inline-start: 1px solid var(--border);
+}
+
+.weekday {
+    padding: var(--space-1) 0;
+    border-block-end: 1px solid var(--border);
+    font-family: var(--font-sans);
+    font-size: var(--app-caption-size);
+    font-weight: 600;
+    color: var(--core-muted-foreground);
+    text-align: center;
+    text-transform: capitalize;
+}
+
+.cell {
+    position: relative;
+    box-sizing: border-box;
+    block-size: calc(var(--head) + var(--rows) * (var(--bar-height) + var(--bar-gap)));
+    padding: 0;
+    border-inline-end: 1px solid var(--border);
+    border-block-end: 1px solid var(--border);
+    background-color: var(--core-card);
+}
+
+.outside {
+    background-color: var(--surface-warm);
+}
+
+.day {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-1);
+    margin: 0;
+    padding: var(--space-1);
+    border: 0;
+    background-color: transparent;
+    font-family: var(--font-sans);
+    font-size: var(--app-caption-size);
+    line-height: 1.25rem;
+    color: var(--core-foreground);
+    cursor: pointer;
+}
+
+.day:hover {
+    outline: 1px solid var(--brand-primary);
+    outline-offset: -1px;
+}
+
+/* The ring goes over the bars, or they would cover part of it. The day stays under them: with its
+ * background it would hide them. */
+.day:focus-visible {
+    outline: none;
+}
+
+.day:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+}
+
+.dayPast {
+    background-color: var(--muted);
+    color: var(--core-muted-foreground);
+}
+
+/* After the past one: a full day looks full whenever it was. */
+.dayFull {
+    background-color: var(--destructive-a10);
+    color: var(--status-danger-fg);
+}
+
+.dayNumber {
+    min-inline-size: 1.25rem;
+    border-radius: var(--radius-pill);
+    text-align: center;
+}
+
+.dayToday .dayNumber {
+    background-color: var(--brand-primary);
+    color: var(--primary-foreground);
+    font-weight: 700;
+}
+
+.fullMark {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: 1.25rem;
+    font-weight: 600;
+}
+
+/* Both are set inline for each one; these values only say what they are. */
+.bar,
+.more {
+    --span: 1;
+    --row: 0;
+
+    position: absolute;
+    z-index: 2;
+    inset-block-start: calc(var(--head) + var(--row) * (var(--bar-height) + var(--bar-gap)));
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    box-sizing: border-box;
+    block-size: var(--bar-height);
+    margin: 0;
+    padding: 0 var(--space-1);
+    overflow: hidden;
+    font-family: var(--font-sans);
+    font-size: var(--app-caption-size);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+/* A cell is measured without its border: each day after the first adds one. */
+.bar {
+    inset-inline-start: 0;
+    inline-size: calc(var(--span) * (100% + 1px) - 1px);
+    border: 1px solid color-mix(in oklch, var(--bar-color) 40%, var(--core-card));
+    background-color: color-mix(in oklch, var(--bar-color) 18%, var(--core-card));
+    color: color-mix(in oklch, var(--bar-color), var(--core-foreground) 40%);
+}
+
+.barStart {
+    border-start-start-radius: var(--radius-pill);
+    border-end-start-radius: var(--radius-pill);
+}
+
+.barEnd {
+    border-start-end-radius: var(--radius-pill);
+    border-end-end-radius: var(--radius-pill);
+}
+
+.more {
+    inset-inline: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--muted);
+    color: var(--core-foreground);
+}
+
+.bar:hover,
+.more:hover {
+    filter: brightness(0.95);
+}
+
+.day[aria-disabled="true"],
+.bar[aria-disabled="true"],
+.more[aria-disabled="true"] {
+    cursor: default;
+}
+
+.originMark,
+.originLetter {
+    flex: none;
+}
+
+.originLetter {
+    padding-inline-end: 2px;
+    border-inline-end: 1px solid currentcolor;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.barName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.barInitial {
+    display: none;
+}
+
+.visuallyHidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* The Section is the container. */
+@container (width < 48rem) {
+    .fullText {
+        display: none;
+    }
+}
+
+/* A day is about 42px wide on a phone of 360px. */
+@container (width < 37.5rem) {
+    .barName {
+        display: none;
+    }
+
+    .barInitial {
+        display: inline;
+    }
+
+    .bar,
+    .more {
+        gap: 2px;
+        padding: 0 2px;
+    }
+}

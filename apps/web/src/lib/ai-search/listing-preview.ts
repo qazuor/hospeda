@@ -71,7 +71,13 @@ function toAccommodationPreviewItem({
             currency: card.price.currency,
             locale
         });
-        detail = [t('aiSearch.chat.priceFrom'), amount, t('aiSearch.chat.pricePerNight')]
+        // HOS-55: the cheapest place of a hostel may be a bed, as its card says.
+        detail = [
+            t('aiSearch.chat.priceFrom'),
+            amount,
+            t('aiSearch.chat.pricePerNight'),
+            card.units?.bedLabel
+        ]
             .filter(Boolean)
             .join(' ');
     } else if (card.type) {

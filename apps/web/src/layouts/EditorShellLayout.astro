@@ -43,7 +43,11 @@ import AccountLayout from '@/layouts/AccountLayout.astro';
 import { buildAccountBreadcrumbs } from '@/lib/account/account-breadcrumbs';
 import { getAccountSectionLabel } from '@/lib/account-nav-model';
 import type { EditorSectionStatus } from '@/lib/editor/editor-hub-status-model';
-import type { EditorRegistry, EditorSectionVisibility } from '@/lib/editor/editor-registry';
+import type {
+	EditorRegistry,
+	EditorSaveModel,
+	EditorSectionVisibility,
+} from '@/lib/editor/editor-registry';
 import { buildEditorNavModel } from '@/lib/editor/editor-route-nav-model';
 import { buildEditorSwitcherModel } from '@/lib/editor/editor-switcher-model';
 import { pageHelpAnchor, sectionHelpAnchor } from '@/lib/help/help-entry';
@@ -73,6 +77,8 @@ interface Props {
 	readonly description?: string;
 	/** Optional subtitle under the page heading. */
 	readonly subtitle?: string;
+	/** How this page saves, when it is not how its section does. */
+	readonly saveModel?: EditorSaveModel;
 }
 
 const {
@@ -88,6 +94,7 @@ const {
 	title,
 	description,
 	subtitle,
+	saveModel: pageSaveModel,
 } = Astro.props;
 
 const { t } = createTranslations(locale);
@@ -114,7 +121,8 @@ const switcherModel = isHub ? null : buildEditorSwitcherModel({ groups: navGroup
 
 const saveModel = isHub
 	? undefined
-	: registry.sections.find((section) => section.id === currentSectionId)?.saveModel;
+	: (pageSaveModel ??
+		registry.sections.find((section) => section.id === currentSectionId)?.saveModel);
 ---
 
 <AccountLayout locale={locale} title={title} description={description} activeSection={accountSection}>

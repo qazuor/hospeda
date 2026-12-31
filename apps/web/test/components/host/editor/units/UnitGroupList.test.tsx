@@ -171,23 +171,18 @@ describe('the list', () => {
         renderList({ unitNoun: 'APARTMENT', initialUnits: owned({ unitNoun: 'APARTMENT' }) });
 
         expect(screen.getByRole('heading', { name: 'Tus departamentos' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Agregar departamento' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Agregar departamento' })).toBeInTheDocument();
         expect(screen.getByText('Publicados 2 de 8')).toBeInTheDocument();
         expect(screen.getByRole('list', { name: 'Tus departamentos' })).toBeInTheDocument();
         expect(screen.getByText('2 de 3 publicados')).toBeInTheDocument();
     });
 
-    it('links nowhere until the pages of a group exist, and links to them after', () => {
-        const incomplete = owned({
-            groups: [group(1, 'Coral', ['DRAFT'], { missing: ['price'] })]
+    it('links to the page that adds a group, to the one that edits it and to what it misses', () => {
+        renderList({
+            initialUnits: owned({
+                groups: [group(1, 'Coral', ['DRAFT'], { missing: ['price'] })]
+            })
         });
-        const { unmount } = renderList({ initialUnits: incomplete });
-        expect(screen.queryAllByRole('link')).toEqual([]);
-        expect(screen.getByRole('button', { name: 'Agregar cabaña' })).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'Editar Coral' })).toBeDisabled();
-        unmount();
-
-        renderList({ initialUnits: incomplete, hasGroupPages: true });
         const base = `/es/mi-cuenta/propiedades/${LISTING}/editar/unidades`;
         const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
         expect(href('Agregar cabaña')).toBe(`${base}/nueva/`);

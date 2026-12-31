@@ -148,6 +148,139 @@
             "save": "Salvar",
             "saved": "Pronto. Agora aparece {{nouns}}.",
             "error": "Não foi possível mudar a palavra. Tente de novo."
+        },
+        "form": {
+            "back": {
+                "feminine": "Todas as {{nouns}}",
+                "masculine": "Todos os {{nouns}}"
+            },
+            "data": "Dados",
+            "help": "Você pode salvar mesmo faltando dados e completá-los depois. Para publicar são necessários todos, menos os opcionais e as camas, e pelo menos uma foto.",
+            "saleMode": {
+                "question": "Como você vende?",
+                "UNIT": "O quarto inteiro",
+                "BED": "Por cama"
+            },
+            "name": "Nome",
+            "nameHint": "É o nome que aparece no seu anúncio.",
+            "price": "Preço por noite ({{currency}})",
+            "pricePerBed": "Preço por cama e por noite ({{currency}})",
+            "capacity": "Pessoas, máximo",
+            "bedCapacity": "Quantidade de camas",
+            "bedCapacityError": "A quantidade de camas deve ser um número inteiro, de 1 a 100.",
+            "bedrooms": "Dormitórios",
+            "bedroomsHint": "Se for um estúdio, coloque 0.",
+            "roomBedroomsHint": "Quantos ambientes para dormir ele tem. Se for um só, coloque 1.",
+            "bathroomKind": {
+                "question": "O banheiro é privativo ou compartilhado?",
+                "PRIVATE": "Privativo",
+                "SHARED": "Compartilhado",
+                "sharedHint": "No seu anúncio vai aparecer: {{text}}."
+            },
+            "bathrooms": "Banheiros",
+            "beds": {
+                "title": "Camas",
+                "titlePerBed": "Tipos de cama",
+                "row": "Tipo de cama {{number}}",
+                "kind": "Tipo",
+                "count": "Quantidade",
+                "add": "Adicionar um tipo de cama",
+                "empty": "Você ainda não cadastrou as camas.",
+                "kinds": {
+                    "SINGLE": "Cama de solteiro",
+                    "DOUBLE": "Cama de casal",
+                    "QUEEN": "Cama queen",
+                    "KING": "Cama king",
+                    "BUNK": "Beliche",
+                    "SOFA_BED": "Sofá-cama"
+                }
+            },
+            "area": "Área em m²",
+            "description": "Descrição",
+            "unitCount": {
+                "feminine": "Quantas iguais você tem?",
+                "masculine": "Quantos iguais você tem?"
+            },
+            "unitCountHint": {
+                "feminine": "São cadastradas uma única vez: compartilham estes dados, as fotos e as comodidades.",
+                "masculine": "São cadastrados uma única vez: compartilham estes dados, as fotos e as comodidades."
+            },
+            "saved": "Pronto. Salvamos as alterações.",
+            "created": "Pronto. Já está na sua lista, sem publicar.",
+            "priceUnclear": "Não dá para entender este preço. Escreva assim: 15.000 ou 15000,50.",
+            "integerUnclear": "Não dá para entender este número. Escreva sem pontos nem vírgulas.",
+            "review": {
+                "price": {
+                    "BED": "Revise este preço: agora é o de uma cama, não o do quarto inteiro.",
+                    "UNIT": "Revise este preço: agora é o do quarto inteiro, não o de uma cama."
+                },
+                "capacity": {
+                    "BED": "Revise este número: agora conta camas, não pessoas.",
+                    "UNIT": "Revise este número: agora conta pessoas, não camas."
+                }
+            },
+            "error": {
+                "fields": "Revise os campos marcados.",
+                "save": "Não foi possível salvar. Tente de novo.",
+                "unconfirmed": "Não foi possível confirmar se foi salvo. Veja sua lista de {{nouns}} antes de salvar de novo.",
+                "stale": {
+                    "feminine": "Alguém alterou esta {{noun}} em outra aba. Atualize para ver a versão mais recente.",
+                    "masculine": "Alguém alterou este {{noun}} em outra aba. Atualize para ver a versão mais recente."
+                },
+                "published": {
+                    "feminine": "Há {{nouns}} publicadas que precisam dos dados marcados. Complete-os para salvar.",
+                    "masculine": "Há {{nouns}} publicados que precisam dos dados marcados. Complete-os para salvar."
+                },
+                "requiredField": {
+                    "feminine": "Este dado é necessário enquanto houver {{nouns}} publicadas.",
+                    "masculine": "Este dado é necessário enquanto houver {{nouns}} publicados."
+                },
+                "currency": {
+                    "feminine": "As outras {{nouns}} do seu anúncio têm o preço em {{currency}}. Atualize a página para cadastrar esta na mesma moeda.",
+                    "masculine": "Os outros {{nouns}} do seu anúncio têm o preço em {{currency}}. Atualize a página para cadastrar este na mesma moeda."
+                },
+                "maxUnits": "Um anúncio pode ter até {{max}} {{nouns}} no total.",
+                "maxGroups": "Sua lista está cheia: {{max}} grupos de {{nouns}} por anúncio.",
+                "bedSale": "Só um hotel ou um hostel pode vender por cama.",
+                "unconfirmedEdit": "Não foi possível confirmar se foi salvo. Tente salvar de novo.",
+                "alreadySaved": "Isto já tinha sido salvo, sem suas últimas alterações. Procure na sua lista de {{nouns}} para corrigir."
+            }
+        },
+        "calendar": {
+            "title": {
+                "feminine": "Calendário das suas {{nouns}}",
+                "masculine": "Calendário dos seus {{nouns}}"
+            },
+            "description": {
+                "feminine": "Cada barra é uma ocupação e diz qual {{noun}} é. Um dia fica todo pintado quando todas estão ocupadas.",
+                "masculine": "Cada barra é uma ocupação e diz qual {{noun}} é. Um dia fica todo pintado quando todos estão ocupados."
+            },
+            "filter": {
+                "label": "O que você quer ver",
+                "all": {
+                    "feminine": "Todas as {{nouns}}",
+                    "masculine": "Todos os {{nouns}}"
+                },
+                "group": {
+                    "feminine": "Todas de {{name}}",
+                    "masculine": "Todos de {{name}}"
+                }
+            },
+            "busy": {
+                "feminine_one": "{{count}} ocupada",
+                "feminine_other": "{{count}} ocupadas",
+                "masculine_one": "{{count}} ocupado",
+                "masculine_other": "{{count}} ocupados"
+            },
+            "free_one": "{{count}} livre",
+            "free_other": "{{count}} livres",
+            "full": "Lotado",
+            "fullDay": "Dia lotado",
+            "manual": "Adicionada por você",
+            "bar": "{{name}}, {{source}}. Entram em {{from}}, saem em {{to}}.",
+            "more": "Ver as {{count}} ocupações de {{date}}",
+            "readOnly": "Por enquanto este calendário é só para consulta: tocar em um dia ou em uma barra não abre nada.",
+            "loadError": "Não foi possível carregar o calendário. Tente de novo."
         }
     },
     "create": {

@@ -42,9 +42,23 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // HOS-4022 what a complex rents out: the same nouns, as option labels.
     Bungalows: ['en'],
     Casas: ['pt'],
+    // HOS-4043 unit group form: these words about beds are the same in Brazilian Portuguese.
+    'Cama king': ['pt'],
+    'Cama queen': ['pt'],
+    Camas: ['pt'],
+    'Por cama': ['pt'],
+    // HOS-4039 price unit of a card: same phrase in Brazilian Portuguese.
+    'por cama': ['pt'],
+    'Tipo de cama {{number}}': ['pt'],
+    'Tipos de cama': ['pt'],
     // HOS-4025 unit list buttons: both verbs are the same in Brazilian Portuguese.
     'Editar {{name}}': ['pt'],
     'Publicar {{name}}': ['pt'],
+    // HOS-4104 days of the calendar of a complex: same words in Brazilian Portuguese.
+    '{{count}} ocupada': ['pt'],
+    '{{count}} ocupadas': ['pt'],
+    '{{count}} ocupado': ['pt'],
+    '{{count}} ocupados': ['pt'],
     // HOS-4485 editor section of a complex: same word in Brazilian Portuguese.
     Unidades: ['pt'],
     // HOS-3217 public stats page and its admin screen: same spelling in Brazilian Portuguese.

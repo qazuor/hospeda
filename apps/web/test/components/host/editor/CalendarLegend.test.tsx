@@ -87,4 +87,29 @@ describe('CalendarLegend', () => {
         // Data-driven (HOS-175): absent sources stay absent.
         expect(screen.queryByText(/Booking/)).not.toBeInTheDocument();
     });
+
+    it('uses the words of a calendar with several units, and leaves out the departure', () => {
+        const { rerender } = renderLegend();
+        expect(screen.getByText('Salida')).toBeInTheDocument();
+        rerender(
+            <CalendarLegend
+                t={t}
+                presentSources={new Set([OccupancySourceEnum.AIRBNB])}
+                unitLabels={{
+                    fullDay: 'Día completo',
+                    manual: 'Cargada por vos',
+                    renderMark: (source) => <i>{`mark-${source}`}</i>
+                }}
+            />
+        );
+        expect(screen.getByText('Día completo')).toBeInTheDocument();
+        expect(screen.getByText('Cargada por vos')).toHaveTextContent(
+            `mark-${OccupancySourceEnum.MANUAL}`
+        );
+        expect(screen.getByText('Sincronizado — Airbnb')).toHaveTextContent(
+            `mark-${OccupancySourceEnum.AIRBNB}`
+        );
+        expect(screen.queryByText('Bloqueado manualmente')).not.toBeInTheDocument();
+        expect(screen.queryByText('Salida')).not.toBeInTheDocument();
+    });
 });

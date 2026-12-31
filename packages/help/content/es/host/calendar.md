@@ -40,7 +40,7 @@ covers:
   - "entitlement:can_sync_external_calendar"
 entryFor:
   - "section:accommodation.calendario"
-reviewedAt: "2026-12-30"
+reviewedAt: "2026-12-31"
 ---
 
 ## Qué podés hacer
@@ -50,7 +50,7 @@ Bloquear y liberar fechas, y conectar calendarios externos, desde {{link:section
 ## Cómo se hace
 
 1. Abrí el editor de tu alojamiento («Mis alojamientos» → «Editar») y entrá a «Calendario». Es una sección de alojamientos.
-2. En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Con «Liberar» desbloqueás. Esas fechas no aparecen disponibles en las búsquedas.
+2. En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Esas fechas no aparecen disponibles en las búsquedas. Para liberarlas, tocá el bloqueo en el calendario y elegí «Eliminar bloqueo».
 3. Para sincronizar con otro calendario, tocá «Conectar calendarios externos».
 4. Con Google Calendar, tocá «Conectar Google Calendar» y aprobá el acceso de solo lectura. Con Airbnb, Booking.com u otro, pegá la URL de exportación en formato iCal (.ics) y tocá «Conectar».
 5. Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar.

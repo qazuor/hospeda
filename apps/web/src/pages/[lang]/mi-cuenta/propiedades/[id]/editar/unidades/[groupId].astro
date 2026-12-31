@@ -1,0 +1,92 @@
+---
+/**
+ * @file unidades/[groupId].astro
+ * @description Data of a group of identical units of a complex or hotel (HOS-55, U7.6). With
+ * `nueva` as the id, it creates one.
+ *
+ * A common listing has no units: `resolveEditorPage` sends it back to the hub. A group that is not
+ * of this listing gets the same not-found page as a listing of somebody else.
+ */
+
+import { PageLoadError } from '@/components/account/PageLoadError.client';
+import { UnitGroupForm } from '@/components/host/editor/units/UnitGroupForm.client';
+import {
+	resolveUnitGroupCurrency,
+	resolveUnitGroupPage,
+} from '@/components/host/editor/units/unit-pages';
+import { readUnitWords } from '@/components/host/editor/units/unit-words';
+import EditorSectionLayout from '@/layouts/EditorSectionLayout.astro';
+import { guardPublisherArea } from '@/lib/account/publisher-access';
+import { buildAccountNotFoundTarget } from '@/lib/account-not-found';
+import { unitsApi } from '@/lib/api/unit-endpoints';
+import { resolveEditorPage } from '@/lib/editor/resolve-editor-page';
+import { createTranslations } from '@/lib/i18n';
+
+export const prerender = false;
+const denied = guardPublisherArea({ astro: Astro, area: 'accommodationEdit' });
+if (denied) return denied;
+
+const resolution = await resolveEditorPage({
+	astro: Astro,
+	sectionSlug: 'unidades',
+	need: ['translations'],
+});
+
+if (resolution.redirect) return resolution.redirect;
+
+const { data, locale, accommodationId, sectionId } = resolution;
+const view = resolveUnitGroupPage({
+	groupId: Astro.params.groupId,
+	units: await unitsApi.list({
+		accommodationId,
+		cookieHeader: Astro.request.headers.get('cookie') ?? undefined,
+	}),
+});
+if (view.kind === 'notFound') {
+	return Astro.rewrite(buildAccountNotFoundTarget({ locale, back: 'properties' }));
+}
+
+const { t } = createTranslations(locale);
+const family = data.accommodation.family === 'HOTEL' ? 'HOTEL' : 'COMPLEX';
+// A hotel has rooms; every complex has a word, and the fallback only satisfies the type.
+const unitNoun = family === 'HOTEL' ? 'ROOM' : (data.accommodation.unitNoun ?? 'ROOM');
+const { noun } = readUnitWords({ unitNoun, t });
+const title =
+	view.kind === 'edit'
+		? view.group.name
+		: view.kind === 'create'
+			? t('accommodation-units.editor.list.add', undefined, { noun })
+			: t(`accommodation-units.editor.sectionTitle.${unitNoun}`);
+---
+
+<EditorSectionLayout
+	locale={locale}
+	accommodationId={accommodationId}
+	accommodationName={data.accommodation.name}
+	accommodation={data.accommodation}
+	currentSectionId={sectionId}
+	currentSectionSlug="unidades"
+	hasTranslations={data.translations !== null}
+	title={title}
+	saveModel="bar"
+>
+	{
+		view.kind === 'failed' ? (
+			<PageLoadError client:load locale={locale} />
+		) : (
+			<UnitGroupForm
+				client:load
+				locale={locale}
+				accommodationId={accommodationId}
+				family={family}
+				unitNoun={unitNoun}
+				group={view.kind === 'edit' ? view.group : null}
+				knownGroupIds={view.groups.map(({ id }) => id)}
+				currency={resolveUnitGroupCurrency({
+					view,
+					listingCurrency: data.accommodation.currency,
+				})}
+			/>
+		)
+	}
+</EditorSectionLayout>

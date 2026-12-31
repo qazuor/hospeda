@@ -21,7 +21,19 @@ import { initApp } from '../../../../src/app.js';
 import { clearCache } from '../../../../src/middlewares/cache.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
-const { searchSpy } = vi.hoisted(() => ({ searchSpy: vi.fn() }));
+const { searchSpy, summariesSpy } = vi.hoisted(() => ({
+    searchSpy: vi.fn(),
+    summariesSpy: vi.fn()
+}));
+
+vi.mock('@repo/db', async () => ({
+    ...(await import('../../../helpers/mocks/db-mock')).createDbMock(),
+    findUnitSummariesForPage: summariesSpy
+}));
+
+vi.mock('../../../../src/utils/public-accommodation-projection', () => ({
+    projectPublicAccommodations: async ({ listings }: { listings: readonly unknown[] }) => listings
+}));
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
@@ -52,6 +64,7 @@ describe('GET /api/v1/public/users/:id/accommodations', () => {
         // answer is replayed and the service spy is never reached.
         clearCache();
         searchSpy.mockReset();
+        summariesSpy.mockReset();
         searchSpy.mockResolvedValue({ data: { items: [], total: 0 } });
     });
 
@@ -126,6 +139,68 @@ describe('GET /api/v1/public/users/:id/accommodations', () => {
                 totalPages: 0
             });
             expect(body.data.pagination).toHaveProperty('pageSize');
+        });
+    });
+
+    // -----------------------------------------------------------------------
+    // Units of a complex or hotel (HOS-55)
+    // -----------------------------------------------------------------------
+
+    describe('Units of a complex or hotel (HOS-55)', () => {
+        const ROW = {
+            id: '123e4567-e89b-42d3-a456-426614174002',
+            slug: 'casa-test',
+            name: 'Casa Test',
+            type: 'HOUSE',
+            summary: 'A short summary for testing purposes here.',
+            description: 'A longer description that satisfies the minimum length requirement.',
+            destinationId: '123e4567-e89b-42d3-a456-426614174001',
+            price: { price: 18_000, currency: 'ARS' },
+            createdAt: new Date('2026-01-01T00:00:00.000Z'),
+            updatedAt: new Date('2026-01-01T00:00:00.000Z')
+        };
+        const SUMMARY = {
+            unitCount: 5,
+            unitGroupSummaries: [{ name: 'Dormi mixto', price: 18_000, saleMode: 'BED' }],
+            fromPriceSaleMode: 'BED',
+            matchedPlaces: 22
+        };
+
+        /** The items the route answers when the service finds these rows. */
+        const itemsOf = async (rows: readonly object[]) => {
+            clearCache();
+            searchSpy.mockResolvedValue({ data: { items: rows, total: rows.length } });
+            const res = await get(`${BASE}/${NONEXISTENT_USER_UUID}/accommodations`);
+            expect(res.status).toBe(200);
+            return (await res.json()).data.items as Record<string, unknown>[];
+        };
+
+        it('gives a hostel its unit fields, with one query for the page', async () => {
+            const hostel = { ...ROW, family: 'HOTEL', unitNoun: 'ROOM' };
+            const other = { ...hostel, id: '123e4567-e89b-42d3-a456-426614174003' };
+            const common = { ...ROW, id: '123e4567-e89b-42d3-a456-426614174004', family: 'SINGLE' };
+            summariesSpy.mockResolvedValue(new Map([hostel, other].map(({ id }) => [id, SUMMARY])));
+
+            const items = await itemsOf([hostel, common, other]);
+
+            expect(items[0]).toMatchObject({ family: 'HOTEL', unitNoun: 'ROOM', ...SUMMARY });
+            expect(items[2]).toMatchObject({ id: other.id, ...SUMMARY });
+            expect(summariesSpy).toHaveBeenCalledOnce();
+            expect(summariesSpy).toHaveBeenCalledWith({
+                accommodationIds: [hostel.id, other.id],
+                params: {}
+            });
+        });
+
+        it('answers a common listing as before, without the query', async () => {
+            const [before] = await itemsOf([ROW]);
+            const [item] = await itemsOf([{ ...ROW, family: 'SINGLE', unitNoun: null }]);
+
+            expect(item).toMatchObject({ id: ROW.id, name: ROW.name });
+            expect(item).toEqual(before);
+            expect(item).not.toHaveProperty('family');
+            expect(item).not.toHaveProperty('unitNoun');
+            expect(summariesSpy).not.toHaveBeenCalled();
         });
     });
 

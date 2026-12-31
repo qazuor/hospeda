@@ -87,6 +87,22 @@
     white-space: nowrap;
 }
 
+/* What the listing is and its units ("Complejo, 12 cabañas", HOS-55). The look is the shared
+ * `.units-badge`. It stops before the favorite button, and goes below the "Nuevo" ribbon. */
+.acc-card__units-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    max-inline-size: calc(100% - 92px);
+    z-index: 2;
+    pointer-events: none;
+}
+
+.acc-card__units-badge--below-new,
+.acc-card__link:has(:global([role="checkbox"])) .acc-card__units-badge {
+    top: 68px;
+}
+
 /* Photo badge row: featured + promotion pill(s) on ONE line, bottom-left just
  * above the wave (top-left is the "Nuevo" corner, top-right the favorite).
  * Out of the content column so the name starts at the same height on every

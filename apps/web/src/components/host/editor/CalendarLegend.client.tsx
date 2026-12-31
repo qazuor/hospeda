@@ -19,7 +19,7 @@
 
 import { ChevronDownIcon, GoogleIcon } from '@repo/icons';
 import { OccupancySourceEnum } from '@repo/schemas';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { cn } from '@/lib/cn';
 import type { TranslationFn } from '@/lib/i18n';
 import legendStyles from './CalendarLegend.module.css';
@@ -30,13 +30,23 @@ export interface CalendarLegendProps {
     readonly t: TranslationFn;
     /** The occupancy sources actually present in the viewed month. */
     readonly presentSources: ReadonlySet<OccupancySourceEnum>;
+    /**
+     * The words of a calendar with several units (HOS-4104): it adds the full day and says who
+     * entered the dates. It leaves out the departure, which that calendar does not draw.
+     * `renderMark` draws what tells the origins apart without color.
+     */
+    readonly unitLabels?: {
+        readonly fullDay: string;
+        readonly manual: string;
+        readonly renderMark: (source: OccupancySourceEnum) => ReactNode;
+    };
 }
 
 /**
  * Legend explaining the free / manual / sync-source markers — showing only the
  * markers relevant to the viewed month (plus "Libre", always).
  */
-export function CalendarLegend({ t, presentSources }: CalendarLegendProps) {
+export function CalendarLegend({ t, presentSources, unitLabels }: CalendarLegendProps) {
     const has = (source: OccupancySourceEnum) => presentSources.has(source);
     // Collapsed by default. CSS decides whether the toggle is shown at all, so
     // this state is inert on wider screens rather than hiding anything there.
@@ -75,17 +85,26 @@ export function CalendarLegend({ t, presentSources }: CalendarLegendProps) {
                     <span className={cn(legendStyles.legendDot, styles.dotPast)} />
                     {t('host.properties.editor.calendar.legend.past', 'Días pasados')}
                 </span>
-                <span className={legendStyles.legendItem}>
-                    <span className={cn(legendStyles.legendDot, styles.dotCheckout)} />
-                    {t('host.properties.editor.calendar.legend.checkout', 'Salida')}
-                </span>
+                {unitLabels ? (
+                    <span className={legendStyles.legendItem}>
+                        <span className={cn(legendStyles.legendDot, styles.dotFullDay)} />
+                        {unitLabels.fullDay}
+                    </span>
+                ) : (
+                    <span className={legendStyles.legendItem}>
+                        <span className={cn(legendStyles.legendDot, styles.dotCheckout)} />
+                        {t('host.properties.editor.calendar.legend.checkout', 'Salida')}
+                    </span>
+                )}
                 <span className={legendStyles.legendItem}>
                     <span className={cn(legendStyles.legendDot, styles.dotOutside)} />
                     {t('host.properties.editor.calendar.legend.outside', 'Fuera del mes')}
                 </span>
                 <span className={legendStyles.legendItem}>
                     <span className={cn(legendStyles.legendDot, styles.dotManual)} />
-                    {t('host.properties.editor.calendar.legend.manual', 'Bloqueado manualmente')}
+                    {unitLabels?.renderMark(OccupancySourceEnum.MANUAL)}
+                    {unitLabels?.manual ??
+                        t('host.properties.editor.calendar.legend.manual', 'Bloqueado manualmente')}
                 </span>
                 {has(OccupancySourceEnum.GOOGLE_CALENDAR) && (
                     <span className={legendStyles.legendItem}>
@@ -103,6 +122,7 @@ export function CalendarLegend({ t, presentSources }: CalendarLegendProps) {
                 {has(OccupancySourceEnum.AIRBNB) && (
                     <span className={legendStyles.legendItem}>
                         <span className={cn(legendStyles.legendDot, styles.dotAirbnb)} />
+                        {unitLabels?.renderMark(OccupancySourceEnum.AIRBNB)}
                         {t(
                             'host.properties.editor.calendar.legend.airbnb',
                             'Sincronizado — Airbnb'
@@ -112,6 +132,7 @@ export function CalendarLegend({ t, presentSources }: CalendarLegendProps) {
                 {has(OccupancySourceEnum.BOOKING) && (
                     <span className={legendStyles.legendItem}>
                         <span className={cn(legendStyles.legendDot, styles.dotBooking)} />
+                        {unitLabels?.renderMark(OccupancySourceEnum.BOOKING)}
                         {t(
                             'host.properties.editor.calendar.legend.booking',
                             'Sincronizado — Booking.com'
@@ -121,6 +142,7 @@ export function CalendarLegend({ t, presentSources }: CalendarLegendProps) {
                 {has(OccupancySourceEnum.OTHER) && (
                     <span className={legendStyles.legendItem}>
                         <span className={cn(legendStyles.legendDot, styles.dotOther)} />
+                        {unitLabels?.renderMark(OccupancySourceEnum.OTHER)}
                         {t(
                             'host.properties.editor.calendar.legend.other',
                             'Sincronizado — Otro calendario'

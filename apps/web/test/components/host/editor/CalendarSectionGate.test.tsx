@@ -6,6 +6,8 @@
  * none. The shared `PlanEntitlementGate` decides; only the locked look changed.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -32,6 +34,12 @@ vi.mock('@/hooks/useMyEntitlements', () => ({
 vi.mock('@/components/host/editor/CalendarSection.client', () => ({
     CalendarSection: ({ accommodationId }: { accommodationId: string }) => (
         <div data-testid="calendar-section">{accommodationId}</div>
+    )
+}));
+
+vi.mock('@/components/host/editor/unit-calendar/UnitCalendarSection.client', () => ({
+    UnitCalendarSection: (props: Record<string, unknown>) => (
+        <div data-testid="unit-calendar">{JSON.stringify(props)}</div>
     )
 }));
 
@@ -115,5 +123,68 @@ describe('CalendarSectionGate', () => {
         // Assert
         expect(screen.queryByTestId('calendar-section')).not.toBeInTheDocument();
         expect(container.querySelector('[data-reason="plan"]')).not.toBeNull();
+    });
+});
+
+describe('CalendarSectionGate by family (HOS-4104)', () => {
+    const renderFamily = (family: 'SINGLE' | 'COMPLEX' | 'HOTEL') =>
+        render(
+            <CalendarSectionGate
+                locale="es"
+                accommodationId="acc-1"
+                upsellPlanName="Plan Pro"
+                plansHref={PLANS_HREF}
+                family={family}
+                unitNoun={family === 'SINGLE' ? null : 'CABIN'}
+                publicationStatus="PUBLISHED"
+            />
+        );
+
+    beforeEach(() => {
+        mockHas.mockReset();
+        mockState.isLoading = false;
+        mockState.error = null;
+    });
+
+    it('keeps the calendar of today for a common listing', () => {
+        mockHas.mockReturnValue(true);
+        renderFamily('SINGLE');
+        expect(screen.getByTestId('calendar-section')).toHaveTextContent('acc-1');
+        expect(screen.queryByTestId('unit-calendar')).not.toBeInTheDocument();
+    });
+
+    it.each([
+        'COMPLEX',
+        'HOTEL'
+    ] as const)('gives a %s the calendar of its units', async (family) => {
+        mockHas.mockReturnValue(true);
+        renderFamily(family);
+        expect(JSON.parse((await screen.findByTestId('unit-calendar')).textContent ?? '')).toEqual({
+            locale: 'es',
+            accommodationId: 'acc-1',
+            family,
+            unitNoun: 'CABIN',
+            publicationStatus: 'PUBLISHED'
+        });
+        expect(screen.queryByTestId('calendar-section')).not.toBeInTheDocument();
+    });
+
+    it('locks a complex whose plan lacks the calendar', () => {
+        mockHas.mockReturnValue(false);
+        const { container } = renderFamily('COMPLEX');
+        expect(container.querySelector('[data-reason="plan"]')).not.toBeNull();
+        expect(screen.queryByTestId('unit-calendar')).not.toBeInTheDocument();
+    });
+
+    it('downloads the calendar of the units only when it is needed', () => {
+        const source = readFileSync(
+            resolve(
+                __dirname,
+                '../../../../src/components/host/editor/CalendarSectionGate.client.tsx'
+            ),
+            'utf8'
+        );
+        expect(source).toMatch(/lazy\(\(\) =>\s+import\('\.\/unit-calendar\//);
+        expect(source).not.toMatch(/from '[^']*unit-calendar/);
     });
 });

@@ -56,14 +56,19 @@ describe('accommodation-units copy', () => {
         }
     });
 
-    it('never calls units "tipo" (nor "type" in en)', () => {
+    it('never calls units "tipo" (nor "type" in en), in singular or plural', () => {
         const forbidden: Record<(typeof LOCALES)[number], readonly string[]> = {
-            es: ['tipo'],
-            en: ['tipo', 'type'],
-            pt: ['tipo']
+            es: ['tipos?'],
+            en: ['tipos?', 'types?'],
+            pt: ['tipos?']
         };
         for (const locale of LOCALES) {
-            for (const value of collectStrings(TABLES[locale])) {
+            // Only the beds of a unit do have a type: "Tipo de cama".
+            const { beds, ...form } = TABLES[locale].editor.form;
+            expect(beds, `${locale}: the exception names nothing`).toBeDefined();
+            const { editor } = TABLES[locale];
+            const table = { ...TABLES[locale], editor: { ...editor, form } };
+            for (const value of collectStrings(table)) {
                 for (const word of forbidden[locale] ?? []) {
                     const found = new RegExp(`\\b${word}\\b`, 'i').test(value);
                     expect(found, `${locale}: "${value}" contains "${word}"`).toBe(false);

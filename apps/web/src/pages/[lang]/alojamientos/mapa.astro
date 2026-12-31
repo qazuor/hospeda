@@ -22,6 +22,8 @@ import { AccommodationsListingMap } from '@/components/maps/AccommodationsListin
 import { FilterSidebar } from '@/components/shared/filters/FilterSidebar.client';
 import { destinationsApi, SSR_PUBLIC_CACHE_TTL_MS } from '@/lib/api/endpoints';
 import { loadAccommodationMapResults } from '@/lib/accommodation-map-results';
+import { parseAccommodationListingFilters } from '@/lib/accommodation-listing-filters/parse-listing-filters';
+import { buildAccommodationPassthroughFilters } from '@/lib/accommodation-listing-filters/passthrough-filters';
 import { fetchAccommodationFilterCatalog } from '@/lib/filters/accommodation-filter-catalog';
 import { toAccommodationCardProps } from '@/lib/api/transforms';
 import { buildAvailabilityParams } from '@/lib/availability-params';
@@ -125,6 +127,10 @@ const childrenContext = childrenParam ? Number(childrenParam) : undefined;
 // Default 0 = NO guest filter until the visitor picks a party size (BETA-161).
 const guestCount = (adultsContext ?? 0) + (childrenContext ?? 0);
 const minGuests = guestCount > 0 ? guestCount : undefined;
+// HOS-55: `complejos=solo|sin`, read as in the list view. Without its own control in the panel
+// it travels as a removable active filter, so that using another filter does not drop it.
+const { family } = parseAccommodationListingFilters({ searchParams: url.searchParams });
+const passthroughFilters = buildAccommodationPassthroughFilters({ filters: { family }, t, tPlural });
 
 // Fetch destinations for filter dropdown (CITY only — accommodations are
 // browsed by city, not by parent administrative regions).
@@ -138,6 +144,7 @@ const { amenities, features } = await fetchAccommodationFilterCatalog();
 const mapExtraSearchParams = {
 	q,
 	types,
+	family,
 	destinationIds,
 	minPrice,
 	maxPrice,
@@ -163,7 +170,7 @@ const { items, locatedCount, unlocatedCount } = result.ok
 	: { items: [], locatedCount: 0, unlocatedCount: 0 };
 
 // HOS-369 WB0-5: favourites resolve client-side; keep SSR session-blind.
-const locatedCards = items.map((item) => toAccommodationCardProps({ item: item as unknown as Record<string, unknown>, locale }));
+const locatedCards = items.map((item) => toAccommodationCardProps({ item: item as unknown as Record<string, unknown>, locale, searchedGuests: minGuests }));
 
 const LITORAL_CENTER: [number, number] = [-31.8, -58.5];
 const LITORAL_ZOOM = 8;
@@ -253,6 +260,7 @@ const { typeLabels, detailHrefById, reviewsLabelById, photosLabelById, priceLabe
 		filters={filterGroups}
 		sortOptions={sortOptions}
 		initialParams={initialParams}
+		passthroughFilters={passthroughFilters}
 	/>
 
 	{/* Two sibling expressions on purpose: a `slot` attribute on a child of the
