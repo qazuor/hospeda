@@ -1356,7 +1356,7 @@
             "CARD": "Cartão",
             "MANUAL": "Transferência",
             "availableAfter": "Disponível após {{date}}",
-            "waitingGap": "Se você tem um plano vigente, desde que ele terminar até ativar este acordo você não terá os benefícios desse plano: não há dias de carência."
+            "waitingGap": "Se você tem um plano vigente, a partir do momento em que ele terminar e até você ativar este acordo você não terá os benefícios desse plano: não há dias de carência."
         },
         "welcome": {
             "title": "Seu acordo está ativo",
