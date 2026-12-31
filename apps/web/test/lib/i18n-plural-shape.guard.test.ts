@@ -293,6 +293,9 @@ const KNOWN_NON_BUGS = new Set<string>([
     // --- Placeholder is not a count (a type/category label, or a verb the
     // regex misreads as a noun) — the adjacent word's plurality does not
     // depend on the placeholder's value.
+    // HOS-4104: {{nouns}} is the owner's word for the units, always plural ("das suas cabanas").
+    'accommodation-units::editor.calendar.title.feminine',
+    'accommodation-units::editor.calendar.title.masculine',
     // HOS-4025: {{nouns}} is the owner's word for the units ("Suas cabanas"), always plural.
     'accommodation-units::editor.list.title.feminine',
     'accommodation-units::editor.list.title.masculine',
