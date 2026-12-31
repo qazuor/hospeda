@@ -16,6 +16,7 @@ import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { AccommodationTypeBadge } from '../components/AccommodationTypeBadge';
 import { useAccommodationQuery } from '../hooks/useAccommodationQuery';
 import type { Accommodation } from '../schemas/accommodations.schemas';
+import { getAccommodationFamilyBadgeOptions } from './accommodation-family-options';
 
 /** Accommodation rating breakdown dimensions (6), in display order. */
 const ACCOMMODATION_RATING_DIMENSIONS: ReadonlyArray<RatingDimension> = [
@@ -75,6 +76,23 @@ export const createAccommodationsColumns = (
             enableSorting: true,
             columnType: ColumnType.WIDGET,
             widgetRenderer: (row) => createElement(AccommodationTypeBadge, { row })
+        },
+        {
+            id: 'family',
+            header: t('admin-entities.columns.category'),
+            accessorKey: 'family',
+            enableSorting: true,
+            columnType: ColumnType.BADGE,
+            badgeOptions: getAccommodationFamilyBadgeOptions({ t })
+        },
+        {
+            // Absent in a common listing: the cell shows a dash.
+            id: 'unitCount',
+            header: t('admin-entities.columns.units'),
+            accessorKey: 'unitCount',
+            enableSorting: false,
+            columnType: ColumnType.NUMBER,
+            align: 'right'
         },
         {
             id: 'destination',

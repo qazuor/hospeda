@@ -9,6 +9,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AccommodationSubTabLayout } from '@/features/accommodations/components/AccommodationSubTabLayout';
+import { CalculatedUnitValues } from '@/features/accommodations/components/CalculatedUnitValues';
 import type {
     DiscountBadgeLabels,
     FeeBadgeLabels
@@ -80,6 +81,11 @@ function AccommodationPricingPage() {
                             />
                         ))}
                     </div>
+                ) : accommodation && (accommodation.family ?? 'SINGLE') !== 'SINGLE' ? (
+                    <CalculatedUnitValues
+                        accommodation={accommodation}
+                        formattedPrice={basePrice == null ? null : formatPrice(basePrice, currency)}
+                    />
                 ) : !price || basePrice == null ? (
                     <p className="text-muted-foreground">
                         {t('admin-pages.accommodations.pricing.noData')}

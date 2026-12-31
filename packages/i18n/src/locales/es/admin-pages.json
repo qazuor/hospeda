@@ -1346,6 +1346,16 @@
         },
         "pricing": {
             "noData": "No hay información de precios disponible.",
+            "calculated": {
+                "title": "Precio y capacidad",
+                "note": "Se calculan a partir de las unidades y no se editan acá. Para cambiarlos, hay que editar las unidades.",
+                "from": "Desde, por noche",
+                "units": "Unidades publicadas y en servicio",
+                "capacity": "Máximo de huéspedes por unidad",
+                "bedrooms": "Máximo de dormitorios por unidad",
+                "bathrooms": "Máximo de baños por unidad",
+                "beds": "Máximo de camas por unidad"
+            },
             "basePricing": "Precios Base",
             "pricePerNight": "Precio por Noche",
             "currency": "Moneda",

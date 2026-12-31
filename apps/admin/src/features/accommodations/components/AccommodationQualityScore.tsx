@@ -1,4 +1,4 @@
-import { EntitlementKeyEnum } from '@repo/schemas';
+import { AccommodationAdminSchema, EntitlementKeyEnum } from '@repo/schemas';
 import * as React from 'react';
 import { useEntityFormContext } from '@/components/entity-form/context/EntityFormContext';
 import { computeScore } from '@/components/quality-score';
@@ -42,9 +42,12 @@ export const AccommodationQualityScore = React.memo(function AccommodationQualit
     // we fail-open to avoid flashing the gated state.
     const hasVideoGalleryFeature = entitlementsLoading || has(EntitlementKeyEnum.CAN_EMBED_VIDEO);
 
+    // The form keeps every value of the loaded entity, the category included.
+    const family = AccommodationAdminSchema.shape.family.safeParse(values.family).data;
+
     const signals = React.useMemo(
-        () => createAccommodationSignals({ hasVideoGalleryFeature }),
-        [hasVideoGalleryFeature]
+        () => createAccommodationSignals({ hasVideoGalleryFeature, family }),
+        [hasVideoGalleryFeature, family]
     );
 
     const result = React.useMemo(() => computeScore(signals, values), [signals, values]);

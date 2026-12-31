@@ -1,5 +1,6 @@
 import type { AccommodationUpdateInput } from '@repo/schemas';
 import {
+    AccommodationAdminSchema,
     AccommodationCreateInputSchema,
     AccommodationSchema,
     AccommodationUpdateInputSchema
@@ -14,6 +15,14 @@ import { ClientStateExtensionSchema } from '@/shared/schemas';
 
 export const AccommodationClientSchema = AccommodationSchema.extend(
     ClientStateExtensionSchema.shape
+).extend(
+    // HOS-55: what the admin detail says about the units of a complex or hotel.
+    AccommodationAdminSchema.pick({
+        family: true,
+        unitNoun: true,
+        unitCount: true,
+        hasReadyUnit: true
+    }).shape
 );
 
 export const AccommodationEditSchema = AccommodationUpdateInputSchema.extend({
