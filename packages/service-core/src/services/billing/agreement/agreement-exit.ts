@@ -25,6 +25,7 @@ import { cancelOurAuthorization } from '../reconciliation/cancel-our-authorizati
 import { providerLinkCancellationSeen } from '../subscription/provider-link-cancellation-seen';
 import type { CancellationSeenAnnotator } from '../subscription/subscription-billing-ports';
 import type { OfferedCardPayerClosurePorts } from './close-offered-card-payer.ts';
+import { readUnresolvedAgreementCreations } from './unresolved-agreement-creations.ts';
 
 const logger = createLogger('agreement-exit');
 
@@ -37,12 +38,17 @@ export type AgreementExitPorts = OfferedCardPayerClosurePorts & {
 /** Where an exit stands: `CLOSING` while some authorization may still charge. */
 export type AgreementExitStatus = 'WITHDRAWN' | 'CLOSING';
 
-/** The agreement's payers whose preapproval has not been seen cancelled. */
+/**
+ * The agreement's payers that may still charge: a preapproval not seen cancelled, or an abandoned
+ * attempt whose creation is unresolved (`authorizationId` null: nothing to cancel yet).
+ */
 export async function readUnconfirmedAgreementPayers(input: {
     readonly tx: DrizzleClient;
     readonly agreementId: string;
-}): Promise<readonly { readonly subscriptionId: string; readonly authorizationId: string }[]> {
-    return input.tx
+}): Promise<
+    readonly { readonly subscriptionId: string; readonly authorizationId: string | null }[]
+> {
+    const linked = await input.tx
         .select({ subscriptionId: subscriptions.id, authorizationId: providerLinks.providerId })
         .from(subscriptions)
         .innerJoin(agreementVersions, eq(agreementVersions.id, subscriptions.agreementVersionId))
@@ -54,6 +60,13 @@ export async function readUnconfirmedAgreementPayers(input: {
                 isNull(providerLinks.cancelledSeenAt)
             )
         );
+    const unresolved = await readUnresolvedAgreementCreations(input);
+    return [
+        ...linked,
+        ...unresolved
+            .filter((row) => !linked.some((l) => l.subscriptionId === row.subscriptionId))
+            .map((row) => ({ subscriptionId: row.subscriptionId, authorizationId: null }))
+    ];
 }
 
 /**
@@ -123,9 +136,17 @@ export async function finishAgreementExit(
     const { agreementId, versionId, customerUserId } = input;
     const annotator = ports.cancellationSeen ?? providerLinkCancellationSeen;
     for (const payer of await readUnconfirmedAgreementPayers({ tx: getDb(), agreementId })) {
+        const { subscriptionId, authorizationId } = payer;
+        // The creations sweep finds, links and cancels these; the exit waits for it.
+        if (authorizationId === null) continue;
         try {
             const { outcome } = await cancelOurAuthorization(
-                { ...payer, userId: customerUserId, kind: 'ATTEMPT_CANCELLED' },
+                {
+                    subscriptionId,
+                    authorizationId,
+                    userId: customerUserId,
+                    kind: 'ATTEMPT_CANCELLED'
+                },
                 ports
             );
             if (outcome === 'CONFIRMED' || outcome === 'ALREADY_CANCELLED')

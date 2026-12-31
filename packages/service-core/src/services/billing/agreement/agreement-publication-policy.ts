@@ -10,6 +10,7 @@ import {
 } from '@repo/db';
 import { readUnconfirmedAgreementPayers } from './agreement-exit.ts';
 import { isAgreementOfferExpired } from './agreement-response-window.ts';
+import { readUnresolvedAgreementCreations } from './unresolved-agreement-creations.ts';
 
 /** Why an agreement offer blocks a new, uncovered publication or trial start. */
 export type AgreementPublicationBlock =
@@ -70,5 +71,12 @@ export async function readAgreementPublicationBlock(input: {
         const payers = await readUnconfirmedAgreementPayers({ tx: input.tx, agreementId });
         if (payers.length > 0) return 'AGREEMENT_RESPONSE_CLOSING';
     }
-    return null;
+    // A staff withdrawal records no exit: its unresolved attempt blocks the same way.
+    const unresolved = await readUnresolvedAgreementCreations({
+        tx: input.tx,
+        userId: input.userId
+    });
+    return unresolved.some((row) => row.agreementStatus === 'WITHDRAWN')
+        ? 'AGREEMENT_RESPONSE_CLOSING'
+        : null;
 }
