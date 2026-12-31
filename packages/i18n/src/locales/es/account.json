@@ -1165,7 +1165,26 @@
                     "saved": "Guardamos tu elección.",
                     "nothing": "Ya no hay nada para elegir.",
                     "error": "No pudimos cargar la lista. Intentá de nuevo.",
-                    "retry": "Reintentar"
+                    "retry": "Reintentar",
+                    "listings": {
+                        "title": "Elegí qué fichas comunes siguen publicadas",
+                        "legend": "Fichas comunes",
+                        "gender": "feminine",
+                        "intro_one": "El plan nuevo permite 1 ficha común publicada y hoy tenés {{published}}. Elegí cuál sigue.",
+                        "intro_other": "El plan nuevo permite {{count}} fichas comunes publicadas y hoy tenés {{published}}. Elegí cuáles siguen."
+                    }
+                },
+                "fromCommonPlan": {
+                    "immediate": "El cambio es inmediato: apenas autorices en Mercado Pago vas a poder publicar tus unidades.",
+                    "authorize": "Vas a autorizar en Mercado Pago el plan {{plan}}, de {{amount}} {{cycle}}. Antes de ir te mostramos la fecha del primer cobro y los días que tengas a favor.",
+                    "untilAuthorized": "Hasta que autorices no cambia nada.",
+                    "courtesyKept_one": "Tu mes de regalo pasa al plan nuevo.",
+                    "courtesyKept_other": "Tus {{count}} meses de regalo pasan al plan nuevo.",
+                    "checkoutTitle": "Falta autorizar en Mercado Pago",
+                    "creditDays_one": "Te queda 1 día a favor.",
+                    "creditDays_other": "Te quedan {{count}} días a favor.",
+                    "firstCharge": "El primer cobro es el {{date}}.",
+                    "goToCheckout": "Ir a Mercado Pago"
                 }
             },
             "graceChangePlan": {

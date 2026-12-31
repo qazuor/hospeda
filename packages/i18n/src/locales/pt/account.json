@@ -1165,7 +1165,26 @@
                     "saved": "Salvamos sua escolha.",
                     "nothing": "Não há mais nada para escolher.",
                     "error": "Não conseguimos carregar a lista. Tente de novo.",
-                    "retry": "Tentar de novo"
+                    "retry": "Tentar de novo",
+                    "listings": {
+                        "title": "Escolha quais anúncios comuns continuam publicados",
+                        "legend": "Anúncios comuns",
+                        "gender": "masculine",
+                        "intro_one": "O novo plano permite 1 anúncio comum publicado e hoje você tem {{published}}. Escolha qual continua.",
+                        "intro_other": "O novo plano permite {{count}} anúncios comuns publicados e hoje você tem {{published}}. Escolha quais continuam."
+                    }
+                },
+                "fromCommonPlan": {
+                    "immediate": "A mudança é imediata: assim que você autorizar no Mercado Pago, já pode publicar suas unidades.",
+                    "authorize": "Você vai autorizar no Mercado Pago o plano {{plan}}, de {{amount}} {{cycle}}. Antes de ir, mostramos a data da primeira cobrança e os dias que você tiver a favor.",
+                    "untilAuthorized": "Até você autorizar, nada muda.",
+                    "courtesyKept_one": "Seu mês de presente passa para o novo plano.",
+                    "courtesyKept_other": "Seus {{count}} meses de presente passam para o novo plano.",
+                    "checkoutTitle": "Falta autorizar no Mercado Pago",
+                    "creditDays_one": "Você tem 1 dia a favor.",
+                    "creditDays_other": "Você tem {{count}} dias a favor.",
+                    "firstCharge": "A primeira cobrança é em {{date}}.",
+                    "goToCheckout": "Ir ao Mercado Pago"
                 }
             },
             "graceChangePlan": {

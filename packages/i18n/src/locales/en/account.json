@@ -1165,7 +1165,26 @@
                     "saved": "We saved your choice.",
                     "nothing": "There is nothing left to choose.",
                     "error": "We could not load the list. Try again.",
-                    "retry": "Try again"
+                    "retry": "Try again",
+                    "listings": {
+                        "title": "Choose which regular listings stay published",
+                        "legend": "Regular listings",
+                        "gender": "masculine",
+                        "intro_one": "The new plan allows 1 regular listing published and today you have {{published}}. Choose which one stays.",
+                        "intro_other": "The new plan allows {{count}} regular listings published and today you have {{published}}. Choose which ones stay."
+                    }
+                },
+                "fromCommonPlan": {
+                    "immediate": "The change is immediate: as soon as you authorize it on Mercado Pago you can publish your units.",
+                    "authorize": "You'll authorize the {{plan}} plan, {{amount}} {{cycle}}, on Mercado Pago. Before you go we show you the date of the first charge and any days in your favor.",
+                    "untilAuthorized": "Nothing changes until you authorize it.",
+                    "courtesyKept_one": "Your gift month moves to the new plan.",
+                    "courtesyKept_other": "Your {{count}} gift months move to the new plan.",
+                    "checkoutTitle": "You still need to authorize it on Mercado Pago",
+                    "creditDays_one": "You have 1 day in your favor.",
+                    "creditDays_other": "You have {{count}} days in your favor.",
+                    "firstCharge": "The first charge is on {{date}}.",
+                    "goToCheckout": "Go to Mercado Pago"
                 }
             },
             "graceChangePlan": {
