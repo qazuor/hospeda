@@ -14,7 +14,7 @@ import { joinList } from '@/lib/units/unit-beds';
 import { formatDayKey } from '../unit-calendar/unit-calendar-text';
 import styles from './UnitRows.module.css';
 import type { UnitWords } from './unit-words';
-import type { UnitDeletion } from './use-unit-rows';
+import type { UnitDeletion } from './use-unit-deletion';
 
 const ROOT = 'accommodation-units.editor.units.delete';
 
@@ -26,8 +26,6 @@ export interface DeleteUnitDialogProps {
     readonly words: UnitWords;
     /** The portals the unit is connected with now, by name. */
     readonly portals: readonly string[];
-    /** Deleting it deletes the group too. */
-    readonly isLastOfGroup: boolean;
     /** Photos of the group are being saved. */
     readonly isPhotoBusy: boolean;
     readonly isDeleting: boolean;
@@ -63,7 +61,6 @@ export function DeleteUnitDialog({
     deletion,
     words,
     portals,
-    isLastOfGroup,
     isPhotoBusy,
     isDeleting,
     onConfirm,
@@ -74,11 +71,12 @@ export function DeleteUnitDialog({
     const descriptionId = useId();
     const occupancy = deletion?.occupancy ?? null;
     const token = occupancy?.occupancyToken;
+    const isLastOfGroup = deletion?.isLastOfGroup ?? false;
 
-    // The button that was just pressed now means "delete anyway": the focus goes to the safe one.
+    // The button that was just pressed now deletes something else: the focus goes to the safe one.
     useEffect(() => {
-        if (token) cancelRef.current?.focus();
-    }, [token]);
+        if (token || isLastOfGroup) cancelRef.current?.focus();
+    }, [token, isLastOfGroup]);
 
     const name = deletion?.unit.name ?? '';
     const { gender } = words;
@@ -118,7 +116,10 @@ export function DeleteUnitDialog({
                         size="lg"
                         loading={isDeleting}
                         disabled={mustWait}
-                        onClick={onConfirm}
+                        onClick={({ detail }) => {
+                            // The second tap of a double one: nobody has read the dates that came.
+                            if (detail < 2) onConfirm();
+                        }}
                     >
                         {t(`${ROOT}.${occupancy ? 'confirmAnyway' : 'confirm'}`)}
                     </Button>
@@ -157,10 +158,13 @@ export function DeleteUnitDialog({
                             ) : null}
                         </>
                     ) : null}
+                    {isLastOfGroup ? (
+                        <p className={styles.strong}>{t(`${ROOT}.lastOfGroup.${gender}`)}</p>
+                    ) : null}
                 </div>
-                <p className={styles.text}>
-                    {t(`${ROOT}.${isLastOfGroup ? 'lastOfGroup' : 'help'}.${gender}`)}
-                </p>
+                {isLastOfGroup ? null : (
+                    <p className={styles.text}>{t(`${ROOT}.help.${gender}`)}</p>
+                )}
                 {portals.length > 0 ? (
                     <p className={styles.text}>
                         {t(`${ROOT}.disconnects.${gender}`, undefined, {

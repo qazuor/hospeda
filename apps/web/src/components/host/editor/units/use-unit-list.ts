@@ -125,3 +125,6 @@ export function useUnitList({
         settle
     };
 }
+
+/** What {@link useUnitList} gives. */
+export type UnitListState = ReturnType<typeof useUnitList>;

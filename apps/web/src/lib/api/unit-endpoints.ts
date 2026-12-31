@@ -290,18 +290,26 @@ export const unitsApi = {
      * @param input.accommodationId - The complex or hotel
      * @param input.unitId - The unit
      * @param input.occupancyToken - Proof of the taken dates the owner has just seen
+     * @param input.keepGroup - The owner was not told that the group goes too: then the last one is
+     *   refused with `LAST_UNIT_OF_GROUP` and nothing is deleted
      */
     deleteUnit({
         accommodationId,
         unitId,
-        occupancyToken
+        occupancyToken,
+        keepGroup
     }: {
         readonly accommodationId: string;
         readonly unitId: string;
         readonly occupancyToken?: string;
+        readonly keepGroup?: boolean;
     }): Promise<ApiResult<{ readonly deleted: true }>> {
-        const query = occupancyToken ? `?occupancyToken=${encodeURIComponent(occupancyToken)}` : '';
-        return apiClient.delete({ path: `${unitPath({ accommodationId, unitId })}${query}` });
+        const query = new URLSearchParams({
+            ...(keepGroup ? { keepGroup: 'true' } : {}),
+            ...(occupancyToken ? { occupancyToken } : {})
+        }).toString();
+        const path = unitPath({ accommodationId, unitId });
+        return apiClient.delete({ path: query ? `${path}?${query}` : path });
     },
 
     /**

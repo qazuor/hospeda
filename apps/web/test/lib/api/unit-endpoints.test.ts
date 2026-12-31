@@ -89,6 +89,18 @@ it.each([
         () => unitsApi.deleteUnit({ accommodationId: 'acc-1', unitId: 'u', occupancyToken: 't0' })
     ],
     [
+        'DELETE',
+        '/units/u?keepGroup=true&occupancyToken=t0',
+        undefined,
+        () =>
+            unitsApi.deleteUnit({
+                accommodationId: 'acc-1',
+                unitId: 'u',
+                occupancyToken: 't0',
+                keepGroup: true
+            })
+    ],
+    [
         'GET',
         '/units/calendar-sync/status',
         undefined,

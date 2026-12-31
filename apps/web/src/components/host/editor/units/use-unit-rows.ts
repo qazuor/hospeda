@@ -1,10 +1,10 @@
 /**
  * @file use-unit-rows.ts
  * @description The changes the owner of a complex or hotel makes on the units of a group: their
- * names, the repairs, what is shown, and adding or deleting them (HOS-55).
+ * names, the repairs, what is shown and adding them (HOS-55). `use-unit-deletion` deletes them.
  */
 
-import type { OwnerUnit, UnitFutureOccupancyDetails } from '@repo/schemas';
+import type { OwnerUnit } from '@repo/schemas';
 import { useEffect, useRef, useState } from 'react';
 import { publishApi } from '@/lib/api/endpoints-protected';
 import type { ApiError } from '@/lib/api/types';
@@ -14,13 +14,13 @@ import { addToast } from '@/store/toast-store';
 import { loadUnpublishNotes } from './load-unpublish-notes';
 import {
     describeUnitRefusal,
-    readFutureOccupancy,
     readListingStatus,
     readPlanMaximum,
     readRefusalCode
 } from './unit-refusal-text';
 import type { UnitWords } from './unit-words';
 import { mayHaveHappened, mayStillHappen } from './unit-write-outcome';
+import { useUnitDeletion } from './use-unit-deletion';
 import {
     listUnits,
     type PendingUnitChange,
@@ -36,6 +36,7 @@ export type LastShownAction = 'hide' | 'repair' | 'delete';
 /** The offer to take the listing down instead. */
 export interface UnpublishOffer {
     readonly action: LastShownAction;
+    readonly unit: OwnerUnit;
     /** What to know before accepting it. */
     readonly notes: readonly string[];
 }
@@ -47,16 +48,8 @@ export interface PlanLimitHit {
     readonly details: unknown;
     /** The published units of the listing: hiding one makes room. */
     readonly published: readonly OwnerUnit[];
-}
-
-/** A deletion being asked. */
-export interface UnitDeletion {
-    readonly unit: OwnerUnit;
-    /** The taken dates the owner sees, with their proof. */
-    readonly occupancy: UnitFutureOccupancyDetails | null;
-    /** The dates are not the ones that were shown before. */
-    readonly hasChanged: boolean;
-    readonly error: string | null;
+    /** The one just tried to hide: it did not make enough room. */
+    readonly notEnough: OwnerUnit | null;
 }
 
 /** Options of {@link useUnitRows}. */
@@ -68,11 +61,6 @@ export interface UseUnitRowsOptions extends UseUnitListOptions {
     readonly onGroupDeleted: (message: string) => void;
     /** Gives the focus to what matches this selector once the change is drawn. */
     readonly focusOn: (selector: string) => void;
-}
-
-/** Whether two answers show the same taken dates. */
-function isSameOccupancy(a: UnitFutureOccupancyDetails, b: UnitFutureOccupancyDetails): boolean {
-    return a.total === b.total && JSON.stringify(a.ranges) === JSON.stringify(b.ranges);
 }
 
 /**
@@ -105,7 +93,6 @@ export function useUnitRows({
     const [addError, setAddError] = useState<string | null>(null);
     const [limit, setLimit] = useState<PlanLimitHit | null>(null);
     const [unpublishOffer, setUnpublishOffer] = useState<UnpublishOffer | null>(null);
-    const [deletion, setDeletion] = useState<UnitDeletion | null>(null);
     const latestDrafts = useRef(drafts);
     useEffect(() => {
         latestDrafts.current = drafts;
@@ -147,11 +134,28 @@ export function useUnitRows({
         setErrors((current) => ({ ...current, [unitId]: message }));
     }
 
-    async function offerUnpublish(action: LastShownAction): Promise<void> {
+    async function offerUnpublish(offer: Omit<UnpublishOffer, 'notes'>): Promise<void> {
         const notes = await loadUnpublishNotes({ accommodationId, locale });
-        setDeletion(null);
-        setUnpublishOffer({ action, notes });
+        removal.cancelDeletion();
+        setUnpublishOffer({ ...offer, notes });
     }
+
+    const removal = useUnitDeletion({
+        locale,
+        accommodationId,
+        groupId,
+        words,
+        t,
+        list,
+        run,
+        onLastShown: (unit) => offerUnpublish({ action: 'delete', unit }),
+        onDeleted: (unit) => {
+            setDrafts((current) => without(current, unit.id));
+            setNameErrors((current) => without(current, unit.id));
+        },
+        onGroupDeleted,
+        focusOn
+    });
 
     const doubt = (): void => setUnconfirmed(t(`${ROOT}.error.unconfirmed`));
 
@@ -232,7 +236,7 @@ export function useUnitRows({
             } else {
                 const { error } = result;
                 if (readRefusalCode(error) === 'LAST_OPERATIVE_UNIT') {
-                    return offerUnpublish('repair');
+                    return offerUnpublish({ action: 'repair', unit });
                 }
                 const outcome = await settle({
                     error,
@@ -250,6 +254,8 @@ export function useUnitRows({
             // A unit that works again can bring back a listing that had none to show.
             if (!outOfService && publicationStatus !== 'PUBLISHED') {
                 setPublicationStatus((await readPublicationStatus()) ?? publicationStatus);
+                // With it come back the units its plan had stored.
+                await reload();
             }
         });
     }
@@ -273,7 +279,13 @@ export function useUnitRows({
                     const published = listUnits(groups ?? []).filter(
                         ({ id, status }) => id !== unit.id && status === 'PUBLISHED'
                     );
-                    return setLimit({ unit, max, details: error.details, published });
+                    return setLimit({
+                        unit,
+                        max,
+                        details: error.details,
+                        published,
+                        notEnough: instead ?? null
+                    });
                 }
                 const outcome = await settle({
                     error,
@@ -313,7 +325,9 @@ export function useUnitRows({
                 show(result.data.groups);
             } else {
                 const { error } = result;
-                if (readRefusalCode(error) === 'LAST_OPERATIVE_UNIT') return offerUnpublish('hide');
+                if (readRefusalCode(error) === 'LAST_OPERATIVE_UNIT') {
+                    return offerUnpublish({ action: 'hide', unit });
+                }
                 const outcome = await settle({
                     error,
                     wasMade: (now) =>
@@ -363,67 +377,6 @@ export function useUnitRows({
         });
     }
 
-    /** Deletes the unit of the dialog. The proof travels only after its dates were shown. */
-    function confirmDeletion(): Promise<void> {
-        if (!deletion) return Promise.resolve();
-        const { unit, occupancy } = deletion;
-        const index = units.findIndex(({ id }) => id === unit.id);
-        return run({ kind: 'delete', unitId: unit.id }, async () => {
-            const result = await unitsApi.deleteUnit({
-                accommodationId,
-                unitId: unit.id,
-                occupancyToken: occupancy?.occupancyToken
-            });
-            let left = units.filter(({ id }) => id !== unit.id);
-            if (!result.ok) {
-                const { error } = result;
-                if (readRefusalCode(error) === 'LAST_OPERATIVE_UNIT') {
-                    return offerUnpublish('delete');
-                }
-                const dates = readFutureOccupancy({ error });
-                if (dates) {
-                    return setDeletion({
-                        unit,
-                        occupancy: dates,
-                        hasChanged: occupancy !== null && !isSameOccupancy(occupancy, dates),
-                        error: null
-                    });
-                }
-                const isUnheard = mayHaveHappened(error);
-                const groups = isUnheard || error.status === 404 ? await reload() : null;
-                if (!groups || listUnits(groups).some(({ id }) => id === unit.id)) {
-                    const isInDoubt = isUnheard && (!groups || mayStillHappen(error));
-                    return setDeletion({
-                        ...deletion,
-                        error: isInDoubt
-                            ? t(`${ROOT}.delete.unconfirmed`)
-                            : describeUnitRefusal({
-                                  error,
-                                  words,
-                                  fallback: t(`${ROOT}.delete.error`),
-                                  locale,
-                                  t
-                              })
-                    });
-                }
-                left = [...(groups.find(({ id }) => id === groupId)?.units ?? [])];
-            }
-            const { name } = unit;
-            setDeletion(null);
-            if (left.length === 0) {
-                onGroupDeleted(t(`${ROOT}.delete.doneGroup`, undefined, { name }));
-                // The page is leaving: nothing else can be changed here.
-                return new Promise<void>(() => {});
-            }
-            setUnits(left);
-            setDrafts((current) => without(current, unit.id));
-            setNameErrors((current) => without(current, unit.id));
-            succeed(t(`${ROOT}.delete.done`, undefined, { name }));
-            const next = left[Math.min(index, left.length - 1)];
-            if (next) focusOn(`[data-unit="${next.id}"]`);
-        });
-    }
-
     /** Takes the listing down. It throws when it could not, for the dialog to say so. */
     async function unpublishListing(): Promise<void> {
         const result = await publishApi.unpublish({
@@ -437,6 +390,8 @@ export function useUnitRows({
         }
         setPublicationStatus(status ?? 'DRAFT');
         setUnpublishOffer(null);
+        // The button that hides a unit goes away with the publication.
+        if (unpublishOffer) focusOn(`[data-unit="${unpublishOffer.unit.id}"]`);
         succeed(t(`${ROOT}.last.done`));
     }
 
@@ -459,7 +414,7 @@ export function useUnitRows({
         isGone: list.isGone,
         limit,
         unpublishOffer,
-        deletion,
+        deletion: removal.deletion,
         typeName,
         resetName,
         saveName,
@@ -468,13 +423,10 @@ export function useUnitRows({
         hide,
         add,
         refresh,
-        confirmDeletion,
+        confirmDeletion: removal.confirmDeletion,
         unpublishListing,
-        askDeletion: (unit: OwnerUnit) => {
-            if (!list.isFree()) return;
-            setDeletion({ unit, occupancy: null, hasChanged: false, error: null });
-        },
-        cancelDeletion: () => setDeletion(null),
+        askDeletion: removal.askDeletion,
+        cancelDeletion: removal.cancelDeletion,
         closeLimit: () => setLimit(null),
         closeUnpublishOffer: () => setUnpublishOffer(null)
     };

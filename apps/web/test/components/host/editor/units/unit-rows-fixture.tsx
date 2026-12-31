@@ -29,7 +29,11 @@ export const ADD = `POST /unit-groups/${GROUP}/units`;
 export const READ_LISTING = 'GET ';
 export const UNPUBLISH = 'POST /unpublish';
 export const patch = (n: number): string => `PATCH /units/${id(n)}`;
+/** The deletion of a unit alone: refused when its group would go with it. */
 export const remove = (n: number, token?: string): string =>
+    `DELETE /units/${id(n)}?keepGroup=true${token ? `&occupancyToken=${token}` : ''}`;
+/** The deletion of a unit and of its group, once the owner was told. */
+export const removeGroup = (n: number, token?: string): string =>
     `DELETE /units/${id(n)}${token ? `?occupancyToken=${token}` : ''}`;
 
 /** "Coral 1", published. */
@@ -46,11 +50,13 @@ export function unit(n: number, changes: Partial<OwnerUnit> = {}): OwnerUnit {
 }
 
 export const ok = (data: unknown) => () => Response.json({ success: true, data });
-export const fail = (status: number, code: string, details?: unknown) => () =>
-    Response.json(
-        { success: false, error: { code, reason: code, message: 'x', details } },
-        { status }
-    );
+export const fail =
+    (status: number, code: string, details?: unknown, reason = code) =>
+    () =>
+        Response.json(
+            { success: false, error: { code, reason, message: 'x', details } },
+            { status }
+        );
 export const offline = (): never => {
     throw new TypeError('Failed to fetch');
 };
@@ -92,21 +98,28 @@ export const changed = (units: readonly OwnerUnit[]) =>
 
 /** The calendars of `Coral 1`. */
 export const calendars = (
-    ...connections: readonly { provider: string; connected?: boolean; choose?: boolean }[]
+    ...connections: readonly {
+        provider: string;
+        connected?: boolean;
+        choose?: boolean;
+        status?: 'OK' | 'PENDING' | 'ERROR';
+    }[]
 ) =>
     ok(
         UnitCalendarSyncStatusListResponseSchema.parse({
             units: [
                 {
                     unitId: id(11),
-                    connections: connections.map(({ provider, connected = true, choose }) => ({
-                        provider,
-                        connected,
-                        lastSyncAt: null,
-                        lastSyncStatus: 'OK',
-                        lastErrorMessage: null,
-                        ...(choose ? { needsCalendarSelection: true } : {})
-                    }))
+                    connections: connections.map(
+                        ({ provider, connected = true, choose, status = 'OK' }) => ({
+                            provider,
+                            connected,
+                            lastSyncAt: status === 'PENDING' ? null : '2026-12-30T12:00:00.000Z',
+                            lastSyncStatus: status,
+                            lastErrorMessage: null,
+                            ...(choose ? { needsCalendarSelection: true } : {})
+                        })
+                    )
                 }
             ]
         })

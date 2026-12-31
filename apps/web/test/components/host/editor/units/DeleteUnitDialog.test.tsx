@@ -4,7 +4,7 @@
  * shown before, and shown again when they change.
  */
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
@@ -17,6 +17,7 @@ import {
     offline,
     ok,
     remove,
+    removeGroup,
     renderRows,
     startApi,
     taken,
@@ -39,6 +40,7 @@ const DELETED = ok({ deleted: true });
 let api: ReturnType<typeof startApi>;
 beforeEach(() => {
     api = startApi();
+    api.answers[LIST] = listed([unit(1), unit(2)]);
 });
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -123,20 +125,24 @@ it('names no portal the unit is not connected with, and tells how many dates the
     );
     api.answers[remove(11)] = taken({
         token: FIRST,
-        stays: [[`${YEAR}-01-10`, `${YEAR}-01-14`]],
+        stays: Array.from({ length: 20 }, (_, day) => [
+            `${YEAR}-01-${String(day + 1).padStart(2, '0')}`,
+            `${YEAR}-01-${String(day + 2).padStart(2, '0')}`
+        ]),
         total: 34
     });
     renderRows([unit(1), unit(2)]);
     await screen.findByText(/falta elegir/);
     await ask();
     await userEvent.click(inDialog('Borrar'));
-    await within(dialog()).findByText('Son 34 en total. Acá ves las primeras 1.');
+    await within(dialog()).findByText('Son 34 en total. Acá ves las primeras 20.');
     expect(dialog()).toHaveTextContent('No cancelamos las reservas de esas fechas.');
     expect(dialog()).not.toHaveTextContent(/Airbnb|Google/);
 });
 
 it('warns that the last one takes the group with it, and goes back to the list', async () => {
-    api.answers[remove(11)] = DELETED;
+    api.answers[LIST] = listed([unit(1)]);
+    api.answers[removeGroup(11)] = DELETED;
     renderRows([unit(1)]);
     await ask();
     expect(dialog()).toHaveTextContent('Si la borrás, se borra también el grupo');
@@ -172,8 +178,10 @@ it('offers to take the listing down when it is the last one shown', async () => 
 });
 
 it('reads the units after a lost answer: gone is deleted', async () => {
-    api.answers[remove(11)] = offline;
-    api.answers[LIST] = listed([unit(2)]);
+    api.answers[remove(11)] = () => {
+        api.answers[LIST] = listed([unit(2)]);
+        return offline();
+    };
     renderRows([unit(1), unit(2)]);
     await ask();
     await userEvent.click(inDialog('Borrar'));
@@ -183,8 +191,10 @@ it('reads the units after a lost answer: gone is deleted', async () => {
 });
 
 it('says that nobody knows when the units cannot be read either', async () => {
-    api.answers[remove(11)] = offline;
-    api.answers[LIST] = offline;
+    api.answers[remove(11)] = () => {
+        api.answers[LIST] = offline;
+        return offline();
+    };
     renderRows([unit(1), unit(2)]);
     await ask();
     await userEvent.click(inDialog('Borrar'));
@@ -192,4 +202,117 @@ it('says that nobody knows when the units cannot be read either', async () => {
         'No pudimos confirmar si se borró. Probá de nuevo.'
     );
     expect(api.sent(remove(11))).toHaveLength(1);
+});
+
+const LAST = 'Es la última de este grupo. Si la borrás, se borra también el grupo';
+const refusedAsLast = fail(409, 'ALREADY_EXISTS', undefined, 'LAST_UNIT_OF_GROUP');
+const DATES = { token: FIRST, stays: [[`${YEAR}-01-10`, `${YEAR}-01-14`]] } as const;
+
+it('deletes nothing when another tab left it as the last one, until that is said', async () => {
+    api.answers[removeGroup(11)] = DELETED;
+    renderRows([unit(1), unit(2)]);
+    await ask();
+    expect(dialog()).toHaveTextContent('Las demás no cambian.');
+    api.answers[LIST] = listed([unit(1)]);
+    await userEvent.click(inDialog('Borrar'));
+
+    await waitFor(() => expect(dialog()).toHaveTextContent(LAST));
+    expect(dialog()).not.toHaveTextContent('Las demás no cambian.');
+    await waitFor(() => expect(inDialog('Cancelar')).toHaveFocus());
+    expect(api.sent(remove(11))).toHaveLength(0);
+    expect(api.sent(removeGroup(11))).toHaveLength(0);
+
+    await userEvent.click(inDialog('Borrar'));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledTimes(1));
+    expect(api.sent(removeGroup(11))).toHaveLength(1);
+});
+
+it('warns about the group also after the dates were shown', async () => {
+    api.answers[remove(11)] = taken(DATES);
+    api.answers[removeGroup(11, FIRST)] = DELETED;
+    renderRows([unit(1), unit(2)]);
+    await ask();
+    await userEvent.click(inDialog('Borrar'));
+    await within(dialog()).findByText('Coral 1 tiene fechas ocupadas:');
+    api.answers[LIST] = listed([unit(1)]);
+    await userEvent.click(inDialog('Borrar igual'));
+
+    await waitFor(() => expect(dialog()).toHaveTextContent(LAST));
+    expect(dialog()).toHaveTextContent('del 10 de enero al 14 de enero');
+    await waitFor(() => expect(inDialog('Cancelar')).toHaveFocus());
+    expect(api.sent(remove(11, FIRST))).toHaveLength(0);
+    expect(api.sent(removeGroup(11, FIRST))).toHaveLength(0);
+
+    await userEvent.click(inDialog('Borrar igual'));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledTimes(1));
+});
+
+it.each([
+    ['without dates', undefined],
+    ['with its dates shown', FIRST]
+])('asks again when the server says that it is the last one, %s', async (_, token) => {
+    api.answers[remove(11)] = token ? taken(DATES) : refusedAsLast;
+    api.answers[remove(11, FIRST)] = refusedAsLast;
+    api.answers[removeGroup(11, token)] = DELETED;
+    renderRows([unit(1), unit(2)]);
+    await ask();
+    await userEvent.click(inDialog('Borrar'));
+    if (token) {
+        await within(dialog()).findByText('Coral 1 tiene fechas ocupadas:');
+        await userEvent.click(inDialog('Borrar igual'));
+    }
+
+    await waitFor(() => expect(dialog()).toHaveTextContent(LAST));
+    expect(api.sent(remove(11, token))).toHaveLength(1);
+    expect(api.sent(removeGroup(11, token))).toHaveLength(0);
+    expect(within(dialog()).queryByRole('alert')).toBeNull();
+
+    await userEvent.click(inDialog(token ? 'Borrar igual' : 'Borrar'));
+    await waitFor(() => expect(api.sent(removeGroup(11, token))).toHaveLength(1));
+});
+
+it('waits for the photos when it turns out to be the last one', async () => {
+    renderRows([unit(1), unit(2)], { isPhotoBusy: true });
+    await ask();
+    expect(inDialog('Borrar')).toBeEnabled();
+    api.answers[LIST] = listed([unit(1)]);
+    await userEvent.click(inDialog('Borrar'));
+    await waitFor(() => expect(inDialog('Borrar')).toBeDisabled());
+    expect(dialog()).toHaveTextContent('Esperá a que termine para borrar el grupo.');
+});
+
+it('deletes nothing when the units cannot be read before', async () => {
+    api.answers[LIST] = offline;
+    api.answers[remove(11)] = DELETED;
+    renderRows([unit(1), unit(2)]);
+    await ask();
+    await userEvent.click(inDialog('Borrar'));
+    expect(await within(dialog()).findByRole('alert')).toHaveTextContent(
+        'No pudimos revisar el grupo, así que no borramos nada. Probá de nuevo.'
+    );
+    expect(api.sent(remove(11))).toHaveLength(0);
+});
+
+it('does not take the second tap of a double one as the answer to the dates', async () => {
+    api.answers[remove(11)] = taken(DATES);
+    api.answers[remove(11, FIRST)] = DELETED;
+    renderRows([unit(1), unit(2)]);
+    await ask();
+    const confirm = inDialog('Borrar');
+    fireEvent.click(confirm, { detail: 1 });
+    await within(dialog()).findByText('Coral 1 tiene fechas ocupadas:');
+    fireEvent.click(confirm, { detail: 2 });
+    await waitFor(() => expect(inDialog('Cancelar')).toHaveFocus());
+    expect(api.sent(remove(11, FIRST))).toHaveLength(0);
+    expect(dialog()).toBeInTheDocument();
+});
+
+it('names a portal whose last sync failed, and the ones there are now', async () => {
+    api.answers[CALENDARS] = calendars({ provider: 'AIRBNB' });
+    renderRows([unit(1), unit(2)]);
+    await screen.findByText('Conectada con Airbnb');
+    api.answers[CALENDARS] = calendars({ provider: 'BOOKING', status: 'ERROR' });
+    await ask();
+    await waitFor(() => expect(dialog()).toHaveTextContent('se desconecta de Booking.com.'));
+    expect(dialog()).not.toHaveTextContent('Airbnb');
 });

@@ -43,7 +43,7 @@ export function UnitLimitDialog({
     locale,
     family,
     words,
-    limit: { unit, max, details, published },
+    limit: { unit, max, details, published, notEnough },
     isSaving,
     onSwap,
     onCancel
@@ -122,6 +122,14 @@ export function UnitLimitDialog({
                         ? tPlural(`${ROOT}.full.${words.gender}`, max)
                         : t(`${ROOT}.noPlan.${family === 'HOTEL' ? 'HOTEL' : 'COMPLEX'}`)}
                 </p>
+                {/* Always there, so that what comes into it is announced. */}
+                <div aria-live="assertive">
+                    {notEnough ? (
+                        <p className={styles.strong}>
+                            {t(`${ROOT}.notEnough`, undefined, { name: notEnough.name })}
+                        </p>
+                    ) : null}
+                </div>
                 <div className={styles.links}>
                     <TextLink
                         className={styles.link}

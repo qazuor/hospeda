@@ -128,6 +128,18 @@ describe('the repair', () => {
         expect(row('Coral 1')).toHaveTextContent('Sigue ocupando un lugar de tu plan.');
     });
 
+    it('reads the units again when the listing comes back with the ones it had stored', async () => {
+        api.answers[patch(11)] = ok(unit(1));
+        api.answers[READ_LISTING] = ok({ id: id(900), publicationStatus: 'PUBLISHED' });
+        api.answers[LIST] = listed([unit(1), unit(2)]);
+        renderRows([unit(1, { outOfService: true }), unit(2, { status: 'STORED' })], {
+            publicationStatus: 'UNPUBLISHED_BY_BILLING'
+        });
+        await userEvent.click(repairOf('Coral 1'));
+        expect(await screen.findByRole('button', { name: 'Ocultar Coral 2' })).toBeVisible();
+        expect(row('Coral 2')).not.toHaveTextContent('Guardada por tu plan');
+    });
+
     it('offers to take the listing down when it is the last one shown', async () => {
         api.answers[patch(11)] = fail(409, 'LAST_OPERATIVE_UNIT');
         renderRows([unit(1), unit(2, { status: 'DRAFT' })]);
@@ -173,6 +185,7 @@ describe('publishing and hiding', () => {
             'No se muestra mientras la ficha no esté publicada.'
         );
         expect(screen.queryByRole('button', { name: 'Ocultar Coral 1' })).toBeNull();
+        await waitFor(() => expect(row('Coral 1')).toHaveFocus());
     });
 
     it('says what is missing to publish', async () => {
@@ -207,11 +220,18 @@ describe('publishing and hiding', () => {
         const swap = within(dialog).getByRole('button', { name: 'Ocultar y publicar' });
         expect(swap).toBeDisabled();
         await userEvent.click(within(dialog).getByRole('radio', { name: 'Coral 2' }));
+        await userEvent.click(swap);
+        expect(
+            await within(dialog).findByText(
+                'Con ocultar Coral 2 no alcanza: ya publicaste más de lo que incluye tu plan.'
+            )
+        ).toBeInTheDocument();
+
         api.answers[VISIBILITY] = changed([unit(1), unit(2, { status: 'DRAFT' }), unit(3)]);
         await userEvent.click(swap);
 
         await told('Listo. Publicaste Coral 3 y ocultaste Coral 2.');
-        expect(api.sent(VISIBILITY)[1]).toEqual({ publish: [id(13)], hide: [id(12)] });
+        expect(api.sent(VISIBILITY)[2]).toEqual({ publish: [id(13)], hide: [id(12)] });
         expect(screen.queryByRole('dialog')).toBeNull();
         expect(button('Publicar Coral 2')).toBeInTheDocument();
     });
@@ -352,6 +372,26 @@ describe('the calendars', () => {
         expect(screen.getByText('Google Calendar: falta elegir el calendario')).toBeInTheDocument();
         expect(row('Coral 1')).not.toHaveTextContent('Booking');
         expect(row('Coral 2')).toHaveTextContent('Sin calendario conectado');
+    });
+
+    it('does not say that one with a failed sync is connected', async () => {
+        api.answers[CALENDARS] = calendars({ provider: 'AIRBNB', status: 'ERROR' });
+        renderRows([unit(1)]);
+        expect(await screen.findByText('Airbnb: la última actualización falló')).toBeVisible();
+        expect(row('Coral 1')).not.toHaveTextContent(/Conectada|Sin calendario/);
+    });
+
+    it('tells the good ones from the failed ones, and a first sync has not failed', async () => {
+        api.answers[CALENDARS] = calendars(
+            { provider: 'AIRBNB', status: 'PENDING' },
+            { provider: 'BOOKING', status: 'ERROR' },
+            { provider: 'OTHER', status: 'ERROR' }
+        );
+        renderRows([unit(1)]);
+        expect(await screen.findByText('Conectada con Airbnb')).toBeVisible();
+        expect(screen.getByText('Booking.com: la última actualización falló')).toBeVisible();
+        expect(screen.getByText('Otro calendario: la última actualización falló')).toBeVisible();
+        expect(row('Coral 1')).not.toHaveTextContent('Conectada con otro calendario');
     });
 
     it('says nothing when they cannot be read', async () => {

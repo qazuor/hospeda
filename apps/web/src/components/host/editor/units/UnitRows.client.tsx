@@ -92,8 +92,12 @@ export function UnitRows({
         null
     );
 
+    const calendarReads = useRef(0);
     const readCalendars = useCallback(async (): Promise<void> => {
+        calendarReads.current += 1;
+        const turn = calendarReads.current;
         const result = await unitsApi.listCalendars({ accommodationId });
+        if (turn !== calendarReads.current) return;
         // Without an answer nothing is said about them: an old one could name a portal that left.
         setConnections(
             result.ok
@@ -101,9 +105,13 @@ export function UnitRows({
                 : null
         );
     }, [accommodationId]);
+    // Another tab connects and disconnects them too. A deletion names the ones there are now.
+    const unitIds = units.map(({ id }) => id).join();
+    const isAskingDeletion = deletion !== null;
+    // biome-ignore lint/correctness/useExhaustiveDependencies: they tell when to read again
     useEffect(() => {
         void readCalendars();
-    }, [readCalendars]);
+    }, [readCalendars, unitIds, isAskingDeletion]);
 
     // It runs after every change: the row that takes the focus may come in a later one.
     useEffect(() => {
@@ -157,7 +165,10 @@ export function UnitRows({
                                 variant="secondary"
                                 size="lg"
                                 loading={pending?.kind === 'refresh'}
-                                onClick={() => void rows.refresh()}
+                                onClick={() => {
+                                    void rows.refresh();
+                                    void readCalendars();
+                                }}
                             >
                                 {t(`${ROOT}.refresh`)}
                             </Button>
@@ -227,7 +238,6 @@ export function UnitRows({
                     connections: connections?.get(deletion?.unit.id ?? '') ?? [],
                     t
                 })}
-                isLastOfGroup={units.length === 1}
                 isPhotoBusy={isPhotoBusy}
                 isDeleting={pending?.kind === 'delete'}
                 onConfirm={() => void rows.confirmDeletion()}
