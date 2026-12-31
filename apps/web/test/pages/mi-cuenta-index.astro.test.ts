@@ -49,6 +49,10 @@ describe('mi-cuenta/index.astro — wiring (HOS-2473)', () => {
         expect(page).not.toContain('DASHBOARD_PLAN_SLUGS');
     });
 
+    it('hides the referral invitation from somebody operating another account (P-354)', () => {
+        expect(page).toContain('{!user.actingAs && <ReferralInviteCard');
+    });
+
     it('keeps the What’s New / tour controller', () => {
         expect(page).toContain('<DashboardController');
     });

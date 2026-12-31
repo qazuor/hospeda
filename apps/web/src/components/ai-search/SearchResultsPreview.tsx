@@ -1,5 +1,7 @@
+import type { AiSearchVertical } from '@repo/schemas';
 import type { ListingPreviewItem } from '@/lib/ai-search/listing-preview';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
 import styles from './SearchResultsPreview.module.css';
 
 /** State of the compact public result list independently of the AI response. */
@@ -7,12 +9,24 @@ export type PreviewState =
     | { readonly kind: 'idle' | 'loading' | 'error' }
     | { readonly kind: 'ready'; readonly items: readonly ListingPreviewItem[] };
 
+/** Unfiltered listing of each vertical, and the label of the link to it. */
+const CLEAR_ALL = {
+    accommodation: {
+        path: 'alojamientos',
+        fallback: 'Limpiar filtros y ver todos los alojamientos'
+    },
+    venue: { path: 'comer-y-salir', fallback: 'Limpiar filtros y ver todos los locales' },
+    experience: { path: 'experiencias', fallback: 'Limpiar filtros y ver todas las experiencias' }
+} as const satisfies Record<AiSearchVertical, { path: string; fallback: string }>;
+
 /** Renders compact result links and announces list updates without moving focus. */
 export function SearchResultsPreview({
     locale,
     href,
-    state
+    state,
+    vertical
 }: {
+    readonly vertical: AiSearchVertical;
     readonly locale: SupportedLocale;
     readonly href: string | null;
     readonly state: PreviewState;
@@ -22,7 +36,11 @@ export function SearchResultsPreview({
     let status = '';
     if (state.kind === 'loading') status = t('aiSearch.preview.loading');
     if (state.kind === 'error') status = t('aiSearch.preview.error');
-    if (state.kind === 'ready' && items.length === 0) status = t('aiSearch.preview.empty');
+    const isEmpty = state.kind === 'ready' && items.length === 0;
+    if (isEmpty) status = t('aiSearch.preview.empty');
+    // P-402: with nothing to show, the filtered listing is empty too, so the link drops
+    // the filters and says so.
+    const clearAll = CLEAR_ALL[vertical];
 
     return (
         <>
@@ -69,11 +87,13 @@ export function SearchResultsPreview({
             )}
             {href && (
                 <a
-                    href={href}
+                    href={isEmpty ? buildUrl({ locale, path: clearAll.path }) : href}
                     className={styles.seeAll}
                     data-testid="ai-search-results-link"
                 >
-                    {t('aiSearch.preview.seeAll')}
+                    {isEmpty
+                        ? t(`aiSearch.preview.clearAll.${vertical}`, clearAll.fallback)
+                        : t('aiSearch.preview.seeAll')}
                 </a>
             )}
         </>

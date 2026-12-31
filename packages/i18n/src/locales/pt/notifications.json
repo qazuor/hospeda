@@ -207,7 +207,7 @@
             "rescheduledBody": "{{venue}} mudou quando acontece {{event}}.",
             "resumedBody": "{{venue}} retomou {{event}}, que estava suspenso.",
             "rearmCta": "Me avise na próxima data",
-            "rearmNote": "Se você não tocar no botão, entendemos que não quer mais avisos e encerramos o seu aviso deste evento.",
+            "rearmNote": "Se você não tocar no botão, não vamos mais avisar você sobre este evento.",
             "cta": "Ver o evento",
             "unsubscribe": "Parar de receber avisos deste evento",
             "footer": "Você recebe este e-mail porque pediu para ser avisado sobre um evento de {{venue}}."

@@ -94,7 +94,8 @@
             "highlightDifferences": "Resaltar diferencias",
             "bestValue": "Mejor valor",
             "bestValueAriaLabel": "Mejor valor en {{attribute}}",
-            "scrollHint": "Deslizá para ver más →"
+            "scrollHint": "Deslizá para ver más →",
+            "no": "No"
         },
         "detail": {
             "add": "Agregar a comparación",
@@ -835,7 +836,9 @@
             "channels": {
                 "title": "Contactar",
                 "website": "Web",
-                "social": "Redes sociales"
+                "social": "Redes sociales",
+                "phoneMain": "Llamar (principal)",
+                "phoneAlternative": "Llamar (alternativo)"
             },
             "fields": {
                 "checkIn": "Llegada",
