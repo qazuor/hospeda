@@ -28,6 +28,11 @@ export interface PlanChangePreviewProps {
     readonly isFromCommonPlan?: boolean;
     /** Gift months that move to the new plan; told only when it goes from a common plan (HOS-55). */
     readonly keptCourtesyMonths?: number;
+    /**
+     * HOS-55: told on every read whether the server already knows that the change is too close to
+     * the next charge, so the caller does not offer to confirm it. Must be stable.
+     */
+    readonly onTooLate?: (isTooLate: boolean) => void;
 }
 
 /**
@@ -43,7 +48,8 @@ export function PlanChangePreview({
     locale,
     keep,
     isFromCommonPlan = false,
-    keptCourtesyMonths = 0
+    keptCourtesyMonths = 0,
+    onTooLate
 }: PlanChangePreviewProps) {
     const { t, tPlural } = useMemo(() => createTranslations(locale), [locale]);
     // `undefined` while reading; `null` when the read failed.
@@ -57,21 +63,40 @@ export function PlanChangePreview({
         let active = true;
         async function load() {
             setPreview(undefined);
+            onTooLate?.(false);
             const read = await readPlanChangePreview({ subscriptionId, billingOptionId });
             if (!active) return;
             setPreview(read);
+            onTooLate?.(isTooCloseToCharge(read));
             receive?.(toKeepUnitsList({ preview: read }));
         }
         void load();
         return () => {
             active = false;
         };
-    }, [subscriptionId, billingOptionId, receive, version]);
+    }, [subscriptionId, billingOptionId, receive, version, onTooLate]);
 
     if (preview === undefined)
         return (
             <p aria-live="polite">{t('account.subscription.mine.planChange.preview.loading')}</p>
         );
+    if (isTooCloseToCharge(preview)) {
+        const from = preview.availableFrom
+            ? formatNoticeInstant({ iso: preview.availableFrom, locale })
+            : null;
+        return (
+            <p
+                aria-live="polite"
+                data-testid="plan-change-too-late"
+            >
+                {from
+                    ? t('account.subscription.mine.planChange.reason.windowDate', undefined, {
+                          date: from
+                      })
+                    : t('account.subscription.mine.planChange.reason.window')}
+            </p>
+        );
+    }
     const iso =
         preview?.outcome === 'SUCCESSION'
             ? preview.firstChargeAt
@@ -148,6 +173,13 @@ export function PlanChangePreview({
             )}
         </>
     );
+}
+
+/** The server names the family change of an `UNAVAILABLE` only when the next charge is too close. */
+function isTooCloseToCharge(
+    preview: SubscriptionPlanChangePreviewResponse | null
+): preview is Extract<SubscriptionPlanChangePreviewResponse, { outcome: 'UNAVAILABLE' }> {
+    return preview?.outcome === 'UNAVAILABLE' && preview.fromCommonPlan === true;
 }
 
 /**

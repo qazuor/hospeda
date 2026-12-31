@@ -3,7 +3,7 @@
  * @description HOS-4118 (AC-14.2): the pricing card tells the owner whether the plan is enough for
  * their units, and stays the same for everybody else.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlanCardCta } from '@/components/billing/PlanCardCta.client';
 import { resetPricingSituationCacheForTests } from '@/lib/billing/pricing-situation';
@@ -250,6 +250,49 @@ describe('PlanCardCta for complexes and hotels', () => {
         expect(requestPlanChange).not.toHaveBeenCalled();
     });
 
+    it('too close to the next charge gives the date and nothing to confirm (HOS-4115)', async () => {
+        situation({
+            situation: 'SUBSCRIBED',
+            status: 'ACTIVE',
+            planVersionId: 'other',
+            billingOptionId: 'other-m'
+        });
+        listMine.mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [
+                    {
+                        id: 's1',
+                        vertical: 'accommodation',
+                        status: 'ACTIVE',
+                        promo: null,
+                        succession: null,
+                        paymentMethod: 'CARD'
+                    }
+                ]
+            }
+        });
+        notices([commonListing()]);
+        planChangePreview.mockResolvedValue({
+            ok: true,
+            data: {
+                outcome: 'UNAVAILABLE',
+                fromCommonPlan: true,
+                availableFrom: '2027-05-01T15:00:00.000Z'
+            }
+        });
+        render(card('v1', { max_complex_units: 2 }, ['other']));
+
+        fireEvent.click(await screen.findByRole('button', { name: /Cambiar a este plan/ }));
+
+        expect(await screen.findByTestId('plan-change-too-late')).toHaveTextContent(
+            'Podés cambiar de plan desde el 1 de mayo de 2027.'
+        );
+        expect(screen.queryByTestId('plan-change-immediate')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Confirmar cambio' })).toBeNull();
+        expect(screen.queryByTestId('pricing-plan-change-payer-email')).toBeNull();
+    });
+
     it('from a common plan shows the days and the date before leaving (HOS-4115)', async () => {
         const subscriptionId = '123e4567-e89b-42d3-a456-426614174099';
         const listingId = '123e4567-e89b-42d3-a456-426614174011';
@@ -306,9 +349,21 @@ describe('PlanCardCta for complexes and hotels', () => {
                 fromCommonPlan: true
             }
         });
-        render(card('v1', { max_complex_units: 2 }, ['other']));
+        render(
+            <>
+                {card('v1', { max_complex_units: 2 }, ['other'])}
+                <section aria-label="otra tarjeta">
+                    {card('v2', { max_complex_units: 8 }, ['other'])}
+                </section>
+            </>
+        );
+        const other = within(screen.getByRole('region', { name: 'otra tarjeta' }));
+        const otherChange = await other.findByRole('button', { name: /Cambiar a este plan/ });
 
-        fireEvent.click(await screen.findByRole('button', { name: /Cambiar a este plan/ }));
+        fireEvent.click(
+            screen.getAllByRole('button', { name: /Cambiar a este plan/ })[0] as HTMLElement
+        );
+        expect(otherChange).toBeInTheDocument();
         expect(await screen.findByTestId('plan-change-immediate')).toBeInTheDocument();
         fireEvent.click(await screen.findByRole('checkbox', { name: 'Casa 1' }));
         fireEvent.change(screen.getByTestId('pricing-plan-change-payer-email'), {
@@ -325,6 +380,12 @@ describe('PlanCardCta for complexes and hotels', () => {
             expect.objectContaining({ keepSelection: { max_accommodations: [listingId] } })
         );
         expect(assign).not.toHaveBeenCalled();
+        // With a checkout waiting, the other card says so instead of offering a second change.
+        expect(other.queryByRole('button', { name: /Cambiar a este plan/ })).toBeNull();
+        expect(screen.getAllByTestId('pricing-plan-change-checkout')).toHaveLength(1);
+        expect(other.getByTestId('pricing-plan-change-checkout')).toHaveTextContent(
+            'Terminá o cancelá el pago en Mercado Pago que tenés abierto'
+        );
         vi.unstubAllGlobals();
     });
 });

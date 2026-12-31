@@ -176,6 +176,41 @@ describe('before asking', () => {
         expect(confirmButton()).toBeDisabled();
     });
 
+    it.each([
+        [
+            'with its date',
+            { availableFrom: ESTIMATED },
+            'Podés cambiar de plan desde el 1 de mayo de 2027.'
+        ],
+        ['without a date', {}, 'Todavía no llegó la fecha en que podés cambiar de plan.']
+    ])('too close to the next charge says so %s and offers nothing to confirm', async (_case, extra, text) => {
+        preview = ok({ outcome: 'UNAVAILABLE', fromCommonPlan: true, ...extra });
+        await choose('Complejo Básico', { promo: true });
+
+        expect(await screen.findByTestId('plan-change-too-late')).toHaveTextContent(text);
+        expect(screen.queryByTestId('plan-change-immediate')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Confirmar cambio' })).toBeNull();
+        expect(screen.queryByTestId('plan-change-payer-email')).toBeNull();
+        expect(screen.queryByTestId('plan-change-promo-warning')).toBeNull();
+        expect(changes()).toHaveLength(0);
+    });
+
+    it('offers to confirm again after going back to another plan', async () => {
+        preview = ok({ outcome: 'UNAVAILABLE', fromCommonPlan: true, availableFrom: ESTIMATED });
+        await choose('Complejo Básico');
+        await screen.findByTestId('plan-change-too-late');
+        preview = ok({ outcome: 'SUCCESSION', amountMinor: 1, firstChargeAt: ESTIMATED });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+        fireEvent.click(
+            within((await screen.findAllByTestId('plan-change-card'))[0] as HTMLElement).getByRole(
+                'button'
+            )
+        );
+
+        await waitFor(() => expect(confirmButton()).toBeEnabled());
+    });
+
     it('offers the common listings with their own words, and sends the chosen one', async () => {
         await choose('Complejo Básico');
         const list = await screen.findByTestId('keep-units');

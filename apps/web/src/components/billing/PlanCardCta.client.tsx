@@ -7,9 +7,8 @@ import { LinkButton } from '@/components/account/ui/LinkButton';
 import { StatusPill } from '@/components/account/ui/StatusPill';
 import { PayerEmailPlusWarning } from '@/components/billing/PayerEmailPlusWarning';
 import { RememberedPayerEmailNote } from '@/components/billing/RememberedPayerEmailNote';
-import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { hasUnitsAtStake, useKeepUnits } from '@/lib/billing/keep-units';
-import { totalCourtesyMonths } from '@/lib/billing/my-subscription-notices';
+import { usePlanChangeCheckoutOnPage } from '@/lib/billing/plan-change-checkout-event';
 import {
     type CommonPlanCheckout as CommonPlanCheckoutData,
     findActiveSubscriptionId,
@@ -17,6 +16,10 @@ import {
     parsePayerEmail,
     submitPlanChange
 } from '@/lib/billing/plan-change-offer';
+import {
+    loadPlanChangeOwnerNotice,
+    type PlanChangeOwnerNotice
+} from '@/lib/billing/plan-change-owner-notice';
 import {
     loadBillingUnpublishedListing,
     loadPricingSituation,
@@ -30,6 +33,7 @@ import type { UnitUsage } from '@/lib/billing/unit-usage';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrlWithParams } from '@/lib/urls';
 import styles from './PlanCardCta.module.css';
+import { PlanChangeBlockedNotice } from './PlanChangeBlockedNotice';
 import { UnitFitLabel } from './UnitFitLabel';
 
 /** Per-card action derived from the API's shared pricing situation. */
@@ -71,21 +75,18 @@ export function PlanCardCta({
     // HOS-55: which units stay published, and why the server refused a choice.
     const keep = useKeepUnits();
     const [refusal, setRefusal] = useState('');
+    // The server already knows it is too close to the next charge: there is nothing to confirm.
+    const [isTooLate, setIsTooLate] = useState(false);
+    // Another card of the page may have a checkout waiting: a second change would be refused.
+    const { isAnnounced, announce } = usePlanChangeCheckoutOnPage({ vertical });
+    const isOpenElsewhere = isAnnounced && !checkout;
     const plusWarningId = useId();
     const [payerEmail, setPayerEmail] = useState('');
     const [payerEmailTouched, setPayerEmailTouched] = useState(false);
     const [payerEmailError, setPayerEmailError] = useState(false);
     // HOS-2616: the field fell back to the remembered email, so a note explains it.
     const [usingRememberedEmail, setUsingRememberedEmail] = useState(false);
-    const [ownerNotice, setOwnerNotice] = useState<{
-        /** The ACTIVE subscription the change applies to; `null` when none can change. */
-        readonly subscriptionId: string | null;
-        readonly promo: boolean;
-        readonly checkoutOpen: boolean;
-        readonly paymentMethod: 'CARD' | 'MANUAL';
-        readonly courtesyMonths: number;
-        readonly liveCourtesyMonths?: number;
-    } | null>(null);
+    const [ownerNotice, setOwnerNotice] = useState<PlanChangeOwnerNotice | null>(null);
     useEffect(() => {
         let active = true;
         void loadPricingSituation({ vertical }).then((situation) => {
@@ -97,32 +98,9 @@ export function PlanCardCta({
                 situation.data.situation === 'SUBSCRIBED' &&
                 ['ACTIVE', 'GRACE_PERIOD', 'PAUSED', 'SUSPENDED'].includes(situation.data.status)
             ) {
-                void billingSubscriptionApi
-                    .listMine({})
-                    .then((mine) => {
-                        if (!active || !mine.ok) return;
-                        const rows = mine.data.subscriptions.filter(
-                            (item) => item.vertical === vertical
-                        );
-                        // An unfinished signup can sit first: the change applies to the ACTIVE one.
-                        const row = rows.find((item) => item.status === 'ACTIVE') ?? rows[0];
-                        setOwnerNotice(
-                            row
-                                ? {
-                                      subscriptionId: row.status === 'ACTIVE' ? row.id : null,
-                                      promo: row.promo != null,
-                                      checkoutOpen: row.succession?.checkoutOpen === true,
-                                      paymentMethod: row.paymentMethod,
-                                      liveCourtesyMonths: row.liveCourtesyMonths,
-                                      courtesyMonths: totalCourtesyMonths({
-                                          row,
-                                          deferredCourtesies: mine.data.deferredCourtesies ?? []
-                                      })
-                                  }
-                                : null
-                        );
-                    })
-                    .catch(() => setOwnerNotice(null));
+                void loadPlanChangeOwnerNotice({ vertical }).then((notice) => {
+                    if (active) setOwnerNotice(notice);
+                });
             }
             void loadPricingUnitUsage({ vertical, situation }).then((usage) => {
                 if (active) setUnitUsage(usage);
@@ -187,6 +165,7 @@ export function PlanCardCta({
             }
             if (outcome.kind === 'commonPlanCheckout') {
                 setCheckout(outcome.checkout);
+                announce();
                 return;
             }
             if (outcome.invalidSelection) {
@@ -320,28 +299,16 @@ export function PlanCardCta({
             {view.kind === 'vipInherited' && planVersionId === inheritedPlanVersionId && (
                 <p>{t('publish.subscribe.touristVipInherited')}</p>
             )}
-            {blockedStatus === 'PAUSED' && (
-                <p data-testid="pricing-plan-change-paused">
-                    {t('account.subscription.mine.planChange.reason.paused')}
-                </p>
-            )}
-            {blockedStatus === 'GRACE_PERIOD' && ownerNotice?.paymentMethod && (
-                <p data-testid="pricing-plan-change-grace">
-                    {t(`account.subscription.mine.graceChangePlan.${ownerNotice.paymentMethod}`)}
-                </p>
-            )}
-            {ownerNotice?.checkoutOpen && (
-                <p data-testid="pricing-plan-change-checkout">
-                    {t(
-                        blockedStatus === 'SUSPENDED'
-                            ? 'account.subscription.mine.planChange.reason.successionCoverage'
-                            : 'account.subscription.mine.planChange.reason.succession'
-                    )}
-                </p>
-            )}
+            <PlanChangeBlockedNotice
+                status={blockedStatus}
+                paymentMethod={ownerNotice?.paymentMethod}
+                isCheckoutOpen={ownerNotice?.checkoutOpen === true || isOpenElsewhere}
+                locale={locale}
+            />
             {ownerNotice &&
                 !ownerNotice.checkoutOpen &&
                 !checkout &&
+                !isOpenElsewhere &&
                 changeOptionIds.map((id) => (
                     <button
                         key={id}
@@ -380,7 +347,7 @@ export function PlanCardCta({
                     locale={locale}
                 />
             )}
-            {selectedOptionId && !changeMessage && !checkout && (
+            {selectedOptionId && !changeMessage && !checkout && !isOpenElsewhere && (
                 <div data-testid="pricing-plan-change-confirm">
                     <PlanChangePreview
                         subscriptionId={ownerNotice?.subscriptionId ?? null}
@@ -399,91 +366,98 @@ export function PlanCardCta({
                                 ? ownerNotice?.liveCourtesyMonths
                                 : 0
                         }
+                        onTooLate={setIsTooLate}
                     />
-                    {refusal && <p role="alert">{refusal}</p>}
-                    <KeepUnitsSelector
-                        keep={keep}
-                        locale={locale}
-                        isRequired={unitsAtStake}
-                        disabled={changePending}
-                    />
-                    {view.kind === 'planChange' &&
-                        unitFit?.details.map((detail) => (
-                            <p
-                                key={detail}
-                                data-testid="pricing-plan-change-units"
-                            >
-                                {detail}
-                            </p>
-                        ))}
-                    {usingRememberedEmail ? (
-                        <RememberedPayerEmailNote
-                            locale={locale}
-                            email={payerEmail}
-                            onChange={() => setUsingRememberedEmail(false)}
-                        />
-                    ) : (
-                        <label className={styles.field}>
-                            <span>{t('account.subscription.mine.planChange.payerEmailLabel')}</span>
-                            <input
-                                type="email"
-                                name="payerEmail"
-                                autoComplete="email"
-                                required
-                                value={payerEmail}
-                                aria-invalid={payerEmailError}
-                                aria-describedby={plusWarningId}
-                                data-testid="pricing-plan-change-payer-email"
-                                onChange={(event) => {
-                                    setPayerEmailTouched(true);
-                                    setPayerEmail(event.target.value);
-                                }}
+                    {!isTooLate && (
+                        <>
+                            {refusal && <p role="alert">{refusal}</p>}
+                            <KeepUnitsSelector
+                                keep={keep}
+                                locale={locale}
+                                isRequired={unitsAtStake}
+                                disabled={changePending}
                             />
-                            <small>
-                                {t('account.subscription.mine.planChange.payerEmailHint')}
-                            </small>
-                        </label>
-                    )}
-                    {!usingRememberedEmail && (
-                        <PayerEmailPlusWarning
-                            id={plusWarningId}
-                            locale={locale}
-                            value={payerEmail}
-                            testId="pricing-plan-change-payer-email-plus-warning"
-                        />
-                    )}
-                    {payerEmailError && (
-                        <p
-                            role="alert"
-                            data-testid="pricing-plan-change-payer-email-error"
-                        >
-                            {t('account.subscription.mine.planChange.payerEmailInvalid')}
-                        </p>
-                    )}
-                    {ownerNotice?.promo && (
-                        <p data-testid="pricing-plan-change-promo-warning">
-                            {t('account.subscription.mine.planChange.promoLost')}
-                        </p>
-                    )}
-                    {selectedOptionId !== billingOptions.monthly &&
-                        ownerNotice &&
-                        ownerNotice.courtesyMonths > 0 && (
-                            <p data-testid="pricing-plan-change-courtesy-warning">
-                                {tPlural(
-                                    'account.subscription.mine.planChange.courtesyLost',
-                                    ownerNotice.courtesyMonths,
-                                    { count: ownerNotice.courtesyMonths }
+                            {view.kind === 'planChange' &&
+                                unitFit?.details.map((detail) => (
+                                    <p
+                                        key={detail}
+                                        data-testid="pricing-plan-change-units"
+                                    >
+                                        {detail}
+                                    </p>
+                                ))}
+                            {usingRememberedEmail ? (
+                                <RememberedPayerEmailNote
+                                    locale={locale}
+                                    email={payerEmail}
+                                    onChange={() => setUsingRememberedEmail(false)}
+                                />
+                            ) : (
+                                <label className={styles.field}>
+                                    <span>
+                                        {t('account.subscription.mine.planChange.payerEmailLabel')}
+                                    </span>
+                                    <input
+                                        type="email"
+                                        name="payerEmail"
+                                        autoComplete="email"
+                                        required
+                                        value={payerEmail}
+                                        aria-invalid={payerEmailError}
+                                        aria-describedby={plusWarningId}
+                                        data-testid="pricing-plan-change-payer-email"
+                                        onChange={(event) => {
+                                            setPayerEmailTouched(true);
+                                            setPayerEmail(event.target.value);
+                                        }}
+                                    />
+                                    <small>
+                                        {t('account.subscription.mine.planChange.payerEmailHint')}
+                                    </small>
+                                </label>
+                            )}
+                            {!usingRememberedEmail && (
+                                <PayerEmailPlusWarning
+                                    id={plusWarningId}
+                                    locale={locale}
+                                    value={payerEmail}
+                                    testId="pricing-plan-change-payer-email-plus-warning"
+                                />
+                            )}
+                            {payerEmailError && (
+                                <p
+                                    role="alert"
+                                    data-testid="pricing-plan-change-payer-email-error"
+                                >
+                                    {t('account.subscription.mine.planChange.payerEmailInvalid')}
+                                </p>
+                            )}
+                            {ownerNotice?.promo && (
+                                <p data-testid="pricing-plan-change-promo-warning">
+                                    {t('account.subscription.mine.planChange.promoLost')}
+                                </p>
+                            )}
+                            {selectedOptionId !== billingOptions.monthly &&
+                                ownerNotice &&
+                                ownerNotice.courtesyMonths > 0 && (
+                                    <p data-testid="pricing-plan-change-courtesy-warning">
+                                        {tPlural(
+                                            'account.subscription.mine.planChange.courtesyLost',
+                                            ownerNotice.courtesyMonths,
+                                            { count: ownerNotice.courtesyMonths }
+                                        )}
+                                    </p>
                                 )}
-                            </p>
-                        )}
-                    <button
-                        type="button"
-                        className={styles.primary}
-                        disabled={changePending || (unitsAtStake && !keep.isRead)}
-                        onClick={() => void confirmPlanChange()}
-                    >
-                        {t('account.subscription.mine.planChange.confirm')}
-                    </button>
+                            <button
+                                type="button"
+                                className={styles.primary}
+                                disabled={changePending || (unitsAtStake && !keep.isRead)}
+                                onClick={() => void confirmPlanChange()}
+                            >
+                                {t('account.subscription.mine.planChange.confirm')}
+                            </button>
+                        </>
+                    )}
                 </div>
             )}
             {changeMessage && <p role="status">{changeMessage}</p>}
