@@ -1,0 +1,6 @@
+{
+    "$comment": "Limit of redundant lines in almost identical admin files (HOS-4312). It only goes down: pnpm check:admin-duplicates --update.",
+    "groups": 58,
+    "files": 182,
+    "redundantLines": 8864
+}
