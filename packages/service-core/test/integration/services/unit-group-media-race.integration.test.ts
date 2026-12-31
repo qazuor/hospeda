@@ -108,7 +108,13 @@ beforeEach(async () => {
     otherGroupId = groups[1]?.id ?? '';
     await db.insert(accommodationMedia).values([
         { accommodationId, url: url('cover'), isFeatured: true, sortOrder: 0 },
-        { accommodationId, url: url('general'), sortOrder: 7 }
+        {
+            accommodationId,
+            url: url('general'),
+            sortOrder: 7,
+            // Only an approved photo can be made the cover.
+            moderationState: 'APPROVED'
+        }
     ]);
 });
 
