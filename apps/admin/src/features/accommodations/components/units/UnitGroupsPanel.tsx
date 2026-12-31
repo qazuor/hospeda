@@ -26,10 +26,10 @@ import { useHasAllPermissions } from '@/hooks/use-user-permissions';
 import {
     UNIT_REASON_MAX_LENGTH,
     useAccommodationUnits,
-    useAddUnits,
     useUnitVisibility,
     useUpdateUnit
 } from '../../hooks/useAccommodationUnits';
+import { useAddUnits } from '../../hooks/useUnitAdditions';
 import { describeFormIssues, describeUnitError, UNIT_FORM_LOCALE } from '../../utils/unit-errors';
 import { UnitDeleteDialog } from './UnitDeleteDialog';
 import { UnitGroupCard } from './UnitGroupCard';
@@ -123,7 +123,14 @@ export function UnitGroupsPanel({
     const unitNoun = resolveUnitNoun({ family, unitNoun: units.data.unitNoun });
     const canEdit = hasPermission && canEditListing({ publicationStatus });
     const isListingPublished = publicationStatus === PublicationStatusEnum.PUBLISHED;
-    const isBusy = showUnits.isPending || updateUnit.isPending || addUnits.isPending;
+    // Over a list that is not the last one, a new attempt could repeat what was already made.
+    const isOutdated = units.isRefetchError;
+    const isBusy =
+        isOutdated ||
+        units.isFetching ||
+        showUnits.isPending ||
+        updateUnit.isPending ||
+        addUnits.isPending;
     const countUnits = (count: number): string =>
         `${count} ${t(`accommodation-units.unit_noun.${unitNoun}.${count === 1 ? 'singular' : 'plural'}`)}`;
 
@@ -182,10 +189,14 @@ export function UnitGroupsPanel({
         tellDone('saved');
     }
 
-    async function addToGroup(groupId: string, text: string): Promise<void> {
+    async function addToGroup(group: OwnerListedUnitGroup, text: string): Promise<void> {
         const { data: count } = readCount(text);
         if (count === undefined) return;
-        await addUnits.mutateAsync({ groupId, count });
+        await addUnits.mutateAsync({
+            groupId: group.id,
+            count,
+            knownUnitIds: group.units.map(({ id }) => id)
+        });
         tellDone('added');
     }
 
@@ -226,6 +237,13 @@ export function UnitGroupsPanel({
                 ) : null}
             </div>
 
+            {isOutdated ? (
+                <QueryErrorState
+                    error={units.error}
+                    onRetry={() => void units.refetch()}
+                    title={t(`${ROOT}.refreshError`)}
+                />
+            ) : null}
             <PlanUsage usage={usage} />
 
             {canEdit ? (
@@ -306,6 +324,7 @@ export function UnitGroupsPanel({
                     currency={groups[0]?.currency ?? currency ?? PriceCurrencyEnum.ARS}
                     reason={reason}
                     group={dialog.group}
+                    groupIds={groups.map(({ id }) => id)}
                     onOpenChange={closeDialog}
                     onSaved={() => tellDone(dialog.group ? 'saved' : 'created')}
                     onReload={() => dialog.group && void reloadGroup(dialog.group.id)}
@@ -320,7 +339,7 @@ export function UnitGroupsPanel({
                     inputMode="numeric"
                     onOpenChange={closeDialog}
                     validate={(text) => firstProblem(readCount(text))}
-                    onSave={(text) => addToGroup(dialog.group.id, text)}
+                    onSave={(text) => addToGroup(dialog.group, text)}
                 />
             ) : null}
             {dialog?.kind === 'rename' ? (

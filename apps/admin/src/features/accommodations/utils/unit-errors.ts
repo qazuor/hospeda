@@ -4,6 +4,7 @@
 import { resolveValidationMessage, type TranslationKey } from '@repo/i18n';
 import {
     isUnlimitedLimit,
+    MAX_NAMED_UNITS,
     type UnitFutureOccupancyDetails,
     UnitFutureOccupancyDetailsSchema,
     type UnitGroupFormIssue
@@ -14,6 +15,7 @@ import {
     readApiRefusal,
     translateAdminApiError
 } from '@/lib/errors';
+import { mayHaveHappened, UnitWriteError } from './unit-write-error';
 
 const ROOT = 'admin-pages.accommodations.units.errors';
 
@@ -71,11 +73,6 @@ function missingOfUnits(units: unknown): readonly unknown[] {
     );
 }
 
-/** Whether the change may have been made in spite of the error: nobody read a clear answer. */
-function mayHaveHappened(error: unknown): boolean {
-    return !isApiError(error) || error.status >= 500 || error.status === 408;
-}
-
 /**
  * Explains a refused change. Everything the API gives as a reason is told, never a generic text.
  *
@@ -94,6 +91,7 @@ export function describeUnitError({
         extra: Partial<Omit<UnitFailure, 'message'>> = {}
     ): UnitFailure => ({ message, fieldErrors: {}, isStale: false, ...extra });
 
+    if (error instanceof UnitWriteError) return tell(t(`${ROOT}.${error.kind}`, error.params));
     if (mayHaveHappened(error)) return tell(t(`${ROOT}.unconfirmed`));
 
     const refusal = readApiRefusal(error);
@@ -127,7 +125,12 @@ export function describeUnitError({
         }
         case 'UNIT_COUNT_EXCEEDED':
             if (typeof details.max !== 'number') break;
-            return tell(t(`${ROOT}.maxCount`, { max: details.max }));
+            // The same code tells the maximum of groups and the one of units.
+            return tell(
+                t(`${ROOT}.${details.max === MAX_NAMED_UNITS ? 'maxUnits' : 'maxGroups'}`, {
+                    max: details.max
+                })
+            );
         case 'UNIT_CURRENCY_MISMATCH':
             if (typeof details.currency !== 'string') break;
             return tell(t(`${ROOT}.currency`, { currency: details.currency }));

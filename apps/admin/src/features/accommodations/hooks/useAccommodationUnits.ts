@@ -8,23 +8,23 @@
  */
 import {
     OwnerUnitGroupSchema,
-    OwnerUnitGroupWithUnitsSchema,
     OwnerUnitSchema,
-    OwnerUnitsAddedSchema,
+    type OwnerUnits,
     OwnerUnitsSchema,
     OwnerUnitVisibilitySchema,
     UnitDeletionResponseSchema,
-    type UnitGroupCreateHttpBody,
     type UnitGroupPatchHttpBody,
     type UnitUpdateInput,
     type UnitVisibilityHttpBody
 } from '@repo/schemas';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
+import { UnitWriteError } from '../utils/unit-write-error';
 import {
     invalidateAccommodationDetail,
     invalidateAccommodationLists
 } from './accommodationQueryKeys';
+import { accommodationMediaQueryKeys } from './useAccommodationMedia';
 
 /** Query keys of the units of a listing. */
 export const accommodationUnitsQueryKeys = {
@@ -42,18 +42,32 @@ export interface UnitWriteOptions {
 export const UNIT_REASON_MAX_LENGTH = 500;
 
 /** The header with the reason of the change, as the API reads it. */
-function reasonHeaders(reason: string | undefined): Record<string, string> {
+export function reasonHeaders(reason: string | undefined): Record<string, string> {
     // A lone surrogate, which a cut emoji leaves, cannot be encoded.
     const text = reason?.replace(/\p{Surrogate}/gu, '').trim();
     return text ? { 'x-action-reason': encodeURIComponent(text) } : {};
 }
 
+/**
+ * Stops a write when there is no connection. Left alone, the query library would keep it and send
+ * it later, maybe after the person gave up on it. Every write of this screen needs it, together
+ * with `networkMode: 'always'`.
+ */
+export function requireConnection(): void {
+    if (!onlineManager.isOnline()) throw new UnitWriteError({ kind: 'offline' });
+}
+
 /** Refreshes what a write changed. A success waits for the units, so the next edit starts from them. */
-function useRefreshUnits(accommodationId: string) {
+export function useRefreshUnits(accommodationId: string) {
     const queryClient = useQueryClient();
     return async (_data: unknown, error: unknown): Promise<void> => {
+        // The key of the occupancy starts with the one of the detail, so it goes with it.
         void queryClient.invalidateQueries({
             queryKey: invalidateAccommodationDetail(accommodationId)
+        });
+        // Deleting a group deletes its photos.
+        void queryClient.invalidateQueries({
+            queryKey: accommodationMediaQueryKeys.all(accommodationId)
         });
         void queryClient.invalidateQueries({ queryKey: invalidateAccommodationLists() });
         const units = queryClient.invalidateQueries({
@@ -61,6 +75,28 @@ function useRefreshUnits(accommodationId: string) {
         });
         if (!error) await units;
     };
+}
+
+/**
+ * Asks the API for the groups with their units.
+ *
+ * @param input.accommodationId - The complex or hotel
+ * @param input.signal - Cancels the request
+ */
+export async function fetchAccommodationUnits({
+    accommodationId,
+    signal
+}: {
+    readonly accommodationId: string;
+    readonly signal?: AbortSignal;
+}): Promise<OwnerUnits> {
+    const { data } = await fetchApi({
+        path: `/api/v1/admin/accommodations/${accommodationId}/units`,
+        schema: OwnerUnitsSchema,
+        route: '/api/v1/admin/accommodations/:id/units',
+        signal
+    });
+    return data;
 }
 
 /**
@@ -78,36 +114,8 @@ export function useAccommodationUnits({
 }) {
     return useQuery({
         queryKey: accommodationUnitsQueryKeys.all(accommodationId),
-        queryFn: async ({ signal }) => {
-            const { data } = await fetchApi({
-                path: `/api/v1/admin/accommodations/${accommodationId}/units`,
-                schema: OwnerUnitsSchema,
-                route: '/api/v1/admin/accommodations/:id/units',
-                signal
-            });
-            return data;
-        },
+        queryFn: ({ signal }) => fetchAccommodationUnits({ accommodationId, signal }),
         enabled
-    });
-}
-
-/** Creates a group with its units, all in draft. */
-export function useCreateUnitGroup({ accommodationId, reason }: UnitWriteOptions) {
-    const onSettled = useRefreshUnits(accommodationId);
-    return useMutation({
-        meta: { errorNotice: 'silent' },
-        mutationFn: async (body: UnitGroupCreateHttpBody) => {
-            const { data } = await fetchApi({
-                path: `/api/v1/admin/accommodations/${accommodationId}/unit-groups`,
-                method: 'POST',
-                headers: reasonHeaders(reason),
-                body,
-                schema: OwnerUnitGroupWithUnitsSchema,
-                route: '/api/v1/admin/accommodations/:id/unit-groups'
-            });
-            return data;
-        },
-        onSettled
     });
 }
 
@@ -116,6 +124,8 @@ export function useUpdateUnitGroup({ accommodationId, reason }: UnitWriteOptions
     const onSettled = useRefreshUnits(accommodationId);
     return useMutation({
         meta: { errorNotice: 'silent' },
+        networkMode: 'always',
+        onMutate: requireConnection,
         mutationFn: async ({
             groupId,
             changes
@@ -137,37 +147,13 @@ export function useUpdateUnitGroup({ accommodationId, reason }: UnitWriteOptions
     });
 }
 
-/** Adds units like the ones of the group, in draft. */
-export function useAddUnits({ accommodationId, reason }: UnitWriteOptions) {
-    const onSettled = useRefreshUnits(accommodationId);
-    return useMutation({
-        meta: { errorNotice: 'silent' },
-        mutationFn: async ({
-            groupId,
-            count
-        }: {
-            readonly groupId: string;
-            readonly count: number;
-        }) => {
-            const { data } = await fetchApi({
-                path: `/api/v1/admin/accommodations/${accommodationId}/unit-groups/${groupId}/units`,
-                method: 'POST',
-                headers: reasonHeaders(reason),
-                body: { count },
-                schema: OwnerUnitsAddedSchema,
-                route: '/api/v1/admin/accommodations/:id/unit-groups/:groupId/units'
-            });
-            return data;
-        },
-        onSettled
-    });
-}
-
 /** Renames a unit or takes it in or out of service. */
 export function useUpdateUnit({ accommodationId, reason }: UnitWriteOptions) {
     const onSettled = useRefreshUnits(accommodationId);
     return useMutation({
         meta: { errorNotice: 'silent' },
+        networkMode: 'always',
+        onMutate: requireConnection,
         mutationFn: async ({
             unitId,
             changes
@@ -194,6 +180,8 @@ export function useUnitVisibility({ accommodationId, reason }: UnitWriteOptions)
     const onSettled = useRefreshUnits(accommodationId);
     return useMutation({
         meta: { errorNotice: 'silent' },
+        networkMode: 'always',
+        onMutate: requireConnection,
         mutationFn: async (body: UnitVisibilityHttpBody) => {
             const { data } = await fetchApi({
                 path: `/api/v1/admin/accommodations/${accommodationId}/units/visibility`,
@@ -226,6 +214,8 @@ export function useDeleteUnit({ accommodationId, reason }: UnitWriteOptions) {
     const onSettled = useRefreshUnits(accommodationId);
     return useMutation({
         meta: { errorNotice: 'silent' },
+        networkMode: 'always',
+        onMutate: requireConnection,
         mutationFn: async ({ id, occupancyToken }: UnitDeletionInput) => {
             const { data } = await fetchApi({
                 path: `/api/v1/admin/accommodations/${accommodationId}/units/${id}${deletionQuery(occupancyToken)}`,
@@ -245,6 +235,8 @@ export function useDeleteUnitGroup({ accommodationId, reason }: UnitWriteOptions
     const onSettled = useRefreshUnits(accommodationId);
     return useMutation({
         meta: { errorNotice: 'silent' },
+        networkMode: 'always',
+        onMutate: requireConnection,
         mutationFn: async ({ id, occupancyToken }: UnitDeletionInput) => {
             const { data } = await fetchApi({
                 path: `/api/v1/admin/accommodations/${accommodationId}/unit-groups/${id}${deletionQuery(occupancyToken)}`,

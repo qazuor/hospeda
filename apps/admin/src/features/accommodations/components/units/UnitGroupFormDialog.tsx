@@ -24,7 +24,8 @@ import {
 } from '@/components/ui/dialog';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
-import { useCreateUnitGroup, useUpdateUnitGroup } from '../../hooks/useAccommodationUnits';
+import { useUpdateUnitGroup } from '../../hooks/useAccommodationUnits';
+import { useCreateUnitGroup } from '../../hooks/useUnitAdditions';
 import {
     describeFormIssues,
     describeUnitError,
@@ -48,6 +49,8 @@ export interface UnitGroupFormDialogProps {
      * list: its version is what tells the API that somebody else saved in the meantime.
      */
     readonly group: OwnerUnitGroup | null;
+    /** The groups of the listing: tells a new one apart if the answer of its creation gets lost. */
+    readonly groupIds: readonly string[];
     readonly onOpenChange: (open: boolean) => void;
     readonly onSaved: () => void;
     /** Opens the form again over the last version. */
@@ -65,13 +68,15 @@ export function UnitGroupFormDialog({
     currency,
     reason,
     group,
+    groupIds,
     onOpenChange,
     onSaved,
     onReload
 }: UnitGroupFormDialogProps) {
     const { t } = useTranslations();
     const locale = UNIT_FORM_LOCALE;
-    const createGroup = useCreateUnitGroup({ accommodationId, reason });
+    const [knownGroupIds] = useState(groupIds);
+    const createGroup = useCreateUnitGroup({ accommodationId, reason, knownGroupIds });
     const updateGroup = useUpdateUnitGroup({ accommodationId, reason });
     const [saved] = useState<UnitGroupFormValues>(() =>
         group ? toUnitGroupFormValues({ group, locale }) : NEW_UNIT_GROUP_VALUES
@@ -159,11 +164,15 @@ export function UnitGroupFormDialog({
         isDirty: () => !isSameUnitGroupForm({ values: form.state.values, saved }),
         onOpenChange
     });
+    /** What is being saved cannot be taken back: the dialog waits to tell how it ended. */
+    const requestClose = (open: boolean): void => {
+        if (!form.state.isSubmitting) handleOpenChange(open);
+    };
 
     return (
         <Dialog
             open
-            onOpenChange={handleOpenChange}
+            onOpenChange={requestClose}
         >
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
@@ -220,7 +229,7 @@ export function UnitGroupFormDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => handleOpenChange(false)}
+                            onClick={() => requestClose(false)}
                         >
                             {t(`${PANEL}.cancel`)}
                         </Button>

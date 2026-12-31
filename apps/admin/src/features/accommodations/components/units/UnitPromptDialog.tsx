@@ -63,11 +63,15 @@ export function UnitPromptDialog({
         isDirty: () => hasFormChanges({ form }),
         onOpenChange
     });
+    /** What is being saved cannot be taken back: the dialog waits to tell how it ended. */
+    const requestClose = (open: boolean): void => {
+        if (!form.state.isSubmitting) handleOpenChange(open);
+    };
 
     return (
         <Dialog
             open
-            onOpenChange={handleOpenChange}
+            onOpenChange={requestClose}
         >
             <DialogContent>
                 <DialogHeader>
@@ -112,7 +116,7 @@ export function UnitPromptDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => handleOpenChange(false)}
+                            onClick={() => requestClose(false)}
                         >
                             {t('admin-pages.accommodations.units.form.cancel')}
                         </Button>

@@ -1393,7 +1393,7 @@
             "readOnly": "Podés ver las unidades, pero no tenés permiso para cambiarlas.",
             "stateBlocksEdit": "En el estado actual de la ficha no se pueden cambiar las unidades.",
             "listingNotPublished": "La ficha no está publicada. Para publicar unidades, primero hay que publicar la ficha.",
-            "photosHint": "Las fotos y las comodidades de cada grupo todavía no se editan desde acá.",
+            "photosHint": "Las fotos y las comodidades de cada grupo todavía no se cargan desde el panel. Las carga el dueño desde su cuenta.",
             "usage": {
                 "title": "Uso del plan del dueño",
                 "capped": "Publicadas: {{published}} de {{max}}",
@@ -1426,7 +1426,8 @@
                 "sharedBathroom": "Baño compartido",
                 "bed": "{{kind}}: {{count}}",
                 "area": "{{area}} m²",
-                "missing": "Falta: {{fields}}"
+                "missing": "Falta: {{fields}}",
+                "photoByOwner": "Sin una foto no se puede publicar. Desde el panel todavía no se pueden subir fotos de un grupo: por ahora la carga el dueño desde su cuenta."
             },
             "actions": {
                 "addGroup": "Agregar grupo",
@@ -1507,10 +1508,17 @@
                 "published": "El grupo tiene unidades publicadas y no puede quedar sin estos datos: {{fields}}.",
                 "requiredField": "Hace falta mientras haya unidades publicadas.",
                 "incomplete": "Para publicar falta completar: {{fields}}.",
-                "maxCount": "Se supera el máximo de {{max}} por ficha.",
                 "currency": "Los otros grupos de la ficha tienen el precio en {{currency}}.",
-                "fields": "Revisá los campos marcados."
-            }
+                "fields": "Revisá los campos marcados.",
+                "maxGroups": "No se cambió nada. Máximo de grupos por ficha: {{max}}.",
+                "maxUnits": "No se cambió nada. Máximo de unidades por ficha, sumando todos los grupos: {{max}}.",
+                "offline": "No hay conexión. No se envió nada: probá de nuevo cuando vuelva.",
+                "notAdded": "No se pudo guardar. Revisamos la lista y no se agregó nada. Probá de nuevo.",
+                "unconfirmedAddition": "No pudimos confirmar si se guardó. Si guardás otra vez, antes revisamos la lista para no repetirlo.",
+                "groupAlreadyCreated": "El intento anterior sí se guardó: el grupo {{name}} ya está en la lista. Cerrá este formulario y editalo desde ahí.",
+                "unitsAlreadyAdded": "El grupo ya tiene unidades nuevas de un intento anterior. Cantidad: {{count}}. Cerrá esta ventana y revisá la lista antes de agregar más."
+            },
+            "refreshError": "No pudimos actualizar las unidades. Lo que ves puede ser viejo."
         },
         "amenities": {
             "empty": "Este alojamiento no tiene amenidades asignadas.",

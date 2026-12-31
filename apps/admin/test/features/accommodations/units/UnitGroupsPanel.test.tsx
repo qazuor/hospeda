@@ -3,19 +3,42 @@
  * The API client is the real one and the texts are the real ones: what matters is which route each
  * button calls and what the person reads when the API says no.
  */
-import { type AccommodationFamily, PublicationStatusEnum } from '@repo/schemas';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { PermissionEnum, PublicationStatusEnum } from '@repo/schemas';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accommodationTabs } from '@/components/layout/PageTabs';
-import { UnitGroupsPanel } from '@/features/accommodations/components/units/UnitGroupsPanel';
 import { getAccommodationTabs } from '@/features/accommodations/config/accommodation-tabs';
 import { accommodationQueryKeys } from '@/features/accommodations/hooks/accommodationQueryKeys';
-import { createTestQueryClient } from '../../../helpers/create-test-query-client';
+import { accommodationMediaQueryKeys } from '@/features/accommodations/hooks/useAccommodationMedia';
+import {
+    click,
+    DRAFT,
+    GROUP,
+    group,
+    ID,
+    inDialog,
+    listed,
+    ok,
+    onRead,
+    onWrite,
+    open,
+    PUBLISHED,
+    reads,
+    refuse,
+    resetNetwork,
+    rowOf,
+    STORED,
+    sent,
+    submit,
+    TOKENS,
+    type,
+    unit,
+    uuid
+} from './units-panel.harness';
 
 const { addToast, permissions } = vi.hoisted(() => ({
     addToast: vi.fn(),
-    permissions: { canWrite: true }
+    permissions: { granted: [] as string[] }
 }));
 vi.mock('@/hooks/use-translations', async () => {
     const { useTranslations } = await vi.importActual<typeof import('@repo/i18n')>('@repo/i18n');
@@ -23,146 +46,20 @@ vi.mock('@/hooks/use-translations', async () => {
 });
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ addToast }) }));
 vi.mock('@/hooks/use-user-permissions', () => ({
-    useHasAllPermissions: () => permissions.canWrite
+    useHasAllPermissions: (asked: readonly string[]) =>
+        asked.every((permission) => permissions.granted.includes(permission))
 }));
 
-const uuid = (last: number) => `550e8400-e29b-41d4-a716-4466554400${String(last).padStart(2, '0')}`;
-const ID = uuid(0);
-const GROUP = uuid(1);
-const DRAFT = uuid(2);
-const PUBLISHED = uuid(3);
-const STORED = uuid(4);
-const BASE = `/api/v1/admin/accommodations/${ID}`;
-const TOKENS = ['a'.repeat(64), 'b'.repeat(64)] as const;
-
-const unit = (id: string, name: string, status: string, outOfService = false) => ({
-    id,
-    unitGroupId: GROUP,
-    name,
-    status,
-    outOfService,
-    sortOrder: 0
-});
-const group = {
-    id: GROUP,
-    name: 'Cabaña del río',
-    description: null,
-    saleMode: 'UNIT',
-    bathroomKind: 'PRIVATE',
-    price: 50_000,
-    currency: 'ARS',
-    capacity: 4,
-    bedrooms: 2,
-    bathrooms: 1,
-    beds: [{ kind: 'DOUBLE', count: 1 }],
-    areaM2: null,
-    sortOrder: 0,
-    version: 3,
-    amenityIds: [],
-    coverUrl: null,
-    missing: [] as string[],
-    units: [
-        unit(DRAFT, 'Uno', 'DRAFT'),
-        unit(PUBLISHED, 'Dos', 'PUBLISHED', true),
-        unit(STORED, 'Tres', 'STORED')
-    ]
-};
-const listed = {
-    unitNoun: 'CABIN',
-    plannedUnitCount: null,
-    groups: [group],
-    usage: { limitKey: 'max_complex_units', published: 1, max: 5 as number | null }
-};
-
-interface SentRequest {
-    readonly call: string;
-    readonly body: unknown;
-    readonly reason: string | null;
-}
-let sent: SentRequest[] = [];
-
-const ok = (data: unknown) => Response.json({ success: true, data });
-const refuse = (status: number, error: Record<string, unknown>) =>
-    Response.json({ success: false, error: { message: 'refused', ...error } }, { status });
-
-let reads = 0;
-let read: unknown = listed;
-let pending: (() => Response)[] = [];
-
-/** Sets what the reads answer. */
-function onRead(data: unknown): void {
-    read = data;
-}
-
-/** Answers the writes in order. */
-function onWrite(...answers: readonly (() => Response)[]): void {
-    pending = [...answers];
-}
-
-/** The network: the reads of the units, and the writes, which are registered. */
-async function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-    const request = new Request(new URL(String(input), 'http://localhost'), init);
-    const { pathname, search } = new URL(request.url);
-    if (request.method === 'GET' && pathname === `${BASE}/units`) {
-        reads += 1;
-        return ok(read);
-    }
-    const text = await request.text();
-    sent.push({
-        call: `${request.method} ${pathname.replace(BASE, '')}${search}`,
-        body: text ? JSON.parse(text) : undefined,
-        reason: request.headers.get('x-action-reason')
-    });
-    const next = pending.shift();
-    if (!next) throw new Error(`Unexpected ${request.method} ${pathname}`);
-    return next();
-}
-
-async function open({
-    data,
-    family = 'COMPLEX',
-    publicationStatus = PublicationStatusEnum.PUBLISHED
-}: {
-    readonly data?: unknown;
-    readonly family?: AccommodationFamily;
-    readonly publicationStatus?: PublicationStatusEnum;
-} = {}) {
-    if (data) onRead(data);
-    const client = createTestQueryClient();
-    const invalidate = vi.spyOn(client, 'invalidateQueries');
-    render(
-        <QueryClientProvider client={client}>
-            <UnitGroupsPanel
-                accommodationId={ID}
-                family={family}
-                publicationStatus={publicationStatus}
-                currency={null}
-            />
-        </QueryClientProvider>
-    );
-    if (family !== 'SINGLE') await screen.findByText('Uso del plan del dueño');
-    return { invalidate };
-}
-
-const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-const inDialog = () => within(screen.getByRole('dialog'));
-const type = (label: string, value: string) =>
-    fireEvent.change(inDialog().getByLabelText(label), { target: { value } });
-const submit = (name = 'Guardar') => fireEvent.click(inDialog().getByRole('button', { name }));
-const rowOf = (name: string) => {
-    const row = screen.getByText(name).closest('li');
-    if (!row) throw new Error(`Missing unit ${name}`);
-    return within(row);
-};
+/** What the writes of the API ask for. */
+const WRITE_PERMISSIONS = [
+    PermissionEnum.ACCOMMODATION_UPDATE_ANY,
+    PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT
+];
 
 beforeEach(() => {
-    sent = [];
-    reads = 0;
-    read = listed;
-    pending = [];
-    vi.stubGlobal('fetch', vi.fn(answer));
+    resetNetwork();
     addToast.mockReset();
-    permissions.canWrite = true;
+    permissions.granted = [...WRITE_PERMISSIONS];
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -201,8 +98,11 @@ describe('what the panel shows', () => {
         expect(screen.getByText('3 habitaciones')).toBeInTheDocument();
     });
 
-    it('shows no button to who can only look', async () => {
-        permissions.canWrite = false;
+    it.each([
+        ['the edition of listings', PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT],
+        ['the edition of the content of others', PermissionEnum.ACCOMMODATION_UPDATE_ANY]
+    ])('shows no button to who lacks %s', async (_name, only) => {
+        permissions.granted = [only];
         await open({ data: listed });
 
         expect(screen.queryAllByRole('button')).toEqual([]);
@@ -213,8 +113,11 @@ describe('what the panel shows', () => {
     it('does not offer to publish what the API would refuse', async () => {
         await open({ data: { ...listed, groups: [{ ...group, missing: ['price', 'photo'] }] } });
 
-        expect(screen.getByText('Falta: Precio, Fotos')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Publicar Uno' })).toBeDisabled();
+        const publish = screen.getByRole('button', { name: 'Publicar Uno' });
+        expect(publish).toBeDisabled();
+        expect(publish).toHaveAccessibleDescription(
+            /^Falta: Precio, Fotos.*Sin una foto no se puede publicar.*la carga el dueño desde su cuenta/
+        );
         expect(screen.queryByRole('button', { name: /Publicar todas/ })).toBeNull();
     });
 
@@ -251,6 +154,7 @@ describe('publishing and repair', () => {
         );
         expect(sent).toEqual([{ call: 'POST /units/visibility', body, reason: null }]);
         expect(invalidate).toHaveBeenCalledWith({ queryKey: accommodationQueryKeys.detail(ID) });
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: accommodationQueryKeys.lists() });
         expect(reads).toBe(2);
     });
 
@@ -369,7 +273,7 @@ describe('the form of a group', () => {
     it('saves only what changed, over the version that was read', async () => {
         const { missing: _missing, coverUrl: _cover, units: _units, ...saved } = group;
         onWrite(() => ok({ ...saved, price: 15_000, version: 4 }));
-        await open();
+        const { invalidate } = await open();
         click('Editar el grupo Cabaña del río');
         type(PRICE, '15.000');
         submit();
@@ -382,6 +286,8 @@ describe('the form of a group', () => {
                 reason: null
             }
         ]);
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: accommodationQueryKeys.detail(ID) });
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: accommodationQueryKeys.lists() });
     });
 
     it('offers the last version when somebody saved before', async () => {
@@ -407,8 +313,8 @@ describe('the form of a group', () => {
 
     it('marks what a published unit cannot lose', async () => {
         onWrite(() =>
-            refuse(422, {
-                code: 'VALIDATION_ERROR',
+            refuse(409, {
+                code: 'PUBLISHED_UNIT_REQUIREMENT',
                 reason: 'PUBLISHED_UNIT_REQUIREMENT',
                 details: { missing: ['price'] }
             })
@@ -436,6 +342,20 @@ describe('the form of a group', () => {
             call: 'POST /unit-groups',
             body: { name: 'Loft', unitCount: 3, currency: 'ARS', saleMode: 'UNIT' }
         });
+    });
+
+    it.each([
+        ['Agregar grupo', 50, 'Máximo de grupos por ficha: 50'],
+        ['Agregar unidades a Cabaña del río', 300, /Máximo de unidades por ficha.*300/]
+    ])('"%s" says what the maximum counts', async (name, max, text) => {
+        onWrite(() => refuse(422, { code: 'UNIT_COUNT_EXCEEDED', details: { max } }));
+        await open();
+        click(name);
+        if (name === 'Agregar grupo') type('Nombre', 'Loft');
+        else type('Cuántas unidades (1 a 50)', '2');
+        submit();
+
+        expect(await inDialog().findByText(text, { exact: false })).toBeVisible();
     });
 
     it('sells by the bed only in a hotel, and asks to review the numbers', async () => {
@@ -502,6 +422,27 @@ describe('deleting', () => {
             `DELETE /units/${DRAFT}`,
             `DELETE /units/${DRAFT}?occupancyToken=${TOKENS[0]}`,
             `DELETE /units/${DRAFT}?occupancyToken=${TOKENS[1]}`
+        ]);
+    });
+
+    it.each([
+        ['Eliminar Uno'],
+        ['Eliminar el grupo Cabaña del río']
+    ])('"%s" leaves the gallery and the calendar to be read again', async (name) => {
+        onWrite(() => ok({ deleted: true }));
+        const { client } = await open();
+        const others = [
+            accommodationMediaQueryKeys.list(ID),
+            accommodationQueryKeys.occupancy(ID, { from: '2027-01-01' })
+        ];
+        for (const queryKey of others) client.setQueryData(queryKey, []);
+        click(name);
+        submit('Eliminar');
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(others.map((queryKey) => client.getQueryState(queryKey)?.isInvalidated)).toEqual([
+            true,
+            true
         ]);
     });
 

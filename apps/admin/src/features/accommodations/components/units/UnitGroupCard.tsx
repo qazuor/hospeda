@@ -48,6 +48,7 @@ export function UnitGroupCard({
     isBusy
 }: UnitGroupCardProps) {
     const { t, tPlural, locale } = useTranslations();
+    const missingId = `unit-group-missing-${group.id}`;
     const isByBed = group.saleMode === 'BED';
     const canPublish = isListingPublished && group.missing.length === 0;
     const unpublished = group.units.filter(({ status }) => status !== 'PUBLISHED');
@@ -89,6 +90,7 @@ export function UnitGroupCard({
             variant="ghost"
             disabled={isBusy || disabled}
             aria-label={t(`${ROOT}.actions.${key}Named`, { name })}
+            aria-describedby={key === 'publish' && group.missing.length > 0 ? missingId : undefined}
             onClick={onClick}
         >
             {t(`${ROOT}.actions.${key}`)}
@@ -133,10 +135,16 @@ export function UnitGroupCard({
                 </div>
                 <p className="text-sm">{facts.join(' · ')}</p>
                 {group.missing.length > 0 ? (
-                    <p className="text-sm text-warning">
+                    <p
+                        id={missingId}
+                        className="text-sm text-warning"
+                    >
                         {t(`${ROOT}.facts.missing`, {
                             fields: describeMissing({ missing: group.missing, t, isByBed })
                         })}
+                        {group.missing.includes('photo')
+                            ? ` ${t(`${ROOT}.facts.photoByOwner`)}`
+                            : null}
                     </p>
                 ) : null}
             </CardHeader>

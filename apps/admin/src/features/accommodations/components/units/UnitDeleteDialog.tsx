@@ -71,12 +71,16 @@ export function UnitDeleteDialog({
         }
     }
 
+    /** A deletion on its way cannot be cancelled: closing would say that it was. */
+    const requestClose = (open: boolean): void => {
+        if (!isDeleting) onOpenChange(open);
+    };
     const more = occupancy ? occupancy.total - occupancy.ranges.length : 0;
 
     return (
         <Dialog
             open
-            onOpenChange={onOpenChange}
+            onOpenChange={requestClose}
         >
             <DialogContent className="max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
@@ -117,7 +121,8 @@ export function UnitDeleteDialog({
                     <Button
                         type="button"
                         variant="outline"
-                        onClick={() => onOpenChange(false)}
+                        disabled={isDeleting}
+                        onClick={() => requestClose(false)}
                     >
                         {t('admin-pages.accommodations.units.form.cancel')}
                     </Button>

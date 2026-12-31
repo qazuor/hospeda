@@ -29,6 +29,8 @@ function AccommodationUnitsPage() {
         >
             {accommodation ? (
                 <UnitGroupsPanel
+                    // What was written for a listing never passes to the next one.
+                    key={id}
                     accommodationId={id}
                     family={accommodation.family ?? 'SINGLE'}
                     publicationStatus={accommodation.publicationStatus}
