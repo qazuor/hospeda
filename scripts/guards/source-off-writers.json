@@ -781,5 +781,13 @@
         "effect": "turns-off",
         "via": "recordCoverageLossIfUncovered",
         "reason": "The realign act writes each drifted child to mapPayerStatus/terminalTargetFor (HOS-3387, AC-6.12/6.14), records the coverage loss of a vertical it turns off and emits the coverage notice after commit."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/agreement/end-agreement.service.ts",
+        "symbol": "writeImmediateEnd",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "S52 closes an ACUERDO payer, which emits no coverage source; propagatePayerTransition turns its children off and endAgreement emits their notices after commit (HOS-3389)."
     }
 ]

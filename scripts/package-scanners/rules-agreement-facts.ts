@@ -43,6 +43,10 @@ const AGREEMENT_FACT_ALLOWLIST: Readonly<
     },
     'addon/addon-fact-emit.ts': { sites: 1, reason: 'add-on rows only, never an agreement child' },
     'agreement/activate-agreement-payer.ts': { sites: 1, reason: 'reads the payer row only' },
+    'agreement/end-agreement.service.ts': {
+        sites: 1,
+        reason: 'S52 writes the ACUERDO payer fact only'
+    },
     'subscription/end-scheduled-services.service.ts': {
         sites: 1,
         reason: 'endAgreementService reads the payer row only'

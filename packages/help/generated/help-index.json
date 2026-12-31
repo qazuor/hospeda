@@ -1,5 +1,5 @@
 {
-  "contentHash": "e48e5208b142a005ea5dca3f3af20f06c8a2e00f77a41a20e4a91e460e252b9b",
+  "contentHash": "aac6aece691c8d679e734ece3bb5dc29b798e2d87d2842e9f1c6a9a563c7a7dc",
   "locales": {
     "es": [
       {
@@ -187,10 +187,10 @@
           "change-plan",
           "addons"
         ],
-        "reviewedAt": "2026-12-30",
+        "reviewedAt": "2026-12-31",
         "sections": {
           "canDo": "Consultar los planes, complementos, importe y forma de pago de tu acuerdo en {{link:subscription|Suscripción}}.",
-          "expect": "Si hay una cuota pendiente, la tarjeta indica hasta qué día podés pagar. Si el servicio está suspendido, vuelve cuando registramos el pago. Una cancelación programada muestra hasta cuándo sigue el servicio.",
+          "expect": "Cuando el acuerdo se activa, la tarjeta destaca una vez «Tu acuerdo está activo». Ahí ves lo que ya está publicado y un enlace para cargar o terminar lo que falte en cada categoría incluida.\n\nSi todavía no podés activar el acuerdo porque tenés otro plan vigente, la tarjeta lo avisa y te mandamos un correo cuando quede libre.\n\nSi hay una cuota pendiente, la tarjeta indica hasta qué día podés pagar. Si el servicio está suspendido, vuelve cuando registramos el pago. Una cancelación programada muestra hasta cuándo sigue el servicio.",
           "howTo": {
             "after": "",
             "steps": [

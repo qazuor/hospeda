@@ -55,7 +55,8 @@ import {
 // HOS-354: +1 (account-access/protected/accounts.ts, the draft listings of an account the caller created, only while they hold its access; no write path).
 // HOS-1040: +2 (experience/protected/reservations.ts, owner-scoped READ_OWN via listingAccess; experience-reservation/protected/guest.ts, the caller's own reservations, auth-only). One mount each.
 // HOS-3363: +1 (billing-agreement/protected GET /mine, the caller's own agreements, BILLING_VIEW_OWN, no write path).
-const EXPECTED_GET_PROTECTED_COUNT = 149;
+// HOS-4550: +1 (billing-agreement/protected GET continuation-preview, the owner's own offered agreement, BILLING_VIEW_OWN, no write path).
+const EXPECTED_GET_PROTECTED_COUNT = 150;
 /** HOS-1703: empty on purpose; add a file only with a linked owner decision. */
 const PENDING_OWNER_DECISION: readonly string[] = [];
 
