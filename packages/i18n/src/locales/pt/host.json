@@ -583,6 +583,9 @@
                 "searchNoResults": "Não encontramos esse endereço. Tente escrevê-lo de outra forma, com rua, número e cidade, ou mova o pino no mapa.",
                 "searchUnavailable": "A busca de endereços não está respondendo agora. Posicione o ponto movendo o pino no mapa ou tente de novo daqui a pouco.",
                 "reverseUnavailable": "Não conseguimos ler o endereço do ponto marcado. O pino fica onde você o colocou.",
+                "addressSuggestion": "O endereço deste ponto é {{address}}. Usar?",
+                "addressSuggestionApply": "Usar este endereço",
+                "addressSuggestionDismiss": "Descartar",
                 "addressHint": "Endereço exato. Os turistas veem apenas uma localização aproximada no mapa público.",
                 "mapAriaLabel": "Mapa de localização",
                 "mapLoading": "Carregando mapa..."
