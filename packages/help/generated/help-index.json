@@ -1,5 +1,5 @@
 {
-  "contentHash": "9f94e0df6e501bb6da2683666bc9811c8eb4794c0284f07af8744bc2476f5e4e",
+  "contentHash": "99c704a871020473741a5c50816f8e8d08b8bad7bdafce2da05fcf21fb28419b",
   "locales": {
     "es": [
       {
@@ -586,7 +586,7 @@
           "publish-requirements",
           "calendar"
         ],
-        "reviewedAt": "2026-12-30",
+        "reviewedAt": "2026-12-31",
         "sections": {
           "canDo": "Cambiar el plan o la frecuencia de cobro de una suscripción activa desde {{link:subscription|Suscripción}}.\n\nVer y descargar tus recibos de pago desde {{link:page:accountReceipts|la pestaña «Recibos»}} de {{link:subscription|Suscripción}}.\n\nComparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{link:plans:venue|planes para comercios}} o {{link:plans:experience|planes para experiencias}}.",
           "expect": "- Si tu suscripción terminó, queda una tarjeta con la fecha. «Volver a suscribirme» aparece cuando Mercado Pago confirma que cortó el cobro. Antes ves «Volver a comprobar». Si contratás igual desde los planes, el formulario te avisa que podrías pagar dos veces.\n- Si ya pagaste antes, el formulario puede mostrarte el correo de Mercado Pago que usaste la última vez. Si Mercado Pago dice que tu e-mail no coincide, entraste con otra cuenta: tocá «Usar otro email» y cargá el correcto.\n- Si tu correo lleva un «+», el formulario te avisa antes de enviar que Mercado Pago no lo acepta.\n- El recibo se abre solo con la cuenta que hizo el pago y no es una factura.",
