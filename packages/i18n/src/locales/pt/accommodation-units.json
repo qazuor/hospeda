@@ -72,12 +72,16 @@
         "usage": {
             "title": "Uso do seu plano",
             "capped": {
-                "feminine": "Publicadas {{published}} de {{max}}",
-                "masculine": "Publicados {{published}} de {{max}}"
+                "feminine_one": "{{published}} publicada de {{max}}",
+                "feminine_other": "{{published}} publicadas de {{max}}",
+                "masculine_one": "{{published}} publicado de {{max}}",
+                "masculine_other": "{{published}} publicados de {{max}}"
             },
             "open": {
-                "feminine": "Publicadas {{published}}",
-                "masculine": "Publicados {{published}}"
+                "feminine_one": "{{published}} publicada",
+                "feminine_other": "{{published}} publicadas",
+                "masculine_one": "{{published}} publicado",
+                "masculine_other": "{{published}} publicados"
             },
             "trial": {
                 "feminine": "Durante o teste você pode publicar todas.",
@@ -89,8 +93,8 @@
             }
         },
         "status": {
-            "incomplete": "Falta completar",
-            "missingTitle": "Falta:",
+            "incomplete": "Dados incompletos",
+            "missingTitle": "Ainda falta:",
             "missing": {
                 "name": "Nome",
                 "price": "Preço",
@@ -106,8 +110,10 @@
                 "masculine": "Publicado"
             },
             "partial": {
-                "feminine": "{{published}} de {{total}} publicadas",
-                "masculine": "{{published}} de {{total}} publicados"
+                "feminine_one": "{{published}} publicada de {{total}}",
+                "feminine_other": "{{published}} publicadas de {{total}}",
+                "masculine_one": "{{published}} publicado de {{total}}",
+                "masculine_other": "{{published}} publicados de {{total}}"
             },
             "stored": {
                 "feminine": "Guardada pelo seu plano",

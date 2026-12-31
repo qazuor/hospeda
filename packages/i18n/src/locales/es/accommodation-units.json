@@ -72,12 +72,16 @@
         "usage": {
             "title": "Uso de tu plan",
             "capped": {
-                "feminine": "Publicadas {{published}} de {{max}}",
-                "masculine": "Publicados {{published}} de {{max}}"
+                "feminine_one": "Publicada {{published}} de {{max}}",
+                "feminine_other": "Publicadas {{published}} de {{max}}",
+                "masculine_one": "Publicado {{published}} de {{max}}",
+                "masculine_other": "Publicados {{published}} de {{max}}"
             },
             "open": {
-                "feminine": "Publicadas {{published}}",
-                "masculine": "Publicados {{published}}"
+                "feminine_one": "Publicada {{published}}",
+                "feminine_other": "Publicadas {{published}}",
+                "masculine_one": "Publicado {{published}}",
+                "masculine_other": "Publicados {{published}}"
             },
             "trial": {
                 "feminine": "En la prueba podés publicar todas.",
@@ -106,8 +110,10 @@
                 "masculine": "Publicado"
             },
             "partial": {
-                "feminine": "{{published}} de {{total}} publicadas",
-                "masculine": "{{published}} de {{total}} publicados"
+                "feminine_one": "{{published}} de {{total}} publicada",
+                "feminine_other": "{{published}} de {{total}} publicadas",
+                "masculine_one": "{{published}} de {{total}} publicado",
+                "masculine_other": "{{published}} de {{total}} publicados"
             },
             "stored": {
                 "feminine": "Guardada por tu plan",

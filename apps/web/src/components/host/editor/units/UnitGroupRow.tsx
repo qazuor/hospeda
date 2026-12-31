@@ -83,7 +83,7 @@ function StatusPills({
             <StatusPill tone="success">{t(`${ROOT}.status.published.${gender}`)}</StatusPill>
         ) : (
             <StatusPill tone="info">
-                {t(`${ROOT}.status.partial.${gender}`, undefined, { published, total })}
+                {tPlural(`${ROOT}.status.partial.${gender}`, published, { published, total })}
             </StatusPill>
         );
     const main: Readonly<Record<UnitGroupStatus['kind'], ReactNode>> = {

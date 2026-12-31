@@ -29,7 +29,7 @@ export interface UnitUsageProps {
  * @param props - See {@link UnitUsageProps}.
  */
 export function UnitUsage({ locale, usage, publishedHere, gender, isTrial }: UnitUsageProps) {
-    const { t } = createTranslations(locale);
+    const { t, tPlural } = createTranslations(locale);
     const { published, max, limitKey } = usage;
     const family = limitKey === LimitKeyEnum.MAX_HOTEL_ROOMS ? 'HOTEL' : 'COMPLEX';
     return (
@@ -42,12 +42,12 @@ export function UnitUsage({ locale, usage, publishedHere, gender, isTrial }: Uni
                     missing={[]}
                     copy={{
                         title: t(`${ROOT}.title`),
-                        summary: t(`${ROOT}.capped.${gender}`, undefined, { published, max })
+                        summary: tPlural(`${ROOT}.capped.${gender}`, published, { published, max })
                     }}
                 />
             ) : (
                 <p className={styles.usageCount}>
-                    {t(`${ROOT}.open.${gender}`, undefined, { published })}
+                    {tPlural(`${ROOT}.open.${gender}`, published, { published })}
                 </p>
             )}
             {max === null && isTrial ? (
