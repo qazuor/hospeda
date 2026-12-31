@@ -125,7 +125,11 @@ export async function consistencyFindings(input: {
     readonly childIds: readonly string[];
     readonly now: Date;
 }): Promise<readonly string[]> {
-    const { dryRun: _dryRun, ...checks } = await runAgreementConsistencyCheck(
+    const {
+        dryRun: _dryRun,
+        offerExpiry: _offerExpiry,
+        ...checks
+    } = await runAgreementConsistencyCheck(
         { now: input.now, dryRun: true },
         { listingsInVertical: async () => [] }
     );

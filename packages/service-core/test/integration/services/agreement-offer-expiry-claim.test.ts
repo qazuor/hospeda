@@ -81,6 +81,7 @@ async function attempted(tx: Tx, result: object) {
                 payerId: first.payer.id,
                 status: 'PENDING_AUTHORIZATION',
                 providerId: `preapproval-${first.payer.id}`,
+                providerStatus: 'pending',
                 newestKey: first.idempotencyKey
             },
             now: when
