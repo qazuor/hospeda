@@ -59,6 +59,7 @@ describe('the groups and the "Desde" price', () => {
         ]);
         expect(units.priceLabel).toBe('$ 18.000');
         expect(units.priceUnitLabel).toBe('/noche por cama');
+        expect(units.bedLabel).toBe('por cama');
     });
 
     it.each([[undefined], [{ price: 0, currency: 'ARS' }]])('has no price with %j', (price) => {

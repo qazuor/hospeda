@@ -87,8 +87,11 @@ vi.mock('@/components/shared/favorite/FavoriteButton.client', () => ({
 }));
 
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import L from 'leaflet';
 import { ListingMap } from '../../../src/components/maps/ListingMap.client';
 import { FitListingBounds } from '../../../src/components/maps/map-controls.client';
+import { toAccommodationCardProps } from '../../../src/lib/api/transforms';
+import { COMMON_ITEM, complexItem, hostelItem } from '../../helpers/unit-card-items';
 
 // The inner chunk is React.lazy (SPEC-269). Importing it statically loads and
 // transforms it while vitest COLLECTS this file, where no hook timeout applies,
@@ -253,6 +256,50 @@ describe('ListingMap', () => {
         expect(await screen.findAllByTestId('circle')).toHaveLength(2);
         expect(screen.getAllByTestId('marker')).toHaveLength(2);
         expect(screen.getByText('Ubicación aproximada.')).toBeInTheDocument();
+    });
+
+    it('says in the marker where the price starts and that it is per bed (HOS-55)', async () => {
+        vi.mocked(L.divIcon).mockClear();
+        render(
+            <ListingMap
+                mode="accommodation-list"
+                initialCenter={[-30, -58]}
+                items={[
+                    hostelItem(),
+                    complexItem(),
+                    hostelItem({ id: 'no-price', price: undefined }),
+                    COMMON_ITEM
+                ].map((item) => {
+                    const { id, slug, name, units } = toAccommodationCardProps({ item });
+                    return {
+                        id,
+                        slug,
+                        name,
+                        units,
+                        priceLabel: units ? units.priceLabel : '$ 80.000',
+                        priceFromLabel: 'Desde',
+                        approximateLocation: { lat: -30, lng: -58, radiusMeters: 150 }
+                    };
+                })}
+                ariaLabel="map"
+                i18nStrings={i18n}
+            />
+        );
+        await screen.findAllByTestId('marker');
+
+        const pills = vi.mocked(L.divIcon).mock.calls.map(([options]) => {
+            const pill = document.createElement('div');
+            pill.innerHTML = String(options?.html);
+            return [...(pill.firstElementChild?.children ?? [])].map((line) =>
+                (line.textContent ?? '').replace(/\s+/g, ' ')
+            );
+        });
+        expect(pills).toEqual([
+            ['Hostel del Puerto', 'Desde $ 18.000 por cama'],
+            ['Cabañas del Arroyo', 'Desde $ 70.000'],
+            ['Hostel del Puerto'],
+            ['Casa del Río', '$ 80.000']
+        ]);
     });
 
     it('focuses the named destination card and restores focus to its invoking marker on dismissal', async () => {

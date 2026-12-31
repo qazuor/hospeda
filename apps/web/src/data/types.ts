@@ -110,6 +110,8 @@ export interface CardUnits {
     readonly priceLabel?: string;
     /** "/noche", or "/noche por cama" when the cheapest group is sold by the bed. */
     readonly priceUnitLabel: string;
+    /** "por cama", when the cheapest group is sold by the bed. For a price without "/noche". */
+    readonly bedLabel?: string;
     /** "Hasta 48 personas combinando cabañas", when no unit fits the people searched for. */
     readonly combinedLabel?: string;
 }

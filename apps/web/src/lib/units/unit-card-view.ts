@@ -77,6 +77,7 @@ export function buildUnitCardView({
         family === 'COMPLEX' ? t(`${ROOT}.complex`) : getAccommodationTypeLabel({ type, t });
     const currency = price?.currency;
     const perNight = t('home.accommodations.price.perNight');
+    const bedLabel = fields.fromPriceSaleMode === 'BED' ? t(`${ROOT}.perBed`) : undefined;
 
     const groups = (fields.unitGroupSummaries ?? []).map(
         ({ name, price: amount, saleMode }): CardUnitGroup => ({
@@ -112,8 +113,8 @@ export function buildUnitCardView({
         ...(isPrice(price?.amount)
             ? { priceLabel: formatPrice({ amount: price?.amount ?? 0, currency, locale }) }
             : {}),
-        priceUnitLabel:
-            fields.fromPriceSaleMode === 'BED' ? `${perNight} ${t(`${ROOT}.perBed`)}` : perNight,
+        priceUnitLabel: bedLabel ? `${perNight} ${bedLabel}` : perNight,
+        ...(bedLabel ? { bedLabel } : {}),
         ...(mustCombine && words !== undefined
             ? {
                   combinedLabel: tPlural(`${ROOT}.combined`, places, {

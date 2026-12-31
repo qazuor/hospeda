@@ -198,10 +198,12 @@ export function ListingMapInner(props: ListingMapProps) {
             for (const item of props.items as ReadonlyArray<AccommodationListingItem>) {
                 seenIds.add(item.id);
                 const isHovered = hoveredItemId === item.id;
-                // HOS-55: the price of a complex or hotel is where its units start.
+                // HOS-55: the price of a complex or hotel is where its units start, and it may
+                // be the one of a bed.
                 const priceLabel = [
                     item.units && item.priceLabel ? item.priceFromLabel : undefined,
-                    item.priceLabel?.trim()
+                    item.priceLabel?.trim(),
+                    item.priceLabel ? item.units?.bedLabel : undefined
                 ]
                     .filter(Boolean)
                     .join(' ');
