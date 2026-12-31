@@ -123,7 +123,7 @@ describe('DirectEmailGroupService.enqueue', () => {
 
         const { data } = await service.enqueue(SENDER, await confirm([1, 2, 3]));
 
-        expect(data).toEqual({ messageId: 'new-message', total: 3 });
+        expect(data).toEqual({ messageId: 'new-message', total: 3, isReplay: false });
         expect(resolveAudience).toHaveBeenCalledWith({ segment: SEGMENT, now: NOW, tx: undefined });
         const created = messageModel.createGroupSend.mock.calls[0]?.[0];
         expect(created?.message).toEqual({
@@ -212,7 +212,7 @@ describe('DirectEmailGroupService.enqueue', () => {
 
         const { data } = await service.enqueue(SENDER, await confirm([1]));
 
-        expect(data).toEqual({ messageId: 'stored-message', total: 7 });
+        expect(data).toEqual({ messageId: 'stored-message', total: 7, isReplay: true });
         expect(resolveAudience).not.toHaveBeenCalled();
         expect(messageModel.createGroupSend).not.toHaveBeenCalled();
     });
@@ -245,7 +245,7 @@ describe('DirectEmailGroupService.enqueue', () => {
 
         const { data } = await service.enqueue(SENDER, await confirm([1]));
 
-        expect(data).toEqual({ messageId: 'stored-message', total: 7 });
+        expect(data).toEqual({ messageId: 'stored-message', total: 7, isReplay: true });
     });
 
     describe.each([
@@ -262,7 +262,7 @@ describe('DirectEmailGroupService.enqueue', () => {
         it('answers the stored send when the key exists by now', async () => {
             const { service } = await collide(storedSend());
             const { data } = await service.enqueue(SENDER, await confirm([1]));
-            expect(data).toEqual({ messageId: 'stored-message', total: 7 });
+            expect(data).toEqual({ messageId: 'stored-message', total: 7, isReplay: true });
         });
 
         it('checks that send like any repeated key', async () => {

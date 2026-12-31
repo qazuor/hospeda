@@ -2,13 +2,11 @@
  * HOS-3824 (AC-F7b-16.12): the notices stored before the id of their email, against real
  * PostgreSQL.
  */
+import { DIRECT_EMAIL_GROUP_RATE_LIMIT } from '@repo/schemas';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { setDb } from '../../src/client.ts';
-import {
-    DIRECT_EMAIL_GROUP_RATE_LIMIT,
-    directEmailGroupSendModel as model
-} from '../../src/models/direct-email/directEmailGroupSend.model.ts';
+import { directEmailGroupSendModel as model } from '../../src/models/direct-email/directEmailGroupSend.model.ts';
 import { selectEarlyNotices } from '../../src/models/direct-email/directEmailGroupSend.queries.ts';
 import { DirectEmailRecipientModel } from '../../src/models/direct-email/directEmailRecipient.model.ts';
 import { DirectEmailSuppressionModel } from '../../src/models/direct-email/directEmailSuppression.model.ts';
