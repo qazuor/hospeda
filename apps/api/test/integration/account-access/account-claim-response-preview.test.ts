@@ -52,7 +52,7 @@ async function invited() {
         provisionedById: null
     } as Awaited<ReturnType<typeof accountClaimModel.findLiveInvite>>);
     vi.spyOn(accountClaimModel, 'listListings').mockResolvedValue(
-        drafts as Awaited<ReturnType<typeof accountClaimModel.listListings>>
+        drafts as unknown as Awaited<ReturnType<typeof accountClaimModel.listListings>>
     );
     vi.spyOn(accountClaimModel, 'listOwnedListings').mockResolvedValue(
         drafts.map(({ vertical, listingId }) => ({
