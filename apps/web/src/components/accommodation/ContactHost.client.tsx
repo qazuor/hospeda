@@ -327,6 +327,8 @@ function ContactForm({
     const missingFields = missing.map((field) => field.label);
     const showMissingFields = sendAttempted && missingFields.length > 0;
     const missingFieldsId = `${formId}-missing`;
+    // Signed-in visitors get no per-field errors, so the notice marks the message itself.
+    const messageMissing = sendAttempted && !message.trim();
     const isSubmitDisabled =
         (initialMessageInvalid && editedMessage === undefined) ||
         isOverLimit ||
@@ -819,13 +821,17 @@ function ContactForm({
                             }}
                             placeholder={t('conversations.form.messagePlaceholder')}
                             className={`${styles.textarea} ${isOverLimit ? styles.textareaError : ''} ${
-                                submitState.phase === 'fieldError' || fieldErrors.message
+                                submitState.phase === 'fieldError' ||
+                                fieldErrors.message ||
+                                messageMissing
                                     ? styles.textareaError
                                     : ''
                             }`}
                             rows={5}
                             aria-invalid={
-                                submitState.phase === 'fieldError' || !!fieldErrors.message
+                                submitState.phase === 'fieldError' ||
+                                !!fieldErrors.message ||
+                                messageMissing
                             }
                             aria-describedby={
                                 [
@@ -834,7 +840,9 @@ function ContactForm({
                                         ? messageErrorId
                                         : fieldErrors.message
                                           ? scopedErrorId('message')
-                                          : null
+                                          : messageMissing
+                                            ? missingFieldsId
+                                            : null
                                 ]
                                     .filter(Boolean)
                                     .join(' ') || undefined

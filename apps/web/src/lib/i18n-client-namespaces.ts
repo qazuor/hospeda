@@ -421,6 +421,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'maps.attribution',
     'maps.hideSurroundings',
     'maps.showSurroundings',
+    'maps.sidebar',
     'maps.viewDetails',
     'nav.accommodations',
     'nav.blog',

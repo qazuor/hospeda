@@ -315,6 +315,25 @@ describe('ContactHost', () => {
             expect(fetchMock).not.toHaveBeenCalled();
         });
 
+        it('marks and focuses the empty message of a signed-in visitor after a send attempt', async () => {
+            arrangeSession(true);
+            render(
+                <ContactHost
+                    accommodation={ACTIVE_ACCOMMODATION}
+                    locale={LOCALE}
+                />
+            );
+            await waitFor(() => expect(screen.queryByLabelText(/name/i)).toBeNull());
+            const message = screen.getByRole('textbox', { name: /message/i });
+            expect(message).toHaveAttribute('aria-invalid', 'false');
+
+            fireEvent.click(screen.getByRole('button'));
+
+            expect(message).toHaveFocus();
+            expect(message).toHaveAttribute('aria-invalid', 'true');
+            expect(message).toHaveAccessibleDescription(/.+/);
+        });
+
         it('enables submit button when all required fields filled and under limit', () => {
             render(
                 <ContactHost
