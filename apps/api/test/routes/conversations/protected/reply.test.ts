@@ -49,6 +49,7 @@ describe('POST /api/v1/protected/conversations/:id/messages', () => {
         findById = vi
             .spyOn(ConversationModel.prototype, 'findById')
             .mockResolvedValue(makeConversation() as never);
+        vi.spyOn(ConversationModel.prototype, 'findMergedInto').mockResolvedValue(null);
     });
 
     afterEach(() => {
@@ -86,6 +87,42 @@ describe('POST /api/v1/protected/conversations/:id/messages', () => {
             { conversationId: CONVERSATION_ID, actorSide: 'GUEST', limit: 1 },
             []
         );
+    });
+
+    describe('an inquiry that a merge of listings joined to another (HOS-55)', () => {
+        const joinedInto = (userId: string) => {
+            findById.mockResolvedValue(null as never);
+            vi.mocked(ConversationModel.prototype.findMergedInto).mockResolvedValue(
+                makeConversation({ id: '88888888-8888-4888-8888-888888888888', userId }) as never
+            );
+        };
+
+        it('is still answered by its guest', async () => {
+            joinedInto(ACTOR_ID);
+            ownedThread();
+            const createMessage = vi
+                .spyOn(MessageService.prototype, 'createMessage')
+                .mockResolvedValue({
+                    data: makeMessage({ senderType: 'GUEST', body: 'Hello again!' })
+                } as never);
+
+            const res = await post(mockHeaders, { body: 'Hello again!' });
+
+            expect(res.status).toBe(201);
+            expect(createMessage).toHaveBeenCalledOnce();
+        });
+
+        it('is 404 for anybody else, without marking it read', async () => {
+            joinedInto(OTHER_USER_ID);
+            const getThread = ownedThread();
+            const createMessage = vi.spyOn(MessageService.prototype, 'createMessage');
+
+            const res = await post(mockHeaders, { body: 'Hello again!' });
+
+            expect(res.status).toBe(404);
+            expect(getThread).not.toHaveBeenCalled();
+            expect(createMessage).not.toHaveBeenCalled();
+        });
     });
 
     it('returns 422 VALIDATION_ERROR when the service rejects the message', async () => {

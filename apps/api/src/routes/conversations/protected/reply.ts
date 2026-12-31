@@ -75,8 +75,11 @@ router.post('/:id/messages', declareActAs('DENY'), async (c) => {
         // receipt and cancels the pending notification of the guest. Same gate as the thread
         // route: a foreign and a missing conversation both answer 404, with no side effect.
         // An id that is not a UUID never reaches the database, which would refuse it with an error.
+        // An inquiry that a merge of listings joined to another (HOS-55) is answered in the one
+        // that has its messages: that one is checked, and the services follow it the same way.
         const existing = z.string().uuid().safeParse(conversationId).success
-            ? await conversationModel.findById(conversationId)
+            ? ((await conversationModel.findById(conversationId)) ??
+              (await conversationModel.findMergedInto(conversationId)))
             : null;
         if (!existing || existing.userId !== actor.id) {
             return createErrorResponse(
