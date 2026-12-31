@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
     queued: vi.fn(),
     credit: vi.fn(),
     surplus: vi.fn(),
+    units: vi.fn(),
     deadlines: vi.fn(),
     hasCreditedCharge: vi.fn()
 }));
@@ -24,6 +25,9 @@ vi.mock('../../../../src/services/billing/subscription/request-plan-change-suppo
 }));
 vi.mock('../../../../src/services/billing/subscription/downgrade-surplus-preview.js', () => ({
     previewDowngradeSurplus: mocks.surplus
+}));
+vi.mock('../../../../src/services/billing/subscription/downgrade-unit-choices.js', () => ({
+    readDowngradeUnitChoices: mocks.units
 }));
 vi.mock('../../../../src/services/billing/subscription/plan-change-cycle-deadlines.js', () => ({
     peekCycleDeadlines: mocks.deadlines
@@ -61,6 +65,7 @@ const target = {
 describe('previewPlanChange (P-133, P-134)', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mocks.units.mockResolvedValue([]);
         mocks.origin.mockResolvedValue({ subscription, providerId: 'pre-1' });
         mocks.originCycle.mockResolvedValue('monthly');
         mocks.target.mockResolvedValue(target);
@@ -133,5 +138,28 @@ describe('previewPlanChange (P-133, P-134)', () => {
         });
 
         expect(await preview()).toEqual({ outcome: 'UNAVAILABLE' });
+    });
+
+    it.each([
+        ['a queued downgrade', {}, 'DOWNGRADE', NEXT_CHARGE],
+        ['a downgrade to another period', { cycle: 'annual' }, 'SUCCESSION', NOW]
+    ])('lists the units left over by %s', async (_label, change, outcome, effectiveAt) => {
+        mocks.target.mockResolvedValue({ ...target, ...change });
+        mocks.queued.mockResolvedValue({
+            effectiveAt: NEXT_CHARGE,
+            planMigrationSubscriptionId: null,
+            keepSelection: { max_complex_units: [id(7)] }
+        });
+        const units = [{ limitKey: 'max_complex_units' }];
+        mocks.units.mockResolvedValue(units);
+
+        expect(await preview()).toMatchObject({ outcome, units });
+        expect(mocks.units).toHaveBeenCalledWith(
+            expect.objectContaining({
+                effectiveAt,
+                stored: { max_complex_units: [id(7)] }
+            }),
+            expect.anything()
+        );
     });
 });

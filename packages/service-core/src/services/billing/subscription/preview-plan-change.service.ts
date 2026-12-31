@@ -1,11 +1,12 @@
 import type { Clock, VerticalsForBilling } from '@repo/billing-verticals-contract';
 import { getDb } from '@repo/db';
-import { BillingCycleSchema, VerticalEnumSchema } from '@repo/schemas';
+import { BillingCycleSchema, type PlanChangeUnitChoice, VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
 import {
     type DowngradeSurplusPorts,
     previewDowngradeSurplus
 } from './downgrade-surplus-preview.js';
+import { readDowngradeUnitChoices } from './downgrade-unit-choices.js';
 import { peekCycleDeadlines } from './plan-change-cycle-deadlines.js';
 import {
     readPlanChangeOrigin,
@@ -32,6 +33,8 @@ export type PlanChangePreview =
           readonly outcome: 'SUCCESSION';
           readonly amountMinor: number;
           readonly firstChargeAt: Date;
+          /** Units to choose between; only when a downgrade leaves some over (HOS-55). */
+          readonly units?: PlanChangeUnitChoice[];
       }
     | {
           /** The change waits for the next charge date; nothing is paid now. */
@@ -40,6 +43,8 @@ export type PlanChangePreview =
           readonly effectiveAt: Date;
           /** Published listings that stop being published because the plan holds fewer. */
           readonly listingsToUnpublish: number;
+          /** Units to choose between; only when some are left over (HOS-55). */
+          readonly units?: PlanChangeUnitChoice[];
       }
     /** The act would be refused, or its result cannot be told from here; the act says why. */
     | { readonly outcome: 'UNAVAILABLE' };
@@ -105,8 +110,27 @@ export async function previewPlanChange(
         (await readPlanChangeOriginCycle({ billingOptionId: subscription.billingOptionId })) ===
             targetCycle;
 
+    const queued =
+        direction === 'DOWN'
+            ? await readScheduledPlanChange({ subscriptionId: value.subscriptionId })
+            : null;
+    /** The units left over on `effectiveAt`, as `requestPlanChange` would judge a choice. */
+    const readUnits = async (effectiveAt: Date) => {
+        if (direction !== 'DOWN') return {};
+        const units = await readDowngradeUnitChoices(
+            {
+                userId: value.userId,
+                vertical: VerticalEnumSchema.parse(target.vertical),
+                targetPlanVersionId: target.planVersionId,
+                effectiveAt,
+                stored: queued?.keepSelection ?? null
+            },
+            ports
+        );
+        return units.length > 0 ? { units } : {};
+    };
+
     if (isQueuedDowngrade) {
-        const queued = await readScheduledPlanChange({ subscriptionId: value.subscriptionId });
         const isHeld =
             queued !== null &&
             resolveScheduledChangeHold({ change: queued, now: ports.clock.now() }) !== null;
@@ -124,7 +148,8 @@ export async function previewPlanChange(
             outcome: 'DOWNGRADE',
             amountMinor: target.amount,
             effectiveAt: subscription.nextChargeAt,
-            listingsToUnpublish: surplus.applicable ? surplus.surplusCount : 0
+            listingsToUnpublish: surplus.applicable ? surplus.surplusCount : 0,
+            ...(await readUnits(subscription.nextChargeAt))
         };
     }
 
@@ -159,6 +184,7 @@ export async function previewPlanChange(
             authorizationWindowEndsAt: window.endsAt,
             bornAt: now,
             creditDays
-        }).firstChargeAt
+        }).firstChargeAt,
+        ...(await readUnits(now))
     };
 }
