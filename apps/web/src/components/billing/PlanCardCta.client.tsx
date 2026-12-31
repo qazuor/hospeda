@@ -1,5 +1,6 @@
 import type { PricingSituationVertical } from '@repo/schemas';
 import { useEffect, useId, useMemo, useState } from 'react';
+import { CommonPlanCheckout } from '@/components/account/CommonPlanCheckout.client';
 import { KeepUnitsSelector } from '@/components/account/KeepUnitsSelector.client';
 import { PlanChangePreview } from '@/components/account/PlanChangePreview.client';
 import { LinkButton } from '@/components/account/ui/LinkButton';
@@ -10,6 +11,7 @@ import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { hasUnitsAtStake, useKeepUnits } from '@/lib/billing/keep-units';
 import { totalCourtesyMonths } from '@/lib/billing/my-subscription-notices';
 import {
+    type CommonPlanCheckout as CommonPlanCheckoutData,
     findActiveSubscriptionId,
     loadPayerEmailPrefill,
     parsePayerEmail,
@@ -64,6 +66,8 @@ export function PlanCardCta({
     const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
     const [changeMessage, setChangeMessage] = useState<string | null>(null);
     const [changePending, setChangePending] = useState(false);
+    // HOS-55: what the owner sees before leaving to Mercado Pago from a common plan.
+    const [checkout, setCheckout] = useState<CommonPlanCheckoutData | null>(null);
     // HOS-55: which units stay published, and why the server refused a choice.
     const keep = useKeepUnits();
     const [refusal, setRefusal] = useState('');
@@ -80,6 +84,7 @@ export function PlanCardCta({
         readonly checkoutOpen: boolean;
         readonly paymentMethod: 'CARD' | 'MANUAL';
         readonly courtesyMonths: number;
+        readonly liveCourtesyMonths?: number;
     } | null>(null);
     useEffect(() => {
         let active = true;
@@ -108,6 +113,7 @@ export function PlanCardCta({
                                       promo: row.promo != null,
                                       checkoutOpen: row.succession?.checkoutOpen === true,
                                       paymentMethod: row.paymentMethod,
+                                      liveCourtesyMonths: row.liveCourtesyMonths,
                                       courtesyMonths: totalCourtesyMonths({
                                           row,
                                           deferredCourtesies: mine.data.deferredCourtesies ?? []
@@ -179,6 +185,10 @@ export function PlanCardCta({
                 window.location.assign(outcome.checkoutUrl);
                 return;
             }
+            if (outcome.kind === 'commonPlanCheckout') {
+                setCheckout(outcome.checkout);
+                return;
+            }
             if (outcome.invalidSelection) {
                 setRefusal(outcome.message);
                 keep.reload();
@@ -204,16 +214,19 @@ export function PlanCardCta({
             ? buildUnitFitCopy({ usage: unitUsage, limits: planLimits, locale })
             : null;
     // With units, confirming waits for the list of which ones stay.
+    const currentFamily =
+        result?.ok &&
+        result.data.situation === 'SUBSCRIBED' &&
+        result.data.planVersionId &&
+        commonPlanVersionIds?.includes(result.data.planVersionId)
+            ? 'SINGLE'
+            : undefined;
+    const isTargetForUnits = commonPlanVersionIds?.includes(planVersionId) === false;
     const unitsAtStake = hasUnitsAtStake({
         isAccommodation: vertical === 'accommodation',
         usage: unitUsage,
-        currentFamily:
-            result?.ok &&
-            result.data.situation === 'SUBSCRIBED' &&
-            result.data.planVersionId &&
-            commonPlanVersionIds?.includes(result.data.planVersionId)
-                ? 'SINGLE'
-                : undefined
+        currentFamily,
+        isTargetForUnits
     });
     const isCurrentTouristPlan = vertical === 'tourist' && view.kind === 'current';
     return (
@@ -328,6 +341,7 @@ export function PlanCardCta({
             )}
             {ownerNotice &&
                 !ownerNotice.checkoutOpen &&
+                !checkout &&
                 changeOptionIds.map((id) => (
                     <button
                         key={id}
@@ -360,7 +374,13 @@ export function PlanCardCta({
                         )}
                     </button>
                 ))}
-            {selectedOptionId && !changeMessage && (
+            {checkout && (
+                <CommonPlanCheckout
+                    checkout={checkout}
+                    locale={locale}
+                />
+            )}
+            {selectedOptionId && !changeMessage && !checkout && (
                 <div data-testid="pricing-plan-change-confirm">
                     <PlanChangePreview
                         subscriptionId={ownerNotice?.subscriptionId ?? null}
@@ -373,6 +393,12 @@ export function PlanCardCta({
                         )}
                         locale={locale}
                         keep={keep}
+                        isFromCommonPlan={currentFamily === 'SINGLE' && isTargetForUnits}
+                        keptCourtesyMonths={
+                            selectedOptionId === billingOptions.monthly
+                                ? ownerNotice?.liveCourtesyMonths
+                                : 0
+                        }
                     />
                     {refusal && <p role="alert">{refusal}</p>}
                     <KeepUnitsSelector

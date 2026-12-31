@@ -5,6 +5,7 @@ import { RememberedPayerEmailNote } from '@/components/billing/RememberedPayerEm
 import { hasUnitsAtStake, useKeepUnits } from '@/lib/billing/keep-units';
 import type { PlanChangeOfferView } from '@/lib/billing/plan-change-cards';
 import {
+    type CommonPlanCheckout as CommonPlanCheckoutData,
     loadPlanChangeChoices,
     type PlanChangeChoice,
     parsePayerEmail,
@@ -15,6 +16,7 @@ import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import { buildUnitFitCopy } from '@/lib/billing/unit-fit';
 import { loadUnitUsage, type UnitUsage } from '@/lib/billing/unit-usage';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { CommonPlanCheckout } from './CommonPlanCheckout.client';
 import { KeepUnitsSelector } from './KeepUnitsSelector.client';
 import { PlanChangeCards } from './PlanChangeCards';
 import styles from './PlanChangeOffer.module.css';
@@ -29,6 +31,8 @@ export interface PlanChangeOfferProps {
     readonly locale: SupportedLocale;
     readonly promo?: boolean;
     readonly courtesyMonths?: number;
+    /** The part of them running now: a monthly plan keeps these, not a balance still deferred. */
+    readonly liveCourtesyMonths?: number;
 }
 
 /** The «Cambiar de plan» offer: a period selector, one card per plan, then the confirmation. */
@@ -37,12 +41,15 @@ export function PlanChangeOffer({
     vertical,
     locale,
     promo = false,
-    courtesyMonths = 0
+    courtesyMonths = 0,
+    liveCourtesyMonths = 0
 }: PlanChangeOfferProps) {
     const { t, tPlural } = createTranslations(locale);
     const [state, setState] = useState<
-        'closed' | 'loading' | 'choices' | 'confirm' | 'pending' | 'done' | 'error'
+        'closed' | 'loading' | 'choices' | 'confirm' | 'pending' | 'checkout' | 'done' | 'error'
     >('closed');
+    // HOS-55: what the owner sees before leaving to Mercado Pago from a common plan.
+    const [checkout, setCheckout] = useState<CommonPlanCheckoutData | null>(null);
     const [view, setView] = useState<PlanChangeOfferView | null>(null);
     const [cycle, setCycle] = useState<BillingCycle>('monthly');
     // HOS-55: what the owner loaded, and the family of plans on screen.
@@ -106,6 +113,11 @@ export function PlanChangeOffer({
             window.location.assign(result.checkoutUrl);
             return;
         }
+        if (result.kind === 'commonPlanCheckout') {
+            setCheckout(result.checkout);
+            setState('checkout');
+            return;
+        }
         if (result.invalidSelection) {
             setRefusal(result.message);
             keep.reload();
@@ -129,11 +141,15 @@ export function PlanChangeOffer({
             ? (buildUnitFitCopy({ usage, limits: selectedPlan.limits, locale })?.details ?? [])
             : [];
     // With units, confirming waits for the list: the choice is made before asking.
+    const currentFamily = view?.plans.find((plan) => plan.isCurrentPlan)?.family;
+    const isTargetForUnits = selectedPlan !== undefined && selectedPlan.family !== 'SINGLE';
     const unitsAtStake = hasUnitsAtStake({
         isAccommodation: vertical === 'accommodation',
         usage,
-        currentFamily: view?.plans.find((plan) => plan.isCurrentPlan)?.family
+        currentFamily,
+        isTargetForUnits
     });
+    const isFromCommonPlan = currentFamily === 'SINGLE' && isTargetForUnits;
     const isWaitingForUnits = unitsAtStake && !keep.isRead;
     return (
         <SubscriptionActionOffer
@@ -190,6 +206,10 @@ export function PlanChangeOffer({
                             cycleLabel={t(SIGNUP_CYCLE_LABEL_KEY[selected.cycle])}
                             locale={locale}
                             keep={keep}
+                            isFromCommonPlan={isFromCommonPlan}
+                            keptCourtesyMonths={
+                                selected.cycle === 'monthly' ? liveCourtesyMonths : 0
+                            }
                         />
                         {selected.action === 'changePeriod' && (
                             <p data-testid="plan-change-period-notice">
@@ -336,6 +356,12 @@ export function PlanChangeOffer({
             )}
             {state === 'pending' && (
                 <p aria-live="polite">{t('account.subscription.mine.planChange.pending')}</p>
+            )}
+            {state === 'checkout' && checkout && (
+                <CommonPlanCheckout
+                    checkout={checkout}
+                    locale={locale}
+                />
             )}
             {state === 'done' && (
                 <p

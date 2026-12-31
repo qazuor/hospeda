@@ -147,9 +147,22 @@ export async function loadPlanChangeChoices({
     };
 }
 
+/** The checkout of a change from a common plan to one for complexes or hotels (HOS-55). */
+export interface CommonPlanCheckout {
+    /** The new subscription, waiting for its authorization. */
+    readonly successorId: string;
+    readonly checkoutUrl: string;
+    /** The instant the server asked Mercado Pago to charge first. */
+    readonly firstChargeAt: string;
+    /** Days of the new plan the unused part of the current one pays for. */
+    readonly creditDays: number;
+}
+
 /** Localized response after a protected plan-change request. */
 export type PlanChangeResult =
     | { readonly kind: 'redirect'; readonly checkoutUrl: string }
+    /** HOS-55: shown to the owner before leaving; nothing redirects on its own. */
+    | { readonly kind: 'commonPlanCheckout'; readonly checkout: CommonPlanCheckout }
     | {
           readonly kind: 'message';
           readonly message: string;
@@ -209,6 +222,18 @@ export async function submitPlanChange({
                 message: t('account.subscription.mine.planChange.error'),
                 applied: false
             };
+        if (parsed.data.outcome === 'SUCCESSION' && parsed.data.fromCommonPlan) {
+            const {
+                subscriptionId: successorId,
+                checkoutUrl,
+                firstChargeAt,
+                creditDays
+            } = parsed.data;
+            return {
+                kind: 'commonPlanCheckout',
+                checkout: { successorId, checkoutUrl, firstChargeAt, creditDays }
+            };
+        }
         if (parsed.data.outcome === 'SUCCESSION')
             return { kind: 'redirect', checkoutUrl: parsed.data.checkoutUrl };
         if (parsed.data.outcome === 'REGRET')

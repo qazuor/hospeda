@@ -1,12 +1,20 @@
 /**
  * @file keep-units.ts
- * @description The owner's choice of the units that stay published after a downgrade (HOS-55).
+ * @description The owner's choice of the units, or common listings, that stay published after a plan
+ * change (HOS-55).
  * The list, its order and its cap come from the server; this only keeps what was ticked.
  */
 
-import type { AccommodationFamily, PlanChangeUnitChoice } from '@repo/schemas';
+import type {
+    AccommodationFamily,
+    PlanChangeListingChoice,
+    PlanChangeUnitChoice
+} from '@repo/schemas';
 import { useCallback, useState } from 'react';
 import type { UnitUsage } from '@/lib/billing/unit-usage';
+
+/** One list to choose from: the units of a family, or the common listings. */
+export type KeepChoice = PlanChangeUnitChoice | PlanChangeListingChoice;
 
 /** Ids to keep, by limit key: the shape the plan-change request takes. */
 export type KeepUnitSelection = Readonly<Record<string, readonly string[]>>;
@@ -24,7 +32,7 @@ export function reconcileKeepUnits({
     choices
 }: {
     readonly current: KeepUnitSelection;
-    readonly choices: readonly PlanChangeUnitChoice[];
+    readonly choices: readonly KeepChoice[];
 }): KeepUnitSelection {
     return Object.fromEntries(
         choices.map(({ limitKey, targetLimit, units, selected }) => {
@@ -37,7 +45,7 @@ export function reconcileKeepUnits({
 
 /** The lists of one plan change, with the date it applies. */
 export interface KeepUnitsList {
-    readonly choices: readonly PlanChangeUnitChoice[];
+    readonly choices: readonly KeepChoice[];
     /** When the change applies; `null` when it applies as soon as the payment is authorized. */
     readonly effectiveAt: string | null;
 }
@@ -66,7 +74,8 @@ export interface KeepUnits {
 }
 
 /**
- * Whether the owner may have units to choose between, so that confirming must wait for the list.
+ * Whether the owner may have units or common listings to choose between, so that confirming must wait
+ * for the list. From a common plan (or one unknown) to one for complexes or hotels it always waits.
  * When the usage could not be read, the family of the plan they hold decides: only a plan known to
  * be for common listings does not wait. An older version the catalog no longer sells is unknown
  * (`undefined`), so it waits.
@@ -74,13 +83,17 @@ export interface KeepUnits {
 export function hasUnitsAtStake({
     isAccommodation,
     usage,
-    currentFamily
+    currentFamily,
+    isTargetForUnits
 }: {
     readonly isAccommodation: boolean;
     readonly usage: UnitUsage | null;
     readonly currentFamily: AccommodationFamily | undefined;
+    /** The plan asked for is for complexes or hotels: it may hold fewer common listings. */
+    readonly isTargetForUnits: boolean;
 }): boolean {
     if (!isAccommodation) return false;
+    if (isTargetForUnits && (currentFamily ?? 'SINGLE') === 'SINGLE') return true;
     return usage ? usage.families.length > 0 : currentFamily !== 'SINGLE';
 }
 
