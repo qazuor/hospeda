@@ -313,15 +313,15 @@ const ACCOMMODATION_SECTION_PRESENTATION = {
         saveModel: 'auto',
         labelKey: 'host.properties.editor.section.externalReputation'
     },
-    // HOS-55: the pages of a complex or hotel are not written yet.
+    // HOS-55: only a complex or hotel has units and common areas.
     units: {
         slug: 'unidades',
         saveModel: 'auto',
         labelKey: 'host.properties.editor.section.units',
         unitNounLabelKeyPrefix: 'accommodation-units.editor.sectionTitle',
-        listedAfter: 'basicInfo',
-        unreleased: true
+        listedAfter: 'basicInfo'
     },
+    // Its page is not written yet.
     commonAreas: {
         slug: 'areas-comunes',
         saveModel: 'auto',

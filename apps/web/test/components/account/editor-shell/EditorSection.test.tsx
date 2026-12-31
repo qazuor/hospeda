@@ -51,6 +51,24 @@ describe('EditorSection', () => {
         }
     });
 
+    it('knows the title a complex or hotel gives its page (HOS-55)', () => {
+        const title = createT('es')('accommodation-units.editor.sectionTitle.APARTMENT');
+        const html = (subject?: { family: 'COMPLEX'; unitNoun: 'APARTMENT' }) =>
+            renderToString(
+                <EditorSection
+                    locale="es"
+                    helpId="section:accommodation.unidades"
+                    title={title}
+                    subject={subject}
+                >
+                    <p>Units</p>
+                </EditorSection>
+            );
+
+        expect(html()).toMatch(/<h2\b/);
+        expect(html({ family: 'COMPLEX', unitNoun: 'APARTMENT' })).not.toMatch(/<h2\b/);
+    });
+
     it('preserves distinct subheadings and their accessible references', () => {
         render(
             <EditorSection

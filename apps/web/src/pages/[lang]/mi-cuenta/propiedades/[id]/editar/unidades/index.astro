@@ -1,0 +1,79 @@
+---
+/**
+ * @file unidades/index.astro
+ * @description Unit list of a complex or hotel in the editor (HOS-55, U7.5).
+ *
+ * A common listing has no units: `resolveEditorPage` sends it back to the hub.
+ */
+
+import { TrialStatusEnum } from '@repo/schemas';
+import { UnitGroupList } from '@/components/host/editor/units/UnitGroupList.client';
+import EditorSectionLayout from '@/layouts/EditorSectionLayout.astro';
+import { guardPublisherArea } from '@/lib/account/publisher-access';
+import { publishApi } from '@/lib/api/endpoints-protected';
+import { unitsApi } from '@/lib/api/unit-endpoints';
+import { buildAccommodationEditorRegistry } from '@/lib/editor/accommodation-editor-sections';
+import { resolveEditorPage } from '@/lib/editor/resolve-editor-page';
+import { createTranslations } from '@/lib/i18n';
+
+export const prerender = false;
+const denied = guardPublisherArea({ astro: Astro, area: 'accommodationEdit' });
+if (denied) return denied;
+
+const resolution = await resolveEditorPage({
+	astro: Astro,
+	sectionSlug: 'unidades',
+	need: ['translations'],
+});
+
+if (resolution.redirect) return resolution.redirect;
+
+const { data, locale, accommodationId, sectionId, viewer } = resolution;
+const { t } = createTranslations(locale);
+const cookieHeader = Astro.request.headers.get('cookie') ?? undefined;
+
+const family = data.accommodation.family === 'HOTEL' ? 'HOTEL' : 'COMPLEX';
+// Every complex and hotel has a word; the fallback only satisfies the type.
+const unitNoun = data.accommodation.unitNoun ?? 'ROOM';
+const section = buildAccommodationEditorRegistry({
+	sectionStates: {},
+	family,
+	unitNoun,
+}).sections.find(({ id }) => id === sectionId);
+
+// The trial is the viewer's own, so it says nothing of a listing of somebody else.
+const [units, trial] = await Promise.all([
+	unitsApi.list({ accommodationId, cookieHeader }),
+	viewer.ownsListing
+		? publishApi.trialSummary({ vertical: 'accommodation', cookieHeader })
+		: null,
+]);
+// The status is written by a job: an end that already passed is an ended trial.
+const isTrial =
+	trial?.ok === true &&
+	trial.data.status === TrialStatusEnum.TRIAL_ACTIVE &&
+	trial.data.endsAt !== null &&
+	new Date(trial.data.endsAt) > new Date();
+---
+
+<EditorSectionLayout
+	locale={locale}
+	accommodationId={accommodationId}
+	accommodationName={data.accommodation.name}
+	accommodation={data.accommodation}
+	currentSectionId={sectionId}
+	currentSectionSlug="unidades"
+	hasTranslations={data.translations !== null}
+	title={t(section?.labelKey ?? 'host.properties.editor.section.units')}
+>
+	<UnitGroupList
+		locale={locale}
+		accommodationId={accommodationId}
+		family={family}
+		unitNoun={unitNoun}
+		publicationStatus={data.accommodation.publicationStatus}
+		initialUnits={units.ok ? units.data : null}
+		isTrial={isTrial}
+		client:load
+	/>
+</EditorSectionLayout>

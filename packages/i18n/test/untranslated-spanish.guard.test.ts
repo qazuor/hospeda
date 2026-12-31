@@ -42,6 +42,9 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // HOS-4022 what a complex rents out: the same nouns, as option labels.
     Bungalows: ['en'],
     Casas: ['pt'],
+    // HOS-4025 unit list buttons: both verbs are the same in Brazilian Portuguese.
+    'Editar {{name}}': ['pt'],
+    'Publicar {{name}}': ['pt'],
     // HOS-4485 editor section of a complex: same word in Brazilian Portuguese.
     Unidades: ['pt'],
     // HOS-3217 public stats page and its admin screen: same spelling in Brazilian Portuguese.

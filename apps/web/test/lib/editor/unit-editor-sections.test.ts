@@ -115,6 +115,11 @@ describe('common listing (SINGLE) regression', () => {
         expect(registry).not.toHaveProperty('hiddenSectionLabelKeys');
     });
 
+    it('has no units page (U7.5)', () => {
+        expect(findEditorSectionBySlug({ slug: 'unidades', family: 'SINGLE' })).toBeUndefined();
+        expect(findEditorSectionBySlug({ slug: 'unidades', family: 'COMPLEX' })?.id).toBe('units');
+    });
+
     it('adds no unit facts to the editor data or the readiness input', () => {
         const data = transformAccommodationEdit({
             item: { id: 'a', family: 'SINGLE', unitNoun: null, unitGroups: [] }
@@ -181,23 +186,26 @@ describe('complex or hotel', () => {
         expect(stay && t(stay.labelKey)).toBe('Estadía');
     });
 
-    it('names the units with the chosen word, and offers no page that does not exist', () => {
+    it('names the units page with the chosen word, and offers no page that does not exist', () => {
         const registry = registryOf({
             sectionStates: {},
             family: 'COMPLEX',
             unitNoun: 'APARTMENT'
         });
 
-        expect(t(registry.hiddenSectionLabelKeys?.units ?? '')).toBe('Departamentos');
+        const units = registry.sections.find((section) => section.id === 'units');
+        expect(units?.slug).toBe('unidades');
+        expect(units && t(units.labelKey)).toBe('Departamentos');
         expect(t(registry.hiddenSectionLabelKeys?.commonAreas ?? '')).toBe('Áreas comunes');
-        expect(registry.sections.map((section) => section.id)).not.toContain('units');
-        expect(findEditorSectionBySlug({ slug: 'unidades' })).toBeUndefined();
+        expect(registry.sections.map((section) => section.id)).not.toContain('commonAreas');
+        expect(findEditorSectionBySlug({ slug: 'areas-comunes' })).toBeUndefined();
     });
 
     it('calls the units of a hotel rooms', () => {
         const registry = registryOf({ sectionStates: {}, family: 'HOTEL', unitNoun: null });
 
-        expect(t(registry.hiddenSectionLabelKeys?.units ?? '')).toBe('Habitaciones');
+        const units = registry.sections.find((section) => section.id === 'units');
+        expect(units && t(units.labelKey)).toBe('Habitaciones');
     });
 
     it.each([

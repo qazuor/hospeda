@@ -1,7 +1,7 @@
 /**
  * @file unit-editor-sections-released.test.ts
- * @description The editor as it will be once the units and common areas pages ship
- * (HOS-55: U7.5 and U7.9 drop `unreleased`). The presentation is mocked without the
+ * @description The editor as it will be once the common areas page ships too
+ * (HOS-55: U7.5 dropped `unreleased` from the units, U7.9 drops the last one). The presentation is mocked without the
  * flag, so the family rule is tested on its own and not hidden behind it.
  */
 

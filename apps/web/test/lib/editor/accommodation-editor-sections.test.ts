@@ -323,19 +323,19 @@ describe('HOS-2123 — the policies section', () => {
 });
 
 describe('catalog derivation (HOS-1809)', () => {
-    it('HOS-55: names the sections of a complex, and offers none of them yet', () => {
+    it('HOS-55: names the sections of a complex, and offers only the units one', () => {
         const { units, commonAreas } = LISTING_SECTION_PRESENTATION.accommodation;
 
-        expect([units?.unreleased, commonAreas?.unreleased]).toEqual([true, true]);
+        expect([units?.unreleased, commonAreas?.unreleased]).toEqual([undefined, true]);
         expect(resolveHostKey(units?.labelKey ?? '')).toBe('Unidades');
         expect(resolveHostKey(commonAreas?.labelKey ?? '')).toBe('Áreas comunes');
-        expect(findEditorSectionBySlug({ slug: 'unidades' })).toBeUndefined();
+        expect(findEditorSectionBySlug({ slug: 'unidades' })?.id).toBe('units');
         expect(findEditorSectionBySlug({ slug: 'areas-comunes' })).toBeUndefined();
     });
 
     it('derives the sections, their order and groups from the domain catalog', () => {
         const fromCatalog = LISTING_SECTIONS.accommodation
-            // HOS-55: in the catalog, but the editor does not offer them until their pages exist.
+            // HOS-55: in the catalog, but only a complex or hotel has them.
             .filter(({ id }) => id !== 'units' && id !== 'commonAreas')
             .sort((a, b) => a.order - b.order)
             .map(({ id, group }) => ({ id, group }));

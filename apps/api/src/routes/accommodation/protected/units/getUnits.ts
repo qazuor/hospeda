@@ -16,7 +16,7 @@ import { UNIT_LIMIT_KEY_BY_FAMILY } from '../../../../../../../packages/vertical
 import { getActorFromContext } from '../../../../utils/actor';
 import { readEffectiveLimit } from '../../../../utils/listing-access/user-gate';
 import { createProtectedRoute } from '../../../../utils/route-factory';
-import { toOwnerUnitGroupWithUnits, unitReadService, unitResult } from './unit-routes.shared';
+import { toOwnerListedUnitGroup, unitReadService, unitResult } from './unit-routes.shared';
 
 /**
  * Reads what the owner is told about the units of a complex or hotel.
@@ -42,7 +42,7 @@ export async function readOwnerUnits(input: {
     return {
         unitNoun,
         plannedUnitCount,
-        groups: groups.map(toOwnerUnitGroupWithUnits),
+        groups: groups.map(toOwnerListedUnitGroup),
         usage: {
             limitKey,
             published: publishedUnits,
@@ -60,7 +60,7 @@ export const protectedGetUnitsRoute = createProtectedRoute({
     summary: 'List the units of an own complex or hotel',
     description:
         'Returns the word the owner uses for the units, the unit groups in order with their units, ' +
-        'amenities and price in pesos, and how many units the owner publishes against the maximum ' +
+        'amenities, price in pesos, cover and what each one still needs, and how many units the owner publishes against the maximum ' +
         'of the plan (null when it has none). A common listing answers 422 FAMILY_HAS_NO_UNITS.',
     tags: ['Accommodations'],
     requestParams: { id: AccommodationIdSchema },

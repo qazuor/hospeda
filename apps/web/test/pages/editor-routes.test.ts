@@ -31,6 +31,26 @@ function readRoute(file: string): string {
 /** Every `.astro` route file in the editor directory. */
 const ROUTE_FILES = readdirSync(ROUTES_DIR).filter((file) => file.endsWith('.astro'));
 
+/**
+ * The unit list lives in a folder, because the pages of each group hang from it (HOS-55). It is
+ * not a section of a common listing, so the registry of these tests does not have it.
+ */
+describe('editor routes: the unit list of a complex or hotel (HOS-55)', () => {
+    const page = readRoute('unidades/index.astro');
+
+    it('goes through the same front door as every section, and loads its own component alone', () => {
+        expect(page).toContain('export const prerender = false');
+        expect(page).toContain("guardPublisherArea({ astro: Astro, area: 'accommodationEdit' })");
+        expect(page).toContain("sectionSlug: 'unidades'");
+        expect(page).toMatch(/if \(resolution\.redirect\) return resolution\.redirect/);
+        expect(page).toContain('<EditorSectionLayout');
+        expect(page).not.toMatch(/\bfetch\(/);
+        expect(page).not.toMatch(/<h1[\s>]/);
+        for (const file of ROUTE_FILES)
+            expect(readRoute(file), file).not.toContain('UnitGroupList');
+    });
+});
+
 /** Section components that must appear on exactly one route each. */
 const SECTION_COMPONENTS: Readonly<Record<string, string>> = {
     PhotoSection: 'fotos.astro',

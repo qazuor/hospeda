@@ -38,6 +38,116 @@
             "BUNGALOW": "Bungalows",
             "HOUSE": "Casas",
             "ROOM": "Habitaciones"
+        },
+        "list": {
+            "title": {
+                "feminine": "Tus {{nouns}}",
+                "masculine": "Tus {{nouns}}"
+            },
+            "total": "Tenés {{count}} en total.",
+            "identicalHint": {
+                "feminine": "Las que son iguales se cargan una sola vez.",
+                "masculine": "Los que son iguales se cargan una sola vez."
+            },
+            "planned": {
+                "feminine": "Cargaste {{loaded}} de las {{planned}} que nos dijiste.",
+                "masculine": "Cargaste {{loaded}} de los {{planned}} que nos dijiste."
+            },
+            "add": "Agregar {{noun}}",
+            "empty": {
+                "feminine": "Todavía no cargaste ninguna {{noun}}.",
+                "masculine": "Todavía no cargaste ningún {{noun}}."
+            },
+            "identical": {
+                "feminine_one": "Tenés una sola",
+                "feminine_other": "Tenés {{count}} iguales",
+                "masculine_one": "Tenés uno solo",
+                "masculine_other": "Tenés {{count}} iguales"
+            },
+            "edit": "Editar",
+            "editNamed": "Editar {{name}}",
+            "publish": "Publicar",
+            "publishNamed": "Publicar {{name}}",
+            "published": "Listo. Ya se muestra en tu ficha.",
+            "publishError": "No pudimos publicar. Probá de nuevo.",
+            "moved": "{{name}} quedó en el lugar {{position}} de {{total}}.",
+            "orderError": "No pudimos guardar el orden. Probá de nuevo."
+        },
+        "usage": {
+            "title": "Uso de tu plan",
+            "capped": {
+                "feminine_one": "Publicada {{published}} de {{max}}",
+                "feminine_other": "Publicadas {{published}} de {{max}}",
+                "masculine_one": "Publicado {{published}} de {{max}}",
+                "masculine_other": "Publicados {{published}} de {{max}}"
+            },
+            "open": {
+                "feminine_one": "Publicada {{published}}",
+                "feminine_other": "Publicadas {{published}}",
+                "masculine_one": "Publicado {{published}}",
+                "masculine_other": "Publicados {{published}}"
+            },
+            "trial": {
+                "feminine": "En la prueba podés publicar todas.",
+                "masculine": "En la prueba podés publicar todos."
+            },
+            "scope": {
+                "COMPLEX": "Suma lo publicado en todos tus complejos.",
+                "HOTEL": "Suma lo publicado en todos tus hoteles."
+            },
+            "repairs_one": "Cuenta {{count}} en arreglo: no se muestra, pero ocupa un lugar.",
+            "repairs_other": "Cuenta {{count}} en arreglo: no se muestran, pero ocupan lugar."
+        },
+        "status": {
+            "incomplete": "Falta completar",
+            "missingTitle": "Falta:",
+            "missing": {
+                "name": "Nombre",
+                "price": "Precio",
+                "capacity": "Cantidad de personas",
+                "bedrooms": "Dormitorios",
+                "bathrooms": "Baños",
+                "photo": "Fotos"
+            },
+            "draft": "Sin publicar",
+            "withListing": "No se muestra mientras la ficha no esté publicada.",
+            "published": {
+                "feminine": "Publicada",
+                "masculine": "Publicado"
+            },
+            "partial": {
+                "feminine_one": "{{published}} de {{total}} publicada",
+                "feminine_other": "{{published}} de {{total}} publicadas",
+                "masculine_one": "{{published}} de {{total}} publicado",
+                "masculine_other": "{{published}} de {{total}} publicados"
+            },
+            "stored": {
+                "feminine": "Guardada por tu plan",
+                "masculine": "Guardado por tu plan"
+            },
+            "storedSome": {
+                "feminine_one": "{{count}} guardada por tu plan",
+                "feminine_other": "{{count}} guardadas por tu plan",
+                "masculine_one": "{{count}} guardado por tu plan",
+                "masculine_other": "{{count}} guardados por tu plan"
+            },
+            "storedHelp": "Sigue acá con sus fotos y su calendario. Vuelve si subís de plan.",
+            "repair": "En arreglo",
+            "repairSome": "{{count}} en arreglo",
+            "repairHelp": "No se muestra.",
+            "repairHelpUsesPlan": "No se muestra. Sigue ocupando un lugar de tu plan."
+        },
+        "word": {
+            "title": {
+                "feminine": "Cómo las llamás",
+                "masculine": "Cómo los llamás"
+            },
+            "label": "La palabra que usás",
+            "preview": "En tu ficha dice: {{units}}",
+            "help": "Esa palabra aparece en tu ficha, en el calendario y en las estadísticas.",
+            "save": "Guardar",
+            "saved": "Listo. Ahora dice {{nouns}}.",
+            "error": "No pudimos cambiar la palabra. Probá de nuevo."
         }
     },
     "create": {

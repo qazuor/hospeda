@@ -115,7 +115,15 @@ const owned = {
     family: 'COMPLEX' as const,
     unitNoun: 'CABIN' as const,
     plannedUnitCount: 12,
-    groups: [{ group: group as never, units, amenityIds }],
+    groups: [
+        {
+            group: group as never,
+            units,
+            amenityIds,
+            coverUrl: 'https://example.com/a.jpg',
+            missing: ['bedrooms' as const]
+        }
+    ],
     publishedUnits: 3
 };
 const groupBody = { name: 'Para 4', unitCount: 6, price: 19.99 };
@@ -381,13 +389,20 @@ describe('what they answer', () => {
     const { priceMinor: _minor, accommodationId: _id, createdById: _by, ...rest } = group;
     const ownerGroup = { ...rest, price: 19.99, amenityIds: [UNIT] };
 
-    it('the read brings groups, units, price in pesos and the use of the plan', async () => {
+    it('the read brings groups, units, price in pesos, cover, what is missing and the use of the plan', async () => {
         const { data } = await (await request('GET', `/${LISTING}/units`)).json();
 
         expect(data).toEqual({
             unitNoun: 'CABIN',
             plannedUnitCount: 12,
-            groups: [{ ...ownerGroup, units: [ownerUnit] }],
+            groups: [
+                {
+                    ...ownerGroup,
+                    units: [ownerUnit],
+                    coverUrl: 'https://example.com/a.jpg',
+                    missing: ['bedrooms']
+                }
+            ],
             usage: { limitKey: 'max_complex_units', published: 3, max: 8 }
         });
     });

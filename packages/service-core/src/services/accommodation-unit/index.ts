@@ -23,7 +23,11 @@ export {
     type CreatedUnitGroup,
     type UnitGroupWithAmenities
 } from './accommodation-unit-group.service';
-export { AccommodationUnitReadService, type OwnedUnits } from './accommodation-unit-read.service';
+export {
+    AccommodationUnitReadService,
+    type OwnedUnitGroup,
+    type OwnedUnits
+} from './accommodation-unit-read.service';
 export { readPhotoCommonAreaId, readPhotoUnitGroupId } from './photo-owner';
 export { findAccommodationsWithReadyUnit } from './ready-unit.loader';
 export {

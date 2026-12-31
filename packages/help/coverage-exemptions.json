@@ -139,6 +139,7 @@
 {"anchor":"section:accommodation.reputacion","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"external-reputation"},
 {"anchor":"section:accommodation.traducciones","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"accommodation-translations"},
 {"anchor":"section:accommodation.ubicacion","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"accommodation-location"},
+{"anchor":"section:accommodation.unidades","kind":"out-of-scope","reason":"HOS-55: help does not mention complexes or hotels until their plans are turned on."},
 {"anchor":"section:experience.contacto","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"experience-contact"},
 {"anchor":"section:experience.datos-practicos","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"experience-practical-info"},
 {"anchor":"section:experience.fotos","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"listing-photos"},

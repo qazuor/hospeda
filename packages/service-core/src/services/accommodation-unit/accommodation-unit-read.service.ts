@@ -4,6 +4,7 @@
  * @module services/accommodation-unit/accommodation-unit-read.service
  */
 import {
+    accommodationMediaModel,
     accommodations,
     accommodationUnitGroupModel,
     accommodationUnitModel,
@@ -27,8 +28,18 @@ import { entityNotFoundError } from '../../utils/not-found';
 import { checkCanEditContent } from '../accommodation/accommodation.content-permission';
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
 import type { CreatedUnitGroup } from './accommodation-unit-group.service';
+import { readPhotoUnitGroupId } from './photo-owner';
 import { readAmenityIdsByUnitGroup } from './unit-group-amenities';
 import { type LockedUnitListing, lockUnitListing, unitRefusal } from './unit-listing-lock';
+import { resolveUnitGroupMissing, type UnitGroupMissing } from './unit-readiness';
+
+/** A group of a listing, with its units, its cover and what it still needs. */
+export interface OwnedUnitGroup extends CreatedUnitGroup {
+    /** Address of its first visible photo, or `null` when it has none. */
+    readonly coverUrl: string | null;
+    /** What keeps its units from being published. Empty when it is complete. */
+    readonly missing: readonly UnitGroupMissing[];
+}
 
 /** The units of a listing, and how many units the owner publishes among all of the same family. */
 export interface OwnedUnits {
@@ -37,7 +48,7 @@ export interface OwnedUnits {
     readonly unitNoun: UnitNoun;
     readonly plannedUnitCount: number | null;
     /** The live groups, in order, each with its live units in any status. */
-    readonly groups: readonly CreatedUnitGroup[];
+    readonly groups: readonly OwnedUnitGroup[];
     /** What the owner's cap counts, this listing included. */
     readonly publishedUnits: number;
 }
@@ -145,6 +156,19 @@ export class AccommodationUnitReadService extends BaseService {
                         unitGroupIds: groups.map(({ id }) => id),
                         tx
                     });
+                    const photos = await accommodationMediaModel.findByAccommodations({
+                        accommodationIds: [accommodationId],
+                        owner: 'all',
+                        state: 'visible',
+                        tx
+                    });
+                    // The photos come in the owner's order: the first of a group is its cover.
+                    const covers = new Map<string, string>();
+                    for (const photo of photos.get(accommodationId) ?? []) {
+                        const groupId = readPhotoUnitGroupId({ photo });
+                        if (groupId !== null && !covers.has(groupId))
+                            covers.set(groupId, photo.url);
+                    }
                     const unitsOf = (groupId: string): readonly SelectAccommodationUnit[] =>
                         units.filter(({ unitGroupId }) => unitGroupId === groupId);
                     return {
@@ -155,7 +179,12 @@ export class AccommodationUnitReadService extends BaseService {
                         groups: groups.map((group) => ({
                             group,
                             units: unitsOf(group.id),
-                            amenityIds: amenityIds.get(group.id) ?? []
+                            amenityIds: amenityIds.get(group.id) ?? [],
+                            coverUrl: covers.get(group.id) ?? null,
+                            missing: resolveUnitGroupMissing({
+                                group,
+                                hasVisiblePhoto: covers.has(group.id)
+                            })
                         })),
                         publishedUnits: await accommodationUnitModel.countUsingCap({
                             ownerId,

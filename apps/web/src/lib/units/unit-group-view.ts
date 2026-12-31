@@ -11,7 +11,6 @@
 import { type UnitNounWord, unitNounLabel, unitNounWord } from '@repo/i18n/web';
 import type {
     AccommodationPublicUnitFields,
-    BedKind,
     PublicCommonArea,
     PublicUnitGroup,
     PublicUnitPhoto
@@ -29,14 +28,12 @@ import {
     type ListingContactPrice
 } from '../listing-contact/listing-contact-price';
 import { extractGalleryItems, type GalleryItem } from '../media';
+import { describeBeds, joinList } from './unit-beds';
 
 const ROOT = 'accommodations.units';
 
 /** With more different sizes than this, the summary only gives the total. */
 const MAX_SUMMARY_SIZES = 4;
-
-/** Beds whose second mention can drop the word "bed": "1 double bed and 2 singles". */
-const ELIDABLE_BEDS: ReadonlySet<BedKind> = new Set(['SINGLE', 'DOUBLE', 'QUEEN', 'KING']);
 
 /** A text the owner wrote, and its language when it is not the one of the page. */
 export interface OwnerText {
@@ -98,19 +95,6 @@ interface ViewContext extends Translations {
     readonly hasDorms: boolean;
 }
 
-/** Joins with the "and" of the language: "a, b y c". */
-function joinList({
-    items,
-    locale
-}: {
-    readonly items: readonly string[];
-    readonly locale: SupportedLocale;
-}): string {
-    return new Intl.ListFormat(toRegionalLocaleTag({ locale }), { type: 'conjunction' }).format(
-        items
-    );
-}
-
 /** "habitación completa" to "Habitación completa". */
 function capitalize(text: string): string {
     return text.charAt(0).toUpperCase() + text.slice(1);
@@ -157,25 +141,6 @@ function resolveCover({
         alt: photo.alt ?? photo.caption ?? t(`${ROOT}.card.photoAlt`, undefined, { name }),
         ...(photo.attribution ? { attribution: photo.attribution } : {})
     };
-}
-
-/** "1 cama doble y 2 simples". */
-function describeBeds({
-    beds,
-    context: { locale, tPlural }
-}: {
-    readonly beds: PublicUnitGroup['beds'];
-    readonly context: ViewContext;
-}): string | null {
-    const items = beds
-        .filter(({ count }) => count > 0)
-        .map(({ kind, count }, index, shown) => {
-            const previous = shown[index - 1]?.kind;
-            const isElided =
-                previous !== undefined && ELIDABLE_BEDS.has(previous) && ELIDABLE_BEDS.has(kind);
-            return tPlural(`${ROOT}.bed.${kind}.${isElided ? 'short' : 'full'}`, count);
-        });
-    return items.length > 0 ? joinList({ items, locale }) : null;
 }
 
 /**
@@ -228,7 +193,7 @@ function describeSale({
               )
             : null,
         guestsLabel: capacity ? tPlural(`${ROOT}.card.guests`, capacity) : null,
-        bedsLabel: describeBeds({ beds: group.beds, context }),
+        bedsLabel: describeBeds({ beds: group.beds, locale: context.locale }),
         bedroomsLabel:
             bedrooms === null || (isRoom && bedrooms < 2)
                 ? null
