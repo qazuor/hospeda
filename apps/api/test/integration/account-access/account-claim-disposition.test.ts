@@ -254,6 +254,25 @@ describe('a sign-in that read its drafts before another one resolved them (HOS-4
         expect((await venueRow(c)).resumeDisposition).toBe('EXPLICIT_PUBLICATION_REQUIRED');
     });
 
+    it('reports a draft published meanwhile as published', async () => {
+        const c = await claimedDrafts();
+        publicationControls.covered = true;
+        const { id } = await venueRow(c);
+
+        const result = await signInBehind(c, (tx) =>
+            tx
+                .update(accountClaimListings)
+                .set({ publishedAt: at(0) })
+                .where(eq(accountClaimListings.id, id))
+        );
+
+        expect(result?.find((one) => one.id === c.venueId)).toMatchObject({
+            state: 'PUBLISHED',
+            reason: null
+        });
+        expect(await venueRow(c)).toMatchObject({ publishedAt: at(0), failureReason: null });
+    });
+
     it('reports a draft settled meanwhile without publishing it again', async () => {
         const c = await claimedDrafts();
         publicationControls.covered = true;
