@@ -4,7 +4,12 @@
  * status, how much of the plan they use, their order, and the word for the units.
  */
 
-import type { AccommodationFamily, OwnerUnits, UnitNoun } from '@repo/schemas';
+import {
+    type AccommodationFamily,
+    type OwnerUnits,
+    resolveUnitNoun,
+    type UnitNoun
+} from '@repo/schemas';
 import { useEffect, useRef, useState } from 'react';
 import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import { DataList } from '@/components/account/ui/DataList';
@@ -69,8 +74,7 @@ export function UnitGroupList({
     const listRef = useRef<HTMLDivElement>(null);
     /** What takes the focus once the change is drawn. */
     const focusRef = useRef<string | null>(null);
-    // A hotel is always rented by the room, whatever word was stored.
-    const unitNoun = family === 'HOTEL' ? 'ROOM' : (data?.unitNoun ?? listingNoun);
+    const unitNoun = resolveUnitNoun({ family, unitNoun: data?.unitNoun ?? listingNoun });
     const words = readUnitWords({ unitNoun, t });
     const helpId = sectionHelpId({ vertical: 'accommodation', slug: 'unidades' });
     const title = t(`${ROOT}.list.title.${words.gender}`, undefined, { nouns: words.nouns });

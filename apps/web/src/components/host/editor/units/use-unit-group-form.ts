@@ -4,11 +4,22 @@
  * sent (HOS-55).
  */
 
-import type {
-    AccommodationFamily,
-    OwnerListedUnitGroup,
-    OwnerUnitGroup,
-    UnitGroupCreateHttpBody
+import {
+    type AccommodationFamily,
+    buildUnitGroupCreateRequest,
+    buildUnitGroupUpdateRequest,
+    findFieldsToReview,
+    findUnclearFormNumbers,
+    holdsUnitGroupData,
+    isSameUnitGroupForm,
+    NEW_UNIT_GROUP_VALUES,
+    type OwnerListedUnitGroup,
+    type OwnerUnitGroup,
+    type ResoldField,
+    toUnitGroupFormValues,
+    type UnitGroupCreateHttpBody,
+    type UnitGroupFormValues,
+    type UnitGroupRequest
 } from '@repo/schemas';
 import { useEffect, useRef, useState } from 'react';
 import type { SaveOutcome } from '@/components/account/ui/use-save-bar';
@@ -20,17 +31,6 @@ import { hardNavigate } from '@/lib/hard-navigate';
 import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
 import { queueToastForNextPage } from '@/store/toast-store';
 import { describeUnitGroupError } from './unit-group-errors';
-import {
-    buildCreateRequest,
-    buildUpdateRequest,
-    findUnclearNumbers,
-    holdsData,
-    isSameForm,
-    NEW_UNIT_GROUP_VALUES,
-    toFormValues,
-    type UnitGroupFormValues,
-    type UnitGroupRequest
-} from './unit-group-form.schema';
 import { buildUnitGroupUrl } from './unit-pages';
 import type { UnitWords } from './unit-words';
 import { mayHaveHappened, mayStillHappen } from './unit-write-outcome';
@@ -50,9 +50,6 @@ export interface UseUnitGroupFormOptions {
     readonly words: UnitWords;
     readonly t: TranslationFn;
 }
-
-/** The numbers that mean something else by the bed. */
-export type ResoldField = 'price' | 'capacity';
 
 /** What {@link useUnitGroupForm} gives to the form. */
 export interface UnitGroupFormState {
@@ -104,7 +101,9 @@ export function useUnitGroupForm({
 }: UseUnitGroupFormOptions): UnitGroupFormState {
     const [group, setGroup] = useState(initialGroup);
     const [values, setValues] = useState(() =>
-        initialGroup ? toFormValues({ group: initialGroup, locale }) : NEW_UNIT_GROUP_VALUES
+        initialGroup
+            ? toUnitGroupFormValues({ group: initialGroup, locale })
+            : NEW_UNIT_GROUP_VALUES
     );
     const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
     // What is on the screen when an answer arrives, which may be newer than what was sent.
@@ -122,7 +121,7 @@ export function useUnitGroupForm({
     const saleMode = initialGroup?.saleMode ?? NEW_UNIT_GROUP_VALUES.saleMode;
     const [typedFor, setTypedFor] = useState({ price: saleMode, capacity: saleMode });
 
-    const saved = group ? toFormValues({ group, locale }) : NEW_UNIT_GROUP_VALUES;
+    const saved = group ? toUnitGroupFormValues({ group, locale }) : NEW_UNIT_GROUP_VALUES;
     const isByBed = family === 'HOTEL' && values.saleMode === 'BED';
 
     function change(changes: Partial<UnitGroupFormValues>): void {
@@ -176,7 +175,7 @@ export function useUnitGroupForm({
         const errors = zodIssuesToFieldErrors(issues, t);
         // The rule is the same, but by the bed that number counts beds and not people.
         if (isByBed && errors.capacity) errors.capacity = t(`${ROOT}.bedCapacityError`);
-        for (const field of findUnclearNumbers({ values, locale })) {
+        for (const field of findUnclearFormNumbers({ values, locale })) {
             if (!errors[field]) continue;
             errors[field] = t(`${ROOT}.${field === 'price' ? 'priceUnclear' : 'integerUnclear'}`);
         }
@@ -221,7 +220,7 @@ export function useUnitGroupForm({
                 requests.some(
                     ({ unitCount, amenityIds: _amenityIds, currency: _currency, ...sent }) =>
                         candidate.units.length === unitCount &&
-                        holdsData({ group: candidate, sent })
+                        holdsUnitGroupData({ group: candidate, sent })
                 )
         );
     }
@@ -234,7 +233,7 @@ export function useUnitGroupForm({
     }
 
     async function create(): Promise<SaveOutcome> {
-        const request = buildCreateRequest({ values, currency, locale });
+        const request = buildUnitGroupCreateRequest({ values, currency, locale });
         if (!request.ok) return refuseInvalid(request);
         const { body } = request;
 
@@ -263,7 +262,7 @@ export function useUnitGroupForm({
 
     async function update(current: OwnerUnitGroup): Promise<SaveOutcome> {
         const sentValues = values;
-        const request = buildUpdateRequest({ values, group: current, locale });
+        const request = buildUnitGroupUpdateRequest({ values, group: current, locale });
         if (!request.ok) return refuseInvalid(request);
         const { version, ...sent } = request.body;
 
@@ -289,15 +288,15 @@ export function useUnitGroupForm({
                         ? refuseWith('unconfirmedEdit')
                         : refuseError(error);
                 }
-                if (now.version !== version + 1 || !holdsData({ group: now, sent })) {
+                if (now.version !== version + 1 || !holdsUnitGroupData({ group: now, sent })) {
                     return refuseStale();
                 }
                 next = now;
             }
         }
 
-        const nextValues = toFormValues({ group: next, locale });
-        const typedMeanwhile = !isSameForm({ values: latest.current, saved: sentValues });
+        const nextValues = toUnitGroupFormValues({ group: next, locale });
+        const typedMeanwhile = !isSameUnitGroupForm({ values: latest.current, saved: sentValues });
         // The title of the page and the menu come from the server.
         if (next.name !== current.name && !typedMeanwhile) {
             return leaveFor({
@@ -324,11 +323,9 @@ export function useUnitGroupForm({
     return {
         values,
         fieldErrors,
-        isDirty: !isSameForm({ values, saved }),
+        isDirty: !isSameUnitGroupForm({ values, saved }),
         isByBed,
-        toReview: (['price', 'capacity'] as const).filter(
-            (field) => values[field].trim() !== '' && typedFor[field] !== values.saleMode
-        ),
+        toReview: findFieldsToReview({ values, typedFor }),
         change,
         save: () => (group ? update(group) : create()),
         discard

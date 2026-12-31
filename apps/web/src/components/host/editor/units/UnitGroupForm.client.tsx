@@ -4,7 +4,15 @@
  * or edits its data (HOS-55).
  */
 
-import type { AccommodationFamily, OwnerUnitGroup, UnitNoun } from '@repo/schemas';
+import {
+    type AccommodationFamily,
+    type OwnerUnitGroup,
+    type ResoldField,
+    resolveUnitNoun,
+    UNIT_GROUP_TEXT_LIMITS,
+    type UnitGroupFormValues,
+    type UnitNoun
+} from '@repo/schemas';
 import { type ReactNode, useEffect } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
 import { EditorSection } from '@/components/account/editor-shell/EditorSection';
@@ -19,9 +27,8 @@ import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import { UnitGroupBeds } from './UnitGroupBeds';
 import styles from './UnitGroupForm.module.css';
-import { UNIT_GROUP_TEXT_LIMITS, type UnitGroupFormValues } from './unit-group-form.schema';
 import { readUnitWords } from './unit-words';
-import { type ResoldField, useUnitGroupForm } from './use-unit-group-form';
+import { useUnitGroupForm } from './use-unit-group-form';
 
 const ROOT = 'accommodation-units.editor.form';
 const PREFIX = 'unit-group';
@@ -69,8 +76,7 @@ export function UnitGroupForm({
     currency
 }: UnitGroupFormProps) {
     const { t } = createTranslations(locale);
-    // A hotel has rooms, whatever word it kept from before.
-    const unitNoun = family === 'HOTEL' ? 'ROOM' : listingNoun;
+    const unitNoun = resolveUnitNoun({ family, unitNoun: listingNoun });
     const words = readUnitWords({ unitNoun, t });
     const form = useUnitGroupForm({
         locale,
