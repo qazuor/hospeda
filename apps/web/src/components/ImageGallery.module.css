@@ -57,6 +57,14 @@
  */
 .grid[data-count="1"] {
     aspect-ratio: 16 / 10;
+    /*
+     * P-378/P-409: a lone photo at full column width got ~800px tall and pushed
+     * everything below the fold. The explicit width keeps the box full-width when
+     * max-height breaks the ratio; object-fit: cover absorbs the crop. Narrow
+     * screens never reach the cap, so their 16/10 frame is unchanged.
+     */
+    width: 100%;
+    max-height: 480px;
 }
 
 /* count=2: two equal half-width columns */

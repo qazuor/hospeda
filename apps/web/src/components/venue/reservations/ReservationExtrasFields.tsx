@@ -11,6 +11,7 @@
  * @module components/venue/reservations/ReservationExtrasFields
  */
 
+import { FieldError, fieldErrorId } from '@/components/ui/FieldError';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import {
@@ -18,6 +19,7 @@ import {
     birthdayConditionIssues,
     type VenueBirthdayBenefitView
 } from '@/lib/venue-reservations/birthday-benefit';
+import { reservationFieldId } from '@/lib/venue-reservations/reservation-form-errors';
 import styles from './VenueReservationButton.module.css';
 
 /** Longest group name the API accepts. */
@@ -37,6 +39,8 @@ export interface ReservationExtrasFieldsProps {
     /** People typed so far (`0` while invalid) and the chosen service date, for the warnings. */
     readonly partySize: number;
     readonly date: string;
+    /** Validation message of the group name, when it failed on send. */
+    readonly groupNameError?: string | null;
     readonly onGroupChange: (checked: boolean) => void;
     readonly onGroupNameChange: (value: string) => void;
     readonly onBirthdayChange: (checked: boolean) => void;
@@ -56,6 +60,7 @@ export function ReservationExtrasFields({
     isBirthday,
     partySize,
     date,
+    groupNameError,
     onGroupChange,
     onGroupNameChange,
     onBirthdayChange
@@ -82,25 +87,39 @@ export function ReservationExtrasFields({
                         {t('venue.group.booking.isGroup')}
                     </label>
                     {isGroup && (
-                        <label className={styles.field}>
-                            <span className={styles.label}>{t('venue.group.booking.name')}</span>
-                            <input
-                                type="text"
-                                className={styles.input}
-                                value={groupName}
-                                maxLength={GROUP_NAME_MAX}
-                                placeholder={t('venue.group.booking.namePlaceholder')}
-                                aria-describedby="venue-reservation-group-hint"
-                                onChange={(event) => onGroupNameChange(event.target.value)}
-                                required
+                        <div className={styles.field}>
+                            <label className={styles.field}>
+                                <span className={styles.label}>
+                                    {t('venue.group.booking.name')}
+                                </span>
+                                <input
+                                    id={reservationFieldId('groupName')}
+                                    type="text"
+                                    className={styles.input}
+                                    value={groupName}
+                                    maxLength={GROUP_NAME_MAX}
+                                    placeholder={t('venue.group.booking.namePlaceholder')}
+                                    aria-invalid={!!groupNameError}
+                                    aria-describedby={
+                                        groupNameError
+                                            ? `venue-reservation-group-hint ${fieldErrorId(reservationFieldId('groupName'))}`
+                                            : 'venue-reservation-group-hint'
+                                    }
+                                    onChange={(event) => onGroupNameChange(event.target.value)}
+                                    required
+                                />
+                                <span
+                                    id="venue-reservation-group-hint"
+                                    className={styles.hint}
+                                >
+                                    {t('venue.group.booking.nameHint')}
+                                </span>
+                            </label>
+                            <FieldError
+                                id={fieldErrorId(reservationFieldId('groupName'))}
+                                message={groupNameError}
                             />
-                            <span
-                                id="venue-reservation-group-hint"
-                                className={styles.hint}
-                            >
-                                {t('venue.group.booking.nameHint')}
-                            </span>
-                        </label>
+                        </div>
                     )}
                 </>
             )}

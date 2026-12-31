@@ -122,7 +122,7 @@ describe('booking window (now + 2h .. now + 60 days)', () => {
 
 describe('ownerActionsFor mirrors the API transition table', () => {
     it.each([
-        ['REQUESTED', ['accept', 'reject', 'cancel']],
+        ['REQUESTED', ['accept', 'reject']],
         ['CONFIRMED', ['check-in', 'no-show', 'cancel']],
         ['REJECTED', []],
         ['EXPIRED', []],

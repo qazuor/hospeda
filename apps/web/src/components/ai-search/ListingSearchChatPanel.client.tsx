@@ -258,6 +258,7 @@ export function ListingSearchChatPanel({
                         locale={locale}
                         href={preview.href}
                         state={preview.state}
+                        vertical={vertical}
                     />
                     {chat.resultsHref !== null && chat.unappliedTerms.length > 0 && (
                         <p

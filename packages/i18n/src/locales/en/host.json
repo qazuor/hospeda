@@ -965,6 +965,7 @@
         "empty": "You don't have any promotions yet. Create your first offer!",
         "createButton": "New promotion",
         "addButton": "Add promotion",
+        "editTitle": "Edit promotion",
         "loading": "Loading promotion...",
         "fields": {
             "title": "Title",
@@ -1091,11 +1092,11 @@
                 "error": "Error loading favorites"
             },
             "responseRate": {
-                "title": "Response time",
+                "title": "Answered inquiries",
                 "empty": "No response data yet",
-                "avgTime": "Average",
+                "avgTime": "Average response time",
                 "minutes": "min",
-                "notAvailable": "N/A",
+                "notAvailable": "No data",
                 "error": "Error loading response time"
             },
             "inquiries": {

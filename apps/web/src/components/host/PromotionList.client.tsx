@@ -328,8 +328,7 @@ export function PromotionList({
                             benefit={formatPromotionBenefit({
                                 discountType: promo.discountType,
                                 discountValue: promo.discountValue,
-                                locale,
-                                style: 'summary'
+                                locale
                             })}
                             validFrom={promo.validFrom}
                             validUntil={promo.validUntil}

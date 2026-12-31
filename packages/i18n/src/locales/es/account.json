@@ -331,7 +331,7 @@
         "sectionLabel": "Descubrí más",
         "publish": {
             "title": "Publicá en Hospeda",
-            "subtitle": "Elegí qué vertical querés sumar a Hospeda y seguí los pasos para publicar.",
+            "subtitle": "Elegí qué querés publicar y seguí los pasos.",
             "seePlans": "¿Querés comparar antes? Ver los planes",
             "options": {
                 "accommodation": {
@@ -736,7 +736,7 @@
         },
         "whatsapp": {
             "title": "Asistente por WhatsApp",
-            "description": "Consultá y gestioná tus avisos desde WhatsApp, con el mismo asistente de Hospeda.",
+            "description": "Consultá y gestioná tus fichas desde WhatsApp, con el mismo asistente de Hospeda.",
             "loading": "Cargando el estado de tu WhatsApp...",
             "assistantPhone": {
                 "label": "Número del asistente de Hospeda",
@@ -3104,6 +3104,7 @@
         "months_one": "{{count}} mes",
         "months_other": "{{count}} meses",
         "listTitle": "Tus referidos",
+        "qualifiedNote": "«Calificado»: esa persona hizo un segundo pago, o pasó el plazo de espera desde el primero sin reembolso. Falta asignar tu premio, que es automático mientras tengas una suscripción activa o una prueba en curso.",
         "anonymous": "Persona sin nombre",
         "newBadge": "Nuevo",
         "signedUpOn": "Se registró el {{date}}",

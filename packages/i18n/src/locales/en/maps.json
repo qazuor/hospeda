@@ -27,7 +27,10 @@
         "openSheetCountShort_one": "{{count}} result",
         "openSheetCountShort_other": "{{count}} results",
         "closeSheet": "Close",
-        "loading": "Loading results…"
+        "loading": "Loading results…",
+        "capped": "Showing {{shown}} of {{total}}; zoom in on the map",
+        "cappedSheet": "Showing {{shown}} of {{total}}",
+        "cappedSheetShort": "{{shown}} of {{total}}"
     },
     "ariaLabelEvent": "Mapa del lugar del evento",
     "loadingTitle": "Cargando mapa de alojamientos",

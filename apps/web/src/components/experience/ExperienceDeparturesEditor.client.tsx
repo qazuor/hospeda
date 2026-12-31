@@ -19,7 +19,7 @@ import { sectionHelpId } from '@/lib/help/section-help-id';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import { DepartureForm } from './DepartureForm';
-import { DepartureRow, type OwnerDepartureRow } from './DepartureRow';
+import { DepartureRow, formatDepartureDateTime, type OwnerDepartureRow } from './DepartureRow';
 import styles from './ExperienceDepartures.module.css';
 
 type Collection = Extract<
@@ -157,7 +157,9 @@ export function ExperienceDeparturesEditor({
     async function remove(item: OwnerDepartureRow) {
         const confirmed = await askConfirm({
             title: t('listing.departures.delete'),
-            description: t('listing.departures.confirmDelete'),
+            description: t('listing.departures.confirmDelete', undefined, {
+                date: formatDepartureDateTime({ startsAt: item.startsAt, locale })
+            }),
             confirmLabel: t('listing.departures.delete'),
             cancelLabel: t('common.cancel')
         });

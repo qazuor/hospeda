@@ -25,6 +25,7 @@
         "titlePlaceholder": "Summary of your experience",
         "contentLabel": "Review",
         "contentPlaceholder": "Share your experience in detail...",
+        "contentHint": "If you write a comment, it needs at least 10 characters.",
         "submitButton": "Submit review",
         "submittingButton": "Submitting...",
         "cancelButton": "Cancel",
@@ -51,7 +52,7 @@
         },
         "dimensions": {
             "title": "Rate by aspect",
-            "allRequired": "Rate every aspect"
+            "missing": "To submit, rate: {{aspects}}"
         }
     },
     "locked": {

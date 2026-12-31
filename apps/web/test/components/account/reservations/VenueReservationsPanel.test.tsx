@@ -216,14 +216,14 @@ describe('VenueReservationsPanel: the day view', () => {
 });
 
 describe('VenueReservationsPanel: actions', () => {
-    it('offers accept, reject and cancel on a pending request, and accept sends no reason', async () => {
+    it('offers only accept and reject on a pending request, and accept sends no reason', async () => {
         mockDay([item()]);
         renderPanel();
 
         fireEvent.click(await screen.findByRole('button', { name: 'Aceptar' }));
 
         expect(screen.getByRole('button', { name: 'Rechazar' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Cancelar reserva' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Cancelar reserva' })).toBeNull();
         await waitFor(() =>
             expect(api.applyOwnerAction).toHaveBeenCalledWith({
                 venueId: 'venue-1',
@@ -353,7 +353,7 @@ describe('VenueReservationsPanel: after a downgrade (spec 6.4)', () => {
         );
         // The notice does not wait for the reservations: they load on their own.
         expect(await screen.findByRole('button', { name: 'Aceptar' })).not.toBeDisabled();
-        expect(screen.getByRole('button', { name: 'Cancelar reserva' })).not.toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Rechazar' })).not.toBeDisabled();
     });
 
     it('shows no read-only notice while the plan includes reservations', async () => {
