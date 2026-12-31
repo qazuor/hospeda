@@ -55,24 +55,25 @@ describe('ComparisonMatrix with complexes and hotels (HOS-55)', () => {
         ]);
 
         expect(cells('price')).toEqual(['Desde $ 70.000', '$ 50.000']);
-        expect(cells('capacity')).toEqual(['Hasta 6 por cabaña', 'N/D']);
+        expect(cells('capacity')).toEqual(['Hasta 6 por cabaña', 'Hasta 4 personas']);
     });
 
     it.each([
-        ['es', 'Desde $ 18.000 por cama', 'Hasta 6 por habitación'],
-        ['en', 'From ARS 18,000 per bed', 'Up to 6 per room'],
-        ['pt', 'A partir de ARS 18.000 por cama', 'Até 6 por quarto']
-    ] as const)('says "por cama" of a hostel in %s', async (locale, price, capacity) => {
+        ['es', 'Desde $ 18.000 por cama', ['Hasta 6 por habitación', 'Hasta 4 personas', 'N/D']],
+        ['en', 'From ARS 18,000 per bed', ['Up to 6 per room', 'Up to 4 people', 'N/A']],
+        ['pt', 'A partir de ARS 18.000 por cama', ['Até 6 por quarto', 'Até 4 pessoas', 'N/D']]
+    ] as const)('says "por cama" of a hostel and the capacity of each one in %s', async (locale, price, capacity) => {
         const { cells } = await compare(
             [
                 withId({ ...hostelItem(), extraInfo: { capacity: 6 } }, 'a'),
-                withId(COMMON_ITEM, 'b')
+                withId(COMMON_ITEM, 'b'),
+                withId({ ...COMMON_ITEM, extraInfo: undefined }, 'c')
             ],
             locale
         );
 
         expect(cells('price')[0]).toBe(price);
-        expect(cells('capacity')[0]).toBe(capacity);
+        expect(cells('capacity')).toEqual(capacity);
     });
 
     it('names no unit without the word of the owner, and no capacity without the data', async () => {

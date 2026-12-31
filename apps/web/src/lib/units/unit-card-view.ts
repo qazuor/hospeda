@@ -126,19 +126,19 @@ export function buildUnitCardView({
 }
 
 /**
- * How many people fit in the largest unit of a complex or hotel, for the comparison. It is about
- * one unit and not about the whole place, so it names the unit.
+ * How many people fit, for the comparison. In a complex or hotel it is about the largest unit and
+ * not about the whole place, so it names the unit. In a common listing it is the whole place.
  *
  * @param input.item - The raw compared item.
  * @param input.locale - Language of the page.
- * @returns The text, or `undefined` for a common listing and for a missing capacity.
+ * @returns The text, or `undefined` for a missing capacity.
  *
  * @example
  * ```ts
- * buildUnitCapacityLabel({ item, locale: 'es' }); // 'Hasta 6 por cabaña'
+ * buildCapacityLabel({ item, locale: 'es' }); // 'Hasta 6 por cabaña'
  * ```
  */
-export function buildUnitCapacityLabel({
+export function buildCapacityLabel({
     item,
     locale
 }: {
@@ -147,10 +147,11 @@ export function buildUnitCapacityLabel({
 }): string | undefined {
     const fields = item as UnitFields;
     const capacity = fields.extraInfo?.capacity ?? 0;
-    if ((fields.family ?? 'SINGLE') === 'SINGLE' || capacity <= 0) return undefined;
+    if (capacity <= 0) return undefined;
 
     const { t, tPlural } = createTranslations(locale);
     const unitNoun = UNIT_NOUNS.find((value) => value === fields.unitNoun);
+    // A common listing has no word for units: its capacity is the one of the whole place.
     if (unitNoun === undefined) return tPlural('accommodations.units.card.guests', capacity);
     return t(`${ROOT}.capacity`, undefined, {
         count: capacity,

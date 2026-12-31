@@ -50,7 +50,7 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
 import { formatRating } from '@/lib/rating-format';
-import { buildUnitCapacityLabel } from '@/lib/units/unit-card-view';
+import { buildCapacityLabel } from '@/lib/units/unit-card-view';
 import { MIN_TO_COMPARE } from '@/store/compare-limits';
 import { useCompareStore } from '@/store/compare-store';
 import { ComparisonEmpty, type ComparisonSuggestion } from './ComparisonEmpty';
@@ -63,8 +63,8 @@ type CompareErrorReason = 'signin' | 'upsell' | 'limit' | 'generic';
 
 /** One compared accommodation. */
 interface ComparedAccommodation extends AccommodationCardData {
-    /** "Hasta 6 por cabaña". Only in a complex or hotel (HOS-55). */
-    readonly unitCapacityLabel?: string;
+    /** "Hasta 6 por cabaña", or "Hasta 4 personas" in a common listing (HOS-55). */
+    readonly capacityLabel?: string;
 }
 
 /** Internal view state of the matrix island. */
@@ -210,7 +210,7 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
                     const item = compared as unknown as Record<string, unknown>;
                     return {
                         ...toAccommodationCardProps({ item, locale }),
-                        unitCapacityLabel: buildUnitCapacityLabel({ item, locale })
+                        capacityLabel: buildCapacityLabel({ item, locale })
                     };
                 });
                 setStatus({ kind: 'ready', items });
@@ -368,8 +368,8 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
                   {
                       key: 'capacity',
                       label: t('accommodations.comparison.matrix.capacity', 'Capacidad'),
-                      render: (a: ComparedAccommodation) => a.unitCapacityLabel ?? na,
-                      getValue: (a: ComparedAccommodation) => a.unitCapacityLabel ?? null
+                      render: (a: ComparedAccommodation) => a.capacityLabel ?? na,
+                      getValue: (a: ComparedAccommodation) => a.capacityLabel ?? null
                   }
               ]
             : []),
