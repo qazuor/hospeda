@@ -132,6 +132,21 @@ describe('S52: IMMEDIATE ends payer, children and agreement at once', () => {
     });
 });
 
+describe('a failure after the commit', () => {
+    it('never turns a committed end into an error', async () => {
+        const { f, actor, ports } = await setup();
+        vi.spyOn(ports.beforeCancelNotice, 'beforeCancel').mockRejectedValue(new Error('outbox'));
+
+        const result = await endAgreement(
+            { actor, agreementId: f.agreementId, mode: 'IMMEDIATE' },
+            ports
+        );
+
+        expect(result).toMatchObject({ cancelCall: 'PENDING' });
+        expect(await statusesOf(f)).toEqual(ENDED);
+    });
+});
+
 describe('SCHEDULED runs S11 with staff authority', () => {
     it('schedules once and answers the same end when repeated', async () => {
         const { f, actor, ports } = await setup();
@@ -244,12 +259,14 @@ describe('the decision is taken under the locks', () => {
     ] as const)('re-reads after waiting on %s and refuses what changed meanwhile', async (lock) => {
         const { f, actor, ports } = await setup();
         const cancel = vi.spyOn(f.provider, 'cancel');
-        const holder = holdTransaction(async (tx) => {
-            if (lock === 'the customer row') await lockCustomerRow({ tx, userId: f.userId });
-            await tx
+        const cancelPayer = (tx: ReturnType<typeof getServiceTestDb>) =>
+            tx
                 .update(db.subscriptions)
                 .set({ status: 'CANCELLED' })
                 .where(db.eq(db.subscriptions.id, f.payerId));
+        const holder = holdTransaction(async (tx) => {
+            if (lock === 'the customer row') await lockCustomerRow({ tx, userId: f.userId });
+            else await cancelPayer(tx);
         });
         await holder.ready;
         const act = endAgreement(
@@ -257,6 +274,8 @@ describe('the decision is taken under the locks', () => {
             ports
         ).catch((error: unknown) => error);
         await waitForLockWaiters();
+        // The customer lock guards no payer row by itself: the change commits from outside it.
+        if (lock === 'the customer row') await cancelPayer(getServiceTestDb());
         await holder.release();
 
         expect(await act).toMatchObject(notAvailable([]));
