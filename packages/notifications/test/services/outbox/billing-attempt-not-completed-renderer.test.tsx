@@ -52,4 +52,20 @@ describe.each(['es', 'en', 'pt'] as const)('agreement notices (%s)', (locale) =>
         expect(html).not.toContain('<script>');
         expect(html).toContain('https://admin.example.test/clientes/suscripciones');
     });
+
+    it('keeps the line breaks of the adjustment text without rendering its markup', () => {
+        const mail = renderAgreementCustomerResponse({
+            kind: 'adjustment',
+            payload: {
+                agreementId: crypto.randomUUID(),
+                versionId: crypto.randomUUID(),
+                locale,
+                tradeName: 'Coast',
+                message: 'First\nSecond\r\n\n<b>Third</b>'
+            }
+        });
+        expect(renderToStaticMarkup(mail.react)).toContain(
+            'First<br/>Second<br/><br/>&lt;b&gt;Third&lt;/b&gt;'
+        );
+    });
 });

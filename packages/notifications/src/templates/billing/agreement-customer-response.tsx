@@ -1,5 +1,6 @@
 import { Text } from '@react-email/components';
 import { Button, EmailLayout } from '@repo/email';
+import { Fragment } from 'react';
 import { Heading } from '../components/heading.js';
 
 /** Props of the staff notices about a customer's answer to an agreement proposal. */
@@ -21,7 +22,15 @@ export function AgreementCustomerResponse(props: AgreementCustomerResponseProps)
         >
             <Heading>{props.subject}</Heading>
             {props.paragraphs.map((paragraph) => (
-                <Text key={paragraph}>{paragraph}</Text>
+                <Text key={paragraph}>
+                    {paragraph.split(/\r?\n/).map((line, position) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: fixed text, lines may repeat
+                        <Fragment key={`${position}:${line}`}>
+                            {position > 0 ? <br /> : null}
+                            {line}
+                        </Fragment>
+                    ))}
+                </Text>
             ))}
             {props.panelHref ? <Button href={props.panelHref}>{props.actionLabel}</Button> : null}
         </EmailLayout>
