@@ -104,14 +104,34 @@ describe('buildUnitOccupancies', () => {
         expect(spans(rows)).toHaveLength(4);
     });
 
-    it('joins what the owner entered in a row, with all its notes', () => {
+    it('splits two guests in a row that the owner entered with different notes', () => {
         const rows = [
             ...stay('a', '2026-01-10', '2026-01-12', { note: 'Pérez' }),
             ...stay('a', '2026-01-12', '2026-01-14', { note: 'Gómez' })
         ];
         expect(buildUnitOccupancies({ rows })).toMatchObject([
-            { startKey: '2026-01-10', checkOutKey: '2026-01-14', notes: ['Pérez', 'Gómez'] }
+            { startKey: '2026-01-10', checkOutKey: '2026-01-12', note: 'Pérez' },
+            { startKey: '2026-01-12', checkOutKey: '2026-01-14', note: 'Gómez' }
         ]);
+    });
+
+    it.each(['Pérez', null])('joins what the owner entered in a row with the note %s', (note) => {
+        const rows = [
+            ...stay('a', '2026-01-10', '2026-01-12', { note }),
+            ...stay('a', '2026-01-12', '2026-01-14', { note })
+        ];
+        expect(buildUnitOccupancies({ rows })).toMatchObject([
+            { startKey: '2026-01-10', checkOutKey: '2026-01-14', note }
+        ]);
+    });
+
+    it('keeps an event of another calendar in one piece, whatever its notes', () => {
+        const event = { source: AIRBNB, externalEventId: 'x' };
+        const rows = [
+            ...stay('a', '2026-01-10', '2026-01-12', { ...event, note: null }),
+            ...stay('a', '2026-01-12', '2026-01-14', { ...event, note: 'Late' })
+        ];
+        expect(spans(rows)).toEqual([['a', '2026-01-10', '2026-01-14']]);
     });
 
     it.each([

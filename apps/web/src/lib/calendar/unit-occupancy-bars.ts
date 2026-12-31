@@ -28,8 +28,7 @@ export interface UnitOccupancy {
     readonly externalEventId: string | null;
     /** The title of the external event. */
     readonly title: string | null;
-    /** The different notes of its nights, in order. */
-    readonly notes: readonly string[];
+    readonly note: string | null;
     /** First night: the day they arrive. */
     readonly startKey: DateKey;
     /** Last night. */
@@ -71,8 +70,9 @@ export interface UnitCalendarWeek {
 }
 
 /**
- * Joins the nights in a row of the same unit and origin and, when they come from another calendar,
- * of the same event.
+ * Joins the nights in a row of the same unit and origin: of the same event when they come from
+ * another calendar and, when they do not, with the same note. Two guests in a row that the owner
+ * entered with different notes are two stays, as in the calendar of a listing of one unit.
  *
  * @param input.rows - Occupied nights, in any order. The ones without a unit are left out
  * @param input.unitIds - The units to keep, in the order that breaks a tie. Without it, all
@@ -91,17 +91,21 @@ export function buildUnitOccupancies({
     const nights = [...rows].sort((a, b) => a.date.localeCompare(b.date));
     for (const { unitId, source, externalEventId, eventTitle, note, date } of nights) {
         if (unitId === null || (order && !order.has(unitId))) continue;
-        const key = JSON.stringify([unitId, source, externalEventId]);
+        const key = JSON.stringify([
+            unitId,
+            source,
+            externalEventId,
+            externalEventId === null ? (note ?? '') : null
+        ]);
         const current = open.get(key);
         const isNext = current?.checkOutKey === date;
         if (current && !isNext) occupancies.push(current);
-        const notes = current && isNext ? current.notes : [];
         open.set(key, {
             unitId,
             source,
             externalEventId,
             title: (current && isNext ? current.title : null) ?? eventTitle ?? null,
-            notes: note && !notes.includes(note) ? [...notes, note] : notes,
+            note: (current && isNext ? current.note : null) ?? note ?? null,
             startKey: current && isNext ? current.startKey : date,
             endKey: date,
             checkOutKey: nextDayKey(date)
