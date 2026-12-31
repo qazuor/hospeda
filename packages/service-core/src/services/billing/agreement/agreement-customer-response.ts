@@ -10,14 +10,18 @@ import {
     eq,
     getDb
 } from '@repo/db';
+import { createLogger } from '@repo/logger';
 import { AgreementVersionTermsSchema, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
+import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { agreementNotFound, agreementVersionNotOffered } from './agreement-errors';
 import { lockAgreementScope } from './agreement-scope-lock';
 import { checkAgreementAuthorizable } from './evaluate-agreement-authorize';
 import { lockCustomerRow } from './lock-customer-row';
 import { readCustomerOpenAgreements } from './read-customer-open-agreements';
 import { validateAgreementTerms } from './validate-agreement-terms';
+
+const logger = createLogger('billing-agreement-response');
 
 /** Genuine-session identity, supplied only by the authenticated server composition. */
 export interface AgreementResponseActor {
@@ -80,7 +84,20 @@ export async function withAgreementResponse<T>(
         })
         .catch((error: unknown) => {
             if (error instanceof ServiceError) throw error;
-            // Driver errors may carry SQL parameters, including the customer's free text.
+            // Driver errors may carry SQL parameters, including the customer's free text,
+            // so neither the message nor the error itself is logged.
+            const cause = extractPostgresErrorCause(error);
+            logger.error(
+                {
+                    agreementId: input.agreementId,
+                    versionId: input.versionId,
+                    errorName: error instanceof Error ? error.name : typeof error,
+                    sqlstate: cause?.code,
+                    constraint: cause?.constraint,
+                    table: cause?.table
+                },
+                'Agreement response could not be saved'
+            );
             throw new ServiceError(
                 ServiceErrorCode.INTERNAL_ERROR,
                 'Agreement response could not be saved'
