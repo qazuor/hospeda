@@ -1,7 +1,7 @@
 import { defineOutboxEntry } from '../define-entry.js';
 import type { EmailCatalogEntry } from '../types.js';
 
-type ResponseKind = 'adjustment-requested' | 'interest-recorded';
+type ResponseKind = 'adjustment-requested' | 'interest-recorded' | 'customer-withdrew';
 
 function scenario(kind: ResponseKind, locale: 'es' | 'en' | 'pt') {
     return {
@@ -24,7 +24,7 @@ function scenario(kind: ResponseKind, locale: 'es' | 'en' | 'pt') {
 
 /** Staff-only version response notices with fixtures for all supported locales. */
 export const OUTBOX_AGREEMENT_RESPONSE_ENTRIES: readonly EmailCatalogEntry[] = [
-    ...(['adjustment-requested', 'interest-recorded'] as const).map((kind) =>
+    ...(['adjustment-requested', 'interest-recorded', 'customer-withdrew'] as const).map((kind) =>
         defineOutboxEntry({
             template: `billing.agreement-${kind}`,
             name: `Agreement ${kind}`,

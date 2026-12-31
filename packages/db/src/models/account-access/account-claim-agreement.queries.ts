@@ -65,8 +65,36 @@ const needsLink = (db: DrizzleClient, now: Date) =>
         )
     );
 
-/** Activation link reads, part of `accountClaimModel`. */
+/** One agreement of an account, with what tells whether it closed or started giving service. */
+export interface ClaimAgreement {
+    readonly id: string;
+    readonly status: string;
+    readonly endedAt: Date | null;
+    /** When it was first activated; `null` when it never was. */
+    readonly firstActivatedAt: Date | null;
+}
+
+/** Agreement reads of the account claim, part of `accountClaimModel`. */
 export const accountClaimAgreementQueries = {
+    /** Every agreement of the account. Ask it under the customer's lock. */
+    async listClaimAgreements(
+        input: { readonly userId: string },
+        tx?: DrizzleClient
+    ): Promise<readonly ClaimAgreement[]> {
+        return (tx ?? getDb())
+            .select({
+                id: agreements.id,
+                status: agreements.status,
+                endedAt: agreements.endedAt,
+                firstActivatedAt: min(agreementVersions.activatedAt)
+            })
+            .from(agreements)
+            .leftJoin(agreementVersions, eq(agreementVersions.agreementId, agreements.id))
+            .where(eq(agreements.customerUserId, input.userId))
+            .groupBy(agreements.id)
+            .orderBy(asc(agreements.createdAt), asc(agreements.id));
+    },
+
     /** Whether the account holds an `ACTIVE` agreement. */
     async hasActiveAgreement(input: { readonly userId: string }, tx?: DrizzleClient) {
         const [row] = await (tx ?? getDb())

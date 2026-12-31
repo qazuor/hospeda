@@ -10,6 +10,7 @@ import {
     accountClaimModel,
     accountClosureModel,
     buildAccountEmailPseudonym,
+    getDb,
     type OwnedDraft,
     withTransaction
 } from '@repo/db';
@@ -20,14 +21,17 @@ import {
     entityNotFoundError,
     findLiveAgreementVerticals,
     pseudonymiseIntegrationDataOfUser,
+    readAgreementPublicationBlock,
     ServiceError
 } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getAuth } from '../../lib/auth';
 import { linkAnonymousConversations } from '../../lib/link-anonymous-conversations';
 import { readCurrentTrialPlanDays } from '../../routes/plan-catalog/public/read-sellable-catalog';
+import { getListingPublicationPorts } from '../../utils/listing-publication/ports';
 import { apiLogger } from '../../utils/logger';
 import { fingerprintAddress } from '../email-outbox/bounced-address-log';
+import { readClaimResumptions } from './account-claim-disposition';
 import { notifyClaimOperator } from './account-claim-notices';
 import { publishClaimedListings } from './account-claim-publication';
 import { claimPreviewTokenOf, digestClaimToken } from './account-claim-token';
@@ -51,6 +55,26 @@ export const ownedListingsById = async (input: {
     new Map((await accountClaimModel.listOwnedListings(input)).map((item) => [item.id, item]));
 
 /**
+ * The verticals publication would refuse for the pending proposal: only an uncovered one reads the
+ * agreement block, so an independent title publishes its draft anyway. Same coverage read as
+ * `publishListing`.
+ */
+const uncoveredVerticals = async (input: {
+    readonly userId: string;
+    readonly chosen: Awaited<ReturnType<typeof accountClaimModel.listListings>>;
+}): Promise<ReadonlySet<string>> => {
+    const { userId, chosen } = input;
+    const { billing } = getListingPublicationPorts();
+    const uncovered = await Promise.all(
+        [...new Set(chosen.map(({ vertical }) => vertical))].map(async (vertical) => {
+            const { covered } = await billing.coverage({ userId, vertical });
+            return covered ? [] : [vertical];
+        })
+    );
+    return new Set(uncovered.flat());
+};
+
+/**
  * What the customer is about to accept. It does not use the link up.
  *
  * @throws {ServiceError} NOT_FOUND for any link that is no longer worth anything.
@@ -65,21 +89,40 @@ export async function viewClaim(input: {
     });
     if (!invite) throw linkNotFound();
     const { id: inviteId, userId } = invite;
-    const [chosen, owned, coveredByAgreement] = await Promise.all([
+    const [chosen, owned, coveredByAgreement, agreementBlock] = await Promise.all([
         accountClaimModel.listListings({ userId }),
         ownedListingsById({ userId }),
-        findLiveAgreementVerticals({ userId })
+        findLiveAgreementVerticals({ userId }),
+        readAgreementPublicationBlock({ tx: getDb(), userId, now: input.now })
     ]);
-    const listings = chosen.flatMap(({ vertical, listingId }) => {
+    // Only the fact travels: the preview never names the proposal (AC-19.1).
+    const pendingAgreementResponse = agreementBlock !== null;
+    const waiting = pendingAgreementResponse
+        ? await uncoveredVerticals({ userId, chosen })
+        : new Set<string>();
+    const resumptions = await readClaimResumptions({ tx: getDb(), userId, listings: chosen });
+    const listings = chosen.flatMap(({ id, vertical, listingId }) => {
         const listing = owned.get(listingId);
         if (!listing) return [];
         const { slug, name } = listing;
+        const needsPublishPress =
+            resumptions.get(id)?.resumeDisposition === 'EXPLICIT_PUBLICATION_REQUIRED';
         return [
-            { vertical, slug, name, previewToken: claimPreviewTokenOf({ inviteId, listingId }) }
+            {
+                vertical,
+                slug,
+                name,
+                previewToken: claimPreviewTokenOf({ inviteId, listingId }),
+                waitsForProposal: !needsPublishPress && waiting.has(vertical),
+                needsPublishPress
+            }
         ];
     });
     const trials: AccountClaimView['trials'] = [];
-    for (const vertical of new Set(listings.map((listing) => listing.vertical))) {
+    const trialVerticals = pendingAgreementResponse
+        ? []
+        : new Set(listings.map((listing) => listing.vertical));
+    for (const vertical of trialVerticals) {
         // AC-18.8: no trial starts in a vertical the agreement covers, or is about to cover.
         if (coveredByAgreement.includes(vertical)) continue;
         const days = await readCurrentTrialPlanDays({ vertical });
@@ -90,7 +133,8 @@ export async function viewClaim(input: {
         name: invite.displayName,
         expiresAt: invite.expiresAt,
         listings,
-        trials
+        trials,
+        pendingAgreementResponse
     };
 }
 

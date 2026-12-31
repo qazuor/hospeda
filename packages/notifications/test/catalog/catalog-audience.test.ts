@@ -23,7 +23,8 @@ const STAFF_KEYS: readonly string[] = Object.freeze([
     'outbox.billing.provider-watch-alert',
     'outbox.verticals.listing-fix-reported',
     'outbox.billing.agreement-adjustment-requested',
-    'outbox.billing.agreement-interest-recorded'
+    'outbox.billing.agreement-interest-recorded',
+    'outbox.billing.agreement-customer-withdrew'
 ]);
 
 describe('email catalog audience', () => {
@@ -35,13 +36,13 @@ describe('email catalog audience', () => {
         }
     });
 
-    it('should flag exactly the 17 frozen staff keys as staff', () => {
+    it('should flag exactly the 18 frozen staff keys as staff', () => {
         const staff = EMAIL_CATALOG.filter((entry) => entry.audience === 'staff').map(
             (entry) => entry.key
         );
 
         expect(staff.sort()).toEqual([...STAFF_KEYS].sort());
-        expect(staff).toHaveLength(17);
+        expect(staff).toHaveLength(18);
     });
 
     it('should flag every other entry as user', () => {

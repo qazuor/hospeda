@@ -15,6 +15,7 @@ import {
 import {
     type Actor,
     assertNotOwnAgreement,
+    classifyAgreementOfferBlockers,
     findAgreementBlockers,
     isAccountUnclaimed,
     readCustomerOpenAgreements,
@@ -30,12 +31,17 @@ export async function readAgreementCustomerEligibility(input: {
     const account = await accountAccessGrantModel.findAccountById({ id: input.userId }, db);
     if (!account) throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Customer not found');
     assertNotOwnAgreement({ actor: input.actor, customerUserId: account.id });
-    const blocking = await findAgreementBlockers({
-        userId: input.userId,
-        verticals: Object.values(VerticalEnum),
-        includeTouristIfVip: false,
-        at: 'OFFER',
-        paymentMethod: 'CARD'
+    const verticals = Object.values(VerticalEnum);
+    const { warnings, blocking } = await classifyAgreementOfferBlockers({
+        db,
+        lineVerticals: verticals,
+        rows: await findAgreementBlockers({
+            userId: input.userId,
+            verticals,
+            includeTouristIfVip: false,
+            at: 'OFFER',
+            paymentMethod: 'CARD'
+        })
     });
     const open = await readCustomerOpenAgreements({ customerUserId: input.userId });
     const current = open.find((row) => row.status === 'OFFERED') ?? open[0];
@@ -51,6 +57,7 @@ export async function readAgreementCustomerEligibility(input: {
         }),
         claimed: !isAccountUnclaimed({ account }),
         hasPartnerProfile: Boolean(partner),
+        warnings,
         blocking,
         currentAgreement: current
             ? {

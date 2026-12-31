@@ -154,7 +154,8 @@ const ENQUEUE_SITES: Readonly<
     ],
     'packages/service-core/src/services/billing/agreement/agreement-customer-response.ts': [
         'billing.agreement-adjustment-requested',
-        'billing.agreement-interest-recorded'
+        'billing.agreement-interest-recorded',
+        'billing.agreement-customer-withdrew'
     ],
     'packages/service-core/src/services/billing/agreement/agreement-link-used-notice.ts': [
         'billing.agreement-link-used'

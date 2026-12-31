@@ -21,6 +21,7 @@ import {
 } from './creation-lookup.js';
 import { readRecoveredCreation } from './read-recovered-creation';
 import { authorizeRecreation, claimRecreation } from './recreate-creation.js';
+import { settleAbandonedAgreementCreations } from './settle-abandoned-agreement-creations.js';
 
 /** One row's backoff write, recorded only once its action succeeded (HOS-1999). */
 type CreationSweepAttemptWrite = Parameters<typeof creationSweepModel.upsertAttempt>[0];
@@ -51,6 +52,8 @@ export interface CreationsSweepSummary {
     readonly skippedRejected: number;
     /** Agreement payers abandoned, not re-created: their offer is no longer open (HOS-3361). */
     readonly abandonedClosedOffer: number;
+    /** Abandoned agreement attempts whose unresolved creation was settled (HOS-4546). */
+    readonly settledAbandoned: number;
     readonly rowsFailed: number;
     readonly failures: readonly { subscriptionId: string; message: string }[];
     readonly startedAt: Date;
@@ -326,6 +329,12 @@ export async function runCreationsSweep(
         if (page.length < pageSize) break;
         afterSubscriptionId = page.at(-1)?.subscription.id;
     }
+    const abandoned = await settleAbandonedAgreementCreations(
+        { minAgeMs: CREATION_RECREATE_AFTER_MS, searches: searchesByEmail, signal: input.signal },
+        ports
+    );
+    rowsFailed += abandoned.failures.length;
+    failures.push(...abandoned.failures);
     return {
         rowsExamined,
         stoppedOnBudget,
@@ -341,6 +350,7 @@ export async function runCreationsSweep(
         skippedRaced,
         skippedRejected,
         abandonedClosedOffer,
+        settledAbandoned: abandoned.settled,
         rowsFailed,
         failures,
         startedAt,

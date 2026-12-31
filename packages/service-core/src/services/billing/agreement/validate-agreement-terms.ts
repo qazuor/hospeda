@@ -17,12 +17,18 @@ import {
     type AgreementProblem,
     checkAgreementTerms
 } from './agreement-terms-rules';
+import {
+    type AgreementOfferWarning,
+    classifyAgreementOfferBlockers
+} from './classify-agreement-offer-warnings';
 import { type AgreementBlockingRow, findAgreementBlockers } from './find-agreement-blockers';
 
 /** What the shared offer/replace validation answers. */
 export interface AgreementValidationResult {
     readonly problems: readonly AgreementProblem[];
     readonly blocking: readonly AgreementBlockingRow[];
+    /** Titles to settle before activation; only an `OFFER` has them (D52). */
+    readonly warnings: readonly AgreementOfferWarning[];
 }
 
 /** Resolves the plan-version facts of every line, one query for the whole set. */
@@ -141,14 +147,24 @@ export async function validateAgreementTerms(input: {
                   replacingVersionId: input.replacingVersionId
               });
 
-    return { problems, blocking };
+    if (input.at !== 'OFFER') return { problems, blocking, warnings: [] };
+    return {
+        problems,
+        ...(await classifyAgreementOfferBlockers({
+            db,
+            rows: blocking,
+            lineVerticals: input.terms.lines.map((line) => line.vertical)
+        }))
+    };
 }
 
 /**
  * Throws the first refusal of a validated offer (AC-1.3, AC-1.5, AC-1.8,
  * AC-1.9): the 422 term problems before the 409 blockers, in the fixed order.
  */
-export function assertAgreementTermsValid(result: AgreementValidationResult): void {
+export function assertAgreementTermsValid(
+    result: Pick<AgreementValidationResult, 'problems' | 'blocking'>
+): void {
     const firstProblem = result.problems[0];
     if (firstProblem) {
         const { code } = firstProblem;

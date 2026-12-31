@@ -58,6 +58,8 @@ export interface EditorMapPinProps {
     readonly long: MapPinCoordinate;
     /** Receives both coordinates together, as strings. */
     readonly onChange: (next: { readonly lat: string; readonly long: string }) => void;
+    /** Called when the owner drags the pin or taps the map (not when typing). */
+    readonly onPinMoved?: (point: { readonly lat: number; readonly lng: number }) => void;
     /** Accessible name of the map, e.g. «Mapa del punto de encuentro». */
     readonly mapLabel: string;
     /** Locks the pin and the inputs (a plan that does not grant the map). */
@@ -172,6 +174,7 @@ export function EditorMapPin({
     lat,
     long,
     onChange,
+    onPinMoved,
     mapLabel,
     disabled = false,
     frameRef
@@ -204,12 +207,14 @@ export function EditorMapPin({
                         markerPosition={pin}
                         disabled={disabled}
                         ariaLabel={mapLabel}
-                        onMove={(nextLat, nextLng) =>
-                            onChange({
+                        onMove={(nextLat, nextLng) => {
+                            const next = {
                                 lat: nextLat.toFixed(PIN_DECIMALS),
                                 long: nextLng.toFixed(PIN_DECIMALS)
-                            })
-                        }
+                            };
+                            onChange(next);
+                            onPinMoved?.({ lat: Number(next.lat), lng: Number(next.long) });
+                        }}
                     />
                 </Suspense>
                 {active || disabled ? null : (

@@ -1190,6 +1190,18 @@
             "path": "/api/v1/admin/direct-emails/:id"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/:id/progress"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/:id/recipients"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/direct-emails/:id/stop"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/direct-emails/check-recipients"
         },
@@ -3588,6 +3600,10 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/billing/agreements/:agreementId/authorize"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/billing/agreements/:agreementId/continue-without"
         },
         {
             "method": "POST",

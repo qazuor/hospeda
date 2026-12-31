@@ -83,6 +83,34 @@ describe('HOS-3601 billing-agreement-consistency-check cron', () => {
         expect(ports.coverageNotices).toBe(getCoverageNotices());
     });
 
+    // Without these ports the service skips the expiry half: offers would never expire.
+    it('wires the ports of the offer expiry', async () => {
+        await billingAgreementConsistencyCheckJob.handler(context());
+
+        const [, ports] = mockRun.mock.calls[0] ?? [];
+        expect(ports.offerExit).toEqual({
+            provider: mockProvider,
+            clock: mockClock,
+            beforeCancelNotice: expect.objectContaining({ beforeCancel: expect.any(Function) }),
+            coverageNotices: getCoverageNotices()
+        });
+    });
+
+    it('an offer that could not be expired fails the run', async () => {
+        mockRun.mockResolvedValueOnce(
+            summary({
+                offerExpiry: { agreementIds: ['offer-a'], failedAgreementIds: ['offer-b'] }
+            })
+        );
+        const result = await billingAgreementConsistencyCheckJob.handler(context());
+        expect(result).toMatchObject({
+            success: false,
+            processed: 4,
+            errors: 1,
+            details: { expiredOffers: ['offer-a'], failedOffers: ['offer-b'] }
+        });
+    });
+
     it('passes dryRun through and reports nothing acted on', async () => {
         const result = await billingAgreementConsistencyCheckJob.handler(context(true));
         expect(mockRun).toHaveBeenCalledWith(

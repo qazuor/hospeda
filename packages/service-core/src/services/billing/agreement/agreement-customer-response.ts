@@ -1,6 +1,5 @@
 import {
     agreementModel,
-    agreementResponseStates,
     agreements,
     buildEmailDedupKey,
     buildEventOccurrence,
@@ -11,15 +10,17 @@ import {
     getDb
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { AgreementVersionTermsSchema, ServiceErrorCode } from '@repo/schemas';
+import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { agreementNotFound, agreementVersionNotOffered } from './agreement-errors';
+import {
+    agreementOfferExpired,
+    isAgreementOfferExpired,
+    reevaluateAgreementResponseWindow
+} from './agreement-response-window';
 import { lockAgreementScope } from './agreement-scope-lock';
-import { checkAgreementAuthorizable } from './evaluate-agreement-authorize';
 import { lockCustomerRow } from './lock-customer-row';
-import { readCustomerOpenAgreements } from './read-customer-open-agreements';
-import { validateAgreementTerms } from './validate-agreement-terms';
 
 const logger = createLogger('billing-agreement-response');
 
@@ -119,73 +120,20 @@ export async function prepareAgreementResponse(input: {
     ) {
         throw agreementVersionNotOffered();
     }
-    const [state] = await tx
-        .select()
-        .from(agreementResponseStates)
-        .where(eq(agreementResponseStates.agreementVersionId, terms.version.id));
-    if (state?.exitRequestedAt)
+    const window = await reevaluateAgreementResponseWindow({ tx, terms, now });
+    if (window === 'CLOSING')
         throw new ServiceError(
             ServiceErrorCode.ALREADY_EXISTS,
             'Response is closing',
             undefined,
             'AGREEMENT_RESPONSE_CLOSING'
         );
-    if (state?.responseExpiresAt && state.responseExpiresAt <= now) {
-        throw new ServiceError(
-            ServiceErrorCode.ALREADY_EXISTS,
-            'Offer expired',
-            undefined,
-            'AGREEMENT_OFFER_EXPIRED'
-        );
-    }
-    if (state) return;
-    await tx
-        .insert(agreementResponseStates)
-        .values({
-            agreementVersionId: terms.version.id,
-            waitingForTitles: await readActivationBlocked({ tx, terms })
-        })
-        .onConflictDoNothing();
-}
-
-/**
- * Whether anything keeps this offer from being activated today. CARD asks the authorization
- * verdict itself (previous agreement, signup freeze, live titles); MANUAL has no authorization
- * step, so it reads the same title blockers and any previous ACTIVE agreement (D34).
- */
-async function readActivationBlocked(input: {
-    readonly tx: DrizzleClient;
-    readonly terms: NonNullable<Awaited<ReturnType<typeof agreementModel.findVersionWithLines>>>;
-}): Promise<boolean> {
-    const { tx, terms } = input;
-    if (terms.version.paymentMethod === 'CARD') {
-        const verdict = await checkAgreementAuthorizable({
-            tx,
-            agreementId: terms.agreement.id,
-            versionId: terms.version.id
-        });
-        return !verdict.allowed;
-    }
-    const validation = await validateAgreementTerms({
-        tx,
-        customerUserId: terms.agreement.customerUserId,
-        at: 'AUTHORIZE',
-        versionId: terms.version.id,
-        terms: AgreementVersionTermsSchema.parse({
-            paymentMethod: terms.version.paymentMethod,
-            amountMinor: terms.version.amountMinor,
-            cycle: terms.version.cycle,
-            graceDays: terms.version.graceDays,
-            lines: terms.lines.map(({ vertical, planVersionId }) => ({ vertical, planVersionId })),
-            items: terms.items.map(({ text }) => text)
-        })
-    });
-    if (validation.blocking.length > 0) return true;
-    const open = await readCustomerOpenAgreements({
-        tx,
-        customerUserId: terms.agreement.customerUserId
-    });
-    return open.some((row) => row.agreementId !== terms.agreement.id && row.status === 'ACTIVE');
+    // The publication block's predicate: a live checkout or installment defers the expiry.
+    if (
+        window === 'DUE' &&
+        (await isAgreementOfferExpired({ tx, versionId: terms.version.id, now }))
+    )
+        throw agreementOfferExpired();
 }
 
 /** Queue one staff notice with the response write; no customer text reaches logs or audit. */
@@ -197,10 +145,10 @@ export async function enqueueAgreementCustomerResponse(
         readonly createdBy: string;
         readonly tradeName: string;
         readonly occurrenceId: string;
-        readonly kind: 'adjustment-requested' | 'interest-recorded';
+        readonly kind: 'adjustment-requested' | 'interest-recorded' | 'customer-withdrew';
         readonly message?: string;
     },
-    ports: AgreementResponsePorts
+    ports: Pick<AgreementResponsePorts, 'recipients'>
 ): Promise<void> {
     const recipients = await ports.recipients({ tx: input.tx, createdBy: input.createdBy });
     const template = `billing.agreement-${input.kind}`;

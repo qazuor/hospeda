@@ -103,7 +103,7 @@ export interface BuildLocationKeyInput {
  * leading street type («Av.», «Avenida», «Avda» are all `av`) and expands
  * common title abbreviations («Gral.» is `general`). The type stays in the key.
  */
-function normalizeStreet(street: string): string {
+export function normalizeStreet(street: string): string {
     let words = normalizeText(street).split(' ').filter(Boolean);
     // «R.N. 9» / «R.P. 9» normalize to «r n 9»: rejoin the two letters.
     if (words[0] === 'r' && (words[1] === 'n' || words[1] === 'p')) {

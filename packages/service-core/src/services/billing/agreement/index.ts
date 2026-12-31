@@ -17,6 +17,7 @@ export * from './assert-vertical-not-in-agreement.ts';
 export * from './authorize-agreement.service';
 export * from './cancel-agreement-payer.ts';
 export * from './claim-agreement-authorization';
+export * from './classify-agreement-offer-warnings.ts';
 export * from './classify-agreement-version-change.ts';
 export * from './close-offered-card-payer.ts';
 export * from './close-offered-manual-payer.ts';

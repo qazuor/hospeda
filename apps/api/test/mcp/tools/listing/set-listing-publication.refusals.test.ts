@@ -337,6 +337,7 @@ describe('set_listing_publication — refusals in Spanish', () => {
         }
         expect(Object.keys(MESSAGES).sort()).toEqual(
             [
+                'AGREEMENT_RESPONSE_CLOSING',
                 'AGREEMENT_RESPONSE_REQUIRED',
                 'DUPLICATE_LOCATION',
                 'FIRST_PUBLISH_PAUSED',

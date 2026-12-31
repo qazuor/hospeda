@@ -7,7 +7,7 @@ import { readAgreementPublicationBlock } from '../../../src/services/billing/agr
 import { previewAgreementVersion } from '../../../src/services/billing/agreement/preview-agreement-offer.service.js';
 import { publishAgreementVersion } from '../../../src/services/billing/agreement/publish-agreement-version.service.js';
 import { resolveAgreementLink } from '../../../src/services/billing/agreement/resolve-agreement-link.service.js';
-import { driftChild, seedAgreement } from './agreement-fixtures.js';
+import { agreementFixtureNow, driftChild, seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { decisionsOf, staffActor, statusesOf } from './support/agreement-cancel-fixtures.js';
 import {
@@ -93,7 +93,11 @@ type Offer = Awaited<ReturnType<typeof offer>>;
 const statuses = async (o: Offer) => (await versionsOf(o.f.agreementId)).map((v) => v.status);
 const link = (o: Offer) => seedLink({ versionId: o.f.versionId, customerUserId: o.f.userId });
 const publicationBlock = (o: Offer) =>
-    readAgreementPublicationBlock({ tx: getServiceTestDb(), userId: o.f.userId });
+    readAgreementPublicationBlock({
+        tx: getServiceTestDb(),
+        userId: o.f.userId,
+        now: agreementFixtureNow
+    });
 
 async function expectUntouched(o: Offer, linkId: string) {
     expect(await statuses(o)).toEqual(['OFFERED']);
@@ -191,15 +195,15 @@ describe('AC-8.15 every refusal of the offer, before anything is touched', () =>
         await expectUntouched(o, open.id);
     });
 
-    it('refuses a vertical another subscription covers, and preview lists only that', async () => {
+    it('refuses a tourist plan an inheriting line would sell twice, and preview lists only that', async () => {
         const o = await offer();
         const open = await link(o);
-        const experience = 'experience' as VerticalEnum;
         const planVersionId = await seedPrivatePlanVersion(getServiceTestDb(), {
-            vertical: 'experience'
+            vertical: 'experience',
+            inheritsTouristVip: true
         });
         const billingOptionId = await seedOption({
-            vertical: 'experience',
+            vertical: 'tourist',
             paymentMethods: ['CARD']
         });
         const [option] = await getServiceTestDb()
@@ -211,12 +215,13 @@ describe('AC-8.15 every refusal of the offer, before anything is touched', () =>
             .values({
                 userId: o.f.userId,
                 class: 'PRINCIPAL',
-                vertical: 'experience',
+                vertical: 'tourist',
                 planVersionId: option?.planVersionId ?? '',
                 billingOptionId,
                 paymentMethod: 'CARD',
                 status: 'ACTIVE'
             });
+        const experience = 'experience' as VerticalEnum;
         const lines = [...o.terms.lines, { vertical: experience, planVersionId }];
 
         await expect(o.publish({ lines })).rejects.toMatchObject({
@@ -233,7 +238,12 @@ describe('AC-8.15 every refusal of the offer, before anything is touched', () =>
         const o = await offer();
         const open = await link(o);
 
-        await expect(o.preview()).resolves.toEqual({ valid: true, problems: [], blocking: [] });
+        await expect(o.preview()).resolves.toEqual({
+            valid: true,
+            problems: [],
+            warnings: [],
+            blocking: []
+        });
         await expectUntouched(o, open.id);
     });
 });

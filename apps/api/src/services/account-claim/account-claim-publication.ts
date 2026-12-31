@@ -5,7 +5,8 @@
  * It is idempotent. What an interruption leaves undone stays pending and is done the next
  * time the customer signs in. So does a listing whose vertical has an agreement that gives no
  * service yet: publishing it would start the free trial the claim page did not announce
- * (HOS-3373, AC-18.8).
+ * (HOS-3373, AC-18.8). A draft that had to wait for an agreement never starts a trial, and one
+ * that agreement did not end up covering waits for the customer's Publish press (HOS-4544).
  *
  * @module services/account-claim/account-claim-publication
  */
@@ -23,6 +24,7 @@ import { buildActorForUser } from '../../middlewares/actor';
 import { apiLogger } from '../../utils/logger';
 import { captureAccommodationPublished } from '../listing-publication/accommodation-published-analytics';
 import { ListingPublicationService } from '../listing-publication/listing-publication.service';
+import { persistClaimResumptions } from './account-claim-disposition';
 import { notifyClaimOperator } from './account-claim-notices';
 import { claimRefusalReason } from './claim-refusal-reason';
 
@@ -58,6 +60,20 @@ export async function publishClaimedListings(input: {
     const actor = await buildActorForUser({ user: await findActiveUserForActor({ userId }) });
     if (actor.id !== userId) return settled;
     const service = new ListingPublicationService();
+    const { pending: stillPending, resumptions } = await persistClaimResumptions({ userId });
+    // Another sign-in may have settled some since `pending` was read: those keep their result.
+    const open = new Set(stillPending.map(({ id }) => id));
+    const stored = new Map(
+        open.size === pending.length
+            ? []
+            : (await accountClaimModel.listListings({ userId })).map((row) => [row.id, row])
+    );
+    const storedResult = (id: string): Pick<SettledListing, 'state' | 'reason'> => {
+        const row = stored.get(id);
+        if (row?.publishedAt) return { state: 'PUBLISHED', reason: null };
+        const reason = row?.failureReason ?? null;
+        return { state: reason ? 'FAILED' : 'PENDING', reason };
+    };
 
     const publish = async ({
         id,
@@ -65,6 +81,12 @@ export async function publishClaimedListings(input: {
         listingId
     }: ClaimListing): Promise<Pick<SettledListing, 'state' | 'reason'>> => {
         let reason: string | null = null;
+        const waited = resumptions.get(id);
+        if (
+            waited?.resumeDisposition === 'EXPLICIT_PUBLICATION_REQUIRED' &&
+            (await statusOf(userId, listingId)) !== PublicationStatusEnum.PUBLISHED
+        )
+            return { state: 'PENDING', reason: null };
         try {
             const data = await service.publish({
                 actor,
@@ -73,7 +95,9 @@ export async function publishClaimedListings(input: {
                 // The claim preview uses this same live-child predicate. Re-read it inside
                 // PB1's lock, after coverage: ACTIVE -> SUSPENDED stays live, so it cannot
                 // turn missing coverage into an unannounced trial. Existing coverage wins.
+                // Consent to a trial is never inferred from the offer being gone.
                 trialStartBlocked: async () =>
+                    waited !== undefined ||
                     (await findLiveAgreementVerticals({ userId })).includes(vertical)
             });
             if (vertical === VerticalEnum.ACCOMMODATION) {
@@ -91,7 +115,8 @@ export async function publishClaimedListings(input: {
                 // An unanswered offer is a wait, not a failure (AC-18.8).
                 if (
                     error.reason === 'TRIAL_START_BLOCKED' ||
-                    error.reason === 'AGREEMENT_RESPONSE_REQUIRED'
+                    error.reason === 'AGREEMENT_RESPONSE_REQUIRED' ||
+                    error.reason === 'AGREEMENT_RESPONSE_CLOSING'
                 )
                     return { state: 'PENDING', reason: null };
                 reason = claimRefusalReason(error);
@@ -109,6 +134,10 @@ export async function publishClaimedListings(input: {
             slug: listing?.slug ?? '',
             name: listing?.name ?? ''
         };
+        if (!open.has(item.id)) {
+            settled.push({ ...base, ...storedResult(item.id) });
+            continue;
+        }
         try {
             const result = await publish(item);
             const { reason } = result;

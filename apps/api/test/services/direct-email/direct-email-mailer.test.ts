@@ -231,4 +231,30 @@ describe('createDirectEmailMailer', () => {
         // Assert
         expect(outcome).toEqual(result);
     });
+
+    it('says the message was not sent when its body cannot be built (HOS-3828)', async () => {
+        // Arrange
+        const broken = {
+            type: 'doc' as const,
+            get content(): never {
+                throw new Error('bad body');
+            }
+        };
+
+        // Act
+        const outcome = await createDirectEmailMailer().send({
+            to: 'a@example.com',
+            subject: 's',
+            bodyJson: broken,
+            optOutUrl: OPT_OUT_URL,
+            isTest: false,
+            fromEmail: 'x@y.com',
+            fromName: 'n',
+            replyTo: 'r@y.com'
+        });
+
+        // Assert
+        expect(outcome).toEqual({ success: false, error: 'bad body', failure: 'rejected' });
+        expect(mockSendDirectAppEmail).not.toHaveBeenCalled();
+    });
 });

@@ -117,12 +117,17 @@ export {
     abandonAgreementVersion
 } from './billing/agreement/abandon-agreement-version.service.ts';
 export type { AgreementResponsePorts } from './billing/agreement/agreement-customer-response';
+export type { AgreementExitStatus } from './billing/agreement/agreement-exit';
 export { readAgreementPublicationBlock } from './billing/agreement/agreement-publication-policy';
 export { AgreementVersionRaceError } from './billing/agreement/agreement-version-race-error.ts';
 export {
     type ApplyAgreementVersionResult,
     applyAgreementVersion
 } from './billing/agreement/apply-agreement-version.service.ts';
+export {
+    type ContinueWithoutAgreementPorts,
+    continueWithoutAgreement
+} from './billing/agreement/continue-without-agreement.service';
 export { failAgreementVersionInTx } from './billing/agreement/fail-agreement-version.ts';
 export {
     AGREEMENT_LINK_NO_LONGER_VALID,
@@ -172,6 +177,7 @@ export {
     type CreateAgreementCustomerAccount,
     childDisagrees,
     childStepFor,
+    classifyAgreementOfferBlockers,
     closeOfferedCardPayerInTx,
     closeOfferedManualPayerInTx,
     closeOfferedPayerInTx,
@@ -655,6 +661,7 @@ export { buildPublicationContext } from './plan-catalog/plan-publication.reader.
 // HOS-1436 (V2.3, AC:V2:6/7): the action 18 — publish a plan version.
 export * from './plan-catalog/plan-publication.service.js';
 export { validatePublication } from './plan-catalog/plan-publication.validation.js';
+export { purgePricingPagesCache } from './plan-catalog/pricing-pages.cache.js';
 export * from './plan-catalog/private-plan.reader.js';
 export * from './plan-catalog/private-plan.service.js';
 export * from './plan-catalog/propagate-additions-to-private-plans.js';

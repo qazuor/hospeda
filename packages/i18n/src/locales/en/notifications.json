@@ -4,6 +4,8 @@
         "adjustmentBody": "The customer requested an adjustment to their proposal. Its terms remain unchanged.",
         "interestSubject": "Interest in the proposal for {{tradeName}}",
         "interestBody": "The customer expressed interest. No payment was authorized and their plans remain unchanged.",
+        "withdrewSubject": "{{tradeName}} continued without an agreement",
+        "withdrewBody": "The customer chose to continue without the agreement and the proposal is closed. Any payment attempt is being cancelled.",
         "action": "Open the panel"
     },
     "agreementAttemptNotCompleted": {

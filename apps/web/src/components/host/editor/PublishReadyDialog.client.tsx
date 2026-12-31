@@ -124,7 +124,10 @@ export function PublishReadyDialog({
             setState('firstPublishPaused');
             return;
         }
-        if (result.error.reason === 'AGREEMENT_RESPONSE_REQUIRED') {
+        if (
+            result.error.reason === 'AGREEMENT_RESPONSE_REQUIRED' ||
+            result.error.reason === 'AGREEMENT_RESPONSE_CLOSING'
+        ) {
             setRefusal(translateApiError({ error: result.error, t }));
         }
         setState('error');

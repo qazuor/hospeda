@@ -76,5 +76,11 @@
         "symbol": "authorizePendingSubscription",
         "sites": 1,
         "reason": "Creates the authorization of a pending row, by its id. The callers hand it the row they just inserted (PRINCIPAL or payer), the live attempt of S1, which refuses a child, the successor of a succession, new or read back by its key (a CHECK keeps succeeds_id NULL on a child), or a row of the creations sweep, whose page is CARD only."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/reconciliation/creations/settle-abandoned-agreement-creations.ts",
+        "symbol": "settleOne",
+        "sites": 1,
+        "reason": "The id is one the provider answered for this payer's reference, or the payer's stored link. The rows come from the unresolved creations of ACUERDO payers, never a child."
     }
 ]

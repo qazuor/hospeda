@@ -86,11 +86,17 @@ export const AccountClaimViewSchema = z.object({
             slug: z.string(),
             name: z.string(),
             /** Opens the preview of this listing. It gives nothing else. */
-            previewToken: z.string()
+            previewToken: z.string(),
+            /** Claiming leaves this draft unpublished until the proposal is answered. */
+            waitsForProposal: z.boolean(),
+            /** Claiming leaves this draft unpublished until the customer presses Publish. */
+            needsPublishPress: z.boolean()
         })
     ),
     /** Free trials that publishing starts, with the days of the catalog. */
-    trials: z.array(z.object({ vertical: Vertical, days: z.number().int().positive() }))
+    trials: z.array(z.object({ vertical: Vertical, days: z.number().int().positive() })),
+    /** An agreement proposal awaits an answer: no trial starts. */
+    pendingAgreementResponse: z.boolean()
 });
 /** TypeScript type for {@link AccountClaimViewSchema}. */
 export type AccountClaimView = z.infer<typeof AccountClaimViewSchema>;

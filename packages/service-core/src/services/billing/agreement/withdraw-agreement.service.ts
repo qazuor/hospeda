@@ -1,19 +1,75 @@
-import { agreementModel, getDb } from '@repo/db';
+import { type AgreementEndReason, agreementModel, type DrizzleClient, getDb } from '@repo/db';
 import type { Actor } from '../../../types';
 import { agreementPayerAuthorizing, agreementVersionNotOffered } from './agreement-errors.ts';
 import { revokeAgreementLinks } from './agreement-link.service.ts';
-import { lockAgreementScope } from './agreement-scope-lock.ts';
+import { type AgreementScopeLock, lockAgreementScope } from './agreement-scope-lock.ts';
 import {
     assertAgreementStaffAccess,
     assertNotOwnAgreement
 } from './assert-agreement-staff-access.ts';
-import type { OfferedCardPayerClosurePorts } from './close-offered-card-payer.ts';
+import type {
+    OfferedCardPayerClosure,
+    OfferedCardPayerClosurePorts
+} from './close-offered-card-payer.ts';
 import {
     closeOfferedPayerInTx,
     type OfferedPayerClosurePlan,
     prepareOfferedPayerClosure
 } from './close-offered-manual-payer.ts';
+import type { OfferClosureActor } from './offer-closure-actor.ts';
 import { readLiveVersionPayer, readOfferedVersion } from './read-offered-version.ts';
+
+/**
+ * The closing writes of an offer, shared by staff withdrawal, the owner's "continue without" and
+ * expiry: the pending payer is closed, the version and the agreement become `WITHDRAWN` with the
+ * given reason and the links are revoked. It never calls the provider.
+ *
+ * @returns The payer closure whose `afterCommit` the caller runs, or `null` without a payer
+ * @throws {ServiceError} 409 `AGREEMENT_PAYER_AUTHORIZING` when anything changed: the caller must
+ *   let the transaction roll back
+ */
+export async function closeOfferedAgreementInTx(
+    input: {
+        readonly tx: DrizzleClient;
+        readonly scopeLock: AgreementScopeLock;
+        readonly versionId: string;
+        /** The pending payer to close and who closes it; `null` without a payer. */
+        readonly closing: {
+            readonly plan: OfferedPayerClosurePlan;
+            readonly actor: OfferClosureActor;
+        } | null;
+        readonly endReason: AgreementEndReason;
+        readonly now: Date;
+    },
+    ports: OfferedCardPayerClosurePorts
+): Promise<OfferedCardPayerClosure | null> {
+    const { tx, scopeLock, versionId, closing, endReason, now } = input;
+    // A payer the unlocked read did not see: the customer is at the checkout right now.
+    if (!closing && (await readLiveVersionPayer({ tx, versionId })))
+        throw agreementPayerAuthorizing();
+    const closed = closing
+        ? await closeOfferedPayerInTx({ tx, scopeLock, ...closing, now }, ports)
+        : null;
+    const versionWritten = await agreementModel.transitionVersion({
+        tx,
+        versionId,
+        from: 'OFFERED',
+        to: 'WITHDRAWN',
+        now
+    });
+    const agreementWritten = await agreementModel.transitionAgreement({
+        tx,
+        agreementId: scopeLock.agreementId,
+        from: 'OFFERED',
+        to: 'WITHDRAWN',
+        endReason,
+        now
+    });
+    // Zero rows abort the whole act: never an abandoned payer under a live offer.
+    if (!versionWritten || !agreementWritten) throw agreementPayerAuthorizing();
+    await revokeAgreementLinks({ tx, versionId, reason: 'VERSION_CLOSED', now });
+    return closed;
+}
 
 /** The unlocked half: who is asked to close what, read before any lock is taken. */
 async function prepareWithdrawal(
@@ -66,32 +122,17 @@ export async function withdrawAgreement(
         const scopeLock = await lockAgreementScope({ tx, agreementId });
         const { offered } = await readOfferedVersion({ tx, agreementId });
         if (offered?.id !== versionId) throw agreementPayerAuthorizing();
-        // A payer the unlocked read did not see: the customer is at the checkout right now.
-        if (!plan && (await readLiveVersionPayer({ tx, versionId })))
-            throw agreementPayerAuthorizing();
-        const now = ports.clock.now();
-        const closed = plan
-            ? await closeOfferedPayerInTx({ tx, scopeLock, plan, actor, now }, ports)
-            : null;
-        const versionWritten = await agreementModel.transitionVersion({
-            tx,
-            versionId,
-            from: 'OFFERED',
-            to: 'WITHDRAWN',
-            now
-        });
-        const agreementWritten = await agreementModel.transitionAgreement({
-            tx,
-            agreementId,
-            from: 'OFFERED',
-            to: 'WITHDRAWN',
-            endReason: 'WITHDRAWN',
-            now
-        });
-        // Zero rows abort the whole act: never an abandoned payer under a live offer.
-        if (!versionWritten || !agreementWritten) throw agreementPayerAuthorizing();
-        await revokeAgreementLinks({ tx, versionId, reason: 'VERSION_CLOSED', now });
-        return closed;
+        return closeOfferedAgreementInTx(
+            {
+                tx,
+                scopeLock,
+                versionId,
+                closing: plan ? { plan, actor } : null,
+                endReason: 'WITHDRAWN',
+                now: ports.clock.now()
+            },
+            ports
+        );
     });
     await closure?.afterCommit();
     return { agreementId, versionId };

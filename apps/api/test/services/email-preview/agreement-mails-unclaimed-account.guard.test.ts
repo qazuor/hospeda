@@ -161,6 +161,7 @@ const PERSONAL = 'about something a person did, or was asked, inside their accou
 const NOT_AGREEMENT_MAILS: Readonly<Record<string, string>> = {
     'billing.agreement-adjustment-requested': STAFF,
     'billing.agreement-interest-recorded': STAFF,
+    'billing.agreement-customer-withdrew': STAFF,
     'account.claim-operator': STAFF,
     'billing.duplicate-charge-detected': STAFF,
     'billing.manual-installment-unpaid': STAFF,

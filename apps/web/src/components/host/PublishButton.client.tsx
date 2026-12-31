@@ -313,7 +313,8 @@ export function PublishButton({
             // HOS-4549: an unanswered agreement proposal blocks uncovered publication.
             // A retry fails identically, so the sentence says what to do.
             setApiError(
-                result.error.reason === 'AGREEMENT_RESPONSE_REQUIRED'
+                result.error.reason === 'AGREEMENT_RESPONSE_REQUIRED' ||
+                    result.error.reason === 'AGREEMENT_RESPONSE_CLOSING'
                     ? translateApiError({ error: result.error, t, fallback: errorText })
                     : errorText
             );

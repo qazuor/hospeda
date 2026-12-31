@@ -403,7 +403,7 @@ describe('validateAgreementTerms and preview (HOS-3366)', () => {
         });
     });
 
-    it('AC-1.7: a blocking live subscription is listed and the submit is a single 409', async () => {
+    it('AC-1.7: a live subscription warns the offer and is a single 409 at authorize', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { userId } = await seedCoverageUser(tx);
             const planVersionId = await seedPlanVersion(tx, { vertical: VENUE });
@@ -423,16 +423,25 @@ describe('validateAgreementTerms and preview (HOS-3366)', () => {
                 at: 'OFFER'
             });
             expect(result.problems).toEqual([]);
-            expect(result.blocking).toEqual([
-                {
-                    kind: 'SUBSCRIPTION',
-                    id: subscriptionId,
-                    vertical: VENUE,
-                    status: 'ACTIVE',
-                    paymentMethod: 'CARD'
-                }
-            ]);
-            expect(() => assertAgreementTermsValid(result)).toThrowError(
+            expect(result.blocking).toEqual([]);
+            const row = {
+                kind: 'SUBSCRIPTION',
+                id: subscriptionId,
+                vertical: VENUE,
+                status: 'ACTIVE',
+                paymentMethod: 'CARD'
+            };
+            expect(result.warnings.map((warning) => warning.row)).toEqual([row]);
+            expect(() => assertAgreementTermsValid(result)).not.toThrow();
+            const atAuthorize = await validateAgreementTerms({
+                tx,
+                customerUserId: userId,
+                terms: terms({ lines: [{ vertical: VerticalEnum.VENUE, planVersionId }] }),
+                at: 'AUTHORIZE',
+                versionId: crypto.randomUUID()
+            });
+            expect(atAuthorize.blocking).toEqual([row]);
+            expect(() => assertAgreementTermsValid(atAuthorize)).toThrowError(
                 expect.objectContaining({
                     code: 'ALREADY_EXISTS',
                     reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION'
@@ -441,7 +450,7 @@ describe('validateAgreementTerms and preview (HOS-3366)', () => {
         });
     });
 
-    it('AC-1.5: a live permanent grant is listed and the submit is a 409 grant reason', async () => {
+    it('AC-1.5: a live grant warns the offer and is a 409 grant reason at authorize', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { userId } = await seedCoverageUser(tx);
             const planVersionId = await seedPlanVersion(tx, { vertical: VENUE });
@@ -457,16 +466,24 @@ describe('validateAgreementTerms and preview (HOS-3366)', () => {
                 at: 'OFFER'
             });
             expect(result.problems).toEqual([]);
-            expect(result.blocking).toEqual([
-                {
-                    kind: 'PERMANENT_GRANT',
-                    id: grantId,
-                    vertical: VENUE,
-                    status: 'ACTIVE',
-                    paymentMethod: null
-                }
-            ]);
-            expect(() => assertAgreementTermsValid(result)).toThrowError(
+            expect(result.blocking).toEqual([]);
+            const row = {
+                kind: 'PERMANENT_GRANT',
+                id: grantId,
+                vertical: VENUE,
+                status: 'ACTIVE',
+                paymentMethod: null
+            };
+            expect(result.warnings.map((warning) => warning.row)).toEqual([row]);
+            const atAuthorize = await validateAgreementTerms({
+                tx,
+                customerUserId: userId,
+                terms: terms({ lines: [{ vertical: VerticalEnum.VENUE, planVersionId }] }),
+                at: 'AUTHORIZE',
+                versionId: crypto.randomUUID()
+            });
+            expect(atAuthorize.blocking).toEqual([row]);
+            expect(() => assertAgreementTermsValid(atAuthorize)).toThrowError(
                 expect.objectContaining({
                     code: 'ALREADY_EXISTS',
                     reason: 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT'
@@ -748,10 +765,10 @@ describe('reviewer gaps (HOS-3366)', () => {
                 lines: [{ vertical: VerticalEnum.VENUE, planVersionId: venueVersionId }]
             });
             const base = { tx, customerUserId: userId, terms: offerTerms, at: 'OFFER' as const };
-            expect((await validateAgreementTerms(base)).blocking).toHaveLength(1);
+            expect((await validateAgreementTerms(base)).warnings).toHaveLength(1);
             expect(
                 (await validateAgreementTerms({ ...base, replacingVersionId: seeded.versionId }))
-                    .blocking
+                    .warnings
             ).toHaveLength(0);
         });
     });
@@ -789,16 +806,21 @@ describe('reviewer gaps (HOS-3366)', () => {
                 terms: offerTerms,
                 at: 'OFFER'
             });
-            expect(result.blocking).toHaveLength(1);
+            expect(result.warnings).toHaveLength(1);
+            const atAuthorize = await validateAgreementTerms({
+                ...{ tx, customerUserId: a.userId, terms: offerTerms },
+                at: 'AUTHORIZE',
+                versionId: crypto.randomUUID()
+            });
             // V13: the 409 carries details.blocking.
-            expect(grab(() => assertAgreementTermsValid(result))).toMatchObject({
+            expect(grab(() => assertAgreementTermsValid(atAuthorize))).toMatchObject({
                 code: 'ALREADY_EXISTS',
                 reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION'
             });
-            const thrown = grab(() => assertAgreementTermsValid(result)) as {
+            const thrown = grab(() => assertAgreementTermsValid(atAuthorize)) as {
                 details?: { blocking?: unknown };
             } | null;
-            expect(thrown?.details?.blocking).toEqual(result.blocking);
+            expect(thrown?.details?.blocking).toEqual(atAuthorize.blocking);
         });
     });
 
@@ -820,7 +842,8 @@ describe('reviewer gaps (HOS-3366)', () => {
             const result = await validateAgreementTerms({
                 tx,
                 customerUserId: userId,
-                at: 'OFFER',
+                at: 'AUTHORIZE',
+                versionId: crypto.randomUUID(),
                 terms: terms({
                     amountMinor: PROVIDER_AMOUNT_FLOOR_MINOR - 1,
                     lines: [
@@ -885,7 +908,7 @@ describe('reviewer gaps (HOS-3366)', () => {
         });
     });
 
-    it('AC-1.4/D14: a CARD offer over a CANCEL_SCHEDULED agreement is valid; live states list blocker + ALREADY_LIVE', async () => {
+    it('AC-1.4/D14: a CARD offer over a CANCEL_SCHEDULED agreement is valid; live states list ALREADY_LIVE', async () => {
         await withServiceTestTransaction(async (tx) => {
             for (const state of ['CANCEL_SCHEDULED', 'ACTIVE', 'GRACE', 'SUSPENDED'] as const) {
                 const { userId } = await seedCoverageUser(tx);
@@ -899,9 +922,7 @@ describe('reviewer gaps (HOS-3366)', () => {
                     customer: { kind: 'EXISTING', userId }
                 });
                 expect(codes(preview)).toEqual(
-                    state === 'CANCEL_SCHEDULED'
-                        ? []
-                        : ['AGREEMENT_ALREADY_LIVE', 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION']
+                    state === 'CANCEL_SCHEDULED' ? [] : ['AGREEMENT_ALREADY_LIVE']
                 );
             }
         });

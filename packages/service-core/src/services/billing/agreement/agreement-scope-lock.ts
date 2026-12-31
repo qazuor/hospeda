@@ -45,6 +45,23 @@ export async function lockAgreementScopeWithCustomer(input: {
     return agreement;
 }
 
+/**
+ * {@link lockAgreementScopeForPayer} preceded by the customer's `users` row, for an act on a
+ * payer that may turn its children live: a grant or a purchase takes that row first.
+ */
+export async function lockCustomerAndAgreementScopeForPayer(input: {
+    readonly tx: DrizzleClient;
+    readonly payerSubscriptionId: string;
+}): Promise<AgreementScopeLock | null> {
+    const [payer] = await input.tx
+        .select({ class: subscriptions.class, userId: subscriptions.userId })
+        .from(subscriptions)
+        .where(eq(subscriptions.id, input.payerSubscriptionId));
+    if (payer?.class !== 'ACUERDO' || !payer.userId) return null;
+    await lockCustomerRow({ tx: input.tx, userId: payer.userId });
+    return lockAgreementScopeForPayer(input);
+}
+
 /** Discover the aggregate without locking the payer; non-payers take no locks. */
 export async function lockAgreementScopeForPayer({
     tx,

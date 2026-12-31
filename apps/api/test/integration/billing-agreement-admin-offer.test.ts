@@ -295,6 +295,32 @@ describe('admin agreement offers', () => {
             ).status
         ).toBe(404);
     });
+    it('warns in the eligibility read about a title the customer already has', async () => {
+        const request = await fixture();
+        if (request.customer.kind !== 'EXISTING') throw new Error('Expected existing customer');
+        const plan = await seedCoveragePlanVersion(getDb(), VerticalEnum.VENUE);
+        await seedCoverageSubscription(getDb(), {
+            userId: request.customer.userId,
+            vertical: VerticalEnum.VENUE,
+            ...plan,
+            status: 'ACTIVE'
+        });
+
+        const response = await app.request(
+            `${base}/customers/${request.customer.userId}/eligibility`,
+            { headers: headers() }
+        );
+
+        expect((await response.json()).data).toMatchObject({
+            blocking: [],
+            warnings: [
+                {
+                    reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
+                    row: { kind: 'SUBSCRIPTION', vertical: 'venue' }
+                }
+            ]
+        });
+    });
     it('creates one new account across concurrent offers, without logging its email', async () => {
         const request = {
             ...(await fixture()),
@@ -381,7 +407,7 @@ describe('admin agreement offers', () => {
         expect(result.response.status).toBe(422);
         expect(result.body.error.reason).toBe('AGREEMENT_LINE_NOT_PRIVATE');
     });
-    it('lists and returns every permanent-grant blocker', async () => {
+    it('warns about a permanent grant and still offers', async () => {
         const request = await fixture();
         if (request.customer.kind !== 'EXISTING') throw new Error('Expected existing customer');
         await seedPermanentGrant(getDb(), {
@@ -390,17 +416,16 @@ describe('admin agreement offers', () => {
             anchors: [{ vertical: VerticalEnum.VENUE }]
         });
         const preview = await post('/preview', request);
-        expect(preview.body.data.blocking).toEqual([
-            expect.objectContaining({ kind: 'PERMANENT_GRANT', vertical: 'venue' })
+        expect(preview.body.data).toMatchObject({ valid: true, blocking: [] });
+        expect(preview.body.data.warnings).toMatchObject([
+            {
+                reason: 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
+                row: { kind: 'PERMANENT_GRANT', vertical: 'venue' }
+            }
         ]);
-        const result = await post('', request);
-        expect(result.response.status).toBe(409);
-        expect(result.body.error).toMatchObject({
-            reason: 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
-            details: { blocking: preview.body.data.blocking }
-        });
+        expect((await post('', request)).response.status).toBe(201);
     });
-    it('lists and returns live subscription blockers', async () => {
+    it('warns about a live subscription and still offers', async () => {
         const request = await fixture();
         if (request.customer.kind !== 'EXISTING') throw new Error('Expected existing customer');
         const plan = await seedCoveragePlanVersion(getDb(), VerticalEnum.VENUE);
@@ -411,15 +436,14 @@ describe('admin agreement offers', () => {
             status: 'ACTIVE'
         });
         const preview = await post('/preview', request);
-        expect(preview.body.data.blocking).toEqual([
-            expect.objectContaining({ kind: 'SUBSCRIPTION', vertical: 'venue' })
+        expect(preview.body.data).toMatchObject({ valid: true, blocking: [] });
+        expect(preview.body.data.warnings).toMatchObject([
+            {
+                reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
+                row: { kind: 'SUBSCRIPTION', vertical: 'venue' }
+            }
         ]);
-        const result = await post('', request);
-        expect(result.response.status).toBe(409);
-        expect(result.body.error).toMatchObject({
-            reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
-            details: { blocking: preview.body.data.blocking }
-        });
+        expect((await post('', request)).response.status).toBe(201);
     });
     it('refuses redundant tourist VIP and accepts an optional Partner line', async () => {
         const request = await fixture();

@@ -188,6 +188,12 @@ export function createBillingAgreementRenderers(input: {
                 kind: 'adjustment',
                 adminUrl: input.adminUrl
             }),
+        'billing.agreement-customer-withdrew': ({ row }) =>
+            renderAgreementCustomerResponse({
+                payload: row.payload,
+                kind: 'withdrew',
+                adminUrl: input.adminUrl
+            }),
         'billing.agreement-interest-recorded': ({ row }) =>
             renderAgreementCustomerResponse({
                 payload: row.payload,

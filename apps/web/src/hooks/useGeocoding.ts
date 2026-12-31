@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { getApiUrl } from '@/lib/env';
+import { buildPointKey } from '@/lib/listing-location/pin-point-key';
 
 /** Geocoding suggestion shape — matches the API response. */
 export interface GeocodingSuggestion {
@@ -155,7 +156,8 @@ export function useGeocodingSearch({
  * @param lat - Latitude (null to skip)
  * @param lng - Longitude (null to skip)
  * @param enabled - Whether to fire the request
- * @returns suggestion, loading state, and error
+ * @returns suggestion, loading state, error, and `answeredKey`: the point key
+ *   the current `suggestion` answers, which lags while a newer point loads.
  */
 export function useGeocodingReverse({
     lat,
@@ -169,8 +171,10 @@ export function useGeocodingReverse({
     readonly suggestion: GeocodingSuggestion | null;
     readonly isLoading: boolean;
     readonly error: string | null;
+    readonly answeredKey: string | null;
 } {
     const [suggestion, setSuggestion] = useState<GeocodingSuggestion | null>(null);
+    const [answeredKey, setAnsweredKey] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const abortRef = useRef<AbortController | null>(null);
@@ -179,7 +183,7 @@ export function useGeocodingReverse({
     // neither cancels the pending lookup nor starts a duplicate one.
     const key =
         enabled && lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng)
-            ? `${lat.toFixed(5)},${lng.toFixed(5)}`
+            ? buildPointKey({ lat, lng })
             : null;
 
     useEffect(() => {
@@ -223,6 +227,7 @@ export function useGeocodingReverse({
                 const result = data.data?.suggestion ?? data.suggestion ?? null;
                 if (!controller.signal.aborted) {
                     setSuggestion(result);
+                    setAnsweredKey(key);
                 }
             } catch (err) {
                 if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -242,5 +247,5 @@ export function useGeocodingReverse({
         };
     }, [key]);
 
-    return { suggestion, isLoading, error };
+    return { suggestion, isLoading, error, answeredKey };
 }

@@ -27,7 +27,7 @@ import { type Actor, ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { isSystemActor } from '../../../utils/system-actor';
 import { assertNotAgreementChild } from '../agreement/agreement-errors';
-import { lockAgreementScopeForPayer } from '../agreement/agreement-scope-lock';
+import { lockCustomerAndAgreementScopeForPayer } from '../agreement/agreement-scope-lock';
 import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
 import { readAgreementReceiptLines } from '../agreement/read-agreement-receipt-lines';
 import {
@@ -147,8 +147,13 @@ async function check(
 ): Promise<Checked> {
     const { lock, now } = act;
     // Lock order is subscription, then installment, including on concurrent MP1 calls. An
-    // agreement payer takes its agreement and versions first.
-    if (lock) await lockAgreementScopeForPayer({ tx, payerSubscriptionId: input.subscriptionId });
+    // agreement payer takes its customer, agreement and versions first: the first registration
+    // turns children live, so no title may appear between its check and its commit.
+    if (lock)
+        await lockCustomerAndAgreementScopeForPayer({
+            tx,
+            payerSubscriptionId: input.subscriptionId
+        });
     const query = tx
         .select()
         .from(subscriptions)

@@ -18,7 +18,7 @@ const payloadSchema = z.strictObject({
  */
 export function renderAgreementCustomerResponse(input: {
     readonly payload: unknown;
-    readonly kind: 'adjustment' | 'interest';
+    readonly kind: 'adjustment' | 'interest' | 'withdrew';
     readonly adminUrl?: string;
 }) {
     const parsed = payloadSchema.safeParse(input.payload);

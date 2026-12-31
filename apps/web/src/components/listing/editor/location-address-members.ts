@@ -75,11 +75,11 @@ export function buildAddressMembers({
 }
 
 /**
- * Turns what the address search found into a state patch. Only the parts the
- * geocoder returned are written, so typed values are never blanked (H-117).
+ * Turns a found address into a state patch. Only the parts given are written:
+ * `undefined` keeps what was typed (H-117), `''` empties the field (HOS-4567).
  *
- * @param input.found - Street and number of the picked suggestion.
- * @returns The patch; empty when the geocoder returned neither.
+ * @param input.found - Street and number to write.
+ * @returns The patch; empty when neither part is given.
  */
 export function buildFoundAddressPatch({
     found
@@ -87,7 +87,7 @@ export function buildFoundAddressPatch({
     readonly found: { readonly street?: string; readonly number?: string };
 }): Partial<LocationValues> {
     return {
-        ...(found.street ? { street: found.street } : {}),
-        ...(found.number ? { number: found.number } : {})
+        ...(found.street === undefined ? {} : { street: found.street }),
+        ...(found.number === undefined ? {} : { number: found.number })
     };
 }

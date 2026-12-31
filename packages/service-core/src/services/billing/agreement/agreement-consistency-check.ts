@@ -36,12 +36,17 @@ import {
     runAddonOnChildCheck,
     runDuplicatedTouristVipCheck
 } from './agreement-consistency-marks.ts';
+import type { AgreementExitPorts } from './agreement-exit.ts';
 import { lockAgreementScopeForPayer } from './agreement-scope-lock.ts';
 import {
     type AgreementProviderReadPorts,
     checkStaleApplyingVersions
 } from './check-stale-applying-versions.ts';
 import { emitAgreementCoverageChanges } from './emit-agreement-coverage-changes.ts';
+import {
+    type AgreementOfferExpiryResult,
+    expireAgreementOffers
+} from './expire-agreement-offers.service.ts';
 import {
     type AgreementSubscriptionState,
     childDisagrees,
@@ -80,6 +85,8 @@ export interface AgreementConsistencyCheckPorts {
     readonly listingsInVertical?: AgreementListingReader;
     /** Provider and clock of check (c); without them a stale `APPLYING` version fails the run. */
     readonly providerReads?: AgreementProviderReadPorts;
+    /** Closure ports of the offer expiry; the job always wires them, without them it is skipped. */
+    readonly offerExit?: AgreementExitPorts;
 }
 
 /** What one check did, or would do on a dry run. */
@@ -103,6 +110,8 @@ export interface AgreementConsistencyCheckResult {
     readonly duplicatedTouristVip: AgreementCheckResult;
     /** Check (c): payers whose stale `APPLYING` version was promoted or marked (MOT:27). */
     readonly staleApplyingVersions: AgreementCheckResult;
+    /** Offers closed as expired (HOS-4543); present when `offerExit` is wired. */
+    readonly offerExpiry?: AgreementOfferExpiryResult;
 }
 
 /** What handling one payer produced, for the after-commit half. */
@@ -312,8 +321,12 @@ export async function runAgreementConsistencyCheck(
 ): Promise<AgreementConsistencyCheckResult> {
     const { now, dryRun } = input;
     const common = { db: input.db ?? getDb(), now, dryRun, ports };
+    const offerExpiry = ports.offerExit
+        ? await expireAgreementOffers({ dryRun, signal: input.signal }, ports.offerExit)
+        : undefined;
     const result = {
         dryRun,
+        ...(offerExpiry ? { offerExpiry } : {}),
         misalignedChildren: await runCheck({ ...common, check: CHECKS.misalignedChildren }),
         orphanedChildren: await runCheck({ ...common, check: CHECKS.orphanedChildren }),
         addonOnChild: await runAddonOnChildCheck({

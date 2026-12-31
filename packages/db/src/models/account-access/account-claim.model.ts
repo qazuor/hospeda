@@ -26,7 +26,10 @@ import { accommodations } from '../../schemas/accommodation/accommodation.dbsche
 import { accountAccessGrants } from '../../schemas/account-access/account_access_grant.dbschema.ts';
 import { accountAccessSessions } from '../../schemas/account-access/account_access_session.dbschema.ts';
 import { accountClaimInvites } from '../../schemas/account-access/account_claim_invite.dbschema.ts';
-import { accountClaimListings } from '../../schemas/account-access/account_claim_listing.dbschema.ts';
+import {
+    accountClaimListings,
+    type ClaimResumeDisposition
+} from '../../schemas/account-access/account_claim_listing.dbschema.ts';
 import { experiences } from '../../schemas/experience/experiences.dbschema.ts';
 import {
     LISTING_PREVIEW_ENTITY_TYPES,
@@ -59,6 +62,9 @@ export interface ClaimListing {
     readonly preparedById: string | null;
     readonly publishedAt: Date | null;
     readonly failureReason: string | null;
+    readonly createdAt: Date;
+    readonly waitingAgreementId: string | null;
+    readonly resumeDisposition: ClaimResumeDisposition | null;
 }
 
 /** An unpublished listing of an account. */
@@ -348,7 +354,10 @@ export const accountClaimModel = {
                 listingId: accountClaimListings.listingId,
                 preparedById: accountClaimListings.preparedById,
                 publishedAt: accountClaimListings.publishedAt,
-                failureReason: accountClaimListings.failureReason
+                failureReason: accountClaimListings.failureReason,
+                createdAt: accountClaimListings.createdAt,
+                waitingAgreementId: accountClaimListings.waitingAgreementId,
+                resumeDisposition: accountClaimListings.resumeDisposition
             })
             .from(accountClaimListings)
             .where(
@@ -365,7 +374,23 @@ export const accountClaimModel = {
             .orderBy(asc(accountClaimListings.createdAt), asc(accountClaimListings.id));
     },
 
-    /** Whether a claimed account still has listings its claim did not get to publish. */
+    /** Stores what the claim may still do with a draft that had to wait for an agreement. */
+    async setListingResumption(
+        input: {
+            readonly id: string;
+            readonly waitingAgreementId: string;
+            readonly resumeDisposition: ClaimResumeDisposition;
+        },
+        tx: DrizzleClient
+    ): Promise<void> {
+        const { id, ...values } = input;
+        await tx.update(accountClaimListings).set(values).where(eq(accountClaimListings.id, id));
+    },
+
+    /**
+     * Whether a claimed account still has listings its claim may publish on its own: one that
+     * waits for the customer's Publish press does not count.
+     */
     async hasPendingPublication(input: { readonly userId: string }): Promise<boolean> {
         const [row] = await getDb()
             .select({ id: accountClaimListings.id })
@@ -376,6 +401,10 @@ export const accountClaimModel = {
                     eq(accountClaimListings.userId, input.userId),
                     isNull(accountClaimListings.publishedAt),
                     isNull(accountClaimListings.failureReason),
+                    or(
+                        isNull(accountClaimListings.resumeDisposition),
+                        ne(accountClaimListings.resumeDisposition, 'EXPLICIT_PUBLICATION_REQUIRED')
+                    ),
                     isNotNull(users.claimedAt)
                 )
             )

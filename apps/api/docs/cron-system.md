@@ -936,6 +936,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `alerts-digest` | notifications | `0 8 * * *` | `apps/api/src/cron/jobs/alerts-digest.job.ts` |
 | `conversation-notification` | notifications | `*/5 * * * *` | `apps/api/src/cron/jobs/conversation-notification.job.ts` |
 | `conversation-token-reminder` | notifications | `0 9 * * *` | `apps/api/src/cron/jobs/conversation-token-reminder.job.ts` |
+| `direct-email-group-sender` | notifications | `* * * * *` | `apps/api/src/cron/jobs/direct-email-group-sender.job.ts` |
 | `email-outbox-sender` | notifications | `* * * * *` | `apps/api/src/cron/jobs/email-outbox-sender.job.ts` |
 | `host-trade-usage-reminder` | notifications | `30 4 * * *` | `apps/api/src/cron/jobs/host-trade-usage-reminder.job.ts` |
 | `lead-intake-backstop` | notifications | `20 */4 * * *` | `apps/api/src/cron/jobs/lead-intake-backstop.job.ts` |
@@ -1056,6 +1057,35 @@ enqueued it. The `domain_event` record of it is U2.3.
 
 **Without `HOSPEDA_EMAIL_API_KEY`:** the run only releases expired leases and leaves the queue
 untouched.
+
+---
+
+### direct-email-group-sender
+
+**File:** `apps/api/src/cron/jobs/direct-email-group-sender.job.ts` (wiring) and
+`packages/service-core/src/services/direct-email/direct-email-group-sender.ts` (the engine).
+
+**Schedule:** every minute (`* * * * *`), and never more often: a run takes people for up to 40
+seconds and holds the send for 55, so a run inside that time finds it taken and ends `idle`.
+
+**Purpose:** sends the active direct email to a group (HOS-3827). The limit of 50 attempts per
+minute is counted in the database, so a manual run shares it with the scheduled one.
+
+**What it does, per run:**
+
+1. Applies the `delivered`, `soft_bounce` and `hard_bounce` notices of the last hour that arrived
+   before the id of their email was saved (HOS-3824). It runs again at the end, and also without
+   an active send.
+2. Takes people one by one and sends, until nobody waits, the minute is full, Brevo keeps failing
+   or the time is over.
+
+**History:** `details` has `endedBy`, `sent`, `failed`, `unconfirmed`, `skipped` and `waiting`,
+never an address. Rejected or unconfirmed emails make the run `partial`; an error on our side
+makes it `failed`.
+
+**Dry run:** only counts who is waiting (`details.waiting`).
+
+**Without `HOSPEDA_EMAIL_API_KEY`:** warns and leaves the send untouched.
 
 ---
 

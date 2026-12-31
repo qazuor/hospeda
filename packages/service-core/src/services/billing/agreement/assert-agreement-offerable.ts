@@ -14,6 +14,7 @@ import {
     agreementCustomerUnavailable,
     agreementPreviousNotEnded
 } from './agreement-errors.ts';
+import type { AgreementOfferWarning } from './classify-agreement-offer-warnings.ts';
 import { openAgreementRefusals } from './open-agreement-refusals.ts';
 import { readCustomerOpenAgreements } from './read-customer-open-agreements.ts';
 import { assertAgreementTermsValid, validateAgreementTerms } from './validate-agreement-terms.ts';
@@ -53,7 +54,7 @@ async function assertNoAgreementInTheWay(input: {
 
 /**
  * Throws the first refusal of an offer: the customer, the other agreements, the terms and then the
- * blocked verticals.
+ * hard blockers. Titles that only have to be settled before activation come back as warnings.
  *
  * @param input.tx - The act's transaction, which holds its locks
  * @param input.replacing - The offer being replaced: neither its agreement nor the children of its
@@ -65,7 +66,7 @@ export async function assertAgreementOfferable(input: {
     readonly terms: AgreementVersionTerms;
     readonly now: Date;
     readonly replacing?: { readonly agreementId: string; readonly versionId: string };
-}): Promise<void> {
+}): Promise<{ readonly warnings: readonly AgreementOfferWarning[] }> {
     const { tx, customerUserId, terms, now, replacing } = input;
     await assertCustomerAvailable({ tx, userId: customerUserId, now });
     await assertNoAgreementInTheWay({
@@ -74,15 +75,15 @@ export async function assertAgreementOfferable(input: {
         paymentMethod: terms.paymentMethod,
         replacingAgreementId: replacing?.agreementId
     });
-    assertAgreementTermsValid(
-        await validateAgreementTerms({
-            tx,
-            customerUserId,
-            terms,
-            at: 'OFFER',
-            replacingVersionId: replacing?.versionId
-        })
-    );
+    const validated = await validateAgreementTerms({
+        tx,
+        customerUserId,
+        terms,
+        at: 'OFFER',
+        replacingVersionId: replacing?.versionId
+    });
+    assertAgreementTermsValid(validated);
+    return { warnings: validated.warnings };
 }
 
 /**

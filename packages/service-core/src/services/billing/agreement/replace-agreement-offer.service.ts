@@ -4,6 +4,7 @@ import type { Actor } from '../../../types';
 import { closeDeclinedAttempts } from '../subscription/close-declined-attempts';
 import { agreementPayerAuthorizing, agreementVersionNotOffered } from './agreement-errors.ts';
 import { revokeAgreementLinks } from './agreement-link.service.ts';
+import { openAgreementResponseWindow } from './agreement-response-window.ts';
 import { type AgreementScopeLock, lockAgreementScope } from './agreement-scope-lock.ts';
 import { assertAgreementOfferable, assertNoUnclosedAttempt } from './assert-agreement-offerable.ts';
 import { readAgreementForVersionAct } from './assert-agreement-version-actor.ts';
@@ -36,13 +37,17 @@ async function lockAndValidate(input: {
     readonly tx: DrizzleClient;
     readonly replacement: Replacement;
     readonly now: Date;
-}): Promise<{ readonly scopeLock: AgreementScopeLock; readonly versionNumber: number }> {
+}): Promise<{
+    readonly scopeLock: AgreementScopeLock;
+    readonly versionNumber: number;
+    readonly warned: boolean;
+}> {
     const { tx, now } = input;
     const { agreementId, customerUserId, versionId, terms } = input.replacement;
     const scopeLock = await lockAgreementScope({ tx, agreementId });
     const { offered, versions } = await readOfferedVersion({ tx, agreementId });
     if (offered?.id !== versionId) throw agreementPayerAuthorizing();
-    await assertAgreementOfferable({
+    const { warnings } = await assertAgreementOfferable({
         tx,
         customerUserId,
         terms,
@@ -51,6 +56,7 @@ async function lockAndValidate(input: {
     });
     return {
         scopeLock,
+        warned: warnings.length > 0,
         versionNumber: Math.max(...versions.map((version) => version.versionNumber)) + 1
     };
 }
@@ -65,7 +71,7 @@ async function lockAndValidate(input: {
  * transaction. The pending payer and its children close before the new rows, so the two never live
  * together; a preapproval is cancelled after the commit, never while a lock is held. The payment
  * method may change either way (D35): a MANUAL result issues its payer, children and first
- * installment in the same act (D28).
+ * installment in the same act (D28), unless titles are still to settle (D52).
  *
  * @param input.actor - The staff member; needs `BILLING_MANAGE_AGREEMENTS` and is never the customer
  * @param input.agreementId - The agreement
@@ -116,11 +122,17 @@ export async function replaceAgreementOffer(
             // A MANUAL replacement creates children here: the customer's row comes first.
             if (manual) await lockCustomerRow({ tx, userId });
             const now = ports.clock.now();
-            const { scopeLock, versionNumber } = await lockAndValidate({ tx, replacement, now });
+            const { scopeLock, versionNumber, warned } = await lockAndValidate({
+                tx,
+                replacement,
+                now
+            });
+            // With titles still to settle, a MANUAL offer waits: no family, no installment (D52).
+            const issues = manual && !warned;
             // A payer the unlocked read did not see: the customer is at the checkout right now.
             if (!plan && (await readLiveVersionPayer({ tx, versionId: offered.id })))
                 throw agreementPayerAuthorizing();
-            if (manual)
+            if (issues)
                 await assertNoUnclosedAttempt({ tx, userId, verticals, confirmedDeclinedIds });
             // The old payer and children close before the new rows: the one-per-vertical index.
             const closure = plan
@@ -150,7 +162,7 @@ export async function replaceAgreementOffer(
                 now,
                 terms
             });
-            if (manual)
+            if (issues)
                 await issueManualAgreementPayer({
                     tx,
                     agreement: { id: agreementId, customerUserId: userId },
@@ -158,6 +170,7 @@ export async function replaceAgreementOffer(
                     lines: terms.lines,
                     now
                 });
+            await openAgreementResponseWindow({ tx, versionId, now });
             return { versionId, closure };
         })
         .catch((error: unknown) => mapAgreementQueryError(error));

@@ -8,7 +8,7 @@
 import type { DirectEmailMessageModel, DirectEmailRecipientModel } from '@repo/db';
 import type { DirectEmailRecipientRow, SendDirectEmailResponse } from '@repo/schemas';
 import { DirectEmailRecipientStatusEnum, ServiceErrorCode } from '@repo/schemas';
-import type { ServiceContext } from '../../types/index.js';
+import type { Actor, ServiceContext } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 import type { DirectEmailMailerPort } from './direct-email.ports.js';
 import { generateDirectEmailOptOutToken } from './direct-email-token.helpers.js';
@@ -69,6 +69,26 @@ export type DirectEmailSendResultRow = SendDirectEmailResponse['results'][number
 export function buildDirectEmailFromName(name: string | undefined): string {
     const first = name?.trim().split(/\s+/)[0];
     return first ? `${first} de Hospeda` : 'Hospeda';
+}
+
+/**
+ * The admin's own address, required as Reply-To.
+ *
+ * @param actor - The sending admin
+ * @returns The address, trimmed and lowercased
+ * @throws {ServiceError} VALIDATION_ERROR when the admin has no address on file
+ */
+export function requireDirectEmailSenderEmail(actor: Actor): string {
+    const email = actor.email?.trim().toLowerCase();
+    if (!email) {
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            'The sending admin has no email on file.',
+            undefined,
+            'DIRECT_EMAIL_SENDER_EMAIL_MISSING'
+        );
+    }
+    return email;
 }
 
 /**

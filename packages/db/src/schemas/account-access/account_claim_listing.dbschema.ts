@@ -14,7 +14,20 @@ import {
     type ListingPreviewEntityType
 } from '../listing/listing-preview-link.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
+import { agreements } from '../vertical/agreement.dbschema.ts';
 import { quotedList } from '../vertical/quoted-list.ts';
+
+/**
+ * What the claim may still do with a draft that had to wait for an agreement (HOS-4544).
+ * `EXPLICIT_PUBLICATION_REQUIRED` is final: only the customer's Publish press puts it live.
+ */
+export const CLAIM_RESUME_DISPOSITIONS = [
+    'WAITING_AGREEMENT',
+    'EXPLICIT_PUBLICATION_REQUIRED',
+    'AUTO'
+] as const;
+/** One of {@link CLAIM_RESUME_DISPOSITIONS}. */
+export type ClaimResumeDisposition = (typeof CLAIM_RESUME_DISPOSITIONS)[number];
 
 /**
  * `account_claim_listing` — the listings that go live when the customer claims the account
@@ -38,7 +51,15 @@ export const accountClaimListings = pgTable(
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
         publishedAt: timestamp('published_at', { withTimezone: true }),
         /** Error reason of the publication, when it was refused. */
-        failureReason: text('failure_reason')
+        failureReason: text('failure_reason'),
+        /** Agreement the draft had to wait for; never a version, which a replacement closes. */
+        waitingAgreementId: uuid('waiting_agreement_id').references(() => agreements.id, {
+            onDelete: 'set null'
+        }),
+        /** `null` while the draft never had to wait. */
+        resumeDisposition: varchar('resume_disposition', {
+            length: 32
+        }).$type<ClaimResumeDisposition>()
     },
     (table) => ({
         account_claim_listing_listing_uidx: uniqueIndex('account_claim_listing_listing_uidx').on(
@@ -52,6 +73,10 @@ export const accountClaimListings = pgTable(
         account_claim_listing_vertical_check: check(
             'account_claim_listing_vertical_check',
             sql`${table.vertical} IN (${quotedList(LISTING_PREVIEW_ENTITY_TYPES)})`
+        ),
+        account_claim_listing_disposition_check: check(
+            'account_claim_listing_disposition_check',
+            sql`${table.resumeDisposition} IN (${quotedList(CLAIM_RESUME_DISPOSITIONS)})`
         )
     })
 );

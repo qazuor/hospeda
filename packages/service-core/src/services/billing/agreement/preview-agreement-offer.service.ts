@@ -148,6 +148,7 @@ export async function previewAgreementOffer(input: {
             vertical: problem.vertical,
             ...(problem.params === undefined ? {} : { params: problem.params })
         })),
+        warnings: [...validated.warnings],
         blocking: validated.blocking.map((row) => ({
             kind: row.kind,
             id: row.id,

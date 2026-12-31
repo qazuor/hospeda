@@ -13,7 +13,6 @@ import {
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
-import type { Actor } from '../../../types';
 import type { CoverageNotices } from '../payment/payment-ports';
 import {
     type CancelOurAuthorizationInput,
@@ -28,8 +27,13 @@ import type { BeforeCancelNotice } from '../subscription/start-subscription.serv
 import { abandonPendingAgreementPayer } from './abandon-pending-agreement-payer.ts';
 import { agreementPayerAuthorizing } from './agreement-errors.ts';
 import type { AgreementScopeLock } from './agreement-scope-lock.ts';
-import { assertNotOwnAgreement } from './assert-agreement-staff-access.ts';
 import { emitAgreementCoverageChanges } from './emit-agreement-coverage-changes.ts';
+import {
+    assertOfferClosureActor,
+    isOfferOwner,
+    type OfferClosureActor,
+    offerClosureAuditActor
+} from './offer-closure-actor.ts';
 
 const logger = createLogger('agreement-offer-closure');
 
@@ -115,14 +119,14 @@ async function readClosableAuthorization(
  *   actor is the customer or may not manage agreements
  */
 export async function prepareOfferedCardPayerClosure(
-    input: { readonly payer: { readonly id: string }; readonly actor: Actor },
+    input: { readonly payer: { readonly id: string }; readonly actor: OfferClosureActor },
     ports: Pick<OfferedCardPayerClosurePorts, 'provider' | 'clock'>
 ): Promise<OfferedCardPayerClosurePlan> {
     const attempt = await findPendingAttemptById({ subscriptionId: input.payer.id });
     const payer = attempt?.subscription;
     if (!attempt || payer?.class !== 'ACUERDO' || payer.paymentMethod !== 'CARD' || !payer.userId)
         throw new Error('Only a CARD agreement payer closes through this act');
-    assertNotOwnAgreement({ actor: input.actor, customerUserId: payer.userId });
+    assertOfferClosureActor({ actor: input.actor, customerUserId: payer.userId });
     const subject = { payerSubscriptionId: payer.id, customerUserId: payer.userId };
     if (payer.status === 'ABANDONED') return { ...subject, kind: 'ALREADY_ABANDONED' };
     if (payer.status !== 'PENDING_AUTHORIZATION') throw agreementPayerAuthorizing();
@@ -235,14 +239,14 @@ export async function closeOfferedCardPayerInTx(
         readonly tx: DrizzleClient;
         readonly scopeLock: AgreementScopeLock;
         readonly plan: OfferedCardPayerClosurePlan;
-        readonly actor: Actor;
+        readonly actor: OfferClosureActor;
         readonly now: Date;
     },
     ports: OfferedCardPayerClosurePorts
 ): Promise<OfferedCardPayerClosure> {
     const { tx, scopeLock, plan, actor, now } = input;
     const { payerSubscriptionId, customerUserId } = plan;
-    assertNotOwnAgreement({ actor, customerUserId });
+    assertOfferClosureActor({ actor, customerUserId });
     const locked = await reconciliationInventoryModel.lockSubscriptionForLink({
         subscriptionId: payerSubscriptionId,
         tx
@@ -271,8 +275,10 @@ export async function closeOfferedCardPayerInTx(
     const { changedVerticals } = await abandonPendingAgreementPayer({
         tx,
         payer: { id: payerSubscriptionId },
-        onMismatch: 'FORCE',
-        actorId: actor.id,
+        // FORCE is a staff act (it is audited as one): the owner's own closure marks drift.
+        ...(isOfferOwner(actor)
+            ? { onMismatch: 'MARK' as const }
+            : { onMismatch: 'FORCE' as const, actorId: actor.id }),
         now
     });
     if (plan.kind === 'CANCEL_AT_PROVIDER')
@@ -281,7 +287,7 @@ export async function closeOfferedCardPayerInTx(
             subscriptionId: payerSubscriptionId,
             transition: 'S40',
             decidedAt: now,
-            actor: { type: 'admin', id: actor.id },
+            actor: offerClosureAuditActor(actor),
             correlationId: randomUUID(),
             changes: [{ field: 'status', old: 'PENDING_AUTHORIZATION', new: 'ABANDONED' }]
         });

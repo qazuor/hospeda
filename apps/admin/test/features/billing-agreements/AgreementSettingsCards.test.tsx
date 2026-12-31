@@ -176,7 +176,7 @@ describe('agreement defaults', () => {
         await open();
         fireEvent.change(field(/Días de gracia/), { target: { value: '1,5' } });
         fireEvent.change(field(/Cobro máximo/), { target: { value: '14,99' } });
-        fireEvent.change(field(/Vigencia/), { target: { value: '61' } });
+        fireEvent.change(field(/Vigencia del enlace y de la oferta/), { target: { value: '61' } });
         fireEvent.change(field(/trabado/), { target: { value: '' } });
         await submit(save());
         const alerts = within(card()).getAllByRole('alert');
@@ -187,7 +187,7 @@ describe('agreement defaults', () => {
             'Ingresá un número entero entre 1 y 60.',
             'Ingresá un número entero entre 1 y 168.'
         ]);
-        expect(field(/Vigencia/)).toHaveAttribute('aria-invalid', 'true');
+        expect(field(/Vigencia del enlace y de la oferta/)).toHaveAttribute('aria-invalid', 'true');
         expect(saves()).toEqual([]);
     });
 });

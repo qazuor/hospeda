@@ -31,10 +31,13 @@ const VIEW = {
             vertical: 'accommodation',
             slug: 'cabanas-del-rio',
             name: 'Cabañas del Río',
-            previewToken: PREVIEW
+            previewToken: PREVIEW,
+            waitsForProposal: false,
+            needsPublishPress: false
         }
     ],
-    trials: [{ vertical: 'accommodation', days: 17 }]
+    trials: [{ vertical: 'accommodation', days: 17 }],
+    pendingAgreementResponse: false
 };
 const listing = (state: string, reason: string | null = null, vertical = 'accommodation') => ({
     vertical,

@@ -368,6 +368,13 @@ export function mapListingPublishDenial(
             undefined,
             reason
         );
+    if (reason === 'AGREEMENT_RESPONSE_CLOSING')
+        return new ServiceError(
+            ServiceErrorCode.ALREADY_EXISTS,
+            'An agreement proposal is still closing its payment attempt',
+            undefined,
+            reason
+        );
     if (reason === 'LISTING_NOT_FOUND' || reason === 'NOT_OWNER')
         return new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
     if (reason === 'NEW_PAID_SIGNUPS_FROZEN')

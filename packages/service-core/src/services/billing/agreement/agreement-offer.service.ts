@@ -18,6 +18,7 @@ import {
     agreementCustomerExists,
     agreementStaffForbidden
 } from './agreement-errors.ts';
+import { openAgreementResponseWindow } from './agreement-response-window.ts';
 import { assertAgreementOfferable, assertNoUnclosedAttempt } from './assert-agreement-offerable.ts';
 import { assertNotOwnAgreement } from './assert-agreement-staff-access.ts';
 import { issueManualAgreementPayer } from './issue-manual-agreement-payer.ts';
@@ -121,7 +122,8 @@ async function mapOfferWriteError(input: {
  * A CARD offer writes no subscription (the customer's authorization does, AC-3.2) and sends no
  * mail. A MANUAL one also writes the payer, its children and the first installment, with the
  * staff and customer mails, through {@link issueManualAgreementPayer} (D28): it runs here the
- * checks CARD runs at authorize, and creates nothing at the provider.
+ * checks CARD runs at authorize, and creates nothing at the provider. While the customer still has
+ * titles over its verticals it stores the offer alone, with no payer and no installment (D52).
  *
  * It never reads the paid-signups freeze (D36) nor the payment methods of a plan version (D27).
  * The route that exposes it audits the act as {@link AGREEMENT_OFFER_ACTION}, like every other
@@ -182,8 +184,15 @@ export async function createAgreementOffer(
                           createCustomerAccount: ports.createCustomerAccount
                       })
                     : customer.userId;
-            await assertAgreementOfferable({ tx, customerUserId, terms, now });
-            if (manual)
+            const { warnings } = await assertAgreementOfferable({
+                tx,
+                customerUserId,
+                terms,
+                now
+            });
+            // With titles still to settle, a MANUAL offer waits: no family, no installment (D52).
+            const issues = manual && warnings.length === 0;
+            if (issues)
                 await assertNoUnclosedAttempt({
                     tx,
                     userId: customerUserId,
@@ -199,7 +208,7 @@ export async function createAgreementOffer(
                 now,
                 terms
             });
-            if (manual)
+            if (issues)
                 await issueManualAgreementPayer({
                     tx,
                     agreement: { id: offer.agreementId, customerUserId },
@@ -207,6 +216,7 @@ export async function createAgreementOffer(
                     lines: terms.lines,
                     now
                 });
+            await openAgreementResponseWindow({ tx, versionId: offer.versionId, now });
             return offer;
         });
     } catch (error) {

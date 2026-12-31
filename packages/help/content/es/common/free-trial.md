@@ -55,7 +55,7 @@ covers:
   - "file:packages/verticals/src/trial/trial-extension.ts"
   - "file:apps/web/src/pages/[lang]/mi-cuenta/suscripcion/index.astro"
 entryFor: []
-reviewedAt: "2026-12-30"
+reviewedAt: "2026-12-31"
 ---
 
 ## Qué podés hacer
@@ -77,6 +77,7 @@ Probar Hospeda gratis antes de pagar. La prueba arranca sola cuando publicás tu
 - Despublicar no frena la prueba: los días siguen corriendo.
 - Te avisamos por correo a medida que se acerca el final.
 - Cuando termina, tu ficha deja de verse en el sitio. Tus fotos y tus datos quedan guardados por un tiempo, no para siempre: la volvés a publicar eligiendo un plan. Mirá {{article:pause-resume|pausar y volver a publicar}} y {{article:delete-listing|eliminar una publicación}}.
+- Con una propuesta de acuerdo sin responder no se inicia ninguna prueba: primero hay que elegir cómo seguir con la propuesta.
 - Si pagás un plan durante la prueba, la prueba se cierra cuando se confirma el pago.
 - Si ese tipo de ficha ya tiene un plan vigente, sea pagado o bonificado por Hospeda, el aviso de prueba terminada no aparece en «Mi suscripción». Tampoco si ahí ves la tarjeta de una suscripción que terminó.
 - Si Hospeda te reabre una prueba vencida, en el bloque de tu prueba ves los días sumados como «Reapertura», y los días en que estuvo vencida aparte, como «Sin cobertura»: esos no cuentan como días de prueba.
