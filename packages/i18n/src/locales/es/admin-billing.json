@@ -179,7 +179,7 @@
                 "fields": {
                     "defaultGraceDays": "Días de gracia precargados (tarjeta)",
                     "maxCharge": "Cobro máximo con tarjeta (ARS)",
-                    "linkExpiryDays": "Vigencia del enlace de activación (días)",
+                    "linkExpiryDays": "Vigencia del enlace y de la oferta (días)",
                     "applyingStaleHours": "Horas para dar por trabado un cambio en curso"
                 },
                 "errors": {

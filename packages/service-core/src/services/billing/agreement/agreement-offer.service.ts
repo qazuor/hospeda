@@ -18,6 +18,7 @@ import {
     agreementCustomerExists,
     agreementStaffForbidden
 } from './agreement-errors.ts';
+import { openAgreementResponseWindow } from './agreement-response-window.ts';
 import { assertAgreementOfferable, assertNoUnclosedAttempt } from './assert-agreement-offerable.ts';
 import { assertNotOwnAgreement } from './assert-agreement-staff-access.ts';
 import { issueManualAgreementPayer } from './issue-manual-agreement-payer.ts';
@@ -215,6 +216,7 @@ export async function createAgreementOffer(
                     lines: terms.lines,
                     now
                 });
+            await openAgreementResponseWindow({ tx, versionId: offer.versionId, now });
             return offer;
         });
     } catch (error) {

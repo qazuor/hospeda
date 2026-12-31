@@ -33,18 +33,22 @@ export async function closeOfferedAgreementInTx(
         readonly tx: DrizzleClient;
         readonly scopeLock: AgreementScopeLock;
         readonly versionId: string;
-        readonly plan: OfferedPayerClosurePlan | null;
-        readonly actor: OfferClosureActor;
+        /** The pending payer to close and who closes it; `null` without a payer. */
+        readonly closing: {
+            readonly plan: OfferedPayerClosurePlan;
+            readonly actor: OfferClosureActor;
+        } | null;
         readonly endReason: AgreementEndReason;
         readonly now: Date;
     },
     ports: OfferedCardPayerClosurePorts
 ): Promise<OfferedCardPayerClosure | null> {
-    const { tx, scopeLock, versionId, plan, actor, endReason, now } = input;
+    const { tx, scopeLock, versionId, closing, endReason, now } = input;
     // A payer the unlocked read did not see: the customer is at the checkout right now.
-    if (!plan && (await readLiveVersionPayer({ tx, versionId }))) throw agreementPayerAuthorizing();
-    const closed = plan
-        ? await closeOfferedPayerInTx({ tx, scopeLock, plan, actor, now }, ports)
+    if (!closing && (await readLiveVersionPayer({ tx, versionId })))
+        throw agreementPayerAuthorizing();
+    const closed = closing
+        ? await closeOfferedPayerInTx({ tx, scopeLock, ...closing, now }, ports)
         : null;
     const versionWritten = await agreementModel.transitionVersion({
         tx,
@@ -123,8 +127,7 @@ export async function withdrawAgreement(
                 tx,
                 scopeLock,
                 versionId,
-                plan,
-                actor,
+                closing: plan ? { plan, actor } : null,
                 endReason: 'WITHDRAWN',
                 now: ports.clock.now()
             },

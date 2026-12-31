@@ -7,7 +7,7 @@ import { readAgreementPublicationBlock } from '../../../src/services/billing/agr
 import { continueWithoutAgreement } from '../../../src/services/billing/agreement/continue-without-agreement.service.js';
 import { lockCustomerRow } from '../../../src/services/billing/agreement/lock-customer-row.js';
 import { publishAgreementVersion } from '../../../src/services/billing/agreement/publish-agreement-version.service.js';
-import { seedAgreement } from './agreement-fixtures.js';
+import { agreementFixtureNow, seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { decisionsOf, staffActor, statusesOf } from './support/agreement-cancel-fixtures.js';
 import {
@@ -108,7 +108,7 @@ const agreementOf = async (agreementId: string) =>
     )[0];
 
 const blockOf = (userId: string) =>
-    readAgreementPublicationBlock({ tx: getServiceTestDb(), userId });
+    readAgreementPublicationBlock({ tx: getServiceTestDb(), userId, now: agreementFixtureNow });
 
 const payment = (subscriptionId: string, status: 'PENDING' | 'SUCCEEDED' | 'FAILED') => ({
     subscriptionId,

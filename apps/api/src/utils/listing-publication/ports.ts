@@ -78,7 +78,11 @@ export function getListingPublicationPorts(options?: {
                 );
                 const publication = {
                     readAgreementPublicationBlock: () =>
-                        readAgreementPublicationBlock({ tx, userId: args.userId }),
+                        readAgreementPublicationBlock({
+                            tx,
+                            userId: args.userId,
+                            now: getClock().clock.now()
+                        }),
                     async purgeListingContent(input) {
                         return listingPurgeModel.purgeListingContent({ ...input, tx });
                     },

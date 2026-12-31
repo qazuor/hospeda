@@ -1,4 +1,5 @@
 import { runAgreementConsistencyCheck } from '@repo/service-core';
+import { beforeCancelNotice } from '../../routes/billing-subscription/before-cancel-notice.js';
 import { getClock } from '../../utils/clock.js';
 import { getCoverageNotices } from '../../utils/listing-access/coverage-notices.js';
 import { readListingsInVertical } from '../../utils/listing-publication/listings-in-vertical-reader.js';
@@ -32,7 +33,13 @@ export const billingAgreementConsistencyCheckJob: CronJobDefinition = {
                 {
                     providerReads: { provider: getPaymentProvider(), clock: getClock().clock },
                     listingsInVertical: readListingsInVertical,
-                    coverageNotices: getCoverageNotices()
+                    coverageNotices: getCoverageNotices(),
+                    offerExit: {
+                        provider: getPaymentProvider(),
+                        clock: getClock().clock,
+                        beforeCancelNotice,
+                        coverageNotices: getCoverageNotices()
+                    }
                 }
             );
             const checks = [
@@ -44,13 +51,15 @@ export const billingAgreementConsistencyCheckJob: CronJobDefinition = {
             ];
             const processed = checks.reduce((sum, check) => sum + check.subscriptionIds.length, 0);
             const failedPayerIds = checks.flatMap((check) => check.failedPayerIds);
+            const expiredOffers = result.offerExpiry?.agreementIds ?? [];
+            const failedOffers = result.offerExpiry?.failedAgreementIds ?? [];
             return {
-                success: failedPayerIds.length === 0,
+                success: failedPayerIds.length === 0 && failedOffers.length === 0,
                 message: dryRun
                     ? 'Dry run - agreement consistency check reported only'
-                    : `Checked agreements: ${processed} acted on`,
-                processed,
-                errors: failedPayerIds.length,
+                    : `Checked agreements: ${processed} acted on, ${expiredOffers.length} offers expired`,
+                processed: processed + expiredOffers.length,
+                errors: failedPayerIds.length + failedOffers.length,
                 durationMs: Date.now() - startedAt.getTime(),
                 details: {
                     dryRun,
@@ -59,7 +68,9 @@ export const billingAgreementConsistencyCheckJob: CronJobDefinition = {
                     addonOnChild: result.addonOnChild.subscriptionIds,
                     duplicatedTouristVip: result.duplicatedTouristVip.subscriptionIds,
                     staleApplyingVersions: result.staleApplyingVersions.subscriptionIds,
-                    failedPayerIds
+                    failedPayerIds,
+                    expiredOffers,
+                    failedOffers
                 }
             };
         } catch (error) {

@@ -9,6 +9,7 @@ import {
     isNull
 } from '@repo/db';
 import { readUnconfirmedAgreementPayers } from './agreement-exit.ts';
+import { isAgreementOfferExpired } from './agreement-response-window.ts';
 
 /** Why an agreement offer blocks a new, uncovered publication or trial start. */
 export type AgreementPublicationBlock =
@@ -19,10 +20,12 @@ export type AgreementPublicationBlock =
 export async function readAgreementPublicationBlock(input: {
     readonly tx: DrizzleClient;
     readonly userId: string;
+    /** The request's instant: an expired offer stops blocking even if the job is late. */
+    readonly now: Date;
 }): Promise<AgreementPublicationBlock | null> {
     // Response-state initialization is independent: its absence must never grant publication.
     const [offer] = await input.tx
-        .select({ id: agreements.id })
+        .select({ id: agreements.id, versionId: agreementVersions.id })
         .from(agreements)
         .innerJoin(agreementVersions, eq(agreementVersions.agreementId, agreements.id))
         .where(
@@ -34,7 +37,17 @@ export async function readAgreementPublicationBlock(input: {
             )
         )
         .limit(1);
-    if (offer) return 'AGREEMENT_RESPONSE_REQUIRED';
+    if (offer) {
+        const { versionId } = offer;
+        if (!(await isAgreementOfferExpired({ tx: input.tx, versionId, now: input.now })))
+            return 'AGREEMENT_RESPONSE_REQUIRED';
+        // Expired and not closed yet: only an authorization that may still charge keeps blocking.
+        const payers = await readUnconfirmedAgreementPayers({
+            tx: input.tx,
+            agreementId: offer.id
+        });
+        if (payers.length > 0) return 'AGREEMENT_RESPONSE_CLOSING';
+    }
     // An unfinished exit blocks whatever the agreement's status already says (AC-19.8): the
     // retry jobs open it by confirming the cancellation on the provider link. The payers that
     // keep it open are the ones the exit itself waits for, of every version of the agreement.

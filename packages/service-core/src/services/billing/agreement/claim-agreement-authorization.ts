@@ -28,6 +28,7 @@ import {
 import { abandonPendingAgreementPayer } from './abandon-pending-agreement-payer';
 import { agreementNotCard, agreementNotFound, agreementNotLive } from './agreement-errors';
 import { consumeAgreementLink } from './agreement-link-resolution';
+import { agreementOfferExpired, isAgreementOfferExpired } from './agreement-response-window';
 import { type AgreementLinkAccess, readLiveAgreementLink } from './authorize-agreement-link';
 import { checkAgreementAuthorizable } from './evaluate-agreement-authorize';
 import { lockCustomerRow } from './lock-customer-row';
@@ -129,6 +130,9 @@ async function claim(
             offeredVersionId: versions.find(({ status }) => status === 'OFFERED')?.id ?? null
         });
     if (version.paymentMethod !== 'CARD') throw agreementNotCard();
+    // The hourly job may be late: an expired offer is not authorizable in the meantime.
+    if (await isAgreementOfferExpired({ tx, versionId: version.id, now: input.now }))
+        throw agreementOfferExpired();
     const verdict = await checkAgreementAuthorizable({
         tx,
         agreementId: agreement.id,

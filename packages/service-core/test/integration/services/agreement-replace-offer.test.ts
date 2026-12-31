@@ -7,7 +7,7 @@ import { readAgreementPublicationBlock } from '../../../src/services/billing/agr
 import { previewAgreementVersion } from '../../../src/services/billing/agreement/preview-agreement-offer.service.js';
 import { publishAgreementVersion } from '../../../src/services/billing/agreement/publish-agreement-version.service.js';
 import { resolveAgreementLink } from '../../../src/services/billing/agreement/resolve-agreement-link.service.js';
-import { driftChild, seedAgreement } from './agreement-fixtures.js';
+import { agreementFixtureNow, driftChild, seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { decisionsOf, staffActor, statusesOf } from './support/agreement-cancel-fixtures.js';
 import {
@@ -93,7 +93,11 @@ type Offer = Awaited<ReturnType<typeof offer>>;
 const statuses = async (o: Offer) => (await versionsOf(o.f.agreementId)).map((v) => v.status);
 const link = (o: Offer) => seedLink({ versionId: o.f.versionId, customerUserId: o.f.userId });
 const publicationBlock = (o: Offer) =>
-    readAgreementPublicationBlock({ tx: getServiceTestDb(), userId: o.f.userId });
+    readAgreementPublicationBlock({
+        tx: getServiceTestDb(),
+        userId: o.f.userId,
+        now: agreementFixtureNow
+    });
 
 async function expectUntouched(o: Offer, linkId: string) {
     expect(await statuses(o)).toEqual(['OFFERED']);

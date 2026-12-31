@@ -13,7 +13,7 @@ import { readAgreementPublicationBlock } from '../../../src/services/billing/agr
 import { publishAgreementVersion } from '../../../src/services/billing/agreement/publish-agreement-version.service.js';
 import { withdrawAgreement } from '../../../src/services/billing/agreement/withdraw-agreement.service.js';
 import { expireAuthorizationWindows } from '../../../src/services/billing/subscription/expire-authorization-windows.service.js';
-import { seedAgreement } from './agreement-fixtures.js';
+import { agreementFixtureNow, seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { decisionsOf, staffActor } from './support/agreement-cancel-fixtures.js';
 import {
@@ -94,7 +94,8 @@ const statuses = async (agreementId: string) =>
     (await versionsOf(agreementId)).map((v) => v.status);
 const PENDING = Array.from({ length: 3 }, () => 'PENDING_AUTHORIZATION');
 const ABANDONED = Array.from({ length: 3 }, () => 'ABANDONED');
-const block = (userId: string) => readAgreementPublicationBlock({ tx: getServiceTestDb(), userId });
+const block = (userId: string) =>
+    readAgreementPublicationBlock({ tx: getServiceTestDb(), userId, now: agreementFixtureNow });
 
 /** A provider that records every capability anything asks of it. */
 function countingProvider() {

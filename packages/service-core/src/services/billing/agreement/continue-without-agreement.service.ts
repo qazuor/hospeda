@@ -128,8 +128,7 @@ export async function continueWithoutAgreement(
                     tx,
                     scopeLock,
                     versionId,
-                    plan: prepared.plan,
-                    actor: owner,
+                    closing: prepared.plan ? { plan: prepared.plan, actor: owner } : null,
                     endReason: 'CUSTOMER_CONTINUED_WITHOUT_AGREEMENT',
                     now
                 },

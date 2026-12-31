@@ -4,6 +4,7 @@ import type { Actor } from '../../../types';
 import { closeDeclinedAttempts } from '../subscription/close-declined-attempts';
 import { agreementPayerAuthorizing, agreementVersionNotOffered } from './agreement-errors.ts';
 import { revokeAgreementLinks } from './agreement-link.service.ts';
+import { openAgreementResponseWindow } from './agreement-response-window.ts';
 import { type AgreementScopeLock, lockAgreementScope } from './agreement-scope-lock.ts';
 import { assertAgreementOfferable, assertNoUnclosedAttempt } from './assert-agreement-offerable.ts';
 import { readAgreementForVersionAct } from './assert-agreement-version-actor.ts';
@@ -169,6 +170,7 @@ export async function replaceAgreementOffer(
                     lines: terms.lines,
                     now
                 });
+            await openAgreementResponseWindow({ tx, versionId, now });
             return { versionId, closure };
         })
         .catch((error: unknown) => mapAgreementQueryError(error));
