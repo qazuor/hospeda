@@ -869,7 +869,18 @@ export const AccommodationAdminSchema = AccommodationSchema.extend({
      */
     features: z.array(FeatureAdminSchema.extend(LenientFeatureCategoryField)).optional(),
     /** SPEC-097 — Approximate location preview ("how a public visitor sees this"). */
-    approximateLocation: ApproximateLocationSchema.optional()
+    approximateLocation: ApproximateLocationSchema.optional(),
+    /** HOS-55: whether it is a complex or a hotel. Absent in the list and detail of a common one. */
+    family: z.enum(ACCOMMODATION_FAMILIES).optional(),
+    /** HOS-55: the word the owner uses for the units; absent or `null` in a common listing. */
+    unitNoun: z.enum(UNIT_NOUNS).nullish(),
+    /** HOS-55: operative units, published and in service. Only the list and the detail answer it. */
+    unitCount: z.number().int().optional(),
+    /**
+     * HOS-55: whether a complex or hotel has a unit that could be published, by the rule of the
+     * publish gate. Only the detail answers it.
+     */
+    hasReadyUnit: z.boolean().optional()
 });
 
 export type AccommodationAdmin = z.infer<typeof AccommodationAdminSchema>;
