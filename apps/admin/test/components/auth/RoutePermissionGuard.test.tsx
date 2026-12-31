@@ -99,7 +99,7 @@ describe('RoutePermissionGuard', () => {
     });
 
     describe('when user lacks the required permission', () => {
-        it('renders sr-only placeholder and navigates to /dashboard by default', () => {
+        it('renders sr-only placeholder and navigates to /pendientes by default', () => {
             // Arrange
             mockUseUserPermissions.mockReturnValue([PermissionEnum.ACCOMMODATION_VIEW_ALL]);
             mockUseNavigate.mockReturnValue(mockNavigate);
@@ -114,7 +114,7 @@ describe('RoutePermissionGuard', () => {
             // Assert - children not rendered, sr-only placeholder shown instead (commit a83bf89ee)
             expect(screen.queryByText('Should not appear')).not.toBeInTheDocument();
             expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-            expect(mockNavigate).toHaveBeenCalledWith({ to: '/dashboard' });
+            expect(mockNavigate).toHaveBeenCalledWith({ to: '/pendientes' });
         });
 
         it('navigates to a custom redirectTo path when provided', () => {
@@ -209,7 +209,7 @@ describe('RoutePermissionGuard', () => {
             // Assert - children not rendered, sr-only placeholder shown instead (commit a83bf89ee)
             expect(screen.queryByText('AND requires all')).not.toBeInTheDocument();
             expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-            expect(mockNavigate).toHaveBeenCalledWith({ to: '/dashboard' });
+            expect(mockNavigate).toHaveBeenCalledWith({ to: '/pendientes' });
         });
     });
 });

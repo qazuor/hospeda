@@ -1743,10 +1743,6 @@
         },
         {
             "method": "GET",
-            "path": "/api/v1/admin/moderation/pending-count"
-        },
-        {
-            "method": "GET",
             "path": "/api/v1/admin/moderation/reviews/pending-count"
         },
         {

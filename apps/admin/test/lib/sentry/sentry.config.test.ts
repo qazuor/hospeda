@@ -9,12 +9,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sentrySetUserMock = vi.fn();
 const sentryInitMock = vi.fn();
+const sentrySetContextMock = vi.fn();
 const replayIntegrationMock = vi.fn((..._args: unknown[]) => ({ name: 'replay' }));
 
 vi.mock('@sentry/react', () => ({
     init: (...args: unknown[]) => sentryInitMock(...args),
     setUser: (...args: unknown[]) => sentrySetUserMock(...args),
     setTag: vi.fn(),
+    setContext: (...args: unknown[]) => sentrySetContextMock(...args),
     captureException: vi.fn(),
     captureMessage: vi.fn(),
     browserTracingIntegration: vi.fn(() => ({ name: 'browserTracing' })),
@@ -54,6 +56,23 @@ describe('admin sentry.config', () => {
         // Force the "should initialize" branch: shouldInitializeSentry() checks
         // `import.meta.env.DEV` directly, not the mocked @/env module.
         vi.stubEnv('DEV', false);
+    });
+
+    it('attaches sizes as a named context, removes it, and does nothing before init (HOS-3960)', async () => {
+        const { initSentry, setSentrySizes } = await import(
+            '../../../src/lib/sentry/sentry.config'
+        );
+        setSentrySizes({ name: 'form', sizes: { items: 1 } });
+        expect(sentrySetContextMock).not.toHaveBeenCalled();
+        initSentry();
+
+        setSentrySizes({ name: 'form', sizes: { items: 5 } });
+        setSentrySizes({ name: 'form', sizes: null });
+
+        expect(sentrySetContextMock.mock.calls).toEqual([
+            ['form', { items: 5 }],
+            ['form', null]
+        ]);
     });
 
     it('attaches only the id of the user (HOS-3918)', async () => {

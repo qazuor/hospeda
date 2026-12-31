@@ -124,7 +124,7 @@ describe('tour seen-state that could not be read', () => {
     it('offers the welcome tour when the answer says it is pending', async () => {
         fetchApi.mockResolvedValue(answer({}));
         renderShell();
-        await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }));
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/pendientes' }));
         await settle();
 
         expect(whatsNewModal).not.toHaveBeenCalled();

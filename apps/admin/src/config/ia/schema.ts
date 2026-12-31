@@ -9,7 +9,7 @@
  *   T-001 — Core primitives (PermissionExpression, PermissionGate, OnMissing)
  *   T-002 — SectionSchema + SidebarItem discriminated union (link | group | separator)
  *   T-003 — SidebarConfig
- *   T-004 — DashboardConfig, TopbarConfig, MobileConfig
+ *   T-004 — TopbarConfig, MobileConfig
  *   T-005 — RoleConfig (enabled/disabled variants, mainMenu)
  *   T-006 — CreateActionConfig, AdminIAConfig (top-level composer)
  *
@@ -60,7 +60,7 @@ import { DATA_TOUR_SECTION_PREFIX, KNOWN_DATA_TOUR_IDS, ToursRecordSchema } from
  * references a sidebar definition by ID.
  *
  * The `sidebar` field is nullable: pass `null` for sections that render
- * without a sidebar (e.g. a full-screen dashboard or a standalone page).
+ * without a sidebar (e.g. a standalone page).
  *
  * @example
  * ```ts
@@ -320,202 +320,8 @@ export const SidebarSchema = z.object({
 export type Sidebar = z.infer<typeof SidebarSchema>;
 
 // ============================================================================
-// DASHBOARD / WIDGETS / TOPBAR / MOBILE (T-005)
+// TOPBAR / MOBILE (T-005)
 // ============================================================================
-
-/**
- * Data scope for a dashboard widget.
- *
- * - `'own'`    — scoped to data owned by the current user.
- * - `'all'`    — global/platform-wide data.
- * - `'toggle'` — user can switch between own and all at runtime.
- *
- * @example
- * ```ts
- * const scope: WidgetScope = 'toggle';
- * ```
- */
-export const WidgetScopeSchema = z.enum(['own', 'all', 'toggle']);
-
-/**
- * Inferred TypeScript type for {@link WidgetScopeSchema}.
- *
- * @example
- * ```ts
- * const s: WidgetScope = 'own';
- * ```
- */
-export type WidgetScope = z.infer<typeof WidgetScopeSchema>;
-
-/**
- * Visual/behavioural type of a dashboard widget (V1 catalogue).
- *
- * - `'kpi'`       — single big number with optional delta.
- * - `'list'`      — top-N list (recent items, top performers, etc.).
- * - `'chart'`     — line/bar/area chart.
- * - `'views'`     — view counts with a time-window toggle.
- * - `'callout'`   — notice/banner with CTA.
- * - `'shortcut'`  — group of quick-action buttons.
- * - `'map'`       — geographic visualisation.
- * - `'calendar'`  — date-based visualisation (events, publishing schedule).
- * - `'status'`    — health/badge-style status card (system health, subscription status).
- *
- * @example
- * ```ts
- * const type: WidgetType = 'kpi';
- * ```
- */
-export const WidgetTypeSchema = z.enum([
-    'kpi',
-    'list',
-    'chart',
-    'views',
-    'callout',
-    'shortcut',
-    'map',
-    'calendar',
-    'status'
-]);
-
-/**
- * Inferred TypeScript type for {@link WidgetTypeSchema}.
- *
- * @example
- * ```ts
- * const t: WidgetType = 'chart';
- * ```
- */
-export type WidgetType = z.infer<typeof WidgetTypeSchema>;
-
-/**
- * A single dashboard widget definition.
- *
- * The `config` field is intentionally loose in V1 — each widget renderer
- * validates its own config shape with a local Zod schema. Post-V1 this
- * will become a discriminated union keyed by `type`.
- *
- * @example
- * ```ts
- * const widget: Widget = {
- *   id: 'admin-card-a',
- *   type: 'kpi',
- *   label: 'Estadísticas de entidades',
- *   scope: 'all',
- *   config: { source: 'admin.entities.counts' },
- * };
- * ```
- */
-/**
- * Bento grid span for a single widget at the `lg` breakpoint.
- *
- * `cols` is the column span in the 3-column lg grid (1 / 2 / 3). The renderer
- * caps `cols` at 2 on `md` (where the grid is 2 columns) and ignores spans
- * entirely on mobile (1-column grid).
- *
- * `rows` is the vertical span. Only `1` and `2` are supported in V1 — tall
- * cards (e.g. lists, big-square crons) use `rows: 2`; everything else stays at
- * the implicit `1`.
- *
- * Both fields are optional. Omitting `gridSpan` is equivalent to `{ cols: 1, rows: 1 }`.
- *
- * @example
- * ```ts
- * const wideHero: Widget = { ...w, gridSpan: { cols: 3 } };
- * const tallList: Widget = { ...w, gridSpan: { rows: 2 } };
- * const bigSquare: Widget = { ...w, gridSpan: { cols: 2, rows: 2 } };
- * ```
- */
-export const GridSpanSchema = z.object({
-    cols: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal('half')]).optional(),
-    rows: z.union([z.literal(1), z.literal(2)]).optional()
-});
-
-/**
- * Inferred TypeScript type for {@link GridSpanSchema}.
- */
-export type GridSpan = z.infer<typeof GridSpanSchema>;
-
-export const WidgetSchema = z.object({
-    /** Unique within the dashboard. */
-    id: z.string().min(1),
-    type: WidgetTypeSchema,
-    label: I18nLabelSchema,
-    /** Optional permission gate — omit to show to all dashboard viewers. */
-    permissions: PermissionGateSchema.optional(),
-    /** Data scope. Defaults to `'all'`. */
-    scope: WidgetScopeSchema.default('all'),
-    /**
-     * Behaviour when the current user lacks the required permissions.
-     * `'hide'` removes the widget entirely; `'disable'` renders it greyed-out.
-     * Defaults to `'disable'` (same pattern as sidebar items).
-     */
-    onMissing: OnMissingSchema.default('disable'),
-    /**
-     * Bento grid span at the `lg` breakpoint. Optional — omit for the implicit
-     * 1×1 span. See {@link GridSpanSchema}.
-     */
-    gridSpan: GridSpanSchema.optional(),
-    /**
-     * Widget-type-specific configuration. Kept loosely typed in V1 —
-     * each renderer validates this with its own schema.
-     */
-    config: z.record(z.string(), z.unknown()).optional()
-});
-
-/**
- * Inferred TypeScript type for {@link WidgetSchema}.
- *
- * @example
- * ```ts
- * const w: Widget = { id: 'revenue', type: 'kpi', label: {...}, scope: 'all' };
- * ```
- */
-export type Widget = z.infer<typeof WidgetSchema>;
-
-/**
- * A dashboard definition — an ordered collection of widgets.
- *
- * @example
- * ```ts
- * const dashboard: Dashboard = {
- *   widgets: [
- *     { id: 'count', type: 'kpi', label: {...}, scope: 'own' },
- *   ],
- * };
- * ```
- */
-export const DashboardSchema = z.object({
-    /** At least one widget is required — an empty dashboard is a config error. */
-    widgets: z.array(WidgetSchema).min(1)
-});
-
-/**
- * Inferred TypeScript type for {@link DashboardSchema}.
- *
- * @example
- * ```ts
- * const d: Dashboard = { widgets: [{ id: 'w1', type: 'list', label: {...}, scope: 'all' }] };
- * ```
- */
-export type Dashboard = z.infer<typeof DashboardSchema>;
-
-/**
- * Input type for {@link DashboardSchema} — fields with Zod `.default()` values
- * (e.g. `onMissing`, `scope`, `exact`) are optional at input time because the
- * parser applies the defaults during `safeParse`.
- *
- * Use this type when defining raw dashboard config objects (before validation).
- * At runtime `AdminIAConfigSchema.safeParse` converts `DashboardInput` to
- * `Dashboard` by filling in all defaults.
- *
- * @example
- * ```ts
- * const myDashboard: DashboardInput = {
- *   widgets: [{ id: 'w1', type: 'kpi', label: {...} }],
- * };
- * ```
- */
-export type DashboardInput = z.input<typeof DashboardSchema>;
 
 /**
  * Which create actions to show in the topbar quick-create button.
@@ -614,8 +420,8 @@ export type MobileConfig = z.infer<typeof MobileConfigSchema>;
  * Configuration for a single admin role.
  *
  * When `enabled` is `false` the role is deferred and the navigation fields
- * (`mainMenu`, `dashboard`, `topbar`, `mobile`) are optional.
- * When `enabled` is `true` all four navigation fields are required — a
+ * (`mainMenu`, `topbar`, `mobile`) are optional.
+ * When `enabled` is `true` all three navigation fields are required — a
  * `.superRefine` check enforces this at boot time so missing fields crash
  * immediately with a precise error path.
  *
@@ -631,7 +437,6 @@ export type MobileConfig = z.infer<typeof MobileConfigSchema>;
  *   enabled: true,
  *   label: 'Admin',
  *   mainMenu: ['inicio', 'catalogo', 'editorial'],
- *   dashboard: 'adminBaseDashboard',
  *   topbar: { showSearch: true, showQuickCreate: 'all', accountInMenu: false },
  *   mobile: { bottomNav: ['inicio', 'catalogo'], fab: null },
  *   labelOverrides: {},
@@ -653,11 +458,6 @@ export const RoleConfigSchema = z
          * Required when `enabled` is `true` (at least 1 entry).
          */
         mainMenu: z.array(z.string()).optional(),
-        /**
-         * Dashboard ID reference (must resolve in the `dashboards` map).
-         * Required when `enabled` is `true`.
-         */
-        dashboard: z.string().optional(),
         /**
          * Topbar configuration for this role.
          * Required when `enabled` is `true`.
@@ -682,13 +482,6 @@ export const RoleConfigSchema = z
                 code: 'custom',
                 path: ['mainMenu'],
                 message: 'mainMenu must have ≥1 section when role is enabled'
-            });
-        }
-        if (!role.dashboard) {
-            ctx.addIssue({
-                code: 'custom',
-                path: ['dashboard'],
-                message: 'dashboard ref required when role is enabled'
             });
         }
         if (!role.topbar) {
@@ -758,10 +551,10 @@ export type CreateAction = z.infer<typeof CreateActionSchema>;
 
 /**
  * Top-level Admin IA configuration object — the single value that gets
- * validated at boot. All maps use string keys for sections, sidebars,
- * dashboards and createActions; roles are keyed by `RoleEnum` values.
+ * validated at boot. All maps use string keys for sections, sidebars
+ * and createActions; roles are keyed by `RoleEnum` values.
  *
- * Cross-reference validations (sidebar refs, mainMenu refs, dashboard refs,
+ * Cross-reference validations (sidebar refs, mainMenu refs,
  * create-action refs, bottomNav refs, labelOverride paths, permission expansion
  * sanity, unique sidebar IDs, SUPER_ADMIN wildcard restriction) will be added
  * here as a `.superRefine()` in T-018. Leave this comment as a marker.
@@ -773,7 +566,6 @@ export type CreateAction = z.infer<typeof CreateActionSchema>;
  * const config: AdminIAConfig = {
  *   sections: { inicio: { ... } },
  *   sidebars: { inicioSidebar: { ... } },
- *   dashboards: { adminBaseDashboard: { ... } },
  *   createActions: { newAccommodation: { ... } },
  *   roles: { [RoleEnum.ADMIN]: { ... } },
  * };
@@ -829,15 +621,14 @@ function resolveLabelPath(config: z.input<typeof AdminIAConfigSchema>, path: str
 
 /**
  * Top-level Admin IA configuration object — the single value that gets
- * validated at boot. All maps use string keys for sections, sidebars,
- * dashboards and createActions; roles are keyed by `RoleEnum` values.
+ * validated at boot. All maps use string keys for sections, sidebars
+ * and createActions; roles are keyed by `RoleEnum` values.
  *
  * Cross-reference validations run in `.superRefine()` (T-018 + SPEC-174 T-006).
  * Any failure causes the app to refuse to start with a precise error path and message.
  * Implemented validations (per doc 02 §13, §13.7 and §13.9 are DROPPED):
  *   §13.1 — sidebar refs
  *   §13.2 — role mainMenu section refs
- *   §13.3 — role dashboard refs
  *   §13.4 — create-action refs (topbar + mobile FAB)
  *   §13.5 — mobile.bottomNav refs (must be in mainMenu)
  *   §13.6 — labelOverrides path resolution
@@ -851,7 +642,6 @@ function resolveLabelPath(config: z.input<typeof AdminIAConfigSchema>, path: str
  * const config: AdminIAConfig = {
  *   sections: { inicio: { ... } },
  *   sidebars: { inicioSidebar: { ... } },
- *   dashboards: { adminBaseDashboard: { ... } },
  *   createActions: { newAccommodation: { ... } },
  *   roles: { [RoleEnum.ADMIN]: { ... } },
  *   tours: { 'admin.welcome': { ... } },
@@ -862,7 +652,6 @@ export const AdminIAConfigSchema = z
     .object({
         sections: z.record(z.string(), SectionSchema),
         sidebars: z.record(z.string(), SidebarSchema),
-        dashboards: z.record(z.string(), DashboardSchema),
         createActions: z.record(z.string(), CreateActionSchema),
         /**
          * Role configs keyed by RoleEnum value string.
@@ -918,19 +707,6 @@ export const AdminIAConfigSchema = z
                         message: `Section '${sectionId}' not found in sections`
                     });
                 }
-            }
-        }
-
-        // ── §13.3 Role dashboard refs ──────────────────────────────────────
-        // Every enabled role's dashboard must reference a known dashboard.
-        for (const [roleId, role] of Object.entries(config.roles)) {
-            if (!role.enabled || !role.dashboard) continue;
-            if (!config.dashboards[role.dashboard]) {
-                ctx.addIssue({
-                    code: 'custom',
-                    path: ['roles', roleId, 'dashboard'],
-                    message: `Dashboard '${role.dashboard}' not found in dashboards`
-                });
             }
         }
 

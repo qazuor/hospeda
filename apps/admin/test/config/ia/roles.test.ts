@@ -2,8 +2,7 @@
  * Tests for the two role config files the panel knows (T-012, HOS-3643)
  *
  * Each role const is validated against RoleConfigSchema.parse() so the static
- * config data never drifts from the schema contract. superRefine is checked
- * with a synthetically invalid enabled role missing `dashboard`.
+ * config data never drifts from the schema contract.
  *
  * @see apps/admin/src/config/ia/roles/super-admin.ts
  * @see apps/admin/src/config/ia/roles/admin.ts
@@ -44,13 +43,6 @@ describe('superAdminRole', () => {
             'ia',
             'plataforma'
         ]);
-    });
-
-    it('should reference superAdminDashboard', () => {
-        // Arrange
-        const result = RoleConfigSchema.parse(superAdminRole);
-        // Assert
-        expect(result.dashboard).toBe('superAdminDashboard');
     });
 
     it('should have topbar with showSearch=true, showQuickCreate="all", accountInMenu=false', () => {
@@ -110,15 +102,6 @@ describe('adminRole', () => {
         ]);
     });
 
-    it('should reference adminBaseDashboard (SPEC-155 base+section model)', () => {
-        // SPEC-155 AC-8: ADMIN resolves to adminBaseDashboard (7 cards A-G).
-        // Cards H-I are absent from adminBaseDashboard by config (AC-31).
-        // Arrange
-        const result = RoleConfigSchema.parse(adminRole);
-        // Assert
-        expect(result.dashboard).toBe('adminBaseDashboard');
-    });
-
     it('should have topbar with showSearch=true, showQuickCreate="all", accountInMenu=false', () => {
         // Arrange
         const result = RoleConfigSchema.parse(adminRole);
@@ -134,33 +117,5 @@ describe('adminRole', () => {
         // Assert
         expect(result.mobile?.bottomNav).toEqual(['pendientes', 'clientes', 'catalogo']);
         expect(result.mobile?.fab).toBeNull();
-    });
-});
-
-// ============================================================================
-// superRefine — synthetic invalid enabled role missing dashboard
-// ============================================================================
-
-describe('RoleConfigSchema superRefine — enabled role missing dashboard', () => {
-    it('should fail when enabled=true and dashboard is absent', () => {
-        // Arrange — construct an inline invalid object
-        const invalidRole = {
-            enabled: true,
-            label: 'Test',
-            mainMenu: ['inicio'],
-            // dashboard intentionally omitted
-            topbar: { showSearch: false, showQuickCreate: null, accountInMenu: false },
-            mobile: { bottomNav: null, fab: null }
-        };
-
-        // Act
-        const result = RoleConfigSchema.safeParse(invalidRole);
-
-        // Assert
-        expect(result.success).toBe(false);
-        if (!result.success) {
-            const paths = result.error.issues.map((issue) => issue.path.join('.'));
-            expect(paths).toContain('dashboard');
-        }
     });
 });

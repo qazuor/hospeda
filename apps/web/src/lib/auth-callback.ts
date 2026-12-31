@@ -98,11 +98,11 @@ function isHostOfDomain(hostname: string, apex: string): boolean {
  * @example
  * ```ts
  * validateCallbackUrl({
- *   url: 'https://admin.hospeda.com.ar/dashboard',
+ *   url: 'https://admin.hospeda.com.ar/pendientes',
  *   siteUrl: 'https://hospeda.com.ar',
  *   adminUrl: 'https://admin.hospeda.com.ar',
  *   isProduction: true
- * }); // => 'https://admin.hospeda.com.ar/dashboard'
+ * }); // => 'https://admin.hospeda.com.ar/pendientes'
  *
  * validateCallbackUrl({ url: 'https://evil.example.com', siteUrl, adminUrl, isProduction });
  * // => null
@@ -176,9 +176,9 @@ export function validateCallbackUrl({
  * buildAdminLoginRedirect({
  *   siteUrl: 'https://hospeda.com.ar',
  *   locale: 'es',
- *   adminUrl: 'https://admin.hospeda.com.ar/dashboard'
+ *   adminUrl: 'https://admin.hospeda.com.ar/pendientes'
  * });
- * // => 'https://hospeda.com.ar/es/auth/signin/?callbackUrl=https%3A%2F%2Fadmin.hospeda.com.ar%2Fdashboard'
+ * // => 'https://hospeda.com.ar/es/auth/signin/?callbackUrl=https%3A%2F%2Fadmin.hospeda.com.ar%2Fpendientes'
  * ```
  */
 export function buildAdminLoginRedirect({

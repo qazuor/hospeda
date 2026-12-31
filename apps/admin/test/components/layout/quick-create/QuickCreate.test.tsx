@@ -126,7 +126,6 @@ vi.mock('@/config/ia/validate', () => ({
     validatedConfig: {
         sections: {},
         sidebars: {},
-        dashboards: {},
         createActions: {
             newAccommodation: {
                 id: 'newAccommodation',
@@ -190,7 +189,6 @@ function buildRoleConfig(showQuickCreate: ShowQuickCreate): RoleConfig {
         enabled: true,
         label: 'Admin',
         mainMenu: [],
-        dashboard: 'd',
         topbar: { ...BASE_TOPBAR, showQuickCreate },
         mobile: { bottomNav: null, fab: null },
         labelOverrides: {}
