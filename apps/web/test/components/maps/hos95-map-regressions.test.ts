@@ -95,6 +95,13 @@ describe('HOS-95 map regressions', () => {
         expect(cssSource).toContain('.floatingCard');
     });
 
+    it('scrolls the floating card on a map lower than the card (HOS-55)', () => {
+        expect(cssSource).toMatch(
+            /\.floatingCard \{[^}]*max-block-size: calc\(100% - 24px\);[^}]*overflow: hidden auto;/
+        );
+        expect(accommodationPopupSource).toContain('const FLOATING_CARD_PADDING = 12;');
+    });
+
     it('regression: i18n namespace typo — mapa.astro uses the plural "destinations" namespace', () => {
         expect(mapaAstroSource).toContain("tPlural('destinations.card.accommodation'");
         expect(mapaAstroSource).not.toContain("tPlural('destination.card.accommodation'");

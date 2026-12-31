@@ -458,9 +458,12 @@
 .floatingCard {
     position: absolute;
     z-index: 1000;
+    /* On a short map the card scrolls, so its price and link stay reachable. Keep the
+     * clearance equal to twice FLOATING_CARD_PADDING. */
+    max-block-size: calc(100% - 24px);
     border-radius: var(--radius-card, 14px);
     box-shadow: var(--shadow-card, 0 8px 30px rgb(0 0 0 / 0.18));
-    overflow: hidden;
+    overflow: hidden auto;
     background-color: var(--core-card);
 }
 
