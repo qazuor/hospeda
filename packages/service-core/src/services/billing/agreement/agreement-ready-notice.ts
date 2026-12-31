@@ -5,8 +5,9 @@
  *
  * @module services/billing/agreement/agreement-ready-notice
  */
+import { type BillingForVerticals, CoverageArgsSchema } from '@repo/billing-verticals-contract';
 import {
-    type agreementModel,
+    agreementModel,
     and,
     buildEmailDedupKey,
     buildEventOccurrence,
@@ -17,6 +18,7 @@ import {
     gt,
     inArray,
     lte,
+    or,
     permanentGrants,
     permanentGrantVerticals,
     subscriptions
@@ -59,20 +61,21 @@ async function hasOpenFirstInstallment(input: {
 }
 
 /**
- * Whether the customer really had a title over these verticals whose service already ended: a
- * plan cancelled with a past end of service, or a revoked permanent grant (AC-21.5).
+ * The offered verticals in which the customer had a title that already ended: a cancelled plan or
+ * a child of a previous agreement, or a revoked permanent grant. An agreement child counts by its
+ * status alone, because the payer's propagation never writes its end of service.
  */
-async function hasEndedTitle(input: {
+async function readEndedTitleVerticals(input: {
     readonly tx: DrizzleClient;
     readonly userId: string;
     readonly verticals: readonly string[];
     readonly now: Date;
-}): Promise<boolean> {
+}): Promise<readonly string[]> {
     const { tx, userId, now } = input;
     const verticals = [...input.verticals];
-    if (verticals.length === 0) return false;
-    const [plan] = await tx
-        .select({ id: subscriptions.id })
+    if (verticals.length === 0) return [];
+    const plans = await tx
+        .select({ vertical: subscriptions.vertical })
         .from(subscriptions)
         .where(
             and(
@@ -80,13 +83,14 @@ async function hasEndedTitle(input: {
                 eq(subscriptions.class, 'PRINCIPAL'),
                 eq(subscriptions.status, 'CANCELLED'),
                 inArray(subscriptions.vertical, verticals),
-                lte(subscriptions.serviceEndsAt, now)
+                or(
+                    eq(subscriptions.paymentMethod, 'AGREEMENT'),
+                    lte(subscriptions.serviceEndsAt, now)
+                )
             )
-        )
-        .limit(1);
-    if (plan) return true;
-    const [grant] = await tx
-        .select({ id: permanentGrants.id })
+        );
+    const grants = await tx
+        .select({ vertical: permanentGrantVerticals.vertical })
         .from(permanentGrants)
         .innerJoin(
             permanentGrantVerticals,
@@ -98,9 +102,46 @@ async function hasEndedTitle(input: {
                 inArray(permanentGrantVerticals.vertical, verticals),
                 lte(permanentGrants.revokedAt, now)
             )
-        )
-        .limit(1);
-    return grant !== undefined;
+        );
+    const ended = new Set([...plans, ...grants].map(({ vertical }) => vertical));
+    return verticals.filter((vertical) => ended.has(vertical));
+}
+
+/**
+ * Whether the readiness mail may state the coverage gap (AC-21.5), asked when it is sent: some
+ * offered vertical had a title that ended and is not covered today. "Covered" is whatever
+ * `coverage()` answers, so a live trial, grant or courtesy silences the sentence and the free
+ * BASE plan does not.
+ *
+ * @param input.payload - The queued row's payload
+ * @param input.now - The instant of the send
+ * @param input.coverage - Billing's real `coverage()`, composed by the caller
+ */
+export async function hasAgreementReadyCoverageGap(input: {
+    readonly payload: unknown;
+    readonly now: Date;
+    readonly coverage: BillingForVerticals['coverage'];
+    readonly db?: DrizzleClient;
+}): Promise<boolean> {
+    const { payload, now, coverage } = input;
+    const { versionId } = (payload ?? {}) as Record<string, unknown>;
+    // A malformed row is the renderer's to refuse, loudly.
+    if (typeof versionId !== 'string') return false;
+    const tx = input.db ?? getDb();
+    const terms = await agreementModel.findVersionWithLines({ tx, versionId });
+    if (!terms) return false;
+    const userId = terms.agreement.customerUserId;
+    const ended = await readEndedTitleVerticals({
+        tx,
+        userId,
+        verticals: terms.lines.map(({ vertical }) => vertical),
+        now
+    });
+    for (const vertical of ended) {
+        const args = CoverageArgsSchema.parse({ userId, vertical });
+        if (!(await coverage(args)).covered) return true;
+    }
+    return false;
 }
 
 /**
@@ -139,13 +180,7 @@ export async function enqueueAgreementReady(input: {
                 versionId,
                 tradeName: terms.agreement.tradeName,
                 locale: recipient.locale,
-                accountUnclaimed: recipient.accountUnclaimed,
-                previousTitleEnded: await hasEndedTitle({
-                    tx,
-                    userId: terms.agreement.customerUserId,
-                    verticals: terms.lines.map(({ vertical }) => vertical),
-                    now
-                })
+                accountUnclaimed: recipient.accountUnclaimed
             },
             dedupKey: buildEmailDedupKey({
                 recipient: recipient.userId,

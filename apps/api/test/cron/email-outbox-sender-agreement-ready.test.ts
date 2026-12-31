@@ -5,8 +5,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CronJobContext } from '../../src/cron/types';
 
-const { current, send, outbox } = vi.hoisted(() => ({
+const { current, gap, render, send, outbox } = vi.hoisted(() => ({
     current: vi.fn(),
+    gap: vi.fn(),
+    render: vi.fn(),
     send: vi.fn(),
     outbox: {
         recoverExpired: vi.fn(),
@@ -24,7 +26,8 @@ vi.mock('@repo/db', async () => {
 });
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
-    isAgreementReadyNoticeCurrent: current
+    isAgreementReadyNoticeCurrent: current,
+    hasAgreementReadyCoverageGap: gap
 }));
 vi.mock('@repo/notifications', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/notifications')>()),
@@ -32,7 +35,7 @@ vi.mock('@repo/notifications', async (importOriginal) => ({
     BrevoEmailTransport: class {
         send = send;
     },
-    createOutboxMailRenderer: () => async () => ({ subject: 'subject', react: null })
+    createOutboxMailRenderer: () => render
 }));
 vi.mock('../../src/utils/e2e-mail-capture', () => ({
     resolveOutboxEmailClientConfig: () => ({ apiKey: 'test' })
@@ -79,6 +82,8 @@ beforeEach(() => {
     outbox.markSent.mockResolvedValue(true);
     outbox.markFailed.mockResolvedValue(true);
     send.mockResolvedValue({ messageId: 'id' });
+    render.mockResolvedValue({ subject: 'subject', react: null });
+    gap.mockResolvedValue(false);
 });
 
 describe('email-outbox-sender and billing.agreement-ready', () => {
@@ -105,6 +110,23 @@ describe('email-outbox-sender and billing.agreement-ready', () => {
         expect(outbox.markFailed).not.toHaveBeenCalled();
     });
 
+    it.each([true, false])('renders with the coverage gap read at send time: %s', async (value) => {
+        queued('billing.agreement-ready');
+        current.mockResolvedValue(true);
+        gap.mockResolvedValue(value);
+
+        await emailOutboxSenderJob.handler(context());
+
+        expect(gap).toHaveBeenCalledWith(
+            expect.objectContaining({ payload: PAYLOAD, coverage: expect.any(Function) })
+        );
+        expect(render).toHaveBeenCalledWith({
+            row: expect.objectContaining({
+                payload: { ...PAYLOAD, previousTitleEnded: value }
+            })
+        });
+    });
+
     it('never asks about another template', async () => {
         queued('billing.signup-declined');
         current.mockResolvedValue(false);
@@ -112,6 +134,7 @@ describe('email-outbox-sender and billing.agreement-ready', () => {
         await emailOutboxSenderJob.handler(context());
 
         expect(current).not.toHaveBeenCalled();
+        expect(gap).not.toHaveBeenCalled();
         expect(send).toHaveBeenCalledTimes(1);
     });
 });

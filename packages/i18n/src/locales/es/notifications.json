@@ -425,7 +425,7 @@
         "intro": "Ya no hay nada que impida activar tu acuerdo {{tradeName}}.",
         "noCharge": "Todavía no se hizo ningún cobro ni se activó nada: entrá a Mi cuenta para hacerlo.",
         "unclaimed": "Si no encontrás el link para activar tu cuenta, escribinos.",
-        "noCoverage": "Tu plan anterior ya terminó: hasta que actives el acuerdo no tenés cobertura ni días de gracia.",
+        "noCoverage": "Tu plan anterior ya terminó: hasta que actives el acuerdo no tenés los beneficios de ese plan ni días de gracia.",
         "cta": "Activar en Mi cuenta"
     },
     "agreementLinkUsed": {

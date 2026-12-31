@@ -42,9 +42,9 @@ describe('billing.agreement-ready', () => {
     });
 
     it.each([
-        ['es', 'no tenés cobertura ni días de gracia'],
+        ['es', 'no tenés los beneficios de ese plan ni días de gracia'],
         ['en', 'no grace days'],
-        ['pt', 'não há cobertura nem dias de carência']
+        ['pt', 'não tem os benefícios desse plano nem dias de carência']
     ])('states the %s coverage gap only when a previous title ended', (locale, gap) => {
         expect(render({ locale, previousTitleEnded: true }).html).toContain(gap);
         expect(render({ locale }).html).not.toContain(gap);

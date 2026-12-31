@@ -29,10 +29,15 @@ import {
     createOutboxOptOutReader,
     type EmailOutboxDeliveryDeps,
     type OutboxEscalation,
+    type OutboxMailRenderer,
     PreferenceService,
     processEmailOutboxBatch
 } from '@repo/notifications';
-import { AGREEMENT_READY_TEMPLATE, isAgreementReadyNoticeCurrent } from '@repo/service-core';
+import {
+    AGREEMENT_READY_TEMPLATE,
+    hasAgreementReadyCoverageGap,
+    isAgreementReadyNoticeCurrent
+} from '@repo/service-core';
 import { bouncedAddressLog } from '../../services/email-outbox/bounced-address-log.js';
 import {
     type BuildOutboxRendererRegistryInput,
@@ -42,6 +47,7 @@ import { getClock } from '../../utils/clock.js';
 import { resolveOutboxEmailClientConfig } from '../../utils/e2e-mail-capture.js';
 import { getEmailEnvironmentLabel, getEmailSender } from '../../utils/email-sender.js';
 import { env } from '../../utils/env.js';
+import { getListingAccessPorts } from '../../utils/listing-access/ports.js';
 import type { CronJobContext, CronJobDefinition, CronJobResult } from '../types.js';
 
 /** The sender runs every minute. */
@@ -63,6 +69,22 @@ export const EMAIL_OUTBOX_BATCH_SIZE = 50;
  */
 export function buildOutboxSenderRender(input: BuildOutboxRendererRegistryInput) {
     return createOutboxMailRenderer({ renderers: buildOutboxRendererRegistry(input) });
+}
+
+/**
+ * The readiness mail states a coverage gap only if it is true when it leaves (AC-21.5), so the
+ * flag is read here and never stored with the queued row.
+ */
+function withAgreementReadyCoverageGap(render: OutboxMailRenderer): OutboxMailRenderer {
+    return async ({ row }) => {
+        if (row.template !== AGREEMENT_READY_TEMPLATE) return render({ row });
+        const previousTitleEnded = await hasAgreementReadyCoverageGap({
+            payload: row.payload,
+            now: getClock().clock.now(),
+            coverage: (args) => getListingAccessPorts().billing.coverage(args)
+        });
+        return render({ row: { ...row, payload: { ...row.payload, previousTitleEnded } } });
+    };
 }
 
 /** Everything the run needs except the reporting hooks, which are built from the run's logger. */
@@ -152,12 +174,16 @@ function buildDefaultDeps(): EmailOutboxSenderDeps | null {
         isSuperseded: async ({ row, now }) =>
             row.template === AGREEMENT_READY_TEMPLATE &&
             !(await isAgreementReadyNoticeCurrent({ payload: row.payload, now })),
-        render: buildOutboxSenderRender({
-            siteUrl: env.HOSPEDA_SITE_URL,
-            apiUrl: env.HOSPEDA_API_URL,
-            adminUrl: env.HOSPEDA_ADMIN_URL,
-            ...(getEmailEnvironmentLabel() ? { environmentLabel: getEmailEnvironmentLabel() } : {})
-        }),
+        render: withAgreementReadyCoverageGap(
+            buildOutboxSenderRender({
+                siteUrl: env.HOSPEDA_SITE_URL,
+                apiUrl: env.HOSPEDA_API_URL,
+                adminUrl: env.HOSPEDA_ADMIN_URL,
+                ...(getEmailEnvironmentLabel()
+                    ? { environmentLabel: getEmailEnvironmentLabel() }
+                    : {})
+            })
+        ),
         transport: new BrevoEmailTransport(createEmailClient(clientConfig), getEmailSender())
     };
 }

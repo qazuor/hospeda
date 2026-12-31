@@ -425,7 +425,7 @@
         "intro": "Nada mais impede a ativação do seu acordo {{tradeName}}.",
         "noCharge": "Ainda não houve cobrança nem ativação: acesse Minha conta para fazer isso.",
         "unclaimed": "Se você não encontrar o link para ativar sua conta, fale conosco.",
-        "noCoverage": "Seu plano anterior terminou: até você ativar o acordo não há cobertura nem dias de carência.",
+        "noCoverage": "Seu plano anterior terminou: até você ativar o acordo, você não tem os benefícios desse plano nem dias de carência.",
         "cta": "Ativar na Minha conta"
     },
     "agreementLinkUsed": {

@@ -122,6 +122,7 @@ export type { AgreementExitStatus } from './billing/agreement/agreement-exit';
 export { readAgreementPublicationBlock } from './billing/agreement/agreement-publication-policy';
 export {
     AGREEMENT_READY_TEMPLATE,
+    hasAgreementReadyCoverageGap,
     isAgreementReadyNoticeCurrent
 } from './billing/agreement/agreement-ready-notice';
 export { AgreementVersionRaceError } from './billing/agreement/agreement-version-race-error.ts';

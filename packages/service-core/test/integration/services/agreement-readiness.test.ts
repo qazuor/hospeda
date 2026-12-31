@@ -217,23 +217,6 @@ describe('AC-21.4 one readiness mail per version', () => {
         );
     });
 
-    it.each([
-        ['ended with its service', true],
-        ['closed without any service date', false]
-    ])('states the coverage gap only for a title that %s', async (_n, ended) => {
-        const o = await waiting();
-        await getServiceTestDb()
-            .update(db.subscriptions)
-            .set({ status: 'CANCELLED', serviceEndsAt: ended ? day(1) : null })
-            .where(db.eq(db.subscriptions.id, o.titleId));
-
-        await o.run(day(2));
-
-        expect((await readyMails(o.userId))[0]?.payload).toMatchObject({
-            previousTitleEnded: ended
-        });
-    });
-
     it('is no longer current once the deadline passed', async () => {
         const o = await waiting();
         await endTitle(o.titleId);
