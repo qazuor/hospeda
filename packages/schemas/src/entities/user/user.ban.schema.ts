@@ -44,7 +44,7 @@ export type UserBanInput = z.infer<typeof UserBanInputSchema>;
  *
  * - `banned`: the state after the call.
  * - `banExpires`: when the ban ends, or `null` (permanent, or unbanned).
- * - `revokedSessionCount`: session rows deleted by this call. Always `0` on
+ * - `revokedSessionCount`: still valid sessions closed by this call; expired rows are not counted. Always `0` on
  *   unban, which never touches sessions.
  */
 export const UserBanResponseSchema = z.object({

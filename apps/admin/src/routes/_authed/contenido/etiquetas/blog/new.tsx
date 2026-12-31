@@ -56,8 +56,8 @@ function PostTagNewPage() {
                 <div>
                     <h1 className="font-bold text-2xl">Nueva etiqueta de publicación</h1>
                     <p className="mt-1 text-muted-foreground text-sm">
-                        Las PostTags son etiquetas públicas que categorizan las publicaciones del
-                        blog. Aparecen en URLs públicas y afectan el SEO.
+                        Estas etiquetas son públicas y agrupan las publicaciones del blog. Aparecen
+                        en direcciones de la web y afectan el posicionamiento en buscadores.
                     </p>
                 </div>
 
