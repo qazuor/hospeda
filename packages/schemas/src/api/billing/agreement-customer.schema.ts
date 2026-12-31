@@ -67,7 +67,9 @@ const AgreementNextActionSchema = z.strictObject({
     vertical: VerticalEnumSchema,
     kind: z.enum(['CREATE_LISTING', 'COMPLETE_LISTING', 'USE_SERVICE', 'PARTNER_PROFILE']),
     /** The unpublished listing to finish; null for every other kind. */
-    listingId: z.string().uuid().nullable()
+    listingId: z.string().uuid().nullable(),
+    /** The draft's name, so several can be told apart. */
+    name: z.string().nullable()
 });
 
 /** The activated package (US-20). `highlighted` until the owner acknowledges it once. */

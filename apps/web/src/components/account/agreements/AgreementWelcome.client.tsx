@@ -93,9 +93,10 @@ export function AgreementWelcome({
                     {nextActions.map((action) => {
                         const target = actionTarget(action);
                         return (
-                            <li key={action.vertical}>
+                            <li key={`${action.vertical}:${action.listingId ?? ''}`}>
                                 <a href={buildUrl({ locale, path: target.path })}>
                                     {t(`billing.agreements.welcome.${target.key}`, undefined, {
+                                        name: action.name ?? '',
                                         vertical: t(
                                             resolveMySubscriptionVerticalLabelKey({
                                                 vertical: action.vertical

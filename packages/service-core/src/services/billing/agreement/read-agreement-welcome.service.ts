@@ -22,6 +22,7 @@ import {
 import {
     type AgreementsMineResponse,
     type AgreementWelcome,
+    PartnerContentReviewStateEnum,
     ServiceErrorCode,
     type VerticalEnum
 } from '@repo/schemas';
@@ -30,42 +31,70 @@ import { agreementNotActive, agreementNotFound } from './agreement-errors.ts';
 
 type NextAction = AgreementWelcome['nextActions'][number];
 
-/** Whether the partner profile still lacks what its public card shows. */
+const isInArrears = (status: string | null) => status === 'GRACE_PERIOD' || status === 'SUSPENDED';
+
+/**
+ * Whether the partner still has to load what the public card shows. A submission awaiting
+ * review counts as loaded, read as the profile form reads it (HOS-278).
+ */
 async function partnerProfileNeedsContent(tx: DrizzleClient, userId: string): Promise<boolean> {
     const [partner] = await tx
-        .select({ logoUrl: partners.logoUrl, description: partners.description })
+        .select({
+            logoUrl: partners.logoUrl,
+            description: partners.description,
+            pendingLogoUrl: partners.pendingLogoUrl,
+            pendingDescription: partners.pendingDescription,
+            contentReviewState: partners.contentReviewState
+        })
         .from(partners)
         .where(and(eq(partners.ownerUserId, userId), isNull(partners.deletedAt)))
         .limit(1);
-    return !partner?.logoUrl || !partner.description;
+    if (!partner) return true;
+    const pending = partner.contentReviewState === PartnerContentReviewStateEnum.PENDING;
+    const logo = pending ? partner.pendingLogoUrl : partner.logoUrl;
+    const description = pending ? partner.pendingDescription : partner.description;
+    return !logo || !description;
 }
 
-/** The single next action of one included vertical, or null when it needs nothing. */
-async function nextActionFor(input: {
+/**
+ * The next actions of one included vertical: one per real draft, oldest first, whether or not
+ * something is already public (an over-quota draft is still to be finished). A vertical with
+ * nothing public, no draft and nothing billing will bring back asks for a first listing.
+ */
+async function nextActionsFor(input: {
     readonly tx: DrizzleClient;
     readonly userId: string;
     readonly vertical: VerticalEnum;
     readonly listings: readonly OwnedListingRow[];
-}): Promise<NextAction | null> {
+}): Promise<readonly NextAction[]> {
     const { vertical } = input;
-    if (vertical === 'tourist') return { vertical, kind: 'USE_SERVICE', listingId: null };
+    const bare = { vertical, listingId: null, name: null };
+    if (vertical === 'tourist') return [{ ...bare, kind: 'USE_SERVICE' }];
     if (vertical === 'partner')
         return (await partnerProfileNeedsContent(input.tx, input.userId))
-            ? { vertical, kind: 'PARTNER_PROFILE', listingId: null }
-            : null;
+            ? [{ ...bare, kind: 'PARTNER_PROFILE' }]
+            : [];
     const own = input.listings.filter((listing) => listing.vertical === vertical);
-    if (own.some((listing) => listing.published)) return null;
-    const [draft] = own;
-    return draft
-        ? { vertical, kind: 'COMPLETE_LISTING', listingId: draft.id }
-        : { vertical, kind: 'CREATE_LISTING', listingId: null };
+    const drafts = own
+        .filter((listing) => listing.draft)
+        .reverse()
+        .map(({ id, name }) => ({
+            vertical,
+            kind: 'COMPLETE_LISTING' as const,
+            listingId: id,
+            name
+        }));
+    if (drafts.length > 0) return drafts;
+    return own.some((listing) => listing.published || listing.unpublishedByBilling)
+        ? []
+        : [{ ...bare, kind: 'CREATE_LISTING' }];
 }
 
 /**
  * Reads the welcome of an `ACTIVE` agreement.
  *
  * @param input - The owner, the agreement and the content of its active version
- * @returns What is included, what is public today and one next action per vertical lacking content
+ * @returns What is included, what is public today and the next actions of what lacks content
  */
 export async function readAgreementWelcome(input: {
     readonly tx: DrizzleClient;
@@ -75,6 +104,7 @@ export async function readAgreementWelcome(input: {
         AgreementsMineResponse['agreements'][number]['version'],
         'lines' | 'items'
     >;
+    readonly payerStatus: string | null;
 }): Promise<AgreementWelcome> {
     const { tx, userId, agreementId, included } = input;
     const [seen] = await tx
@@ -84,12 +114,11 @@ export async function readAgreementWelcome(input: {
     const listings = await readOwnedListings({ userId, tx });
     const verticals = included.lines.map(({ vertical }) => vertical);
     const nextActions: NextAction[] = [];
-    for (const vertical of verticals) {
-        const action = await nextActionFor({ tx, userId, vertical, listings });
-        if (action) nextActions.push(action);
-    }
+    for (const vertical of verticals)
+        nextActions.push(...(await nextActionsFor({ tx, userId, vertical, listings })));
     return {
-        highlighted: seen === undefined,
+        // A package in arrears is not celebrated: it is highlighted once it is up to date.
+        highlighted: seen === undefined && !isInArrears(input.payerStatus),
         included,
         published: listings
             .filter(

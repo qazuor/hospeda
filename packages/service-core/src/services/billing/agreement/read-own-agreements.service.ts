@@ -129,7 +129,8 @@ export async function readOwnAgreements(input: {
                           tx,
                           userId: input.userId,
                           agreementId: agreement.id,
-                          included: content
+                          included: content,
+                          payerStatus: payer?.status ?? null
                       })
                     : null,
             openInstallment,

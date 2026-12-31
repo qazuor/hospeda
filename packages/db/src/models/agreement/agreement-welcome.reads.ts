@@ -7,6 +7,10 @@ export interface OwnedListingRow {
     readonly id: string;
     readonly name: string;
     readonly published: boolean;
+    /** A real draft: not one archived, moderated or taken down by billing. */
+    readonly draft: boolean;
+    /** It comes back on its own with coverage, so it asks for nothing. */
+    readonly unpublishedByBilling: boolean;
 }
 
 const LISTING_TABLES = {
@@ -22,7 +26,10 @@ export async function readOwnedListings(input: {
 }): Promise<readonly OwnedListingRow[]> {
     const branches = Object.entries(LISTING_TABLES).map(
         ([vertical, table]) => sql`SELECT ${vertical}::text AS vertical, id::text AS id, name,
-                publication_status::text = 'PUBLISHED' AS published, created_at
+                publication_status::text = 'PUBLISHED' AS published,
+                publication_status::text = 'DRAFT' AS draft,
+                publication_status::text = 'UNPUBLISHED_BY_BILLING' AS unpublished_by_billing,
+                created_at
             FROM ${sql.identifier(table)}
             WHERE owner_id = ${input.userId} AND deleted_at IS NULL
                 AND publication_status::text <> 'PURGED'`
@@ -32,11 +39,15 @@ export async function readOwnedListings(input: {
         id: string;
         name: string;
         published: boolean;
+        draft: boolean;
+        unpublished_by_billing: boolean;
     }>(sql`${sql.join(branches, sql` UNION ALL `)} ORDER BY created_at DESC, id`);
-    return result.rows.map(({ vertical, id, name, published }) => ({
-        vertical,
-        id,
-        name,
-        published
+    return result.rows.map((row) => ({
+        vertical: row.vertical,
+        id: row.id,
+        name: row.name,
+        published: row.published,
+        draft: row.draft,
+        unpublishedByBilling: row.unpublished_by_billing
     }));
 }

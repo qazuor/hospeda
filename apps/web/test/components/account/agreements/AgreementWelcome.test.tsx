@@ -91,11 +91,31 @@ describe('AgreementWelcome', () => {
             <AgreementWelcome
                 entry={active({
                     nextActions: [
-                        { vertical: 'accommodation', kind: 'CREATE_LISTING', listingId: null },
-                        { vertical: 'venue', kind: 'COMPLETE_LISTING', listingId: LISTING },
-                        { vertical: 'experience', kind: 'CREATE_LISTING', listingId: null },
-                        { vertical: 'tourist', kind: 'USE_SERVICE', listingId: null },
-                        { vertical: 'partner', kind: 'PARTNER_PROFILE', listingId: null }
+                        {
+                            vertical: 'accommodation',
+                            kind: 'CREATE_LISTING',
+                            listingId: null,
+                            name: null
+                        },
+                        {
+                            vertical: 'venue',
+                            kind: 'COMPLETE_LISTING',
+                            listingId: LISTING,
+                            name: 'La parrilla'
+                        },
+                        {
+                            vertical: 'experience',
+                            kind: 'CREATE_LISTING',
+                            listingId: null,
+                            name: null
+                        },
+                        { vertical: 'tourist', kind: 'USE_SERVICE', listingId: null, name: null },
+                        {
+                            vertical: 'partner',
+                            kind: 'PARTNER_PROFILE',
+                            listingId: null,
+                            name: null
+                        }
                     ]
                 })}
                 locale="es"
@@ -109,5 +129,34 @@ describe('AgreementWelcome', () => {
             '/es/mi-cuenta/',
             '/es/mi-cuenta/partner/'
         ]);
+    });
+
+    it('names each draft of one vertical so they can be told apart', () => {
+        const other = '88888888-8888-4888-8888-888888888888';
+        render(
+            <AgreementWelcome
+                entry={active({
+                    nextActions: [
+                        {
+                            vertical: 'venue',
+                            kind: 'COMPLETE_LISTING',
+                            listingId: LISTING,
+                            name: 'Uno'
+                        },
+                        {
+                            vertical: 'venue',
+                            kind: 'COMPLETE_LISTING',
+                            listingId: other,
+                            name: 'Dos'
+                        }
+                    ]
+                })}
+                locale="es"
+            />
+        );
+
+        const links = screen.getAllByRole('link').map((link) => link.textContent);
+        expect(links[0]).toMatch(/: Uno$/);
+        expect(links[1]).toMatch(/: Dos$/);
     });
 });
