@@ -80,7 +80,7 @@ export function PlanChangePreview({
         return (
             <p aria-live="polite">{t('account.subscription.mine.planChange.preview.loading')}</p>
         );
-    if (isTooCloseToCharge(preview)) {
+    if (preview?.outcome === 'UNAVAILABLE' && isTooCloseToCharge(preview)) {
         const from = preview.availableFrom
             ? formatNoticeInstant({ iso: preview.availableFrom, locale })
             : null;
@@ -176,9 +176,7 @@ export function PlanChangePreview({
 }
 
 /** The server names the family change of an `UNAVAILABLE` only when the next charge is too close. */
-function isTooCloseToCharge(
-    preview: SubscriptionPlanChangePreviewResponse | null
-): preview is Extract<SubscriptionPlanChangePreviewResponse, { outcome: 'UNAVAILABLE' }> {
+function isTooCloseToCharge(preview: SubscriptionPlanChangePreviewResponse | null): boolean {
     return preview?.outcome === 'UNAVAILABLE' && preview.fromCommonPlan === true;
 }
 
