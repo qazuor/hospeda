@@ -1,9 +1,11 @@
-import { and, asc, eq, exists, inArray, ne } from 'drizzle-orm';
+import { and, asc, eq, exists, inArray, lt, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { getDb } from '../../client.ts';
 import { addonVersions } from '../../schemas/vertical/addon-catalog.dbschema.ts';
 import { addonInstances } from '../../schemas/vertical/addon-product.dbschema.ts';
+import { agreements, agreementVersions } from '../../schemas/vertical/agreement.dbschema.ts';
 import { planVersions } from '../../schemas/vertical/plan-catalog.dbschema.ts';
+import { providerLinks } from '../../schemas/vertical/provider-link.dbschema.ts';
 import {
     LIVE_SUBSCRIPTION_STATUSES,
     type SelectSubscription,
@@ -204,4 +206,53 @@ export async function findDuplicatedTouristVipPrincipals(
     return rows.flatMap((row) =>
         row.userId ? [{ principalId: row.principalId, userId: row.userId }] : []
     );
+}
+
+/** A price decrease still `APPLYING` and the payer it belongs to (check (c) selection). */
+export interface StaleApplyingAgreementVersionRow {
+    readonly agreementId: string;
+    readonly versionId: string;
+    readonly amountMinor: number;
+    readonly payerId: string;
+    /** The payer's preapproval; `null` when it has none. */
+    readonly authorizationId: string | null;
+}
+
+/**
+ * The `APPLYING` versions of `ACTIVE` agreements created before `before`, oldest first, with the
+ * live payer of the version in force, unlocked.
+ */
+export async function findStaleApplyingAgreementVersions(input: {
+    readonly before: Date;
+    readonly db?: DrizzleClient;
+}): Promise<readonly StaleApplyingAgreementVersionRow[]> {
+    const active = alias(agreementVersions, 'active_version');
+    return (input.db ?? getDb())
+        .select({
+            agreementId: agreementVersions.agreementId,
+            versionId: agreementVersions.id,
+            amountMinor: agreementVersions.amountMinor,
+            payerId: subscriptions.id,
+            authorizationId: providerLinks.providerId
+        })
+        .from(agreementVersions)
+        .innerJoin(agreements, eq(agreements.id, agreementVersions.agreementId))
+        .innerJoin(active, and(eq(active.agreementId, agreements.id), eq(active.status, 'ACTIVE')))
+        .innerJoin(
+            subscriptions,
+            and(
+                eq(subscriptions.agreementVersionId, active.id),
+                eq(subscriptions.class, 'ACUERDO'),
+                inArray(subscriptions.status, LIVE_SUBSCRIPTION_STATUSES)
+            )
+        )
+        .leftJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
+        .where(
+            and(
+                eq(agreementVersions.status, 'APPLYING'),
+                eq(agreements.status, 'ACTIVE'),
+                lt(agreementVersions.createdAt, input.before)
+            )
+        )
+        .orderBy(asc(agreementVersions.createdAt), asc(agreementVersions.id));
 }
