@@ -1,21 +1,7 @@
-import {
-    agreementModel,
-    agreements,
-    and,
-    type DrizzleClient,
-    eq,
-    getDb,
-    inArray,
-    LIVE_SUBSCRIPTION_STATUSES,
-    subscriptions
-} from '@repo/db';
+import { agreementModel, getDb } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../../types';
-import {
-    agreementNotFound,
-    agreementPayerAuthorizing,
-    agreementVersionNotOffered
-} from './agreement-errors.ts';
+import { agreementPayerAuthorizing, agreementVersionNotOffered } from './agreement-errors.ts';
 import { revokeAgreementLinks } from './agreement-link.service.ts';
 import { lockAgreementScope } from './agreement-scope-lock.ts';
 import {
@@ -28,40 +14,7 @@ import {
     type OfferedCardPayerClosurePorts,
     prepareOfferedCardPayerClosure
 } from './close-offered-card-payer.ts';
-
-/**
- * The offer as it stands: the agreement that never activated and its `OFFERED` version, or `null`
- * when there is no such offer to withdraw. An agreement that was ever active has none.
- */
-async function readOffer(input: { readonly tx: DrizzleClient; readonly agreementId: string }) {
-    const { tx, agreementId } = input;
-    const [agreement] = await tx
-        .select({ status: agreements.status, customerUserId: agreements.customerUserId })
-        .from(agreements)
-        .where(eq(agreements.id, agreementId));
-    if (!agreement) throw agreementNotFound();
-    const versions = await agreementModel.findVersions({ tx, agreementId });
-    const offered = versions.find((version) => version.status === 'OFFERED');
-    return {
-        customerUserId: agreement.customerUserId,
-        offered: agreement.status === 'OFFERED' && offered ? offered : null
-    };
-}
-
-/** The live payer of a version: at most one, by `uq_subscription_live_payer_per_version`. */
-async function readLivePayer(input: { readonly tx: DrizzleClient; readonly versionId: string }) {
-    const [payer] = await input.tx
-        .select({ id: subscriptions.id, paymentMethod: subscriptions.paymentMethod })
-        .from(subscriptions)
-        .where(
-            and(
-                eq(subscriptions.agreementVersionId, input.versionId),
-                eq(subscriptions.class, 'ACUERDO'),
-                inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
-            )
-        );
-    return payer ?? null;
-}
+import { readLiveVersionPayer, readOfferedVersion } from './read-offered-version.ts';
 
 /** The unlocked half: who is asked to close what, read before any lock is taken. */
 async function prepareWithdrawal(
@@ -70,10 +23,10 @@ async function prepareWithdrawal(
 ): Promise<{ readonly versionId: string; readonly plan: OfferedCardPayerClosurePlan | null }> {
     const { actor, agreementId } = input;
     const tx = getDb();
-    const { customerUserId, offered } = await readOffer({ tx, agreementId });
+    const { customerUserId, offered } = await readOfferedVersion({ tx, agreementId });
     assertNotOwnAgreement({ actor, customerUserId });
     if (!offered) throw agreementVersionNotOffered();
-    const payer = await readLivePayer({ tx, versionId: offered.id });
+    const payer = await readLiveVersionPayer({ tx, versionId: offered.id });
     if (!payer) return { versionId: offered.id, plan: null };
     // Its open installment and its children close with it, which arrives with HOS-2211 A4b.22.
     if (payer.paymentMethod !== 'CARD')
@@ -119,10 +72,11 @@ export async function withdrawAgreement(
     const { versionId, plan } = await prepareWithdrawal(input, ports);
     const closure = await getDb().transaction(async (tx) => {
         const scopeLock = await lockAgreementScope({ tx, agreementId });
-        const { offered } = await readOffer({ tx, agreementId });
+        const { offered } = await readOfferedVersion({ tx, agreementId });
         if (offered?.id !== versionId) throw agreementPayerAuthorizing();
         // A payer the unlocked read did not see: the customer is at the checkout right now.
-        if (!plan && (await readLivePayer({ tx, versionId }))) throw agreementPayerAuthorizing();
+        if (!plan && (await readLiveVersionPayer({ tx, versionId })))
+            throw agreementPayerAuthorizing();
         const now = ports.clock.now();
         const closed = plan
             ? await closeOfferedCardPayerInTx({ tx, scopeLock, plan, actor, now }, ports)

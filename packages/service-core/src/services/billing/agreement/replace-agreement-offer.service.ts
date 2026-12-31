@@ -1,0 +1,152 @@
+import { agreementModel, type DrizzleClient, getDb } from '@repo/db';
+import { type AgreementVersionTerms, ServiceErrorCode } from '@repo/schemas';
+import { type Actor, ServiceError } from '../../../types';
+import { agreementPayerAuthorizing, agreementVersionNotOffered } from './agreement-errors.ts';
+import { revokeAgreementLinks } from './agreement-link.service.ts';
+import { type AgreementScopeLock, lockAgreementScope } from './agreement-scope-lock.ts';
+import { assertAgreementOfferable } from './assert-agreement-offerable.ts';
+import { readAgreementForVersionAct } from './assert-agreement-version-actor.ts';
+import {
+    closeOfferedCardPayerInTx,
+    type OfferedCardPayerClosurePorts,
+    prepareOfferedCardPayerClosure
+} from './close-offered-card-payer.ts';
+import { mapAgreementQueryError } from './map-agreement-query-error';
+import { readLiveVersionPayer, readOfferedVersion } from './read-offered-version.ts';
+
+/** A replaced offer is in force at once: the customer accepts it through a new link. */
+export interface AgreementReplacementResult {
+    readonly httpStatus: 201;
+    readonly versionId: string;
+    readonly changeKind: 'INITIAL';
+    readonly applied: true;
+    readonly status: 'OFFERED';
+}
+
+/** The act under way: whose offer, which version it replaces and with what. */
+interface Replacement {
+    readonly agreementId: string;
+    readonly customerUserId: string;
+    readonly versionId: string;
+    readonly terms: AgreementVersionTerms;
+}
+
+/** Locks the agreement, checks the offer is the one first read and validates the new terms. */
+async function lockAndValidate(input: {
+    readonly tx: DrizzleClient;
+    readonly replacement: Replacement;
+    readonly now: Date;
+}): Promise<{ readonly scopeLock: AgreementScopeLock; readonly versionNumber: number }> {
+    const { tx, now } = input;
+    const { agreementId, customerUserId, versionId, terms } = input.replacement;
+    const scopeLock = await lockAgreementScope({ tx, agreementId });
+    const { offered, versions } = await readOfferedVersion({ tx, agreementId });
+    if (offered?.id !== versionId) throw agreementPayerAuthorizing();
+    await assertAgreementOfferable({
+        tx,
+        customerUserId,
+        terms,
+        now,
+        replacing: { agreementId, versionId }
+    });
+    return {
+        scopeLock,
+        versionNumber: Math.max(...versions.map((version) => version.versionNumber)) + 1
+    };
+}
+
+/**
+ * Replaces the pending offer of an `OFFERED` agreement with new terms (HOS-3391, AC-8.4, AC-8.6,
+ * AC-8.15): the old version becomes `WITHDRAWN` (AV6), its links are revoked and the new one is
+ * `OFFERED` with `change_kind = 'INITIAL'`, in one transaction, so the customer is never without an
+ * offer (D50). Trade name and internal notes stay.
+ *
+ * The new terms are validated before the provider is asked anything, and again in the writing
+ * transaction. A pending CARD payer and its children close first; the preapproval is cancelled
+ * after the commit, never while a lock is held.
+ *
+ * @param input.actor - The staff member; needs `BILLING_MANAGE_AGREEMENTS` and is never the customer
+ * @param input.agreementId - The agreement
+ * @param input.terms - The terms of the new offer
+ * @param ports - Provider, clock and the after-commit sinks of the closure
+ * @returns The new offered version
+ * @throws {ServiceError} 403, 404; any refusal of the offer; 409 `AGREEMENT_VERSION_NOT_OFFERED`,
+ *   `AGREEMENT_PAYER_AUTHORIZING` or `PREVIOUS_ATTEMPT_IN_PROGRESS`. Nothing is written
+ */
+export async function replaceAgreementOffer(
+    input: {
+        readonly actor: Actor;
+        readonly agreementId: string;
+        readonly terms: AgreementVersionTerms;
+    },
+    ports: OfferedCardPayerClosurePorts
+): Promise<AgreementReplacementResult> {
+    const { actor, agreementId } = input;
+    const db = getDb();
+    const { agreement, terms } = await readAgreementForVersionAct({ ...input, db });
+    const { offered } = await readOfferedVersion({ tx: db, agreementId });
+    if (!offered) throw agreementVersionNotOffered();
+    const replacement: Replacement = {
+        agreementId,
+        customerUserId: agreement.customerUserId,
+        versionId: offered.id,
+        terms
+    };
+    // Refusals come before the provider hears anything (AC-8.15).
+    await db.transaction(async (tx) => {
+        await lockAndValidate({ tx, replacement, now: ports.clock.now() });
+    });
+    const payer = await readLiveVersionPayer({ tx: db, versionId: offered.id });
+    if (terms.paymentMethod === 'MANUAL' || (payer && payer.paymentMethod !== 'CARD'))
+        throw new ServiceError(
+            ServiceErrorCode.NOT_IMPLEMENTED,
+            'Replacing from or to a MANUAL offer is not available yet'
+        );
+    const plan = payer ? await prepareOfferedCardPayerClosure({ payer, actor }, ports) : null;
+    const written = await db
+        .transaction(async (tx) => {
+            const now = ports.clock.now();
+            const { scopeLock, versionNumber } = await lockAndValidate({ tx, replacement, now });
+            // A payer the unlocked read did not see: the customer is at the checkout right now.
+            if (!plan && (await readLiveVersionPayer({ tx, versionId: offered.id })))
+                throw agreementPayerAuthorizing();
+            // The old payer and children close before the new rows: the one-per-vertical index.
+            const closure = plan
+                ? await closeOfferedCardPayerInTx({ tx, scopeLock, plan, actor, now }, ports)
+                : null;
+            const withdrawn = await agreementModel.transitionVersion({
+                tx,
+                versionId: offered.id,
+                from: 'OFFERED',
+                to: 'WITHDRAWN',
+                now
+            });
+            if (!withdrawn) throw agreementPayerAuthorizing();
+            await revokeAgreementLinks({
+                tx,
+                versionId: offered.id,
+                reason: 'VERSION_CLOSED',
+                now
+            });
+            const { versionId } = await agreementModel.insertVersion({
+                tx,
+                agreementId,
+                versionNumber,
+                changeKind: 'INITIAL',
+                status: 'OFFERED',
+                createdBy: actor.id,
+                now,
+                terms
+            });
+            return { versionId, closure };
+        })
+        .catch((error: unknown) => mapAgreementQueryError(error));
+    await written.closure?.afterCommit();
+    return {
+        httpStatus: 201,
+        versionId: written.versionId,
+        changeKind: 'INITIAL',
+        applied: true,
+        status: 'OFFERED'
+    };
+}
