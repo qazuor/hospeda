@@ -101,7 +101,7 @@ export function UnitGroupsPanel({
         PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT
     ]);
     const units = useAccommodationUnits({ accommodationId, enabled: family !== 'SINGLE' });
-    const visibility = useUnitVisibility({ accommodationId, reason });
+    const showUnits = useUnitVisibility({ accommodationId, reason });
     const updateUnit = useUpdateUnit({ accommodationId, reason });
     const addUnits = useAddUnits({ accommodationId, reason });
 
@@ -123,7 +123,7 @@ export function UnitGroupsPanel({
     const unitNoun = resolveUnitNoun({ family, unitNoun: units.data.unitNoun });
     const canEdit = hasPermission && canEditListing({ publicationStatus });
     const isListingPublished = publicationStatus === PublicationStatusEnum.PUBLISHED;
-    const isBusy = visibility.isPending || updateUnit.isPending || addUnits.isPending;
+    const isBusy = showUnits.isPending || updateUnit.isPending || addUnits.isPending;
     const countUnits = (count: number): string =>
         `${count} ${t(`accommodation-units.unit_noun.${unitNoun}.${count === 1 ? 'singular' : 'plural'}`)}`;
 
@@ -144,7 +144,7 @@ export function UnitGroupsPanel({
 
     async function changeVisibility(body: UnitVisibilityHttpBody): Promise<void> {
         try {
-            await visibility.mutateAsync(body);
+            await showUnits.mutateAsync(body);
             tellDone(body.publish.length > 0 ? 'published' : 'hidden');
         } catch (error) {
             addToast({ message: describeUnitError({ error, t }).message, variant: 'error' });

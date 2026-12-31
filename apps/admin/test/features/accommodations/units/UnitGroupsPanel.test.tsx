@@ -233,7 +233,7 @@ describe('what the panel shows', () => {
     });
 });
 
-describe('visibility and repair', () => {
+describe('publishing and repair', () => {
     const visible = () => ok({ groups: listed.groups, usage: listed.usage });
 
     it.each([
@@ -241,7 +241,7 @@ describe('visibility and repair', () => {
         ['Publicar Tres', { publish: [STORED], hide: [] }],
         ['Publicar todas las unidades de Cabaña del río', { publish: [DRAFT, STORED], hide: [] }],
         ['Ocultar Dos', { publish: [], hide: [PUBLISHED] }]
-    ])('"%s" changes the visibility and refreshes the listing', async (name, body) => {
+    ])('"%s" shows or hides the units and refreshes the listing', async (name, body) => {
         onWrite(visible);
         const { invalidate } = await open();
         click(name);
