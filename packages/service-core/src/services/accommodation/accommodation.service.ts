@@ -157,6 +157,7 @@ import {
     lockRemovableUnitGroupPhoto,
     markUnitGroupPhotoFile
 } from '../accommodation-unit/unit-group-photo-removal';
+import { lockRestorableUnitGroupPhoto } from '../accommodation-unit/unit-group-photo-restore';
 import { ConversationService } from '../conversation/conversation.service.js';
 import { DestinationService } from '../destination/destination.service';
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
@@ -4711,24 +4712,29 @@ export class AccommodationService extends BaseCrudService<
      * 4. Flip `state = 'visible'`, clear `archivedAt = NULL`, and assign
      *    `sortOrder = max(current visible sortOrder) + 1` (append at end).
      *
-     * Plan cap on restore: intentionally NOT enforced here. The plan cap is a
+     * Plan cap on restore of a photo of the gallery: intentionally NOT enforced. The plan cap is a
      * billing-layer concern enforced at the upload/add routes (where new binary
      * assets are registered). Restoring a previously-visible photo that already
      * exists in the DB is treated as a management action, not a new addition.
      * This mirrors how addFaq/restore works elsewhere in this service. If product
      * decides to enforce the cap on restore in the future, it must be added
      * explicitly — the handler was intentionally left without an inline cap check.
-     * The same holds for the photo of a unit group and `max_photos_per_unit` (HOS-55).
+     *
+     * The photo of a unit group is the exception (HOS-55): it comes back only when its group has
+     * room under `max_photos_per_unit`, judged under the lock of the listing and the group.
      *
      * @param actor - The actor performing the action.
      * @param data  - Input containing accommodationId and mediaId.
      * @param ctx   - Optional service context for transaction propagation.
+     * @param options - `maxUnitPhotos`: the owner's `max_photos_per_unit`, required to restore
+     *   the photo of a unit group. `unitGroupId`: the group the photo has to be of.
      * @returns The restored media row wrapped in a `{ media }` envelope.
      */
     public async restoreMedia(
         actor: Actor,
         data: AccommodationMediaRestoreInput,
-        ctx?: ServiceContext
+        ctx?: ServiceContext,
+        options?: { readonly maxUnitPhotos?: number; readonly unitGroupId?: string }
     ): Promise<ServiceOutput<AccommodationMediaSingleOutput>> {
         return this.runWithLoggingAndValidation({
             methodName: 'restoreMedia',
@@ -4761,6 +4767,14 @@ export class AccommodationService extends BaseCrudService<
                         );
                     }
 
+                    const photoGroupId = readPhotoUnitGroupId({ photo: mediaRow });
+                    if (options?.unitGroupId && photoGroupId !== options.unitGroupId) {
+                        throw new ServiceError(
+                            ServiceErrorCode.NOT_FOUND,
+                            'Media not found for this accommodation'
+                        );
+                    }
+
                     // Guard: only archived rows can be restored.
                     if (mediaRow.state !== 'archived') {
                         throw new ServiceError(
@@ -4769,12 +4783,28 @@ export class AccommodationService extends BaseCrudService<
                         );
                     }
 
+                    if (photoGroupId) {
+                        if (options?.maxUnitPhotos === undefined) {
+                            throw new ServiceError(
+                                ServiceErrorCode.INTERNAL_ERROR,
+                                'Restoring a unit group photo needs its cap'
+                            );
+                        }
+                        await lockRestorableUnitGroupPhoto({
+                            accommodationId: validated.accommodationId,
+                            mediaId: validated.mediaId,
+                            unitGroupId: photoGroupId,
+                            maxPhotos: options.maxUnitPhotos,
+                            tx
+                        });
+                    }
+
                     // Compute next sortOrder: append at end of the visible gallery the photo
                     // belongs to, the listing's or its unit group's (HOS-55).
                     const existing = await mediaModel.findAll(
                         {
                             accommodationId: validated.accommodationId,
-                            unitGroupId: readPhotoUnitGroupId({ photo: mediaRow }),
+                            unitGroupId: photoGroupId,
                             state: 'visible',
                             deletedAt: null
                         },

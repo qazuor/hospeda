@@ -55,6 +55,7 @@ export {
     MAX_UNITS_PER_LISTING
 } from './unit-listing-lock';
 export { UnitOccupancyService } from './unit-occupancy.service';
+export { archiveUnitPhotoSurplus, type UnitPhotoSurplusResult } from './unit-photo-surplus';
 export {
     hasReadyUnit,
     type ReadinessGroup,

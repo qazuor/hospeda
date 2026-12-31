@@ -20,8 +20,11 @@ const steps = vi.hoisted(() => [] as string[]);
 const tx = vi.hoisted(() => ({ name: 'the transaction' }));
 const cache = vi.hoisted(() => ({ schedule: vi.fn(), destination: vi.fn() }));
 
+const insert = vi.hoisted(() => vi.fn());
+
 vi.mock('@repo/db', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/db')>()),
+    domainEventModel: { insert },
     DestinationModel: class {
         findById = cache.destination;
     },
@@ -110,6 +113,22 @@ describe('runUnitChange', () => {
 
         await expect(change()).rejects.toThrow('no event');
         expect(steps).toEqual(['write', 'rollback']);
+    });
+
+    it('records a change nobody made as the job, which is no act of the owner', async () => {
+        await change({ actor: null });
+
+        expect(recordListingSubEntityEdit).not.toHaveBeenCalled();
+        expect(insert).toHaveBeenCalledExactlyOnceWith({
+            eventType: 'listing.edited',
+            entityType: 'accommodation',
+            entityId: listing.id,
+            actorType: 'job',
+            correlationId: expect.any(String),
+            changes: [{ field: 'unitGroups' }, { field: 'media' }],
+            tx
+        });
+        expect(steps).toEqual(['write', 'commit', 'refresh']);
     });
 
     it('does neither when nothing changed', async () => {
