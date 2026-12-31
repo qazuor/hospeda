@@ -1,5 +1,5 @@
 /**
- * HOS-55 U6.4: similar and by-destination through their real routes and database. The family
+ * HOS-55 U6.4: similar, by-destination and by-owner through their real routes and database. The family
  * filter splits the listings, a complex without operative units stays out, and the unit fields
  * are the ones the public list answers for the same complex.
  */
@@ -63,9 +63,9 @@ async function seedMulti(
 }
 
 /** Asks one public path and returns its status and items. */
-async function ask(path: string): Promise<{ status: number; items: Item[] }> {
+async function ask(path: string, base: string = BASE): Promise<{ status: number; items: Item[] }> {
     clearCache();
-    const res = await app.request(`${BASE}${path}`, {
+    const res = await app.request(`${base}${path}`, {
         headers: { 'user-agent': 'vitest', accept: 'application/json' }
     });
     const { data } = (await res.json()) as {
@@ -73,6 +73,31 @@ async function ask(path: string): Promise<{ status: number; items: Item[] }> {
     };
     const items = Array.isArray(data) ? data : (data?.items ?? data?.accommodations ?? []);
     return { status: res.status, items };
+}
+
+/** Checks that a route answers the unit fields and "Desde" of the list, and none if common. */
+async function expectListFields(items: readonly Item[]): Promise<void> {
+    const pick = (from: readonly Item[], id: string) => {
+        const item = from.find((candidate) => candidate.id === id);
+        if (!item) throw new Error('The listing is missing');
+        return Object.fromEntries(
+            [...UNIT_FIELDS, 'price'].flatMap((key) => (key in item ? [[key, item[key]]] : []))
+        );
+    };
+    const list = (await ask('')).items;
+
+    for (const id of [ids.complex, ids.hotel]) {
+        expect(pick(items, id)).toEqual(pick(list, id));
+        expect(pick(items, id)).toMatchObject({
+            unitNoun: 'CABIN',
+            unitCount: 2,
+            matchedPlaces: 8,
+            price: { price: 50_000, currency: 'ARS' }
+        });
+    }
+    const common = items.find(({ id }) => id === ids.common);
+    expect(Object.keys(common ?? {})).not.toHaveLength(0);
+    for (const key of UNIT_FIELDS) expect(common).not.toHaveProperty(key);
 }
 
 beforeAll(async () => {
@@ -115,27 +140,21 @@ describe.each([
     });
 
     it('answers the same unit fields and "Desde" as the public list', async () => {
-        const pick = (items: readonly Item[], id: string) => {
-            const item = items.find((candidate) => candidate.id === id);
-            if (!item) throw new Error('The listing is missing');
-            return Object.fromEntries(
-                [...UNIT_FIELDS, 'price'].flatMap((key) => (key in item ? [[key, item[key]]] : []))
-            );
-        };
-        const list = (await ask('')).items;
-        const { items } = await ask(path());
+        await expectListFields((await ask(path())).items);
+    });
+});
 
-        for (const id of [ids.complex, ids.hotel]) {
-            expect(pick(items, id)).toEqual(pick(list, id));
-            expect(pick(items, id)).toMatchObject({
-                unitNoun: 'CABIN',
-                unitCount: 2,
-                matchedPlaces: 8,
-                price: { price: 50_000, currency: 'ARS' }
-            });
-        }
-        const common = items.find(({ id }) => id === ids.common);
-        expect(Object.keys(common ?? {})).not.toHaveLength(0);
-        for (const key of UNIT_FIELDS) expect(common).not.toHaveProperty(key);
+describe('the other listings of the owner (HOS-55 U9.9)', () => {
+    it('answers the same unit fields and "Desde" as the public list', async () => {
+        const { status, items } = await ask(
+            `/${source.ownerId}/accommodations`,
+            '/api/v1/public/users'
+        );
+
+        expect(status).toBe(200);
+        expect(items.map(({ id }) => id).sort()).toEqual(
+            [source.id, ids.common, ids.complex, ids.hotel].sort()
+        );
+        await expectListFields(items);
     });
 });
