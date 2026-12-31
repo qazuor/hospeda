@@ -6,6 +6,7 @@ import { agreements, agreementVersions, eq, getDb, trials } from '@repo/db';
 import { VerticalEnum } from '@repo/schemas';
 import { lockCustomerRow } from '@repo/service-core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { waitForLockWaiters } from '../../../../../packages/service-core/test/integration/services/support/agreement-lifecycle-fixtures';
 import { startTrial } from '../../../../../packages/verticals/src/trial/trial-start';
 import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
@@ -91,7 +92,7 @@ describe('AC-19.3 a trial start against an offer', () => {
             pending = start(owner.id).finally(() => {
                 settled = true;
             });
-            await new Promise((resolve) => setTimeout(resolve, 500));
+            await waitForLockWaiters();
             expect(settled).toBe(false);
         });
 
