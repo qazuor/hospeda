@@ -807,7 +807,7 @@
             "lngLabel": "Longitud",
             "privacyNotice": "Cargá la dirección exacta y marcá el punto preciso en el mapa. No te preocupes: en la web pública no se muestra la ubicación exacta, solo un área aproximada de unos 300 metros alrededor del punto que cargues.",
             "mapLoading": "Cargando mapa...",
-            "emptyHint": "Hacé click en el mapa o ingresá las coordenadas para ubicar el alojamiento",
+            "emptyHint": "Hacé click en el mapa o ingresá las coordenadas para marcar la ubicación",
             "activationHint": "Hacé click para activar el zoom",
             "clearLabel": "Quitar coordenadas",
             "invalidPair": "Completá la latitud y la longitud con números, o dejá las dos vacías.",
