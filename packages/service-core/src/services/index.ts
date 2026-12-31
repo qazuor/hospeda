@@ -115,6 +115,10 @@ export * from './billing/addon-catalog/admin-addon-catalog.read.js';
 export type { AgreementResponsePorts } from './billing/agreement/agreement-customer-response';
 export { readAgreementPublicationBlock } from './billing/agreement/agreement-publication-policy';
 export { AgreementVersionRaceError } from './billing/agreement/agreement-version-race-error.ts';
+export {
+    type ApplyAgreementVersionResult,
+    applyAgreementVersion
+} from './billing/agreement/apply-agreement-version.service.ts';
 export { failAgreementVersionInTx } from './billing/agreement/fail-agreement-version.ts';
 export {
     AGREEMENT_LINK_NO_LONGER_VALID,

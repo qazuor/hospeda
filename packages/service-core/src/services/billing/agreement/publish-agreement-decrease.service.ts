@@ -12,7 +12,6 @@ import type { PaymentProvider } from '@repo/payments';
 import { type AgreementVersionTerms, ServiceErrorCode } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../../types';
 import { readAgreementDefaults } from '../../platformSettings/agreement-settings.reader';
-import { openReconciliationMark } from '../reconciliation/open-reconciliation-mark.service';
 import { recordAmountMutationDecided } from '../reconciliation/sweep/comparisons/amount-mutation-decision.ts';
 import {
     agreementChangeRequiresNewAgreement,
@@ -29,14 +28,10 @@ import {
     assertAgreementDecreaseValid,
     classifyAgreementVersionChange
 } from './classify-agreement-version-change.ts';
-import {
-    type AgreementAmountConfirmation,
-    confirmAgreementAmount
-} from './confirm-agreement-amount.ts';
-import { failAgreementVersionInTx } from './fail-agreement-version.ts';
+import { confirmAgreementAmount } from './confirm-agreement-amount.ts';
 import { mapAgreementQueryError } from './map-agreement-query-error';
-import { promoteAgreementVersionInTx } from './promote-agreement-version.ts';
 import { readAgreementVersionTerms } from './read-agreement-version-terms.ts';
+import { settleAgreementAmountConfirmation } from './settle-agreement-amount-confirmation.ts';
 
 /** Provider and clock of a decrease. */
 export interface AgreementDecreasePorts {
@@ -56,8 +51,6 @@ export type AgreementDecreaseResult = {
 /** What the first transaction committed, and the provider call it left to make. */
 interface PublishedDecrease {
     readonly versionId: string;
-    readonly activeVersionId: string;
-    readonly activeAmountMinor: number;
     readonly payerId: string;
     readonly authorizationId: string;
 }
@@ -134,83 +127,9 @@ async function insertApplyingVersion(input: {
     });
     return {
         versionId,
-        activeVersionId: active.id,
-        activeAmountMinor: active.amountMinor,
         payerId: locked.subscription.id,
         authorizationId: locked.providerLink.providerId
     };
-}
-
-/**
- * Tx 2, after the provider answered (AC-8.18): acts only on a version still `APPLYING` under an
- * `ACTIVE` agreement. `false` means another act got there first; it returns instead of throwing so
- * the one mark that case may open commits.
- */
-async function settleDecrease(input: {
-    readonly tx: DrizzleClient;
-    readonly agreementId: string;
-    readonly actor: Actor;
-    readonly published: PublishedDecrease;
-    readonly amountMinor: number;
-    readonly confirmation: AgreementAmountConfirmation;
-    readonly now: Date;
-}): Promise<boolean> {
-    const { tx, agreementId, actor, published, amountMinor, confirmation, now } = input;
-    const { versionId, payerId } = published;
-    const scopeLock = await lockAgreementScope({ tx, agreementId });
-    const versions = await agreementModel.findVersions({ tx, agreementId });
-    const version = versions.find((row) => row.id === versionId);
-    const status = await readAgreementStatus({ tx, agreementId });
-    const locked = await reconciliationInventoryModel.lockSubscriptionForLink({
-        subscriptionId: payerId,
-        tx
-    });
-    if (!locked) throw new Error('Agreement payer disappeared');
-    const staff = { type: 'admin' as const, id: actor.id };
-    const mark = { tx, subject: { kind: 'SUBSCRIPTION' as const, subscriptionId: payerId } };
-    if (version?.status !== 'APPLYING' || status !== 'ACTIVE') {
-        // Abandoned on a read of the old amount, yet the provider now charges the new one.
-        if (
-            status === 'ACTIVE' &&
-            version?.status === 'FAILED' &&
-            confirmation.outcome === 'CONFIRMED'
-        )
-            await openReconciliationMark({
-                ...mark,
-                reason: 'DIVERGENCIA_DE_MONTO',
-                actor: staff,
-                correlationId: crypto.randomUUID(),
-                detail: [
-                    {
-                        field: 'reconciliation_mark.expected_minor',
-                        new: published.activeAmountMinor
-                    },
-                    { field: 'provider.authorization_amount_minor', new: amountMinor }
-                ]
-            });
-        return false;
-    }
-    if (confirmation.outcome === 'CONFIRMED')
-        await promoteAgreementVersionInTx({
-            tx,
-            scopeLock,
-            payerId,
-            activeVersionId: published.activeVersionId,
-            applyingVersionId: versionId,
-            fromChargeAt: confirmation.nextChargeAt ?? locked.subscription.nextChargeAt,
-            actor: staff,
-            now
-        });
-    else if (confirmation.outcome === 'REFUSED')
-        await failAgreementVersionInTx({ tx, scopeLock, payerId, versionId, actor: staff, now });
-    else
-        await openReconciliationMark({
-            ...mark,
-            reason: 'VERSION_DE_ACUERDO_SIN_APLICAR',
-            actor: staff,
-            correlationId: crypto.randomUUID()
-        });
-    return true;
 }
 
 /**
@@ -257,18 +176,19 @@ export async function publishAgreementDecrease(
         },
         ports
     );
+    // Tx 2, after the provider answered (AC-8.18).
     const settled = await db.transaction((tx) =>
-        settleDecrease({
+        settleAgreementAmountConfirmation({
             tx,
             agreementId,
-            actor,
-            published,
-            amountMinor: terms.amountMinor,
+            versionId,
+            payerId: published.payerId,
+            actor: { type: 'admin', id: actor.id },
             confirmation,
             now: ports.clock.now()
         })
     );
-    if (!settled) throw agreementVersionNotApplying();
+    if (settled !== 'SETTLED') throw agreementVersionNotApplying();
     if (confirmation.outcome === 'REFUSED') throw agreementProviderRejectedAmount({ versionId });
     const answer = { versionId, changeKind: 'DECREASE' as const };
     return confirmation.outcome === 'CONFIRMED'

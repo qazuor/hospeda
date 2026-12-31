@@ -27,6 +27,8 @@ export type AgreementRefusalReason =
     | 'AGREEMENT_PAYER_NOT_ACTIVE'
     | 'AGREEMENT_VERSION_CHANGE_IN_PROGRESS'
     | 'AGREEMENT_VERSION_NOT_APPLYING'
+    | 'AGREEMENT_VERSION_ALREADY_APPLIED'
+    | 'AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED'
     | 'AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT';
 
 function conflict(
@@ -37,6 +39,7 @@ function conflict(
         | { readonly userId: string }
         | { readonly previousAgreementId: string }
         | { readonly offeredVersionId: string | null }
+        | { readonly providerAmountMinor: number }
         | { readonly blocking: readonly AgreementBlockingRow[] }
 ): ServiceError {
     return new ServiceError(ServiceErrorCode.ALREADY_EXISTS, reason, details, reason);
@@ -141,6 +144,21 @@ export const agreementVersionChangeInProgress = (): ServiceError =>
 /** Another act closed or settled the version while the provider was answering (AC-8.18). */
 export const agreementVersionNotApplying = (): ServiceError =>
     conflict('AGREEMENT_VERSION_NOT_APPLYING');
+/** `abandon` found the new amount at the provider and promoted the version instead (AC-8.12). */
+export const agreementVersionAlreadyApplied = (): ServiceError =>
+    conflict('AGREEMENT_VERSION_ALREADY_APPLIED');
+/** `apply` read a third amount and staff has not confirmed re-sending over it (AC-8.17). */
+export const agreementProviderAmountUnexpected = (input: {
+    readonly providerAmountMinor: number;
+}): ServiceError => conflict('AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED', input);
+/** The provider could not be read: nothing was written. */
+export const agreementProviderReadFailed = (): ServiceError =>
+    new ServiceError(
+        ServiceErrorCode.SERVICE_UNAVAILABLE,
+        'AGREEMENT_PROVIDER_READ_FAILED',
+        undefined,
+        'AGREEMENT_PROVIDER_READ_FAILED'
+    );
 /** Only a lower amount may change an active agreement (AC-8.3). */
 export const agreementChangeRequiresNewAgreement = (): ServiceError =>
     conflict('AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT');
@@ -173,6 +191,10 @@ export const agreementNoPayer = (): ServiceError => conflict('AGREEMENT_NO_PAYER
 /** The realign act cannot map the payer's status (PAUSED, unreachable in V1) (AC-6.12). */
 export const agreementPayerStateUnsupported = (): ServiceError =>
     conflict('AGREEMENT_PAYER_STATE_UNSUPPORTED');
+
+/** The version is not one of that agreement's: `:versionId` answers 404. */
+export const agreementVersionNotFound = (): ServiceError =>
+    new ServiceError(ServiceErrorCode.NOT_FOUND, 'Agreement version does not exist');
 
 /** A staff act on an agreement row without the agreements permission (D25). No details. */
 export const agreementStaffForbidden = (): ServiceError =>
