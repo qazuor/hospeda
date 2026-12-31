@@ -109,6 +109,12 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
         'Reads receipts owned by the authenticated user through their subscription anchors.',
     'apps/api/src/utils/reconciliation-summary/reconciliation-subjects-reader.ts#readReconciliationSubjects':
         'Reads explicit subscription IDs from reconciliation subjects, not catalog offers.',
+    ...Object.fromEntries(
+        ['findSubscriptions', 'findPayments', 'findManualPayments', 'findRefunds'].map((name) => [
+            `packages/db/src/models/entity-ref/entity-ref.model.ts#${name}`,
+            'Staff naming by the ids of existing billing records (HOS-4583): the anchored plan of each, private ones included, never an offer catalog. Callers own authorization.'
+        ])
+    ),
     [`${MODEL}#findCurrentPlanVersion`]:
         'Coverage follows the current version of a specific plan, including PRIVATE plans.',
     [`${MODEL}#findAgreementSelectableVersions`]:
