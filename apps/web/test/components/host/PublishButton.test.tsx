@@ -368,6 +368,26 @@ describe('PublishButton — row 21 "suscribite para publicar" (HOS-1492, AC:V8a:
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
+    it('AC-15.3 a complex refused after its used trial leads to the plans', async () => {
+        // Arrange — what the API answers for a complex with the trial used and no plan.
+        publishMock.mockResolvedValue({
+            ok: false,
+            error: { status: 403, code: 'FORBIDDEN', message: 'subscription_required' }
+        });
+        const user = userEvent.setup({ delay: null });
+        render(<PublishButton {...props()} />);
+
+        // Act
+        await user.click(screen.getByRole('button', { name: 'Publicar' }));
+        await user.click(screen.getByRole('button', { name: 'Sí, publicar' }));
+
+        // Assert
+        expect(await screen.findByRole('link', { name: 'Ver planes' })).toHaveAttribute(
+            'href',
+            '/es/planes/anfitriones/precios/'
+        );
+    });
+
     it('TEST:V8a:5 the reactive subscription_required says the same notice', async () => {
         // Arrange
         publishMock.mockResolvedValue({
