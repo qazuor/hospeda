@@ -409,3 +409,50 @@ describe('DirectEmailGroupService: progress and recipients', () => {
         expect(logged).not.toContain('ana@');
     });
 });
+
+describe('DirectEmailGroupService.stop', () => {
+    const ID = '55555555-5555-4555-8555-555555555555';
+
+    function stopper(stopped: boolean) {
+        const groupSendModel = { stop: vi.fn(async () => stopped) };
+        const recipientModel = { findGroupProgress: vi.fn(async () => null) };
+        const service = new DirectEmailGroupService(
+            {},
+            {
+                audienceService: { resolveAudience: vi.fn() },
+                resolveFromEmail: () => 'contacto@example.com',
+                now: () => NOW,
+                groupSendModel: groupSendModel as never,
+                recipientModel: recipientModel as never
+            }
+        );
+        return { service, groupSendModel, recipientModel };
+    }
+
+    it('stops it as the operator, at the time of the clock, without reading it first', async () => {
+        const { service, groupSendModel, recipientModel } = stopper(true);
+
+        const { data } = await service.stop(SENDER, { id: ID });
+
+        expect(data).toEqual({ groupStatus: 'stopped' });
+        expect(groupSendModel.stop).toHaveBeenCalledWith({
+            messageId: ID,
+            reason: 'operator',
+            now: NOW,
+            tx: undefined
+        });
+        expect(recipientModel.findGroupProgress).not.toHaveBeenCalled();
+    });
+
+    it('needs DIRECT_EMAIL_SEND: seeing it is not enough', async () => {
+        const { service, groupSendModel } = stopper(true);
+
+        const { error } = await service.stop(
+            { ...SENDER, permissions: [PermissionEnum.DIRECT_EMAIL_VIEW] },
+            { id: ID }
+        );
+
+        expect(error?.code).toBe(ServiceErrorCode.FORBIDDEN);
+        expect(groupSendModel.stop).not.toHaveBeenCalled();
+    });
+});

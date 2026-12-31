@@ -47,6 +47,16 @@ export interface DirectEmailSendIdentity {
     readonly audienceTotal: number | null;
 }
 
+/** What a group send writes to everybody, frozen when it was confirmed. */
+export interface DirectEmailGroupContent {
+    readonly subject: string;
+    readonly bodyJson: DirectEmailMessage['bodyJson'];
+    readonly fromEmail: string;
+    /** `null` when the addresses were typed by hand. */
+    readonly fromName: string | null;
+    readonly replyToEmail: string;
+}
+
 /** Input of {@link DirectEmailMessageModel.findPageWithRecipientCount}. */
 export interface DirectEmailMessagePageInput {
     readonly page: number;
@@ -183,6 +193,32 @@ export class DirectEmailMessageModel extends BaseModelImpl<DirectEmailMessage> {
             .where(eq(directEmailMessages.idempotencyKey, input.idempotencyKey))
             .limit(1);
         return row ?? null;
+    }
+
+    /**
+     * Reads what a group send writes, for the run that sends it (HOS-3828).
+     *
+     * @param input.messageId - Message id
+     * @param input.tx - Optional transaction client
+     * @returns The content and sender, or `null` when no message has that id
+     */
+    async findGroupContent(input: {
+        readonly messageId: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<DirectEmailGroupContent | null> {
+        const [row] = await this.getClient(input.tx)
+            .select({
+                subject: directEmailMessages.subject,
+                bodyJson: directEmailMessages.bodyJson,
+                fromEmail: directEmailMessages.fromEmail,
+                fromName: directEmailMessages.fromName,
+                replyToEmail: directEmailMessages.replyToEmail
+            })
+            .from(directEmailMessages)
+            .where(eq(directEmailMessages.id, input.messageId))
+            .limit(1);
+        // DRIZZLE-LIMITATION: jsonb column is `unknown`; cast back to the canonical schema type.
+        return (row as DirectEmailGroupContent | undefined) ?? null;
     }
 
     /**
