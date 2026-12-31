@@ -50,6 +50,7 @@ import {
 } from '@/lib/host/property-card-actions';
 import { PropertyCardMenu } from '@/components/host/PropertyCardMenu.client';
 import { PublishButton } from '@/components/host/PublishButton.client';
+import { resolveUnitListing } from '@/lib/publish/unit-listing';
 import { ListingActions } from '@/components/listing/ListingActions.client';
 import type { OwnerListingSummaryWithState } from '@/lib/listing/owner-listings';
 import { resolveOwnerListingPrimaryAction } from '@/lib/listing/owner-listing-primary-action';
@@ -347,6 +348,7 @@ const publishCopy = actions.republish
             checkFailedText={t('host.properties.card.publishCheckFailed')}
             choosePlanLabel={t(choosePlanKeys[vertical])}
             qrNotice={qrNotice}
+            unitListing={property ? resolveUnitListing({ listing: property, t }) : undefined}
         />
     ) : actions.edit ? (
         <LinkButton slot="primaryAction" href={editUrl} variant="secondary">

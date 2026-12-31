@@ -11,8 +11,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
 import type { AccommodationEditData, DestinationData } from '@/lib/api/types';
 import { readFamilyReadiness } from '@/lib/editor/publish-ready-prompt';
-import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildSlugRefreshPayload, getSlugRefreshOptInPlacement } from '@/lib/listing-slug-refresh';
+import { resolveUnitListing } from '@/lib/publish/unit-listing';
 import { AccommodationBasicsSchema } from '../accommodation-edit-form.schema';
 import { BasicInfoSection } from '../BasicInfoSection.client';
 import { ACCOMMODATION_FIELD_ID_SUFFIXES, ACCOMMODATION_FIELD_PREFIX } from '../field-ids';
@@ -147,6 +148,10 @@ export function BasicsForm({
                 accommodationId={accommodationId}
                 startsTrial={prompt.startsTrial}
                 trialDays={trialDays}
+                unitListing={resolveUnitListing({
+                    listing: initialData,
+                    t: createTranslations(locale).t
+                })}
             />
         </form>
     );
