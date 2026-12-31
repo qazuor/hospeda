@@ -4,6 +4,7 @@
  * The services open their own transactions, so the rows are committed and deleted afterwards.
  */
 import {
+    accommodationCommonAreas,
     accommodationMedia,
     accommodations,
     accommodationUnitGroups,
@@ -353,6 +354,85 @@ describe('archiveUnitPhotoSurplus', () => {
         expect(await events()).toEqual([]);
     });
 
+    it('works on a hotel as on a complex', async () => {
+        await getServiceTestDb()
+            .update(accommodations)
+            .set({ family: 'HOTEL', unitNoun: 'ROOM' })
+            .where(eq(accommodations.id, ids.accommodationId));
+        await seed(groupId, 3);
+
+        expect(await archive(1)).toEqual({ archived: 2 });
+        expect(await gallery(groupId)).toEqual(['g0']);
+    });
+
+    it('never touches the photos of the listing of another owner', async () => {
+        const db = getServiceTestDb();
+        const foreign = await seedAccommodation(db);
+        const { accommodationId } = foreign;
+        await db
+            .update(accommodations)
+            .set({ family: 'COMPLEX', unitNoun: 'CABIN' })
+            .where(eq(accommodations.id, accommodationId));
+        const [group] = await db
+            .insert(accommodationUnitGroups)
+            .values({ accommodationId, name: 'Ajeno' })
+            .returning();
+        await db.insert(accommodationMedia).values(
+            ['alien0', 'alien1'].map((name, sortOrder) => ({
+                accommodationId,
+                unitGroupId: group?.id ?? '',
+                url: url(name),
+                sortOrder
+            }))
+        );
+
+        expect(await archive(1)).toEqual({ archived: 0 });
+
+        const rows = await db
+            .select({ state: accommodationMedia.state })
+            .from(accommodationMedia)
+            .where(eq(accommodationMedia.accommodationId, accommodationId));
+        expect(rows).toEqual([{ state: 'visible' }, { state: 'visible' }]);
+        await db
+            .delete(accommodationMedia)
+            .where(eq(accommodationMedia.accommodationId, accommodationId));
+        await db.delete(accommodations).where(eq(accommodations.id, accommodationId));
+        await db.delete(destinations).where(eq(destinations.id, foreign.destinationId));
+        await db.delete(users).where(eq(users.id, foreign.userId));
+    });
+
+    it('leaves a deleted listing as it was', async () => {
+        await seed(groupId, 3);
+        await getServiceTestDb()
+            .update(accommodations)
+            .set({ deletedAt: new Date() })
+            .where(eq(accommodations.id, ids.accommodationId));
+
+        expect(await archive(1)).toEqual({ archived: 0 });
+        expect(await gallery(groupId)).toHaveLength(3);
+    });
+
+    it('never archives the photo of a common area', async () => {
+        const db = getServiceTestDb();
+        const { accommodationId } = ids;
+        const [area] = await db
+            .insert(accommodationCommonAreas)
+            .values({ accommodationId, kind: 'POOL', name: 'Pileta' })
+            .returning();
+        await db.insert(accommodationMedia).values(
+            ['area0', 'area1'].map((name, index) => ({
+                accommodationId,
+                commonAreaId: area?.id ?? '',
+                url: url(name),
+                sortOrder: 3 + index
+            }))
+        );
+        await seed(groupId, 2);
+
+        expect(await archive(1)).toEqual({ archived: 1 });
+        expect(await gallery(null)).toEqual([...GENERAL, 'area0', 'area1']);
+    });
+
     it('leaves a common listing as it was, whatever the cap', async () => {
         await getServiceTestDb()
             .delete(accommodationUnitGroups)
@@ -429,6 +509,30 @@ describe('a photo of a group, restored', () => {
         expect(await gallery(groupId, 'archived')).toEqual(['g1']);
     });
 
+    it('restores one photo once when the same request arrives twice at the same time', async () => {
+        await seed(groupId, 3);
+        await archive(1);
+        const mediaId = await photoId('g1');
+        const before = (await events()).length;
+        const same = () =>
+            listings.restoreMedia(
+                owner,
+                { accommodationId: ids.accommodationId, mediaId },
+                undefined,
+                { maxUnitPhotos: 5 }
+            );
+
+        const [first, second] = await inOrder([same, same]);
+
+        expect(first).toMatchObject({ data: { media: { sortOrder: 1 } } });
+        expect(second).toMatchObject({ error: { code: ServiceErrorCode.VALIDATION_ERROR } });
+        expect(await places()).toEqual([
+            ['g0', 0],
+            ['g1', 1]
+        ]);
+        expect(await events()).toHaveLength(before + 1);
+    });
+
     it('takes the last place once when two arrive at the same time', async () => {
         await seed(groupId, 3);
         await archive(1);
@@ -466,7 +570,7 @@ describe('an upload while the surplus is archived', () => {
     it.each([
         ['the upload first', ['upload', 'archive']],
         ['the archiving first', ['archive', 'upload']]
-    ])('never leaves more visible than the cap: %s', async (_label, order) => {
+    ])('is back at the cap once the notice arrives again: %s', async (_label, order) => {
         await seed(groupId, 4);
         const run: Record<string, () => Promise<unknown>> = {
             // The upload was judged with the cap of the old plan.
@@ -475,7 +579,7 @@ describe('an upload while the surplus is archived', () => {
         };
 
         await inOrder(order.map((step) => run[step] as () => Promise<unknown>));
-        // The notice of the change arrives again, as any coverage notice may.
+        // An upload judged with the old cap may leave one over until the notice arrives again.
         const again = await archive(2);
 
         expect(await gallery(groupId)).toEqual(['g0', 'g1']);
