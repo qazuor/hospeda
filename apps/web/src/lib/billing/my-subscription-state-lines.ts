@@ -145,19 +145,26 @@ function pausedLine({ row, t, locale }: LineInput): readonly MySubscriptionState
         ? formatSelfCancelDate({ iso: row.pause.expectedEndAt, locale })
         : null;
     if (row.pause?.reason === 'COURTESY') {
-        const planChange = {
-            testId: 'my-subscription-plan-change-courtesy',
-            text: courtesyPlanChangeText({ expectedEndAt: row.pause.expectedEndAt, locale, t })
-        };
-        return date
-            ? [
-                  {
-                      testId: 'my-subscription-paused',
-                      text: t('account.subscription.mine.courtesyUntil', undefined, { date })
-                  },
-                  planChange
-              ]
-            : [planChange];
+        const planChange = courtesyPlanChangeText({
+            vertical: row.vertical,
+            paymentMethod: row.paymentMethod,
+            planChangeFrom: row.pause.planChangeFrom,
+            locale,
+            t
+        });
+        return [
+            ...(date
+                ? [
+                      {
+                          testId: 'my-subscription-paused',
+                          text: t('account.subscription.mine.courtesyUntil', undefined, { date })
+                      }
+                  ]
+                : []),
+            ...(planChange
+                ? [{ testId: 'my-subscription-plan-change-courtesy', text: planChange }]
+                : [])
+        ];
     }
     const effect = resolveCoverageEffect({ vertical: row.vertical });
     return [

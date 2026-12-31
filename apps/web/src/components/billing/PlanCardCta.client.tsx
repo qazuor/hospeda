@@ -300,6 +300,7 @@ export function PlanCardCta({
                 <p>{t('publish.subscribe.touristVipInherited')}</p>
             )}
             <PlanChangeBlockedNotice
+                vertical={vertical}
                 status={blockedStatus}
                 ownerNotice={ownerNotice}
                 isCheckoutOpen={ownerNotice?.checkoutOpen === true || isOpenElsewhere}

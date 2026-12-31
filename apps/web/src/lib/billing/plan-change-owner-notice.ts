@@ -11,10 +11,12 @@ export interface PlanChangeOwnerNotice {
     readonly paymentMethod: 'CARD' | 'MANUAL';
     readonly courtesyMonths: number;
     readonly liveCourtesyMonths?: number;
-    /** Why their subscription is paused and until when; `null` when it is not, or not known. */
-    readonly pause: {
+    /** Their paused subscription; `null` when it is not, or its cause is not known. */
+    readonly paused: {
         readonly reason: 'CUSTOMER_REQUEST' | 'COURTESY';
-        readonly expectedEndAt: string | null;
+        readonly paymentMethod: 'CARD' | 'MANUAL';
+        /** From when a free plan can be changed, as the server resolved it. */
+        readonly planChangeFrom?: string | null;
     } | null;
 }
 
@@ -36,13 +38,20 @@ export async function loadPlanChangeOwnerNotice({
         // An unfinished signup can sit first: the change applies to the ACTIVE one.
         const row = rows.find((item) => item.status === 'ACTIVE') ?? rows[0];
         if (!row) return null;
+        const paused = rows.find((item) => item.status === 'PAUSED');
         return {
             subscriptionId: row.status === 'ACTIVE' ? row.id : null,
             promo: row.promo != null,
             checkoutOpen: row.succession?.checkoutOpen === true,
             paymentMethod: row.paymentMethod,
             liveCourtesyMonths: row.liveCourtesyMonths,
-            pause: rows.find((item) => item.status === 'PAUSED')?.pause ?? null,
+            paused: paused?.pause
+                ? {
+                      reason: paused.pause.reason,
+                      paymentMethod: paused.paymentMethod,
+                      planChangeFrom: paused.pause.planChangeFrom
+                  }
+                : null,
             courtesyMonths: totalCourtesyMonths({
                 row,
                 deferredCourtesies: mine.data.deferredCourtesies ?? []

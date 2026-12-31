@@ -1,5 +1,5 @@
 import type { OwnSubscriptionsResponseSchema } from '@repo/schemas';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import {
     hasOwnSubscriptionContent,
@@ -95,39 +95,64 @@ describe('resolveMySubscriptionStateLines', () => {
         expect(line?.text).toContain(wayBack);
     });
 
-    it('P-018: a courtesy pause reads as free months, with no resume instruction', () => {
-        const [line, ...rest] = lines({
-            status: 'PAUSED',
-            pause: { reason: 'COURTESY', expectedEndAt: DATE }
-        });
-        expect(line?.text).toContain('Bonificada hasta el 13 de enero de 2027: no se te cobra');
-        expect(rest).toEqual([
-            {
-                testId: 'my-subscription-plan-change-courtesy',
-                text: 'Estás usando un mes de regalo. Podés cambiar de plan desde el 13 de enero de 2027.'
-            }
-        ]);
-        expect(line?.text.toLowerCase()).not.toContain('reanud');
-    });
-
-    it.each([
-        'accommodation',
-        'venue',
-        'experience',
-        'tourist'
-    ] as const)('HOS-4115: gift months without a known end name no date in %s', (vertical) => {
-        expect(
+    describe('a free plan', () => {
+        const FREE_UNTIL = 'Bonificada hasta el 13 de enero de 2027: no se te cobra';
+        const free = (overrides: Partial<Row>, planChangeFrom?: string | null) =>
             lines({
                 status: 'PAUSED',
-                vertical,
-                pause: { reason: 'COURTESY', expectedEndAt: null }
-            })
-        ).toEqual([
-            {
-                testId: 'my-subscription-plan-change-courtesy',
-                text: 'Estás usando un mes de regalo. Vas a poder cambiar de plan cuando termine.'
+                pause: { reason: 'COURTESY', expectedEndAt: DATE, planChangeFrom },
+                ...overrides
+            });
+        beforeEach(() => {
+            vi.useFakeTimers({ now: new Date('2027-01-02T15:00:00.000Z') });
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it.each([
+            [
+                'the date the server resolved',
+                '2027-01-14T15:00:00.000Z',
+                'Podés cambiarlo desde el 14 de enero de 2027.'
+            ],
+            [
+                'no date when it is not known',
+                null,
+                'Vas a poder cambiarlo cuando termine la bonificación.'
+            ],
+            [
+                'no date when it is already gone',
+                '2027-01-01T15:00:00.000Z',
+                'Vas a poder cambiarlo cuando termine la bonificación.'
+            ],
+            [
+                'no date from an API that does not send it',
+                undefined,
+                'Vas a poder cambiarlo cuando termine la bonificación.'
+            ]
+        ])('P-018, HOS-4115: reads until when, and %s for the plan change', (_case, from, text) => {
+            for (const vertical of ['accommodation', 'venue', 'experience', 'tourist'] as const) {
+                const [line, change, ...rest] = free({ vertical }, from);
+                expect(rest).toEqual([]);
+                expect(line?.text).toContain(FREE_UNTIL);
+                expect(line?.text.toLowerCase()).not.toContain('reanud');
+                expect(change).toEqual({
+                    testId: 'my-subscription-plan-change-courtesy',
+                    text: `Tu plan está bonificado. ${text}`
+                });
             }
-        ]);
+        });
+
+        it.each([
+            ['a partner', { vertical: 'partner' }],
+            ['a partner paying by hand', { vertical: 'partner', paymentMethod: 'MANUAL' }],
+            ['a manual payer', { paymentMethod: 'MANUAL' }]
+        ] as const)('HOS-4115: promises no plan change to %s', (_case, overrides) => {
+            const result = free(overrides, null);
+            expect(result.map(({ testId }) => testId)).toEqual(['my-subscription-paused']);
+            expect(result[0]?.text).toContain(FREE_UNTIL);
+        });
     });
 
     it('HOS-4115: a pause the customer asked for without a date still says to resume', () => {
