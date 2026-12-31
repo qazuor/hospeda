@@ -21,6 +21,7 @@ export type PublishDeniedReason =
     | 'TRIAL_LIMIT_REACHED'
     | 'NEW_PAID_SIGNUPS_FROZEN'
     | 'TRIAL_START_BLOCKED'
+    | 'AGREEMENT_RESPONSE_REQUIRED'
     | 'STATE_CHANGED'
     | TrialStartDeniedReason;
 
@@ -112,6 +113,8 @@ export async function publishListing(args: {
                     trialConsumed = consumed.consumed;
                 }
             } else {
+                const agreementBlock = await tx.readAgreementPublicationBlock();
+                if (agreementBlock) return { published: false, reason: agreementBlock } as const;
                 if (await args.trialStartBlocked?.()) {
                     return { published: false, reason: 'TRIAL_START_BLOCKED' } as const;
                 }

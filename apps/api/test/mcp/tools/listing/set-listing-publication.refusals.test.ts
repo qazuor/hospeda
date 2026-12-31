@@ -199,7 +199,8 @@ describe('set_listing_publication — refusals in Spanish', () => {
             ['USER_ALREADY_HAS_TRIAL_ROW', 'FORBIDDEN', 'SUBSCRIPTION_REQUIRED'],
             ['NEW_PAID_SIGNUPS_FROZEN', 'NEW_PAID_SIGNUPS_FROZEN', 'FIRST_PUBLISH_PAUSED'],
             ['STATE_CHANGED', 'ALREADY_EXISTS', 'PUBLICATION_STATE_CHANGED'],
-            ['INVALID_FROM', 'ALREADY_EXISTS', 'PUBLICATION_STATE_CHANGED']
+            ['INVALID_FROM', 'ALREADY_EXISTS', 'PUBLICATION_STATE_CHANGED'],
+            ['AGREEMENT_RESPONSE_REQUIRED', 'ALREADY_EXISTS', 'AGREEMENT_RESPONSE_REQUIRED']
         ] as const)('PB1 %s → %s with the %s message', async (denial, code, reason) => {
             // Arrange
             rejectPublish(mapListingPublishDenial(denial, vertical));
@@ -336,6 +337,7 @@ describe('set_listing_publication — refusals in Spanish', () => {
         }
         expect(Object.keys(MESSAGES).sort()).toEqual(
             [
+                'AGREEMENT_RESPONSE_REQUIRED',
                 'DUPLICATE_LOCATION',
                 'FIRST_PUBLISH_PAUSED',
                 'LISTING_INCOMPLETE',

@@ -1264,7 +1264,10 @@ describe('a vertical its agreement covers has no trial (HOS-3373, AC-18.8)', () 
         // Act
         const claimed = await claim(token);
 
-        // Assert: the claim stands, and only the other vertical is published, with its trial.
+        // Assert: the claim stands. While the offer is unanswered (PENDING) no uncovered
+        // draft publishes, in any vertical (AC-19.1); otherwise only the other vertical does.
+        const offered = state === 'PENDING';
+        const uncovered = offered ? [] : ['venue'];
         expect(claimed.status).toBe(200);
         const results = claimed.body.data.listings.map(
             (item: { id: string; state: string; reason: string | null }) => [
@@ -1277,25 +1280,29 @@ describe('a vertical its agreement covers has no trial (HOS-3373, AC-18.8)', () 
         expect(results).toEqual(
             expect.arrayContaining([
                 [listingId, 'PENDING', null],
-                [venueId, 'PUBLISHED', null]
+                [venueId, offered ? 'PENDING' : 'PUBLISHED', null]
             ])
         );
         expect((await listingOf(listingId))?.publicationStatus).toBe('DRAFT');
-        expect(await startedTrials()).toEqual(['venue']);
+        expect(await startedTrials()).toEqual(uncovered);
 
         // Act: signing in again changes nothing while the agreement gives no service.
         await resumeClaimPublication({ userId: accountId });
         expect((await listingOf(listingId))?.publicationStatus).toBe('DRAFT');
-        expect(await startedTrials()).toEqual(['venue']);
+        expect(await startedTrials()).toEqual(uncovered);
 
         // Act: once the agreement is in force, the next sign-in publishes it under the agreement.
         await getDb()
             .update(subscriptions)
             .set({ status: 'ACTIVE' })
             .where(eq(subscriptions.userId, accountId));
+        await getDb()
+            .update(agreements)
+            .set({ status: 'ACTIVE' })
+            .where(eq(agreements.customerUserId, accountId));
         await resumeClaimPublication({ userId: accountId });
         expect((await listingOf(listingId))?.publicationStatus).toBe('PUBLISHED');
-        expect(await startedTrials()).toEqual(['venue']);
+        expect(await startedTrials()).not.toContain('accommodation');
     });
 
     it('keeps a concurrent suspension pending without a trial and publishes on the next sign-in', async () => {

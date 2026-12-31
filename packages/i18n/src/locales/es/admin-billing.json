@@ -1,6 +1,7 @@
 {
     "agreements": {
         "reasons": {
+            "AGREEMENT_RESPONSE_REQUIRED": "El cliente tiene una propuesta sin responder. Debe elegir cómo seguir desde Mi cuenta antes de publicar algo que todavía no tenga cubierto. Su cobertura actual sigue igual.",
             "AGREEMENT_NO_LINES": "Agregá al menos una vertical al acuerdo.",
             "AGREEMENT_LINE_NOT_PRIVATE": "Elegí un plan privado para esta vertical.",
             "AGREEMENT_LINE_NOT_CURRENT": "El plan cambió. Elegí su versión vigente.",

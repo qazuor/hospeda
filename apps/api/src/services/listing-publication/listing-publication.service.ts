@@ -361,6 +361,13 @@ export function mapListingPublishDenial(
             undefined,
             reason
         );
+    if (reason === 'AGREEMENT_RESPONSE_REQUIRED')
+        return new ServiceError(
+            ServiceErrorCode.ALREADY_EXISTS,
+            'An agreement proposal is awaiting your response',
+            undefined,
+            reason
+        );
     if (reason === 'LISTING_NOT_FOUND' || reason === 'NOT_OWNER')
         return new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
     if (reason === 'NEW_PAID_SIGNUPS_FROZEN')

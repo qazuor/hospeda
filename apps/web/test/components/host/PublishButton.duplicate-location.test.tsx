@@ -91,3 +91,20 @@ describe('PublishButton one-address rule (HOS-1810)', () => {
         expect(await screen.findByText('Error genérico')).toBeInTheDocument();
     });
 });
+
+describe('PublishButton with an unanswered agreement proposal (HOS-4549)', () => {
+    it('says how to continue instead of asking to retry', async () => {
+        publishMock.mockResolvedValue({
+            ok: false,
+            error: {
+                status: 409,
+                code: 'ALREADY_EXISTS',
+                reason: 'AGREEMENT_RESPONSE_REQUIRED',
+                message: 'An agreement proposal is awaiting your response'
+            }
+        });
+        await publish();
+        expect(await screen.findByText(/Tenés una propuesta sin responder/)).toBeInTheDocument();
+        expect(screen.queryByText('Error genérico')).toBeNull();
+    });
+});

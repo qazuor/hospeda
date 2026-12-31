@@ -133,3 +133,42 @@ describe('PB1 publication decisions (AC:V6:2)', () => {
         expect(harness.calls).not.toContain('revalidate');
     });
 });
+
+describe('an unanswered agreement offer (HOS-4549)', () => {
+    const blocked = async () => 'AGREEMENT_RESPONSE_REQUIRED' as const;
+
+    it('refuses an uncovered publication before any write', async () => {
+        const harness = makeHarness({ covered: false, agreementBlock: blocked });
+        expect(await publishListing(input(harness))).toEqual({
+            published: false,
+            reason: 'AGREEMENT_RESPONSE_REQUIRED'
+        });
+        expect(harness.getStatus()).toBe(PublicationStatusEnum.DRAFT);
+        expect(harness.calls).not.toContain('trial');
+        expect(harness.calls).not.toContain('set');
+    });
+
+    it('is not read when coverage already permits the publication', async () => {
+        let reads = 0;
+        const harness = makeHarness({
+            agreementBlock: async () => {
+                reads += 1;
+                return 'AGREEMENT_RESPONSE_REQUIRED';
+            }
+        });
+        expect(await publishListing(input(harness))).toMatchObject({ published: true });
+        expect(reads).toBe(0);
+    });
+
+    it('grants nothing when the policy cannot be read', async () => {
+        const harness = makeHarness({
+            covered: false,
+            agreementBlock: async () => {
+                throw new Error('policy read failed');
+            }
+        });
+        await expect(publishListing(input(harness))).rejects.toThrow('policy read failed');
+        expect(harness.getStatus()).toBe(PublicationStatusEnum.DRAFT);
+        expect(harness.calls).not.toContain('set');
+    });
+});

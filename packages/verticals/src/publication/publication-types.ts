@@ -63,6 +63,8 @@ export type RetentionBilling = Pick<BillingForVerticals, 'coverage' | 'retention
 
 /** All publication reads and writes happen in a locked transaction. */
 export interface PublicationTransaction extends TrialStartTransaction {
+    /** Server-composed owner policy, read only when publication lacks coverage. */
+    readAgreementPublicationBlock(): Promise<'AGREEMENT_RESPONSE_REQUIRED' | null>;
     /** HOS-1744: composition evaluates candidates with the same completeness predicate as PB1. */
     readIncompleteListingIds(args: {
         readonly vertical: PublicationVertical;

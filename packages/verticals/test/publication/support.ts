@@ -24,6 +24,8 @@ export function makeHarness(
         readonly limit?: number;
         readonly declaredLimit?: number | null;
         readonly failTransaction?: boolean;
+        /** The owner policy of an unanswered agreement offer (HOS-4549). */
+        readonly agreementBlock?: () => Promise<'AGREEMENT_RESPONSE_REQUIRED' | null>;
         readonly trialAvailable?: boolean;
         readonly setReturnsFalse?: boolean;
         /** Listings whose status write answers "not changed" (HOS-1810, a deleted row). */
@@ -124,6 +126,9 @@ export function makeHarness(
                   }
               ]);
     const tx: PublicationTransaction = {
+        async readAgreementPublicationBlock() {
+            return (await args.agreementBlock?.()) ?? null;
+        },
         async findActivationEvent() {
             return args.declaredEvent === undefined ? event : args.declaredEvent;
         },
