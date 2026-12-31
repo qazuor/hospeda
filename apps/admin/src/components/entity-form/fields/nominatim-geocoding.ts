@@ -2,11 +2,11 @@
  * Thin wrapper around the OpenStreetMap Nominatim public endpoints.
  *
  * Usage policy: max 1 req/sec, bulk geocoding is forbidden, a meaningful
- * `User-Agent` should identify the app. We are well under the policy in
- * admin (a host edits one accommodation at a time and presses a button
- * explicitly), but if traffic ever spikes the consumer should swap this
- * out for a hosted Nominatim alternative (LocationIQ, MapTiler) without
- * touching the field UI.
+ * `User-Agent` should identify the app. Admin stays under it: one editor at a
+ * time, searches behind a button, and the automatic reverse lookup after a
+ * pin move is debounced (`use-pin-address-suggestion.ts`). If traffic ever
+ * spikes, swap this for a hosted Nominatim alternative (LocationIQ, MapTiler)
+ * without touching the field UI.
  *
  * See https://operations.osmfoundation.org/policies/nominatim/
  */

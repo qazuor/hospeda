@@ -68,17 +68,22 @@ export function createDirectEmailMailer(
                     failure: 'rejected'
                 };
             }
+            let react: ReturnType<typeof buildElement>;
+            try {
+                react = buildElement(input);
+            } catch (error) {
+                // Brevo was not called: nobody can have received it (HOS-3828).
+                return {
+                    success: false,
+                    error: error instanceof Error ? error.message : String(error),
+                    failure: 'rejected'
+                };
+            }
             const result = await sendDirectAppEmail({
                 client: createEmailClient({ apiKey }),
                 to: input.to,
                 subject: input.subject,
-                react: buildElement({
-                    subject: input.subject,
-                    bodyJson: input.bodyJson,
-                    optOutUrl: input.optOutUrl,
-                    isTest: input.isTest,
-                    ...(input.locale ? { locale: input.locale } : {})
-                }),
+                react,
                 attribution: buildTransactionalAttribution({ templateKey }),
                 layout: buildAppEmailLayout({ templateKey }),
                 fromEmail: input.fromEmail,

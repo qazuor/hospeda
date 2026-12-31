@@ -583,6 +583,9 @@
                 "searchNoResults": "We couldn't find that address. Try writing it another way, with street, number and city, or move the pin on the map.",
                 "searchUnavailable": "The address search isn't responding right now. Place the point by moving the pin on the map, or try again in a while.",
                 "reverseUnavailable": "We couldn't read the address of the marked point. The pin stays where you put it.",
+                "addressSuggestion": "The address of this point is {{address}}. Use it?",
+                "addressSuggestionApply": "Use this address",
+                "addressSuggestionDismiss": "Dismiss",
                 "addressHint": "Exact address. Tourists only ever see an approximate location on the public map.",
                 "mapAriaLabel": "Location map",
                 "mapLoading": "Loading map..."

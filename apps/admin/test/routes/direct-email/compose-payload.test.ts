@@ -18,6 +18,7 @@ describe('buildSendPayload', () => {
     it('builds a typed payload with the template id when present', () => {
         const result = buildSendPayload({
             values: {
+                mode: 'addresses',
                 subject: '  Propuesta ',
                 bodyJson: BODY,
                 recipients: ['a@x.com', 'b@x.com'],
@@ -40,6 +41,7 @@ describe('buildSendPayload', () => {
     it('omits templateId when none is selected', () => {
         const result = buildSendPayload({
             values: {
+                mode: 'addresses',
                 subject: 'S',
                 bodyJson: BODY,
                 recipients: ['a@x.com'],
@@ -54,6 +56,7 @@ describe('buildSendPayload', () => {
     it('maps each failure to its field with the zodError i18n key', () => {
         const result = buildSendPayload({
             values: {
+                mode: 'addresses',
                 subject: '   ',
                 bodyJson: null,
                 recipients: [],
@@ -77,6 +80,7 @@ describe('buildSendPayload', () => {
 
         const result = buildSendPayload({
             values: {
+                mode: 'addresses',
                 subject: 'S',
                 bodyJson: BODY,
                 recipients,
@@ -89,6 +93,24 @@ describe('buildSendPayload', () => {
         expect(!result.success && result.errors.recipients).toBe(
             'zodError.entity.directEmail.recipients.max'
         );
+    });
+});
+
+describe('buildSendPayload in group mode (HOS-3830)', () => {
+    it('never builds a payload, even with valid typed addresses', () => {
+        const values = {
+            subject: 'S',
+            bodyJson: BODY,
+            recipients: ['a@x.com'],
+            templateId: null,
+            idempotencyKey: KEY
+        };
+
+        expect(buildSendPayload({ values: { ...values, mode: 'addresses' } }).success).toBe(true);
+        expect(buildSendPayload({ values: { ...values, mode: 'group' } })).toEqual({
+            success: false,
+            errors: { form: 'admin-direct-email.group.unavailable' }
+        });
     });
 });
 

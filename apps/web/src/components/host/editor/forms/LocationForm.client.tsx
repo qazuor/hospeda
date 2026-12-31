@@ -21,6 +21,7 @@ import {
     ListingLocationSection
 } from '@/components/account/editor-fields/ListingLocationSection';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
+import { buildFoundAddressPatch } from '@/components/listing/editor/location-address-members';
 import { LocationExceptionRequestTrigger } from '@/components/listing/LocationExceptionRequestTrigger.client';
 import type { AccommodationEditData } from '@/lib/api/types';
 import { createT, type SupportedLocale } from '@/lib/i18n';
@@ -114,8 +115,9 @@ export function LocationForm({ locale, accommodationId, initialData }: LocationF
                 address={address}
                 finder={{
                     onAddressFound: (found) => {
-                        if (found.street) form.setValue('street', found.street);
-                        if (found.number) form.setValue('number', found.number);
+                        const patch = buildFoundAddressPatch({ found });
+                        if (patch.street !== undefined) form.setValue('street', patch.street);
+                        if (patch.number !== undefined) form.setValue('number', patch.number);
                     }
                 }}
                 pin={{

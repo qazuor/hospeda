@@ -13,12 +13,14 @@
  *   only as a starting point (HOS-1767).
  * - Where the pin sits, reverse-geocoded, is read-only reference text and is
  *   never written back into a control (HOS-795).
+ * - After the owner moves the pin by hand, that address is offered for the
+ *   fields, never written on its own (HOS-4567).
  *
  * @module components/account/editor-fields/EditorLocationFinder
  */
 
 import { LocationIcon } from '@repo/icons';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from '@/components/account/ui/Alert';
 import { Button } from '@/components/account/ui/Button';
 import { Field } from '@/components/account/ui/Field';
@@ -29,8 +31,14 @@ import {
     useGeocodingReverse,
     useGeocodingSearch
 } from '@/hooks/useGeocoding';
+import { useSettledValue } from '@/hooks/useSettledValue';
 import { createT, type SupportedLocale } from '@/lib/i18n';
+import { buildPointKey } from '@/lib/listing-location/pin-point-key';
 import styles from './EditorLocationFinder.module.css';
+import { type MovedPin, PinAddressNotice, type PinAddressTarget } from './PinAddressNotice';
+
+/** How long the pin must rest before its address is looked up. */
+const REVERSE_DEBOUNCE_MS = 500;
 
 /** A point the finder resolved, with the address parts the geocoder returned. */
 export interface FoundLocation {
@@ -38,6 +46,8 @@ export interface FoundLocation {
     readonly lng: number;
     readonly street?: string;
     readonly number?: string;
+    /** Set when the browser located the owner, i.e. not an address search. */
+    readonly fromDevice?: boolean;
 }
 
 /** Props of {@link EditorLocationFinder}. */
@@ -49,6 +59,10 @@ export interface EditorLocationFinderProps {
     readonly pin: { readonly lat: number; readonly lng: number } | null;
     /** Receives the point a suggestion or the browser resolved. */
     readonly onFound: (found: FoundLocation) => void;
+    /** The last hand move of the pin, if any. */
+    readonly movedPin?: MovedPin | null;
+    /** The typed address; omit to never suggest one. */
+    readonly addressTarget?: PinAddressTarget;
     readonly disabled?: boolean;
 }
 
@@ -64,6 +78,8 @@ export function EditorLocationFinder({
     idPrefix,
     pin,
     onFound,
+    movedPin = null,
+    addressTarget,
     disabled = false
 }: EditorLocationFinderProps) {
     const t = createT(locale);
@@ -78,10 +94,21 @@ export function EditorLocationFinder({
         error: searchError,
         searchedQuery
     } = useGeocodingSearch({ query, locale });
-    const { suggestion: reverse, error: reverseError } = useGeocodingReverse({
-        lat: pin?.lat ?? null,
-        lng: pin?.lng ?? null,
-        enabled: pin !== null
+    const pinLat = pin?.lat ?? null;
+    const pinLng = pin?.lng ?? null;
+    const point = useMemo(
+        () => (pinLat === null || pinLng === null ? null : { lat: pinLat, lng: pinLng }),
+        [pinLat, pinLng]
+    );
+    const settled = useSettledValue({ value: point, delayMs: REVERSE_DEBOUNCE_MS });
+    const {
+        suggestion: reverse,
+        error: reverseError,
+        answeredKey
+    } = useGeocodingReverse({
+        lat: settled?.lat ?? null,
+        lng: settled?.lng ?? null,
+        enabled: pin !== null && settled !== null
     });
 
     useEffect(() => {
@@ -116,7 +143,11 @@ export function EditorLocationFinder({
         }
         navigator.geolocation.getCurrentPosition(
             (position) =>
-                onFound({ lat: position.coords.latitude, lng: position.coords.longitude }),
+                onFound({
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude,
+                    fromDevice: true
+                }),
             (error) =>
                 setGeolocationError(
                     error.code === error.PERMISSION_DENIED
@@ -220,6 +251,16 @@ export function EditorLocationFinder({
                 >
                     {reverse.label}
                 </Alert>
+            ) : null}
+            {addressTarget ? (
+                <PinAddressNotice
+                    locale={locale}
+                    movedPin={movedPin}
+                    pinKey={point ? buildPointKey(point) : null}
+                    reverse={reverse}
+                    answeredKey={answeredKey}
+                    target={addressTarget}
+                />
             ) : null}
             {pin && reverseError ? (
                 <p

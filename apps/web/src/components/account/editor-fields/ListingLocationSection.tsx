@@ -26,7 +26,7 @@
  * decision 12, Mi cuenta UI epic). The map itself no longer repeats it.
  */
 
-import { type JSX, type ReactNode, useRef } from 'react';
+import { type JSX, type ReactNode, useRef, useState } from 'react';
 import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import { Alert } from '@/components/account/ui/Alert';
 import { Button } from '@/components/account/ui/Button';
@@ -35,6 +35,7 @@ import type { HelpAnchor } from '@/components/account/ui/help-anchor';
 import { TextInput } from '@/components/account/ui/TextInput';
 import { buildFieldId } from '@/lib/forms/build-field-id';
 import { createT, type SupportedLocale } from '@/lib/i18n';
+import { buildPointKey } from '@/lib/listing-location/pin-point-key';
 import styles from './EditorFields.module.css';
 import { EditorLocationFinder, type FoundLocation } from './EditorLocationFinder';
 import {
@@ -43,6 +44,7 @@ import {
     type MapPinCoordinate,
     parseMapCoordinate
 } from './EditorMapPin';
+import type { MovedPin } from './PinAddressNotice';
 
 /** One postal-address input: its Zod key, label, value and constraints. */
 export interface AddressMember {
@@ -71,8 +73,9 @@ export interface LocationPin {
 /** The address search and «use my location» helpers. */
 export interface LocationFinderOptions {
     /**
-     * Receives the street and number a picked suggestion carried. Only the
-     * parts the geocoder returned are passed; the rest stays as typed (H-117).
+     * Receives the street and number to write. `undefined` means «leave as
+     * typed» (H-117: a picked search result never blanks a field); an empty
+     * number comes only from applying a pin's address that has none.
      */
     readonly onAddressFound: (found: {
         readonly street?: string;
@@ -103,6 +106,19 @@ export interface ListingLocationSectionProps {
 }
 
 /**
+ * Typed value of the `street` or `number` member, whatever its Zod path.
+ */
+function typedMember({
+    address,
+    name
+}: {
+    readonly address: readonly AddressMember[];
+    readonly name: 'street' | 'number';
+}): string {
+    return address.find((member) => member.name.split('.').pop() === name)?.value ?? '';
+}
+
+/**
  * The shared location section.
  *
  * @param props - See {@link ListingLocationSectionProps}.
@@ -128,10 +144,21 @@ export function ListingLocationSection({
     const current =
         latNumber !== null && longNumber !== null ? { lat: latNumber, lng: longNumber } : null;
 
+    const [movedPin, setMovedPin] = useState<MovedPin | null>(null);
+    const markMoved = (point: { readonly lat: number; readonly lng: number }) =>
+        setMovedPin({ key: buildPointKey(point) });
+
     const handleFound = (found: FoundLocation) => {
+        // An address search moves the pin AND fills the fields: nothing to offer.
+        if (found.fromDevice) markMoved(found);
+        else setMovedPin(null);
         pin.onChange({ lat: String(found.lat), long: String(found.lng) });
         if (finder && (found.street || found.number)) {
-            finder.onAddressFound({ street: found.street, number: found.number });
+            // A search never blanks typed values, so an empty part is «not found».
+            finder.onAddressFound({
+                street: found.street || undefined,
+                number: found.number || undefined
+            });
         }
     };
 
@@ -192,6 +219,16 @@ export function ListingLocationSection({
                         idPrefix={idPrefix}
                         pin={current}
                         onFound={handleFound}
+                        movedPin={movedPin}
+                        addressTarget={
+                            address && address.length > 0
+                                ? {
+                                      street: typedMember({ address, name: 'street' }),
+                                      number: typedMember({ address, name: 'number' }),
+                                      onApply: finder.onAddressFound
+                                  }
+                                : undefined
+                        }
                     />
                 ) : null}
                 <EditorMapPin
@@ -201,6 +238,7 @@ export function ListingLocationSection({
                     lat={pin.lat}
                     long={pin.long}
                     onChange={pin.onChange}
+                    onPinMoved={markMoved}
                     frameRef={mapFrameRef}
                 />
                 {trail}
