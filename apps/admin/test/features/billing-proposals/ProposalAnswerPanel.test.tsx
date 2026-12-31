@@ -249,10 +249,12 @@ it.each([404, 409])('hides stale personal data after a gone action (%s)', async 
     );
     const reset = vi.spyOn(queryClient, 'resetQueries');
     await user.click(screen.getByRole('button', { name: 'Nueva versión' }));
-    expect(onGone).toHaveBeenCalled();
+    await waitFor(() => expect(onGone).toHaveBeenCalled());
     expect(reset).toHaveBeenCalledWith({ queryKey: proposalKeys.detail({ id: ID }) });
     expect(reset).toHaveBeenCalledWith({ queryKey: proposalKeys.lists() });
-    expect(screen.queryByRole('button', { name: 'Nueva versión' })).not.toBeInTheDocument();
+    await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Nueva versión' })).not.toBeInTheDocument()
+    );
 });
 
 it('asks before discarding a typed note and returns focus to the opener', async () => {
