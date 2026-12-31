@@ -123,8 +123,6 @@ export const CRITICAL_I18N_KEY_PREFIXES = [
     // Reached through the lazily imported protected API client of the menu
     // plan line (tourist-menu-plan.ts); the graph scan counts dynamic imports.
     'account.ui.status',
-    'listing.policies.paymentMethods',
-    'listing.policies.spokenLanguages',
     'conversations.inbox.guestInboxTitle',
     'conversations.inbox.ownerInboxTitle',
     'cookieConsent.buttons',

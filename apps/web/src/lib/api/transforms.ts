@@ -2,7 +2,6 @@ import {
     ACCOMMODATION_FAMILIES,
     type AccommodationPublicUnitFields,
     ExperiencePromoBadgeSchema,
-    type ProtectedEffectiveSetResponse,
     UNIT_NOUNS,
     VenuePromoBadgeSchema
 } from '@repo/schemas';
@@ -3644,33 +3643,5 @@ export function toPartnerData({ item }: { readonly item: Record<string, unknown>
         slug: item.slug == null ? undefined : String(item.slug),
         hasPublicPage: item.hasPublicPage === true,
         aspectRatio: DEFAULT_PARTNER_LOGO_ASPECT_RATIO
-    };
-}
-
-/**
- * Converts the JSON-safe effective-set response to numeric client values,
- * including the optional pre-trial DRAFT photo caps (HOS-1721).
- */
-export function transformProtectedEffectiveSet(raw: ProtectedEffectiveSetResponse): Omit<
-    ProtectedEffectiveSetResponse,
-    'entitlements' | 'limits' | 'preTrialDraftLimits'
-> & {
-    readonly entitlements: Readonly<Record<string, number>>;
-    readonly limits: Readonly<Record<string, number>>;
-    readonly preTrialDraftLimits?: Readonly<Record<string, number>>;
-} {
-    const decode = (values: Readonly<Record<string, number | 'Infinity'>>) =>
-        Object.fromEntries(
-            Object.entries(values).map(([key, value]) => [
-                key,
-                value === 'Infinity' ? Number.POSITIVE_INFINITY : value
-            ])
-        );
-    const { preTrialDraftLimits, ...rest } = raw;
-    return {
-        ...rest,
-        entitlements: decode(raw.entitlements),
-        limits: decode(raw.limits),
-        ...(preTrialDraftLimits ? { preTrialDraftLimits: decode(preTrialDraftLimits) } : {})
     };
 }
