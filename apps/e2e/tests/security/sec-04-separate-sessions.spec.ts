@@ -144,15 +144,15 @@ test.describe('SEC-04: separate web and admin sessions @p0 @security @admin', ()
         }
 
         // Navigating both apps does not switch either account.
-        await page.goto(`${ADMIN_URL}/dashboard`, { waitUntil: 'domcontentloaded' });
-        await expectAdminPath(page, '/dashboard');
+        await page.goto(`${ADMIN_URL}/pendientes`, { waitUntil: 'domcontentloaded' });
+        await expectAdminPath(page, '/pendientes');
         await page.goto(`${WEB_URL}/es/`, { waitUntil: 'domcontentloaded' });
         expect(await whoIs({ request: page.request, surface: 'web' })).toBe(webUser.id);
         expect(await whoIs({ request: page.request, surface: 'admin' })).toBe(admin.id);
 
         // ── AC-15: sign out from the admin's user menu ────────────────────
-        await page.goto(`${ADMIN_URL}/dashboard`, { waitUntil: 'domcontentloaded' });
-        await expectAdminPath(page, '/dashboard');
+        await page.goto(`${ADMIN_URL}/pendientes`, { waitUntil: 'domcontentloaded' });
+        await expectAdminPath(page, '/pendientes');
         // The menu is server-rendered before it hydrates: a click that lands
         // first only focuses the button (measured locally), so retry until the
         // menu actually opens.
@@ -197,8 +197,8 @@ test.describe('SEC-04: separate web and admin sessions @p0 @security @admin', ()
 
         expect(await whoIs({ request: page.request, surface: 'web' })).toBeNull();
         expect(await whoIs({ request: page.request, surface: 'admin' })).toBe(admin.id);
-        await page.goto(`${ADMIN_URL}/dashboard`, { waitUntil: 'domcontentloaded' });
-        await expectAdminPath(page, '/dashboard');
+        await page.goto(`${ADMIN_URL}/pendientes`, { waitUntil: 'domcontentloaded' });
+        await expectAdminPath(page, '/pendientes');
     });
 
     test('AC-13: the admin sign-in page signs in, honours only relative redirects, and offers no social login', async ({
@@ -234,9 +234,9 @@ test.describe('SEC-04: separate web and admin sessions @p0 @security @admin', ()
 
         // ── Already signed in → /auth/signin bounces to the panel ──────────
         await page.goto(`${ADMIN_URL}/auth/signin`, { waitUntil: 'domcontentloaded' });
-        await expectAdminPath(page, '/dashboard');
+        await expectAdminPath(page, '/pendientes');
 
-        // ── External redirect is dropped → /dashboard ──────────────────────
+        // ── External redirect is dropped → /pendientes ──────────────────────
         await page.context().clearCookies();
         await page.goto(`${ADMIN_URL}/auth/signin?redirect=//evil.example`, {
             waitUntil: 'domcontentloaded'
@@ -244,7 +244,7 @@ test.describe('SEC-04: separate web and admin sessions @p0 @security @admin', ()
         await page.locator('#email').fill(admin.email);
         await passwordField.fill(admin.password);
         await page.getByRole('button', { name: /Iniciar sesión|Sign in/i }).click();
-        await expectAdminPath(page, '/dashboard');
+        await expectAdminPath(page, '/pendientes');
     });
 
     test('AC-19: an admin account without panel access gets the admin forbidden page, and leaving keeps the web', async ({
@@ -257,7 +257,7 @@ test.describe('SEC-04: separate web and admin sessions @p0 @security @admin', ()
         await useAdminSession({ page, user: noPanel, adminUrl: ADMIN_URL });
 
         // ── Act: B opens a panel route ─────────────────────────────────────
-        await page.goto(`${ADMIN_URL}/dashboard`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${ADMIN_URL}/pendientes`, { waitUntil: 'domcontentloaded' });
 
         // ── Assert: the ADMIN's forbidden page, with B's email ─────────────
         await expectAdminPath(page, '/auth/forbidden');

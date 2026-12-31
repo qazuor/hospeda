@@ -58,7 +58,7 @@ vi.mock('@/features/conversations/hooks/useUnreadCount', () => ({
 
 // ── Sidebar context mock ──────────────────────────────────────────────────────
 let mockIsMobileOpen = false;
-let mockPathname = '/dashboard';
+let mockPathname = '/pendientes';
 const mockCloseMobile = vi.fn();
 const mockOpenMobile = vi.fn();
 
@@ -132,7 +132,7 @@ describe('Sidebar', () => {
         mockCurrentSidebar = undefined;
         mockVisibleItems = [];
         mockIsMobileOpen = false;
-        mockPathname = '/dashboard';
+        mockPathname = '/pendientes';
     });
 
     it.each([
@@ -186,7 +186,7 @@ describe('Sidebar', () => {
                     type: 'link',
                     id: 'home',
                     label: 'Inicio',
-                    route: '/dashboard',
+                    route: '/pendientes',
                     exact: true,
                     onMissing: 'disable',
                     disabled: false
@@ -243,7 +243,7 @@ describe('Sidebar', () => {
                     type: 'link',
                     id: 'home',
                     label: 'Inicio',
-                    route: '/dashboard',
+                    route: '/pendientes',
                     exact: true,
                     onMissing: 'disable',
                     disabled: false
@@ -347,7 +347,7 @@ describe('Sidebar', () => {
                     type: 'link',
                     id: 'dashboard',
                     label: 'Dashboard',
-                    route: '/dashboard',
+                    route: '/pendientes',
                     exact: true,
                     onMissing: 'disable',
                     disabled: false

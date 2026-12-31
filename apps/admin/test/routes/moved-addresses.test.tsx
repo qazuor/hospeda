@@ -372,7 +372,7 @@ describe('content route migration', () => {
         user = { ...user, permissions };
         const router = routerAt({ path });
         render(<RouterProvider router={router} />);
-        await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'));
+        await waitFor(() => expect(router.state.location.pathname).toBe('/pendientes'));
     });
 
     it.each([

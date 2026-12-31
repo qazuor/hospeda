@@ -69,20 +69,20 @@ describe('UmamiPageviews', () => {
 
     it('counts the initial page, waiting for the identity under the authenticated layout', () => {
         // Arrange
-        resolve({ path: '/dashboard', title: 'Panel · Hospeda Admin' });
+        resolve({ path: '/pendientes', title: 'Panel · Hospeda Admin' });
 
         // Act
         render(<UmamiPageviews />);
 
         // Assert: no referrer key, the tracker keeps document.referrer
         expect(mockTrackPageview.mock.calls).toEqual([
-            [{ url: `${ORIGIN}/dashboard`, title: 'Panel · Hospeda Admin', awaitIdentity: true }]
+            [{ url: `${ORIGIN}/pendientes`, title: 'Panel · Hospeda Admin', awaitIdentity: true }]
         ]);
     });
 
     it('counts each navigation with the previous page as referrer', () => {
         // Arrange
-        resolve({ path: '/dashboard', title: 'Panel' });
+        resolve({ path: '/pendientes', title: 'Panel' });
         const { rerender } = render(<UmamiPageviews />);
 
         // Act
@@ -95,7 +95,7 @@ describe('UmamiPageviews', () => {
             {
                 url: `${ORIGIN}/users?page=2`,
                 title: 'Usuarios',
-                referrer: '/dashboard',
+                referrer: '/pendientes',
                 awaitIdentity: true
             }
         ]);
@@ -114,7 +114,7 @@ describe('UmamiPageviews', () => {
         const { rerender } = render(<UmamiPageviews />);
 
         // Act
-        resolve({ path: '/dashboard', title: 'Panel' });
+        resolve({ path: '/pendientes', title: 'Panel' });
         rerender(<UmamiPageviews />);
 
         // Assert
@@ -124,7 +124,7 @@ describe('UmamiPageviews', () => {
 
     it('does not count the same location twice on a re-render', () => {
         // Arrange
-        resolve({ path: '/dashboard', title: 'Panel' });
+        resolve({ path: '/pendientes', title: 'Panel' });
         const { rerender } = render(<UmamiPageviews />);
 
         // Act

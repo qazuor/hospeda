@@ -89,7 +89,7 @@ describe('first pageview waits for the staff identity', () => {
         const mod = await loadFreshModule();
         mod.initUmami();
         const umami = loadTrackerScript();
-        mod.trackPageview({ url: `${ORIGIN}/dashboard`, title: 'Panel', awaitIdentity: true });
+        mod.trackPageview({ url: `${ORIGIN}/pendientes`, title: 'Panel', awaitIdentity: true });
         // Had the pageview gone out, Umami answers it now and the tracker holds a token.
         umami.respond();
 
@@ -108,7 +108,7 @@ describe('first pageview waits for the staff identity', () => {
         const mod = await loadFreshModule();
         mod.initUmami();
         mod.identifyUser('staff-1');
-        mod.trackPageview({ url: `${ORIGIN}/dashboard`, title: 'Panel', awaitIdentity: true });
+        mod.trackPageview({ url: `${ORIGIN}/pendientes`, title: 'Panel', awaitIdentity: true });
 
         // Act
         const umami = loadTrackerScript();
@@ -124,7 +124,7 @@ describe('first pageview waits for the staff identity', () => {
         const mod = await loadFreshModule();
         mod.initUmami();
         const umami = loadTrackerScript();
-        mod.trackPageview({ url: `${ORIGIN}/dashboard`, title: 'Panel', awaitIdentity: true });
+        mod.trackPageview({ url: `${ORIGIN}/pendientes`, title: 'Panel', awaitIdentity: true });
         expect(umami.track).not.toHaveBeenCalled();
 
         // Act
@@ -141,7 +141,7 @@ describe('first pageview waits for the staff identity', () => {
         const mod = await loadFreshModule();
         mod.initUmami();
         const umami = loadTrackerScript();
-        mod.trackPageview({ url: `${ORIGIN}/dashboard`, title: 'Panel', awaitIdentity: true });
+        mod.trackPageview({ url: `${ORIGIN}/pendientes`, title: 'Panel', awaitIdentity: true });
 
         // Act / Assert
         vi.advanceTimersByTime(mod.FIRST_PAGEVIEW_IDENTITY_TIMEOUT_MS - 1);
@@ -177,24 +177,24 @@ describe('later pageviews', () => {
         mod.initUmami();
         const umami = loadTrackerScript();
         mod.identifyUser('staff-1');
-        mod.trackPageview({ url: `${ORIGIN}/dashboard`, title: 'Panel', awaitIdentity: true });
+        mod.trackPageview({ url: `${ORIGIN}/pendientes`, title: 'Panel', awaitIdentity: true });
 
         // Act
         mod.trackPageview({
             url: `${ORIGIN}/users`,
             title: 'Usuarios',
-            referrer: '/dashboard',
+            referrer: '/pendientes',
             awaitIdentity: true
         });
 
         // Assert
         expect(payloads(umami)).toEqual([
-            { website: 'site-id', url: `${ORIGIN}/dashboard`, title: 'Panel' },
+            { website: 'site-id', url: `${ORIGIN}/pendientes`, title: 'Panel' },
             {
                 website: 'site-id',
                 url: `${ORIGIN}/users`,
                 title: 'Usuarios',
-                referrer: '/dashboard'
+                referrer: '/pendientes'
             }
         ]);
     });
@@ -204,7 +204,7 @@ describe('later pageviews', () => {
         const mod = await loadFreshModule();
         mod.initUmami();
         const umami = loadTrackerScript();
-        mod.trackPageview({ url: `${ORIGIN}/dashboard`, title: 'Panel', awaitIdentity: true });
+        mod.trackPageview({ url: `${ORIGIN}/pendientes`, title: 'Panel', awaitIdentity: true });
         mod.trackPageview({ url: `${ORIGIN}/users`, title: 'Usuarios', awaitIdentity: true });
         expect(umami.track).not.toHaveBeenCalled();
 
@@ -213,7 +213,7 @@ describe('later pageviews', () => {
 
         // Assert
         expect(payloads(umami).map((payload) => payload.url)).toEqual([
-            `${ORIGIN}/dashboard`,
+            `${ORIGIN}/pendientes`,
             `${ORIGIN}/users`
         ]);
     });
@@ -224,7 +224,7 @@ describe('later pageviews', () => {
         const umami = installUmamiTrackerStub();
 
         // Act
-        mod.trackPageview({ url: `${ORIGIN}/dashboard`, title: 'Panel', awaitIdentity: false });
+        mod.trackPageview({ url: `${ORIGIN}/pendientes`, title: 'Panel', awaitIdentity: false });
 
         // Assert
         expect(umami.track).not.toHaveBeenCalled();
@@ -235,7 +235,7 @@ describe('later pageviews', () => {
         const mod = await loadFreshModule();
         mod.initUmami();
         mod.markVisitorAnonymous();
-        mod.trackPageview({ url: `${ORIGIN}/dashboard`, title: 'Panel', awaitIdentity: true });
+        mod.trackPageview({ url: `${ORIGIN}/pendientes`, title: 'Panel', awaitIdentity: true });
 
         // Act: blocked, then something defines a tracker anyway
         trackerScript()?.dispatchEvent(new Event('error'));
@@ -253,7 +253,7 @@ describe('custom events fired during the hold', () => {
         mod.initUmami();
         const umami = loadTrackerScript();
         mod.trackEvent('admin_tour_shown', { role: null, source: null, tour_id: 'welcome' });
-        mod.trackPageview({ url: `${ORIGIN}/dashboard`, title: 'Panel', awaitIdentity: true });
+        mod.trackPageview({ url: `${ORIGIN}/pendientes`, title: 'Panel', awaitIdentity: true });
         // Had the event gone out, Umami answers it now and the tracker holds a token.
         umami.respond();
         await Promise.resolve();

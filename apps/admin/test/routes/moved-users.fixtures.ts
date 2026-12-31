@@ -22,7 +22,7 @@ export const userCases = [
         sectionId: 'clientes',
         itemId: 'todos-usuarios',
         deniedPermissions: [permission],
-        denied: permission === P.ACCESS_PANEL_ADMIN ? '/auth/forbidden' : '/dashboard',
+        denied: permission === P.ACCESS_PANEL_ADMIN ? '/auth/forbidden' : '/pendientes',
         query: suffix === '/' ? '?q=sample&roles=ADMIN' : undefined,
         search: suffix === '/' ? { q: 'sample', roles: 'ADMIN' } : undefined,
         filter: suffix === '/' ? 'input[value="sample"]' : undefined

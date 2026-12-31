@@ -498,7 +498,7 @@ import {
 <Breadcrumb>
   <BreadcrumbList>
     <BreadcrumbItem>
-      <BreadcrumbLink href="/dashboard">Dashboard</BreadcrumbLink>
+      <BreadcrumbLink href="/pendientes">Pendientes</BreadcrumbLink>
     </BreadcrumbItem>
     <BreadcrumbSeparator />
     <BreadcrumbItem>

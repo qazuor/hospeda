@@ -187,7 +187,6 @@ vi.mock('@/config/ia/validate', () => ({
                 ]
             }
         },
-        dashboards: {},
         createActions: {
             newAccommodation: {
                 id: 'newAccommodation',
@@ -252,7 +251,6 @@ function buildRoleConfig(bottomNav: string[] | null, fab: string | null = null):
         enabled: true,
         label: 'Admin',
         mainMenu: ['inicio', 'catalogo'],
-        dashboard: 'adminBaseDashboard',
         topbar: { showSearch: false, showQuickCreate: null, accountInMenu: true },
         mobile: { bottomNav, fab },
         labelOverrides: {}

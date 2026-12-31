@@ -45,6 +45,11 @@ vi.mock('@/components/shared/UnsavedChangesGuard', () => ({
     },
     UnsavedChangesConfirmation: () => null
 }));
+const setSentrySizes = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/sentry', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    setSentrySizes
+}));
 vi.mock('@/hooks/direct-email', () => ({
     getDirectEmailErrorKey: () => 'admin-direct-email.errors.generic',
     getDirectEmailSendErrorKey: () => 'admin-direct-email.errors.sendFailedCheckHistory',
@@ -332,5 +337,31 @@ describe('ComposeForm — unsaved changes (HOS-3930)', () => {
         type();
 
         expect(guard.isDirty?.()).toBe(true);
+    });
+});
+
+describe('ComposeForm — draft sizes for the crash report (HOS-3960)', () => {
+    it('reports the sizes of the draft, never its content, and clears them on leaving', () => {
+        const { unmount } = render(<ComposeForm />);
+        fillValidForm();
+
+        expect(setSentrySizes).toHaveBeenLastCalledWith({
+            name: 'direct_email_compose',
+            sizes: {
+                subjectLength: 'Propuesta'.length,
+                bodyLength: JSON.stringify(BODY).length,
+                recipientCount: 2
+            }
+        });
+        const reported = JSON.stringify(setSentrySizes.mock.calls);
+        for (const content of ['Propuesta', 'Hola', '@x.com']) {
+            expect(reported).not.toContain(content);
+        }
+
+        unmount();
+        expect(setSentrySizes).toHaveBeenLastCalledWith({
+            name: 'direct_email_compose',
+            sizes: null
+        });
     });
 });

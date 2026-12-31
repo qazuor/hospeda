@@ -137,6 +137,48 @@
             "address": "/sponsors",
             "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
             "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "apps/admin/docs/route-audit.md",
+            "address": "/dashboard",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "docs/admin-pages-audit-report.md",
+            "address": "/dashboard",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/phase-1/01-code-structure.md",
+            "address": "/dashboard",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/phase-1/02-navigation.md",
+            "address": "/dashboard",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/phase-2/10-impersonation.md",
+            "address": "/dashboard",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/proposals/01-information-architecture.md",
+            "address": "/dashboard",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/proposals/03-dashboards.md",
+            "address": "/dashboard",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
         }
     ]
 }

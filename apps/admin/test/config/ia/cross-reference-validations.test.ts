@@ -76,17 +76,6 @@ function makeValidConfig(): ConfigInput {
                 ]
             }
         },
-        dashboards: {
-            mainDashboard: {
-                widgets: [
-                    {
-                        id: 'widget1',
-                        type: 'kpi' as const,
-                        label: 'KPI'
-                    }
-                ]
-            }
-        },
         createActions: {
             createFoo: {
                 id: 'createFoo',
@@ -99,7 +88,6 @@ function makeValidConfig(): ConfigInput {
                 enabled: true,
                 label: 'Admin',
                 mainMenu: ['sectionA', 'sectionB'],
-                dashboard: 'mainDashboard',
                 topbar: {
                     showSearch: false,
                     showQuickCreate: ['createFoo'] as string[],
@@ -133,7 +121,6 @@ function getAdmin(config: ConfigInput) {
         enabled: boolean;
         label: string;
         mainMenu?: string[];
-        dashboard?: string;
         topbar?: {
             showSearch: boolean;
             showQuickCreate: string[] | 'all' | null;
@@ -213,21 +200,6 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
                     i.path.join('.').includes(`${DEFERRED_ROLE}.mainMenu`)
                 ) ?? [];
             expect(sponsorMainMenuIssues).toHaveLength(0);
-        });
-    });
-
-    // ── §13.3 Role dashboard refs ─────────────────────────────────────────────
-
-    describe('§13.3 role dashboard refs', () => {
-        it('should fail when dashboard references a non-existent dashboard', () => {
-            const config = makeValidConfig();
-            const admin = getAdmin(config);
-            admin.dashboard = 'ghostDashboard';
-
-            const result = Schema.safeParse(config);
-            expect(result.success).toBe(false);
-            const paths = result.error?.issues.map((i) => i.path.join('.')) ?? [];
-            expect(paths).toContain(`roles.${RoleEnum.ADMIN}.dashboard`);
         });
     });
 

@@ -169,7 +169,7 @@ describe('/comunicacion/vista-previa (HOS-2519)', () => {
         expect(
             screen.getByRole('heading', { level: 1, name: 'admin-common.states.loading' })
         ).toBeInTheDocument();
-        expect(mocks.navigate).toHaveBeenCalledWith({ to: '/dashboard' });
+        expect(mocks.navigate).toHaveBeenCalledWith({ to: '/pendientes' });
         expect(screen.queryByText('Aviso de renovación')).not.toBeInTheDocument();
         expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
         expect(mocks.fetchApi).not.toHaveBeenCalled();

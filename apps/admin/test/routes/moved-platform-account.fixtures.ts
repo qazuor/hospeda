@@ -1,7 +1,7 @@
 import { PermissionEnum as P } from '@repo/schemas';
 
 const panel = [P.ACCESS_PANEL_ADMIN];
-const dashboard = '/dashboard';
+const dashboard = '/pendientes';
 const forbidden = '/auth/forbidden';
 const flags = [P.FEATURE_FLAG_MANAGE];
 const analytics = [P.ANALYTICS_VIEW];

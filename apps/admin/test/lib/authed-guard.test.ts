@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import type { AuthState } from '@/lib/auth-session';
 import { decideAuthedGuard } from '../../src/lib/authed-guard';
 
-const DEFAULT_PATH = '/dashboard';
+const DEFAULT_PATH = '/pendientes';
 
 const baseAuthState = (overrides: Partial<AuthState>): AuthState => ({
     userId: 'user-123',

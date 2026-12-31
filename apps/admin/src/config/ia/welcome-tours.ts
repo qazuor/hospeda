@@ -11,7 +11,7 @@ export const welcomeTours = {
      * Welcome tour for ADMIN role.
      *
      * Guides the admin through: greeting → sections (main menu) →
-     * dashboard cards (entities / crons / system-health / moderation) →
+     * pending work inbox →
      * quick-create + search → help / replay hint.
      */
     'admin.welcome': {
@@ -36,10 +36,10 @@ export const welcomeTours = {
                 side: 'bottom'
             },
             {
-                id: 'dashboard-region',
-                target: 'data-tour:dashboard-region',
-                title: 'Tablero de operaciones',
-                body: 'Acá ves el estado de las entidades del catálogo y las tareas de moderación pendientes.',
+                id: 'pending-work',
+                target: 'data-tour:pending-work',
+                title: 'Pendientes',
+                body: 'Al entrar al panel ves las cosas que esperan una decisión, ordenadas por urgencia.',
                 side: 'top'
             },
             {
@@ -80,7 +80,7 @@ export const welcomeTours = {
      * Welcome tour for SUPER_ADMIN role.
      *
      * Extends the admin welcome with super-specific content:
-     * greeting → 7 sections → base dashboard cards + Audit Logs + Billing stats →
+     * greeting → 7 sections → pending work inbox →
      * help / replay hint.
      */
     'superAdmin.welcome': {
@@ -105,10 +105,10 @@ export const welcomeTours = {
                 side: 'bottom'
             },
             {
-                id: 'dashboard-region',
-                target: 'data-tour:dashboard-region',
-                title: 'Tablero con visión global',
-                body: 'Además de las métricas operativas, tenés acceso a los registros de auditoría y a las estadísticas de facturación de toda la plataforma.',
+                id: 'pending-work',
+                target: 'data-tour:pending-work',
+                title: 'Pendientes',
+                body: 'Al entrar al panel ves las cosas que esperan una decisión, ordenadas por urgencia. Las de plata y las consultas de huéspedes van primero.',
                 side: 'top'
             },
             {

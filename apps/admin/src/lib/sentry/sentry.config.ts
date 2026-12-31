@@ -248,6 +248,25 @@ export function setSentryTags(tags: Record<string, string>): void {
 }
 
 /**
+ * Attach the sizes of what is on screen to the events that follow, as a named
+ * context. It takes numbers only, so no content can travel with them.
+ *
+ * @param input.name - Name of the context.
+ * @param input.sizes - The sizes, or `null` to remove the context.
+ */
+export function setSentrySizes({
+    name,
+    sizes
+}: {
+    readonly name: string;
+    readonly sizes: Readonly<Record<string, number>> | null;
+}): void {
+    if (!isInitialized) return;
+
+    Sentry.setContext(name, sizes ? { ...sizes } : null);
+}
+
+/**
  * Capture an error with Sentry
  */
 export function captureError(

@@ -1072,7 +1072,6 @@ Review moderation adds a `moderationState` (`PENDING | APPROVED | REJECTED`) to
 import {
   resolveInitialModerationState,
   MODERATION_PENDING_THRESHOLD,
-  ModerationAggregationService,
 } from '@repo/service-core';
 ```
 
@@ -1080,7 +1079,6 @@ import {
 |--------|---------|
 | `resolveInitialModerationState(input)` | Computes initial `moderationState` from entity type, verification level, and content-mod score. |
 | `MODERATION_PENDING_THRESHOLD` | `0.5` — score at or above this forces `PENDING`. |
-| `ModerationAggregationService` | Cross-entity pending-count aggregation (destinations, posts, events; accommodations have no moderation state). |
 
 ### Review service methods added in SPEC-166
 

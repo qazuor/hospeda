@@ -39,8 +39,8 @@ vi.mock('@/config/ia/validate', () => {
                     id: 'inicio',
                     label: 'Inicio',
                     icon: 'HomeIcon',
-                    route: '/dashboard',
-                    defaultRoute: '/dashboard',
+                    route: '/pendientes',
+                    defaultRoute: '/pendientes',
                     sidebar: null
                 },
                 catalogo: {
@@ -53,7 +53,6 @@ vi.mock('@/config/ia/validate', () => {
                 }
             },
             sidebars: {},
-            dashboards: {},
             createActions: {},
             roles: {},
             tours: {
@@ -89,7 +88,7 @@ vi.mock('@/config/ia/validate', () => {
                     id: 'for-all',
                     roles: 'all',
                     kind: 'contextual',
-                    route: '/dashboard',
+                    route: '/pendientes',
                     version: 1,
                     trigger: 'auto-first-visit',
                     showWelcomeModal: false,
@@ -175,8 +174,8 @@ const SECTION_INICIO: TestSection = {
     id: 'inicio',
     label: { es: 'Inicio', en: 'Home', pt: 'Início' },
     icon: 'HomeIcon',
-    route: '/dashboard',
-    defaultRoute: '/dashboard',
+    route: '/pendientes',
+    defaultRoute: '/pendientes',
     sidebar: null
 };
 
@@ -322,10 +321,10 @@ describe('useContextualTourForRoute', () => {
         expect(result.current).toBeUndefined();
     });
 
-    it('returns the for-all contextual tour when section canonical route is /dashboard', () => {
+    it('returns the for-all contextual tour when section canonical route is /pendientes', () => {
         mockActiveSection = SECTION_INICIO;
 
-        const { result } = renderHook(() => useContextualTourForRoute({ pathname: '/dashboard' }));
+        const { result } = renderHook(() => useContextualTourForRoute({ pathname: '/pendientes' }));
 
         expect(result.current?.id).toBe('for-all');
     });

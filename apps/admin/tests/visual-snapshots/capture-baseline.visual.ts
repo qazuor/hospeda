@@ -28,7 +28,7 @@ type PageSpec = {
 };
 
 const PAGES: ReadonlyArray<PageSpec> = [
-    { key: 'dashboard', path: '/dashboard' },
+    { key: 'pendientes', path: '/pendientes' },
     { key: 'accommodations-list', path: '/accommodations' },
     { key: 'settings', path: '/cuenta/preferencias' }
 ];
