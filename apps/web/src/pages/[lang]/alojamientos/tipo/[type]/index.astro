@@ -224,7 +224,8 @@ const { canonicalPath, prevPath, nextPath } = buildPaginationLinks({
 });
 
 /** Build the sidebar's `initialParams` so server-rendered state matches the URL on first paint. */
-const initialParams: Record<string, string> = { ...buildComplexInitialParams({ family }) };
+const initialParams: Record<string, string> = {};
+Object.assign(initialParams, buildComplexInitialParams({ family }));
 if (q) initialParams.q = q;
 if (destinationIds) initialParams.destinationIds = destinationIds;
 if (minPrice !== undefined) initialParams.minPrice = String(minPrice);

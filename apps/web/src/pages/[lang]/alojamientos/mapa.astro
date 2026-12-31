@@ -181,7 +181,8 @@ const { filterGroups, sortOptions } = buildAccommodationMapFilters({
 });
 
 // Build initial filter params for the sidebar
-const initialParams: Record<string, string> = { ...buildComplexInitialParams({ family }) };
+const initialParams: Record<string, string> = {};
+Object.assign(initialParams, buildComplexInitialParams({ family }));
 if (q) initialParams.q = q;
 if (types) initialParams.types = types;
 if (destinationIds) initialParams.destinationIds = destinationIds;

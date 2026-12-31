@@ -108,7 +108,9 @@ describe('alojamientos/mapa.astro — filters forwarded to the viewport-search r
         expect(src).toContain(
             'const { family } = parseAccommodationListingFilters({ searchParams: url.searchParams });'
         );
-        expect(src).toContain('{ ...buildComplexInitialParams({ family }) }');
+        expect(src).toContain(
+            'Object.assign(initialParams, buildComplexInitialParams({ family }));'
+        );
         const start = src.indexOf('<FilterSidebar');
         const sidebar = src.slice(start, src.indexOf('/>', start));
         expect(sidebar).toContain('initialParams={initialParams}');

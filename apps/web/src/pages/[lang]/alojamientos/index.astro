@@ -451,7 +451,8 @@ const typeClearChip = buildClearFacetChip({
 // stays coherent with the chip row and SEO decision for a legacy
 // singular-only `?type=HOTEL` link too — mirrors the events/blog pages,
 // which already seed their sidebar from their own hoisted active-values var.
-const initialParams: Record<string, string> = { ...buildComplexInitialParams({ family }) };
+const initialParams: Record<string, string> = {};
+Object.assign(initialParams, buildComplexInitialParams({ family }));
 if (q) initialParams.q = q;
 if (typeActiveValues.length > 0)
 	initialParams.types = canonicalizeFacetValues({ values: typeActiveValues }).join(',');

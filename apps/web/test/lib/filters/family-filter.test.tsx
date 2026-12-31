@@ -162,7 +162,9 @@ describe.each([
     );
 
     it('opens the panel with the value of the URL', () => {
-        expect(src).toContain('{ ...buildComplexInitialParams({ family }) }');
+        expect(src).toContain(
+            'Object.assign(initialParams, buildComplexInitialParams({ family }));'
+        );
         expect(src).toContain('initialParams={initialParams}');
     });
 });
