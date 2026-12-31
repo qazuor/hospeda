@@ -131,7 +131,7 @@ export function isUnclearFormNumber({
     readonly text: string;
     readonly locale: UnitGroupFormLocale;
 }): boolean {
-    return /^[-\d.,\s]*\d[\d.,\s]*$/.test(text) && Number.isNaN(parseFormNumber({ text, locale }));
+    return /^(?:[-.,\s]*\d)+[.,\s]*$/.test(text) && Number.isNaN(parseFormNumber({ text, locale }));
 }
 
 /**
