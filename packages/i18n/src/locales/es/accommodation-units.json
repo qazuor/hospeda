@@ -207,6 +207,18 @@
             },
             "saved": "Listo. Guardamos los cambios.",
             "created": "Listo. Ya está en tu lista, sin publicar.",
+            "priceUnclear": "No se entiende este precio. Escribilo así: 15.000 o 15000,50.",
+            "integerUnclear": "No se entiende este número. Escribilo sin puntos ni comas.",
+            "review": {
+                "price": {
+                    "BED": "Revisá este precio: ahora es el de una cama, no el de la habitación entera.",
+                    "UNIT": "Revisá este precio: ahora es el de la habitación entera, no el de una cama."
+                },
+                "capacity": {
+                    "BED": "Revisá este número: ahora cuenta camas, no personas.",
+                    "UNIT": "Revisá este número: ahora cuenta personas, no camas."
+                }
+            },
             "error": {
                 "fields": "Revisá los campos marcados.",
                 "save": "No pudimos guardar. Probá de nuevo.",
@@ -229,7 +241,9 @@
                 },
                 "maxUnits": "Una ficha puede tener hasta {{max}} {{nouns}} en total.",
                 "maxGroups": "Llegaste al máximo de tu lista: {{max}} tipos de {{noun}} por ficha.",
-                "bedSale": "Solo un hotel o un hostel puede vender por cama."
+                "bedSale": "Solo un hotel o un hostel puede vender por cama.",
+                "unconfirmedEdit": "No pudimos confirmar si se guardó. Probá guardar otra vez.",
+                "alreadySaved": "Esto ya se había guardado, sin tus últimos cambios. Buscalo en tu lista de {{nouns}} para corregirlo."
             }
         }
     },

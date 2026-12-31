@@ -207,6 +207,18 @@
             },
             "saved": "Done. We saved your changes.",
             "created": "Done. It is now on your list, not published yet.",
+            "priceUnclear": "We can't tell what this price is. Write it like this: 15,000 or 15000.50.",
+            "integerUnclear": "We can't tell what this number is. Write it without dots or commas.",
+            "review": {
+                "price": {
+                    "BED": "Check this price: it is now for one bed, not for the whole room.",
+                    "UNIT": "Check this price: it is now for the whole room, not for one bed."
+                },
+                "capacity": {
+                    "BED": "Check this number: it now counts beds, not guests.",
+                    "UNIT": "Check this number: it now counts guests, not beds."
+                }
+            },
             "error": {
                 "fields": "Check the marked fields.",
                 "save": "We couldn't save. Try again.",
@@ -229,7 +241,9 @@
                 },
                 "maxUnits": "A listing can have up to {{max}} {{nouns}} in total.",
                 "maxGroups": "Your list is full: {{max}} types of {{noun}} per listing.",
-                "bedSale": "Only a hotel or a hostel can sell by the bed."
+                "bedSale": "Only a hotel or a hostel can sell by the bed.",
+                "unconfirmedEdit": "We couldn't confirm whether it was saved. Try saving again.",
+                "alreadySaved": "This had already been saved, without your latest changes. Find it on your list of {{nouns}} to correct it."
             }
         }
     },
