@@ -40,7 +40,8 @@ export type TrialStartDeniedReason =
     | 'USER_ALREADY_HAS_TRIAL_ROW'
     | 'EMAIL_PSEUDONYM_ALREADY_USED'
     /** An offered agreement waits for the owner's answer (AC-19.3). */
-    | 'AGREEMENT_RESPONSE_REQUIRED';
+    | 'AGREEMENT_RESPONSE_REQUIRED'
+    | 'AGREEMENT_RESPONSE_CLOSING';
 
 /* ------------------------------------------------------------------ */
 /* Reader port (read-only; consumed by PB1 without lock)              */
@@ -165,7 +166,9 @@ export interface TrialStartTransaction extends TrialStartReader {
      * Server-composed owner policy: whether an unanswered offer forbids starting anything new.
      * Read inside the transaction, never only by the caller's button. A failure must throw.
      */
-    readAgreementPublicationBlock(): Promise<'AGREEMENT_RESPONSE_REQUIRED' | null>;
+    readAgreementPublicationBlock(): Promise<
+        'AGREEMENT_RESPONSE_REQUIRED' | 'AGREEMENT_RESPONSE_CLOSING' | null
+    >;
 
     /**
      * Inserts an active or consumed trial row. Returns `false` when a UNIQUE

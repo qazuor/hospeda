@@ -91,7 +91,8 @@ export async function publishClaimedListings(input: {
                 // An unanswered offer is a wait, not a failure (AC-18.8).
                 if (
                     error.reason === 'TRIAL_START_BLOCKED' ||
-                    error.reason === 'AGREEMENT_RESPONSE_REQUIRED'
+                    error.reason === 'AGREEMENT_RESPONSE_REQUIRED' ||
+                    error.reason === 'AGREEMENT_RESPONSE_CLOSING'
                 )
                     return { state: 'PENDING', reason: null };
                 reason = claimRefusalReason(error);

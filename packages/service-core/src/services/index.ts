@@ -117,12 +117,17 @@ export {
     abandonAgreementVersion
 } from './billing/agreement/abandon-agreement-version.service.ts';
 export type { AgreementResponsePorts } from './billing/agreement/agreement-customer-response';
+export type { AgreementExitStatus } from './billing/agreement/agreement-exit';
 export { readAgreementPublicationBlock } from './billing/agreement/agreement-publication-policy';
 export { AgreementVersionRaceError } from './billing/agreement/agreement-version-race-error.ts';
 export {
     type ApplyAgreementVersionResult,
     applyAgreementVersion
 } from './billing/agreement/apply-agreement-version.service.ts';
+export {
+    type ContinueWithoutAgreementPorts,
+    continueWithoutAgreement
+} from './billing/agreement/continue-without-agreement.service';
 export { failAgreementVersionInTx } from './billing/agreement/fail-agreement-version.ts';
 export {
     AGREEMENT_LINK_NO_LONGER_VALID,

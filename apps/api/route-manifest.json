@@ -3591,6 +3591,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/billing/agreements/:agreementId/continue-without"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/billing/agreements/:agreementId/interest"
         },
         {

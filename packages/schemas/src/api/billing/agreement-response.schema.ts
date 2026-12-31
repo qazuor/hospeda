@@ -18,6 +18,20 @@ export const AgreementInterestRequestSchema = z.strictObject({
 /** Validated interest request. */
 export type AgreementInterestRequest = z.infer<typeof AgreementInterestRequestSchema>;
 
+/** "Continue without an agreement" needs the explicit confirmation of the offered version. */
+export const AgreementContinueWithoutRequestSchema = z.strictObject({
+    versionId: z.string().uuid(),
+    requestId: z.string().uuid(),
+    confirmed: z.literal(true)
+});
+/** Validated confirmed continuation. */
+export type AgreementContinueWithoutRequest = z.infer<typeof AgreementContinueWithoutRequestSchema>;
+
+/** `WITHDRAWN` only after a safe close; `CLOSING` while a cancellation is still pending. */
+export const AgreementContinueWithoutResponseSchema = z.strictObject({
+    status: z.enum(['WITHDRAWN', 'CLOSING'])
+});
+
 /** Durable receipt returned by adjustment submission and replay. */
 export const AgreementAdjustmentResponseSchema = z.strictObject({
     requestId: z.string().uuid(),

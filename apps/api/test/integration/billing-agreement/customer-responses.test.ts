@@ -98,6 +98,26 @@ describe('customer response HTTP contracts', () => {
     });
 });
 
+describe('continue without an agreement HTTP contract', () => {
+    it('needs the confirmation, hides foreign agreements, refuses impersonation and closes', async () => {
+        const f = await getDb().transaction((tx) => offered(tx));
+        const url = `/api/v1/protected/billing/agreements/${f.agreementId}/continue-without`;
+        const request = { versionId: f.versionId, requestId: crypto.randomUUID(), confirmed: true };
+        const post = (body: unknown, userId = f.userId) =>
+            app.request(url, {
+                method: 'POST',
+                headers: actorHeaders({ id: userId }),
+                body: JSON.stringify(body)
+            });
+
+        expect((await post({ ...request, confirmed: false })).status).toBe(400);
+        expect((await post(request, crypto.randomUUID())).status).toBe(404);
+        const closed = await readResponse(await post(request));
+        expect(closed.status).toBe(200);
+        expect(closed.body.data).toEqual({ status: 'WITHDRAWN' });
+    });
+});
+
 describe('who is told about a response', () => {
     async function account(effect?: 'grant' | 'deny') {
         const [row] = await getDb()

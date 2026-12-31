@@ -197,7 +197,7 @@ export async function enqueueAgreementCustomerResponse(
         readonly createdBy: string;
         readonly tradeName: string;
         readonly occurrenceId: string;
-        readonly kind: 'adjustment-requested' | 'interest-recorded';
+        readonly kind: 'adjustment-requested' | 'interest-recorded' | 'customer-withdrew';
         readonly message?: string;
     },
     ports: AgreementResponsePorts

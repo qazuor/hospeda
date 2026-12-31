@@ -270,6 +270,8 @@ export const SET_LISTING_PUBLICATION_REASON_MESSAGES: Readonly<Record<string, st
         'Llegaste a la cantidad máxima de publicaciones activas que permite tu plan. Pausá otra publicación o mejorá tu plan.',
     AGREEMENT_RESPONSE_REQUIRED:
         'Tenés una propuesta sin responder. Antes de publicar algo que todavía no tenés cubierto, elegí cómo seguir desde Mi cuenta. Lo que ya tenés cubierto sigue igual.',
+    AGREEMENT_RESPONSE_CLOSING:
+        'Estamos cerrando el intento de pago de tu propuesta. Probá publicar de nuevo en unos minutos.',
     [FIRST_PUBLISH_PAUSED_REASON]:
         'Hospeda pausó por un tiempo las altas nuevas, así que ahora no se puede empezar la prueba gratis publicando. Probá más adelante.',
     LISTING_INCOMPLETE:

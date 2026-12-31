@@ -5,11 +5,9 @@
  * @module services/billing/agreement/close-offered-manual-payer
  */
 import { agreementModel, type DrizzleClient, reconciliationInventoryModel } from '@repo/db';
-import type { Actor } from '../../../types';
 import { abandonPendingAgreementPayer } from './abandon-pending-agreement-payer.ts';
 import { agreementPayerAuthorizing } from './agreement-errors.ts';
 import type { AgreementScopeLock } from './agreement-scope-lock.ts';
-import { assertNotOwnAgreement } from './assert-agreement-staff-access.ts';
 import {
     closeOfferedCardPayerInTx,
     type OfferedCardPayerClosure,
@@ -18,6 +16,11 @@ import {
     prepareOfferedCardPayerClosure
 } from './close-offered-card-payer.ts';
 import { emitAgreementCoverageChanges } from './emit-agreement-coverage-changes.ts';
+import {
+    assertOfferClosureActor,
+    isOfferOwner,
+    type OfferClosureActor
+} from './offer-closure-actor.ts';
 import { readLiveVersionPayer } from './read-offered-version.ts';
 
 /** How the payer of the offered version closes; decided by its payment method alone. */
@@ -47,7 +50,7 @@ export async function closeOfferedManualPayerInTx(
         readonly tx: DrizzleClient;
         readonly scopeLock: AgreementScopeLock;
         readonly payer: { readonly id: string };
-        readonly actor: Actor;
+        readonly actor: OfferClosureActor;
         readonly now: Date;
     },
     ports: Pick<OfferedCardPayerClosurePorts, 'coverageNotices'> = {}
@@ -68,7 +71,7 @@ export async function closeOfferedManualPayerInTx(
         offer?.agreement.id !== scopeLock.agreementId
     )
         throw new Error('Agreement scope lock does not match payer');
-    assertNotOwnAgreement({ actor, customerUserId: subscription.userId });
+    assertOfferClosureActor({ actor, customerUserId: subscription.userId });
     if (offer.version.status !== 'OFFERED' || offer.agreement.status !== 'OFFERED')
         throw agreementPayerAuthorizing();
     if (subscription.status === 'ABANDONED') {
@@ -80,8 +83,9 @@ export async function closeOfferedManualPayerInTx(
     const { changedVerticals } = await abandonPendingAgreementPayer({
         tx,
         payer,
-        onMismatch: 'FORCE',
-        actorId: actor.id,
+        ...(isOfferOwner(actor)
+            ? { onMismatch: 'MARK' as const }
+            : { onMismatch: 'FORCE' as const, actorId: actor.id }),
         now
     });
     const userId = subscription.userId;
@@ -99,7 +103,7 @@ export async function closeOfferedManualPayerInTx(
 export async function prepareOfferedPayerClosure(
     input: {
         readonly payer: { readonly id: string; readonly paymentMethod: string | null };
-        readonly actor: Actor;
+        readonly actor: OfferClosureActor;
     },
     ports: Pick<OfferedCardPayerClosurePorts, 'provider' | 'clock'>
 ): Promise<OfferedPayerClosurePlan> {
@@ -114,7 +118,7 @@ export async function closeOfferedPayerInTx(
         readonly tx: DrizzleClient;
         readonly scopeLock: AgreementScopeLock;
         readonly plan: OfferedPayerClosurePlan;
-        readonly actor: Actor;
+        readonly actor: OfferClosureActor;
         readonly now: Date;
     },
     ports: OfferedCardPayerClosurePorts
