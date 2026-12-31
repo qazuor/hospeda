@@ -427,7 +427,8 @@
                 "CONFIRMED": "Confirmada, sin acreditar",
                 "EXECUTED": "Hecha",
                 "FAILED": "Falló"
-            }
+            },
+            "withoutSubscription": "sin suscripción"
         },
         "types": {
             "accommodation": {
@@ -520,6 +521,13 @@
                 "missing": "Devolución que ya no existe",
                 "forbidden": "Devolución (sin permiso para verla)",
                 "unnamed": "Devolución sin datos"
+            },
+            "addonInstance": {
+                "deleted": "{{name}} (borrado)",
+                "deletedUnnamed": "Complemento borrado",
+                "missing": "Complemento que ya no existe",
+                "forbidden": "Complemento (sin permiso para verlo)",
+                "unnamed": "Complemento sin datos"
             }
         }
     }

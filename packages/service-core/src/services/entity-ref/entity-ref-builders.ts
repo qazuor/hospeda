@@ -53,12 +53,16 @@ function personPart(facts: EntityRefPersonFacts | null) {
     return person ? { kind: 'person' as const, name: person.name, deleted: person.deleted } : null;
 }
 
-/** Who paid and what for: the shared start of the context of payments and refunds. */
+/**
+ * Who paid and what for: the shared start of the context of payments and refunds. The email is
+ * there because two customers can share a name, and staff move money from these references.
+ */
 async function payerParts(
     row: EntityRefPlanFacts & { readonly person: EntityRefPersonFacts | null }
 ) {
     return [
         personPart(row.person),
+        { kind: 'text' as const, value: describeEntityRefPerson(row.person)?.email },
         { kind: 'text' as const, value: await describeEntityRefPlan(row) }
     ];
 }
@@ -166,6 +170,23 @@ export const ENTITY_REF_FINDERS: Readonly<Record<EntityRefType, Finder>> = {
         Promise.all(
             (await entityRefModel.findSubscriptions(input)).map(buildSubscriptionEntityRef)
         ),
+    addonInstance: async (input) =>
+        (await entityRefModel.findAddonInstances(input)).map((row) => {
+            const person = describeEntityRefPerson(row.person);
+            return {
+                type: 'addonInstance' as const,
+                id: row.id,
+                name: [person?.name, row.addonName?.trim()].filter(Boolean).join(' · ') || null,
+                context: entityRefContextOf([
+                    { kind: 'text', value: person?.email },
+                    person?.deleted ? { kind: 'person', name: null, deleted: true } : null,
+                    { kind: 'date', at: iso(row.acquiredAt) },
+                    row.subscriptionId ? null : { kind: 'withoutSubscription' }
+                ]),
+                status: 'ok' as const,
+                ...(row.subscriptionId ? { subscriptionId: row.subscriptionId } : {})
+            };
+        }),
     payment: async (input) =>
         Promise.all(
             (await entityRefModel.findPayments(input)).map(async (row) => ({

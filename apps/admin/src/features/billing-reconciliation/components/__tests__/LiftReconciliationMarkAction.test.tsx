@@ -7,6 +7,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { ApiError } from '@/lib/errors';
+import { plainText } from '../../../../../test/helpers/payment-entity-ref';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { LiftReconciliationMarkAction } from '../LiftReconciliationMarkAction';
 
 const state = vi.hoisted(() => ({
@@ -15,16 +17,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: () => state.permissions }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ isLoading: false }) }));
-vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({
-        locale: 'es',
-        t: (key: string) =>
-            key
-                .split('.')
-                .slice(1)
-                .reduce((obj: any, part) => obj?.[part], es)
-    })
-}));
+vi.unmock('@/hooks/use-translations');
 vi.mock('@/components/ui/ToastProvider', () => ({
     useToast: () => ({ addToast: vi.fn() })
 }));
@@ -47,7 +40,8 @@ const mark: Mark = {
     subject: {
         kind: 'SUBSCRIPTION' as const,
         id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-        status: 'ACTIVE'
+        status: 'ACTIVE',
+        ref: SUBSCRIPTION_ENTITY_REF
     },
     payments: [
         {
@@ -137,6 +131,18 @@ describe('TEST:1697:13 AC:1697:5 lift action', () => {
                         true
             )
         ).toBeInTheDocument();
+    });
+
+    it('says whose mark it is before confirming (HOS-4572)', () => {
+        state.permissions = [PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK];
+        renderAction();
+        fireEvent.click(screen.getByTestId('reconciliation-mark-lift'));
+        const subject = within(screen.getByTestId('reconciliation-mark-lift-dialog')).getByTestId(
+            'reconciliation-mark-subject-text'
+        );
+        expect(plainText(subject)).toBe(
+            'Suscripción: Ana Pérez · Profesional · ana@example.test · Alojamiento · Mensual · Activa'
+        );
     });
 
     it('shows unresolved payments unchecked and resolved payments without a checkbox', () => {
@@ -237,7 +243,8 @@ describe('HOS-2179 D1 a held-charge mark closes only through a refund', () => {
         subject: {
             kind: 'ADDON_INSTANCE' as const,
             id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-            status: 'ACTIVE'
+            status: 'ACTIVE',
+            ref: SUBSCRIPTION_ENTITY_REF
         },
         liftRequiresRefund: true
     };

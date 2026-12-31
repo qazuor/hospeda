@@ -9,7 +9,14 @@
  * on that tail and never compare page contents against a whole-list snapshot, because earlier files
  * of the same worker may have left `MARK_PROPOSAL` refunds in its database (HOS-2406).
  */
-import { eq, idempotencyKeys, reconciliationMarks, refundCalls, refunds } from '@repo/db';
+import {
+    entityRefModel,
+    eq,
+    idempotencyKeys,
+    reconciliationMarks,
+    refundCalls,
+    refunds
+} from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { createPaymentReconciliationMarkPayments } from '../../../src/services/billing/payment/payment-ledger';
 import { openReconciliationMark } from '../../../src/services/billing/reconciliation/open-reconciliation-mark.service';
@@ -184,7 +191,22 @@ describe('HOS-2400 listProposedRefunds', () => {
             status: 'REQUESTED',
             amountMinor: 10000,
             currency: 'ARS',
-            payment: { source: 'PAYMENT', id: seeded.paymentId },
+            payment: {
+                source: 'PAYMENT',
+                id: seeded.paymentId,
+                ref: {
+                    type: 'payment',
+                    id: seeded.paymentId,
+                    name: { kind: 'payment', amountMinor: 10000, currency: 'ARS' },
+                    context: [
+                        { kind: 'person', name: 'Payment test', deleted: false },
+                        { kind: 'text', value: expect.stringContaining('@') },
+                        { kind: 'text', value: 'Payment plan' },
+                        { kind: 'paymentMethod', value: 'CARD' }
+                    ],
+                    status: 'ok'
+                }
+            },
             providerCallCount: 0,
             closesHeldCharge: false
         });
@@ -196,6 +218,20 @@ describe('HOS-2400 listProposedRefunds', () => {
             liftedAt: null,
             subject: { kind: 'SUBSCRIPTION', id: seeded.subscriptionId }
         });
+    });
+
+    it('names the payments of a page with one query, and fails whole when it cannot (HOS-4579)', async () => {
+        await proposalOnMarkedPayment();
+        await proposalOnMarkedPayment();
+        const find = vi.spyOn(entityRefModel, 'findPayments');
+        await listProposedRefunds({ page: 1, pageSize: 100 });
+        expect(find).toHaveBeenCalledTimes(1);
+        expect(find.mock.calls[0]?.[0].ids.length).toBeGreaterThanOrEqual(2);
+
+        find.mockRejectedValue(new Error('names unavailable'));
+        await expect(listProposedRefunds({ page: 1, pageSize: 100 })).rejects.toThrow(
+            'names unavailable'
+        );
     });
 
     it('lists a CONFIRMED proposal that has no provider call', async () => {

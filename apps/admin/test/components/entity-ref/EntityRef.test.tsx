@@ -208,6 +208,27 @@ describe('EntityRef (HOS-4574)', () => {
         expect(screen.getByText('pago del 03/12/2026 · Esperando confirmación')).toBeVisible();
     });
 
+    it('opens the subscription of an add-on, and says so when it has none (HOS-4572)', () => {
+        const addon = {
+            type: 'addonInstance' as const,
+            id: ID,
+            name: 'Ana Pérez · Destacado',
+            context: [],
+            status: 'ok' as const
+        };
+        const { rerender } = render(
+            <EntityRef entity={{ ...addon, subscriptionId: SUBSCRIPTION_ID }} />
+        );
+        expect(screen.getByRole('link', { name: 'Ana Pérez · Destacado' })).toHaveAttribute(
+            'href',
+            `/clientes/suscripciones/${SUBSCRIPTION_ID}`
+        );
+
+        rerender(<EntityRef entity={{ ...addon, context: [{ kind: 'withoutSubscription' }] }} />);
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        expect(shown()).toBe('Ana Pérez · Destacadosin suscripción');
+    });
+
     it('translates every kind of context', () => {
         render(
             <EntityRef

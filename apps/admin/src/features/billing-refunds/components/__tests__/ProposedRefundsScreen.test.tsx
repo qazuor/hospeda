@@ -5,6 +5,11 @@ import { PermissionEnum, type ProposedRefund } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import {
+    PAYMENT_ENTITY_REF,
+    plainText,
+    VISIBLE_UUID
+} from '../../../../../test/helpers/payment-entity-ref';
 import { ProposedRefundsScreen } from '../ProposedRefundsScreen';
 
 const state = vi.hoisted(() => ({
@@ -26,16 +31,7 @@ vi.mock('@/hooks/use-user-permissions', () => ({
     useHasPermission: (permission: string) => state.permissions.includes(permission)
 }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ isLoading: false }) }));
-vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({
-        locale: 'es',
-        t: (key: string) =>
-            key
-                .split('.')
-                .slice(1)
-                .reduce((obj: any, part) => obj?.[part], es)
-    })
-}));
+vi.unmock('@/hooks/use-translations');
 vi.mock('@/components/ui/ToastProvider', () => ({
     useToast: () => ({ addToast: state.addToast })
 }));
@@ -73,7 +69,7 @@ function refundWith(overrides: Partial<ProposedRefund> = {}): ProposedRefund {
         amountMinor: 12500,
         currency: 'ARS',
         requestedAt: '2026-11-18T12:00:00.000Z',
-        payment: { source: 'PAYMENT', id: PAYMENT_ID },
+        payment: { source: 'PAYMENT', id: PAYMENT_ID, ref: PAYMENT_ENTITY_REF },
         providerCallCount: 0,
         closesHeldCharge: false,
         marks: [
@@ -168,6 +164,70 @@ describe('HOS-2400 proposed refunds list', () => {
         state.permissions = [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT];
         render(<ProposedRefundsScreen />);
         expect(screen.queryByTestId('proposed-refund')).not.toBeInTheDocument();
+    });
+});
+
+describe('HOS-4579 whose refund it is', () => {
+    const WHOSE =
+        '$ 12.500,00 del 03/12/2026 · Ana Pérez · ana@example.test · Profesional · tarjeta';
+
+    it('says the person, the plan and the payment of each row, linked to its subscription', () => {
+        render(<ProposedRefundsScreen />);
+
+        const row = screen.getByTestId('proposed-refund');
+        const payment = within(row).getByTestId('proposed-refund-payment');
+        expect(plainText(payment)).toContain('$ 12.500,00 del 03/12/2026');
+        expect(plainText(payment)).toContain('Ana Pérez · ana@example.test · Profesional');
+        expect(within(payment).getByRole('link')).toBeInTheDocument();
+        expect(plainText(row)).not.toMatch(VISIBLE_UUID);
+    });
+
+    it.each(['confirm', 'decline'] as const)('repeats them in the %s dialog, with no id', (act) => {
+        render(<ProposedRefundsScreen />);
+
+        fireEvent.click(screen.getByTestId(`proposed-refund-${act}`));
+
+        const dialog = screen.getByTestId(`proposed-refund-${act}-dialog`);
+        expect(plainText(within(dialog).getByTestId('refund-payment-text'))).toBe(
+            `Pago que se devuelve: ${WHOSE}`
+        );
+        expect(plainText(dialog)).toContain('$ 125,00');
+        expect(plainText(dialog)).not.toMatch(VISIBLE_UUID);
+    });
+
+    it('says the account was deleted, and never puts the id in place of a missing name', () => {
+        listOf(
+            refundWith({
+                payment: {
+                    source: 'PAYMENT',
+                    id: PAYMENT_ID,
+                    ref: {
+                        ...PAYMENT_ENTITY_REF,
+                        context: [
+                            { kind: 'person', name: null, deleted: true },
+                            { kind: 'text', value: 'Profesional' }
+                        ]
+                    }
+                }
+            })
+        );
+        render(<ProposedRefundsScreen />);
+
+        const payment = screen.getByTestId('proposed-refund-payment');
+        expect(plainText(payment)).toContain('cuenta borrada · Profesional');
+        expect(plainText(payment)).not.toMatch(VISIBLE_UUID);
+    });
+
+    it('offers no action, only a retry, when the list with the names cannot be read', () => {
+        state.list.isError = true;
+        state.list.refetch.mockClear();
+        render(<ProposedRefundsScreen />);
+
+        expect(screen.queryByTestId('proposed-refund-actions')).not.toBeInTheDocument();
+        const alert = screen.getByRole('alert');
+        expect(alert).not.toHaveTextContent(/borrad|ya no existe/);
+        fireEvent.click(within(alert).getByRole('button'));
+        expect(state.list.refetch).toHaveBeenCalledTimes(1);
     });
 });
 

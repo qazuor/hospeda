@@ -29,6 +29,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { useLiftReconciliationMarkMutation } from '../hooks/useLiftReconciliationMark';
 import { LIFT_REASON_KEYS, readLiftReason } from '../lift-reasons';
 import { RECONCILIATION_REASON_KEYS, reconciliationLabel } from '../reconciliation-labels';
+import { MarkSubjectText } from './MarkSubjectText';
 
 type Mark = z.infer<typeof ReconciliationMarkListResponseSchema>['items'][number];
 type Proposal = Mark['defaultProposal'];
@@ -154,6 +155,7 @@ export function LiftReconciliationMarkAction({ mark, locale }: LiftReconciliatio
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {t('admin-billing.reconciliationMarks.lift.description')}
+                            <MarkSubjectText subject={mark.subject} />
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <p data-testid="reconciliation-mark-lift-reason">

@@ -4,7 +4,7 @@ import {
     ExternalRefundSettlementRequestSchema,
     type ExternalRefundSettlementResponse
 } from '@repo/schemas';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/hooks/use-translations';
@@ -32,6 +32,8 @@ interface ExternalRefundSettlementFormBaseProps {
     readonly testId: string;
     /** Optional `data-reason` of the section (the mark path sets it). */
     readonly dataReason?: string;
+    /** Whose it is, repeated in the confirmation (the mark path sets it). */
+    readonly subject?: ReactNode;
     readonly payments: readonly ExternalRefundSettlementPayment[];
     readonly defaultChannel: 'BANK_TRANSFER' | 'PROVIDER_PANEL';
     readonly describeSuccess: (input: {
@@ -70,6 +72,7 @@ export function ExternalRefundSettlementForm({
     idSuffix,
     testId,
     dataReason,
+    subject,
     payments,
     defaultChannel,
     requestedRefund,
@@ -149,7 +152,10 @@ export function ExternalRefundSettlementForm({
                 )
             ) : confirming ? (
                 <div className="space-y-2">
-                    <p data-testid={`${testId}-confirmation`}>{confirmText}</p>
+                    <p data-testid={`${testId}-confirmation`}>
+                        {confirmText}
+                        {subject}
+                    </p>
                     {differs && requestedRefund ? (
                         <fieldset className="space-y-2">
                             <legend>

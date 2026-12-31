@@ -19,11 +19,13 @@ import {
     sql,
     subscriptions
 } from '@repo/db';
-import { ServiceErrorCode } from '@repo/schemas';
+import { type EntityRef, ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
+import { resolveEntityRefs } from '../../entity-ref/resolve-entity-refs.js';
 import { readAnchoredBillingOption } from '../read-anchored-billing-option.js';
 import { isHeldChargeMark, liftRequiresRefund } from './held-charge-mark.js';
+import { markSubjectRefRequest } from './mark-subject-ref.js';
 
 /** A payment attached to a reconciliation mark, with its live ledger status and amount. */
 export type ReconciliationMarkHungPayment = {
@@ -49,6 +51,8 @@ export type ActionableReconciliationMark = {
         readonly kind: 'SUBSCRIPTION' | 'ADDON_INSTANCE';
         readonly id: string;
         readonly status: string | null;
+        /** Whose subscription or add-on it is. */
+        readonly ref: EntityRef;
     };
     readonly payments: readonly ReconciliationMarkHungPayment[];
     readonly paymentCount: number;
@@ -68,6 +72,8 @@ export type ReconciliationMarkEventEntry = {
     readonly occurredAt: Date;
     readonly actorType: string;
     readonly actorId: string | null;
+    /** The person who acted; null when a job or the provider did. */
+    readonly actor: EntityRef | null;
     readonly correlationId: string;
     readonly outcome: string | null;
     readonly failedCondition: 1 | 2 | 3 | 4 | null;
@@ -133,7 +139,11 @@ export async function summarizeActionableReconciliationMarks() {
     return { count: row?.count ?? 0, oldestAt: row?.oldestAt ?? null };
 }
 
-/** Lists open reconciliation marks with real subject state, all hung payments, and catalog defaults. */
+/**
+ * Lists open reconciliation marks with real subject state, all hung payments, and catalog defaults.
+ * Each one names its subject (person, email and plan or add-on): call it only after checking the
+ * actor's permission.
+ */
 export async function listActionableReconciliationMarks(input: {
     readonly page: number;
     readonly pageSize: number;
@@ -260,7 +270,12 @@ export async function listActionableReconciliationMarks(input: {
             paymentByMark.set(row.markId, list);
         }
 
+        const { refFor } = await resolveEntityRefs({
+            refs: pageRows.map(markSubjectRefRequest),
+            tx
+        });
         const items = pageRows.map((row): ActionableReconciliationMark => {
+            const ref = refFor(markSubjectRefRequest(row));
             const reason = row.reason as ReconciliationMarkReason;
             const catalogMetadata = actionableReconciliationMarkMetadata(reason, row.markId);
             // A held page charge (HOS-2179 D1) is closed by refunding it, whatever its reason's
@@ -293,7 +308,8 @@ export async function listActionableReconciliationMarks(input: {
                     subject: {
                         kind: 'SUBSCRIPTION',
                         id: row.subscriptionId,
-                        status: row.subscriptionStatus
+                        status: row.subscriptionStatus,
+                        ref
                     },
                     payments: markPayments,
                     paymentCount: markPayments.length,
@@ -316,7 +332,8 @@ export async function listActionableReconciliationMarks(input: {
                 subject: {
                     kind: 'ADDON_INSTANCE',
                     id: row.addonInstanceId as string,
-                    status: row.addonStatus
+                    status: row.addonStatus,
+                    ref
                 },
                 payments: markPayments,
                 paymentCount: markPayments.length,
