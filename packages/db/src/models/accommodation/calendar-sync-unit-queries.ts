@@ -7,7 +7,7 @@
  * the model delegates to them and keeps the logging and the error contract.
  */
 import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
-import { and, asc, eq, isNull, notInArray, type SQL } from 'drizzle-orm';
+import { and, asc, eq, isNull, notInArray, or, type SQL } from 'drizzle-orm';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
@@ -320,6 +320,56 @@ export async function findAccountRevocationContext({
         ownDigest: own.digest,
         siblingDigests: siblings.map(({ digest }) => digest)
     };
+}
+
+/**
+ * Whether revoking the grant of a Google account could cut a connection that works (HOS-4098).
+ *
+ * For a grant that was just issued and is not stored, so there is no row to start from, as
+ * {@link findAccountRevocationContext} needs. Google keeps one grant per account, whoever owns the
+ * listing, so an equal digest counts anywhere. One not known yet counts when it is of that owner
+ * or of that listing, which may have changed hands meanwhile.
+ *
+ * @param input.db - The client to run on.
+ * @param input.providerAccountDigest - The digest of the account.
+ * @param input.ownerId - Who the grant was asked for.
+ * @param input.accommodationId - The listing it was asked for.
+ * @returns `true` when an active connection uses the account, or may use it.
+ */
+export async function isGoogleAccountInUse({
+    db,
+    providerAccountDigest,
+    ownerId,
+    accommodationId
+}: {
+    readonly db: DrizzleClient;
+    readonly providerAccountDigest: string;
+    readonly ownerId: string;
+    readonly accommodationId: string;
+}): Promise<boolean> {
+    const rows = await db
+        .select({ id: accommodationCalendarSync.id })
+        .from(accommodationCalendarSync)
+        .innerJoin(accommodations, eq(accommodations.id, accommodationCalendarSync.accommodationId))
+        .where(
+            and(
+                isNull(accommodations.deletedAt),
+                eq(accommodationCalendarSync.provider, OccupancySourceEnum.GOOGLE_CALENDAR),
+                eq(accommodationCalendarSync.isActive, true),
+                or(
+                    eq(accommodationCalendarSync.providerAccountDigest, providerAccountDigest),
+                    and(
+                        isNull(accommodationCalendarSync.providerAccountDigest),
+                        or(
+                            eq(accommodations.ownerId, ownerId),
+                            eq(accommodations.id, accommodationId)
+                        )
+                    )
+                )
+            )
+        )
+        .limit(1);
+    return rows.length > 0;
 }
 
 /** The sync health of one connection, without its address, credential or digests. */
