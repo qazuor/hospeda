@@ -87,7 +87,7 @@ function owned(changes: Partial<OwnerUnits> = {}): OwnerUnits {
 }
 
 const fetchMock = vi.fn();
-/** What each `METHOD /path` answers; a function sees the parsed body. */
+/** What each `METHOD /path` answers. The list makes a single `POST`: its path is in the test of the client. */
 let answers: Record<string, () => Response>;
 
 const ok = (data: unknown) => () => Response.json({ success: true, data });
@@ -98,7 +98,7 @@ function calls(method: string, path: string): unknown[] {
     return fetchMock.mock.calls
         .filter(
             ([url, init]) =>
-                (init?.method ?? 'GET') === method && String(url).endsWith(`${PATH}${path}`)
+                (init?.method ?? 'GET') === method && String(url).includes(`${PATH}${path}`)
         )
         .map(([, init]) => (init?.body ? JSON.parse(String(init.body)) : undefined));
 }
@@ -106,7 +106,8 @@ function calls(method: string, path: string): unknown[] {
 beforeEach(() => {
     answers = {};
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
-        const key = `${init?.method ?? 'GET'} ${String(url).split(PATH)[1]}`;
+        const method = init?.method ?? 'GET';
+        const key = method === 'POST' ? method : `${method} ${String(url).split(PATH)[1]}`;
         return (answers[key] ?? fail(404, 'NOT_FOUND'))();
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -124,7 +125,7 @@ function renderList(props: Partial<UnitGroupListProps> = {}) {
             accommodationId={LISTING}
             family="COMPLEX"
             unitNoun="CABIN"
-            isListingPublished
+            publicationStatus="PUBLISHED"
             initialUnits={owned()}
             {...props}
         />
@@ -159,7 +160,7 @@ describe('the list', () => {
             row('Coral').getByText('Hasta 4 personas, 1 cama doble y 2 simples')
         ).toBeInTheDocument();
         expect(row('Coral').getByText(/70\.000/).parentElement).toHaveTextContent(/por noche$/);
-        expect(row('Dormi').getByText('Tenés 1')).toBeInTheDocument();
+        expect(row('Dormi').getByText('Tenés una sola')).toBeInTheDocument();
         expect(row('Dormi').getByText(/15\.000,50/).parentElement).toHaveTextContent(
             /por cama y por noche$/
         );
@@ -228,7 +229,7 @@ describe('the status of each group', () => {
         expect(row('Borrador').getByText('Sin publicar')).toBeInTheDocument();
         expect(row('Entera').getByText('Publicada')).toBeInTheDocument();
         expect(row('Entera').queryByRole('button', { name: /^Publicar/ })).toBeNull();
-        expect(row('Parcial').getByText('2 de 4 publicadas')).toBeInTheDocument();
+        expect(row('Parcial').getByText('1 de 4 publicada')).toBeInTheDocument();
         expect(row('Parcial').getByText('1 guardada por tu plan')).toBeInTheDocument();
         expect(row('Parcial').getByText('1 en arreglo')).toBeInTheDocument();
         expect(row('Guardada').getByText('Guardada por tu plan')).toBeInTheDocument();
@@ -241,11 +242,12 @@ describe('the status of each group', () => {
         expect(
             row('Rota').getByText('No se muestra. Sigue ocupando un lugar de tu plan.')
         ).toBeInTheDocument();
+        expect(row('Rota').queryByText(/ublicada/)).toBeNull();
     });
 
     it('keeps a new unit of a published complex as a draft until it is published (AC-4.9)', async () => {
         const published = { ...LOFT, units: unitsOf(2, ['PUBLISHED']) };
-        answers['POST /units/visibility'] = ok({
+        answers.POST = ok({
             groups: [CORAL, published, DECK],
             usage: { limitKey: LimitKeyEnum.MAX_COMPLEX_UNITS, published: 3, max: 8 }
         });
@@ -254,21 +256,24 @@ describe('the status of each group', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Publicar Loft' }));
 
-        expect(await row('Loft').findByText('Publicada')).toBeInTheDocument();
+        const status = await row('Loft').findByText('Publicada');
+        expect(status.closest('[data-status]')).toHaveFocus();
         expect(screen.getByText('Publicadas 3 de 8')).toBeInTheDocument();
-        expect(calls('POST', '/units/visibility')).toEqual([{ publish: [id(20)], hide: [] }]);
+        expect(calls('POST', '')).toEqual([{ publish: [id(20)], hide: [] }]);
         expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
     });
 
     it('offers no publishing while the listing is a draft', () => {
-        renderList({ isListingPublished: false });
+        renderList({ publicationStatus: 'DRAFT' });
 
         expect(screen.queryByRole('button', { name: /^Publicar/ })).toBeNull();
-        expect(row('Loft').getByText('Se publica cuando publiques la ficha.')).toBeInTheDocument();
+        expect(
+            row('Loft').getByText('No se muestra mientras la ficha no esté publicada.')
+        ).toBeInTheDocument();
     });
 
     it('says when the plan is full, and publishes nothing', async () => {
-        answers['POST /units/visibility'] = fail(403, 'LIMIT_REACHED', {
+        answers.POST = fail(403, 'LIMIT_REACHED', {
             limitKey: LimitKeyEnum.MAX_COMPLEX_UNITS,
             currentCount: 8,
             maxAllowed: 8
@@ -284,7 +289,7 @@ describe('the status of each group', () => {
     });
 
     it('reads the list again after a server error: the change may have been made', async () => {
-        answers['POST /units/visibility'] = fail(500, 'INTERNAL_ERROR');
+        answers.POST = fail(500, 'INTERNAL_ERROR');
         answers['GET /units'] = ok(
             owned({ groups: [CORAL, { ...LOFT, units: unitsOf(2, ['PUBLISHED']) }, DECK] })
         );
@@ -344,6 +349,54 @@ describe('the use of the plan', () => {
     });
 });
 
+describe('a listing that is not published', () => {
+    const units = (statuses: readonly (Status | `${Status}!`)[], published: number) =>
+        owned({
+            groups: [group(1, 'Coral', statuses)],
+            usage: { limitKey: LimitKeyEnum.MAX_COMPLEX_UNITS, published, max: 8 }
+        });
+
+    it.each([
+        'DRAFT',
+        'UNPUBLISHED_BY_BILLING'
+    ])('calls nothing published, nor blames other listings for the count (%s)', (publicationStatus) => {
+        renderList({ publicationStatus, initialUnits: units(['PUBLISHED', 'PUBLISHED'], 0) });
+
+        expect(row('Coral').getByText('Sin publicar')).toBeInTheDocument();
+        expect(
+            row('Coral').getByText('No se muestra mientras la ficha no esté publicada.')
+        ).toBeInTheDocument();
+        expect(row('Coral').queryByText(/ublicadas?$/)).toBeNull();
+        expect(screen.getByText('Publicadas 0 de 8')).toBeInTheDocument();
+        expect(screen.queryByText(/Suma lo publicado/)).toBeNull();
+    });
+
+    it('explains the place a unit in repair keeps when billing took the listing down', () => {
+        renderList({
+            publicationStatus: 'UNPUBLISHED_BY_BILLING',
+            initialUnits: units(['PUBLISHED!'], 1)
+        });
+
+        expect(
+            row('Coral').getByText('No se muestra. Sigue ocupando un lugar de tu plan.')
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText('Cuenta 1 en arreglo: no se muestra, pero ocupa un lugar.')
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/Suma lo publicado/)).toBeNull();
+    });
+
+    it('says a unit in repair takes no place when the owner took the listing down', () => {
+        renderList({
+            publicationStatus: 'DRAFT',
+            initialUnits: units(['PUBLISHED!'], 0)
+        });
+
+        expect(row('Coral').getByText('No se muestra.')).toBeInTheDocument();
+        expect(screen.queryByText(/ocupa/)).toBeNull();
+    });
+});
+
 describe('the order', () => {
     it('sends every group, keeps the focus and tells the new place', async () => {
         answers['PUT /unit-groups/order'] = ok({ groupIds: [id(2), id(1), id(3)] });
@@ -357,9 +410,9 @@ describe('the order', () => {
         expect(screen.getByRole('button', { name: 'Bajar Coral' })).toHaveFocus();
     });
 
-    it('goes back when it cannot be saved', async () => {
+    it('goes back when it cannot be saved nor read again', async () => {
         answers['PUT /unit-groups/order'] = fail(500, 'INTERNAL_ERROR');
-        answers['GET /units'] = ok(owned());
+        answers['GET /units'] = fail(500, 'INTERNAL_ERROR');
         renderList();
 
         await userEvent.click(screen.getByRole('button', { name: 'Subir Deck' }));
@@ -367,7 +420,20 @@ describe('the order', () => {
         await waitFor(() =>
             expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }))
         );
-        await waitFor(() => expect(names()).toEqual([id(1), id(2), id(3)]));
+        expect(calls('PUT', '/unit-groups/order')).toEqual([{ groupIds: [id(1), id(3), id(2)] }]);
+        expect(names()).toEqual([id(1), id(2), id(3)]);
+    });
+
+    it('gives no error when the order was saved in spite of the answer', async () => {
+        answers['PUT /unit-groups/order'] = fail(500, 'INTERNAL_ERROR');
+        answers['GET /units'] = ok(owned({ groups: [LOFT, CORAL, DECK] }));
+        renderList();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Bajar Coral' }));
+
+        expect(await screen.findByText('Coral quedó en el lugar 2 de 3.')).toBeInTheDocument();
+        expect(names()).toEqual([id(2), id(1), id(3)]);
+        expect(addToast).not.toHaveBeenCalled();
     });
 
     it('does nothing at the ends of the list', async () => {
@@ -384,12 +450,13 @@ describe('the word', () => {
     it('updates the preview before saving, and loads the page again after', async () => {
         answers['PUT /unit-noun'] = ok({ unitNoun: 'HOUSE' });
         renderList();
-        expect(screen.getByText('En tu ficha dice: 5 cabañas')).toBeInTheDocument();
+        // Two of the five are published.
+        expect(screen.getByText('En tu ficha dice: 2 cabañas')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
 
         await userEvent.selectOptions(screen.getByLabelText(/La palabra que usás/), 'Casas');
 
-        expect(screen.getByText('En tu ficha dice: 5 casas')).toBeInTheDocument();
+        expect(screen.getByText('En tu ficha dice: 2 casas')).toBeInTheDocument();
         expect(fetchMock).not.toHaveBeenCalled();
 
         await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -414,6 +481,20 @@ describe('the word', () => {
         );
         expect(hardNavigate).not.toHaveBeenCalled();
         expect(screen.getByRole('heading', { name: 'Tus cabañas' })).toBeInTheDocument();
+    });
+
+    it.each([
+        ['counts no unit in repair', 'PUBLISHED', ['PUBLISHED', 'PUBLISHED!'], '1 cabaña'],
+        ['says only the word when none is published', 'PUBLISHED', ['DRAFT', 'STORED'], 'cabañas'],
+        ['says only the word when all are in repair', 'PUBLISHED', ['PUBLISHED!'], 'cabañas'],
+        ['says only the word in a draft listing', 'DRAFT', ['PUBLISHED', 'DRAFT'], 'cabañas']
+    ] as const)('%s, like the public page', (_, publicationStatus, statuses, said) => {
+        renderList({
+            publicationStatus,
+            initialUnits: owned({ groups: [group(1, 'Coral', statuses)], plannedUnitCount: 12 })
+        });
+
+        expect(screen.getByText(`En tu ficha dice: ${said}`)).toBeInTheDocument();
     });
 
     it('is not for a hotel: it always has rooms', () => {

@@ -24,6 +24,7 @@ import styles from './UnitGroupList.module.css';
 import { type MoveDelta, UnitGroupRow } from './UnitGroupRow';
 import { UnitNounCard } from './UnitNounCard';
 import { UnitUsage } from './UnitUsage';
+import { countShownUnits, resolvePlanUse } from './unit-group-status';
 import { buildUnitGroupUrl, UNIT_GROUP_PAGES_READY } from './unit-pages';
 import { readUnitWords } from './unit-words';
 
@@ -36,7 +37,8 @@ export interface UnitGroupListProps {
     readonly family: Exclude<AccommodationFamily, 'SINGLE'>;
     /** The word of the listing, for the texts shown before the units are read. */
     readonly unitNoun: UnitNoun;
-    readonly isListingPublished: boolean;
+    /** The status of the listing: its units are shown only while it is `PUBLISHED`. */
+    readonly publicationStatus: string;
     /** What the server read. `null` when the read failed: the list then offers to try again. */
     readonly initialUnits: OwnerUnits | null;
     /** The owner is in the free trial. */
@@ -63,7 +65,7 @@ export function UnitGroupList({
     accommodationId,
     family,
     unitNoun: listingNoun,
-    isListingPublished,
+    publicationStatus,
     initialUnits,
     isTrial = false,
     hasGroupPages = UNIT_GROUP_PAGES_READY
@@ -73,7 +75,8 @@ export function UnitGroupList({
     const [pending, setPending] = useState<PendingChange | null>(null);
     const [announcement, setAnnouncement] = useState('');
     const listRef = useRef<HTMLDivElement>(null);
-    const movedRef = useRef<string | null>(null);
+    /** What takes the focus once the change is drawn. */
+    const focusRef = useRef<string | null>(null);
     // A hotel is always rented by the room, whatever word was stored.
     const unitNoun = family === 'HOTEL' ? 'ROOM' : (data?.unitNoun ?? listingNoun);
     const words = readUnitWords({ unitNoun, t });
@@ -81,14 +84,14 @@ export function UnitGroupList({
     const title = t(`${ROOT}.list.title.${words.gender}`, undefined, { nouns: words.nouns });
     const subject = { family, unitNoun };
 
-    // Moving a row in the page drops the focus of the button that moved it.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the order changes
+    // Moving a row in the page, or publishing a group, drops the focus of the button that did it.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the list or the change does
     useEffect(() => {
-        if (movedRef.current === null) return;
-        const selector = `[data-move="${movedRef.current}"]`;
-        movedRef.current = null;
-        listRef.current?.querySelector<HTMLButtonElement>(selector)?.focus();
-    }, [data?.groups]);
+        if (focusRef.current === null) return;
+        const selector = focusRef.current;
+        focusRef.current = null;
+        listRef.current?.querySelector<HTMLElement>(selector)?.focus();
+    }, [data?.groups, pending]);
 
     async function reload(): Promise<OwnerUnits | null> {
         const result = await unitsApi.list({ accommodationId });
@@ -118,6 +121,7 @@ export function UnitGroupList({
     const { groups, plannedUnitCount, usage } = data;
     const units = groups.flatMap((group) => group.units);
     const loaded = units.length;
+    const planUse = resolvePlanUse({ units, publicationStatus });
 
     function showError({
         error,
@@ -141,15 +145,29 @@ export function UnitGroupList({
         if (!group || pending || target < 0 || target >= groups.length) return;
         const others = groups.filter(({ id }) => id !== group.id);
         const next = [...others.slice(0, target), group, ...others.slice(target)];
-        const buttonKey = `${group.id}:${delta}`;
-        movedRef.current = buttonKey;
+        const groupIds = next.map(({ id }) => id);
+        const button = `[data-move="${group.id}:${delta}"]`;
+        focusRef.current = button;
         setPending({ kind: 'order' });
         setData((current) => current && { ...current, groups: next });
         const result = await unitsApi.reorderGroups({
             accommodationId,
-            groupIds: next.map(({ id }) => id)
+            groupIds
         });
-        if (result.ok) {
+        let isSaved = result.ok;
+        if (!result.ok) {
+            focusRef.current = button;
+            setData((current) => current && { ...current, groups });
+            // A group added or deleted in another tab, or an order that was saved after all.
+            const current = await reload();
+            isSaved =
+                mayHaveHappened(result.error) &&
+                current?.groups.map(({ id }) => id).join() === groupIds.join();
+            if (!isSaved)
+                showError({ error: result.error, fallback: t(`${ROOT}.list.orderError`) });
+        }
+        if (isSaved) {
+            focusRef.current = button;
             setAnnouncement(
                 t(`${ROOT}.list.moved`, undefined, {
                     name: group.name,
@@ -157,12 +175,6 @@ export function UnitGroupList({
                     total: next.length
                 })
             );
-        } else {
-            movedRef.current = buttonKey;
-            setData((current) => current && { ...current, groups });
-            showError({ error: result.error, fallback: t(`${ROOT}.list.orderError`) });
-            // A group added or deleted in another tab, or an order that was saved after all.
-            await reload();
         }
         setPending(null);
     }
@@ -177,7 +189,10 @@ export function UnitGroupList({
         if (pending) return;
         setPending({ kind: 'publish', id: groupId });
         const result = await unitsApi.setVisibility({ accommodationId, publish: unitIds });
-        const succeed = () => addToast({ type: 'success', message: t(`${ROOT}.list.published`) });
+        const succeed = () => {
+            focusRef.current = `[data-status="${groupId}"]`;
+            addToast({ type: 'success', message: t(`${ROOT}.list.published`) });
+        };
         if (result.ok) {
             setData((current) => current && { ...current, ...result.data });
             succeed();
@@ -255,8 +270,7 @@ export function UnitGroupList({
                         <EmptyState
                             variant="compact"
                             title={t(`${ROOT}.list.empty.${words.gender}`, undefined, {
-                                noun: words.noun,
-                                nouns: words.nouns
+                                noun: words.noun
                             })}
                         />
                     ) : (
@@ -264,9 +278,7 @@ export function UnitGroupList({
                             <UnitUsage
                                 locale={locale}
                                 usage={usage}
-                                publishedHere={
-                                    units.filter(({ status }) => status === 'PUBLISHED').length
-                                }
+                                planUse={planUse}
                                 gender={words.gender}
                                 isTrial={isTrial}
                             />
@@ -279,7 +291,8 @@ export function UnitGroupList({
                                             accommodationId={accommodationId}
                                             group={group}
                                             words={words}
-                                            isListingPublished={isListingPublished}
+                                            publicationStatus={publicationStatus}
+                                            repairUsesPlan={planUse.inRepair > 0}
                                             hasGroupPages={hasGroupPages}
                                             isFirst={index === 0}
                                             isLast={index === groups.length - 1}
@@ -311,7 +324,7 @@ export function UnitGroupList({
                     locale={locale}
                     accommodationId={accommodationId}
                     unitNoun={unitNoun}
-                    count={loaded || (plannedUnitCount ?? 0)}
+                    count={countShownUnits({ units, publicationStatus })}
                     onSaved={(saved) =>
                         setData((current) => current && { ...current, unitNoun: saved })
                     }

@@ -58,8 +58,12 @@
                 "feminine": "Você ainda não cadastrou nenhuma {{noun}}.",
                 "masculine": "Você ainda não cadastrou nenhum {{noun}}."
             },
-            "identical_one": "Você tem {{count}}",
-            "identical_other": "Você tem {{count}} iguais",
+            "identical": {
+                "feminine_one": "Você tem uma só",
+                "feminine_other": "Você tem {{count}} iguais",
+                "masculine_one": "Você tem um só",
+                "masculine_other": "Você tem {{count}} iguais"
+            },
             "edit": "Editar",
             "editNamed": "Editar {{name}}",
             "publish": "Publicar",
@@ -90,7 +94,9 @@
             "scope": {
                 "COMPLEX": "Soma o que está publicado em todos os seus complexos.",
                 "HOTEL": "Soma o que está publicado em todos os seus hotéis."
-            }
+            },
+            "repairs_one": "Conta {{count}} em manutenção: não aparece, mas ocupa um lugar.",
+            "repairs_other": "Conta {{count}} em manutenção: não aparecem, mas ocupam lugar."
         },
         "status": {
             "incomplete": "Dados incompletos",
@@ -104,7 +110,7 @@
                 "photo": "Fotos"
             },
             "draft": "Sem publicar",
-            "withListing": "É publicado quando você publicar o anúncio.",
+            "withListing": "Não aparece enquanto o anúncio não estiver publicado.",
             "published": {
                 "feminine": "Publicada",
                 "masculine": "Publicado"

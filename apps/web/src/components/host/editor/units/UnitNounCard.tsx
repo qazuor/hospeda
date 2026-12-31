@@ -28,7 +28,7 @@ export interface UnitNounCardProps {
     readonly accommodationId: string;
     /** The saved word. */
     readonly unitNoun: UnitNoun;
-    /** How many units the preview counts. */
+    /** How many units the public page shows. With none, the preview says only the word. */
     readonly count: number;
     /** Called with the word once it is saved. */
     readonly onSaved: (unitNoun: UnitNoun) => void;
@@ -115,7 +115,10 @@ export function UnitNounCard({
                     aria-live="polite"
                 >
                     {t(`${ROOT}.word.preview`, undefined, {
-                        units: formatUnitCounts({ counts: [{ noun: chosen, count }], locale })
+                        units:
+                            count > 0
+                                ? formatUnitCounts({ counts: [{ noun: chosen, count }], locale })
+                                : readUnitWords({ unitNoun: chosen, t }).nouns
                     })}
                 </p>
                 <Button

@@ -31,8 +31,10 @@ export interface UnitGroupRowProps {
     readonly accommodationId: string;
     readonly group: OwnerListedUnitGroup;
     readonly words: UnitWords;
-    /** Whether the listing is published: only then its units can be published one group at a time. */
-    readonly isListingPublished: boolean;
+    /** The status of the listing: only in a published one can a group be published by itself. */
+    readonly publicationStatus: string;
+    /** Whether the units in repair of this listing take a place in the plan. */
+    readonly repairUsesPlan: boolean;
     /** Whether the pages that add and edit a group exist. */
     readonly hasGroupPages: boolean;
     readonly isFirst: boolean;
@@ -69,7 +71,7 @@ function describeSize({
 
 /** The pills of a group: its status first, then what else is true of some of its units. */
 function StatusPills({
-    status: { kind, total, published, stored, inRepair },
+    status: { kind, total, shown, stored, inRepair },
     gender,
     locale
 }: {
@@ -79,11 +81,14 @@ function StatusPills({
 }) {
     const { t, tPlural } = createTranslations(locale);
     const publishedPill =
-        published === total ? (
+        shown === total ? (
             <StatusPill tone="success">{t(`${ROOT}.status.published.${gender}`)}</StatusPill>
         ) : (
             <StatusPill tone="info">
-                {tPlural(`${ROOT}.status.partial.${gender}`, published, { published, total })}
+                {tPlural(`${ROOT}.status.partial.${gender}`, shown, {
+                    published: shown,
+                    total
+                })}
             </StatusPill>
         );
     const main: Readonly<Record<UnitGroupStatus['kind'], ReactNode>> = {
@@ -100,7 +105,7 @@ function StatusPills({
     return (
         <div className={styles.pills}>
             {main[kind]}
-            {published > 0 && kind !== 'published' ? publishedPill : null}
+            {shown > 0 && kind !== 'published' ? publishedPill : null}
             {showsStoredCount ? (
                 <StatusPill tone="plan">
                     {tPlural(`${ROOT}.status.storedSome.${gender}`, stored)}
@@ -125,7 +130,8 @@ export function UnitGroupRow({
     accommodationId,
     group,
     words,
-    isListingPublished,
+    publicationStatus,
+    repairUsesPlan,
     hasGroupPages,
     isFirst,
     isLast,
@@ -135,13 +141,16 @@ export function UnitGroupRow({
     onPublish
 }: UnitGroupRowProps) {
     const { t, tPlural } = createTranslations(locale);
-    const status = resolveUnitGroupStatus({ group });
+    const status = resolveUnitGroupStatus({ group, publicationStatus });
+    const isListingPublished = publicationStatus === 'PUBLISHED';
     const { name, price, currency, saleMode, coverUrl, missing } = group;
     const canPublish = isListingPublished && status.publishableIds.length > 0;
 
+    const isRepairCounted =
+        repairUsesPlan && group.units.some((unit) => unit.status === 'PUBLISHED');
     const help =
         status.kind === 'repair'
-            ? t(`${ROOT}.status.${status.repairUsesPlan ? 'repairHelpUsesPlan' : 'repairHelp'}`)
+            ? t(`${ROOT}.status.${isRepairCounted ? 'repairHelpUsesPlan' : 'repairHelp'}`)
             : status.kind === 'stored'
               ? t(`${ROOT}.status.storedHelp`)
               : status.kind === 'draft' && !isListingPublished
@@ -205,7 +214,7 @@ export function UnitGroupRow({
         <ListRow
             rowId={group.id}
             title={name}
-            meta={tPlural(`${ROOT}.list.identical`, status.total)}
+            meta={tPlural(`${ROOT}.list.identical.${words.gender}`, status.total)}
             description={describeSize({ group, locale })}
             wrapDescription
             leading={
@@ -234,7 +243,12 @@ export function UnitGroupRow({
                 </div>
             }
             extra={
-                <div className={styles.status}>
+                // Takes the focus when the button that published the group goes away.
+                <div
+                    className={styles.status}
+                    tabIndex={-1}
+                    data-status={group.id}
+                >
                     <StatusPills
                         status={status}
                         gender={words.gender}

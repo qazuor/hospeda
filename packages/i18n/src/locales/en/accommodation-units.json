@@ -55,11 +55,15 @@
             },
             "add": "Add {{noun}}",
             "empty": {
-                "feminine": "You haven't added any {{nouns}} yet.",
-                "masculine": "You haven't added any {{nouns}} yet."
+                "feminine": "You haven't added your first {{noun}} yet.",
+                "masculine": "You haven't added your first {{noun}} yet."
             },
-            "identical_one": "You have {{count}}",
-            "identical_other": "You have {{count}} alike",
+            "identical": {
+                "feminine_one": "You have just one",
+                "feminine_other": "You have {{count}} alike",
+                "masculine_one": "You have just one",
+                "masculine_other": "You have {{count}} alike"
+            },
             "edit": "Edit",
             "editNamed": "Edit {{name}}",
             "publish": "Publish",
@@ -90,7 +94,9 @@
             "scope": {
                 "COMPLEX": "It adds up what is published in all your complexes.",
                 "HOTEL": "It adds up what is published in all your hotels."
-            }
+            },
+            "repairs_one": "It counts {{count}} under repair: it is not shown, but it takes a place.",
+            "repairs_other": "It counts {{count}} under repair: they are not shown, but they take a place."
         },
         "status": {
             "incomplete": "Incomplete",
@@ -104,7 +110,7 @@
                 "photo": "Photos"
             },
             "draft": "Not published",
-            "withListing": "It is published when you publish the listing.",
+            "withListing": "It is not shown while the listing is not published.",
             "published": {
                 "feminine": "Published",
                 "masculine": "Published"

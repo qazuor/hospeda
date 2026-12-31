@@ -71,7 +71,7 @@ const isTrial =
 		accommodationId={accommodationId}
 		family={family}
 		unitNoun={unitNoun}
-		isListingPublished={data.accommodation.publicationStatus === 'PUBLISHED'}
+		publicationStatus={data.accommodation.publicationStatus}
 		initialUnits={units.ok ? units.data : null}
 		isTrial={isTrial}
 		client:load

@@ -58,8 +58,12 @@
                 "feminine": "Todavía no cargaste ninguna {{noun}}.",
                 "masculine": "Todavía no cargaste ningún {{noun}}."
             },
-            "identical_one": "Tenés {{count}}",
-            "identical_other": "Tenés {{count}} iguales",
+            "identical": {
+                "feminine_one": "Tenés una sola",
+                "feminine_other": "Tenés {{count}} iguales",
+                "masculine_one": "Tenés uno solo",
+                "masculine_other": "Tenés {{count}} iguales"
+            },
             "edit": "Editar",
             "editNamed": "Editar {{name}}",
             "publish": "Publicar",
@@ -90,7 +94,9 @@
             "scope": {
                 "COMPLEX": "Suma lo publicado en todos tus complejos.",
                 "HOTEL": "Suma lo publicado en todos tus hoteles."
-            }
+            },
+            "repairs_one": "Cuenta {{count}} en arreglo: no se muestra, pero ocupa un lugar.",
+            "repairs_other": "Cuenta {{count}} en arreglo: no se muestran, pero ocupan lugar."
         },
         "status": {
             "incomplete": "Falta completar",
@@ -104,7 +110,7 @@
                 "photo": "Fotos"
             },
             "draft": "Sin publicar",
-            "withListing": "Se publica cuando publiques la ficha.",
+            "withListing": "No se muestra mientras la ficha no esté publicada.",
             "published": {
                 "feminine": "Publicada",
                 "masculine": "Publicado"
