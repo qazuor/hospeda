@@ -6,6 +6,7 @@ import * as db from '@repo/db';
 import { VerticalEnum as V } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { readOwnAgreementTitles } from '../../../src/services/billing/agreement/read-own-agreement-titles.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { endableAgreement } from './support/agreement-cancel-fixtures.js';
 import { retireAgreements } from './support/agreement-lifecycle-fixtures.js';
@@ -58,6 +59,32 @@ describe('HOS-3460 readOwnAgreementTitles', () => {
                 'vertical'
             ]);
         }
+    });
+
+    it.each([
+        ['CARD', true],
+        ['MANUAL', false]
+    ] as const)('dates the next automatic charge of a %s payer: %s', async (paymentMethod, dated) => {
+        const f = await seedAgreement({
+            tx: getServiceTestDb(),
+            lines: [{ vertical: V.VENUE }],
+            state: 'ACTIVE',
+            paymentMethod
+        });
+        const at = new Date('2026-12-01T00:00:00.000Z');
+        await getServiceTestDb()
+            .update(db.subscriptions)
+            .set({ nextChargeAt: at })
+            .where(
+                db.and(
+                    db.eq(db.subscriptions.userId, f.userId),
+                    db.eq(db.subscriptions.class, 'ACUERDO')
+                )
+            );
+
+        const { titles } = await readOwnAgreementTitles({ userId: f.userId });
+
+        expect(titles[0]?.nextChargeAt).toEqual(dated ? at : null);
     });
 
     it('answers nothing for an offer that was not activated', async () => {
