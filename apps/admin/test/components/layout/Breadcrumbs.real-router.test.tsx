@@ -217,6 +217,8 @@ describe('no real route falls back to the raw segment (HOS-4241)', () => {
         expect(collectRouteFiles(join(ROUTES_ROOT, 'ai'), 'ai/')).toContain(
             'ai/whatsapp-link-reviews/index.tsx'
         );
-        expect(addressPatternOf('access/users/$id_.edit.tsx')).toBe('/access/users/:param/edit');
+        expect(addressPatternOf('clientes/usuarios/$id_.edit.tsx')).toBe(
+            '/clientes/usuarios/:param/edit'
+        );
     });
 });

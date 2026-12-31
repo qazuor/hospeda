@@ -79,7 +79,7 @@ El user pidió fixear **TODO** incluso features missing. Estimado total: 7-10h.
 
 **Orden 2: D-USERS.5 + D-CONTENT.1 (delete UI bundle)**
 - Agregar botón "Eliminar" con confirmation dialog a:
-  - /access/users list row + detail (D-USERS.5)
+  - /clientes/usuarios list row + detail (D-USERS.5)
   - /catalogo/amenidades (D-CONTENT.1)
   - /catalogo/caracteristicas (D-CONTENT.1)
   - /catalogo/atracciones (D-CONTENT.1)

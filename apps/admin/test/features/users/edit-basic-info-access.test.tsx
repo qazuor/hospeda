@@ -15,8 +15,8 @@ import { EntityEditContent } from '@/components/entity-pages/EntityEditContent';
 import { createBasicInfoConsolidatedSection } from '@/features/users/config/sections/basic-info.consolidated';
 import { useUserPage } from '@/features/users/hooks/useUserPage';
 import { ApiError } from '@/lib/errors';
-import { Route } from '@/routes/_authed/access/users/$id_.edit';
-import { Route as PermissionsRoute } from '@/routes/_authed/access/users/$id_.permissions';
+import { Route } from '@/routes/_authed/clientes/usuarios/$id_.edit';
+import { Route as PermissionsRoute } from '@/routes/_authed/clientes/usuarios/$id_.permissions';
 import { ROLE_PERMISSIONS } from '../../../../../packages/seed/src/required/rolePermissions.seed';
 
 const { addToast, permissions, guard } = vi.hoisted(() => ({
@@ -44,6 +44,9 @@ vi.mock('@/features/users/components/UserSiblingPageShell', () => ({
 }));
 vi.mock('@/features/users/components/roles/UserRolesCard', () => ({
     UserRolesCard: () => <div data-testid="roles" />
+}));
+vi.mock('@/features/users/components/roles/UserRoleHistory', () => ({
+    UserRoleHistory: () => <div data-testid="role-history" />
 }));
 vi.mock('@/features/users/components/permissions/PermissionOverridesCard', () => ({
     PermissionOverridesCard: () => <div data-testid="overrides" />
@@ -107,6 +110,10 @@ describe('the permissions page of a user (HOS-4498)', () => {
 
         expect(screen.getByTestId('roles')).toBeInTheDocument();
         expect(screen.queryAllByTestId('overrides')).toHaveLength(overrides);
+        // The role history asks for the permission its route requires.
+        expect(screen.queryAllByTestId('role-history')).toHaveLength(
+            held.includes(PermissionEnum.USER_READ_ALL) ? 1 : 0
+        );
     });
 });
 
@@ -123,7 +130,7 @@ describe('saving a privileged account (HOS-4498)', () => {
         sections: [section],
         viewSections: [],
         editSections: [section],
-        routes: { base: '/access/users', view: '', edit: '', sections: {}, editSections: {} },
+        routes: { base: '/clientes/usuarios', view: '', edit: '', sections: {}, editSections: {} },
         permissions: { view: [], edit: [], create: [], delete: [] }
     } as unknown as EntityConfig;
 

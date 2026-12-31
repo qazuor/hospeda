@@ -59,7 +59,7 @@ describe('createActions', () => {
     });
 
     it.each([
-        ['Invitar usuario', '/access/users/new'],
+        ['Invitar usuario', '/clientes/usuarios/new'],
         ['Nueva locación', '/contenido/lugares/new'],
         ['Nuevo post tag', '/contenido/etiquetas/blog/new'],
         ['Nuevo sponsor', '/clientes/patrocinadores/new'],
@@ -163,8 +163,8 @@ describe('createActions', () => {
             expect(createActions.newCampaign.route).toBe('/comunicacion/newsletter/campanas/new');
         });
 
-        it('newUser should point to /access/users/new', () => {
-            expect(createActions.newUser.route).toBe('/access/users/new');
+        it('newUser should point to /clientes/usuarios/new', () => {
+            expect(createActions.newUser.route).toBe('/clientes/usuarios/new');
         });
 
         it('newDestination should point to /catalogo/destinos/new', () => {

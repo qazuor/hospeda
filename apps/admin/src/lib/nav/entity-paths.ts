@@ -220,10 +220,10 @@ export const ADMIN_ROUTES = {
         list: '/contenido/etiquetas/usuarios'
     },
     users: {
-        list: '/access/users',
-        detail: '/access/users/$id',
-        edit: '/access/users/$id/edit',
-        create: '/access/users/new'
+        list: '/clientes/usuarios',
+        detail: '/clientes/usuarios/$id',
+        edit: '/clientes/usuarios/$id/edit',
+        create: '/clientes/usuarios/new'
     },
     venues: {
         list: '/catalogo/comer-y-salir',

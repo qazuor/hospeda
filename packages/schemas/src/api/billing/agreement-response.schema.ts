@@ -11,9 +11,21 @@ export const AgreementAdjustmentRequestSchema = z.strictObject({
 export type AgreementAdjustmentRequest = z.infer<typeof AgreementAdjustmentRequestSchema>;
 
 /** Interest belongs to the exact offered version, never to replacement terms. */
-export const AgreementInterestRequestSchema = z.strictObject({ versionId: z.string().uuid() });
+export const AgreementInterestRequestSchema = z.strictObject({
+    versionId: z.string().uuid(),
+    requestId: z.string().uuid()
+});
 /** Validated interest request. */
 export type AgreementInterestRequest = z.infer<typeof AgreementInterestRequestSchema>;
+
+/** Durable receipt returned by adjustment submission and replay. */
+export const AgreementAdjustmentResponseSchema = z.strictObject({
+    requestId: z.string().uuid(),
+    createdAt: z.string().datetime()
+});
+
+/** Interest is informational and does not authorize a payment. */
+export const AgreementInterestResponseSchema = z.strictObject({ recorded: z.literal(true) });
 
 /** An explicit acknowledgement after rendering the welcome, not an implicit read side effect. */
 export const AgreementWelcomeSeenRequestSchema = z.strictObject({});

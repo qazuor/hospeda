@@ -778,8 +778,36 @@
             "path": "/api/v1/admin/billing/agreements"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/billing/agreements/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/:id/customer/claim-link"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/admin/billing/agreements/:id/payment-link"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/:id/payment-link"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing/agreements/customers/:userId/eligibility"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/customers/lookup"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/preview"
         },
         {
             "method": "GET",
@@ -3551,7 +3579,15 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/billing/agreements/:agreementId/adjustment-requests"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/billing/agreements/:agreementId/authorize"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/billing/agreements/:agreementId/interest"
         },
         {
             "method": "GET",

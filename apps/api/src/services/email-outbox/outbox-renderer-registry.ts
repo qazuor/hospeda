@@ -132,7 +132,7 @@ export function buildOutboxRendererRegistry(
         ...OUTBOX_MAIL_RENDERERS,
         ...createTrialCampaignRenderers({ siteUrl: input.siteUrl }),
         ...createAiChatQuotaThresholdRenderers({ siteUrl: input.siteUrl }),
-        ...createBillingAgreementRenderers({ siteUrl: input.siteUrl }),
+        ...createBillingAgreementRenderers({ siteUrl: input.siteUrl, adminUrl: input.adminUrl }),
         ...createBillingAgreementFeaturesRenderers({ siteUrl: input.siteUrl }),
         ...createBillingRenewalRenderers({ siteUrl: input.siteUrl }),
         ...createBillingGraceReminderRenderers({ siteUrl: input.siteUrl }),

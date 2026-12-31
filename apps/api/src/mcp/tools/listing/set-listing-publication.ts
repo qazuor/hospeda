@@ -268,6 +268,8 @@ export const SET_LISTING_PUBLICATION_REASON_MESSAGES: Readonly<Record<string, st
         'Por ahora Hospeda no ofrece planes para este tipo de publicación, así que no se puede publicar. Probá más adelante.',
     LISTING_LIMIT_REACHED:
         'Llegaste a la cantidad máxima de publicaciones activas que permite tu plan. Pausá otra publicación o mejorá tu plan.',
+    AGREEMENT_RESPONSE_REQUIRED:
+        'Tenés una propuesta sin responder. Antes de publicar algo que todavía no tenés cubierto, elegí cómo seguir desde Mi cuenta. Lo que ya tenés cubierto sigue igual.',
     [FIRST_PUBLISH_PAUSED_REASON]:
         'Hospeda pausó por un tiempo las altas nuevas, así que ahora no se puede empezar la prueba gratis publicando. Probá más adelante.',
     LISTING_INCOMPLETE:

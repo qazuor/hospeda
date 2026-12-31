@@ -128,6 +128,7 @@
         "apps/web/test/static-guards/old-billing-client-removed.guard.test.ts",
         "apps/web/test/static-guards/outbound-href-sanitization.test.ts",
         "apps/web/test/static-guards/whatsapp-link-construction.test.ts",
+        "packages/billing-verticals-contract/test/published-writers.guard.test.ts",
         "packages/config/src/__tests__/dockerfile-build-args.test.ts",
         "packages/config/src/__tests__/env-examples.guard.test.ts",
         "packages/config/src/__tests__/env-registry-json.guard.test.ts",

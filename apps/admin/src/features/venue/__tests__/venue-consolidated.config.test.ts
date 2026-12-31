@@ -125,6 +125,15 @@ describe('createVenueConsolidatedConfig', () => {
         });
     });
 
+    it('hides the «only an approximate area is shown» notice: the public map is exact (HOS-4511)', () => {
+        const config = createVenueConsolidatedConfig(t);
+        const map = config.sections
+            .find((s) => s.id === 'venue-location')
+            ?.fields.find((field) => field.id === 'location.coordinates');
+
+        expect(map?.typeConfig).toMatchObject({ hidePrivacyNotice: true });
+    });
+
     it('takes every location label from i18n (HOS-806)', () => {
         const config = createVenueConsolidatedConfig(t);
         const section = config.sections.find((s) => s.id === 'venue-location');

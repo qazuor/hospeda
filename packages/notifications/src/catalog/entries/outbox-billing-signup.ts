@@ -8,6 +8,7 @@
 import { defineOutboxEntry } from '../define-entry.js';
 import type { EmailCatalogEntry } from '../types.js';
 import { AGREEMENT_SAMPLE } from './agreement-sample.js';
+import { OUTBOX_AGREEMENT_RESPONSE_ENTRIES } from './outbox-agreement-responses.js';
 
 const SUBSCRIPTION_ID = '00000000-0000-4000-8000-000000000211';
 const PAYMENT_ID = '00000000-0000-4000-8000-000000000212';
@@ -16,6 +17,7 @@ const ADDON_INSTANCE_ID = '00000000-0000-4000-8000-000000000214';
 
 /** The signup and lifecycle billing outbox mails. */
 export const OUTBOX_BILLING_SIGNUP_ENTRIES: readonly EmailCatalogEntry[] = [
+    ...OUTBOX_AGREEMENT_RESPONSE_ENTRIES,
     defineOutboxEntry({
         template: 'billing.agreement-confirmed',
         name: 'Acuerdo comercial activado',
@@ -378,6 +380,20 @@ export const OUTBOX_BILLING_SIGNUP_ENTRIES: readonly EmailCatalogEntry[] = [
                     }
                 }
             },
+            ...(['es', 'en', 'pt'] as const).map((locale) => ({
+                id: `agreement-${locale}`,
+                locale,
+                label: `Agreement (${locale})`,
+                input: {
+                    payload: {
+                        subscriptionId: SUBSCRIPTION_ID,
+                        attempt: 'AGREEMENT',
+                        locale,
+                        agreement: AGREEMENT_SAMPLE,
+                        accountUnclaimed: false
+                    }
+                }
+            })),
             {
                 id: 'suspended',
                 label: 'Cambio de plan, suscripción suspendida',

@@ -151,6 +151,7 @@ export function createPublicationTestAdapter(args: {
                             } as const;
                         },
                         async scheduleExpiryCampaign() {},
+                        readAgreementPublicationBlock: async () => null,
                         readListing: ({ vertical, listingId }) =>
                             listingPublicationModel.readListing({ tx, vertical, listingId }),
                         readRetentionListing: ({ vertical, listingId }) =>

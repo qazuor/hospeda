@@ -16,6 +16,7 @@ import { enqueueManualInstallmentUnpaidNotice } from '../subscription/manual-ins
 import { previousAttemptInProgress } from '../subscription/resolve-live-commitment';
 import { lockAgreementScope } from './agreement-scope-lock.ts';
 import { lockCustomerRow } from './lock-customer-row.ts';
+import { mapAgreementQueryError } from './map-agreement-query-error';
 
 const DAY_MS = 86_400_000;
 
@@ -59,12 +60,7 @@ function mapIssueError(error: unknown): never {
         if (cause.constraint === 'uq_subscription_live_payer_per_version')
             throw previousAttemptInProgress();
     }
-    if (cause || (error instanceof Error && 'params' in error))
-        throw failure(
-            'AGREEMENT_ISSUE_WRITE_FAILED',
-            `Manual agreement payer query failed (sqlstate: ${cause?.code ?? 'unknown'})`
-        );
-    throw error;
+    return mapAgreementQueryError(error, 'AGREEMENT_ISSUE_WRITE_FAILED');
 }
 
 /** Whether the caller's lines are exactly the stored lines of the version. */

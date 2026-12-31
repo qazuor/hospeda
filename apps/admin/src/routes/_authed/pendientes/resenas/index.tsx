@@ -213,6 +213,8 @@ function Reviews({
                 key={`${tipo}:${estado}:${search[config.filter] ?? ''}`}
                 {...decisions}
                 canDecide={permissions.includes(config.moderate)}
+                canApproveItem={(item) => item.moderationState !== 'APPROVED'}
+                canRejectItem={(item) => item.moderationState !== 'REJECTED'}
                 items={query.data?.items ?? []}
                 total={total}
                 page={page}

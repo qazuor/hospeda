@@ -1,6 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError } from '@/lib/errors';
 import { Route } from '@/routes/_authed/pendientes/fotos';
 import { renderWithProviders } from '../../../helpers/render-with-providers';
 
@@ -24,7 +23,13 @@ const photos = ['ACCOMMODATION', 'VENUE', 'EXPERIENCE'].map((vertical, index) =>
     id: `photo-${index}`,
     listing: { name: `Ficha ${index + 1}` },
     owner: { displayName: `Dueño ${index + 1}` },
-    uploadedBy: index === 0 ? null : { displayName: `Operador ${index + 1}` },
+    uploadedBy:
+        index === 0
+            ? null
+            : {
+                  id: index === 1 ? 'test_user_id' : 'other-user',
+                  displayName: `Operador ${index + 1}`
+              },
     url: 'https://res.cloudinary.com/demo/image/upload/photo.jpg',
     createdAt: `2026-01-0${index + 1}T12:00:00Z`
 }));
@@ -100,22 +105,22 @@ describe('pending photos', () => {
         );
     });
 
-    it('explains the uploader refusal without removing the photo', async () => {
+    it('warns the uploader and submits only after they confirm', async () => {
         mount();
-        const card = within(await screen.findByRole('listitem', { name: 'Ficha 1' }));
-        mocks.request.mockRejectedValueOnce(
-            new ApiError('Forbidden', {
-                status: 403,
-                body: {
-                    success: false,
-                    error: { code: 'FORBIDDEN', reason: 'MEDIA_UPLOADER_CANNOT_APPROVE' }
-                }
+        const card = within(await screen.findByRole('listitem', { name: 'Ficha 2' }));
+        fireEvent.click(card.getByRole('button', { name: /aprobar/i }));
+        const dialog = within(await screen.findByRole('alertdialog'));
+        expect(dialog.getByText('La cargaste vos')).toBeInTheDocument();
+        expect(mocks.request).not.toHaveBeenCalledWith(
+            expect.objectContaining({ method: 'PATCH' })
+        );
+        fireEvent.click(dialog.getByRole('button', { name: 'Aprobar' }));
+        expect(await screen.findByText('Foto aprobada')).toBeInTheDocument();
+        expect(mocks.request).toHaveBeenCalledWith(
+            expect.objectContaining({
+                method: 'PATCH',
+                path: '/api/v1/admin/listing-photos/VENUE/photo-1/moderation'
             })
         );
-        fireEvent.click(card.getByRole('button', { name: /aprobar/i }));
-        expect(
-            await screen.findByText('La cargaste vos: tiene que aprobarla otra persona')
-        ).toBeInTheDocument();
-        expect(card.getByText('Ficha 1')).toBeInTheDocument();
     });
 });

@@ -611,6 +611,7 @@ export async function readResponse(response: Response): Promise<{
         readonly error?: {
             readonly code?: string;
             readonly message?: string;
+            readonly reason?: string;
             readonly details?: Record<string, unknown>;
         };
     };

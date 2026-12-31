@@ -27,6 +27,7 @@ import {
     DialogHeader
 } from '@/components/shared/ui/Dialog.client';
 import { accommodationEditApi } from '@/lib/api/endpoints-protected';
+import { translateApiError } from '@/lib/api-errors';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildSubscribeToPublishCopy } from '@/lib/listing/listing-notices';
 import { announceListingQrPageOnce, buildListingQrPagePath } from '@/lib/listing/listing-qr-page';
@@ -73,6 +74,8 @@ export function PublishReadyDialog({
 }: PublishReadyDialogProps): JSX.Element | null {
     const { t, tPlural } = createTranslations(locale);
     const [state, setState] = useState<DialogState>('offering');
+    /** HOS-4549: the one refusal with its own sentence; a retry cannot change it. */
+    const [refusal, setRefusal] = useState<string | null>(null);
     /** Row 21 (HOS-1492): shown only after the server's `subscription_required`. */
     const subscribeToPublish = buildSubscribeToPublishCopy({ t, vertical: 'accommodation' });
 
@@ -82,6 +85,7 @@ export function PublishReadyDialog({
 
     async function handlePublish(): Promise<void> {
         setState('publishing');
+        setRefusal(null);
         const result = await accommodationEditApi.publish({ id: accommodationId });
 
         if (result.ok) {
@@ -119,6 +123,9 @@ export function PublishReadyDialog({
         if (result.error.code === 'NEW_PAID_SIGNUPS_FROZEN') {
             setState('firstPublishPaused');
             return;
+        }
+        if (result.error.reason === 'AGREEMENT_RESPONSE_REQUIRED') {
+            setRefusal(translateApiError({ error: result.error, t }));
         }
         setState('error');
     }
@@ -178,10 +185,11 @@ export function PublishReadyDialog({
                                 className={styles.error}
                                 role="alert"
                             >
-                                {t(
-                                    'host.properties.card.publishError',
-                                    'No se pudo publicar. Intentá de nuevo.'
-                                )}
+                                {refusal ??
+                                    t(
+                                        'host.properties.card.publishError',
+                                        'No se pudo publicar. Intentá de nuevo.'
+                                    )}
                             </p>
                         )}
                     </>

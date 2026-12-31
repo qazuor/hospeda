@@ -580,6 +580,9 @@
                 "geolocationDenied": "Permiso denegado. Podés escribir la dirección manualmente.",
                 "geolocationError": "No se pudo obtener la ubicación. Probá escribir la dirección.",
                 "searching": "Buscando…",
+                "searchNoResults": "No encontramos esa dirección. Probá escribirla de otra forma, con calle, número y ciudad, o mové el pin en el mapa.",
+                "searchUnavailable": "El buscador de direcciones no responde en este momento. Ubicá el punto moviendo el pin en el mapa o probá de nuevo en un rato.",
+                "reverseUnavailable": "No pudimos leer la dirección del punto marcado. El pin queda donde lo pusiste.",
                 "addressHint": "Dirección exacta. Los turistas solo ven una ubicación aproximada en el mapa público.",
                 "mapAriaLabel": "Mapa de ubicación",
                 "mapLoading": "Cargando mapa..."

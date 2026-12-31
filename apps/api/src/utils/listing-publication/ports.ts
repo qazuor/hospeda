@@ -14,7 +14,12 @@ import {
     trials,
     users
 } from '@repo/db';
-import { getRevalidationService, resolveOwnerEventActor } from '@repo/service-core';
+import {
+    getRevalidationService,
+    lockCustomerRow,
+    readAgreementPublicationBlock,
+    resolveOwnerEventActor
+} from '@repo/service-core';
 import { and, eq, sql } from 'drizzle-orm';
 import { LISTING_RESTITUTION_TEMPLATE } from '../../../../../packages/verticals/src/publication/publication-notices';
 import type {
@@ -67,10 +72,13 @@ export function getListingPublicationPorts(options?: {
         ) {
             return getDb().transaction(async (rawTx) => {
                 const tx = rawTx as DrizzleClient;
+                await lockCustomerRow({ tx, userId: args.userId });
                 await tx.execute(
                     sql`SELECT pg_advisory_xact_lock(hashtextextended(${trialMachineLockKey(args).key}, 0))`
                 );
                 const publication = {
+                    readAgreementPublicationBlock: () =>
+                        readAgreementPublicationBlock({ tx, userId: args.userId }),
                     async purgeListingContent(input) {
                         return listingPurgeModel.purgeListingContent({ ...input, tx });
                     },

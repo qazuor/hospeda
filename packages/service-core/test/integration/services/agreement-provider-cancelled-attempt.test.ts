@@ -20,6 +20,36 @@ afterEach(async () => {
 });
 
 describe('S41 closes provider-cancelled agreement attempts', () => {
+    it('the sweep and direct check share one payer notice before the window expires', async () => {
+        const f = await linkedAgreement({ state: 'PENDING', lines: threeLines });
+        await f.provider.cancel({ authorizationId: f.authorizationId });
+        const list = creationSweepModel.listPendingCreationPage.bind(creationSweepModel);
+        vi.spyOn(creationSweepModel, 'listPendingCreationPage').mockImplementation(async (query) =>
+            (await list({ ...query, limit: 10_000 })).filter(
+                ({ subscription }) => subscription.userId === f.userId
+            )
+        );
+        const sweep = await closeProviderCancelledAttempts({}, f);
+        expect(sweep).toMatchObject({ rowsRead: 1, closed: 1, failures: [] });
+        await closeProviderCancelledAttempt({ subscriptionId: f.payerId, userId: f.userId }, f);
+        const state = await agreementState(f);
+        expect(state.mails).toHaveLength(1);
+        expect(state.mails[0]).toMatchObject({
+            template: 'billing.attempt-not-completed',
+            payload: { attempt: 'AGREEMENT', subscriptionId: f.payerId, locale: 'es' }
+        });
+    });
+    it('two simultaneous checks of the same payer queue one notice', async () => {
+        const f = await linkedAgreement({ state: 'PENDING', lines: threeLines });
+        await f.provider.cancel({ authorizationId: f.authorizationId });
+        await Promise.all([
+            closeProviderCancelledAttempt({ subscriptionId: f.payerId }, f),
+            closeProviderCancelledAttempt({ subscriptionId: f.payerId, userId: f.userId }, f)
+        ]);
+        const state = await agreementState(f);
+        expect(state.payer?.status).toBe('CHARGE_DECLINED');
+        expect(state.mails).toHaveLength(1);
+    });
     it.each([
         null,
         new Date('2026-01-01T12:00:00.000Z')
@@ -39,7 +69,7 @@ describe('S41 closes provider-cancelled agreement attempts', () => {
             .where(eq(providerLinks.subscriptionId, f.payerId));
         expect(link?.cancelledSeenAt).toEqual(previous ?? f.clock.now());
     });
-    it('closes the family without changing the offer, issuing a common notice or inventing a charge', async () => {
+    it('closes the family with one agreement notice and no charge or coverage loss', async () => {
         const f = await linkedAgreement({ state: 'PENDING', lines: threeLines });
         await f.provider.cancel({ authorizationId: f.authorizationId });
         const read = vi.spyOn(f.provider, 'readAuthorization');
@@ -58,7 +88,8 @@ describe('S41 closes provider-cancelled agreement attempts', () => {
         expect(state.children.every((child) => child.status === 'CHARGE_DECLINED')).toBe(true);
         expect(state.agreement).toBe('OFFERED');
         expect(state.version).toBe('OFFERED');
-        expect(state.mails).toEqual([]);
+        expect(state.mails).toHaveLength(1);
+        expect(state.mails[0]).toMatchObject({ template: 'billing.attempt-not-completed' });
         expect(state.losses).toEqual([]);
         expect(emit).not.toHaveBeenCalled();
         expect(

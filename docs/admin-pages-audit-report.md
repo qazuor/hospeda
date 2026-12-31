@@ -49,7 +49,7 @@ Endpoints confirmed broken:
 
 | Endpoint | Used by page(s) |
 |----------|-----------------|
-| `GET /api/v1/admin/users?page=...` | `/dashboard` (×2), `/access/users`, `/clientes/resumen` |
+| `GET /api/v1/admin/users?page=...` | `/dashboard` (×2), `/clientes/usuarios`, `/clientes/resumen` |
 | `GET /api/v1/admin/posts?page=...` | `/dashboard`, `/posts`, `/clientes/resumen` |
 | `GET /api/v1/admin/tags/internal?page=...` | `/tags/internal` |
 | `GET /api/v1/admin/posts/tags?page=...` | `/tags/post-tags` |
@@ -82,7 +82,7 @@ Every `*/new` page uses the title template `"Nuevo {entity} <Entity name>"` — 
 - `/catalogo/destinos/new` → "Nuevo {entity} Destino"
 - `/events/new` → "Nuevo {entity} Evento"
 - `/posts/new` → "Nuevo {entity} Publicación"
-- `/access/users/new` → "Nuevo {entity} Usuario"
+- `/clientes/usuarios/new` → "Nuevo {entity} Usuario"
 
 Single root cause in the shared `EntityCreateContent` component (or its i18n key file) — fix once, fixes all create pages.
 
@@ -92,7 +92,7 @@ Detail pages (`/<entity>/{id}`) render headers and action buttons in English eve
 
 - `/catalogo/destinos/{id}` → "View Destino details", "Back", "Edit"
 - `/events/{id}` → same
-- `/access/users/{id}` → same
+- `/clientes/usuarios/{id}` → same
 
 Same shared component family (`EntityPageBase`).
 
@@ -152,9 +152,9 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 
 | URL | Status | Notes |
 |---|---|---|
-| `/access/users` | 🟠 | Empty body. `GET /api/v1/admin/users?page=1&pageSize=25` → 500 (×3 retries). Same schema-mismatch error as B1. |
-| `/access/users/new` | 🟡 | Form renders, 10 inputs. "Nuevo {entity} Usuario" (B3). |
-| `/access/users/{id}` | 🟡 | Loads with full user data, 4 tabs. English header leak (B4). |
+| `/clientes/usuarios` | 🟠 | Empty body. `GET /api/v1/admin/users?page=1&pageSize=25` → 500 (×3 retries). Same schema-mismatch error as B1. |
+| `/clientes/usuarios/new` | 🟡 | Form renders, 10 inputs. "Nuevo {entity} Usuario" (B3). |
+| `/clientes/usuarios/{id}` | 🟡 | Loads with full user data, 4 tabs. English header leak (B4). |
 | `/plataforma/permisos` | 🟡 | Static informational page. Renders permission categories in English ("Permission", "User Bookmark", "Client Access Right" etc.) — i18n missing (B5). |
 | `/plataforma/roles` | 🟡 | Static role list. Role names + capabilities in English ("Complete system control", "Manages platform content...") — comes from seed (B5). |
 

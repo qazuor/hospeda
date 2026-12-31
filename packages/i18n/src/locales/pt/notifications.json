@@ -1,4 +1,16 @@
 {
+    "agreementCustomerResponse": {
+        "adjustmentSubject": "Solicitação de ajuste para {{tradeName}}",
+        "adjustmentBody": "O cliente pediu um ajuste na proposta. As condições continuam iguais.",
+        "interestSubject": "Interesse na proposta de {{tradeName}}",
+        "interestBody": "O cliente manifestou interesse. Nenhum pagamento foi autorizado e seus planos continuam iguais.",
+        "action": "Abrir o painel"
+    },
+    "agreementAttemptNotCompleted": {
+        "subject": "Você pode tentar autorizar {{tradeName}} novamente",
+        "body": "Não foi possível concluir a autorização do seu acordo. Nada foi cobrado. Você pode tentar novamente.",
+        "action": "Tentar novamente"
+    },
     "partnerApplication": {
         "claimNotice": {
             "subject": "Reivindique o Partner {{partnerName}} na Hospeda",

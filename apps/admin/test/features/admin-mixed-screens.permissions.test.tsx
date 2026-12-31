@@ -12,7 +12,7 @@ import { DashboardSchema } from '@/config/ia/schema';
 import { TranslationSection } from '@/features/content/components/TranslationSection';
 import { PartnerBillingSetupCard } from '@/features/partners/components/PartnerBillingSetupCard';
 import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
-import { Route as UserPermissionsRoute } from '@/routes/_authed/access/users/$id_.permissions';
+import { Route as UserPermissionsRoute } from '@/routes/_authed/clientes/usuarios/$id_.permissions';
 import { Route as RevalidationRoute } from '@/routes/_authed/plataforma/cache/index';
 import { ROLE_PERMISSIONS } from '../../../../packages/seed/src/required/rolePermissions.seed';
 
@@ -21,7 +21,10 @@ vi.unmock('@tanstack/react-router');
 const fetchApi = vi.hoisted(() => vi.fn());
 const permissions = vi.hoisted(() => ({ current: [] as readonly string[] }));
 
-vi.mock('@/lib/api/client', () => ({ fetchApi }));
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/api/client')>()),
+    fetchApi
+}));
 vi.mock('@/hooks/use-auth-context', () => ({
     useAuthContext: () => ({
         user: { id: 'u1', permissions: permissions.current },

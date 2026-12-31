@@ -40,6 +40,7 @@ const DAY = '2027-01-10';
 
 /** Every mail about an agreement, its account included, with what its producer sends. */
 const AGREEMENT_MAILS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+    'billing.attempt-not-completed': { ...base, agreement, attempt: 'AGREEMENT' },
     'account.claim-invite': {
         locale: 'es',
         inviteId: 'aaaaaaaa-0354-4000-8000-000000000001',
@@ -158,6 +159,8 @@ const PERSONAL = 'about something a person did, or was asked, inside their accou
 
 /** Every other template, and why it is not a mail of the agreement. */
 const NOT_AGREEMENT_MAILS: Readonly<Record<string, string>> = {
+    'billing.agreement-adjustment-requested': STAFF,
+    'billing.agreement-interest-recorded': STAFF,
     'account.claim-operator': STAFF,
     'billing.duplicate-charge-detected': STAFF,
     'billing.manual-installment-unpaid': STAFF,
@@ -171,7 +174,6 @@ const NOT_AGREEMENT_MAILS: Readonly<Record<string, string>> = {
     'billing.late-payment-refunded': ADDON,
     'billing.one-time-addon-activated': ADDON,
     'billing.redundant-addons-notice': ADDON,
-    'billing.attempt-not-completed': ORDINARY,
     'billing.courtesy-revoked': ORDINARY,
     'billing.permanent-grant-addon-cancel': ORDINARY,
     'billing.permanent-grant-cancel': ORDINARY,

@@ -29,7 +29,7 @@ export const Route = createFileRoute('/_authed/cuenta/seguridad/')({
 });
 
 function SecurityLandingPage() {
-    const { t } = useTranslations();
+    const { t, tPlural } = useTranslations();
     const [confirming, setConfirming] = useState(false);
     const [pending, setPending] = useState(false);
     const [result, setResult] = useState<number | 'error' | null>(null);
@@ -89,6 +89,18 @@ function SecurityLandingPage() {
                             </div>
                             <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
                         </Link>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-lg">
+                            {t('admin-pages.security.revokeOthers.sectionTitle')}
+                        </CardTitle>
+                        <p className="text-muted-foreground text-sm">
+                            {t('admin-pages.security.revokeOthers.subtitle')}
+                        </p>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
                         <Dialog
                             open={confirming}
                             onOpenChange={(open) => {
@@ -96,10 +108,7 @@ function SecurityLandingPage() {
                             }}
                         >
                             <DialogTrigger asChild>
-                                <Button
-                                    variant="outline"
-                                    className="mt-4"
-                                >
+                                <Button variant="outline">
                                     {t('admin-pages.security.revokeOthers.title')}
                                 </Button>
                             </DialogTrigger>
@@ -127,7 +136,9 @@ function SecurityLandingPage() {
                         </Dialog>
                         {typeof result === 'number' && (
                             <p role="status">
-                                {t('admin-pages.security.revokeOthers.result', { count: result })}
+                                {result === 0
+                                    ? t('admin-pages.security.revokeOthers.empty')
+                                    : tPlural('admin-pages.security.revokeOthers.result', result)}
                             </p>
                         )}
                     </CardContent>

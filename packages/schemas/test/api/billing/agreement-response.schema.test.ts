@@ -49,9 +49,10 @@ describe('agreement response contracts', () => {
                 message: 'Hello'
             }).success
         ).toBe(false);
+        expect(AgreementInterestRequestSchema.safeParse(identity).success).toBe(true);
         expect(
             AgreementInterestRequestSchema.safeParse({ versionId: identity.versionId }).success
-        ).toBe(true);
+        ).toBe(false);
         expect(
             AgreementInterestRequestSchema.safeParse({
                 versionId: identity.versionId,

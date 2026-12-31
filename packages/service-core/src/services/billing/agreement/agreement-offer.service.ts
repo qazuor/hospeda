@@ -31,6 +31,7 @@ import {
 import { assertNotOwnAgreement } from './assert-agreement-staff-access.ts';
 import { issueManualAgreementPayer } from './issue-manual-agreement-payer.ts';
 import { lockCustomerRow } from './lock-customer-row.ts';
+import { mapAgreementQueryError } from './map-agreement-query-error';
 import { openAgreementRefusals } from './open-agreement-refusals.ts';
 import { readCustomerOpenAgreements } from './read-customer-open-agreements.ts';
 import { assertAgreementTermsValid, validateAgreementTerms } from './validate-agreement-terms.ts';
@@ -132,22 +133,6 @@ async function assertNoUnclosedAttempt(input: {
 }
 
 /**
- * A raw query error carries its bound parameters, the new customer's email among them: of a
- * database failure only the SQLSTATE travels on. Every other error is rethrown as it came.
- */
-function mapAccountCreationError(error: unknown): never {
-    const cause = extractPostgresErrorCause(error);
-    if (cause || (error instanceof Error && 'params' in error))
-        throw new ServiceError(
-            ServiceErrorCode.INTERNAL_ERROR,
-            `Agreement customer account query failed (sqlstate: ${cause?.code ?? 'unknown'})`,
-            undefined,
-            'AGREEMENT_ACCOUNT_WRITE_FAILED'
-        );
-    throw error;
-}
-
-/**
  * Creates the unclaimed account of a `NEW` customer inside the offer's transaction (D47). A taken
  * email refuses the whole offer with the id alone: the server never carries on with the existing
  * account, whose subscriptions could change what may be offered.
@@ -165,7 +150,7 @@ async function createNewCustomer(input: {
         operatorId: actor.id,
         data: customer,
         now
-    }).catch(mapAccountCreationError);
+    }).catch(mapAgreementQueryError);
     if ('conflict' in account) throw agreementCustomerExists({ userId: account.userId });
     assertNotOwnAgreement({ actor, customerUserId: account.userId });
     return account.userId;

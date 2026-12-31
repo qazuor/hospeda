@@ -18,6 +18,7 @@ import {
 } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { getRequestCorrelationId } from '../../../lib/request-context.js';
 import { getActorFromContext } from '../../../utils/actor.js';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger.js';
 import { getClock } from '../../../utils/clock.js';
@@ -158,7 +159,8 @@ export const adminPublishPlanVersionRoute = createAdminRoute({
             planId: String(params.planId),
             content,
             now: getClock().clock.now(),
-            includePrivatePlans
+            includePrivatePlans,
+            correlationId: getRequestCorrelationId()
         });
         await invalidateAllEffectiveSets();
         auditLog({

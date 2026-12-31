@@ -40,7 +40,8 @@ const actionReasons = [
     'PRIVATE_PLAN_BASE_NOT_FOUND',
     'PRIVATE_PLAN_INVALID_VALUES',
     'PERMANENT_GRANT_VERTICAL_IN_AGREEMENT',
-    'VERTICAL_IN_AGREEMENT'
+    'VERTICAL_IN_AGREEMENT',
+    'AGREEMENT_RESPONSE_REQUIRED'
 ] as const;
 
 // Read live source contracts: new enum values must require translations too.

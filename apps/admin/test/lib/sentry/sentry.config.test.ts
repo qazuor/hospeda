@@ -169,9 +169,9 @@ describe('admin sentry.config', () => {
             expect(
                 options.beforeBreadcrumb({
                     category: 'navigation',
-                    data: { from: '/access/users', to: '/access/users/ana.perez' }
+                    data: { from: '/clientes/usuarios', to: '/clientes/usuarios/ana.perez' }
                 })
-            ).toMatchObject({ data: { from: '/access/users', to: '/access/users/:x' } });
+            ).toMatchObject({ data: { from: '/clientes/usuarios', to: '/clientes/usuarios/:x' } });
             expect(options.beforeBreadcrumb({ category: 'console', message: 'x' })).toBeNull();
         });
 

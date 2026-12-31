@@ -71,10 +71,10 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
     });
 
     it('a sidebar link reads as its own name even where the section lands on it (H2)', () => {
-        pathnameHolder.current = '/access/users';
+        pathnameHolder.current = '/clientes/usuarios';
         render(<Breadcrumbs />);
         expect(screen.getByText('Inicio')).toBeInTheDocument();
-        // `/access` serves no page: the section of the current screen.
+        // `/clientes` serves no page: the section of the current screen.
         expect(screen.getByText('Clientes y cobros')).toBeInTheDocument();
         // The menu link wins for its own route: the menu says «Usuarios», so the crumb does too — not the section's name again.
         expect(screen.getByText('Usuarios')).toBeInTheDocument();
@@ -107,16 +107,16 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
     });
 
     it('a detail id shows the generic detail label without entity context', () => {
-        pathnameHolder.current = '/access/users/00000000-0000-4000-8000-000000000001';
+        pathnameHolder.current = '/clientes/usuarios/00000000-0000-4000-8000-000000000001';
         render(<Breadcrumbs />);
-        // `/access` reads as the section; `/access/users` as the menu link.
+        // `/clientes` reads as the section; `/clientes/usuarios` as the menu link.
         expect(screen.getAllByText('Clientes y cobros')).toHaveLength(1);
         expect(screen.getByText('Usuarios')).toBeInTheDocument();
         expect(screen.getByText('Detalle')).toBeInTheDocument();
     });
 
     it('the entity name replaces the id when the page hands it over', () => {
-        pathnameHolder.current = `/access/users/${UUID}`;
+        pathnameHolder.current = `/clientes/usuarios/${UUID}`;
         render(<Breadcrumbs entityContext={{ name: 'Juan Pérez', type: 'user' }} />);
         expect(screen.getByText('Juan Pérez')).toBeInTheDocument();
         expect(screen.queryByText('Detalle')).not.toBeInTheDocument();

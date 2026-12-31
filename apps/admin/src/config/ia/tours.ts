@@ -80,7 +80,7 @@ export const tours = {
     },
 
     /**
-     * Contextual tour for ADMIN + SUPER_ADMIN: Clientes y cobros (/access/users).
+     * Contextual tour for ADMIN + SUPER_ADMIN: Clientes y cobros (/clientes/usuarios).
      */
     'admin.clientes': {
         id: 'admin.clientes',

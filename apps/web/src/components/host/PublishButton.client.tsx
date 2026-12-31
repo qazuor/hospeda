@@ -42,6 +42,7 @@ import { PaidSignupsPausedNotice } from '@/components/billing/PaidSignupsPausedN
 import { LocationExceptionRequestForm } from '@/components/listing/LocationExceptionRequestForm.client';
 import type { PublishVerticalSlug } from '@/lib/api/endpoints-protected';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
+import { translateApiError } from '@/lib/api-errors';
 import {
     CAP_ADDON_CTA_KEY,
     type CapAddonOffer,
@@ -309,7 +310,13 @@ export function PublishButton({
                 setState('error');
                 return;
             }
-            setApiError(errorText);
+            // HOS-4549: an unanswered agreement proposal blocks uncovered publication.
+            // A retry fails identically, so the sentence says what to do.
+            setApiError(
+                result.error.reason === 'AGREEMENT_RESPONSE_REQUIRED'
+                    ? translateApiError({ error: result.error, t, fallback: errorText })
+                    : errorText
+            );
             setState('error');
             return;
         }

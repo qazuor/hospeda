@@ -88,7 +88,11 @@ export async function publishClaimedListings(input: {
             // Another request of the same customer may have published it meanwhile.
             if ((await statusOf(userId, listingId)) !== PublicationStatusEnum.PUBLISHED) {
                 if (!(error instanceof ServiceError) || TRANSIENT.has(error.code)) throw error;
-                if (error.reason === 'TRIAL_START_BLOCKED')
+                // An unanswered offer is a wait, not a failure (AC-18.8).
+                if (
+                    error.reason === 'TRIAL_START_BLOCKED' ||
+                    error.reason === 'AGREEMENT_RESPONSE_REQUIRED'
+                )
                     return { state: 'PENDING', reason: null };
                 reason = claimRefusalReason(error);
             }

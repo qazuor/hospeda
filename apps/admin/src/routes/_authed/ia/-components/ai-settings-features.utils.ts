@@ -27,6 +27,7 @@
  * repeat that.
  */
 
+import { trans } from '@repo/i18n';
 import type { AiFeatureId, AiSettingsValue } from '@/features/ai-settings';
 
 /**
@@ -138,12 +139,16 @@ export function getMaxTokensHint(input: { readonly featureId: AiFeatureId }): {
     if (CHAT_FEATURES.includes(input.featureId)) {
         return {
             placeholder: String(CHAT_DEFAULT_MAX_TOKENS),
-            helpText: `Output cap for each answer. Leave empty to use ${CHAT_DEFAULT_MAX_TOKENS}. Models that reason can spend the whole cap before writing; raise it if answers come back empty.`
+            helpText:
+                trans.es['admin-pages.aiMaxTokens.chat']?.replace(
+                    '{{default}}',
+                    String(CHAT_DEFAULT_MAX_TOKENS)
+                ) ?? ''
         };
     }
     return {
         placeholder: '',
-        helpText: 'Not applied yet for this feature: it ignores the model parameters.'
+        helpText: trans.es['admin-pages.aiMaxTokens.ignored'] ?? ''
     };
 }
 

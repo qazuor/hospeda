@@ -140,6 +140,11 @@ const UNPROCESSABLE_VALIDATION_REASONS: ReadonlySet<string> = new Set([
     'AGREEMENT_TOURIST_VIP_REDUNDANT',
     // The other two refusals of an agreement authorization that are not a malformed request.
     'AGREEMENT_AMOUNT_OUT_OF_RANGE',
+    'AGREEMENT_GRACE_NOT_BELOW_CYCLE',
+    'AGREEMENT_LINE_NOT_PRIVATE',
+    'AGREEMENT_LINE_NOT_CURRENT',
+    'AGREEMENT_NO_LINES',
+    'AGREEMENT_CUSTOMER_UNAVAILABLE',
     'PAYER_EMAIL_REQUIRED'
 ]);
 

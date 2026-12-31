@@ -112,6 +112,8 @@ export {
     mapAddonVersionPublicationWriteError
 } from './billing/addon-catalog/addon-version-publication-authorization.js';
 export * from './billing/addon-catalog/admin-addon-catalog.read.js';
+export type { AgreementResponsePorts } from './billing/agreement/agreement-customer-response';
+export { readAgreementPublicationBlock } from './billing/agreement/agreement-publication-policy';
 export { AgreementVersionRaceError } from './billing/agreement/agreement-version-race-error.ts';
 export { failAgreementVersionInTx } from './billing/agreement/fail-agreement-version.ts';
 export {
@@ -162,6 +164,8 @@ export {
     consumeAgreementLink,
     createAgreementOffer,
     emitAgreementCoverageChanges,
+    findAgreementBlockers,
+    findAgreementCustomer,
     findLiveAgreementChildTerms,
     findLiveAgreementVerticals,
     isAgreementChildRow,
@@ -171,6 +175,7 @@ export {
     type LiveAgreementChildTerms,
     lockAgreementScope,
     lockAgreementScopeForPayer,
+    mapAgreementQueryError,
     mapPayerStatus,
     maskPayerEmail,
     type NewAgreementCustomer,
@@ -183,11 +188,13 @@ export {
     type PropagatePayerTransitionInput,
     permanentGrantVerticalInAgreement,
     prepareOfferedCardPayerClosure,
+    previewAgreementOffer,
     propagatePayerTransition,
     type ResolvedAgreementLink,
     readAgreementLinkFacts,
     readAgreementNoticeSubject,
     readAgreementReceiptLinesAt,
+    readCustomerOpenAgreements,
     readOwnAgreements,
     requiresPayerEmail,
     resolveAgreementLink,
@@ -205,8 +212,11 @@ export {
     type AgreementVersionActor,
     liftAgreementApplyingMark
 } from './billing/agreement/lift-agreement-applying-mark.ts';
+export { lockCustomerRow } from './billing/agreement/lock-customer-row';
 export { promoteAgreementVersionInTx } from './billing/agreement/promote-agreement-version.ts';
 export { readAgreementOpenInstallment } from './billing/agreement/read-agreement-open-installment.ts';
+export { recordAgreementInterest } from './billing/agreement/record-agreement-interest.service';
+export { requestAgreementAdjustment } from './billing/agreement/request-agreement-adjustment.service';
 export {
     resolveAgreementPayer,
     resolveAgreementPayers

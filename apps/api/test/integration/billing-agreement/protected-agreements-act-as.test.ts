@@ -84,6 +84,21 @@ describe('authorize while acting as the customer', () => {
 
         expect(refused.status).toBe(403);
         expect(refused.body.error.reason).toBe('ACT_AS_FORBIDDEN');
+        for (const action of ['adjustment-requests', 'interest']) {
+            const response = await post(
+                jar,
+                `/api/v1/protected/billing/agreements/${offer.agreementId}/${action}`,
+                {
+                    versionId: offer.versionId,
+                    requestId: crypto.randomUUID(),
+                    ...(action === 'adjustment-requests'
+                        ? { message: 'Change requested by staff' }
+                        : {})
+                }
+            );
+            expect(response.status).toBe(403);
+            expect(response.body.error.reason).toBe('ACT_AS_FORBIDDEN');
+        }
         expect(
             await getDb()
                 .select()

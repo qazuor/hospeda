@@ -486,7 +486,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                 key: 'tourists',
                 label: 'Turistas',
                 value: tourists,
-                href: '/access/users',
+                href: '/clientes/usuarios',
                 accent: 'sky',
                 icon: 'user'
             },
@@ -494,7 +494,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                 key: 'owners',
                 label: 'Anfitriones',
                 value: owners,
-                href: '/access/users',
+                href: '/clientes/usuarios',
                 accent: 'purple',
                 icon: 'users'
             }

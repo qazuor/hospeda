@@ -13,6 +13,8 @@ import { createRouter } from '../../../utils/create-app';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import { respondToAuthorizeProviderError } from '../../billing-subscription/provider-authorize-error';
 import { buildAuthorizeAgreementPorts } from '../authorize-ports';
+import { protectedAgreementInterestRoute } from './interest';
+import { protectedAgreementAdjustmentRoute } from './responses';
 
 /** List the agreements of the authenticated account (AC-3.11). */
 export const protectedReadOwnAgreementsRoute = createProtectedRoute({
@@ -75,6 +77,8 @@ const app = createRouter();
 app.use('*', privateNoStoreMiddleware());
 app.route('/', protectedReadOwnAgreementsRoute);
 app.route('/', protectedAuthorizeAgreementRoute);
+app.route('/', protectedAgreementAdjustmentRoute);
+app.route('/', protectedAgreementInterestRoute);
 
 /** Protected agreement routes of My account. */
 export const protectedBillingAgreementRoutes = app;
