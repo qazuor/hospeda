@@ -8,7 +8,7 @@ import {
     DirectEmailGroupRecipientStatusSchema,
     DirectEmailRecipientStatusEnum
 } from '@repo/schemas';
-import { and, asc, count, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { directEmailMessages } from '../../schemas/direct-email/direct_email_message.dbschema.ts';
 import { directEmailRecipients } from '../../schemas/direct-email/direct_email_recipient.dbschema.ts';
@@ -220,6 +220,40 @@ export class DirectEmailRecipientModel extends BaseModelImpl<DirectEmailRecipien
                 entity: this.entityName,
                 method: 'findGroupProgress',
                 context,
+                error,
+                redact: true
+            });
+        }
+    }
+
+    /**
+     * How many people of the active group send still wait for their email (HOS-3827).
+     *
+     * @param tx - Optional transaction client
+     * @returns The people waiting, 0 without an active send
+     */
+    async countGroupWaiting(tx?: DrizzleClient): Promise<number> {
+        try {
+            const [row] = await this.getClient(tx)
+                .select({ people: count() })
+                .from(directEmailRecipients)
+                .innerJoin(
+                    directEmailMessages,
+                    eq(directEmailMessages.id, directEmailRecipients.messageId)
+                )
+                .where(
+                    and(
+                        inArray(directEmailMessages.groupStatus, ['queued', 'sending']),
+                        eq(directEmailRecipients.status, DirectEmailRecipientStatusEnum.PENDING)
+                    )
+                );
+            logQuery(this.entityName, 'countGroupWaiting', {}, null);
+            return row?.people ?? 0;
+        } catch (error) {
+            return failIntegrationModel({
+                entity: this.entityName,
+                method: 'countGroupWaiting',
+                context: {},
                 error,
                 redact: true
             });

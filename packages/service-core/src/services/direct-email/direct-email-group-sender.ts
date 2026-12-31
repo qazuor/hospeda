@@ -8,6 +8,10 @@
  * the provider is called, and nobody in `sending` is ever taken again. So the steps of one person
  * must never share a transaction. The limit per minute and the brake after repeated failures are
  * decided by the database, never counted here.
+ *
+ * Each run also recovers the notices the provider sent before we saved its id (HOS-3824). The
+ * webhook stores the notice and THEN looks for the person again; the id is saved and THEN this
+ * looks for stored notices. Whichever of the two came last finds the other.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -23,10 +27,11 @@ import {
 import type { ServiceConfig, ServiceLogger } from '../../types/index.js';
 import { serviceLogger } from '../../utils/service-logger.js';
 import type { DirectEmailMailerPort, DirectEmailMailOutcome } from './direct-email.ports.js';
+import { DirectEmailMessageService } from './direct-email-message.service.js';
 import { buildDirectEmailFromName } from './direct-email-send.helpers.js';
 import { buildDirectEmailOptOutUrl } from './direct-email-token.helpers.js';
 
-/** Past this point a run takes nobody else. */
+/** Past this point, counted from the start of the run, it takes nobody else. */
 export const DIRECT_EMAIL_GROUP_RUN_BUDGET_MS = 40_000;
 
 /**
@@ -35,6 +40,15 @@ export const DIRECT_EMAIL_GROUP_RUN_BUDGET_MS = 40_000;
  * longer one would make a run per minute find the send taken every other time.
  */
 export const DIRECT_EMAIL_GROUP_LEASE_MS = 55_000;
+
+/** How far back a run looks for notices that arrived before the id of their email. */
+export const DIRECT_EMAIL_GROUP_EARLY_NOTICES_WINDOW_MS = 60 * 60_000;
+
+/** Most notices read at once: several times what a minute of emails can produce. */
+export const DIRECT_EMAIL_GROUP_EARLY_NOTICES_LIMIT = 200;
+
+/** Past this point no other notice is applied: the next run goes on. */
+export const DIRECT_EMAIL_GROUP_EARLY_NOTICES_BUDGET_MS = 3_000;
 
 /** Why a run ended. */
 export type DirectEmailGroupRunEnd =
@@ -75,6 +89,8 @@ export interface DirectEmailGroupSenderOptions {
     readonly messageModel?: DirectEmailMessageModel;
     readonly suppressionModel?: DirectEmailSuppressionModel;
     readonly audienceModel?: DirectEmailAudienceModel;
+    /** Applies a notice to its person, as the webhook does. */
+    readonly messageService?: Pick<DirectEmailMessageService, 'applyProviderEvent'>;
 }
 
 /** Translates the answer of the mailer. Without proof that it was not sent, it is `uncertain`. */
@@ -105,6 +121,7 @@ export class DirectEmailGroupSender {
     private readonly messageModel: DirectEmailMessageModel;
     private readonly suppressionModel: DirectEmailSuppressionModel;
     private readonly audienceModel: DirectEmailAudienceModel;
+    private readonly messageService: Pick<DirectEmailMessageService, 'applyProviderEvent'>;
 
     constructor(config: ServiceConfig, options: DirectEmailGroupSenderOptions) {
         this.logger = config.logger ?? serviceLogger;
@@ -115,10 +132,12 @@ export class DirectEmailGroupSender {
         this.messageModel = options.messageModel ?? new DirectEmailMessageModel();
         this.suppressionModel = options.suppressionModel ?? new DirectEmailSuppressionModel();
         this.audienceModel = options.audienceModel ?? new DirectEmailAudienceModel();
+        this.messageService = options.messageService ?? new DirectEmailMessageService(config);
     }
 
     /**
-     * Writes to as many people as the time and the limit per minute allow.
+     * Writes to as many people as the time and the limit per minute allow. Before and after, with
+     * or without an active send, it applies the early notices.
      *
      * It never throws. If a result cannot be saved the run ends there: that person stays in
      * `sending`, shown as unconfirmed, and is not tried again.
@@ -130,8 +149,21 @@ export class DirectEmailGroupSender {
         input: { readonly signal?: AbortSignal } = {}
     ): Promise<DirectEmailGroupRunResult> {
         const { signal } = input;
-        const owner = randomUUID();
         const startedAt = this.now();
+        await this.applyEarlyNotices(signal);
+        const result = await this.writeToPeople({ signal, startedAt });
+        await this.applyEarlyNotices(signal);
+        return result;
+    }
+
+    /** Takes the active send and writes to its people. It never throws. */
+    private async writeToPeople(input: {
+        readonly signal: AbortSignal | undefined;
+        /** Start of the run: the lease and the budget count the early notices too. */
+        readonly startedAt: Date;
+    }): Promise<DirectEmailGroupRunResult> {
+        const { signal, startedAt } = input;
+        const owner = randomUUID();
         const results = { accepted: 0, rejected: 0, uncertain: 0, rate_limited: 0, skipped: 0 };
         let messageId: string | null = null;
         let step = 'acquire';
@@ -194,6 +226,34 @@ export class DirectEmailGroupSender {
         } catch (error) {
             this.logFailure({ messageId, step, error });
             return end('failed');
+        }
+    }
+
+    /**
+     * Applies the notices that arrived before the id of their email was saved. It never throws
+     * and one that fails does not hold the others: all of them stay stored for the next run.
+     */
+    private async applyEarlyNotices(signal: AbortSignal | undefined): Promise<void> {
+        const startedAt = this.now().getTime();
+        if (signal?.aborted) return;
+        try {
+            const notices = await this.groupSendModel.findEarlyNotices({
+                since: new Date(startedAt - DIRECT_EMAIL_GROUP_EARLY_NOTICES_WINDOW_MS),
+                limit: DIRECT_EMAIL_GROUP_EARLY_NOTICES_LIMIT
+            });
+            for (const notice of notices) {
+                const elapsed = this.now().getTime() - startedAt;
+                if (signal?.aborted || elapsed >= DIRECT_EMAIL_GROUP_EARLY_NOTICES_BUDGET_MS) {
+                    return;
+                }
+                try {
+                    await this.messageService.applyProviderEvent(notice);
+                } catch (error) {
+                    this.logFailure({ messageId: null, step: 'apply_notice', error });
+                }
+            }
+        } catch (error) {
+            this.logFailure({ messageId: null, step: 'early_notices', error });
         }
     }
 

@@ -447,7 +447,9 @@ export class DirectEmailMessageService extends BaseService {
     /**
      * Applies a Brevo webhook event to the recipient with that provider message id
      * (AC-9). System call: no actor. A hard bounce also suppresses the address.
-     * Idempotent and a no-op for a message id that is not a direct email.
+     * Idempotent and a no-op for a message id that is not a direct email. The address is
+     * suppressed first: if that fails the row has not moved, so whoever repeats the event
+     * still finds it pending.
      *
      * @param input.providerMessageId - Brevo message id of the event
      * @param input.event - `delivered`, `opened`, `hard_bounce` or `soft_bounce`
@@ -463,7 +465,6 @@ export class DirectEmailMessageService extends BaseService {
             providerMessageId: input.providerMessageId
         });
         if (!recipient) return { matched: false };
-        await this.recipientModel.applyProviderEvent(input);
         if (input.event === 'hard_bounce') {
             await this.suppressionModel.insertIfAbsent({
                 email: recipient.email,
@@ -471,6 +472,7 @@ export class DirectEmailMessageService extends BaseService {
                 createdBy: null
             });
         }
+        await this.recipientModel.applyProviderEvent(input);
         return { matched: true };
     }
 }

@@ -2,6 +2,8 @@
 import type {
     AcquireDirectEmailGroupSendInput,
     DirectEmailGroupSendHolder,
+    EarlyDirectEmailNotice,
+    FindEarlyDirectEmailNoticesInput,
     SettleDirectEmailAttemptInput
 } from '@repo/db';
 import { vi } from 'vitest';
@@ -85,7 +87,12 @@ export function createGroupSendStore(people: number) {
             if (!held(holder)) return false;
             send.status = 'done';
             return true;
-        })
+        }),
+        findEarlyNotices: vi.fn(
+            async (
+                _input: FindEarlyDirectEmailNoticesInput
+            ): Promise<EarlyDirectEmailNotice[]> => []
+        )
     };
     return { rows, attempts, send, stop, model, statuses: () => rows.map(({ status }) => status) };
 }
