@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     credit: vi.fn(),
     surplus: vi.fn(),
     units: vi.fn(),
+    listings: vi.fn(),
     pendingChoice: vi.fn(),
     deadlines: vi.fn(),
     hasCreditedCharge: vi.fn()
@@ -29,6 +30,7 @@ vi.mock('../../../../src/services/billing/subscription/downgrade-surplus-preview
 }));
 vi.mock('../../../../src/services/billing/subscription/downgrade-unit-choices.js', () => ({
     readDowngradeUnitChoices: mocks.units,
+    readDowngradeListingChoice: mocks.listings,
     readPendingSuccessorKeepSelection: mocks.pendingChoice
 }));
 vi.mock('../../../../src/services/billing/subscription/plan-change-cycle-deadlines.js', () => ({
@@ -68,6 +70,7 @@ describe('previewPlanChange (P-133, P-134)', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.units.mockResolvedValue([]);
+        mocks.listings.mockResolvedValue(null);
         mocks.pendingChoice.mockResolvedValue(null);
         mocks.origin.mockResolvedValue({ subscription, providerId: 'pre-1' });
         mocks.originCycle.mockResolvedValue('monthly');
@@ -177,5 +180,86 @@ describe('previewPlanChange (P-133, P-134)', () => {
             expect.objectContaining({ stored: { max_complex_units: [id(8)] } }),
             expect.anything()
         );
+    });
+
+    describe('from a common plan to one for complexes or hotels (HOS-55)', () => {
+        const listings = {
+            limitKey: 'max_accommodations',
+            targetLimit: 1,
+            units: [{ id: id(7), name: 'Casa' }],
+            selected: []
+        };
+        beforeEach(() => {
+            mocks.origin.mockResolvedValue({
+                subscription,
+                providerId: 'pre-1',
+                family: 'SINGLE'
+            });
+            mocks.target.mockResolvedValue({ ...target, family: 'COMPLEX' });
+            mocks.listings.mockResolvedValue(listings);
+        });
+
+        it('is immediate although it lowers a limit, and lists the common listings', async () => {
+            mocks.pendingChoice.mockResolvedValue({ max_accommodations: [id(7)] });
+
+            expect(await preview()).toEqual({
+                outcome: 'SUCCESSION',
+                amountMinor: 1800000,
+                firstChargeAt: new Date('2027-01-06T12:00:00.000Z'),
+                fromCommonPlan: true,
+                listings
+            });
+            expect(mocks.listings).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    effectiveAt: NOW,
+                    stored: { max_accommodations: [id(7)] }
+                }),
+                expect.anything()
+            );
+        });
+
+        it('lists nothing when no limit goes down', async () => {
+            changeDirection.mockResolvedValue({ direction: 'UP' });
+
+            expect(await preview()).toEqual({
+                outcome: 'SUCCESSION',
+                amountMinor: 1800000,
+                firstChargeAt: new Date('2027-01-06T12:00:00.000Z'),
+                fromCommonPlan: true
+            });
+            expect(mocks.listings).not.toHaveBeenCalled();
+        });
+
+        it('says so too when it is too close to the next charge', async () => {
+            const nextChargeAt = new Date(NOW.getTime() + 60_000);
+            mocks.origin.mockResolvedValue({
+                subscription: { ...subscription, nextChargeAt },
+                providerId: 'pre-1',
+                family: 'SINGLE'
+            });
+
+            expect(await preview()).toMatchObject({
+                outcome: 'UNAVAILABLE',
+                fromCommonPlan: true
+            });
+        });
+
+        it.each([
+            ['SINGLE', 'SINGLE'],
+            ['COMPLEX', 'SINGLE'],
+            ['COMPLEX', 'HOTEL'],
+            [null, null]
+        ])('%s > %s keeps waiting for the end of the period', async (from, to) => {
+            mocks.origin.mockResolvedValue({ subscription, providerId: 'pre-1', family: from });
+            mocks.target.mockResolvedValue({ ...target, family: to });
+
+            expect(await preview()).toEqual({
+                outcome: 'DOWNGRADE',
+                amountMinor: 1800000,
+                effectiveAt: NEXT_CHARGE,
+                listingsToUnpublish: 2
+            });
+            expect(mocks.listings).not.toHaveBeenCalled();
+        });
     });
 });

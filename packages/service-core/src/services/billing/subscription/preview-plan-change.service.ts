@@ -1,12 +1,18 @@
 import type { Clock, VerticalsForBilling } from '@repo/billing-verticals-contract';
 import { getDb } from '@repo/db';
-import { BillingCycleSchema, type PlanChangeUnitChoice, VerticalEnumSchema } from '@repo/schemas';
+import {
+    BillingCycleSchema,
+    type PlanChangeListingChoice,
+    type PlanChangeUnitChoice,
+    VerticalEnumSchema
+} from '@repo/schemas';
 import { z } from 'zod';
 import {
     type DowngradeSurplusPorts,
     previewDowngradeSurplus
 } from './downgrade-surplus-preview.js';
 import {
+    readDowngradeListingChoice,
     readDowngradeUnitChoices,
     readPendingSuccessorKeepSelection
 } from './downgrade-unit-choices.js';
@@ -18,6 +24,7 @@ import {
     readScheduledPlanChange,
     readSuccessorCredit
 } from './request-plan-change-support.js';
+import { isCommonToUnitsChange, resolvePlanChangeTiming } from './resolve-plan-change-timing.js';
 import { resolveScheduledChangeHold } from './scheduled-change-hold.js';
 import { scheduleSuccessorFirstChargeWithCredit } from './successor-credit.js';
 import { resolveSuccessorWindow } from './successor-window.js';
@@ -36,6 +43,10 @@ export type PlanChangePreview =
           readonly outcome: 'SUCCESSION';
           readonly amountMinor: number;
           readonly firstChargeAt: Date;
+          /** HOS-55: from a common plan to one for complexes or hotels; absent otherwise. */
+          readonly fromCommonPlan?: true;
+          /** Common listings to choose between; only when that change leaves some over (HOS-55). */
+          readonly listings?: PlanChangeListingChoice;
           /** Units to choose between; only when a downgrade leaves some over (HOS-55). */
           readonly units?: PlanChangeUnitChoice[];
       }
@@ -50,7 +61,11 @@ export type PlanChangePreview =
           readonly units?: PlanChangeUnitChoice[];
       }
     /** The act would be refused, or its result cannot be told from here; the act says why. */
-    | { readonly outcome: 'UNAVAILABLE' };
+    | {
+          readonly outcome: 'UNAVAILABLE';
+          /** As in `SUCCESSION`, when it was refused only for being near the next charge. */
+          readonly fromCommonPlan?: true;
+      };
 
 /** Read-only ports of the preview: no provider among them. */
 export interface PreviewPlanChangePorts extends DowngradeSurplusPorts {
@@ -108,10 +123,15 @@ export async function previewPlanChange(
                   })
               ).direction;
     const targetCycle = BillingCycleSchema.parse(target.cycle);
-    const isQueuedDowngrade =
+    const crossesCycle =
         direction === 'DOWN' &&
-        (await readPlanChangeOriginCycle({ billingOptionId: subscription.billingOptionId })) ===
+        (await readPlanChangeOriginCycle({ billingOptionId: subscription.billingOptionId })) !==
             targetCycle;
+    const families = { fromFamily: origin.family, toFamily: target.family };
+    const isQueuedDowngrade =
+        resolvePlanChangeTiming({ direction, crossesCycle, ...families }) === 'PERIOD_END';
+    const isFromCommonPlan = isCommonToUnitsChange(families);
+    const fromCommonPlan = isFromCommonPlan ? { fromCommonPlan: true as const } : {};
 
     const queued =
         direction === 'DOWN'
@@ -173,13 +193,31 @@ export async function previewPlanChange(
             hasCreditedCharge
         }
     });
-    if (window.kind === 'NOT_OFFERED') return UNAVAILABLE;
+    if (window.kind === 'NOT_OFFERED') return { ...UNAVAILABLE, ...fromCommonPlan };
     const { creditDays } = await readSuccessorCredit({
         subscriptionId: value.subscriptionId,
         now,
         targetAmountMinor: target.amount,
         targetCycle
     });
+    // A choice already sent with a checkout that is still pending is the one to show.
+    const pendingChoice =
+        direction === 'DOWN'
+            ? await readPendingSuccessorKeepSelection({ subscriptionId: value.subscriptionId })
+            : null;
+    const listings =
+        direction === 'DOWN' && isFromCommonPlan
+            ? await readDowngradeListingChoice(
+                  {
+                      userId: value.userId,
+                      vertical: VerticalEnumSchema.parse(target.vertical),
+                      targetPlanVersionId: target.planVersionId,
+                      effectiveAt: now,
+                      stored: pendingChoice
+                  },
+                  ports
+              )
+            : null;
     return {
         outcome: 'SUCCESSION',
         amountMinor: target.amount,
@@ -188,14 +226,8 @@ export async function previewPlanChange(
             bornAt: now,
             creditDays
         }).firstChargeAt,
-        // A choice already sent with a checkout that is still pending is the one to show.
-        ...(direction === 'DOWN'
-            ? await readUnits(
-                  now,
-                  (await readPendingSuccessorKeepSelection({
-                      subscriptionId: value.subscriptionId
-                  })) ?? undefined
-              )
-            : {})
+        ...fromCommonPlan,
+        ...(listings ? { listings } : {}),
+        ...(await readUnits(now, pendingChoice ?? undefined))
     };
 }

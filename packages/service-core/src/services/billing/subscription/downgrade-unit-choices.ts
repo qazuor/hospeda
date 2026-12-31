@@ -1,6 +1,6 @@
 /**
- * What an owner can choose to keep published when a downgrade leaves units over (HOS-55): the list
- * the screen shows, and what a queued change leaves over. Reads only.
+ * What an owner can choose to keep published when a plan change leaves units or common listings over
+ * (HOS-55): the lists the screen shows, and what a queued change leaves over. Reads only.
  */
 import {
     accommodationUnitModel,
@@ -13,12 +13,16 @@ import {
 import {
     type DowngradeSurplusEntry,
     LimitKeyEnum,
+    type PlanChangeListingChoice,
     type PlanChangeUnitChoice,
     VerticalEnum
 } from '@repo/schemas';
 import { allocateUnitSlots } from '@repo/verticals';
 import { readUnitCaps, resolveDowngradeSelection } from './downgrade-selection.js';
-import type { DowngradeSurplusPorts } from './downgrade-surplus-preview.js';
+import {
+    type DowngradeSurplusPorts,
+    previewDowngradeSurplus
+} from './downgrade-surplus-preview.js';
 import { readScheduledPlanChange } from './request-plan-change-support.js';
 
 /** The change the units are counted for. */
@@ -79,6 +83,43 @@ export async function readDowngradeUnitChoices(
             selected: items.flatMap(({ id }) => (kept.has(id) ? [id] : [])).slice(0, targetLimit)
         };
     });
+}
+
+/**
+ * Lists every published common listing when the target plan holds fewer, oldest first: the order in
+ * which they stay when the owner chooses nothing.
+ *
+ * @param input.stored - The choice sent with a checkout still pending; only what still holds comes back
+ * @param ports - Reads the limit the owner will hold after the change
+ * @returns The list and its cap, or `null` when there is nothing to choose
+ */
+export async function readDowngradeListingChoice(
+    input: UnitChange & { readonly stored: Readonly<Record<string, readonly string[]>> | null },
+    ports: DowngradeSurplusPorts
+): Promise<PlanChangeListingChoice | null> {
+    const { stored, ...change } = input;
+    const surplus = await previewDowngradeSurplus(change, ports);
+    if (!surplus.applicable || surplus.surplusCount === 0 || !surplus.targetLimit) return null;
+    const { targetLimit } = surplus;
+    // Under a cap of 0 every published listing goes down, the newest first: the whole order.
+    const all = await previewDowngradeSurplus(change, { limitAfterPlanChange: async () => 0 });
+    const listings = await listingNoticesModel.readOwnerListingNotices({
+        vertical: VerticalEnum.ACCOMMODATION,
+        ownerId: change.userId
+    });
+    const nameById = new Map(listings.map(({ id, name }) => [id, name]));
+    const oldestFirst = all.applicable ? [...all.willLower].reverse() : [];
+    const items = oldestFirst.flatMap(({ id }) => {
+        const name = nameById.get(id);
+        return name === undefined ? [] : [{ id, name }];
+    });
+    const kept = new Set(stored?.[LimitKeyEnum.MAX_ACCOMMODATIONS] ?? []);
+    return {
+        limitKey: LimitKeyEnum.MAX_ACCOMMODATIONS,
+        targetLimit,
+        units: items,
+        selected: items.flatMap(({ id }) => (kept.has(id) ? [id] : [])).slice(0, targetLimit)
+    };
 }
 
 /**

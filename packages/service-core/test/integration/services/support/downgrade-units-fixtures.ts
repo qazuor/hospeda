@@ -1,6 +1,6 @@
 /** Owners with complexes and hotels that ask for a lower plan (HOS-55, U10.5). */
 import { accommodations, accommodationUnitGroups, accommodationUnits, eq } from '@repo/db';
-import { type BillingCycle, PublicationStatusEnum } from '@repo/schemas';
+import { type AccommodationFamily, type BillingCycle, PublicationStatusEnum } from '@repo/schemas';
 import { vi } from 'vitest';
 import { requestPlanChange } from '../../../../src/services/billing/subscription/request-plan-change.service.js';
 import { getServiceTestDb } from '../helpers.js';
@@ -17,22 +17,29 @@ type UnitValues = Partial<typeof accommodationUnits.$inferInsert>;
 export async function seedDowngrade(limits: {
     readonly listings: number | null;
     readonly units?: Readonly<Record<string, number>>;
-    /** The cycle of the plan the owner leaves. The lower one is monthly. */
+    /** The cycle of the plan the owner leaves. The lower one is monthly unless told. */
     readonly sourceCycle?: BillingCycle;
+    readonly targetCycle?: BillingCycle;
+    /** Another plan, of this family; by default the lower one is of the same common plan. */
+    readonly targetFamily?: AccommodationFamily;
+    readonly nextChargeAt?: Date;
     readonly status?: string;
     readonly providerState?: 'active' | 'cancelled';
 }) {
-    const { sourceCycle, status, providerState } = limits;
+    const { sourceCycle, status, providerState, nextChargeAt } = limits;
     const seeded = await seedPlanChange({
         rankRelation: 'HIGHER',
         sourceCycle,
         status,
-        providerState
+        providerState,
+        nextChargeAt
     });
     const target = await seedPlanChangeTargetWithLimit({
         sourcePlanVersionId: seeded.planVersionId,
         targetLimit: limits.listings,
-        otherLimits: limits.units
+        otherLimits: limits.units,
+        planFamily: limits.targetFamily,
+        cycle: limits.targetCycle
     });
     seeded.verticals.setPlanPolicy({
         planVersionId: target.planVersionId,
