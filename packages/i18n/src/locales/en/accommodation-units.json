@@ -148,6 +148,89 @@
             "save": "Save",
             "saved": "Done. It now says {{nouns}}.",
             "error": "We couldn't change the word. Try again."
+        },
+        "form": {
+            "back": {
+                "feminine": "All the {{nouns}}",
+                "masculine": "All the {{nouns}}"
+            },
+            "data": "Details",
+            "help": "You can save with details missing and fill them in later. To publish you need all of them, except the optional ones and the beds, plus at least one photo.",
+            "saleMode": {
+                "question": "How do you sell it?",
+                "UNIT": "The whole room",
+                "BED": "By the bed"
+            },
+            "name": "Name",
+            "nameHint": "This is the name shown on your listing.",
+            "price": "Price per night ({{currency}})",
+            "pricePerBed": "Price per bed, per night ({{currency}})",
+            "capacity": "Maximum guests",
+            "bedCapacity": "Number of beds",
+            "bedCapacityError": "The number of beds must be a whole number from 1 to 100.",
+            "bedrooms": "Bedrooms",
+            "bedroomsHint": "If it is a studio, enter 0.",
+            "roomBedroomsHint": "How many separate sleeping areas it has. If there is only one, enter 1.",
+            "bathroomKind": {
+                "question": "Is the bathroom private or shared?",
+                "PRIVATE": "Private",
+                "SHARED": "Shared",
+                "sharedHint": "Your listing will say: {{text}}."
+            },
+            "bathrooms": "Bathrooms",
+            "beds": {
+                "title": "Beds",
+                "titlePerBed": "Bed types",
+                "row": "Bed type {{number}}",
+                "kind": "Type",
+                "count": "Quantity",
+                "add": "Add a bed type",
+                "empty": "You haven't added the beds yet.",
+                "kinds": {
+                    "SINGLE": "Single bed",
+                    "DOUBLE": "Double bed",
+                    "QUEEN": "Queen bed",
+                    "KING": "King bed",
+                    "BUNK": "Bunk bed",
+                    "SOFA_BED": "Sofa bed"
+                }
+            },
+            "area": "Area in m²",
+            "description": "Description",
+            "unitCount": {
+                "feminine": "How many identical ones do you have?",
+                "masculine": "How many identical ones do you have?"
+            },
+            "unitCountHint": {
+                "feminine": "Add them just once: they share these details, the photos and the amenities.",
+                "masculine": "Add them just once: they share these details, the photos and the amenities."
+            },
+            "saved": "Done. We saved your changes.",
+            "created": "Done. It is now on your list, not published yet.",
+            "error": {
+                "fields": "Check the marked fields.",
+                "save": "We couldn't save. Try again.",
+                "unconfirmed": "We couldn't confirm whether it was saved. Check your list of {{nouns}} before saving again.",
+                "stale": {
+                    "feminine": "Someone changed this {{noun}} in another tab. Refresh to see the latest version.",
+                    "masculine": "Someone changed this {{noun}} in another tab. Refresh to see the latest version."
+                },
+                "published": {
+                    "feminine": "Some published {{nouns}} need the marked details. Fill them in to save.",
+                    "masculine": "Some published {{nouns}} need the marked details. Fill them in to save."
+                },
+                "requiredField": {
+                    "feminine": "This is required while any of the {{nouns}} are published.",
+                    "masculine": "This is required while any of the {{nouns}} are published."
+                },
+                "currency": {
+                    "feminine": "The other {{nouns}} on your listing are priced in {{currency}}. Refresh the page to add this one in the same currency.",
+                    "masculine": "The other {{nouns}} on your listing are priced in {{currency}}. Refresh the page to add this one in the same currency."
+                },
+                "maxUnits": "A listing can have up to {{max}} {{nouns}} in total.",
+                "maxGroups": "Your list is full: {{max}} types of {{noun}} per listing.",
+                "bedSale": "Only a hotel or a hostel can sell by the bed."
+            }
         }
     },
     "create": {

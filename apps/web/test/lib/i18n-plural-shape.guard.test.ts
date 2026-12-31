@@ -296,6 +296,13 @@ const KNOWN_NON_BUGS = new Set<string>([
     // HOS-4025: {{nouns}} is the owner's word for the units ("Suas cabanas"), always plural.
     'accommodation-units::editor.list.title.feminine',
     'accommodation-units::editor.list.title.masculine',
+    // HOS-4043: the same word in the errors of the unit group form, always plural too.
+    'accommodation-units::editor.form.error.currency.feminine',
+    'accommodation-units::editor.form.error.currency.masculine',
+    'accommodation-units::editor.form.error.published.feminine',
+    'accommodation-units::editor.form.error.published.masculine',
+    'accommodation-units::editor.form.error.requiredField.feminine',
+    'accommodation-units::editor.form.error.requiredField.masculine',
     'accommodations::typePage.labels.emptyTitle', // {type}, categorical
     'accommodations::byType.labels.emptyTitle', // {type}, categorical
     'event::categoryPage.labels.emptyTitle', // {category}, categorical

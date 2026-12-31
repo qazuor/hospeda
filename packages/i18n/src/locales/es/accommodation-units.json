@@ -148,6 +148,89 @@
             "save": "Guardar",
             "saved": "Listo. Ahora dice {{nouns}}.",
             "error": "No pudimos cambiar la palabra. Probá de nuevo."
+        },
+        "form": {
+            "back": {
+                "feminine": "Todas las {{nouns}}",
+                "masculine": "Todos los {{nouns}}"
+            },
+            "data": "Datos",
+            "help": "Podés guardar aunque falten datos y completarlos después. Para publicar hacen falta todos, menos los opcionales y las camas, y al menos una foto.",
+            "saleMode": {
+                "question": "¿Cómo la vendés?",
+                "UNIT": "La habitación entera",
+                "BED": "Por cama"
+            },
+            "name": "Nombre",
+            "nameHint": "Es el nombre que se ve en tu ficha.",
+            "price": "Precio por noche ({{currency}})",
+            "pricePerBed": "Precio por cama y por noche ({{currency}})",
+            "capacity": "Personas, máximo",
+            "bedCapacity": "Cantidad de camas",
+            "bedCapacityError": "La cantidad de camas tiene que ser un número entero, de 1 a 100.",
+            "bedrooms": "Dormitorios",
+            "bedroomsHint": "Si es un monoambiente, poné 0.",
+            "roomBedroomsHint": "Cuántos ambientes para dormir tiene. Si es uno solo, poné 1.",
+            "bathroomKind": {
+                "question": "¿El baño es propio o compartido?",
+                "PRIVATE": "Propio",
+                "SHARED": "Compartido",
+                "sharedHint": "En tu ficha va a decir: {{text}}."
+            },
+            "bathrooms": "Baños",
+            "beds": {
+                "title": "Camas",
+                "titlePerBed": "Tipos de cama",
+                "row": "Tipo de cama {{number}}",
+                "kind": "Tipo",
+                "count": "Cantidad",
+                "add": "Agregar un tipo de cama",
+                "empty": "Todavía no cargaste las camas.",
+                "kinds": {
+                    "SINGLE": "Cama simple",
+                    "DOUBLE": "Cama doble",
+                    "QUEEN": "Cama queen",
+                    "KING": "Cama king",
+                    "BUNK": "Cucheta",
+                    "SOFA_BED": "Sofá cama"
+                }
+            },
+            "area": "Superficie en m²",
+            "description": "Descripción",
+            "unitCount": {
+                "feminine": "¿Cuántas iguales tenés?",
+                "masculine": "¿Cuántos iguales tenés?"
+            },
+            "unitCountHint": {
+                "feminine": "Se cargan una sola vez: comparten estos datos, las fotos y las comodidades.",
+                "masculine": "Se cargan una sola vez: comparten estos datos, las fotos y las comodidades."
+            },
+            "saved": "Listo. Guardamos los cambios.",
+            "created": "Listo. Ya está en tu lista, sin publicar.",
+            "error": {
+                "fields": "Revisá los campos marcados.",
+                "save": "No pudimos guardar. Probá de nuevo.",
+                "unconfirmed": "No pudimos confirmar si se guardó. Mirá tu lista de {{nouns}} antes de guardar otra vez.",
+                "stale": {
+                    "feminine": "Alguien cambió esta {{noun}} en otra pestaña. Actualizá para ver lo último.",
+                    "masculine": "Alguien cambió este {{noun}} en otra pestaña. Actualizá para ver lo último."
+                },
+                "published": {
+                    "feminine": "Hay {{nouns}} publicadas que necesitan los datos marcados. Completalos para guardar.",
+                    "masculine": "Hay {{nouns}} publicados que necesitan los datos marcados. Completalos para guardar."
+                },
+                "requiredField": {
+                    "feminine": "Este dato hace falta mientras haya {{nouns}} publicadas.",
+                    "masculine": "Este dato hace falta mientras haya {{nouns}} publicados."
+                },
+                "currency": {
+                    "feminine": "Las demás {{nouns}} de tu ficha tienen el precio en {{currency}}. Actualizá la página para cargar esta en la misma moneda.",
+                    "masculine": "Los demás {{nouns}} de tu ficha tienen el precio en {{currency}}. Actualizá la página para cargar este en la misma moneda."
+                },
+                "maxUnits": "Una ficha puede tener hasta {{max}} {{nouns}} en total.",
+                "maxGroups": "Llegaste al máximo de tu lista: {{max}} tipos de {{noun}} por ficha.",
+                "bedSale": "Solo un hotel o un hostel puede vender por cama."
+            }
         }
     },
     "create": {
