@@ -207,12 +207,31 @@ export const OwnerUnitUsageSchema = z.object({
 });
 export type OwnerUnitUsage = z.infer<typeof OwnerUnitUsageSchema>;
 
+/** What a unit group may still need before its units can be published. */
+export const UNIT_GROUP_MISSING_VALUES = [
+    'name',
+    'price',
+    'capacity',
+    'bedrooms',
+    'bathrooms',
+    'photo'
+] as const;
+
+/** A unit group as `GET /units` lists it: with its units, its cover and what it still needs. */
+export const OwnerListedUnitGroupSchema = OwnerUnitGroupWithUnitsSchema.extend({
+    /** Address of its first visible photo. `null` when it has none. */
+    coverUrl: z.string().nullable(),
+    /** What keeps its units from being published, in the order the owner meets it. */
+    missing: z.array(z.enum(UNIT_GROUP_MISSING_VALUES))
+});
+export type OwnerListedUnitGroup = z.infer<typeof OwnerListedUnitGroupSchema>;
+
 /** Answer of `GET /units`. */
 export const OwnerUnitsSchema = z.object({
     unitNoun: UnitNounSchema,
     /** How many the owner said they have when they created the listing. */
     plannedUnitCount: z.number().int().nullable(),
-    groups: z.array(OwnerUnitGroupWithUnitsSchema),
+    groups: z.array(OwnerListedUnitGroupSchema),
     usage: OwnerUnitUsageSchema
 });
 export type OwnerUnits = z.infer<typeof OwnerUnitsSchema>;

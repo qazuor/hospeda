@@ -11,6 +11,7 @@ import type {
 } from '@repo/db';
 import {
     type OwnerCommonArea,
+    type OwnerListedUnitGroup,
     type OwnerUnit,
     type OwnerUnitGroup,
     type OwnerUnitGroupWithUnits,
@@ -23,6 +24,7 @@ import {
     AccommodationUnitGroupService,
     AccommodationUnitReadService,
     AccommodationUnitService,
+    type OwnedUnitGroup,
     type ServiceOutput,
     UnitDeletionService,
     UnitOccupancyService
@@ -127,6 +129,15 @@ export function toOwnerUnitGroupWithUnits({
     readonly units: readonly SelectAccommodationUnit[];
 }): OwnerUnitGroupWithUnits {
     return { ...toOwnerUnitGroup(group), units: units.map(toOwnerUnit) };
+}
+
+/** Answers a group as the list tells it: with its units, its cover and what it still needs. */
+export function toOwnerListedUnitGroup({
+    coverUrl,
+    missing,
+    ...group
+}: OwnedUnitGroup): OwnerListedUnitGroup {
+    return { ...toOwnerUnitGroupWithUnits(group), coverUrl, missing: [...missing] };
 }
 
 /** Answers a common area: only what its owner uses. */
