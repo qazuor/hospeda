@@ -28,3 +28,14 @@ export const OwnerUnitGroupPhotoSchema = z.object({
     media: AccommodationMediaSchema.extend({ unitGroupId: z.uuid() })
 });
 export type OwnerUnitGroupPhoto = z.infer<typeof OwnerUnitGroupPhotoSchema>;
+
+/**
+ * Answer of `GET /unit-groups/:groupId/media`: every visible photo of the group in order, in any
+ * moderation state, and the maximum of the owner's plan per group. All of them count against it.
+ */
+export const OwnerUnitGroupPhotosSchema = z.object({
+    media: z.array(OwnerUnitGroupPhotoSchema.shape.media),
+    /** `null` when the plan has no maximum, `0` when it does not include photos of units. */
+    maxPhotos: z.number().int().nonnegative().nullable()
+});
+export type OwnerUnitGroupPhotos = z.infer<typeof OwnerUnitGroupPhotosSchema>;

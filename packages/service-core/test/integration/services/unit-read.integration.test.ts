@@ -223,6 +223,70 @@ describe('the units of a listing', () => {
     });
 });
 
+describe('the photos of a group (HOS-4028)', () => {
+    const photosOf = (groupId: string, actor = owner, accommodationId = ids.accommodationId) =>
+        service.listGroupPhotos({ actor, accommodationId, groupId });
+
+    it('come in order with their state, without the archived ones or the ones of others', async () => {
+        const { group } = await createGroup('Para 4', 1);
+        const sibling = await createGroup('Para 2', 1);
+        const base = { accommodationId: ids.accommodationId, state: 'visible' as const };
+        const ofGroup = { ...base, unitGroupId: group.id };
+        await getServiceTestDb()
+            .insert(accommodationMedia)
+            .values([
+                { ...base, url: 'https://example.com/listing.jpg', sortOrder: 0 },
+                {
+                    ...base,
+                    url: 'https://example.com/sibling.jpg',
+                    unitGroupId: sibling.group.id,
+                    sortOrder: 0
+                },
+                {
+                    ...ofGroup,
+                    url: 'https://example.com/b.jpg',
+                    moderationState: 'APPROVED',
+                    sortOrder: 2
+                },
+                {
+                    ...ofGroup,
+                    url: 'https://example.com/a.jpg',
+                    moderationState: 'PENDING',
+                    sortOrder: 1
+                },
+                {
+                    ...ofGroup,
+                    url: 'https://example.com/old.jpg',
+                    state: 'archived',
+                    sortOrder: 0
+                }
+            ]);
+
+        const { data } = await photosOf(group.id);
+
+        expect(data?.map((photo) => [photo.url, photo.moderationState])).toEqual([
+            ['https://example.com/a.jpg', 'PENDING'],
+            ['https://example.com/b.jpg', 'APPROVED']
+        ]);
+    });
+
+    it('do not exist for a stranger, nor through another listing', async () => {
+        const { group } = await createGroup('Para 4', 1);
+        await setListing(other.accommodationId, {
+            ownerId: ids.userId,
+            family: 'COMPLEX',
+            unitNoun: 'CABIN'
+        });
+
+        expect((await photosOf(group.id, createActor({ permissions: [] }))).error?.code).toBe(
+            'NOT_FOUND'
+        );
+        expect((await photosOf(group.id, owner, other.accommodationId)).error?.code).toBe(
+            'NOT_FOUND'
+        );
+    });
+});
+
 describe('the cover of the listing', () => {
     it('is never the photo of a group, and stays the one it was', async () => {
         const db = getServiceTestDb();
