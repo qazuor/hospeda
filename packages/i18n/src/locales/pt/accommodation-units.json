@@ -240,7 +240,7 @@
                     "masculine": "Os outros {{nouns}} do seu anúncio têm o preço em {{currency}}. Atualize a página para cadastrar este na mesma moeda."
                 },
                 "maxUnits": "Um anúncio pode ter até {{max}} {{nouns}} no total.",
-                "maxGroups": "Sua lista está cheia: {{max}} tipos de {{noun}} por anúncio.",
+                "maxGroups": "Sua lista está cheia: {{max}} grupos de {{nouns}} por anúncio.",
                 "bedSale": "Só um hotel ou um hostel pode vender por cama.",
                 "unconfirmedEdit": "Não foi possível confirmar se foi salvo. Tente salvar de novo.",
                 "alreadySaved": "Isto já tinha sido salvo, sem suas últimas alterações. Procure na sua lista de {{nouns}} para corrigir."
