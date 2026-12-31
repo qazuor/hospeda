@@ -1356,7 +1356,7 @@
             "CARD": "Tarjeta",
             "MANUAL": "Transferencia",
             "availableAfter": "Disponible después del {{date}}",
-            "waitingGap": "Si hoy tenés un plan vigente, desde que termine hasta que actives este acuerdo no vas a tener cobertura: no hay días de gracia."
+            "waitingGap": "Si hoy tenés un plan vigente, desde que termine hasta que actives este acuerdo no vas a tener los beneficios de ese plan: no hay días de gracia."
         },
         "welcome": {
             "title": "Tu acuerdo está activo",

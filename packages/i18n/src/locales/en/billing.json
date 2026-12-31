@@ -1356,7 +1356,7 @@
             "CARD": "Card",
             "MANUAL": "Bank transfer",
             "availableAfter": "Available after {{date}}",
-            "waitingGap": "If you have a current plan, from the moment it ends until you activate this agreement you will have no coverage: there are no grace days."
+            "waitingGap": "If you have a current plan, from the moment it ends until you activate this agreement you will not have that plan's benefits: there are no grace days."
         },
         "welcome": {
             "title": "Your agreement is active",
