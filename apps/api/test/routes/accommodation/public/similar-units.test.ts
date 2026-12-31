@@ -61,6 +61,7 @@ const HEADERS = { 'user-agent': 'vitest', accept: 'application/json' };
 const SUMMARY = {
     unitCount: 12,
     unitGroupSummaries: [{ name: 'Cabaña para 4', price: 50_000, saleMode: 'UNIT' }],
+    fromPriceSaleMode: 'UNIT',
     matchedPlaces: 48
 };
 

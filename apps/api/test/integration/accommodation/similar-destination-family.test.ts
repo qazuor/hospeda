@@ -15,7 +15,14 @@ import {
 } from '../helpers/seed-public-accommodation';
 
 const BASE = '/api/v1/public/accommodations';
-const UNIT_FIELDS = ['family', 'unitNoun', 'unitCount', 'unitGroupSummaries', 'matchedPlaces'];
+const UNIT_FIELDS = [
+    'family',
+    'unitNoun',
+    'unitCount',
+    'unitGroupSummaries',
+    'fromPriceSaleMode',
+    'matchedPlaces'
+];
 
 type Item = Record<string, unknown> & { readonly id: string };
 

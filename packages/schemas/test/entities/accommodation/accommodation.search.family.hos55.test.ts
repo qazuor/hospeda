@@ -52,7 +52,7 @@ describe('unit fields of a public list item', () => {
         expect(summary).toStrictEqual({ name: 'Cabaña para 4', price: 50_000, saleMode: 'UNIT' });
     });
 
-    it('adds exactly five fields, which the shared public schema does not have', () => {
+    it('adds exactly six fields, which the shared public schema does not have', () => {
         const base = new Set(Object.keys(AccommodationPublicSchema.shape));
         const added = Object.keys(AccommodationPublicListItemSchema.shape).filter(
             (key) => !base.has(key)
@@ -60,6 +60,7 @@ describe('unit fields of a public list item', () => {
 
         expect(added.sort()).toEqual([
             'family',
+            'fromPriceSaleMode',
             'matchedPlaces',
             'unitCount',
             'unitGroupSummaries',

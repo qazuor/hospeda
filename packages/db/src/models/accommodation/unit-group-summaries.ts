@@ -38,6 +38,11 @@ export interface ListingUnitSummary {
     readonly unitCount: number;
     /** The first groups with an operative unit, in the owner's order. */
     readonly unitGroupSummaries: readonly UnitGroupSummary[];
+    /**
+     * How the group that sets the "From" price is sold, `null` without prices. That group may be
+     * out of `unitGroupSummaries`. At the same price a whole unit goes before a bed.
+     */
+    readonly fromPriceSaleMode: UnitSaleMode | null;
     /** Places of the units that pass the search. The same sum the filter compares. */
     readonly matchedPlaces: number;
 }
@@ -59,6 +64,7 @@ export function toPublicUnitPrice({
 /** The JSON object the summary subquery builds. */
 interface UnitsJson {
     readonly unitCount: number;
+    readonly fromPriceSaleMode: UnitSaleMode | null;
     readonly groups: readonly {
         readonly name: string;
         readonly priceMinor: number | null;
@@ -92,6 +98,10 @@ export async function findUnitSummariesForPage({
     const units = sql<UnitsJson>`(
         SELECT jsonb_build_object(
             'unitCount', COALESCE(SUM(o.units), 0),
+            'fromPriceSaleMode', (
+                ARRAY_AGG(o.sale_mode ORDER BY o.price_minor, (o.sale_mode = 'BED'))
+                    FILTER (WHERE o.price_minor IS NOT NULL)
+            )[1],
             'groups', COALESCE(
                 jsonb_agg(
                     jsonb_build_object('name', o.name, 'priceMinor', o.price_minor, 'saleMode', o.sale_mode)
@@ -133,6 +143,7 @@ export async function findUnitSummariesForPage({
                         price: toPublicUnitPrice({ priceMinor }),
                         saleMode
                     })),
+                    fromPriceSaleMode: row.units.fromPriceSaleMode,
                     matchedPlaces: row.matchedPlaces
                 }
             ])
