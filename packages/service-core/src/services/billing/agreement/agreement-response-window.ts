@@ -119,8 +119,10 @@ export async function readAgreementActivationBlock(input: {
 }
 
 /**
- * Whether the deadline passed while the offer was free. A title created after it does not revive
- * the offer; a blocker that was already there (or whose age is unknown) means it was not free.
+ * Whether the deadline passed while the offer was free. A stored deadline means the last
+ * evaluation found it free (a blocker clears it), so only a title that already existed then
+ * keeps the offer alive. A blocker of unknown age (signup freeze, amount limits, redundant VIP,
+ * previous agreement) counts as later than the deadline.
  */
 async function isPastDeadlineWhileFree(input: {
     readonly tx: DrizzleClient;
@@ -131,7 +133,7 @@ async function isPastDeadlineWhileFree(input: {
     const deadline = input.state?.responseExpiresAt;
     if (!deadline || deadline > input.now) return false;
     const { blocked, since } = await readAgreementActivationBlock(input);
-    return !blocked || (since !== null && since > deadline);
+    return !blocked || since === null || since > deadline;
 }
 
 async function readState(input: {

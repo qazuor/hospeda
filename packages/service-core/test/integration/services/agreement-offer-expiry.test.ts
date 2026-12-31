@@ -6,18 +6,28 @@ import * as db from '@repo/db';
 import { VerticalEnum as V } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { runAgreementConsistencyCheck } from '../../../src/services/billing/agreement/agreement-consistency-check.js';
-import { readAgreementPublicationBlock } from '../../../src/services/billing/agreement/agreement-publication-policy.js';
 import { lockAgreementScope } from '../../../src/services/billing/agreement/agreement-scope-lock.js';
 import { authorizeAgreement } from '../../../src/services/billing/agreement/authorize-agreement.service.js';
 import { expireAgreementOffers } from '../../../src/services/billing/agreement/expire-agreement-offers.service.js';
 import { lockCustomerRow } from '../../../src/services/billing/agreement/lock-customer-row.js';
 import { recordAgreementInterest } from '../../../src/services/billing/agreement/record-agreement-interest.service.js';
 import { replaceAgreementOffer } from '../../../src/services/billing/agreement/replace-agreement-offer.service.js';
-import { expireAuthorizationWindows } from '../../../src/services/billing/subscription/expire-authorization-windows.service.js';
 import { agreementFixtureNow } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
-    agreementClock,
+    agreementOf,
+    blockOf,
+    day,
+    endTitle,
+    jobFor,
+    liveRows,
+    MANUAL,
+    offered,
+    stateOf,
+    sweepWindows,
+    title
+} from './support/agreement-expiry-fixtures.js';
+import {
     holdTransaction,
     linkedAgreement,
     recordingPorts,
@@ -26,17 +36,9 @@ import {
 } from './support/agreement-lifecycle-fixtures.js';
 import { linkRow, seedLink } from './support/agreement-link-fixtures.js';
 import { offerRequest } from './support/agreement-offer-fixtures.js';
-import {
-    cleanOffers,
-    lineOf,
-    offer,
-    people,
-    untouchedProvider
-} from './support/agreement-offer-harness.js';
+import { cleanOffers, lineOf, offer, people } from './support/agreement-offer-harness.js';
 import { termsOf } from './support/agreement-publish-fixtures.js';
-import { seedTitleSubscription } from './support/agreement-title-fixtures.js';
 import { seedBillingDeadlines } from './support/billing-deadline-fixtures.js';
-import { noTouristVip } from './support/tourist-vip.js';
 
 beforeAll(seedBillingDeadlines);
 afterEach(async () => {
@@ -44,78 +46,6 @@ afterEach(async () => {
     await retireAgreements();
 });
 afterAll(closeServiceTestPool);
-
-const DAY_MS = 86_400_000;
-const day = (n: number) => new Date(agreementFixtureNow.getTime() + n * DAY_MS);
-const MANUAL = { paymentMethod: 'MANUAL', graceDays: null } as const;
-
-/** A committed offer over venues, with the hourly job on a movable clock. */
-async function offered(over: Partial<Parameters<typeof offerRequest>[0]> = {}) {
-    const { userId, actor } = await people();
-    const request = offerRequest({ userId, lines: [await lineOf(V.VENUE)], ...over });
-    const { agreementId, versionId } = await offer(actor, request);
-    return { userId, actor, agreementId, versionId, ...jobFor(agreementId) };
-}
-
-function jobFor(agreementId: string) {
-    const clock = agreementClock();
-    const provider = untouchedProvider;
-    const ports = {
-        provider,
-        clock,
-        beforeCancelNotice: { beforeCancel: async () => 'SENT' as const }
-    };
-    return {
-        clock,
-        ports,
-        async run(at: Date) {
-            clock.set({ at });
-            const result = await expireAgreementOffers({ dryRun: false }, ports);
-            expect(result.failedAgreementIds).not.toContain(agreementId);
-            return result.agreementIds.includes(agreementId);
-        }
-    };
-}
-
-const stateOf = async (versionId: string) => {
-    const [state] = await getServiceTestDb()
-        .select()
-        .from(db.agreementResponseStates)
-        .where(db.eq(db.agreementResponseStates.agreementVersionId, versionId));
-    return state;
-};
-const agreementOf = async (agreementId: string) => {
-    const [row] = await getServiceTestDb()
-        .select()
-        .from(db.agreements)
-        .where(db.eq(db.agreements.id, agreementId));
-    return row;
-};
-const blockOf = (userId: string, now: Date) =>
-    readAgreementPublicationBlock({ tx: getServiceTestDb(), userId, now });
-
-/** A venue title of the customer, created at a chosen instant. */
-async function title(userId: string, createdAt: Date) {
-    const seeded = await seedTitleSubscription({ userId, vertical: 'venue' });
-    await getServiceTestDb()
-        .update(db.subscriptions)
-        .set({ createdAt })
-        .where(db.eq(db.subscriptions.id, seeded.id));
-    return seeded.id;
-}
-const endTitle = (id: string) =>
-    getServiceTestDb()
-        .update(db.subscriptions)
-        .set({ status: 'CANCELLED' })
-        .where(db.eq(db.subscriptions.id, id));
-
-const liveRows = async (userId: string) => {
-    const rows = await getServiceTestDb()
-        .select()
-        .from(db.subscriptions)
-        .where(db.eq(db.subscriptions.userId, userId));
-    return rows.map((row) => row.status);
-};
 
 describe('A8-EXPIRY the offer and its replacement start the clock in their own write', () => {
     it.each([
@@ -376,22 +306,3 @@ describe('AC-19.7 an expired offer closes through the safe closure', () => {
         expect(await blockOf(f.userId, day(2))).toBeNull();
     });
 });
-
-/** S3 over this customer's rows only. */
-async function sweepWindows(o: Awaited<ReturnType<typeof offered>>, at: Date) {
-    const original = db.subscriptionModel.findExpiredAuthorizationWindows.bind(
-        db.subscriptionModel
-    );
-    vi.spyOn(db.subscriptionModel, 'findExpiredAuthorizationWindows').mockImplementation(
-        async (query) =>
-            (await original({ ...query, limit: 10_000 })).filter(
-                (row) => row.subscription.userId === o.userId
-            )
-    );
-    o.clock.set({ at });
-    const swept = await expireAuthorizationWindows(100, {
-        ...o.ports,
-        touristVipInheritance: noTouristVip
-    });
-    expect(swept).toMatchObject({ abandoned: 1 });
-}
