@@ -130,8 +130,9 @@ export function PlanChangeOffer({
             : [];
     // With units, confirming waits for the list: the choice is made before asking.
     const unitsAtStake = hasUnitsAtStake({
-        usage: vertical === 'accommodation' ? usage : null,
-        currentFamily: view?.plans.find((plan) => plan.isCurrentPlan)?.family ?? 'SINGLE'
+        isAccommodation: vertical === 'accommodation',
+        usage,
+        currentFamily: view?.plans.find((plan) => plan.isCurrentPlan)?.family
     });
     const isWaitingForUnits = unitsAtStake && !keep.isRead;
     return (

@@ -233,9 +233,9 @@ const selectGroupName = `pricing-select-${audience}`;
  */
 const isGrouped = groups.length > 1;
 
-/** HOS-55: which plan versions are of complexes and hotels, for the per-card island. */
-const unitPlanVersionIds = plans.flatMap((plan) =>
-	resolvePlanFamily({ plan }) === 'SINGLE' ? [] : (plan.planVersionId ?? [])
+/** HOS-55: which plan versions on sale are of common listings, for the per-card island. */
+const commonPlanVersionIds = plans.flatMap((plan) =>
+	resolvePlanFamily({ plan }) === 'SINGLE' ? (plan.planVersionId ?? []) : []
 );
 ---
 
@@ -589,7 +589,7 @@ const unitPlanVersionIds = plans.flatMap((plan) =>
 						</div>
 					)}
 					{ctaMode === 'checkout' && pricingVertical !== null && card.plan.planVersionId && card.plan.billingOptions && (
-						<PlanCardCta client:idle locale={locale} vertical={pricingVertical} planId={card.plan.id} planVersionId={card.plan.planVersionId} billingOptions={card.plan.billingOptions} planName={card.fullName} inheritedPlanVersionId={inheritedPlanVersionId} planLimits={pricingVertical === 'accommodation' ? card.plan.limits : undefined} unitPlanVersionIds={unitPlanVersionIds} />
+						<PlanCardCta client:idle locale={locale} vertical={pricingVertical} planId={card.plan.id} planVersionId={card.plan.planVersionId} billingOptions={card.plan.billingOptions} planName={card.fullName} inheritedPlanVersionId={inheritedPlanVersionId} planLimits={pricingVertical === 'accommodation' ? card.plan.limits : undefined} commonPlanVersionIds={commonPlanVersionIds} />
 					)}
 					{ctaMode === 'checkout' && pricingVertical === 'tourist' && card.plan.monthlyPriceArs === 0 && (
 						<TouristPlanAction client:idle locale={locale} plans={[card.plan]} mode="freeCard" href="#pricing-comparison-heading" label={t('pricing.comparison.link')} />

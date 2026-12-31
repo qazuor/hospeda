@@ -66,6 +66,7 @@ let posts: Record<string, unknown>[];
 /** One entry per preview read; `null` is a read that fails. */
 let previews: (readonly PlanChangeUnitChoice[] | null)[];
 let usageFails: boolean;
+let heldOptionId: string;
 let previewOutcome: 'DOWNGRADE' | 'SUCCESSION';
 let answers: ReturnType<typeof response>[];
 
@@ -75,6 +76,7 @@ beforeEach(() => {
     previewOutcome = 'DOWNGRADE';
     answers = [ok(downgraded)];
     usageFails = false;
+    heldOptionId = uuid(44);
     vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
@@ -107,7 +109,7 @@ beforeEach(() => {
             }
             return ok({
                 status: 'ACTIVE',
-                billingOptionId: uuid(44),
+                billingOptionId: heldOptionId,
                 declaredPayerEmail: 'owner@example.test'
             });
         })
@@ -281,6 +283,19 @@ describe('when the list cannot be read', () => {
 
         expect(confirmButton()).toBeDisabled();
         expect(posts).toEqual([]);
+    });
+});
+
+describe('a plan version the catalog no longer sells', () => {
+    it('waits for the list when neither the usage nor the list can be read', async () => {
+        usageFails = true;
+        heldOptionId = uuid(70);
+        previews = [null];
+        await chooseBasic();
+
+        await retryButton();
+
+        expect(confirmButton()).toBeDisabled();
     });
 });
 

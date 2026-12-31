@@ -40,7 +40,7 @@ export function PlanCardCta({
     planName,
     planLimits,
     inheritedPlanVersionId,
-    unitPlanVersionIds
+    commonPlanVersionIds
 }: {
     readonly locale: SupportedLocale;
     readonly vertical: PricingSituationVertical;
@@ -51,8 +51,8 @@ export function PlanCardCta({
     /** The catalog limits of the plan, compared with the owner's units (HOS-55). */
     readonly planLimits?: Readonly<Record<string, number>>;
     readonly inheritedPlanVersionId?: string;
-    /** The plan versions of complexes and hotels, to know what the owner holds (HOS-55). */
-    readonly unitPlanVersionIds?: readonly string[];
+    /** The plan versions on sale for common listings, to know what the owner holds (HOS-55). */
+    readonly commonPlanVersionIds?: readonly string[];
     readonly billingOptions: { readonly monthly: string; readonly annual: string | null };
 }) {
     const [result, setResult] = useState<Awaited<ReturnType<typeof loadPricingSituation>> | null>(
@@ -205,14 +205,15 @@ export function PlanCardCta({
             : null;
     // With units, confirming waits for the list of which ones stay.
     const unitsAtStake = hasUnitsAtStake({
+        isAccommodation: vertical === 'accommodation',
         usage: unitUsage,
         currentFamily:
             result?.ok &&
             result.data.situation === 'SUBSCRIBED' &&
             result.data.planVersionId &&
-            unitPlanVersionIds?.includes(result.data.planVersionId)
-                ? 'COMPLEX'
-                : 'SINGLE'
+            commonPlanVersionIds?.includes(result.data.planVersionId)
+                ? 'SINGLE'
+                : undefined
     });
     const isCurrentTouristPlan = vertical === 'tourist' && view.kind === 'current';
     return (

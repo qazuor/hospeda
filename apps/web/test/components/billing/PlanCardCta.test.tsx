@@ -331,6 +331,7 @@ describe('PlanCardCta', () => {
         vi.stubGlobal('fetch', fetchMock);
         render(
             <PlanCardCta
+                commonPlanVersionIds={['v1']}
                 locale="es"
                 vertical="accommodation"
                 planVersionId="v2"
@@ -384,6 +385,7 @@ describe('PlanCardCta', () => {
         });
         render(
             <PlanCardCta
+                commonPlanVersionIds={['v1']}
                 locale="es"
                 vertical="accommodation"
                 planVersionId="v2"
@@ -445,6 +447,7 @@ describe('PlanCardCta', () => {
         vi.stubGlobal('fetch', fetchMock);
         render(
             <PlanCardCta
+                commonPlanVersionIds={['v1']}
                 locale="es"
                 vertical="accommodation"
                 planVersionId="v2"

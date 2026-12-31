@@ -35,14 +35,14 @@ vi.mock('@/lib/api/endpoints-protected', async (importOriginal) => {
 const card = (
     version: string,
     planLimits: Record<string, number>,
-    unitPlanVersionIds: readonly string[] = []
+    commonPlanVersionIds: readonly string[] = []
 ) => (
     <PlanCardCta
         locale="es"
         vertical="accommodation"
         planVersionId={version}
         planLimits={planLimits}
-        unitPlanVersionIds={unitPlanVersionIds}
+        commonPlanVersionIds={commonPlanVersionIds}
         billingOptions={{ monthly: `${version}-m`, annual: null }}
     />
 );
@@ -207,7 +207,10 @@ describe('PlanCardCta for complexes and hotels', () => {
         );
     });
 
-    it('does not confirm without the list when the usage is unknown and they hold complexes', async () => {
+    it.each([
+        ['a plan version no longer on sale', [], true],
+        ['a plan known to be for common listings', ['other'], false]
+    ])('with the usage and the list unread, on %s', async (_label, commonIds, waits) => {
         situation({
             situation: 'SUBSCRIBED',
             status: 'ACTIVE',
@@ -230,12 +233,19 @@ describe('PlanCardCta for complexes and hotels', () => {
             }
         });
         listingNotices.mockResolvedValue({ ok: false, error: { status: 500 } });
-        render(card('v1', { max_complex_units: 2 }, ['other']));
+        render(card('v1', { max_complex_units: 2 }, commonIds));
 
         fireEvent.click(await screen.findByRole('button', { name: /Cambiar a este plan/ }));
 
-        expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Confirmar cambio' })).toBeDisabled();
+        const confirm = () => screen.getByRole('button', { name: 'Confirmar cambio' });
+        if (waits) {
+            expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+            expect(confirm()).toBeDisabled();
+        } else {
+            await waitFor(() => expect(planChangePreview).toHaveBeenCalled());
+            await waitFor(() => expect(confirm()).toBeEnabled());
+            expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+        }
         expect(requestPlanChange).not.toHaveBeenCalled();
     });
 });

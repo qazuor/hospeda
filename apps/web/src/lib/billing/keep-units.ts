@@ -67,16 +67,20 @@ export interface KeepUnits {
 
 /**
  * Whether the owner may have units to choose between, so that confirming must wait for the list.
- * When the usage could not be read, the family of the plan they hold decides: an owner of common
- * listings never waits for a read they did not need before.
+ * When the usage could not be read, the family of the plan they hold decides: only a plan known to
+ * be for common listings does not wait. An older version the catalog no longer sells is unknown
+ * (`undefined`), so it waits.
  */
 export function hasUnitsAtStake({
+    isAccommodation,
     usage,
     currentFamily
 }: {
+    readonly isAccommodation: boolean;
     readonly usage: UnitUsage | null;
-    readonly currentFamily: AccommodationFamily;
+    readonly currentFamily: AccommodationFamily | undefined;
 }): boolean {
+    if (!isAccommodation) return false;
     return usage ? usage.families.length > 0 : currentFamily !== 'SINGLE';
 }
 
