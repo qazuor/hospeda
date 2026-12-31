@@ -257,6 +257,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // HOS-2589 — the per-reader promotion islands (detail pages, /promociones/):
     // visible and blurred cards, the VIP upsell dialog and the listing page copy.
     'common.promotions',
+    // The labels of the hidden contact data in «Preguntas a la IA» (HOS-2320).
+    'common.redactedContact',
     // HOS-2589 — the retry button of the `/promociones/` island's error state.
     'common.ratingStars',
     'common.retry',

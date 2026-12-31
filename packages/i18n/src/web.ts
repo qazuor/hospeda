@@ -26,15 +26,7 @@ export type { ApiErrorShape, SupportedLocale, TranslationFn } from './api-errors
 // imports it so the dictionary tree-shakes out of the client bundle (HOS-160).
 export { translateApiError, translateApiErrorWithT } from './api-errors';
 // Core configuration — shared (non-admin) only
-export {
-    defaultIntlLocale,
-    defaultLocale,
-    type Locale,
-    locales,
-    type WebNamespace as Namespace,
-    webNamespaces as namespaces,
-    webTrans as trans
-} from './config.shared';
+export { webTrans as trans } from './config.shared';
 export type { FormatCurrencyInput, FormatDateInput, FormatNumberInput } from './formatting';
 // Formatting utilities (no admin dependency)
 export {
@@ -44,6 +36,15 @@ export {
     resolveDefaultCurrency,
     toBcp47Locale
 } from './formatting';
+// Locales and namespaces come from the module without catalogues: browser code uses them.
+export {
+    defaultIntlLocale,
+    defaultLocale,
+    type Locale,
+    locales,
+    type WebNamespace as Namespace,
+    webNamespaces as namespaces
+} from './locale-config';
 export type {
     LocaleResolutionSource,
     MatchAcceptLanguageArgs,
@@ -60,8 +61,9 @@ export { matchAcceptLanguage, resolveDisplayLocale } from './locale-resolution';
 export { isMissingTranslation, MISSING_TRANSLATION_MARKER } from './missing-translation';
 // Pluralization (no admin dependency — safe to share)
 export { pluralize } from './pluralization';
-// Render-time labels for the AI chat PII redaction markers (HOS-2320)
-export { localizeRedactionTokens } from './redaction-labels';
+// Swaps the AI chat PII redaction markers for labels (HOS-2320). The caller gives the labels:
+// `localizeRedactionTokens` reads the full catalogue, so it is only in the main entry.
+export { replaceRedactionTokens } from './redaction-tokens';
 // Validation message resolver (no admin dependency)
 export { resolveValidationMessage } from './utils/resolve-validation-message';
 
