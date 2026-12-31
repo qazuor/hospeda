@@ -4,6 +4,9 @@ import {
     CreateDirectEmailSuppressionSchema,
     CreateDirectEmailTemplateSchema,
     DIRECT_EMAIL_MAX_RECIPIENTS,
+    DirectEmailAudiencePreviewSchema,
+    DirectEmailMessageDetailSchema,
+    DirectEmailMessageListItemSchema,
     DirectEmailOptOutBodySchema,
     DirectEmailRecipientsSchema,
     hasTiptapContent,
@@ -125,6 +128,56 @@ describe('TestSendDirectEmailRequestSchema', () => {
         expect(
             TestSendDirectEmailRequestSchema.safeParse({ subject: 'x', bodyJson: BODY }).success
         ).toBe(true);
+    });
+});
+
+describe('direct email history and groups', () => {
+    const message = {
+        id: '11111111-1111-4111-8111-111111111111',
+        subject: 's',
+        bodyJson: BODY,
+        templateId: null,
+        sentBy: '11111111-1111-4111-8111-111111111111',
+        fromEmail: 'a@example.com',
+        replyToEmail: 'a@example.com',
+        idempotencyKey: '11111111-1111-4111-8111-111111111111',
+        createdAt: new Date(),
+        updatedAt: new Date()
+    };
+
+    it('answers the group fields as null for addresses typed by hand (HOS-3821)', () => {
+        expect(DirectEmailMessageListItemSchema.parse({ ...message, recipientCount: 1 })).toEqual({
+            ...message,
+            recipientCount: 1,
+            segmentKey: null,
+            groupStatus: null
+        });
+        expect(
+            DirectEmailMessageDetailSchema.parse({ ...message, recipients: [] })
+        ).not.toHaveProperty('recipientsPaged');
+    });
+
+    it('opens the history of a group that is no longer in the catalogue (HOS-3821)', () => {
+        expect(
+            DirectEmailMessageDetailSchema.parse({
+                ...message,
+                segmentKey: 'retired_group',
+                groupStatus: 'done',
+                recipients: [],
+                recipientsPaged: true
+            })
+        ).toMatchObject({ segmentKey: 'retired_group', recipientsPaged: true });
+    });
+
+    it('requires every exclusion reason in a preview (HOS-3820)', () => {
+        expect(
+            DirectEmailAudiencePreviewSchema.safeParse({
+                recipientCount: 0,
+                sample: [],
+                excluded: { deleted: 0 },
+                audienceRevision: 'a'.repeat(64)
+            }).success
+        ).toBe(false);
     });
 });
 
