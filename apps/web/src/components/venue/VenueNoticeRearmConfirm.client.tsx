@@ -130,6 +130,10 @@ export function VenueNoticeRearmConfirm({ token, locale }: VenueNoticeRearmConfi
 
     return (
         <div className={styles.wrapper}>
+            {/* The question goes away with the outcome: every other state returns above. */}
+            {credential !== '' && (
+                <p className={styles.description}>{t('venue.noticeRearm.description')}</p>
+            )}
             {credential ? (
                 <button
                     type="button"

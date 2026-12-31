@@ -280,11 +280,15 @@
     "discovery": {
         "venue": {
             "heading": "Onde comer e sair em {{destination}}",
-            "description": "Descubra restaurantes, bares e outros lugares para comer e sair em {{destination}}."
+            "description": "Descubra restaurantes, bares e outros lugares para comer e sair em {{destination}}.",
+            "empty": "Ainda não há locais em {{destination}}",
+            "emptyAction": "Ver todos os locais"
         },
         "experience": {
             "heading": "Experiências em {{destination}}",
-            "description": "Encontre atividades, passeios e experiências para aproveitar em {{destination}}."
+            "description": "Encontre atividades, passeios e experiências para aproveitar em {{destination}}.",
+            "empty": "Ainda não há experiências em {{destination}}",
+            "emptyAction": "Ver todas as experiências"
         }
     },
     "detailPage": {

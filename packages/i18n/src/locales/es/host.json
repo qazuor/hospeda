@@ -965,6 +965,7 @@
         "empty": "Todavía no tenés ninguna promoción. ¡Creá tu primera oferta!",
         "createButton": "Nueva promoción",
         "addButton": "Agregar promoción",
+        "editTitle": "Editar promoción",
         "loading": "Cargando promoción...",
         "fields": {
             "title": "Título",
@@ -1091,11 +1092,11 @@
                 "error": "Error al cargar favoritos"
             },
             "responseRate": {
-                "title": "Tiempo de respuesta",
+                "title": "Consultas respondidas",
                 "empty": "Sin datos de respuesta aún",
-                "avgTime": "Promedio",
+                "avgTime": "Tiempo promedio de respuesta",
                 "minutes": "min",
-                "notAvailable": "N/A",
+                "notAvailable": "Sin datos",
                 "error": "Error al cargar tiempo de respuesta"
             },
             "inquiries": {

@@ -304,6 +304,12 @@ function ReferralsReady({
                 title={t('account.referrals.listTitle')}
                 helpId="section:account.referrals-list"
             >
+                {data.referrals.some(
+                    (referral) =>
+                        referral.status === 'QUALIFIED' && referral.rewardStatus !== 'OVER_CAP'
+                ) ? (
+                    <p className={styles.statusNote}>{t('account.referrals.qualifiedNote')}</p>
+                ) : null}
                 {data.referrals.length === 0 ? (
                     <EmptyState
                         title={t('account.referrals.empty.title')}

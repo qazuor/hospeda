@@ -331,7 +331,7 @@
         "sectionLabel": "Discover more",
         "publish": {
             "title": "List on Hospeda",
-            "subtitle": "Choose which vertical you want to add to Hospeda and follow the steps to publish.",
+            "subtitle": "Choose what you want to publish and follow the steps.",
             "seePlans": "Want to compare first? See the plans",
             "options": {
                 "accommodation": {
@@ -3104,6 +3104,7 @@
         "months_one": "{{count}} month",
         "months_other": "{{count}} months",
         "listTitle": "Your referrals",
+        "qualifiedNote": "\"Qualified\": that person made a second payment, or the waiting period after the first one passed with no refund. Your reward is still to be assigned, which happens automatically while you have an active subscription or a running trial.",
         "anonymous": "Unnamed person",
         "newBadge": "New",
         "signedUpOn": "Signed up on {{date}}",

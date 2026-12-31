@@ -301,6 +301,8 @@ function ContactForm({
     const { submitState, setSubmitState, retryCountdown } =
         panelDraft?.submission ?? localSubmission;
     const [requestAccessSent, setRequestAccessSent] = useState(false);
+    // The missing-fields notice stays hidden until a submit is attempted.
+    const [sendAttempted, setSendAttempted] = useState(false);
     const [requestAccessLoading, setRequestAccessLoading] = useState(false);
 
     // Client-side validation for the anonymous (Mode A) fields — guestName,
@@ -313,22 +315,46 @@ function ContactForm({
 
     const showCounter = message.length >= MAX_MESSAGE_LENGTH * 0.9;
     const isOverLimit = message.length > MAX_MESSAGE_LENGTH;
-    const missingFields = [
-        !isAuthenticated && !name.trim() ? t('conversations.form.name') : null,
-        !isAuthenticated && !email.trim() ? t('conversations.form.email') : null,
-        message.trim() ? null : t('conversations.form.message')
-    ].filter((field): field is string => field !== null);
+    const missing = [
+        !isAuthenticated && !name.trim()
+            ? { id: nameId, label: t('conversations.form.name') }
+            : null,
+        !isAuthenticated && !email.trim()
+            ? { id: emailId, label: t('conversations.form.email') }
+            : null,
+        message.trim() ? null : { id: messageId, label: t('conversations.form.message') }
+    ].filter((field): field is { id: string; label: string } => field !== null);
+    const missingFields = missing.map((field) => field.label);
+    const showMissingFields = sendAttempted && missingFields.length > 0;
     const missingFieldsId = `${formId}-missing`;
+    // Signed-in visitors get no per-field errors, so the notice marks the message itself.
+    const messageMissing = sendAttempted && !message.trim();
     const isSubmitDisabled =
         (initialMessageInvalid && editedMessage === undefined) ||
         isOverLimit ||
-        missingFields.length > 0 ||
         submitState.phase === 'submitting' ||
         submitState.phase === 'rateLimit';
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         if (isSubmitDisabled) return;
+
+        const firstMissing = missing[0];
+        if (firstMissing) {
+            setSendAttempted(true);
+            // Anonymous visitors also get the per-field errors.
+            if (!isAuthenticated) {
+                validate({
+                    guestName: name.trim(),
+                    guestEmail: email.trim(),
+                    guestPhone: phone.trim() || undefined,
+                    message: message.trim()
+                });
+            }
+            document.getElementById(firstMissing.id)?.focus();
+            return;
+        }
+        setSendAttempted(false);
 
         // HOS-816/HOS-837: retire the previous attempt's verdict as this one
         // STARTS. This form carries its banner in a state machine rather than a
@@ -795,13 +821,17 @@ function ContactForm({
                             }}
                             placeholder={t('conversations.form.messagePlaceholder')}
                             className={`${styles.textarea} ${isOverLimit ? styles.textareaError : ''} ${
-                                submitState.phase === 'fieldError' || fieldErrors.message
+                                submitState.phase === 'fieldError' ||
+                                fieldErrors.message ||
+                                messageMissing
                                     ? styles.textareaError
                                     : ''
                             }`}
                             rows={5}
                             aria-invalid={
-                                submitState.phase === 'fieldError' || !!fieldErrors.message
+                                submitState.phase === 'fieldError' ||
+                                !!fieldErrors.message ||
+                                messageMissing
                             }
                             aria-describedby={
                                 [
@@ -810,7 +840,9 @@ function ContactForm({
                                         ? messageErrorId
                                         : fieldErrors.message
                                           ? scopedErrorId('message')
-                                          : null
+                                          : messageMissing
+                                            ? missingFieldsId
+                                            : null
                                 ]
                                     .filter(Boolean)
                                     .join(' ') || undefined
@@ -843,9 +875,10 @@ function ContactForm({
                         />
                     </div>
 
-                    {missingFields.length > 0 && (
+                    {showMissingFields && (
                         <p
                             id={missingFieldsId}
+                            role="alert"
                             className={styles.missingFields}
                         >
                             {t('conversations.form.missingFields', undefined, {
@@ -856,7 +889,7 @@ function ContactForm({
                     <button
                         type="submit"
                         disabled={isSubmitDisabled}
-                        aria-describedby={missingFields.length ? missingFieldsId : undefined}
+                        aria-describedby={showMissingFields ? missingFieldsId : undefined}
                         aria-busy={submitState.phase === 'submitting'}
                         className={styles.submitButton}
                     >

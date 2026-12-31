@@ -15,10 +15,14 @@
  */
 
 import { type EntityInteractionKind, EntityInteractionKindEnum } from '@repo/schemas';
+import { formatArgentinePhone } from '@repo/utils/phone';
 import type { ExperienceContactInfo, VenueSocialNetworks } from '@/data/types';
 import { resolveExperiencePriceDisplay } from '@/lib/experience/price-display';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 import type { ListingContactPrice } from './listing-contact-price';
+import { toTelHref } from './tel-href';
+
+export { toTelHref };
 
 /** Channel kinds a channel-only panel can render. Mirrors the analytics vocabulary. */
 export type ListingChannelKind = 'phone' | 'email' | 'website' | 'social';
@@ -29,6 +33,8 @@ export interface ListingChannel {
     readonly href: string;
     /** The visible value (number, address, host, or network name). */
     readonly text: string;
+    /** Set on phone channels only when the listing publishes two numbers. */
+    readonly phoneRole?: 'main' | 'alternative';
     /** Brand key for social channels, used to pick the icon. */
     readonly network?: keyof VenueSocialNetworks;
     /** Whether the link leaves the site and must open in a new tab. */
@@ -54,9 +60,6 @@ const clean = (value: string | null | undefined): string | undefined => {
     return trimmed.length > 0 ? trimmed : undefined;
 };
 
-/** Normalizes a free-text phone into a `tel:` href (digits and `+` only). */
-export const toTelHref = (phone: string): string => `tel:${phone.replace(/[^\d+]/g, '')}`;
-
 /**
  * Builds the experience channels in display order: mobile phone, landline,
  * email, website. A value that is empty, whitespace, or an unsafe URL is
@@ -69,17 +72,19 @@ export function buildExperienceChannels({
 }): readonly ListingChannel[] {
     if (!contactInfo) return [];
     const channels: ListingChannel[] = [];
-    const seenPhoneHrefs = new Set<string>();
+    // Keyed by href: the same number entered twice (or spelled differently) is one row.
+    const phones = new Map<string, string>();
     for (const phone of [clean(contactInfo.mobilePhone), clean(contactInfo.workPhone)]) {
-        if (!phone) continue;
-        const href = toTelHref(phone);
-        // The same number entered twice (or spelled differently) is one row, not two.
-        if (seenPhoneHrefs.has(href)) continue;
-        seenPhoneHrefs.add(href);
+        if (phone && !phones.has(toTelHref(phone))) phones.set(toTelHref(phone), phone);
+    }
+    for (const [index, [href, phone]] of [...phones].entries()) {
         channels.push({
             kind: 'phone',
             href,
-            text: phone,
+            text: formatArgentinePhone({ phone }),
+            ...(phones.size > 1
+                ? { phoneRole: index === 0 ? ('main' as const) : ('alternative' as const) }
+                : {}),
             external: false,
             // HOS-2187: the experience panel counts phone taps for the owner panel.
             interactionKind: EntityInteractionKindEnum.PHONE_CLICK

@@ -9,19 +9,36 @@
 
 .dayBar {
     display: flex;
-    flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--space-3);
 }
 
 .dayLabel {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: var(--space-1);
+    min-inline-size: 0;
 }
 
-.dayInput {
-    min-height: 40px;
+/* Outweighs the kit's date min width, so the bar stays in one row on a phone. */
+.dayLabel .dayInput {
+    min-inline-size: 0;
+}
+
+/* On a phone the two day buttons are their chevron; the name stays in aria-label. */
+.dayButtonText {
+    display: none;
+}
+
+@media (min-width: 30rem) {
+    .dayLabel {
+        flex: none;
+    }
+
+    .dayButtonText {
+        display: inline;
+    }
 }
 
 .live {

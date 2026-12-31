@@ -39,7 +39,7 @@ if (denied) return denied;
 const locale = Astro.locals.locale as SupportedLocale;
 const { t } = createTranslations(locale);
 
-const title = t('host.promotions.actions.edit');
+const title = t('host.promotions.editTitle');
 const description = t('host.promotions.pageDescription');
 const listUrl = buildUrl({ locale, path: 'mi-cuenta/promociones' });
 

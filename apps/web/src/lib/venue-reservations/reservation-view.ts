@@ -145,9 +145,10 @@ export type OwnerAction = 'accept' | 'reject' | 'cancel' | 'check-in' | 'no-show
 export const OWNER_ACTIONS_WITH_REASON: readonly OwnerAction[] = ['reject', 'cancel'];
 
 /**
- * The actions the panel offers for a status, in display order. They mirror the
- * API's transition table: a pending request is answered, a confirmed one is
- * closed (attended or not) or cancelled, and every other status is final.
+ * The actions the panel offers for a status, in display order: a pending request
+ * is answered, a confirmed one is closed (attended or not) or cancelled, and
+ * every other status is final. The API also lets a pending request be cancelled,
+ * but the panel does not offer it: beside «reject» it only confused (P-234).
  *
  * @param params.status - The reservation status.
  */
@@ -156,7 +157,7 @@ export function ownerActionsFor({
 }: {
     readonly status: ReservationStatus;
 }): readonly OwnerAction[] {
-    if (status === 'REQUESTED') return ['accept', 'reject', 'cancel'];
+    if (status === 'REQUESTED') return ['accept', 'reject'];
     if (status === 'CONFIRMED') return ['check-in', 'no-show', 'cancel'];
     return [];
 }

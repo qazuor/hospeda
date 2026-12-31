@@ -358,3 +358,22 @@ describe('ReferralsPanel — referral updates (HOS-3144)', () => {
         expect(mockMarkSeen).not.toHaveBeenCalled();
     });
 });
+
+describe('ReferralsPanel: «Calificado» (P-324)', () => {
+    it.each([
+        ['QUALIFIED', true],
+        ['REWARDED', false]
+    ])('explains it only while a row is %s', async (status, explained) => {
+        // Arrange
+        mockGetMine.mockResolvedValue(
+            eligible([referral({ status, rewardKind: null, rewardStatus: null })])
+        );
+        const { container } = render(<ReferralsPanel locale="es" />);
+
+        // Act
+        await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
+
+        // Assert
+        expect(screen.queryByText(/Falta asignar tu premio/) !== null).toBe(explained);
+    });
+});

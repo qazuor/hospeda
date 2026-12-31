@@ -280,11 +280,15 @@
     "discovery": {
         "venue": {
             "heading": "Where to eat and go out in {{destination}}",
-            "description": "Discover restaurants, bars and other places to eat and go out in {{destination}}."
+            "description": "Discover restaurants, bars and other places to eat and go out in {{destination}}.",
+            "empty": "There are no venues in {{destination}} yet",
+            "emptyAction": "See all venues"
         },
         "experience": {
             "heading": "Experiences in {{destination}}",
-            "description": "Find activities, excursions and experiences to enjoy in {{destination}}."
+            "description": "Find activities, excursions and experiences to enjoy in {{destination}}.",
+            "empty": "There are no experiences in {{destination}} yet",
+            "emptyAction": "See all experiences"
         }
     },
     "detailPage": {

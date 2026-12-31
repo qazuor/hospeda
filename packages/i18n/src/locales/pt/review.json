@@ -25,6 +25,7 @@
         "titlePlaceholder": "Resumo da sua experiência",
         "contentLabel": "Comentário",
         "contentPlaceholder": "Compartilhe sua experiência em detalhes...",
+        "contentHint": "Se você escrever um comentário, ele precisa ter pelo menos 10 caracteres.",
         "submitButton": "Enviar avaliação",
         "submittingButton": "Enviando...",
         "cancelButton": "Cancelar",
@@ -51,7 +52,7 @@
         },
         "dimensions": {
             "title": "Avalie por aspecto",
-            "allRequired": "Avalie todos os aspectos"
+            "missing": "Para enviar, avalie: {{aspects}}"
         }
     },
     "locked": {

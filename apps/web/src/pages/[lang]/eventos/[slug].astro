@@ -419,4 +419,23 @@ const coverImage = featuredIsPlaceholder ? undefined : featuredImage.url;
 		flex-direction: column;
 		gap: var(--space-4, 1rem);
 	}
+
+	/* P-452: on the single-column layout the tickets and prices card sits right
+	   under the header. `display: contents` lets the sidebar cards join the body
+	   grid, so the one card is reordered with CSS and nothing is rendered twice.
+	   `:has(.event-sidebar)` keeps every other DetailLayout page untouched. */
+	@media (max-width: 1024px) {
+		:global(.detail-page__sidebar:has(.event-sidebar)),
+		:global(.detail-page__sidebar) .event-sidebar {
+			display: contents;
+		}
+
+		.event-sidebar > :global(*) {
+			order: 2;
+		}
+
+		.event-sidebar > :global(.event-pricing-card) {
+			order: 0;
+		}
+	}
 </style>

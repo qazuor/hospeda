@@ -39,7 +39,7 @@
         "edit": "Editar saída",
         "cancel": "Cancelar saída",
         "delete": "Excluir saída",
-        "confirmDelete": "Excluir esta saída?",
+        "confirmDelete": "Excluir a saída de {{date}}?",
         "close": "Fechar formulário",
         "save": "Salvar saída",
         "loading": "Carregando saídas…",
@@ -222,8 +222,8 @@
             }
         },
         "downloads": {
-            "label": "Baixar",
-            "forListing": "Baixar arquivos de {{name}}"
+            "label": "Baixar ficha",
+            "forListing": "Baixar ficha de {{name}}"
         },
         "qrPage": {
             "menuItem": "Código QR",

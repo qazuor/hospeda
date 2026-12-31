@@ -19,8 +19,8 @@ import { trackTimers } from '../../helpers/track-timers';
 vi.mock('@/lib/i18n', () => ({
     createTranslations: (_locale: string) => ({
         // CARD-052 H-8: the shared card looks up its CTA without a fallback.
-        t: (key: string, fallback?: string) =>
-            fallback ??
+        t: (key: string, fallback?: string, params?: Record<string, unknown>) =>
+            fallback?.replace('{{aspects}}', String(params?.aspects)) ??
             (
                 {
                     'review.venueSidebar.cta': 'Dejar reseña',
@@ -169,6 +169,19 @@ describe('ListingReviewForm — title/content min-length gate (HOS-190)', () => 
 
         expect(global.fetch).not.toHaveBeenCalled();
         vi.unstubAllGlobals();
+    });
+
+    it('says which aspects are missing and the minimum comment length (P-416)', () => {
+        renderForm();
+        openDialog();
+
+        expect(screen.getByText(/^Para enviar, puntuá: .+, .+/)).toBeInTheDocument();
+        expect(
+            screen.getByPlaceholderText(/contá tu experiencia en detalle/i)
+        ).toHaveAccessibleDescription(/al menos 10 caracteres/);
+
+        rateFiveStars();
+        expect(screen.queryByText(/^Para enviar, puntuá/)).not.toBeInTheDocument();
     });
 
     it('allows submit with empty (optional) title and content once rated', () => {

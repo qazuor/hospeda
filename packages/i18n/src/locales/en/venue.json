@@ -337,7 +337,7 @@
     },
     "noticeRearm": {
         "title": "Notify me for the next date",
-        "description": "If you confirm, we will let you know about the next date of this event. If you do not confirm, we close your notice.",
+        "description": "If you confirm, we will let you know about the next date of this event. If you do not confirm, we will not notify you.",
         "confirmButton": "Yes, notify me",
         "confirming": "Processing...",
         "doneTitle": "Done, we will notify you about the next date.",
@@ -853,7 +853,7 @@
         },
         "panel": {
             "title": "Bookings at {{name}}",
-            "description": "Reply to requests and mark attendance for each night.",
+            "description": "Reply to requests and mark attendance for each day.",
             "breadcrumb": "Bookings",
             "errorTitle": "We could not load the bookings",
             "errorDescription": "Please try again in a few minutes.",

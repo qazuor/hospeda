@@ -142,8 +142,12 @@ describe('ListingContactCard', () => {
         render(<ListingContactCard {...baseProps} />);
         const button = screen.getByRole('button', { name: 'Enviar mensaje' });
 
-        expect(button).toBeDisabled();
+        // P-385: nothing is listed until the visitor tries to send.
+        expect(button).toBeEnabled();
+        expect(button).not.toHaveAccessibleDescription(/Nombre/);
+        fireEvent.click(button);
         expect.soft(button).toHaveAccessibleDescription(/Nombre.*Email|Nombre.*Correo/);
+        expect(screen.getByRole('textbox', { name: /^Nombre/ })).toHaveFocus();
         expect(button).not.toHaveAccessibleDescription(/Mensaje/);
         fireEvent.change(screen.getByRole('textbox', { name: /^Nombre/ }), {
             target: { value: 'Ana' }
