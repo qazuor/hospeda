@@ -607,7 +607,8 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 ### S27 — An addon kept by an open plan checkout ends with it (HOS-4523)
 
 - **Preconditions:** On `staging` (MP sandbox), an account with a paid recurring addon and no plan
-  other than a live grant signed with `includesAddons: false`, as in the HOS-4522 step above.
+  other than a live grant signed with `includesAddons: false`, as in the HOS-4522 step above. The
+  addon must have `LISTING` or `USER` scope: one tied to the subscription is cancelled at step 2.
 - **Steps:**
   1. Subscribe to a plan of a vertical the addon covers and stop at the Mercado Pago page.
   2. Revoke the grant in the admin.
@@ -647,7 +648,8 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 - **Steps:**
   1. In the admin plan catalog, open the publish form of that plan and read the price of each cycle.
   2. Change only the monthly price, ask for the review and publish.
-  3. Open the public plans page and start a purchase of that plan, without paying.
+  3. Open the public plans page in `es`, `en` and `pt` right after publishing, and start a purchase of
+     that plan, without paying. Open those pages once before step 2, so they are already cached.
   4. In the form, check a cycle without a price and ask for the review.
   5. Publish the plan again with its original monthly price.
 - **Expected:** The form starts from the current prices. The review shows the previous and the new
@@ -656,9 +658,10 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
   its plan version and its amount.
 - **Evidence:** The `billing_option` rows of both versions; the `billing_option.price_set` event; the
   `subscription` row before and after; the public page.
-- **Covers:** HOS-4516.
+- **Covers:** HOS-4516, HOS-4566.
 - **Coverage:**
   - The rules and the saved rows: integration `plan-publication.prices.test.ts`.
+  - That each catalog write purges the pages: `pricing-cache-purge.test.ts`.
   - The public page and the checkout after a real publication: this step.
 
 ## Part 2 — Production (cutover step 5c)
