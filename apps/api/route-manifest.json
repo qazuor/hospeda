@@ -1078,6 +1078,14 @@
             "path": "/api/v1/admin/direct-emails/:id"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/:id/progress"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/:id/recipients"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/direct-emails/check-recipients"
         },

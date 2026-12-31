@@ -1,6 +1,6 @@
 /**
- * HOS-3822 (AC-F7b-16.3, 16.4, 16.6): confirming a group send, over a fake audience and a fake
- * store. The frozen rows and the races are proved against PostgreSQL in
+ * HOS-3822 (AC-F7b-16.3, 16.4, 16.6) and HOS-3835 (AC-F7b-16.8): confirming a group send and
+ * reading its progress, over a fake audience and a fake store. The frozen rows and the races are proved against PostgreSQL in
  * `test/integration/services/direct-email-group-concurrency.test.ts`.
  */
 import type { CreateDirectEmailGroupSendInput, DirectEmailSendIdentity } from '@repo/db';
@@ -332,5 +332,80 @@ describe('DirectEmailGroupService.enqueue', () => {
         for (const secret of ['@', 'Laura', 'Texto privado', 'Asunto', token as string]) {
             expect(logged).not.toContain(secret);
         }
+    });
+});
+
+describe('DirectEmailGroupService: progress and recipients', () => {
+    const ID = '44444444-4444-4444-8444-444444444444';
+    const VIEWER: Actor = { ...SENDER, permissions: [PermissionEnum.DIRECT_EMAIL_VIEW] };
+    const ROW = { id: ID, email: 'ana@example.com', status: 'sent' };
+
+    function reader(found: { readonly progress?: unknown; readonly page?: unknown } = {}) {
+        const recipientModel = {
+            findGroupProgress: vi.fn(async () => found.progress ?? null),
+            findGroupPage: vi.fn(async () => found.page ?? null)
+        };
+        const service = new DirectEmailGroupService(
+            {},
+            {
+                audienceService: { resolveAudience: vi.fn() },
+                resolveFromEmail: () => 'contacto@example.com',
+                recipientModel: recipientModel as never
+            }
+        );
+        return { service, recipientModel };
+    }
+
+    it('answers NOT_FOUND to both for a message that is not a group send', async () => {
+        const { service } = reader();
+        for (const { error } of [
+            await service.getProgress(VIEWER, { id: ID }),
+            await service.listRecipients(VIEWER, { id: ID })
+        ]) {
+            expect(error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+            expect(error?.reason).toBe('DIRECT_EMAIL_NOT_FOUND');
+        }
+    });
+
+    it('needs DIRECT_EMAIL_VIEW, checked before reading anything', async () => {
+        const { service, recipientModel } = reader({ progress: {}, page: { items: [], total: 0 } });
+        for (const { error } of [
+            await service.getProgress(SENDER, { id: ID }),
+            await service.listRecipients(SENDER, { id: ID })
+        ]) {
+            expect(error?.code).toBe(ServiceErrorCode.FORBIDDEN);
+        }
+        expect(recipientModel.findGroupProgress).not.toHaveBeenCalled();
+        expect(recipientModel.findGroupPage).not.toHaveBeenCalled();
+    });
+
+    it('passes the page and the filter, with the defaults of the panel', async () => {
+        const { service, recipientModel } = reader({ page: { items: [ROW], total: 1 } });
+        await service.listRecipients(VIEWER, { id: ID });
+        await service.listRecipients(VIEWER, {
+            id: ID,
+            page: 3,
+            pageSize: 50,
+            status: 'uncertain'
+        });
+        expect(recipientModel.findGroupPage.mock.calls).toEqual([
+            [{ messageId: ID, page: 1, pageSize: 20, tx: undefined }],
+            [{ messageId: ID, page: 3, pageSize: 50, status: 'uncertain', tx: undefined }]
+        ]);
+    });
+
+    it('logs how many people it read, never their addresses', async () => {
+        const logger = { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() };
+        const { service } = reader({ page: { items: [ROW], total: 37 } });
+        setLogger(logger as never);
+        try {
+            const { data } = await service.listRecipients(VIEWER, { id: ID });
+            expect(data?.items).toEqual([ROW]);
+        } finally {
+            setLogger(serviceLogger);
+        }
+        const logged = JSON.stringify(Object.values(logger).map((fn) => fn.mock.calls));
+        expect(logged).toContain('37');
+        expect(logged).not.toContain('ana@');
     });
 });
