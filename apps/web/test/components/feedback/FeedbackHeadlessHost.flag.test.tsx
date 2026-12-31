@@ -204,7 +204,7 @@ function mountErrorBanner(): { href: string } {
         resolve(import.meta.dirname, '../../../src/components/shared/feedback/ErrorBanner.astro'),
         'utf8'
     );
-    const script = source.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? '';
+    const script = source.match(/<script>([\s\S]*?)<\/script\b[^>]*>/i)?.[1] ?? '';
     const code = ts.transpileModule(script, {
         compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext }
     }).outputText;

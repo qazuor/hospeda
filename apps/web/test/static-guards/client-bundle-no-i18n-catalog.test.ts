@@ -98,7 +98,7 @@ function scriptModules(): readonly string[] {
     return sources
         .filter((file) => file.endsWith('.astro'))
         .flatMap((file) =>
-            [...readFileSync(file, 'utf8').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
+            [...readFileSync(file, 'utf8').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)]
                 .flatMap(([, body = '']) => [
                     ...body.matchAll(
                         /\bimport\s*\(?\s*(?:[\w\s{},*$]+?\sfrom\s*)?['"]([^'"]+)['"]/g
