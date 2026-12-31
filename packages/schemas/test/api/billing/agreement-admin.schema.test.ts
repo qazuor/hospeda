@@ -151,6 +151,19 @@ describe('AdminAgreementPreviewResponseSchema (HOS-3348)', () => {
             { code: 'AGREEMENT_CUSTOMER_EXISTS', vertical: null, params: { userId: ID } },
             { code: 'AGREEMENT_LINE_NOT_CURRENT', vertical: 'venue' }
         ],
+        warnings: [
+            {
+                reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
+                row: {
+                    kind: 'SUBSCRIPTION',
+                    id: ID,
+                    vertical: 'venue',
+                    status: 'ACTIVE',
+                    paymentMethod: 'CARD'
+                },
+                serviceEndsAt: null
+            }
+        ],
         blocking: [
             {
                 kind: 'PERMANENT_GRANT',
@@ -310,6 +323,7 @@ describe('admin agreement response schemas (HOS-3467)', () => {
             accountLocale: 'es',
             claimed: true,
             hasPartnerProfile: false,
+            warnings: [],
             blocking: [],
             currentAgreement: null
         };
@@ -446,6 +460,7 @@ describe('admin agreement response schemas (HOS-3467)', () => {
             accountLocale: 'es',
             claimed: true,
             hasPartnerProfile: false,
+            warnings: [],
             blocking: [],
             currentAgreement: null
         };

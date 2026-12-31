@@ -177,18 +177,13 @@ describe('an ordinary subscription keeps its behaviour', () => {
         ).resolves.toBeUndefined();
     });
 
-    it('refuses an offer over its own vertical', async () => {
+    it('accepts an offer over its own vertical and leaves the subscription as it was', async () => {
         const { userId, actor, rows } = await subscribed(V.VENUE);
         const [row] = await rows();
 
-        await expect(
-            offer(actor, offerRequest({ userId, lines: [await lineOf(V.VENUE)] }))
-        ).rejects.toMatchObject({
-            code: 'ALREADY_EXISTS',
-            reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
-            details: { blocking: [{ kind: 'SUBSCRIPTION', id: row?.id, vertical: 'venue' }] }
-        });
-        expect((await written(userId)).agreements).toEqual([]);
+        await offer(actor, offerRequest({ userId, lines: [await lineOf(V.VENUE)] }));
+
+        expect((await written(userId)).agreements).toHaveLength(1);
         expect(await rows()).toEqual([row]);
     });
 });

@@ -172,6 +172,7 @@ export {
     type CreateAgreementCustomerAccount,
     childDisagrees,
     childStepFor,
+    classifyAgreementOfferBlockers,
     closeOfferedCardPayerInTx,
     closeOfferedManualPayerInTx,
     closeOfferedPayerInTx,

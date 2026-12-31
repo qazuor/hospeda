@@ -136,6 +136,17 @@ export const AgreementBlockingRowSchema = z.strictObject({
 /** One row that blocks an agreement. */
 export type AgreementBlockingRow = z.infer<typeof AgreementBlockingRowSchema>;
 
+/** A title to settle before activation: it warns an offer and refuses its authorization (D52). */
+export const AgreementOfferWarningSchema = z.strictObject({
+    reason: z.enum([
+        'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
+        'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT'
+    ]),
+    row: AgreementBlockingRowSchema,
+    /** `null` when the title has no known end. */
+    serviceEndsAt: z.string().datetime().nullable()
+});
+
 /** Answer of both previews. */
 export const AdminAgreementPreviewResponseSchema = z.strictObject({
     /** `true` only when `problems` is empty. */
@@ -150,6 +161,8 @@ export const AdminAgreementPreviewResponseSchema = z.strictObject({
             params: z.record(z.string(), z.union([z.string(), z.number()])).optional()
         })
     ),
+    warnings: z.array(AgreementOfferWarningSchema),
+    /** Hard refusals only; `valid` ignores `warnings`. */
     blocking: z.array(AgreementBlockingRowSchema)
 });
 /** Answer of both previews. */
@@ -321,7 +334,9 @@ export const AdminAgreementEligibilityResponseSchema = z.strictObject({
     claimed: z.boolean(),
     /** Drives the notice of the Partner line (AC-1.13); a new customer has none. */
     hasPartnerProfile: z.boolean(),
-    /** findAgreementBlockers({ at: 'OFFER' }) over every vertical. */
+    /** Every live title of the customer: none of them refuses an offer by itself (D52). */
+    warnings: z.array(AgreementOfferWarningSchema),
+    /** Hard refusals that need no chosen line; the preview lists the ones that do. */
     blocking: z.array(AgreementBlockingRowSchema),
     /** The customer's OFFERED or ACTIVE agreement; with both (D14), the OFFERED one. */
     currentAgreement: z

@@ -191,15 +191,15 @@ describe('AC-8.15 every refusal of the offer, before anything is touched', () =>
         await expectUntouched(o, open.id);
     });
 
-    it('refuses a vertical another subscription covers, and preview lists only that', async () => {
+    it('refuses a tourist plan an inheriting line would sell twice, and preview lists only that', async () => {
         const o = await offer();
         const open = await link(o);
-        const experience = 'experience' as VerticalEnum;
         const planVersionId = await seedPrivatePlanVersion(getServiceTestDb(), {
-            vertical: 'experience'
+            vertical: 'experience',
+            inheritsTouristVip: true
         });
         const billingOptionId = await seedOption({
-            vertical: 'experience',
+            vertical: 'tourist',
             paymentMethods: ['CARD']
         });
         const [option] = await getServiceTestDb()
@@ -211,12 +211,13 @@ describe('AC-8.15 every refusal of the offer, before anything is touched', () =>
             .values({
                 userId: o.f.userId,
                 class: 'PRINCIPAL',
-                vertical: 'experience',
+                vertical: 'tourist',
                 planVersionId: option?.planVersionId ?? '',
                 billingOptionId,
                 paymentMethod: 'CARD',
                 status: 'ACTIVE'
             });
+        const experience = 'experience' as VerticalEnum;
         const lines = [...o.terms.lines, { vertical: experience, planVersionId }];
 
         await expect(o.publish({ lines })).rejects.toMatchObject({
@@ -233,7 +234,12 @@ describe('AC-8.15 every refusal of the offer, before anything is touched', () =>
         const o = await offer();
         const open = await link(o);
 
-        await expect(o.preview()).resolves.toEqual({ valid: true, problems: [], blocking: [] });
+        await expect(o.preview()).resolves.toEqual({
+            valid: true,
+            problems: [],
+            warnings: [],
+            blocking: []
+        });
         await expectUntouched(o, open.id);
     });
 });

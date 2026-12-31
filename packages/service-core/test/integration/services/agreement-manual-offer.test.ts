@@ -223,44 +223,6 @@ describe('AC-12.4 the offer of a MANUAL agreement', () => {
 });
 
 describe('AC-12.6 and AC-1.4 what refuses, the same in the preview', () => {
-    it('a live subscription of a line vertical', async () => {
-        const { userId, actor } = await people();
-        const db = getServiceTestDb();
-        const plan = await seedCoveragePlanVersion(db, V.VENUE);
-        await seedCoverageSubscription(db, {
-            userId,
-            vertical: V.VENUE,
-            planVersionId: plan.planVersionId,
-            billingOptionId: plan.billingOptionId,
-            status: 'ACTIVE'
-        });
-
-        const { refusal, preview } = await both(
-            actor,
-            manual({ userId, lines: [await lineOf(V.VENUE)] })
-        );
-
-        expect(refusal.reason).toBe('AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION');
-        expect(preview.problems.map(({ code }) => code)).toEqual([refusal.reason]);
-    });
-
-    it('a permanent grant of a line vertical', async () => {
-        const { userId, actor } = await people();
-        await seedPermanentGrant(getServiceTestDb(), {
-            beneficiaryUserId: userId,
-            grantedBy: actor.id,
-            anchors: [{ vertical: V.VENUE }]
-        });
-
-        const { refusal, preview } = await both(
-            actor,
-            manual({ userId, lines: [await lineOf(V.VENUE)] })
-        );
-
-        expect(refusal.reason).toBe('AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT');
-        expect(preview.problems[0]?.code).toBe(refusal.reason);
-    });
-
     it.each([
         ['CANCEL_SCHEDULED', 'AGREEMENT_PREVIOUS_NOT_ENDED', 'previousAgreementId'],
         ['ACTIVE', 'AGREEMENT_ALREADY_LIVE', 'existingAgreementId']
@@ -324,7 +286,7 @@ describe('AC-12.6 and AC-1.4 what refuses, the same in the preview', () => {
         });
     });
 
-    it('a live subscription ahead of a permanent grant', async () => {
+    it('a live subscription and a grant only warn: the offer waits with no family', async () => {
         const { userId, actor } = await people();
         const db = getServiceTestDb();
         await seedPermanentGrant(db, {
@@ -340,17 +302,17 @@ describe('AC-12.6 and AC-1.4 what refuses, the same in the preview', () => {
             billingOptionId: plan.billingOptionId,
             status: 'ACTIVE'
         });
+        const rows = await rowsOf(userId);
 
-        const { refusal, preview } = await both(
+        await offer(
             actor,
             manual({ userId, lines: [await lineOf(V.EXPERIENCE), await lineOf(V.VENUE)] })
         );
 
-        expect(refusal.reason).toBe('AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION');
-        expect(preview.problems.map(({ code }) => code)).toEqual([
-            refusal.reason,
-            'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT'
-        ]);
+        expect((await written(userId)).agreements.map(({ status }) => status)).toEqual(['OFFERED']);
+        expect(await rowsOf(userId)).toEqual(rows);
+        expect(await installmentsOf(userId)).toEqual([]);
+        expect(await mailsAbout(userId)).toEqual([]);
     });
 
     it('a new customer whose email has an account in another case, ahead of a bad term', async () => {
