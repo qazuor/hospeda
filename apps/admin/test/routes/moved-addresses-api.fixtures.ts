@@ -64,6 +64,16 @@ export async function adminFetch({ url }: { readonly url: string }) {
             }
         });
     }
+    if (pathname.includes('/billing-permanent-grants/by-beneficiary/')) {
+        const id = pathname.split('/').at(-1);
+        return Response.json({
+            success: true,
+            data: {
+                beneficiary: { type: 'user', id, status: 'missing', name: null, context: [] },
+                grant: null
+            }
+        });
+    }
     if (pathname.endsWith('/example/runs/example')) {
         return Response.json({ success: false }, { status: 404 });
     }

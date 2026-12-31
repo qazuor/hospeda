@@ -8,6 +8,7 @@ import {
     addonProducts,
     addons,
     and,
+    type DrizzleClient,
     eq,
     getDb,
     inArray,
@@ -278,6 +279,29 @@ export async function previewPermanentGrantAnchor(
     throw new Error('Permanent grant anchor preview unexpectedly committed');
 }
 
+/** The live complement subscriptions that stop being charged when these add-on instances end. */
+async function readStoppedSubscriptionIds({
+    db,
+    endingIds
+}: {
+    readonly db: DrizzleClient;
+    readonly endingIds: readonly string[];
+}): Promise<readonly string[]> {
+    if (endingIds.length === 0) return [];
+    const rows = await db
+        .select({ id: subscriptions.id })
+        .from(addonInstances)
+        .innerJoin(subscriptions, eq(subscriptions.id, addonInstances.complementSubscriptionId))
+        .where(
+            and(
+                inArray(addonInstances.id, [...endingIds]),
+                inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
+            )
+        )
+        .orderBy(subscriptions.id);
+    return rows.map(({ id }) => id);
+}
+
 /**
  * Revocation preview: the live addons the act cancels, both the ones this grant's anchors titled
  * and the ones the beneficiary pays that no plan would hold any more (HOS-4522).
@@ -372,27 +396,12 @@ export async function previewPermanentGrantRevocation(
               .where(inArray(addonInstances.id, endingIds))
               .orderBy(addonInstances.id)
         : [];
-    const stopped = endingIds.length
-        ? await db
-              .select({ id: subscriptions.id })
-              .from(addonInstances)
-              .innerJoin(
-                  subscriptions,
-                  eq(subscriptions.id, addonInstances.complementSubscriptionId)
-              )
-              .where(
-                  and(
-                      inArray(addonInstances.id, endingIds),
-                      inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
-                  )
-              )
-              .orderBy(subscriptions.id)
-        : [];
+    const stoppedSubscriptionIds = await readStoppedSubscriptionIds({ db, endingIds });
     return {
         permanentGrantId: grant.id,
         beneficiaryUserId: grant.beneficiaryUserId,
         planIds: [...new Set(anchors.map(({ planId }) => planId))],
-        stoppedSubscriptionIds: stopped.map(({ id }) => id),
+        stoppedSubscriptionIds,
         verticalsLosingService: [...new Set(anchors.map(({ vertical }) => vertical))],
         addonsTurnedOff: instances,
         trialReturns: false,
