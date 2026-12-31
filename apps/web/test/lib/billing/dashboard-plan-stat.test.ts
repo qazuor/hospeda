@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { resolvePlanStat } from '../../../src/components/account/dashboard/plan-stat';
 import {
     getActionStatusKey,
     parsePlanNames,
@@ -9,6 +12,19 @@ import {
     resolveDashboardTrialStat,
     statusNeedsAction
 } from '../../../src/lib/billing/dashboard-plan-stat';
+import { createT } from '../../../src/lib/i18n';
+
+const { listMine, agreementsMine } = vi.hoisted(() => ({
+    listMine: vi.fn(),
+    agreementsMine: vi.fn()
+}));
+vi.mock('@/lib/api/endpoints-protected', () => ({
+    billingSubscriptionApi: { listMine },
+    publishApi: { trialSummary: vi.fn(async () => ({ ok: false })) }
+}));
+vi.mock('@/lib/api/endpoints-protected-agreements', () => ({
+    agreementsApi: { mine: agreementsMine }
+}));
 
 const plan = {
     slug: 'owner-basico',
@@ -295,5 +311,61 @@ describe('HOS-2553 declined sign-up action copy', () => {
         const copy = at(readLocale(locale, namespace), key);
         expect(copy).not.toMatch(LOSE_PLAN[locale]);
         expect(copy).toMatch(RETRY[locale]);
+    });
+});
+
+describe('HOS-3460 account plan card with an agreed plan', () => {
+    async function card(status: string, subscriptions: readonly unknown[] = []) {
+        listMine.mockResolvedValue({ ok: true, data: { subscriptions } });
+        agreementsMine.mockResolvedValue({
+            ok: true,
+            data: {
+                agreements: [
+                    {
+                        status: 'ACTIVE',
+                        payer: {
+                            status,
+                            nextChargeAt: null,
+                            graceEndsAt: null,
+                            serviceEndsAt: null
+                        },
+                        version: { lines: [{ vertical: 'venue', planName: 'Local acordado' }] }
+                    }
+                ]
+            }
+        });
+        const result = await resolvePlanStat({
+            stats: { plan: null, activeSubscriptionsCount: 0, subscriptions: [] } as never,
+            planNames: {},
+            locale: 'es',
+            t: createT('es')
+        });
+        const html = renderToStaticMarkup(createElement(Fragment, null, result.stat.value));
+        return { ...result, html };
+    }
+
+    it('says «Plan acordado» with the private plan name, never free', async () => {
+        const { html, viewAll } = await card('ACTIVE');
+
+        expect(html).toContain('Local acordado');
+        expect(html).toContain('Plan acordado');
+        expect(html).not.toContain('Suspendid');
+        expect(viewAll).toBe(false);
+    });
+
+    it('adds the payer state when the agreement is not simply active', async () => {
+        const { html } = await card('SUSPENDED');
+
+        expect(html).toContain(createT('es')('account.subscription.mine.status.SUSPENDED'));
+    });
+
+    it('lists it next to a subscription of another vertical', async () => {
+        const { html, viewAll } = await card('ACTIVE', [
+            { id: 's1', vertical: 'accommodation', plan: { slug: 'x', name: 'Posada' } }
+        ]);
+
+        expect(html).toContain('Posada');
+        expect(html).toContain('Local acordado');
+        expect(viewAll).toBe(true);
     });
 });

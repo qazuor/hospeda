@@ -13,6 +13,7 @@ import { resolveDashboardNextStep } from '@/lib/account/dashboard-next-step';
 import { resolveSubscriptionStatText } from '@/lib/account/general-dashboard';
 import { resolveHostPlanDateStep } from '@/lib/account/host-plan-step';
 import { billingSubscriptionApi, publishApi } from '@/lib/api/endpoints-protected';
+import { readAgreementTitles } from '@/lib/billing/agreement-titles';
 import { resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
 import { getPlanName } from '@/lib/billing/plan-name';
 import type { createT, SupportedLocale } from '@/lib/i18n';
@@ -73,19 +74,24 @@ export async function resolvePlanStat({
 }): Promise<PlanStat> {
     let subscriptionDateStep: string | null = null;
     try {
-        // Stats count subscriptions, not grants; zero is not a reason to skip this read.
-        const mine = await billingSubscriptionApi.listMine({});
-        if (mine.ok && showSubscriptionDates) {
+        // Stats count subscriptions, not grants or agreements; zero is not a reason to skip
+        // these reads.
+        const [mine, agreed] = await Promise.all([
+            billingSubscriptionApi.listMine({}).catch(() => null),
+            readAgreementTitles()
+        ]);
+        const subscriptions = mine?.ok ? mine.data.subscriptions : [];
+        const grants = mine?.ok ? (mine.data.permanentGrants ?? []) : [];
+        if (showSubscriptionDates) {
             subscriptionDateStep = resolveHostPlanDateStep({
-                rows: mine.data.subscriptions,
+                rows: [...subscriptions, ...agreed],
                 locale,
                 now: Date.now()
             });
         }
-        if (mine.ok && mine.data.permanentGrants?.length) {
-            const { permanentGrants: grants, subscriptions } = mine.data;
+        if (grants.length > 0 || agreed.length > 0) {
             return {
-                viewAll: grants.length + subscriptions.length > 1,
+                viewAll: grants.length + subscriptions.length + agreed.length > 1,
                 stat: {
                     value: (
                         <>
@@ -108,6 +114,26 @@ export async function resolvePlanStat({
                                     <StatusPill tone="success">
                                         {t('account.subscription.mine.granted')}
                                     </StatusPill>
+                                </span>
+                            ))}
+                            {agreed.map(({ vertical, planName, status }) => (
+                                <span
+                                    key={`agreement-${vertical}`}
+                                    className={styles.planRow}
+                                >
+                                    {t(resolveMySubscriptionVerticalLabelKey({ vertical }))} ·{' '}
+                                    {planName}{' '}
+                                    <StatusPill tone="success">
+                                        {t('billing.agreements.summary.title')}
+                                    </StatusPill>
+                                    {status === 'ACTIVE' ? null : (
+                                        <>
+                                            {' '}
+                                            <StatusPill tone="warning">
+                                                {t(`account.subscription.mine.status.${status}`)}
+                                            </StatusPill>
+                                        </>
+                                    )}
                                 </span>
                             ))}
                         </>

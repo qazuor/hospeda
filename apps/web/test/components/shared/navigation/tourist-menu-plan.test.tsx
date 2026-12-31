@@ -6,12 +6,16 @@ import { useTouristMenuPlan } from '@/components/shared/navigation/use-tourist-m
 import { createT } from '@/lib/i18n';
 import { getCuratedAccountNav } from '@/lib/nav-avatar';
 
-const { catalog, pricingSituation, listMine } = vi.hoisted(() => ({
+const { catalog, pricingSituation, listMine, agreementsMine } = vi.hoisted(() => ({
     catalog: vi.fn(),
     pricingSituation: vi.fn(),
-    listMine: vi.fn()
+    listMine: vi.fn(),
+    agreementsMine: vi.fn(async (): Promise<unknown> => ({ ok: true, data: { agreements: [] } }))
 }));
 vi.mock('@/lib/billing/gate-plan-names', () => ({ readTouristCatalog: catalog }));
+vi.mock('@/lib/api/endpoints-protected-agreements', () => ({
+    agreementsApi: { mine: agreementsMine }
+}));
 vi.mock('@/lib/api/endpoints-protected', () => ({
     billingSubscriptionApi: { pricingSituation, listMine }
 }));
@@ -179,4 +183,73 @@ it('P-106 shows a paid business plan instead of the free tourist floor', () => {
     );
 
     expect(screen.getByText('Alojamiento Básico')).toBeVisible();
+});
+
+const agreement = (status: string, lines: readonly (readonly [string, string])[]) => ({
+    ok: true,
+    data: {
+        agreements: [
+            {
+                status: 'ACTIVE',
+                payer: {
+                    status,
+                    nextChargeAt: '2026-12-20T12:00:00Z',
+                    graceEndsAt: null,
+                    serviceEndsAt: '2026-12-25T12:00:00Z'
+                },
+                version: {
+                    lines: lines.map(([vertical, planName]) => ({ vertical, planName }))
+                }
+            }
+        ]
+    }
+});
+
+it.each([
+    ['ACTIVE', '2026-12-20T12:00:00Z'],
+    ['GRACE_PERIOD', '2026-12-20T12:00:00Z'],
+    ['CANCEL_SCHEDULED', '2026-12-25T12:00:00Z']
+])('HOS-3460 names the agreed plan of a %s agreement', async (status, until) => {
+    vi.clearAllMocks();
+    catalog.mockResolvedValue({ ok: true, plans: [floor, paid] });
+    pricingSituation.mockResolvedValue({
+        ok: true,
+        data: { situation: 'AGREEMENT', agreementState: 'INCLUDED' }
+    });
+    listMine.mockResolvedValue({ ok: true, data: { subscriptions: [] } });
+    agreementsMine.mockResolvedValueOnce(
+        agreement(status, [
+            ['tourist', 'Viajero acordado'],
+            ['venue', 'Local acordado']
+        ])
+    );
+
+    const { result } = renderHook(() => useTouristMenuPlan({ account: 'account', open: true }));
+
+    await waitFor(() =>
+        expect(result.current).toEqual({
+            name: 'Viajero acordado',
+            paid: true,
+            until,
+            upgrade: null,
+            businessPlans: [{ vertical: 'venue', name: 'Local acordado' }]
+        })
+    );
+});
+
+it('HOS-3460 claims no tourist plan for a suspended agreement, and no business line', async () => {
+    vi.clearAllMocks();
+    catalog.mockResolvedValue({ ok: true, plans: [floor, paid] });
+    pricingSituation.mockResolvedValue({
+        ok: true,
+        data: { situation: 'AGREEMENT', agreementState: 'INCLUDED' }
+    });
+    listMine.mockResolvedValue({ ok: true, data: { subscriptions: [] } });
+    agreementsMine.mockResolvedValueOnce(agreement('SUSPENDED', [['tourist', 'Viajero acordado']]));
+
+    const { result } = renderHook(() => useTouristMenuPlan({ account: 'account', open: true }));
+
+    await waitFor(() => expect(agreementsMine).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(result.current).toBeNull();
 });

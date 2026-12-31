@@ -56,6 +56,19 @@ export function useListingChatPlan({
                     const effective = await api.effectiveSetApi.get({ vertical: 'tourist' });
                     quota = effective.ok ? effective.data.limits[key] : undefined;
                 } else if (
+                    state?.situation === 'AGREEMENT' &&
+                    state.agreementState === 'INCLUDED'
+                ) {
+                    // HOS-3460: an agreed plan is a VIP title too, unless it is suspended.
+                    const { readAgreementTitles } = await import('@/lib/billing/agreement-titles');
+                    const held = (await readAgreementTitles()).find(
+                        (title) => title.vertical === 'tourist'
+                    );
+                    vip = held?.status !== 'SUSPENDED';
+                    name = held?.planName;
+                    const effective = await api.effectiveSetApi.get({ vertical: 'tourist' });
+                    quota = effective.ok ? effective.data.limits[key] : undefined;
+                } else if (
                     state?.situation === 'SUBSCRIBED' &&
                     ['ACTIVE', 'GRACE_PERIOD', 'CANCEL_SCHEDULED'].includes(state.status)
                 ) {

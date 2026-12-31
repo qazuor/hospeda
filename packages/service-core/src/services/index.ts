@@ -253,6 +253,11 @@ export { lockCustomerRow } from './billing/agreement/lock-customer-row';
 export { promoteAgreementVersionInTx } from './billing/agreement/promote-agreement-version.ts';
 export { readAgreementOpenInstallment } from './billing/agreement/read-agreement-open-installment.ts';
 export { acknowledgeAgreementWelcome } from './billing/agreement/read-agreement-welcome.service';
+export type {
+    AgreementTitleStatus,
+    OwnAgreementTitle
+} from './billing/agreement/read-own-agreement-titles';
+export { readOwnAgreementTitles } from './billing/agreement/read-own-agreement-titles';
 export { recordAgreementInterest } from './billing/agreement/record-agreement-interest.service';
 export { reevaluateAgreementReadiness } from './billing/agreement/reevaluate-agreement-readiness.service';
 export { requestAgreementAdjustment } from './billing/agreement/request-agreement-adjustment.service';

@@ -18,10 +18,11 @@ import {
     ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
-import type { Actor } from '@repo/service-core';
+import type { Actor, OwnAgreementTitle } from '@repo/service-core';
 import {
     AccommodationService,
     ConversationService,
+    readOwnAgreementTitles,
     readOwnPlanState,
     ServiceError
 } from '@repo/service-core';
@@ -51,8 +52,18 @@ export const HostDashboardResponseSchema = z.object({
             name: z.string(),
             /** Coarse legacy status, kept for existing consumers (mobile). */
             status: z.enum(['active', 'trial', 'cancelled', 'expired', 'past_due']),
-            /** Exact status of the live principal subscription (HOS-2543). */
-            subscriptionStatus: OwnPlanStatusSchema,
+            /**
+             * Exact status of the live principal subscription (HOS-2543); `null` for an
+             * agreed plan, which is not a subscription of the owner's (HOS-3460).
+             */
+            subscriptionStatus: OwnPlanStatusSchema.nullable(),
+            /** Set when the plan comes from an agreement; `null` for a subscription. */
+            agreement: z
+                .object({
+                    agreementId: z.string().uuid(),
+                    status: z.enum(['ACTIVE', 'GRACE_PERIOD', 'SUSPENDED', 'CANCEL_SCHEDULED'])
+                })
+                .nullable(),
             /** ISO end of service; set for a scheduled cancellation, `null` otherwise. */
             serviceEndsAt: z.string().nullable(),
             isTrial: z.boolean()
@@ -159,12 +170,26 @@ const PLAN_STATUS_BY_SUBSCRIPTION_STATUS: Readonly<
     CHARGE_DECLINED: 'past_due'
 };
 
+/** The agreed plan as the dashboard's plan summary: its own shape, no `subscriptionStatus`. */
+function agreementPlan(title: OwnAgreementTitle): HostDashboardPlan {
+    return {
+        slug: title.planSlug,
+        name: title.planName,
+        status: PLAN_STATUS_BY_SUBSCRIPTION_STATUS[title.status] ?? 'active',
+        subscriptionStatus: null,
+        agreement: { agreementId: title.agreementId, status: title.status },
+        serviceEndsAt: title.serviceEndsAt?.toISOString() ?? null,
+        isTrial: false
+    };
+}
+
 /**
  * Resolve the owner's plan from the live PRINCIPAL subscription (HOS-2543).
  *
  * Reads through `readOwnPlanState`, the same reader behind Mi suscripcion, so the
  * plan name comes from the catalog (`plan.name`) and never from a constant.
- * The accommodation principal wins; any other live principal is the fallback.
+ * The accommodation principal wins, then the accommodation line of an agreed plan
+ * (HOS-3460); any other live principal or agreement line is the fallback.
  * The exact subscription status is returned in `subscriptionStatus` (one label per
  * status on the card); `status` stays as the coarse legacy value. `isTrial` is always false: the trial is Hospeda's own state machine and the
  * client reads it separately.
@@ -192,10 +217,20 @@ async function resolvePlan(input: {
         // subscription; this keeps a declined row from ever shadowing a live one here.
         const preferLive = <T extends { readonly status: string }>(rows: readonly T[]) =>
             rows.find((row) => row.status !== 'CHARGE_DECLINED') ?? rows[0];
-        const chosen =
-            preferLive(
-                subscriptions.filter((row) => row.vertical === VerticalEnum.ACCOMMODATION)
-            ) ?? preferLive(subscriptions);
+        const accommodation = preferLive(
+            subscriptions.filter((row) => row.vertical === VerticalEnum.ACCOMMODATION)
+        );
+        let chosen = accommodation;
+        if (!accommodation || accommodation.status === 'CHARGE_DECLINED') {
+            const { titles } = await readOwnAgreementTitles({ userId: actor.id });
+            const agreed = titles.find((title) => title.vertical === VerticalEnum.ACCOMMODATION);
+            if (agreed) return { plan: agreementPlan(agreed), degraded: false };
+            chosen = accommodation ?? preferLive(subscriptions);
+            const [other] = titles;
+            if (other && (!chosen || chosen.status === 'CHARGE_DECLINED')) {
+                return { plan: agreementPlan(other), degraded: false };
+            }
+        }
         if (!chosen) return { plan: null, degraded: false };
         const parsedStatus = OwnPlanStatusSchema.safeParse(chosen.status);
         if (!parsedStatus.success) {
@@ -211,6 +246,7 @@ async function resolvePlan(input: {
                 name: chosen.plan.name,
                 status: PLAN_STATUS_BY_SUBSCRIPTION_STATUS[chosen.status] ?? 'active',
                 subscriptionStatus: parsedStatus.data,
+                agreement: null,
                 serviceEndsAt: chosen.serviceEndsAt?.toISOString() ?? null,
                 isTrial: false
             },

@@ -82,7 +82,8 @@ export async function readOwnAgreementRows(input: {
             versionId: agreementVersionLines.agreementVersionId,
             vertical: agreementVersionLines.vertical,
             planVersionId: agreementVersionLines.planVersionId,
-            planName: plans.name
+            planName: plans.name,
+            planSlug: plans.slug
         })
         .from(agreementVersionLines)
         .innerJoin(planVersions, eq(planVersions.id, agreementVersionLines.planVersionId))
