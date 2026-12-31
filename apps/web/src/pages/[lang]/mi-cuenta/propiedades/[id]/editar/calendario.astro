@@ -15,6 +15,8 @@
  * HOS-2503: the gate (`PlanEntitlementGate`, keyed on `can_use_calendar`) is
  * wrapped by `CalendarSectionGate`, which renders the kit `LockedState` naming
  * the cheapest catalog plan that grants the calendar.
+ *
+ * HOS-4104: a complex or hotel gets the calendar of its units instead.
  */
 
 import {
@@ -70,6 +72,9 @@ const plansHref = buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.owner }
 		accommodationId={accommodationId}
 		upsellPlanName={upsellPlanName}
 		plansHref={plansHref}
+		family={data.accommodation.family}
+		unitNoun={data.accommodation.unitNoun}
+		publicationStatus={data.accommodation.publicationStatus}
 		client:load
 	/>
 </EditorSectionLayout>
