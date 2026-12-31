@@ -48,6 +48,7 @@ import type {
     VenueWhatsappState
 } from '@/data/types';
 import { getInitialsFromName } from '../avatar-utils';
+import type { SupportedLocale } from '../i18n';
 import { parseListingPolicyValues } from '../listing/listing-policies';
 import { normalizeListingVideos } from '../listing/listing-videos';
 import { parseLocationException } from '../listing/location-exception-view';
@@ -67,6 +68,7 @@ import {
 } from '../resolve-i18n-text';
 import { resolveSafeExternalUrl } from '../safe-external-url';
 import { resolveSeoOverride, SEO_SOURCE_LOCALE } from '../seo';
+import { buildUnitCardView } from '../units/unit-card-view';
 import { toVenueNightInfo } from '../venue/night-info';
 import {
     parsePublicDimensionRatings,
@@ -342,10 +344,13 @@ function promotionBadgeFlags(item: Record<string, unknown>): {
 
 export function toAccommodationCardProps({
     item,
-    locale = 'es'
+    locale = 'es',
+    searchedGuests
 }: {
     readonly item: Record<string, unknown>;
     readonly locale?: string;
+    /** People the visitor searched for, so a complex can say that its units add up to them. */
+    readonly searchedGuests?: number;
 }): AccommodationCardData {
     const priceData = item.price as
         | { price?: number; amount?: number; currency?: string }
@@ -371,6 +376,23 @@ export function toAccommodationCardProps({
         featuredImage.url.length > 0 && !featuredImage.url.includes('placeholder');
     const photoCount = galleryUrls.length > 0 ? galleryUrls.length : hasRealFeatured ? 1 : 0;
 
+    const type = String(item.type || item.accommodationType || '');
+    const price =
+        priceData?.price != null || priceData?.amount != null
+            ? {
+                  amount: Number(priceData?.amount ?? priceData?.price ?? 0),
+                  currency: priceData?.currency ?? 'ARS',
+                  period: 'noche'
+              }
+            : undefined;
+    const units = buildUnitCardView({
+        item,
+        type,
+        price,
+        locale: locale as SupportedLocale,
+        searchedGuests
+    });
+
     return {
         id: String(item.id || ''),
         slug: String(item.slug || ''),
@@ -384,7 +406,7 @@ export function toAccommodationCardProps({
             legacy: item.summary ?? item.description,
             locale
         }),
-        type: String(item.type || item.accommodationType || ''),
+        type,
         featuredImage,
         photoCount,
         averageRating: Number(item.averageRating || 0),
@@ -395,14 +417,7 @@ export function toAccommodationCardProps({
         // (HAS_VERIFICATION_BADGE) is already applied server-side.
         isVerified: Boolean(item.isVerified),
         createdAt: item.createdAt ? String(item.createdAt) : undefined,
-        price:
-            priceData?.price != null || priceData?.amount != null
-                ? {
-                      amount: Number(priceData?.amount ?? priceData?.price ?? 0),
-                      currency: priceData?.currency ?? 'ARS',
-                      period: 'noche'
-                  }
-                : undefined,
+        price,
         amenities: extractRelationItems(item.amenities, 'amenity'),
         features: extractRelationItems(item.features, 'feature'),
         cityName,
@@ -434,7 +449,8 @@ export function toAccommodationCardProps({
         // F1: owner-level AI_CHAT entitlement, surfaced by the public list
         // endpoint. Absent on responses that don't enrich it.
         hasAiChat: item.hasAiChat === undefined ? undefined : Boolean(item.hasAiChat),
-        ...promotionBadgeFlags(item)
+        ...promotionBadgeFlags(item),
+        ...(units === undefined ? {} : { units })
     };
 }
 

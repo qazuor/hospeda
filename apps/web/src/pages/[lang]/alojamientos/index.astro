@@ -152,7 +152,7 @@ if (isPageOutOfRange({ page, totalPages: result.ok ? totalPages : null })) {
 }
 
 // Transform items for cards
-const baseCards = items.map((item) => toAccommodationCardProps({ item: item as unknown as Record<string, unknown>, locale }));
+const baseCards = items.map((item) => toAccommodationCardProps({ item: item as unknown as Record<string, unknown>, locale, searchedGuests: parsedFilters.minGuests }));
 
 // HOS-369 WB0-5: favourite state is no longer resolved here. It is per-user, so
 // baking it into the HTML is exactly what kept this page out of the edge cache.
