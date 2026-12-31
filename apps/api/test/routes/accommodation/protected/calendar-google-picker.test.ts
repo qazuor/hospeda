@@ -214,7 +214,10 @@ describe('GET /:id/calendar-sync/google/calendars', () => {
         const body = await res.json();
         expect(body.data.calendars).toHaveLength(2);
         expect(body.data.selectedCalendarId).toBe('host@gmail.com');
-        expect(mockList).toHaveBeenCalledWith({ accommodationId: ACCOMMODATION_ID });
+        expect(mockList).toHaveBeenCalledWith({
+            accommodationId: ACCOMMODATION_ID,
+            unitId: null
+        });
     });
 
     it('answers 404 (never 403) for a foreign listing and never reaches Google', async () => {

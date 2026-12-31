@@ -65,7 +65,7 @@ const withDeadline = async <T>(work: Promise<T>, ms: number, fallback: T): Promi
 export const PRIMARY_CALENDAR_ALIAS = 'primary';
 
 /** Lower bound that makes `replaceFutureSyncOccupancy` clear EVERY row of a source. */
-const ALL_TIME_FROM_DATE = '0001-01-01';
+export const ALL_TIME_FROM_DATE = '0001-01-01';
 
 /** Failure shared by the operations that talk to Google. */
 export type GoogleSelectionFailure =
@@ -128,13 +128,14 @@ const loadActiveConnection = async (scope: {
  * Lists the calendars of the connected Google account and which one is synced.
  *
  * @param params.accommodationId - The accommodation whose connection to read.
+ * @param params.unitId - The unit of the connection, or `null` for a common listing.
  * @returns The calendars, or a failure (`not_connected`, `upstream_error`).
  */
 export const listGoogleCalendars = async (params: {
     accommodationId: string;
+    unitId: string | null;
 }): Promise<ListGoogleCalendarsResult> => {
-    const { accommodationId } = params;
-    const credential = await loadActiveConnection({ accommodationId, unitId: null });
+    const credential = await loadActiveConnection(params);
     if (credential === null) {
         return { status: 'not_connected' };
     }
@@ -201,7 +202,7 @@ export const selectGoogleCalendar = async (params: {
     const unchanged = currentId === chosen.id;
 
     const feedDigest = buildGoogleFeedDigest({ calendarId: chosen.id });
-    await saveUnlessConnected({
+    const saved = await saveUnlessConnected({
         scope: { accommodationId, unitId, provider: PROVIDER },
         feedDigest,
         save: (tx) =>
@@ -209,11 +210,14 @@ export const selectGoogleCalendar = async (params: {
                 {
                     connectionId: credential.connectionId,
                     externalCalendarId: chosen.id,
-                    feedDigest
+                    feedDigest,
+                    ...(unitId === null ? {} : { credentialMark: credential.credentialMark })
                 },
                 tx
             )
     });
+    // The owner disconnected the unit, or reconnected it with another account, meanwhile.
+    if (unitId !== null && saved === null) return { status: 'not_connected' };
 
     if (!unchanged) {
         await accommodationOccupancyModel.replaceFutureSyncOccupancy({
@@ -289,6 +293,8 @@ export interface GoogleConnectionDescription {
     readonly externalCalendarName: string | null;
     /** `true` when the last sync succeeded and left no occupancy row from this calendar. */
     readonly noOccupancyFound: boolean;
+    /** Present when the owner has not chosen a calendar yet, so nothing is read (HOS-4098). */
+    readonly needsCalendarSelection?: true;
 }
 
 /**
@@ -349,5 +355,10 @@ export const describeGoogleConnection = async (params: {
         noOccupancyFound = !rows.some((row) => row.unitId === unitId && row.source === PROVIDER);
     }
 
-    return { externalCalendarId, externalCalendarName, noOccupancyFound };
+    return {
+        externalCalendarId,
+        externalCalendarName,
+        noOccupancyFound,
+        ...(externalCalendarId === null ? { needsCalendarSelection: true } : {})
+    };
 };

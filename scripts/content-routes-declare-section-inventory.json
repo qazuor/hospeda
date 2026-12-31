@@ -73,6 +73,11 @@
         "intent": "read",
         "traits": ["externalSync"]
     },
+    "apps/api/src/routes/accommodation/protected/units/calendarGoogle.ts": {
+        "section": "calendar",
+        "intent": "read",
+        "traits": ["externalSync"]
+    },
     "apps/api/src/routes/accommodation/protected/units/calendarSync.ts": {
         "section": "calendar",
         "intent": "read",

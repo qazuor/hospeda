@@ -51,6 +51,40 @@ export async function shareListingForCalendarWrite({
 }
 
 /**
+ * Keeps a listing in the hands of its owner until the transaction ends (HOS-4098).
+ *
+ * The weaker lock of {@link shareListingForCalendarWrite} lets `owner_id` change underneath; this
+ * one makes that change wait. Same place in the lock order: before the unit.
+ *
+ * @param input.tx - The transaction that writes.
+ * @param input.accommodationId - The listing.
+ * @param input.ownerId - Who must own it.
+ * @returns Whether it is there and still theirs, read after any wait.
+ */
+export async function holdListingOfOwner({
+    tx,
+    accommodationId,
+    ownerId
+}: {
+    readonly tx: DrizzleClient;
+    readonly accommodationId: string;
+    readonly ownerId: string;
+}): Promise<boolean> {
+    const listings = await tx
+        .select({ id: accommodations.id })
+        .from(accommodations)
+        .where(
+            and(
+                eq(accommodations.id, accommodationId),
+                eq(accommodations.ownerId, ownerId),
+                isNull(accommodations.deletedAt)
+            )
+        )
+        .for('share');
+    return listings.length > 0;
+}
+
+/**
  * Takes what a calendar write needs before it touches a connection or a day: the listing, shared,
  * and the unit, locked until the transaction ends (HOS-4088).
  *

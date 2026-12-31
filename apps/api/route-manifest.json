@@ -3382,6 +3382,18 @@
             "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync/connect-ical"
         },
         {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync/google/calendar"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync/google/calendars"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync/google/connect"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/units/calendar-sync/status"
         },

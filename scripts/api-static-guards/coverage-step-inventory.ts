@@ -81,6 +81,7 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'accommodation/protected/setFeaturedMedia.ts': { operation: 'EDIT' },
     'accommodation/protected/units/calendarConnectIcal.ts': { operation: 'EDIT' },
     'accommodation/protected/units/calendarExport.ts': { operation: 'EDIT' },
+    'accommodation/protected/units/calendarGoogle.ts': { operation: 'EDIT' },
     'accommodation/protected/units/calendarSync.ts': { operation: 'EDIT' },
     'accommodation/protected/units/commonAreas.ts': { operation: 'EDIT' },
     'accommodation/protected/units/conversion.ts': {

@@ -306,6 +306,8 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * @param params.externalCalendarId - The new external calendar id.
      * @param params.feedDigest - Digest of the new calendar (HOS-4085). Omitted, the stored
      *   one is cleared, because it belongs to the old calendar.
+     * @param params.credentialMark - When given, writes only while the row is active and holds
+     *   that credential: the calendar was read from the account behind it (HOS-4098).
      * @param tx - Optional transaction client.
      * @returns The updated row, or `null` if no matching connection exists.
      */
@@ -314,10 +316,11 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             connectionId: string;
             externalCalendarId: string;
             feedDigest?: string | null;
+            credentialMark?: CredentialMark;
         },
         tx?: DrizzleClient
     ): Promise<AccommodationCalendarSync | null> {
-        const { connectionId, externalCalendarId, feedDigest = null } = params;
+        const { connectionId, externalCalendarId, feedDigest = null, credentialMark } = params;
         const db = this.getClient(tx);
         // The calendar id of a Google account is its email address: it is not logged.
         const logContext = { connectionId };
@@ -332,7 +335,13 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                     lastErrorMessage: null,
                     updatedAt: new Date()
                 })
-                .where(eq(accommodationCalendarSync.id, connectionId))
+                .where(
+                    and(
+                        eq(accommodationCalendarSync.id, connectionId),
+                        credentialMark && eq(accommodationCalendarSync.isActive, true),
+                        credentialMark && holdsCredential(credentialMark)
+                    )
+                )
                 .returning();
 
             const row = (rows[0] as AccommodationCalendarSync | undefined) ?? null;

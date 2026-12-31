@@ -96,6 +96,36 @@ describe('feed digests', () => {
     });
 });
 
+describe('the iCal address of a Google calendar (AC-7.3)', () => {
+    const ofTheAccount = buildGoogleFeedDigest({ calendarId: 'host@example.test' });
+
+    it.each([
+        'https://calendar.google.com/calendar/ical/host%40example.test/private-synthetic/basic.ics',
+        'https://calendar.google.com/calendar/ical/host%40example.test/public/basic.ics',
+        'HTTPS://Calendar.Google.com./calendar/ical/host@example.test/private-other/basic.ics#x',
+        'https://www.google.com/calendar/ical/host%40example.test/public/basic.ics'
+    ])('is the calendar itself: %s', (feedUrl) => {
+        expect(digestOf(feedUrl)).toBe(ofTheAccount);
+    });
+
+    it.each([
+        ['another host', 'https://calendars.example.test/calendar/ical/host@example.test/a/b.ics'],
+        [
+            'a host that only looks like it',
+            'https://calendar.google.com.example.test/calendar/ical/host@example.test/a/b.ics'
+        ],
+        ['another path', 'https://calendar.google.com/other/ical/host@example.test/a/b.ics'],
+        ['the main alias', 'https://calendar.google.com/calendar/ical/primary/a/b.ics'],
+        [
+            'another calendar',
+            'https://calendar.google.com/calendar/ical/other%40example.test/public/basic.ics'
+        ]
+    ])('%s is not', (_what, feedUrl) => {
+        expect(digestOf(feedUrl)).toMatch(/^[0-9a-f]{64}$/);
+        expect(digestOf(feedUrl)).not.toBe(ofTheAccount);
+    });
+});
+
 describe('assertNotOwnExport (AC-7.5)', () => {
     it.each([
         'https://api.example.test/api/v1/public/calendar-exports/abc.ics',

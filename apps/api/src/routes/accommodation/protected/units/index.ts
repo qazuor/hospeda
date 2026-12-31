@@ -8,6 +8,11 @@ import { createRouter } from '../../../../utils/create-app';
 import { protectedUnitCalendarConnectIcalRoute } from './calendarConnectIcal';
 import { protectedUnitCalendarExportRoutes } from './calendarExport';
 import {
+    protectedUnitCalendarConnectGoogleRoute,
+    protectedUnitCalendarGoogleCalendarsRoute,
+    protectedUnitCalendarGoogleSelectRoute
+} from './calendarGoogle';
+import {
     protectedUnitCalendarDisconnectRoute,
     protectedUnitCalendarSyncRoute,
     protectedUnitCalendarSyncStatusRoute
@@ -61,6 +66,9 @@ app.route('/', protectedPatchCommonAreaRoute);
 app.route('/', protectedDeleteCommonAreaRoute);
 for (const route of protectedUnitCalendarExportRoutes) app.route('/', route);
 app.route('/', protectedUnitCalendarConnectIcalRoute);
+app.route('/', protectedUnitCalendarConnectGoogleRoute);
+app.route('/', protectedUnitCalendarGoogleCalendarsRoute);
+app.route('/', protectedUnitCalendarGoogleSelectRoute);
 app.route('/', protectedUnitCalendarSyncRoute);
 app.route('/', protectedUnitCalendarDisconnectRoute);
 for (const route of protectedConversionRoutes) app.route('/', route);

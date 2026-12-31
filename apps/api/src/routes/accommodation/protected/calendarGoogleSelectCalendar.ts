@@ -17,14 +17,13 @@ import {
     SelectGoogleCalendarBodySchema,
     type SelectGoogleCalendarResponse,
     SelectGoogleCalendarResponseSchema,
-    ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
-import { assertOccupancyManageAccess, ServiceError } from '@repo/service-core';
+import { assertOccupancyManageAccess } from '@repo/service-core';
 import type { Context } from 'hono';
-import { selectGoogleCalendar } from '../../../services/google-calendar/google-calendar-selection.service';
 import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import { chooseGoogleCalendar } from './calendarGoogle.shared';
 
 /**
  * PUT /api/v1/protected/accommodations/:id/calendar-sync/google/calendar
@@ -62,31 +61,9 @@ export const protectedCalendarGoogleSelectCalendarRoute = createProtectedRoute({
         const accommodationId = params.id as string;
         const { calendarId } = body as { calendarId: string };
 
-        await assertOccupancyManageAccess({ actor, accommodationId });
+        // A multi-unit listing answers UNIT_REQUIRED: each unit has its own (HOS-4098).
+        await assertOccupancyManageAccess({ actor, accommodationId, withoutUnit: true });
 
-        const result = await selectGoogleCalendar({ accommodationId, unitId: null, calendarId });
-        switch (result.status) {
-            case 'not_connected':
-                throw new ServiceError(
-                    ServiceErrorCode.NOT_FOUND,
-                    'There is no active Google Calendar connection for this accommodation.'
-                );
-            case 'invalid_calendar':
-                throw new ServiceError(
-                    ServiceErrorCode.VALIDATION_ERROR,
-                    'That calendar does not belong to the connected Google account.'
-                );
-            case 'upstream_error':
-                throw new ServiceError(
-                    ServiceErrorCode.SERVICE_UNAVAILABLE,
-                    'We could not read your Google calendars. Try again in a moment.'
-                );
-            case 'ok':
-                return {
-                    calendarId: result.calendarId,
-                    calendarName: result.calendarName,
-                    sync: result.sync
-                };
-        }
+        return chooseGoogleCalendar({ scope: { accommodationId, unitId: null }, calendarId });
     }
 });
