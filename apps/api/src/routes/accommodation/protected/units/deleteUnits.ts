@@ -4,6 +4,8 @@
  * confirms it.
  */
 import {
+    type OwnerUnitDeletionQuery,
+    OwnerUnitDeletionQuerySchema,
     type UnitDeletionQuery,
     UnitDeletionQuerySchema,
     UnitDeletionResponseSchema,
@@ -23,18 +25,20 @@ export const protectedDeleteUnitRoute = createProtectedRoute({
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' },
     summary: 'Delete a unit of an own complex or hotel',
     description:
-        'Deletes a unit, disconnects its calendars and stops its export link. The last unit of a group takes the group with it, and a published listing keeps at least one unit in service. With nights taken from today on it answers 409 UNIT_HAS_FUTURE_OCCUPANCY with the dates and an occupancyToken; sending that token back confirms, unless the dates changed meanwhile.',
+        'Deletes a unit, disconnects its calendars and stops its export link. The last unit of a group takes the group with it, unless keepGroup=true: then it answers 409 LAST_UNIT_OF_GROUP and deletes nothing. A published listing keeps at least one unit in service. With nights taken from today on it answers 409 UNIT_HAS_FUTURE_OCCUPANCY with the dates and an occupancyToken; sending that token back confirms, unless the dates changed meanwhile.',
     tags: ['Accommodations'],
     requestParams: UnitHttpParamsSchema.shape,
-    requestQuery: UnitDeletionQuerySchema.shape,
+    requestQuery: OwnerUnitDeletionQuerySchema.shape,
     responseSchema: UnitDeletionResponseSchema,
     handler: async (ctx, params, _body, query) => {
+        const { occupancyToken, keepGroup } = query as OwnerUnitDeletionQuery;
         return unitResult(
             await unitDeletionService.deleteUnit({
                 actor: getActorFromContext(ctx),
                 accommodationId: params.id as string,
                 unitId: params.unitId as string,
-                occupancyToken: (query as UnitDeletionQuery).occupancyToken
+                occupancyToken,
+                keepGroup
             })
         );
     }

@@ -4,6 +4,7 @@
  * @module entities/accommodation-unit/unit-deletion
  */
 import { z } from 'zod';
+import { createBooleanQueryParam } from '../../common/boolean-params.js';
 import { OccupancySourceEnumSchema } from '../../enums/index.js';
 import { OccupancyDateSchema } from '../accommodation-occupancy/accommodation-occupancy-date.schema.js';
 
@@ -15,11 +16,25 @@ export const UnitOccupancyTokenSchema = z
     .string({ message: 'zodError.accommodationUnit.occupancyToken.invalid' })
     .regex(/^[0-9a-f]{64}$/, { message: 'zodError.accommodationUnit.occupancyToken.invalid' });
 
-/** Query of `DELETE /units/:unitId` and `DELETE /unit-groups/:groupId`. */
+/**
+ * `reason` of the 409 `ALREADY_EXISTS` that a deletion with `keepGroup` answers when the unit is
+ * the last one of its group.
+ */
+export const LAST_UNIT_OF_GROUP_REASON = 'LAST_UNIT_OF_GROUP';
+
+/** What confirms the deletion of a unit or of a group. */
 export const UnitDeletionQuerySchema = z.object({
     occupancyToken: UnitOccupancyTokenSchema.optional()
 });
 export type UnitDeletionQuery = z.infer<typeof UnitDeletionQuerySchema>;
+
+/** Query of the owner's `DELETE /units/:unitId`. */
+export const OwnerUnitDeletionQuerySchema = UnitDeletionQuerySchema.extend({
+    keepGroup: createBooleanQueryParam(
+        'Refuse with 409 LAST_UNIT_OF_GROUP, instead of deleting the group too, when the unit is the last one of its group'
+    )
+});
+export type OwnerUnitDeletionQuery = z.infer<typeof OwnerUnitDeletionQuerySchema>;
 
 /** Consecutive occupied nights of one unit that came from one source. No data of the guest. */
 export const FutureOccupancyRangeSchema = z.object({

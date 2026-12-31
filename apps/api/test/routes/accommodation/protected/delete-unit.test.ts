@@ -177,3 +177,35 @@ describe.each([
         expect(error).not.toHaveProperty('details');
     });
 });
+
+describe('keepGroup', () => {
+    const path = `/${LISTING}/units/${UNIT}`;
+
+    it.each([
+        ['?keepGroup=true', true],
+        [`?keepGroup=true&occupancyToken=${TOKEN}`, true],
+        ['?keepGroup=false', false],
+        ['', undefined]
+    ])('passes "%s" on as %s', async (query, keepGroup) => {
+        expect((await request(`${path}${query}`)).status).toBe(200);
+        expect(deleteUnit.mock.calls[0]?.[0].keepGroup).toBe(keepGroup);
+    });
+
+    it('400 for anything that is not a boolean', async () => {
+        expect((await request(`${path}?keepGroup=1`)).status).toBe(400);
+        expect(deleteUnit).not.toHaveBeenCalled();
+    });
+
+    it('409 with its reason for the last unit of the group', async () => {
+        const reason = 'LAST_UNIT_OF_GROUP';
+        deleteUnit.mockResolvedValue({
+            error: new ServiceError('ALREADY_EXISTS' as never, 'x', undefined, reason)
+        });
+
+        const response = await request(`${path}?keepGroup=true`);
+
+        expect(response.status).toBe(409);
+        const { error } = (await response.json()) as { error: Record<string, unknown> };
+        expect(error).toMatchObject({ code: 'ALREADY_EXISTS', reason });
+    });
+});

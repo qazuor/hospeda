@@ -204,6 +204,30 @@ describe('deleting a unit', () => {
         expect(listing.extraInfo).toMatchObject({ capacity: 4 });
     });
 
+    it('keepGroup refuses the last one of its group, with its dates seen or not', async () => {
+        const keepGroup = (unitId: string, occupancyToken?: string) =>
+            service.deleteUnit({
+                actor: owner,
+                accommodationId: complex.accommodationId,
+                unitId,
+                occupancyToken,
+                keepGroup: true
+            });
+        const refusal = { code: 'ALREADY_EXISTS', reason: 'LAST_UNIT_OF_GROUP' };
+        await occupy(complex, complex.aromo, [LATER]);
+        const { occupancyToken } = asked(await deleteUnit(complex.aromo));
+        const before = await read();
+
+        expect((await keepGroup(complex.aromo)).error).toMatchObject(refusal);
+        expect((await keepGroup(complex.aromo, occupancyToken)).error).toMatchObject(refusal);
+        expect(await read()).toEqual(before);
+
+        // The other group keeps one: only the second deletion would take it.
+        expect((await keepGroup(complex.coral)).data).toEqual({ deleted: true });
+        expect((await keepGroup(complex.ceibo)).error).toMatchObject(refusal);
+        expect((await deleteUnit(complex.aromo, occupancyToken)).data).toEqual({ deleted: true });
+    });
+
     it('a stored unit is deleted too, and stops being stored', async () => {
         await setUnit(complex.coral, { status: 'STORED', storedAt: NOW });
 
