@@ -66,6 +66,13 @@ async function openOffer({
                 return response({ vertical, floor: null, trialOffer: null, plans });
             if (url.includes('/listing-notices/'))
                 return items ? response({ trialRunning: false, items }) : response(null, 500);
+            if (url.includes('plan-change-preview'))
+                return response({
+                    outcome: 'DOWNGRADE',
+                    amountMinor: 100_000,
+                    effectiveAt: '2027-03-15T15:00:00.000Z',
+                    listingsToUnpublish: 0
+                });
             return response({
                 status: 'ACTIVE',
                 billingOptionId: uuid(42),
@@ -147,7 +154,10 @@ describe('PlanChangeOffer for complexes and hotels', () => {
         expect(screen.getByTestId('plan-change-units')).toHaveTextContent(
             'Van a quedar publicadas 2. Las otras 4 se guardan y vuelven si subís de plan.'
         );
-        expect(screen.getByRole('button', { name: 'Confirmar cambio' })).toBeEnabled();
+        // Confirming waits for the list of units to be read, never for more than that.
+        await vi.waitFor(() =>
+            expect(screen.getByRole('button', { name: 'Confirmar cambio' })).toBeEnabled()
+        );
     });
 
     it('says that a plan of common listings will not show the complex', async () => {

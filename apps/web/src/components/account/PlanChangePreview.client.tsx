@@ -2,6 +2,7 @@ import type { SubscriptionPlanChangePreviewResponse } from '@repo/schemas';
 import { SubscriptionPlanChangePreviewResponseSchema } from '@repo/schemas';
 import { useEffect, useMemo, useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
+import type { KeepUnits } from '@/lib/billing/keep-units';
 import { formatPrice } from '@/lib/format-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { formatNoticeInstant } from '@/lib/listing/listing-notices';
@@ -16,9 +17,9 @@ export interface PlanChangePreviewProps {
     /** Localized billing cycle of the destination, e.g. «por mes». */
     readonly cycleLabel: string;
     readonly locale: SupportedLocale;
+    /** HOS-55: receives the units to choose between; the caller draws them. */
+    readonly keep?: Pick<KeepUnits, 'receive' | 'version'>;
 }
-
-const UNAVAILABLE: SubscriptionPlanChangePreviewResponse = { outcome: 'UNAVAILABLE' };
 
 /**
  * Says what confirming a plan change does: only the case that applies, with its amount and date,
@@ -30,35 +31,44 @@ export function PlanChangePreview({
     billingOptionId,
     planName,
     cycleLabel,
-    locale
+    locale,
+    keep
 }: PlanChangePreviewProps) {
     const { t, tPlural } = useMemo(() => createTranslations(locale), [locale]);
-    const [preview, setPreview] = useState<SubscriptionPlanChangePreviewResponse | null>(null);
+    // `undefined` while reading; `null` when the read failed.
+    const [preview, setPreview] = useState<
+        SubscriptionPlanChangePreviewResponse | null | undefined
+    >(undefined);
+    const receive = keep?.receive;
+    const version = keep?.version;
+    // biome-ignore lint/correctness/useExhaustiveDependencies: `version` asks for a new read
     useEffect(() => {
         let active = true;
         async function load() {
-            setPreview(null);
-            const read = await readPreview({ subscriptionId, billingOptionId });
-            if (active) setPreview(read);
+            setPreview(undefined);
+            const read = await readPlanChangePreview({ subscriptionId, billingOptionId });
+            if (!active) return;
+            setPreview(read);
+            receive?.(toKeepUnitsList({ preview: read }));
         }
         void load();
         return () => {
             active = false;
         };
-    }, [subscriptionId, billingOptionId]);
+    }, [subscriptionId, billingOptionId, receive, version]);
 
-    if (!preview)
+    if (preview === undefined)
         return (
             <p aria-live="polite">{t('account.subscription.mine.planChange.preview.loading')}</p>
         );
     const iso =
-        preview.outcome === 'SUCCESSION'
+        preview?.outcome === 'SUCCESSION'
             ? preview.firstChargeAt
-            : preview.outcome === 'DOWNGRADE'
+            : preview?.outcome === 'DOWNGRADE'
               ? preview.effectiveAt
               : null;
     const date = iso ? formatNoticeInstant({ iso, locale }) : null;
-    if (preview.outcome === 'UNAVAILABLE' || !date)
+    if (!preview || preview.outcome === 'UNAVAILABLE' || !date)
         return (
             <>
                 <p>{t('account.subscription.mine.planChange.confirmCheckout')}</p>
@@ -99,24 +109,45 @@ export function PlanChangePreview({
     );
 }
 
-/** Reads the preview; any failure means «cannot be told in advance», never a blocked change. */
-async function readPreview({
+/**
+ * The units a preview asks the owner to choose between, with the date of the change. `null`
+ * carries over a failed read.
+ */
+export function toKeepUnitsList({
+    preview
+}: {
+    readonly preview: SubscriptionPlanChangePreviewResponse | null;
+}): Parameters<KeepUnits['receive']>[0] {
+    if (!preview) return null;
+    return {
+        choices: preview.outcome === 'UNAVAILABLE' ? [] : (preview.units ?? []),
+        effectiveAt: preview.outcome === 'DOWNGRADE' ? preview.effectiveAt : null
+    };
+}
+
+const UNAVAILABLE: SubscriptionPlanChangePreviewResponse = { outcome: 'UNAVAILABLE' };
+
+/**
+ * Reads the preview. `UNAVAILABLE` is the server saying it cannot be told in advance; `null` is a
+ * read that failed, which never blocks the change unless the owner has units to choose.
+ */
+export async function readPlanChangePreview({
     subscriptionId,
     billingOptionId
 }: {
     readonly subscriptionId: string | null;
     readonly billingOptionId: string;
-}): Promise<SubscriptionPlanChangePreviewResponse> {
+}): Promise<SubscriptionPlanChangePreviewResponse | null> {
     if (!subscriptionId) return UNAVAILABLE;
     try {
         const read = await billingSubscriptionApi.planChangePreview({
             subscriptionId,
             billingOptionId
         });
-        if (!read.ok) return UNAVAILABLE;
+        if (!read.ok) return null;
         const parsed = SubscriptionPlanChangePreviewResponseSchema.safeParse(read.data);
-        return parsed.success ? parsed.data : UNAVAILABLE;
+        return parsed.success ? parsed.data : null;
     } catch {
-        return UNAVAILABLE;
+        return null;
     }
 }

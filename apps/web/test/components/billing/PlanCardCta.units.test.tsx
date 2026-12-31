@@ -7,11 +7,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlanCardCta } from '@/components/billing/PlanCardCta.client';
 import { resetPricingSituationCacheForTests } from '@/lib/billing/pricing-situation';
+import { unitChoice } from '../../helpers/unit-keep-fixtures';
 import { commonListing, unitListing } from '../../helpers/unit-usage-fixtures';
 
 const pricingSituation = vi.hoisted(() => vi.fn());
 const listingNotices = vi.hoisted(() => vi.fn());
 const listMine = vi.hoisted(() => vi.fn());
+const planChangePreview = vi.hoisted(() => vi.fn());
+const requestPlanChange = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/endpoints-protected', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/lib/api/endpoints-protected')>();
     return {
@@ -21,19 +24,25 @@ vi.mock('@/lib/api/endpoints-protected', async (importOriginal) => {
             pricingSituation,
             listMine,
             read: vi.fn().mockResolvedValue({ ok: false, error: { status: 500 } }),
-            planChangePreview: vi.fn().mockResolvedValue({ ok: false, error: { status: 500 } }),
+            planChangePreview,
+            requestPlanChange,
             readRememberedPayerEmail: vi.fn().mockResolvedValue({ ok: false })
         },
         publishApi: { listingNotices }
     };
 });
 
-const card = (version: string, planLimits: Record<string, number>) => (
+const card = (
+    version: string,
+    planLimits: Record<string, number>,
+    commonPlanVersionIds: readonly string[] = []
+) => (
     <PlanCardCta
         locale="es"
         vertical="accommodation"
         planVersionId={version}
         planLimits={planLimits}
+        commonPlanVersionIds={commonPlanVersionIds}
         billingOptions={{ monthly: `${version}-m`, annual: null }}
     />
 );
@@ -49,6 +58,8 @@ const loaded = () =>
 beforeEach(() => {
     vi.clearAllMocks();
     resetPricingSituationCacheForTests();
+    planChangePreview.mockResolvedValue({ ok: false, error: { status: 500 } });
+    requestPlanChange.mockResolvedValue({ ok: false, error: { status: 500 } });
 });
 
 describe('PlanCardCta for complexes and hotels', () => {
@@ -141,5 +152,100 @@ describe('PlanCardCta for complexes and hotels', () => {
         expect(await screen.findByRole('link')).toBeInTheDocument();
         await waitFor(() => expect(listingNotices).toHaveBeenCalled());
         expect(screen.queryByTestId('unit-fit')).toBeNull();
+    });
+
+    it('lets them choose the units there too and sends the choice', async () => {
+        situation({
+            situation: 'SUBSCRIBED',
+            status: 'ACTIVE',
+            planVersionId: 'other',
+            billingOptionId: 'other-m'
+        });
+        listMine.mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [
+                    {
+                        id: '123e4567-e89b-42d3-a456-426614174099',
+                        vertical: 'accommodation',
+                        status: 'ACTIVE',
+                        promo: null,
+                        succession: null,
+                        paymentMethod: 'CARD'
+                    }
+                ]
+            }
+        });
+        notices([unitListing({ loaded: 3 })]);
+        const choice = unitChoice({ count: 3, targetLimit: 2 });
+        planChangePreview.mockResolvedValue({
+            ok: true,
+            data: {
+                outcome: 'DOWNGRADE',
+                amountMinor: 100,
+                effectiveAt: '2027-03-15T15:00:00.000Z',
+                listingsToUnpublish: 0,
+                units: [choice]
+            }
+        });
+        render(card('v1', { max_complex_units: 2 }));
+        await screen.findByText('No alcanza: cargaste 3 cabañas');
+
+        fireEvent.click(screen.getByRole('button', { name: /Cambiar a este plan/ }));
+        fireEvent.click(await screen.findByRole('checkbox', { name: 'Cabaña 3' }));
+        fireEvent.change(screen.getByTestId('pricing-plan-change-payer-email'), {
+            target: { value: 'owner@example.test' }
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar cambio' }));
+
+        await waitFor(() =>
+            expect(requestPlanChange).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    keepSelection: { max_complex_units: [choice.units[2]?.id] }
+                })
+            )
+        );
+    });
+
+    it.each([
+        ['a plan version no longer on sale', [], true],
+        ['a plan known to be for common listings', ['other'], false]
+    ])('with the usage and the list unread, on %s', async (_label, commonIds, waits) => {
+        situation({
+            situation: 'SUBSCRIBED',
+            status: 'ACTIVE',
+            planVersionId: 'other',
+            billingOptionId: 'other-m'
+        });
+        listMine.mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [
+                    {
+                        id: '123e4567-e89b-42d3-a456-426614174099',
+                        vertical: 'accommodation',
+                        status: 'ACTIVE',
+                        promo: null,
+                        succession: null,
+                        paymentMethod: 'CARD'
+                    }
+                ]
+            }
+        });
+        listingNotices.mockResolvedValue({ ok: false, error: { status: 500 } });
+        render(card('v1', { max_complex_units: 2 }, commonIds));
+
+        fireEvent.click(await screen.findByRole('button', { name: /Cambiar a este plan/ }));
+
+        const confirm = () => screen.getByRole('button', { name: 'Confirmar cambio' });
+        if (waits) {
+            expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+            expect(confirm()).toBeDisabled();
+        } else {
+            await waitFor(() => expect(planChangePreview).toHaveBeenCalled());
+            await waitFor(() => expect(confirm()).toBeEnabled());
+            expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+        }
+        expect(requestPlanChange).not.toHaveBeenCalled();
     });
 });

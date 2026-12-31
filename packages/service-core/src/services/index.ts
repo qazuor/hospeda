@@ -358,6 +358,7 @@ export * from './billing/subscription/declare-manual-unpaid.service.js';
 export * from './billing/subscription/decline-first-charge.service.js';
 export * from './billing/subscription/declined-signup-notices.js';
 export * from './billing/subscription/downgrade-surplus-preview.js';
+export { readQueuedUnitSurplus } from './billing/subscription/downgrade-unit-choices.js';
 export * from './billing/subscription/end-due-pauses.service.js';
 export * from './billing/subscription/end-scheduled-services.service.js';
 export * from './billing/subscription/enter-grace.service.js';

@@ -1137,11 +1137,36 @@
                     "scheduledDue": "Sua mudança de plano agendada já está em andamento. Quando terminar, você vai poder escolher outra.",
                     "providerNotApplied": "O Mercado Pago não conseguiu aplicar a mudança. Seu plano atual continua ativo. Tente novamente mais tarde.",
                     "payerEmail": "Falta o e-mail com que você entra no Mercado Pago. Informe-o e tente novamente.",
-                    "other": "Esta mudança não está disponível agora. Verifique sua assinatura e tente novamente."
+                    "other": "Esta mudança não está disponível agora. Verifique sua assinatura e tente novamente.",
+                    "keepSelection": "A lista mudou enquanto você escolhia. Confira sua escolha e confirme de novo.",
+                    "scheduledGone": "Essa mudança programada não existe mais ou é outra. Não salvamos nada; estamos atualizando o que você vê."
                 },
                 "checkoutClosed": "O Mercado Pago não conseguiu concluir o pagamento, então encerramos essa tentativa. Nada foi cobrado de você. Você pode tentar de novo com outro cartão.",
                 "declined": "Não foi possível concluir a mudança para o plano {{plan}}: o Mercado Pago não conseguiu concluir o pagamento. Nada foi cobrado de você e seu plano atual continua igual. Você pode tentar de novo com outro cartão.",
-                "declinedSuspended": "Não foi possível concluir a mudança para o plano {{plan}}: o Mercado Pago não conseguiu concluir o pagamento. Nada foi cobrado de você e sua assinatura continua suspensa. Você pode tentar de novo com outro cartão."
+                "declinedSuspended": "Não foi possível concluir a mudança para o plano {{plan}}: o Mercado Pago não conseguiu concluir o pagamento. Nada foi cobrado de você e sua assinatura continua suspensa. Você pode tentar de novo com outro cartão.",
+                "keepUnits": {
+                    "title": "Escolha quais unidades continuam publicadas",
+                    "appliesOn": "Vale a partir de {{date}}. Até esse dia nada muda e você pode mudar a escolha.",
+                    "appliesOnAuthorization": "Vale quando você autorizar o pagamento no Mercado Pago. Até lá nada muda.",
+                    "counter": "Você escolheu {{chosen}} de {{max}}",
+                    "feminine": {
+                        "atLimit": "Você chegou ao máximo. Para escolher outra, desmarque uma.",
+                        "ifNone": "Se você não escolher, ficam as mais antigas.",
+                        "fill": "Completamos com as mais antigas."
+                    },
+                    "masculine": {
+                        "atLimit": "Você chegou ao máximo. Para escolher outro, desmarque um.",
+                        "ifNone": "Se você não escolher, ficam os mais antigos.",
+                        "fill": "Completamos com os mais antigos."
+                    },
+                    "open": "Mudar quais ficam",
+                    "save": "Salvar a escolha",
+                    "saving": "Salvando...",
+                    "saved": "Salvamos sua escolha.",
+                    "nothing": "Não há mais nada para escolher.",
+                    "error": "Não conseguimos carregar a lista. Tente de novo.",
+                    "retry": "Tentar de novo"
+                }
             },
             "graceChangePlan": {
                 "CARD": "Você não pode mudar de plano enquanto tiver um pagamento pendente. Regularize sua assinatura trocando o cartão usado no Mercado Pago (a cobrança será tentada novamente na hora); quando a assinatura estiver em dia, você poderá fazer alterações no seu plano.",

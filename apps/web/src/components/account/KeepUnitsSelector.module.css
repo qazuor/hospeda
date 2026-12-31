@@ -1,0 +1,25 @@
+/* HOS-55: which units stay published after a downgrade. */
+.root,
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.root {
+    text-align: left;
+}
+
+.title {
+    margin: 0;
+}
+
+.counter {
+    margin: 0;
+    font-weight: 600;
+}
+
+.note {
+    margin: 0;
+    color: var(--core-muted-foreground);
+}
