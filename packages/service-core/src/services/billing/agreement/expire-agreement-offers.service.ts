@@ -46,11 +46,15 @@ export interface AgreementOfferExpiryResult {
     readonly failedAgreementIds: readonly string[];
 }
 
-const columns = {
+/**
+ * The columns of a candidate. A function, so importing this module reads no table: many suites
+ * mock `@repo/db` with only the exports they use.
+ */
+const candidateColumns = () => ({
     agreementId: agreements.id,
     versionId: agreementVersions.id,
     customerUserId: agreements.customerUserId
-};
+});
 
 /** Closes one offer if it is still due under its locks. A live payer defers it. */
 async function expireOne(candidate: Candidate, ports: AgreementExitPorts): Promise<boolean> {
@@ -107,7 +111,7 @@ export async function expireAgreementOffers(
     );
     const base = () =>
         db
-            .select(columns)
+            .select(candidateColumns())
             .from(agreementVersions)
             .innerJoin(agreements, eq(agreements.id, agreementVersions.agreementId));
     if (input.dryRun) {
