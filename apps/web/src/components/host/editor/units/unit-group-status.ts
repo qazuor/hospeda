@@ -66,6 +66,7 @@ export interface PlanUse {
  * Tells how much of the count of the API belongs to this listing, to explain it. The API counts
  * the published units of a published listing, in service or not, and those of one taken down by
  * billing only when all of them are in repair.
+ * It repeats the condition of `usesCap` in `accommodationUnit.model.ts` (`@repo/db`): change both.
  *
  * @param input.units - Every unit of the listing
  * @param input.publicationStatus - The status of the listing
