@@ -3,6 +3,7 @@
  * only; it is issued once when they are released, and the first registration checks again.
  */
 import * as db from '@repo/db';
+import { FakePaymentProvider } from '@repo/payments/fake';
 import { PermissionEnum, VerticalEnum as V } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { expireAgreementOffers } from '../../../src/services/billing/agreement/expire-agreement-offers.service.js';
@@ -62,6 +63,23 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
+/** The fake provider, recording every operation asked of it. */
+function recordingProvider(clock: { readonly now: () => Date }) {
+    const calls: string[] = [];
+    const fake = new FakePaymentProvider({ clock, idNamespace: crypto.randomUUID() });
+    const provider = new Proxy(fake, {
+        get(target, property) {
+            const member = Reflect.get(target, property, target);
+            if (typeof member !== 'function') return member;
+            return (...args: unknown[]) => {
+                calls.push(String(property));
+                return member.apply(target, args);
+            };
+        }
+    });
+    return { provider, calls };
+}
+
 /** A MANUAL offer over venues, made while the customer holds a venue title or not. */
 async function manualOffer(input: {
     readonly titled: boolean;
@@ -118,14 +136,26 @@ const grantOver = (o: Offer, tx: db.DrizzleClient) =>
 describe('a MANUAL offer made over live titles', () => {
     it('writes no family, installment or provider call while the title lasts', async () => {
         const o = await manualOffer({ titled: true });
+        const { provider, calls } = recordingProvider(o.clock);
+        const ports = { ...o.ports, provider };
 
-        expect(await issue(o, day(1))).toBe(false);
+        o.clock.set({ at: day(1) });
+        expect(await issueReadyManualAgreement(o.target, ports)).toBe(false);
         o.clock.set({ at: day(2) });
-        await expireAgreementOffers({ dryRun: false }, o.ports);
+        await expireAgreementOffers({ dryRun: false }, ports);
 
         expect(await rows(o.userId)).toEqual([]);
         expect(await installments(o.userId)).toEqual([]);
         expect((await stateOf(o.versionId))?.waitingForTitles).toBe(true);
+        expect(calls).toEqual([]);
+
+        // Released, the issuance itself asks the provider for nothing either.
+        await endTitle(o.titleId ?? '');
+        o.clock.set({ at: day(3) });
+        await expireAgreementOffers({ dryRun: false }, ports);
+
+        expect(await installments(o.userId)).toHaveLength(1);
+        expect(calls).toEqual([]);
     });
 
     it('is issued once by the hourly job, with the window starting at issuance', async () => {
