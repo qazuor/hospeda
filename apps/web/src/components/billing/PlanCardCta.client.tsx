@@ -86,7 +86,7 @@ export function PlanCardCta({
     const [payerEmailError, setPayerEmailError] = useState(false);
     // HOS-2616: the field fell back to the remembered email, so a note explains it.
     const [usingRememberedEmail, setUsingRememberedEmail] = useState(false);
-    const [ownerNotice, setOwnerNotice] = useState<PlanChangeOwnerNotice | null>(null);
+    const [ownerNotice, setOwnerNotice] = useState<PlanChangeOwnerNotice | null>();
     useEffect(() => {
         let active = true;
         void loadPricingSituation({ vertical }).then((situation) => {
@@ -301,7 +301,7 @@ export function PlanCardCta({
             )}
             <PlanChangeBlockedNotice
                 status={blockedStatus}
-                paymentMethod={ownerNotice?.paymentMethod}
+                ownerNotice={ownerNotice}
                 isCheckoutOpen={ownerNotice?.checkoutOpen === true || isOpenElsewhere}
                 locale={locale}
             />

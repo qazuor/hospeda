@@ -100,9 +100,45 @@ describe('resolveMySubscriptionStateLines', () => {
             status: 'PAUSED',
             pause: { reason: 'COURTESY', expectedEndAt: DATE }
         });
-        expect(rest).toEqual([]);
         expect(line?.text).toContain('Bonificada hasta el 13 de enero de 2027: no se te cobra');
+        expect(rest).toEqual([
+            {
+                testId: 'my-subscription-plan-change-courtesy',
+                text: 'Estás usando un mes de regalo. Podés cambiar de plan desde el 13 de enero de 2027.'
+            }
+        ]);
         expect(line?.text.toLowerCase()).not.toContain('reanud');
+    });
+
+    it.each([
+        'accommodation',
+        'venue',
+        'experience',
+        'tourist'
+    ] as const)('HOS-4115: gift months without a known end name no date in %s', (vertical) => {
+        expect(
+            lines({
+                status: 'PAUSED',
+                vertical,
+                pause: { reason: 'COURTESY', expectedEndAt: null }
+            })
+        ).toEqual([
+            {
+                testId: 'my-subscription-plan-change-courtesy',
+                text: 'Estás usando un mes de regalo. Vas a poder cambiar de plan cuando termine.'
+            }
+        ]);
+    });
+
+    it('HOS-4115: a pause the customer asked for without a date still says to resume', () => {
+        expect(
+            lines({ status: 'PAUSED', pause: { reason: 'CUSTOMER_REQUEST', expectedEndAt: null } })
+        ).toEqual([
+            {
+                testId: 'my-subscription-paused',
+                text: 'Reanudá tu suscripción para cambiar de plan.'
+            }
+        ]);
     });
 
     it('P-123: a customer pause says until when, that it is not charged and what is hidden', () => {

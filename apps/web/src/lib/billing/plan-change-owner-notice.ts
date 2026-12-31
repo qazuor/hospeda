@@ -11,6 +11,11 @@ export interface PlanChangeOwnerNotice {
     readonly paymentMethod: 'CARD' | 'MANUAL';
     readonly courtesyMonths: number;
     readonly liveCourtesyMonths?: number;
+    /** Why their subscription is paused and until when; `null` when it is not, or not known. */
+    readonly pause: {
+        readonly reason: 'CUSTOMER_REQUEST' | 'COURTESY';
+        readonly expectedEndAt: string | null;
+    } | null;
 }
 
 /**
@@ -37,6 +42,7 @@ export async function loadPlanChangeOwnerNotice({
             checkoutOpen: row.succession?.checkoutOpen === true,
             paymentMethod: row.paymentMethod,
             liveCourtesyMonths: row.liveCourtesyMonths,
+            pause: rows.find((item) => item.status === 'PAUSED')?.pause ?? null,
             courtesyMonths: totalCourtesyMonths({
                 row,
                 deferredCourtesies: mine.data.deferredCourtesies ?? []

@@ -1128,6 +1128,8 @@
                     "successionCoverage": "Conclua ou cancele o pagamento aberto no Mercado Pago. Sua assinatura anterior já não dá cobertura; seus anúncios voltam quando você autorizar a mudança.",
                     "lastCharge": "Sua última cobrança não entrou. Atualize seu cartão no Mercado Pago para mudar de plano.",
                     "paused": "Retome sua assinatura para mudar de plano.",
+                    "courtesy": "Você está usando um mês grátis. Você vai poder mudar de plano quando ele terminar.",
+                    "courtesyDate": "Você está usando um mês grátis. Você pode mudar de plano a partir de {{date}}.",
                     "grace": "Você tem um pagamento pendente. Regularize-o para mudar de plano.",
                     "cycleEndPending": "A data da próxima cobrança ainda está sendo confirmada. Tente mudar de plano mais tarde.",
                     "window": "A data em que você pode mudar de plano ainda não chegou.",

@@ -299,6 +299,66 @@ describe('PlanCardCta', () => {
             'Reanudá tu suscripción para cambiar de plan.'
         );
     });
+    it.each([
+        [
+            'gift months',
+            { reason: 'COURTESY', expectedEndAt: '2027-03-15T15:00:00.000Z' },
+            'Estás usando un mes de regalo. Podés cambiar de plan desde el 15 de marzo de 2027.'
+        ],
+        [
+            'gift months without a known end',
+            { reason: 'COURTESY', expectedEndAt: null },
+            'Estás usando un mes de regalo. Vas a poder cambiar de plan cuando termine.'
+        ],
+        [
+            'a pause the owner asked for',
+            { reason: 'CUSTOMER_REQUEST', expectedEndAt: '2027-03-15T15:00:00.000Z' },
+            'Reanudá tu suscripción para cambiar de plan.'
+        ],
+        ['an unknown cause', undefined, 'Reanudá tu suscripción para cambiar de plan.']
+    ])('HOS-4115 explains %s, once the cause is read', async (_case, pause, text) => {
+        pricingSituation.mockResolvedValue({
+            ok: true,
+            data: {
+                situation: 'SUBSCRIBED',
+                status: 'PAUSED',
+                planVersionId: 'v1',
+                billingOptionId: 'm1'
+            }
+        });
+        let answer: (value: unknown) => void = () => undefined;
+        listMine.mockReturnValue(
+            new Promise((resolve) => {
+                answer = resolve;
+            })
+        );
+        render(
+            <PlanCardCta
+                locale="es"
+                vertical="venue"
+                planVersionId="v1"
+                billingOptions={{ monthly: 'm1', annual: null }}
+            />
+        );
+        await waitFor(() => expect(listMine).toHaveBeenCalled());
+        expect(screen.queryByTestId('pricing-plan-change-paused')).toBeNull();
+
+        const paused = {
+            id: 's1',
+            vertical: 'venue',
+            status: 'PAUSED',
+            paymentMethod: 'CARD',
+            pause
+        };
+        answer(
+            pause
+                ? { ok: true, data: { subscriptions: [paused], deferredCourtesies: [] } }
+                : { ok: false, error: { status: 500 } }
+        );
+
+        expect((await screen.findByTestId('pricing-plan-change-paused')).textContent).toBe(text);
+        expect(screen.queryByRole('button')).toBeNull();
+    });
     it('TEST:B8b:14 posts the selected ACTIVE pricing option to the protected route', async () => {
         pricingSituation.mockResolvedValue({
             ok: true,
