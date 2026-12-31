@@ -143,6 +143,12 @@ describe('email catalog: scenario locale (HOS-2565 D14, AC-3.2)', () => {
                 'notification.listing_location_exception_rejected/en-without-reason:en',
                 'alert-digest.alerts-digest/english-locale:en',
                 'alert-digest.alerts-digest/portuguese-locale:pt',
+                'outbox.billing.agreement-adjustment-requested/en:en',
+                'outbox.billing.agreement-adjustment-requested/pt:pt',
+                'outbox.billing.agreement-interest-recorded/en:en',
+                'outbox.billing.agreement-interest-recorded/pt:pt',
+                'outbox.billing.attempt-not-completed/agreement-en:en',
+                'outbox.billing.attempt-not-completed/agreement-pt:pt',
                 'outbox.billing.agreement-features-added/en:en',
                 'outbox.billing.agreement-features-added/pt:pt',
                 'outbox.billing.agreement-confirmed/en-manual-annual:en',
@@ -344,6 +350,8 @@ describe('email catalog: a CTA in every user mail that asks for an action (HOS-2
         readonly key: string;
         readonly label: string;
         readonly targets: readonly string[];
+        /** Scenarios written in another language, with their own label and page. */
+        readonly localized?: Readonly<Record<string, { label: string; target: string }>>;
     }[] = [
         {
             key: 'outbox.billing.grace-started',
@@ -373,7 +381,17 @@ describe('email catalog: a CTA in every user mail that asks for an action (HOS-2
         {
             key: 'outbox.billing.attempt-not-completed',
             label: 'Intentar de nuevo',
-            targets: [SUBSCRIPTION]
+            targets: [SUBSCRIPTION],
+            localized: {
+                'agreement-en': {
+                    label: 'Try again',
+                    target: `${SITE}/en/mi-cuenta/suscripcion/`
+                },
+                'agreement-pt': {
+                    label: 'Tentar novamente',
+                    target: `${SITE}/pt/mi-cuenta/suscripcion/`
+                }
+            }
         },
         {
             key: 'outbox.billing.signup-incomplete',
@@ -414,7 +432,8 @@ describe('email catalog: a CTA in every user mail that asks for an action (HOS-2
     it.each(cases)('$key has a "$label" button to the right place on every scenario', async ({
         key,
         label,
-        targets
+        targets,
+        localized
     }) => {
         // Arrange
         const entry = EMAIL_CATALOG.find((candidate) => candidate.key === key);
@@ -428,9 +447,12 @@ describe('email catalog: a CTA in every user mail that asks for an action (HOS-2
 
             // Assert
             expect(buttons.length, `${key}/${scenario.id} buttons`).toBeGreaterThanOrEqual(1);
+            const expected = localized?.[scenario.id];
             expect(
                 buttons.some(
-                    (button) => button.text === label && targets.includes(bare(button.href))
+                    (button) =>
+                        button.text === (expected?.label ?? label) &&
+                        (expected ? [expected.target] : targets).includes(bare(button.href))
                 ),
                 `${key}/${scenario.id}: ${buttons.map((b) => `${b.text} -> ${b.href}`).join(' | ')}`
             ).toBe(true);

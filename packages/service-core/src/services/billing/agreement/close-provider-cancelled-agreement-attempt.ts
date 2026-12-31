@@ -10,6 +10,7 @@ import {
     type SelectSubscription,
     subscriptions
 } from '@repo/db';
+import { enqueueAttemptNotCompletedNotice } from '../subscription/attempt-not-completed-notice.js';
 import type { CloseProviderCancelledAttemptResult } from '../subscription/close-provider-cancelled-attempt.service.js';
 import { lockAgreementScopeForPayer } from './agreement-scope-lock.js';
 import { lockCustomerRow } from './lock-customer-row.js';
@@ -17,8 +18,8 @@ import { propagatePayerTransition } from './propagate-payer-transition.js';
 
 /**
  * S41's agreement write after a fresh, matching cancelled provider read outside all locks.
- * The shared entry point owns that preflight. A8.23 can enqueue the agreement notice at the
- * marked point in this transaction; no ordinary-subscription notice or checkout fact is emitted.
+ * The shared entry point owns that preflight. The agreement notice commits with the family;
+ * no ordinary-subscription notice or checkout fact is emitted.
  */
 export async function closeProviderCancelledAgreementAttempt(input: {
     readonly subscription: SelectSubscription;
@@ -104,7 +105,7 @@ export async function closeProviderCancelledAgreementAttempt(input: {
             .update(providerLinks)
             .set({ cancelledSeenAt: link.cancelledSeenAt ?? readAt })
             .where(eq(providerLinks.id, link.id));
-        // A8.23: enqueue the agreement-specific once-per-payer notice here, before commit.
+        await enqueueAttemptNotCompletedNotice({ tx, subscription: payer });
         return 'CLOSED' as const;
     });
     return written === 'CLOSED'

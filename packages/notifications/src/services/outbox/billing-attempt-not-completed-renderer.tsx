@@ -1,8 +1,16 @@
+import { AgreementNotice } from '../../templates/billing/agreement-notice.js';
 import {
     ATTEMPT_NOT_COMPLETED_SUBJECT,
     AttemptNotCompleted,
     type AttemptNotCompletedKind
 } from '../../templates/billing/index.js';
+import {
+    agreementNoticeAccountCopy,
+    agreementNoticeLines,
+    agreementNoticeLocaleOf,
+    agreementNoticeSubjectOf,
+    agreementNoticeText
+} from './agreement-notice-copy.js';
 
 const isAttemptKind = (value: unknown): value is AttemptNotCompletedKind =>
     typeof value === 'string' && Object.hasOwn(ATTEMPT_NOT_COMPLETED_SUBJECT, value);
@@ -20,6 +28,36 @@ export function attemptNotCompleted(input: {
     readonly subscriptionUrl: string;
 }) {
     const { data, subscriptionUrl } = input;
+    if (data.attempt === 'AGREEMENT') {
+        if (typeof data.subscriptionId !== 'string') throw new TypeError('Missing agreement payer');
+        const locale = agreementNoticeLocaleOf(data.locale);
+        const agreement = agreementNoticeSubjectOf(data);
+        const text = (key: string) =>
+            agreementNoticeText({
+                locale,
+                key: `agreementAttemptNotCompleted.${key}`,
+                values: { tradeName: agreement.agreement.tradeName }
+            });
+        const subject = text('subject');
+        const url = new URL(subscriptionUrl);
+        url.pathname = `/${locale}/mi-cuenta/suscripcion/`;
+        return {
+            subject,
+            react: (
+                <AgreementNotice
+                    locale={locale}
+                    subject={subject}
+                    heading={subject}
+                    paragraphs={[text('body')]}
+                    lines={agreementNoticeLines({ locale, subject: agreement })}
+                    accountUnclaimed={agreement.accountUnclaimed}
+                    accountUrl={url.toString()}
+                    {...agreementNoticeAccountCopy(locale)}
+                    accountCta={text('action')}
+                />
+            )
+        };
+    }
     if (
         typeof data.subscriptionId !== 'string' ||
         typeof data.vertical !== 'string' ||

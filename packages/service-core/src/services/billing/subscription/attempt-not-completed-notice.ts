@@ -10,6 +10,7 @@ import {
     users
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
+import { readAgreementNoticeSubject } from '../agreement/agreement-notice-subject';
 import { resolvePlanDisplayName } from '../plan-display-name';
 
 const logger = createLogger('attempt-not-completed-notice');
@@ -29,6 +30,37 @@ export async function enqueueAttemptNotCompletedNotice(input: {
     readonly subscription: SelectSubscription;
 }): Promise<void> {
     const { tx, subscription } = input;
+    if (subscription.class === 'ACUERDO') {
+        const notice = await readAgreementNoticeSubject({
+            tx,
+            payerSubscriptionId: subscription.id
+        });
+        if (!notice) {
+            // The close must not be held back by a mail nobody can receive.
+            logger.warn({ subscriptionId: subscription.id }, 'No recipient for the closed attempt');
+            return;
+        }
+        await emailOutboxModel.enqueue(
+            {
+                recipientUserId: notice.recipient.userId,
+                recipientEmail: notice.recipient.email,
+                template: ATTEMPT_NOT_COMPLETED_TEMPLATE,
+                payload: {
+                    subscriptionId: subscription.id,
+                    attempt: 'AGREEMENT',
+                    locale: notice.locale,
+                    ...notice.subject
+                },
+                dedupKey: buildEmailDedupKey({
+                    recipient: notice.recipient.userId,
+                    template: ATTEMPT_NOT_COMPLETED_TEMPLATE,
+                    occurrence: buildEventOccurrence({ eventId: subscription.id })
+                })
+            },
+            tx
+        );
+        return;
+    }
     const [userRow] = subscription.userId
         ? await tx
               .select({ email: users.email })

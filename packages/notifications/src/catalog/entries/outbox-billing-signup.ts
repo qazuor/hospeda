@@ -380,6 +380,20 @@ export const OUTBOX_BILLING_SIGNUP_ENTRIES: readonly EmailCatalogEntry[] = [
                     }
                 }
             },
+            ...(['es', 'en', 'pt'] as const).map((locale) => ({
+                id: `agreement-${locale}`,
+                locale,
+                label: `Agreement (${locale})`,
+                input: {
+                    payload: {
+                        subscriptionId: SUBSCRIPTION_ID,
+                        attempt: 'AGREEMENT',
+                        locale,
+                        agreement: AGREEMENT_SAMPLE,
+                        accountUnclaimed: false
+                    }
+                }
+            })),
             {
                 id: 'suspended',
                 label: 'Cambio de plan, suscripción suspendida',

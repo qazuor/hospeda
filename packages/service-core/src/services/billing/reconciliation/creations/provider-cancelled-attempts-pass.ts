@@ -60,11 +60,10 @@ export async function closeProviderCancelledAttempts(
         });
         for (const { subscription, providerLink } of page) {
             if (input.signal?.aborted) return summary('BUDGET');
-            // A8.23 wires agreement payers into this pass together with their dedicated notice.
             // Children are never independent attempts, even if a malformed row reaches here.
             if (
                 !providerLink ||
-                subscription.class !== 'PRINCIPAL' ||
+                (subscription.class !== 'PRINCIPAL' && subscription.class !== 'ACUERDO') ||
                 subscription.paymentMethod !== 'CARD'
             )
                 continue;
