@@ -348,7 +348,13 @@ describe('the own detail', () => {
 
         const { data } = await get();
 
-        expect(data.unitGroups).toEqual((await get('/units')).data.groups);
+        // Only the list tells the cover and what each group still needs.
+        const { groups } = (await get('/units')).data as {
+            groups: readonly ({ coverUrl: unknown; missing: unknown } & Record<string, unknown>)[];
+        };
+        expect(data.unitGroups).toEqual(
+            groups.map(({ coverUrl: _coverUrl, missing: _missing, ...group }) => group)
+        );
         expect(data.commonAreas).toEqual((await get('/common-areas')).data.commonAreas);
     });
 
