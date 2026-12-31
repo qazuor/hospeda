@@ -148,11 +148,10 @@ async function readState(input: {
 }
 
 /**
- * Whether an offered version stopped being answerable: past its deadline while free and with no
- * payer still inside its own checkout or installment window. Reads only; it lets a request path
- * answer before the hourly job has run.
+ * Whether the deadline of an offered version passed while nothing blocked it. That is final, even
+ * while a checkout or installment still defers the close. Reads only.
  */
-export async function isAgreementOfferExpired(input: {
+export async function isAgreementDeadlinePassed(input: {
     readonly tx: DrizzleClient;
     readonly versionId: string;
     readonly now: Date;
@@ -160,10 +159,23 @@ export async function isAgreementOfferExpired(input: {
     const { tx, versionId, now } = input;
     const state = await readState({ tx, versionId });
     if (!state?.responseExpiresAt || state.responseExpiresAt > now) return false;
-    if (await readLiveVersionPayer({ tx, versionId })) return false;
     const terms = await agreementModel.findVersionWithLines({ tx, versionId });
     if (terms?.version.status !== 'OFFERED') return false;
     return isPastDeadlineWhileFree({ tx, terms, state, now });
+}
+
+/**
+ * Whether an offered version stopped being answerable: its deadline passed and no payer is still
+ * inside its own checkout or installment window. It lets a request path answer before the hourly
+ * job has run.
+ */
+export async function isAgreementOfferExpired(input: {
+    readonly tx: DrizzleClient;
+    readonly versionId: string;
+    readonly now: Date;
+}): Promise<boolean> {
+    if (await readLiveVersionPayer(input)) return false;
+    return isAgreementDeadlinePassed(input);
 }
 
 /** Refuses a request that would act on an expired offer (409 `AGREEMENT_OFFER_EXPIRED`). */

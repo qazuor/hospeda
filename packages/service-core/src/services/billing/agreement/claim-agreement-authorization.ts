@@ -28,7 +28,11 @@ import {
 import { abandonPendingAgreementPayer } from './abandon-pending-agreement-payer';
 import { agreementNotCard, agreementNotFound, agreementNotLive } from './agreement-errors';
 import { consumeAgreementLink } from './agreement-link-resolution';
-import { agreementOfferExpired, isAgreementOfferExpired } from './agreement-response-window';
+import {
+    agreementOfferExpired,
+    isAgreementDeadlinePassed,
+    isAgreementOfferExpired
+} from './agreement-response-window';
 import { type AgreementLinkAccess, readLiveAgreementLink } from './authorize-agreement-link';
 import { checkAgreementAuthorizable } from './evaluate-agreement-authorize';
 import { lockCustomerRow } from './lock-customer-row';
@@ -216,6 +220,10 @@ async function claim(
         });
         if (!key) throw previousAttemptInProgress();
         if (decision.kind === 'REPLACE') {
+            // Past the deadline only the existing attempt goes on, inside its own window: a new
+            // payer would open a new one and the offer would never expire.
+            if (await isAgreementDeadlinePassed({ tx, versionId: version.id, now: input.now }))
+                throw agreementOfferExpired();
             if (!input.attemptToReplace) throw previousAttemptInProgress();
             await abandonPendingAgreementPayer({
                 tx,
