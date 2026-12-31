@@ -477,7 +477,7 @@
                 },
                 "plans": "Ver planes",
                 "question": "¿Cuál ocultás para publicar {{name}}?",
-                "notEnough": "Con ocultar {{name}} no alcanza: ya publicaste más de lo que incluye tu plan.",
+                "notEnough": "Con ocultar {{name}} no alcanza.",
                 "swap": "Ocultar y publicar"
             },
             "last": {

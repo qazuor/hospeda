@@ -477,7 +477,7 @@
                 },
                 "plans": "See plans",
                 "question": "Which one do you hide to publish {{name}}?",
-                "notEnough": "Hiding {{name}} is not enough: you already published more than your plan includes.",
+                "notEnough": "Hiding {{name}} is not enough.",
                 "swap": "Hide and publish"
             },
             "last": {
