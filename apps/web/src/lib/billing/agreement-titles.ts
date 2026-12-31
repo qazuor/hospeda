@@ -27,11 +27,16 @@ export function toAgreementTitles({
 }): readonly AgreementTitle[] {
     return response.agreements.flatMap(({ status, payer, version }) => {
         if (status !== 'ACTIVE' || !payer) return [];
+        // Only an ACTIVE card payer is charged on its own; a manual one has no automatic date.
+        const chargedAt =
+            version.paymentMethod === 'CARD' && payer.status === 'ACTIVE'
+                ? payer.nextChargeAt
+                : null;
         return version.lines.map((line) => ({
             vertical: line.vertical,
             planName: line.planName,
             status: payer.status,
-            nextCharge: payer.nextChargeAt ? { at: payer.nextChargeAt } : null,
+            nextCharge: chargedAt ? { at: chargedAt } : null,
             graceEndsAt: payer.graceEndsAt,
             serviceEndsAt: payer.serviceEndsAt
         }));
@@ -43,12 +48,17 @@ export function agreementGivesService({ status }: { readonly status: string }): 
     return ['ACTIVE', 'CANCEL_SCHEDULED', 'GRACE_PERIOD'].includes(status);
 }
 
-/** Reads the signed-in customer's agreed plans; a failed read is no entry. Never rejects. */
-export async function readAgreementTitles(): Promise<readonly AgreementTitle[]> {
+/**
+ * Reads the signed-in customer's agreed plans. Never rejects.
+ *
+ * @returns The agreed plans (empty when there are none), or `null` when they could not be
+ * read: a caller must not then claim the customer has no plan.
+ */
+export async function readAgreementTitles(): Promise<readonly AgreementTitle[] | null> {
     try {
         const result = await agreementsApi.mine({});
-        return result.ok ? toAgreementTitles({ response: result.data }) : [];
+        return result.ok ? toAgreementTitles({ response: result.data }) : null;
     } catch {
-        return [];
+        return null;
     }
 }

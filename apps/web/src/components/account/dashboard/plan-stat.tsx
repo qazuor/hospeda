@@ -10,7 +10,10 @@
 import type { TrialSummaryResponse, UserStatsResponse } from '@repo/schemas';
 import { StatusPill, type StatValue } from '@/components/account/ui';
 import { resolveDashboardNextStep } from '@/lib/account/dashboard-next-step';
-import { resolveSubscriptionStatText } from '@/lib/account/general-dashboard';
+import {
+    resolveSubscriptionStatText,
+    resolveSubscriptionStatusText
+} from '@/lib/account/general-dashboard';
 import { resolveHostPlanDateStep } from '@/lib/account/host-plan-step';
 import { billingSubscriptionApi, publishApi } from '@/lib/api/endpoints-protected';
 import { readAgreementTitles } from '@/lib/billing/agreement-titles';
@@ -57,7 +60,9 @@ export interface PlanStat {
  * @param input.planNames - Catalog plan names by slug (read on the server).
  * @param input.locale - Active locale.
  * @param input.t - Translator for `locale`.
- * @returns The value (plan, one next-step line, detail) and the link flavour.
+ * @returns The value (plan, one next-step line, detail) and the link flavour, or `null`
+ * when the agreements could not be read and nothing else says what the account holds: the
+ * card must then show its error state, never «free».
  */
 export async function resolvePlanStat({
     stats,
@@ -71,17 +76,23 @@ export async function resolvePlanStat({
     readonly locale: SupportedLocale;
     readonly t: ReturnType<typeof createT>;
     readonly showSubscriptionDates?: boolean;
-}): Promise<PlanStat> {
+}): Promise<PlanStat | null> {
     let subscriptionDateStep: string | null = null;
     try {
         // Stats count subscriptions, not grants or agreements; zero is not a reason to skip
         // these reads.
-        const [mine, agreed] = await Promise.all([
+        const [mine, agreements] = await Promise.all([
             billingSubscriptionApi.listMine({}).catch(() => null),
             readAgreementTitles()
         ]);
         const subscriptions = mine?.ok ? mine.data.subscriptions : [];
         const grants = mine?.ok ? (mine.data.permanentGrants ?? []) : [];
+        const agreed = agreements ?? [];
+        const statsNamesNoPlan =
+            stats.plan === null &&
+            stats.activeSubscriptionsCount === 0 &&
+            !stats.subscriptions?.length;
+        if (agreements === null && grants.length === 0 && statsNamesNoPlan) return null;
         if (showSubscriptionDates) {
             subscriptionDateStep = resolveHostPlanDateStep({
                 rows: [...subscriptions, ...agreed],
@@ -90,20 +101,29 @@ export async function resolvePlanStat({
             });
         }
         if (grants.length > 0 || agreed.length > 0) {
+            // As the stats read does: a plan-change checkout is not a second subscription.
+            const held = subscriptions
+                .filter((row) => row.status !== 'PENDING_AUTHORIZATION' || !row.predecessorId)
+                .map((row) => ({
+                    ...row,
+                    state: resolveSubscriptionStatusText({ status: row.status, t })
+                }));
+            const action = held.map((row) => row.state.action).find((text) => text !== null);
             return {
-                viewAll: grants.length + subscriptions.length + agreed.length > 1,
+                viewAll: grants.length + held.length + agreed.length > 1,
                 stat: {
                     value: (
                         <>
-                            {subscriptions.map(({ id, plan, vertical }) => (
+                            {held.map(({ id, plan, vertical, state }) => (
                                 <span
                                     key={id}
                                     className={styles.planRow}
                                 >
                                     {t(resolveMySubscriptionVerticalLabelKey({ vertical }))} ·{' '}
-                                    {getPlanName({ plan, t })}
+                                    {getPlanName({ plan, t })} · {state.status}
                                 </span>
                             ))}
+                            {action ? <span className={styles.planRow}>{action}</span> : null}
                             {grants.map(({ vertical, plan }) => (
                                 <span
                                     key={vertical}

@@ -6,9 +6,17 @@
  */
 
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getStats = vi.fn();
+const agreementsMine = vi.fn();
+vi.mock('@/lib/api/endpoints-protected-agreements', () => ({
+    agreementsApi: {
+        get mine() {
+            return agreementsMine;
+        }
+    }
+}));
 const trialSummary = vi.fn();
 const listMine = vi.fn();
 
@@ -28,6 +36,12 @@ import { HostPlanStatCard } from '../../../../src/components/account/dashboard/H
 
 const card = (container: HTMLElement) =>
     container.querySelector('[data-widget="hostPlan"]') as HTMLElement;
+
+const NO_AGREEMENTS = { ok: true, data: { agreements: [] } };
+
+beforeEach(() => {
+    agreementsMine.mockResolvedValue(NO_AGREEMENTS);
+});
 
 afterEach(() => {
     vi.resetAllMocks();
@@ -166,6 +180,23 @@ describe('HostPlanStatCard (HOS-2664)', () => {
 
     it('shows the error state with retry, never a value, when the read fails', async () => {
         getStats.mockResolvedValue({ ok: false });
+        const { container } = render(
+            <HostPlanStatCard
+                locale="es"
+                planNames={{}}
+            />
+        );
+        await screen.findByRole('button', { name: /reintentar/i });
+        expect(card(container)).toHaveAttribute('data-state', 'error');
+    });
+
+    it('shows the error state, never «free», when the agreements cannot be read', async () => {
+        getStats.mockResolvedValue({
+            ok: true,
+            data: { bookmarkCount: 0, plan: null, activeSubscriptionsCount: 0 }
+        });
+        listMine.mockResolvedValue({ ok: true, data: { subscriptions: [] } });
+        agreementsMine.mockResolvedValue({ ok: false });
         const { container } = render(
             <HostPlanStatCard
                 locale="es"

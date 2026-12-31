@@ -26,17 +26,20 @@ vi.mock('@/lib/api/endpoints-protected', () => ({
 }));
 vi.mock('@/lib/api/endpoints-protected-agreements', () => ({ agreementsApi: { mine } }));
 
-const response = (status: string, agreementStatus = 'ACTIVE') => ({
+const response = (status: string, agreementStatus = 'ACTIVE', paymentMethod = 'CARD') => ({
     agreements: [
         {
             status: agreementStatus,
             payer: {
                 status,
-                nextChargeAt: status === 'ACTIVE' ? '2026-12-11T12:00:00Z' : null,
+                nextChargeAt: '2026-12-11T12:00:00Z',
                 graceEndsAt: null,
                 serviceEndsAt: null
             },
-            version: { lines: [{ vertical: 'tourist', planName: 'Viajero acordado' }] }
+            version: {
+                paymentMethod,
+                lines: [{ vertical: 'tourist', planName: 'Viajero acordado' }]
+            }
         }
     ]
 });
@@ -96,7 +99,27 @@ describe('HOS-3460 agreed plan elsewhere', () => {
         ).toContain('10');
     });
 
+    it.each([
+        ['CARD', 'ACTIVE', { at: '2026-12-11T12:00:00Z' }],
+        ['MANUAL', 'ACTIVE', null],
+        ['CARD', 'GRACE_PERIOD', null]
+    ])('maps the next charge of a %s payer in %s', (paymentMethod, status, nextCharge) => {
+        const [title] = toAgreementTitles({
+            response: response(status, 'ACTIVE', paymentMethod) as never
+        });
+
+        expect(title?.nextCharge).toEqual(nextCharge);
+    });
+
     it('is never offered a plan change', async () => {
+        mine.mockResolvedValue({ ok: true, data: response('ACTIVE') });
+        // The own read excludes agreement children: only the other vertical is listed.
+        listMine.mockResolvedValue({
+            ok: true,
+            data: { subscriptions: [{ id: 'venue-sub', vertical: 'venue', status: 'ACTIVE' }] }
+        });
+
         expect(await findActiveSubscriptionId({ vertical: 'tourist' })).toBeNull();
+        expect(await findActiveSubscriptionId({ vertical: 'venue' })).toBe('venue-sub');
     });
 });

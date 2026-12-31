@@ -65,9 +65,17 @@ export async function readMenuPlan(): Promise<MenuPlan | null> {
         billingSubscriptionApi.listMine({}).catch(() => null),
         readAgreementTitles()
     ]);
-    const plan = resolveTouristPlan({ result, situation, mine, agreed });
+    const titles = agreed ?? [];
+    const plan = resolveTouristPlan({ result, situation, mine, agreed: titles });
+    const businessPlans = businessPlansOf(mine, titles);
+    // Unread agreements: never claim the free floor nor offer a purchase. Paid business
+    // plans are still named (the empty name is not printed next to them).
+    if (agreed === null && !plan?.paid) {
+        return businessPlans.length > 0
+            ? { name: '', paid: false, until: null, upgrade: null, businessPlans }
+            : null;
+    }
     if (!plan) return null;
-    const businessPlans = businessPlansOf(mine, agreed);
     return businessPlans.length > 0 ? { ...plan, businessPlans } : plan;
 }
 

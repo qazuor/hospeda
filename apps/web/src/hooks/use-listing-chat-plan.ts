@@ -61,7 +61,7 @@ export function useListingChatPlan({
                 ) {
                     // HOS-3460: an agreed plan is a VIP title too, unless it is suspended.
                     const { readAgreementTitles } = await import('@/lib/billing/agreement-titles');
-                    const held = (await readAgreementTitles()).find(
+                    const held = (await readAgreementTitles())?.find(
                         (title) => title.vertical === 'tourist'
                     );
                     vip = held?.status !== 'SUSPENDED';

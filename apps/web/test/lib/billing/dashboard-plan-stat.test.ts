@@ -315,7 +315,15 @@ describe('HOS-2553 declined sign-up action copy', () => {
 });
 
 describe('HOS-3460 account plan card with an agreed plan', () => {
-    async function card(status: string, subscriptions: readonly unknown[] = []) {
+    async function card(
+        status: string,
+        subscriptions: readonly unknown[] = [],
+        {
+            paymentMethod = 'CARD',
+            nextChargeAt = null as string | null,
+            showSubscriptionDates = false
+        } = {}
+    ) {
         listMine.mockResolvedValue({ ok: true, data: { subscriptions } });
         agreementsMine.mockResolvedValue({
             ok: true,
@@ -325,11 +333,14 @@ describe('HOS-3460 account plan card with an agreed plan', () => {
                         status: 'ACTIVE',
                         payer: {
                             status,
-                            nextChargeAt: null,
+                            nextChargeAt,
                             graceEndsAt: null,
                             serviceEndsAt: null
                         },
-                        version: { lines: [{ vertical: 'venue', planName: 'Local acordado' }] }
+                        version: {
+                            paymentMethod,
+                            lines: [{ vertical: 'venue', planName: 'Local acordado' }]
+                        }
                     }
                 ]
             }
@@ -338,8 +349,10 @@ describe('HOS-3460 account plan card with an agreed plan', () => {
             stats: { plan: null, activeSubscriptionsCount: 0, subscriptions: [] } as never,
             planNames: {},
             locale: 'es',
-            t: createT('es')
+            t: createT('es'),
+            showSubscriptionDates
         });
+        if (!result) throw new Error('expected a plan card');
         const html = renderToStaticMarkup(createElement(Fragment, null, result.stat.value));
         return { ...result, html };
     }
@@ -361,11 +374,88 @@ describe('HOS-3460 account plan card with an agreed plan', () => {
 
     it('lists it next to a subscription of another vertical', async () => {
         const { html, viewAll } = await card('ACTIVE', [
-            { id: 's1', vertical: 'accommodation', plan: { slug: 'x', name: 'Posada' } }
+            {
+                id: 's1',
+                vertical: 'accommodation',
+                status: 'ACTIVE',
+                plan: { slug: 'x', name: 'Posada' }
+            }
         ]);
 
         expect(html).toContain('Posada');
         expect(html).toContain('Local acordado');
         expect(viewAll).toBe(true);
+    });
+
+    it.each([
+        ['CARD', true],
+        ['MANUAL', false]
+    ])('announces the next charge of a %s agreement: %s', async (paymentMethod, announced) => {
+        const { stat } = await card('ACTIVE', [], {
+            paymentMethod,
+            nextChargeAt: new Date(Date.now() + 10 * 86_400_000).toISOString(),
+            showSubscriptionDates: true
+        });
+
+        expect(stat.nextStep?.includes('cobro') ?? false).toBe(announced);
+    });
+
+    const t = createT('es');
+    const held = (status: string, extra: Record<string, unknown> = {}) => ({
+        id: status,
+        vertical: 'accommodation',
+        status,
+        plan: { slug: 'x', name: 'Posada' },
+        ...extra
+    });
+
+    it.each([
+        ['SUSPENDED', 'suspendedStatus', null],
+        ['CHARGE_DECLINED', 'chargeDeclinedStatus', 'chargeDeclinedAction'],
+        ['PENDING_AUTHORIZATION', 'pendingAuthorizationStatus', 'pendingAuthorizationAction']
+    ])('keeps the %s state of a subscription next to it', async (status, label, action) => {
+        const { html } = await card('ACTIVE', [held(status)]);
+
+        const text = (key: string) =>
+            renderToStaticMarkup(
+                createElement(Fragment, null, t(`account.pages.dashboard.stats.${key}` as never))
+            );
+        expect(html).toContain(`Posada · ${text(label)}`);
+        if (action) expect(html).toContain(text(action));
+    });
+
+    it('does not list a plan-change checkout as a second subscription', async () => {
+        const { html } = await card('ACTIVE', [
+            held('PENDING_AUTHORIZATION', { predecessorId: 's0' })
+        ]);
+
+        expect(html).not.toContain('Posada');
+    });
+
+    async function unread(stats: Record<string, unknown>) {
+        listMine.mockResolvedValue({ ok: true, data: { subscriptions: [] } });
+        agreementsMine.mockResolvedValue({ ok: false });
+        return resolvePlanStat({
+            stats: { plan: null, activeSubscriptionsCount: 0, ...stats } as never,
+            planNames: {},
+            locale: 'es',
+            t
+        });
+    }
+
+    it('says nothing, never «free», when the agreements cannot be read', async () => {
+        expect(await unread({ subscriptions: [] })).toBeNull();
+    });
+
+    it('still shows the subscriptions when the agreements cannot be read', async () => {
+        const row = { slug: 'x', name: 'Posada', status: 'ACTIVE', vertical: 'accommodation' };
+
+        const result = await unread({
+            plan: row,
+            activeSubscriptionsCount: 1,
+            subscriptions: [row]
+        });
+
+        expect(result?.stat.value).toBe('Posada');
     });
 });

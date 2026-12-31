@@ -185,7 +185,11 @@ it('P-106 shows a paid business plan instead of the free tourist floor', () => {
     expect(screen.getByText('Alojamiento Básico')).toBeVisible();
 });
 
-const agreement = (status: string, lines: readonly (readonly [string, string])[]) => ({
+const agreement = (
+    status: string,
+    lines: readonly (readonly [string, string])[],
+    paymentMethod = 'CARD'
+) => ({
     ok: true,
     data: {
         agreements: [
@@ -198,6 +202,7 @@ const agreement = (status: string, lines: readonly (readonly [string, string])[]
                     serviceEndsAt: '2026-12-25T12:00:00Z'
                 },
                 version: {
+                    paymentMethod,
                     lines: lines.map(([vertical, planName]) => ({ vertical, planName }))
                 }
             }
@@ -207,7 +212,7 @@ const agreement = (status: string, lines: readonly (readonly [string, string])[]
 
 it.each([
     ['ACTIVE', '2026-12-20T12:00:00Z'],
-    ['GRACE_PERIOD', '2026-12-20T12:00:00Z'],
+    ['GRACE_PERIOD', null],
     ['CANCEL_SCHEDULED', '2026-12-25T12:00:00Z']
 ])('HOS-3460 names the agreed plan of a %s agreement', async (status, until) => {
     vi.clearAllMocks();
@@ -252,4 +257,48 @@ it('HOS-3460 claims no tourist plan for a suspended agreement, and no business l
     await waitFor(() => expect(agreementsMine).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(result.current).toBeNull();
+});
+
+it.each([
+    ['AGREEMENT', { situation: 'AGREEMENT', agreementState: 'INCLUDED' }],
+    ['CHECKOUT', { situation: 'CHECKOUT' }]
+])('claims no free plan nor offers one when the agreements are unread (%s)', async (_l, state) => {
+    vi.clearAllMocks();
+    catalog.mockResolvedValue({ ok: true, plans: [floor, paid] });
+    pricingSituation.mockResolvedValue({ ok: true, data: state });
+    listMine.mockResolvedValue({ ok: true, data: { subscriptions: [] } });
+    agreementsMine.mockResolvedValueOnce({ ok: false });
+
+    const { result } = renderHook(() => useTouristMenuPlan({ account: 'account', open: true }));
+
+    await waitFor(() => expect(agreementsMine).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(result.current).toBeNull();
+});
+
+it('still names the business subscriptions when the agreements are unread', async () => {
+    vi.clearAllMocks();
+    catalog.mockResolvedValue({ ok: true, plans: [floor, paid] });
+    pricingSituation.mockResolvedValue({ ok: true, data: { situation: 'CHECKOUT' } });
+    listMine.mockResolvedValue({
+        ok: true,
+        data: {
+            subscriptions: [
+                { vertical: 'venue', status: 'ACTIVE', plan: { slug: 'v', name: 'Pro' } }
+            ]
+        }
+    });
+    agreementsMine.mockRejectedValueOnce(new Error('down'));
+
+    const { result } = renderHook(() => useTouristMenuPlan({ account: 'account', open: true }));
+
+    await waitFor(() =>
+        expect(result.current).toEqual({
+            name: '',
+            paid: false,
+            until: null,
+            upgrade: null,
+            businessPlans: [{ vertical: 'venue', name: 'Pro' }]
+        })
+    );
 });

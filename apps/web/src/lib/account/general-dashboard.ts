@@ -10,7 +10,7 @@
  * @module lib/account/general-dashboard
  */
 
-import type { TrialSummaryResponse, UserStatsResponse } from '@repo/schemas';
+import type { OwnPlanStatus, TrialSummaryResponse, UserStatsResponse } from '@repo/schemas';
 import { PROVIDER_NAV_GROUP } from '@/config/navigation';
 import type { DashboardRow } from '@/lib/account/dashboard-rows';
 import { canAccessPublisherArea } from '@/lib/account/publisher-access';
@@ -18,6 +18,7 @@ import {
     type DashboardActionStatusKey,
     type DashboardStatusKey,
     getActionStatusKey,
+    getStatusKey,
     resolveDashboardFreeCard,
     resolveDashboardPlanStat
 } from '@/lib/billing/dashboard-plan-stat';
@@ -164,6 +165,37 @@ const ACTION_LABEL_KEY = {
     'pending-authorization': 'account.pages.dashboard.stats.pendingAuthorizationAction'
 } as const satisfies Record<DashboardActionStatusKey, string>;
 
+/** What-to-do line of a status key, `null` when the owner has nothing to do. */
+function actionText({
+    statusKey,
+    t
+}: {
+    readonly statusKey: DashboardStatusKey;
+    readonly t: TranslationFn;
+}): string | null {
+    const actionKey = getActionStatusKey({ statusKey });
+    return actionKey ? t(ACTION_LABEL_KEY[actionKey]) : null;
+}
+
+/**
+ * The status line and the what-to-do line of one subscription, for the cards that list
+ * subscriptions next to another title (grant or agreed plan).
+ *
+ * @param input.status - The exact subscription status.
+ * @param input.t - Translator.
+ * @returns The status label and the action, `null` when there is nothing to do.
+ */
+export function resolveSubscriptionStatusText({
+    status,
+    t
+}: {
+    readonly status: OwnPlanStatus;
+    readonly t: TranslationFn;
+}): { readonly status: string; readonly action: string | null } {
+    const statusKey = getStatusKey({ status });
+    return { status: t(STATUS_LABEL_KEY[statusKey]), action: actionText({ statusKey, t }) };
+}
+
 /** One subscription row of the card when the user holds two or more (HOS-2553). */
 export interface SubscriptionStatRow {
     /** Vertical and catalog plan name, e.g. «Alojamiento Premium». */
@@ -223,10 +255,8 @@ export function resolveSubscriptionStatText({
         subscriptions: stats.subscriptions,
         planNames
     });
-    const actionFor = (statusKey: DashboardStatusKey): string | null => {
-        const actionKey = getActionStatusKey({ statusKey });
-        return actionKey ? t(ACTION_LABEL_KEY[actionKey]) : null;
-    };
+    const actionFor = (statusKey: DashboardStatusKey): string | null =>
+        actionText({ statusKey, t });
     const countText = (count: number): string =>
         t(
             count === 1
