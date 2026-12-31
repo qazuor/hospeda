@@ -31,7 +31,11 @@ export function filterReducer(state: FilterState, action: FilterAction): FilterS
         case 'SET_RADIO':
             return {
                 ...state,
-                selections: { ...state.selections, [action.groupId]: [action.value] }
+                selections: {
+                    ...state.selections,
+                    // The empty value is the "show all" option: no selection at all.
+                    [action.groupId]: action.value === '' ? [] : [action.value]
+                }
             };
         case 'SET_RANGE': {
             const prev = state.ranges[action.groupId] ?? { min: '', max: '' };
