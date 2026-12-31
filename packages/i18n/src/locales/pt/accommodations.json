@@ -84,6 +84,7 @@
             "name": "Nome",
             "type": "Tipo",
             "price": "Preço",
+            "capacity": "Capacidade",
             "location": "Localização",
             "rating": "Avaliação",
             "reviews": "Avaliações",
@@ -247,6 +248,8 @@
         "bathrooms": "Banheiros",
         "activeCurrency": "Moeda: {{value}}",
         "featured": "Apenas destaques",
+        "complexes": "Complexos",
+        "complexesAll": "Mostrar tudo",
         "clearAll": "Limpar filtros",
         "activeFilters": "Filtros ativos",
         "removeFilter": "Remover filtro {{name}}",
@@ -1329,7 +1332,44 @@
             "badge": "{{kind}}, {{units}}",
             "perBed": "por cama",
             "combined_one": "Até {{count}} pessoa combinando {{nouns}}",
-            "combined_other": "Até {{count}} pessoas combinando {{nouns}}"
+            "combined_other": "Até {{count}} pessoas combinando {{nouns}}",
+            "capacity": "Até {{count}} por {{noun}}"
+        },
+        "finder": {
+            "guestsLabel": "Quantas pessoas?",
+            "guestsUnset": "Não informado",
+            "guests_one": "{{count}} pessoa",
+            "guests_other": "{{count}} pessoas",
+            "removeGuest": "Remover uma pessoa",
+            "addGuest": "Adicionar uma pessoa",
+            "amenitiesLabel": "Que tenha",
+            "withAmenities": "{{units}} com esses filtros",
+            "options_one": "{{count}} alternativa",
+            "options_other": "{{count}} alternativas",
+            "all": "Você está vendo todas as opções.",
+            "combineTitle": "Para {{guests}}, combinando {{nouns}}",
+            "combineBeds": "camas",
+            "combineBedsAndUnits": "camas e {{nouns}}",
+            "bedsIn_one": "{{count}} cama em {{name}}",
+            "bedsIn_other": "{{count}} camas em {{name}}",
+            "exactPlaces": "Lugar exato para {{count}}",
+            "morePlaces": "Lugar para {{count}}",
+            "cheapest": "{{places}}, a mais econômica",
+            "total": "por noite no total",
+            "oneByOne": {
+                "feminine": "Uma por uma",
+                "masculine": "Um por um"
+            },
+            "maxPlaces_one": "Cabe até {{count}} pessoa.",
+            "maxPlaces_other": "Cabem até {{count}} pessoas.",
+            "consultAnyway": "Consultar mesmo assim",
+            "noMatch": {
+                "feminine": "Nenhuma {{noun}} tem tudo isso junto.",
+                "masculine": "Nenhum {{noun}} tem tudo isso junto.",
+                "withBeds": "Nenhuma opção tem tudo isso junto."
+            },
+            "noRoom": "Não há lugar para {{guests}} com esses filtros.",
+            "clearFilters": "Remover filtros"
         },
         "commonAreas": {
             "title": "Áreas comuns",

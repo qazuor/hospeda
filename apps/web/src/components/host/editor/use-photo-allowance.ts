@@ -9,9 +9,8 @@
  * and the cap-reached upsell.
  */
 
-import type { ListingPhotoAllowance } from '@repo/schemas';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ListingPhotoApi } from '@/lib/api/listing-photo-api';
+import type { ListingPhotoApi, PhotoAllowance } from '@/lib/api/listing-photo-api';
 import type { AccommodationMediaItem } from '@/lib/api/types';
 import { withLimitAddonOffer } from '@/lib/billing/limit-addon-offer';
 import type { LimitReachedToastPayload } from '@/lib/billing-limit-error';
@@ -28,7 +27,7 @@ import { buildCapUpsell } from './photo-section-model';
 
 /** What {@link usePhotoAllowance} returns. */
 export interface UsePhotoAllowanceResult {
-    readonly allowance: ListingPhotoAllowance | null;
+    readonly allowance: PhotoAllowance | null;
     readonly capView: GalleryCapView;
     /** Finite cap, or the never-full placeholder when there is none. */
     readonly galleryCap: number;
@@ -61,7 +60,7 @@ export function usePhotoAllowance({
     readonly galleryItems: readonly AccommodationMediaItem[];
     readonly locale: SupportedLocale;
 }): UsePhotoAllowanceResult {
-    const [allowance, setAllowance] = useState<ListingPhotoAllowance | null>(null);
+    const [allowance, setAllowance] = useState<PhotoAllowance | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [failed, setFailed] = useState(false);
 

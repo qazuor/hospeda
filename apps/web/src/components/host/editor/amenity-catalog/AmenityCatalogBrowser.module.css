@@ -273,7 +273,7 @@
 }
 
 @media (hover: hover) {
-    .tile:hover {
+    .tile:hover:not(:disabled) {
         background-color: var(--surface-warm);
     }
 }
@@ -309,6 +309,17 @@
 .tileLabel {
     flex: 1;
     min-width: 0;
+}
+
+/* HOS-55: an amenity that cannot be changed here says why under its name. */
+.tile:disabled {
+    cursor: default;
+}
+
+.tileNote {
+    display: block;
+    font-weight: 400;
+    color: var(--core-muted-foreground);
 }
 
 /* ── Per-item details link ────────────────────────────────────────────── */

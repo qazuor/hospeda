@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AccommodationPublicListItemSchema } from './accommodation.access.schema.js';
 import { AccommodationSummarySchema } from './accommodation.query.schema.js';
 
 /**
@@ -52,10 +53,33 @@ export const AccommodationComparisonRequestSchema = z.object({
 export type AccommodationComparisonRequest = z.infer<typeof AccommodationComparisonRequestSchema>;
 
 /**
+ * One compared accommodation: the shared summary plus, only in a complex or hotel, what a
+ * listing card says about its units (HOS-55), in the same fields as the public list. A common
+ * listing carries none of them: beside a complex it only adds its capacity.
+ */
+export const AccommodationComparisonItemSchema = AccommodationSummarySchema.extend(
+    AccommodationPublicListItemSchema.pick({
+        family: true,
+        unitNoun: true,
+        unitCount: true,
+        unitGroupSummaries: true,
+        fromPriceSaleMode: true,
+        matchedPlaces: true
+    }).shape
+).extend({
+    /**
+     * The largest unit of a complex or hotel, where the public list has it too. A common listing
+     * has its own capacity here, only when it is compared with one of them.
+     */
+    extraInfo: z.object({ capacity: z.number().optional() }).optional()
+});
+export type AccommodationComparisonItem = z.infer<typeof AccommodationComparisonItemSchema>;
+
+/**
  * Response schema for the comparison endpoint: the matched accommodations in
- * the shared summary shape used by listing cards and the comparison matrix.
+ * the shape used by listing cards and the comparison matrix.
  */
 export const AccommodationComparisonResponseSchema = z.object({
-    items: z.array(AccommodationSummarySchema)
+    items: z.array(AccommodationComparisonItemSchema)
 });
 export type AccommodationComparisonResponse = z.infer<typeof AccommodationComparisonResponseSchema>;

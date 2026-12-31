@@ -1,11 +1,43 @@
 /**
  * @file unit-group-consult.ts
- * @description Makes the «Consultar» link of each unit card open the page's contact panel. Until
- * the panel island is ready, or without JavaScript, the link keeps its anchor to the contact block.
+ * @description Makes the «Consultar» links of the unit cards and of the finder open the page's
+ * contact panel, and tells it which units they ask about. Until the panel island is ready, or
+ * without JavaScript, a link keeps its anchor to the contact block.
  */
 
 import { isListingContactPanelReady } from '@/components/listing/contact/listing-contact-readiness';
-import { openListingContactPanel } from '@/lib/listing-contact/listing-contact-events';
+import {
+    type ListingContactPanelOpen,
+    openListingContactPanel
+} from '@/lib/listing-contact/listing-contact-events';
+
+/** Units of one group, or beds of a dorm, that a «Consultar» asks about. */
+export interface UnitConsultItem {
+    readonly groupId: string;
+    readonly count: number;
+}
+
+/**
+ * Reads what a «Consultar» asks about: the items of a combination, or one unit of its card. The
+ * event checks the shape before the panel receives it.
+ */
+function readConsultedUnits({
+    link: {
+        dataset: { unitGroupId, unitItems, unitGuests }
+    }
+}: {
+    readonly link: HTMLAnchorElement;
+}): ListingContactPanelOpen['units'] {
+    if (!unitGroupId && !unitItems && !unitGuests) return undefined;
+    return {
+        ...(unitGuests ? { guests: Number(unitGuests) } : {}),
+        items: unitItems
+            ? JSON.parse(unitItems)
+            : unitGroupId
+              ? [{ groupId: unitGroupId, count: 1 }]
+              : []
+    };
+}
 
 const boundDocuments = new WeakSet<Document>();
 
@@ -28,6 +60,11 @@ export function initUnitGroupConsult({ document }: { readonly document: Document
         event.preventDefault();
         // Safari does not focus clicked links. Give the dialog a trigger to restore.
         link.focus({ preventScroll: true });
-        openListingContactPanel({ origin: 'summary', focus: 'form' });
+        const units = readConsultedUnits({ link });
+        openListingContactPanel({
+            origin: 'summary',
+            focus: 'form',
+            ...(units ? { units } : {})
+        });
     });
 }

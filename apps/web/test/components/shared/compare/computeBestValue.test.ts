@@ -169,6 +169,53 @@ describe('computeBestValue', () => {
         });
     });
 
+    describe('when a complex or hotel is compared (HOS-55)', () => {
+        const fixed = { id: 'fixed', price: { amount: 500 } };
+        const perUnit = { id: 'unit', price: { amount: 300 }, units: { priceLabel: '$ 300' } };
+        const perBed = {
+            id: 'bed',
+            price: { amount: 100 },
+            units: { priceLabel: '$ 100', bedLabel: 'por cama' }
+        };
+        const best = (...items: readonly BestValueItem[]) =>
+            computeBestValue({ items }).bestPriceIds;
+
+        it('should mark no best price between a "Desde" and a fixed price', () => {
+            expect(best(fixed, perUnit)).toEqual([]);
+            expect(best(fixed, perUnit, { ...fixed, id: 'other', price: { amount: 900 } })).toEqual(
+                []
+            );
+        });
+
+        it('should mark no best price between a bed and a whole unit', () => {
+            expect(best(perUnit, perBed)).toEqual([]);
+        });
+
+        it('should compare prices of the same kind', () => {
+            expect(best(perUnit, { ...perUnit, id: 'dear', price: { amount: 400 } })).toEqual([
+                'unit'
+            ]);
+            expect(best(perBed, { ...perBed, id: 'dear', price: { amount: 400 } })).toEqual([
+                'bed'
+            ]);
+        });
+
+        it('should ignore a complex without a price to show', () => {
+            const unpriced = { id: 'unpriced', price: { amount: 0 }, units: {} };
+
+            expect(best(unpriced, fixed)).toEqual(['fixed']);
+        });
+
+        it('should still mark the best rating', () => {
+            const items = [
+                { ...fixed, averageRating: 4 },
+                { ...perUnit, averageRating: 5 }
+            ];
+
+            expect(computeBestValue({ items }).bestRatingIds).toEqual(['unit']);
+        });
+    });
+
     describe('when given edge-case input', () => {
         it('should return no winners for a single-item input', () => {
             // Arrange

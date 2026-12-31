@@ -9,6 +9,7 @@ import {
     accommodationUnitGroupModel,
     accommodationUnitModel,
     and,
+    type DrizzleClient,
     eq,
     isNull,
     type SelectAccommodationUnit,
@@ -16,6 +17,7 @@ import {
 } from '@repo/db';
 import {
     type AccommodationFamily,
+    type OwnerUnitGroupPhotos,
     PermissionEnum,
     ServiceErrorCode,
     type UnitNoun
@@ -30,7 +32,12 @@ import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
 import type { CreatedUnitGroup } from './accommodation-unit-group.service';
 import { readPhotoUnitGroupId } from './photo-owner';
 import { readAmenityIdsByUnitGroup } from './unit-group-amenities';
-import { type LockedUnitListing, lockUnitListing, unitRefusal } from './unit-listing-lock';
+import {
+    type LockedUnitListing,
+    lockUnitListing,
+    UNIT_GROUP_ENTITY_NAME,
+    unitRefusal
+} from './unit-listing-lock';
 import { resolveUnitGroupMissing, type UnitGroupMissing } from './unit-readiness';
 
 /** A group of a listing, with its units, its cover and what it still needs. */
@@ -77,6 +84,40 @@ export function canReadUnits({
     }
 }
 
+/** The most rows one read of the media model returns. */
+const MAX_PHOTOS_READ = 200;
+
+/** Reads a complex or hotel without locking it, with the same refusals as {@link lockUnitListing}. */
+async function readUnitListing({
+    accommodationId,
+    actor,
+    tx
+}: {
+    readonly accommodationId: string;
+    readonly actor: Actor;
+    readonly tx: DrizzleClient;
+}): Promise<Pick<OwnedUnits, 'ownerId' | 'family' | 'unitNoun' | 'plannedUnitCount'>> {
+    const [listing] = await tx
+        .select({
+            ownerId: accommodations.ownerId,
+            family: accommodations.family,
+            unitNoun: accommodations.unitNoun,
+            plannedUnitCount: accommodations.plannedUnitCount
+        })
+        .from(accommodations)
+        .where(and(eq(accommodations.id, accommodationId), isNull(accommodations.deletedAt)));
+    if (!listing || !canReadUnits({ actor, listing }))
+        throw entityNotFoundError({ entityName: ACCOMMODATION_ENTITY_NAME });
+    const { family, unitNoun } = listing;
+    if (family === 'SINGLE' || unitNoun === null) {
+        throw unitRefusal({
+            code: ServiceErrorCode.FAMILY_HAS_NO_UNITS,
+            message: 'A common listing has no units'
+        });
+    }
+    return { ...listing, family, unitNoun };
+}
+
 /** The owner's read of the units. It takes no lock: every change takes its own. */
 export class AccommodationUnitReadService extends BaseService {
     constructor(config: ServiceConfig) {
@@ -121,29 +162,11 @@ export class AccommodationUnitReadService extends BaseService {
             schema: z.object({ accommodationId: z.uuid() }),
             execute: ({ accommodationId }, actor) =>
                 withTransaction(async (tx) => {
-                    const [listing] = await tx
-                        .select({
-                            ownerId: accommodations.ownerId,
-                            family: accommodations.family,
-                            unitNoun: accommodations.unitNoun,
-                            plannedUnitCount: accommodations.plannedUnitCount
-                        })
-                        .from(accommodations)
-                        .where(
-                            and(
-                                eq(accommodations.id, accommodationId),
-                                isNull(accommodations.deletedAt)
-                            )
-                        );
-                    if (!listing || !canReadUnits({ actor, listing }))
-                        throw entityNotFoundError({ entityName: ACCOMMODATION_ENTITY_NAME });
-                    const { ownerId, family, unitNoun, plannedUnitCount } = listing;
-                    if (family === 'SINGLE' || unitNoun === null) {
-                        throw unitRefusal({
-                            code: ServiceErrorCode.FAMILY_HAS_NO_UNITS,
-                            message: 'A common listing has no units'
-                        });
-                    }
+                    const { ownerId, family, unitNoun, plannedUnitCount } = await readUnitListing({
+                        accommodationId,
+                        actor,
+                        tx
+                    });
                     const groups = await accommodationUnitGroupModel.findByAccommodation({
                         accommodationId,
                         tx
@@ -162,11 +185,15 @@ export class AccommodationUnitReadService extends BaseService {
                         state: 'visible',
                         tx
                     });
-                    // The photos come in the owner's order: the first of a group is its cover.
+                    // The photos come in the owner's order: the cover of a group is the first one
+                    // guests can see. One in review still counts as a photo to publish.
+                    const withPhoto = new Set<string>();
                     const covers = new Map<string, string>();
                     for (const photo of photos.get(accommodationId) ?? []) {
                         const groupId = readPhotoUnitGroupId({ photo });
-                        if (groupId !== null && !covers.has(groupId))
+                        if (groupId === null) continue;
+                        withPhoto.add(groupId);
+                        if (photo.moderationState === 'APPROVED' && !covers.has(groupId))
                             covers.set(groupId, photo.url);
                     }
                     const unitsOf = (groupId: string): readonly SelectAccommodationUnit[] =>
@@ -183,7 +210,7 @@ export class AccommodationUnitReadService extends BaseService {
                             coverUrl: covers.get(group.id) ?? null,
                             missing: resolveUnitGroupMissing({
                                 group,
-                                hasVisiblePhoto: covers.has(group.id)
+                                hasVisiblePhoto: withPhoto.has(group.id)
                             })
                         })),
                         publishedUnits: await accommodationUnitModel.countUsingCap({
@@ -192,6 +219,44 @@ export class AccommodationUnitReadService extends BaseService {
                             tx
                         })
                     };
+                })
+        });
+    }
+
+    /**
+     * Lists the visible photos of one group, in any moderation state: the ones its cap counts.
+     *
+     * @param input.accommodationId - The complex or hotel
+     * @param input.groupId - The group, which has to be of that listing
+     * @returns Its photos in order; `NOT_FOUND` when the listing or the group is missing, deleted
+     *   or of somebody else
+     */
+    listGroupPhotos(input: {
+        readonly actor: Actor;
+        readonly accommodationId: string;
+        readonly groupId: string;
+    }): Promise<ServiceOutput<OwnerUnitGroupPhotos['media']>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'listGroupPhotos',
+            input,
+            schema: z.object({ accommodationId: z.uuid(), groupId: z.uuid() }),
+            execute: ({ accommodationId, groupId }, actor) =>
+                withTransaction(async (tx) => {
+                    await readUnitListing({ accommodationId, actor, tx });
+                    const groups = await accommodationUnitGroupModel.findByAccommodation({
+                        accommodationId,
+                        tx
+                    });
+                    if (!groups.some(({ id }) => id === groupId))
+                        throw entityNotFoundError({ entityName: UNIT_GROUP_ENTITY_NAME });
+                    const { items } = await accommodationMediaModel.findByAccommodation({
+                        accommodationId,
+                        owner: { unitGroupId: groupId },
+                        state: 'visible',
+                        pageSize: MAX_PHOTOS_READ,
+                        tx
+                    });
+                    return items.map((photo) => ({ ...photo, unitGroupId: groupId }));
                 })
         });
     }

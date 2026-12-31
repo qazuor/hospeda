@@ -12,7 +12,16 @@ const payloadSchema = z.object({
     origin: ContactOriginSchema,
     focus: z.enum(['whatsapp', 'form']).optional(),
     /** Draft the inquiry form opens with (the visitor can rewrite it). */
-    message: z.string().min(1).max(500).optional()
+    message: z.string().min(1).max(500).optional(),
+    /** Units of a complex or hotel the visitor asks about, and for how many people (HOS-55). */
+    units: z
+        .object({
+            guests: z.number().int().positive().optional(),
+            items: z.array(
+                z.object({ groupId: z.string().min(1), count: z.number().int().positive() })
+            )
+        })
+        .optional()
 });
 
 /** Request to open the panel, optionally focusing a specific section. */

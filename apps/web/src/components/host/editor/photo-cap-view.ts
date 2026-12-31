@@ -10,7 +10,8 @@
  * 0 is a real answer (`NONE`), and unlimited is its own state.
  */
 
-import { type ListingPhotoAllowance, partitionGalleryByCap } from '@repo/schemas';
+import { partitionGalleryByCap } from '@repo/schemas';
+import type { PhotoAllowance } from '@/lib/api/listing-photo-api';
 import type { AccommodationMediaItem } from '@/lib/api/types';
 
 /**
@@ -42,7 +43,7 @@ export function resolveGalleryCapView({
     isLoading,
     failed
 }: {
-    readonly allowance: ListingPhotoAllowance | null;
+    readonly allowance: PhotoAllowance | null;
     readonly isLoading: boolean;
     readonly failed: boolean;
 }): GalleryCapView {

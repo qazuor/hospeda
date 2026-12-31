@@ -106,7 +106,10 @@ export const resolveUploadTimeoutMs = (fileSizeBytes: number): number => {
  * Cloudinary path is unique per upload (`featured/<id>`), so the old collision
  * that made every caller send `gallery` is gone.
  *
- * @param params - File, listing vertical and ID, role, and optional progress callback
+ * HOS-55: with `unitGroupId` the photo is for a group of units, and the server asks the cap of
+ * that group instead of the one of the listing.
+ *
+ * @param params - File, listing vertical and ID, role, unit group, and optional progress callback
  * @returns Uploaded image metadata `{ url, publicId, width, height }`
  */
 export async function uploadEntityImage({
@@ -114,12 +117,14 @@ export async function uploadEntityImage({
     entityType = 'accommodation',
     entityId,
     role = 'gallery',
+    unitGroupId,
     onProgress
 }: {
     readonly file: File;
     readonly entityType?: 'accommodation' | 'venue' | 'experience';
     readonly entityId: string;
     readonly role?: 'featured' | 'gallery';
+    readonly unitGroupId?: string;
     readonly onProgress?: (percent: number) => void;
 }): Promise<{ url: string; publicId: string; width: number; height: number }> {
     const formData = new FormData();
@@ -127,6 +132,7 @@ export async function uploadEntityImage({
     formData.append('entityType', entityType);
     formData.append('entityId', entityId);
     formData.append('role', role);
+    if (unitGroupId) formData.append('unitGroupId', unitGroupId);
 
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();

@@ -1,0 +1,47 @@
+/* UnitGroupPhotos.module.css: the photos of a group of units (HOS-55). */
+
+.anchor:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.help {
+    margin: 0;
+    font: var(--app-ui);
+    color: var(--core-muted-foreground);
+}
+
+.count {
+    margin: 0;
+    font: var(--app-control);
+    color: var(--core-foreground);
+}
+
+/* The pill of the kit is one line, which does not fit in a tile of a phone. Twice the class, so it
+   wins whatever order the styles load in. */
+.state.state {
+    border-radius: var(--radius-control);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.line {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.fileInput {
+    display: none;
+}

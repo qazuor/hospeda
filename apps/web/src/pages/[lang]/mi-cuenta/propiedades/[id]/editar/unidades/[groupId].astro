@@ -29,7 +29,7 @@ if (denied) return denied;
 const resolution = await resolveEditorPage({
 	astro: Astro,
 	sectionSlug: 'unidades',
-	need: ['translations'],
+	need: ['catalog', 'translations'],
 });
 
 if (resolution.redirect) return resolution.redirect;
@@ -86,6 +86,8 @@ const title =
 					view,
 					listingCurrency: data.accommodation.currency,
 				})}
+				amenities={data.amenities}
+				sharedAmenityIds={data.accommodation.amenityIds}
 			/>
 		)
 	}

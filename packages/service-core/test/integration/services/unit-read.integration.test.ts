@@ -174,6 +174,35 @@ describe('the units of a listing', () => {
         ]);
     });
 
+    it('shows as cover only a photo guests can see, and one in review is not missing (HOS-4028)', async () => {
+        const first = await createGroup('Para 4', 1);
+        const second = await createGroup('Para 2', 1);
+        const photo = (unitGroupId: string, name: string, sortOrder: number, state: string) => ({
+            accommodationId: ids.accommodationId,
+            state: 'visible' as const,
+            unitGroupId,
+            url: `https://example.com/${name}.jpg`,
+            sortOrder,
+            moderationState: state as 'APPROVED'
+        });
+        await getServiceTestDb()
+            .insert(accommodationMedia)
+            .values([
+                photo(first.group.id, 'pending', 0, 'PENDING'),
+                photo(first.group.id, 'rejected', 1, 'REJECTED'),
+                photo(first.group.id, 'approved', 2, 'APPROVED'),
+                photo(second.group.id, 'only-pending', 0, 'PENDING')
+            ]);
+
+        const { data } = await list();
+
+        expect(data?.groups.map(({ coverUrl }) => coverUrl)).toEqual([
+            'https://example.com/approved.jpg',
+            null
+        ]);
+        for (const { missing } of data?.groups ?? []) expect(missing).not.toContain('photo');
+    });
+
     it('counts what the owner publishes, among all their complexes and this one', async () => {
         const mine = await createGroup('Para 4', 3);
         await setListing(other.accommodationId, {
@@ -220,6 +249,89 @@ describe('the units of a listing', () => {
             code: 'FAMILY_HAS_NO_UNITS',
             reason: 'FAMILY_HAS_NO_UNITS'
         });
+    });
+});
+
+describe('the photos of a group (HOS-4028)', () => {
+    const photosOf = (groupId: string, actor = owner, accommodationId = ids.accommodationId) =>
+        service.listGroupPhotos({ actor, accommodationId, groupId });
+
+    it('come in order with their state, without the archived ones or the ones of others', async () => {
+        const { group } = await createGroup('Para 4', 1);
+        const sibling = await createGroup('Para 2', 1);
+        const base = { accommodationId: ids.accommodationId, state: 'visible' as const };
+        const ofGroup = { ...base, unitGroupId: group.id };
+        await getServiceTestDb()
+            .insert(accommodationMedia)
+            .values([
+                { ...base, url: 'https://example.com/listing.jpg', sortOrder: 0 },
+                {
+                    ...base,
+                    url: 'https://example.com/sibling.jpg',
+                    unitGroupId: sibling.group.id,
+                    sortOrder: 0
+                },
+                {
+                    ...ofGroup,
+                    url: 'https://example.com/b.jpg',
+                    moderationState: 'APPROVED',
+                    sortOrder: 2
+                },
+                {
+                    ...ofGroup,
+                    url: 'https://example.com/a.jpg',
+                    moderationState: 'PENDING',
+                    sortOrder: 1
+                },
+                {
+                    ...ofGroup,
+                    url: 'https://example.com/old.jpg',
+                    state: 'archived',
+                    sortOrder: 0
+                }
+            ]);
+
+        const { data } = await photosOf(group.id);
+
+        expect(data?.map((photo) => [photo.url, photo.moderationState])).toEqual([
+            ['https://example.com/a.jpg', 'PENDING'],
+            ['https://example.com/b.jpg', 'APPROVED']
+        ]);
+    });
+
+    it('do not exist for a stranger, nor through another listing', async () => {
+        const { group } = await createGroup('Para 4', 1);
+        await setListing(other.accommodationId, {
+            ownerId: ids.userId,
+            family: 'COMPLEX',
+            unitNoun: 'CABIN'
+        });
+
+        expect((await photosOf(group.id, createActor({ permissions: [] }))).error?.code).toBe(
+            'NOT_FOUND'
+        );
+        expect((await photosOf(group.id, owner, other.accommodationId)).error?.code).toBe(
+            'NOT_FOUND'
+        );
+    });
+
+    it('do not exist when the group or the listing is deleted', async () => {
+        const db = getServiceTestDb();
+        const deletedAt = new Date();
+        const gone = await createGroup('Para 4', 1);
+        const live = await createGroup('Para 2', 1);
+        await db
+            .update(accommodationUnitGroups)
+            .set({ deletedAt })
+            .where(eq(accommodationUnitGroups.id, gone.group.id));
+        expect((await photosOf(gone.group.id)).error?.code).toBe('NOT_FOUND');
+        expect((await photosOf(live.group.id)).data).toEqual([]);
+
+        await db
+            .update(accommodations)
+            .set({ deletedAt })
+            .where(eq(accommodations.id, ids.accommodationId));
+        expect((await photosOf(live.group.id)).error?.code).toBe('NOT_FOUND');
     });
 });
 

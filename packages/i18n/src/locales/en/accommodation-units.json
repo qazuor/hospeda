@@ -243,8 +243,57 @@
                 "maxGroups": "You reached the maximum number of groups of {{nouns}} per listing: {{max}}.",
                 "bedSale": "Only a hotel or a hostel can sell by the bed.",
                 "unconfirmedEdit": "We couldn't confirm whether it was saved. Try saving again.",
-                "alreadySaved": "This had already been saved, without your latest changes. Find it on your list of {{nouns}} to correct it."
+                "alreadySaved": "This had already been saved, without your latest changes. Find it on your list of {{nouns}} to correct it.",
+                "sharedAmenity": "Some amenity is already there for everyone. Check the notice in Amenities and save again."
             }
+        },
+        "photos": {
+            "title": "Photos",
+            "help": {
+                "feminine": "Only the ones of this {{noun}}. Photos of the pool and the grounds go in the Photos section. Identical ones share these photos.",
+                "masculine": "Only the ones of this {{noun}}. Photos of the pool and the grounds go in the Photos section. Identical ones share these photos."
+            },
+            "saveFirst": "Save first to add photos.",
+            "needed": "You need at least one photo to publish.",
+            "add": "Add photos",
+            "count_one": "{{used}} of {{count}} photo",
+            "count_other": "{{used}} of {{count}} photos",
+            "cover": "Cover",
+            "state": {
+                "PENDING": "Under review: not visible yet",
+                "REJECTED": "Rejected: not visible"
+            },
+            "full": "You reached your plan's limit: {{max}}. To upload another photo, delete one.",
+            "done": {
+                "one": "Done. We uploaded the photo.",
+                "many": "Done. We uploaded the photos.",
+                "removed": "Done. We deleted the photo.",
+                "order": "Done. We saved the order.",
+                "text": "Done. We saved the texts of the photo."
+            },
+            "batch": {
+                "saved": "Uploaded: {{names}}.",
+                "failed": "Not uploaded: {{names}}.",
+                "unconfirmed": "Not confirmed: {{names}}."
+            },
+            "error": {
+                "load": "We couldn't load the photos.",
+                "unconfirmedAdd": "We couldn't confirm whether the photo was uploaded. Refresh the page before uploading it again.",
+                "unconfirmed": "We couldn't confirm whether the change was saved. Refresh the page to see how the photos ended up.",
+                "changed": "The photos changed in another tab. These are the current ones: put them in order again.",
+                "last": {
+                    "feminine": "Your published {{nouns}} need at least one photo. Upload another one before deleting this one.",
+                    "masculine": "Your published {{nouns}} need at least one photo. Upload another one before deleting this one."
+                }
+            },
+            "wait": "We are saving your photos. Wait until it ends and select Discard again."
+        },
+        "amenities": {
+            "title": "Amenities",
+            "help": "Select only what belongs to it alone. The pool, the WiFi and everything shared is already in Amenities and features.",
+            "shared": "Already there for everyone",
+            "nowShared": "Already there for everyone: {{names}}. If you change another amenity, this stops being listed as private and is still shown on your listing.",
+            "empty": "We couldn't load the amenities. Refresh the page to see them."
         },
         "calendar": {
             "title": {

@@ -5,7 +5,7 @@
  * `packages/service-core/test/integration/services/unit-group-media-race.integration.test.ts`.
  */
 import { accommodationMediaModel } from '@repo/db';
-import { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { AccommodationService } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
 import { Hono } from 'hono';
@@ -73,7 +73,7 @@ const { createGuestActor } = await import('../../../../src/utils/actor.js');
 const { protectedAccommodationRoutes } = await import(
     '../../../../src/routes/accommodation/protected/index.js'
 );
-const { unitGroupMediaService } = await import(
+const { unitGroupMediaService, unitReadService } = await import(
     '../../../../src/routes/accommodation/protected/units/unit-routes.shared.js'
 );
 
@@ -94,6 +94,7 @@ const media = {
 };
 const add = vi.spyOn(unitGroupMediaService, 'add');
 const reorder = vi.spyOn(unitGroupMediaService, 'reorder');
+const list = vi.spyOn(unitReadService, 'listGroupPhotos');
 const count = vi.mocked(accommodationMediaModel.findByAccommodation);
 
 function request(
@@ -135,6 +136,60 @@ beforeEach(() => {
     count.mockResolvedValue({ items: [], total: 0 });
     add.mockResolvedValue({ data: { media: media as never } });
     reorder.mockResolvedValue({ data: { mediaIds: [PHOTO] } });
+    list.mockResolvedValue({ data: [media as never] });
+});
+
+describe('GET /:id/unit-groups/:groupId/media', () => {
+    const read = async (actor?: Record<string, unknown>) => {
+        const response = await request('GET', photosPath, undefined, actor);
+        return { status: response.status, body: (await response.json()) as { data?: unknown } };
+    };
+
+    it('answers the photos with their state, and the maximum that refuses an upload', async () => {
+        list.mockResolvedValue({ data: [{ ...media, moderationState: 'PENDING' } as never] });
+
+        expect(await read()).toMatchObject({
+            status: 200,
+            body: {
+                data: {
+                    media: [{ id: PHOTO, unitGroupId: GROUP, moderationState: 'PENDING' }],
+                    maxPhotos: 5
+                }
+            }
+        });
+        expect(list).toHaveBeenCalledExactlyOnceWith({
+            actor: expect.objectContaining({ id: OWNER }),
+            accommodationId: LISTING,
+            groupId: GROUP
+        });
+    });
+
+    it.each([
+        ['null without a maximum', UNLIMITED_LIMIT_VALUE, null],
+        ['0 when the plan has no photos of units', undefined, 0]
+    ])('answers %s', async (_name, value, expected) => {
+        state.entries = state.entries.flatMap((entry) =>
+            entry.key === 'max_photos_per_unit' ? (value ? [{ ...entry, value }] : []) : [entry]
+        );
+
+        expect((await read()).body.data).toMatchObject({ maxPhotos: expected });
+    });
+
+    it('reads the maximum of the owner when staff looks', async () => {
+        const { status } = await read({
+            id: SUPPORT,
+            permissions: [PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT]
+        });
+
+        expect(status).toBe(200);
+        expect(new Set(state.askedFor)).toEqual(new Set([OWNER]));
+    });
+
+    it('answers 404 to a group of another listing', async () => {
+        list.mockResolvedValue({ error: new ServiceError('NOT_FOUND' as never, 'Not found') });
+
+        expect((await read()).status).toBe(404);
+    });
 });
 
 describe('POST /:id/unit-groups/:groupId/media', () => {
@@ -259,6 +314,7 @@ describe('PUT /:id/unit-groups/:groupId/media/order', () => {
 });
 
 describe.each([
+    ['GET', photosPath, undefined],
     ['POST', photosPath, { url: IMAGE }],
     ['PUT', `${photosPath}/order`, { mediaIds: [PHOTO] }]
 ])('%s %s, refused before the service', (method, path, body) => {
@@ -269,6 +325,7 @@ describe.each([
         const missing = await request(method, path, body);
 
         expect([guest.status, stranger.status, missing.status]).toEqual([401, 404, 404]);
+        expect(list).not.toHaveBeenCalled();
         expect(add).not.toHaveBeenCalled();
         expect(reorder).not.toHaveBeenCalled();
     });

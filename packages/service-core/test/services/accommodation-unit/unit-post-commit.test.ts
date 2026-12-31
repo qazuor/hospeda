@@ -155,7 +155,7 @@ describe('every change of the units goes through runUnitChange', () => {
      */
     const OTHERS: Readonly<Record<string, number>> = {
         'unit-post-commit.ts': 1, // `runUnitChange` itself.
-        'accommodation-unit-read.service.ts': 2, // Reads.
+        'accommodation-unit-read.service.ts': 3, // Reads.
         'accommodation-common-area.service.ts': 1, // `list`, a read.
         'accommodation-family.service.ts': 1, // Only a draft; it records its own event.
         'unit-occupancy.service.ts': 1 // The calendar, which leaves none in a common listing either.

@@ -125,6 +125,40 @@ export function buildUnitCardView({
     };
 }
 
+/**
+ * How many people fit, for the comparison. In a complex or hotel it is about the largest unit and
+ * not about the whole place, so it names the unit. In a common listing it is the whole place.
+ *
+ * @param input.item - The raw compared item.
+ * @param input.locale - Language of the page.
+ * @returns The text, or `undefined` for a missing capacity.
+ *
+ * @example
+ * ```ts
+ * buildCapacityLabel({ item, locale: 'es' }); // 'Hasta 6 por cabaña'
+ * ```
+ */
+export function buildCapacityLabel({
+    item,
+    locale
+}: {
+    readonly item: Record<string, unknown>;
+    readonly locale: SupportedLocale;
+}): string | undefined {
+    const fields = item as UnitFields;
+    const capacity = fields.extraInfo?.capacity ?? 0;
+    if (capacity <= 0) return undefined;
+
+    const { t, tPlural } = createTranslations(locale);
+    const unitNoun = UNIT_NOUNS.find((value) => value === fields.unitNoun);
+    // A common listing has no word for units: its capacity is the one of the whole place.
+    if (unitNoun === undefined) return tPlural('accommodations.units.card.guests', capacity);
+    return t(`${ROOT}.capacity`, undefined, {
+        count: capacity,
+        noun: readUnitWords({ unitNoun, t }).noun
+    });
+}
+
 /** Whether an amount is a price to show: a missing or zero one is not. */
 function isPrice(amount: number | null | undefined): amount is number {
     return typeof amount === 'number' && Number.isFinite(amount) && amount > 0;

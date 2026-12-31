@@ -1,0 +1,180 @@
+/* The unit finder of a complex or hotel (HOS-55). */
+.finder,
+.options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+}
+.row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.label {
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--core-foreground);
+}
+.stepper {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-pill);
+    background-color: var(--control-bg);
+}
+.step {
+    inline-size: 44px;
+    min-block-size: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    font-size: 1.25rem;
+    color: var(--core-foreground);
+    cursor: pointer;
+}
+.step[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+.value {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 7.5rem;
+    min-block-size: 44px;
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--core-foreground);
+}
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-inline-size: 0;
+}
+.chip,
+.clear {
+    min-block-size: 44px;
+    max-inline-size: 100%;
+    padding-inline: var(--space-4);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-pill);
+    background-color: var(--control-bg);
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    color: var(--core-foreground);
+    cursor: pointer;
+}
+.chip[aria-pressed="true"] {
+    border-color: var(--action-primary);
+    background-color: var(--action-primary);
+    color: var(--on-action-primary);
+}
+.result {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    color: var(--core-foreground);
+}
+.box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background-color: var(--surface-warm);
+}
+.subtitle {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--core-foreground);
+    overflow-wrap: anywhere;
+}
+.options {
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.option {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    min-inline-size: 0;
+}
+.option + .option {
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--border);
+}
+.optionText {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+}
+.optionName {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    color: var(--core-foreground);
+    overflow-wrap: anywhere;
+}
+.note {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    color: var(--core-muted-foreground);
+}
+.total {
+    flex: 1 1 auto;
+    margin: 0;
+}
+.amount {
+    font-family: var(--font-heading);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--core-foreground);
+}
+.consult {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 44px;
+    padding-inline: var(--space-6);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    text-decoration: none;
+}
+.step:focus-visible,
+.value:focus-visible,
+.chip:focus-visible,
+.clear:focus-visible,
+.consult:focus-visible,
+.row:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+@media (width >= 768px) {
+    .total {
+        flex: 0 0 auto;
+        text-align: end;
+    }
+    .total > span {
+        display: block;
+    }
+}

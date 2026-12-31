@@ -12,7 +12,7 @@
  * and projects `cityDestination` onto each summary, mirroring `_afterList`.
  */
 import type { AccommodationMediaModel, AccommodationModel } from '@repo/db';
-import { PermissionEnum, PublicationStatusEnum } from '@repo/schemas';
+import { type Accommodation, PermissionEnum, PublicationStatusEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
 import {
@@ -164,6 +164,66 @@ describe('AccommodationService.compareByIds() (HOS-85)', () => {
         for (const item of result.data?.items ?? []) {
             expect(item.cityDestination).toBeUndefined();
         }
+    });
+
+    it('says what a complex is, and adds the capacity of a common listing only beside one (HOS-55)', async () => {
+        const row = {
+            destinationId: DESTINATION_ID,
+            publicationStatus: PublicationStatusEnum.PUBLISHED,
+            extraInfo: { capacity: 6, bedrooms: 3 }
+        } as Partial<Accommodation>;
+        const complexRow = {
+            ...createMockAccommodation({ ...row, id: ACC_ID_1 }),
+            family: 'COMPLEX',
+            unitNoun: 'CABIN'
+        };
+        const commonRow = {
+            ...createMockAccommodation({ ...row, id: ACC_ID_2 }),
+            family: 'SINGLE',
+            unitNoun: null
+        };
+        const compare = async (rows: readonly unknown[]) => {
+            findByIdsMock.mockResolvedValue(rows);
+            const input = { ids: [ACC_ID_1, ACC_ID_2] };
+            return (await service.compareByIds(createActor(), input)).data?.items ?? [];
+        };
+        destinationFindByIdsMock.mockResolvedValue([]);
+
+        const [complex, besideComplex] = await compare([complexRow, commonRow]);
+        const [common] = await compare([{ ...commonRow, id: ACC_ID_1 }, commonRow]);
+        const [, withoutData] = await compare([complexRow, { ...commonRow, extraInfo: null }]);
+        // The draft of somebody else is not seen, and leaves no trace.
+        const [besideHidden] = await compare([
+            {
+                ...complexRow,
+                ownerId: DESTINATION_ID,
+                publicationStatus: PublicationStatusEnum.DRAFT
+            },
+            commonRow
+        ]);
+
+        expect(besideComplex?.extraInfo).toStrictEqual({ capacity: 6 });
+        expect(besideComplex).not.toHaveProperty('family');
+        expect(withoutData?.id).toBe(ACC_ID_2);
+        expect(withoutData).not.toHaveProperty('extraInfo');
+        expect(besideHidden?.id).toBe(ACC_ID_2);
+        expect(besideHidden).not.toHaveProperty('extraInfo');
+        expect(complex).toMatchObject({ family: 'COMPLEX', unitNoun: 'CABIN' });
+        expect(complex?.extraInfo).toStrictEqual({ capacity: 6 });
+        expect(Object.keys(common ?? {}).sort()).toEqual([
+            'averageRating',
+            'id',
+            'isFeatured',
+            'location',
+            'media',
+            'name',
+            'ownerId',
+            'price',
+            'reviewsCount',
+            'slug',
+            'summary',
+            'type'
+        ]);
     });
 
     it('does not call the destination model when no ids are viewable', async () => {

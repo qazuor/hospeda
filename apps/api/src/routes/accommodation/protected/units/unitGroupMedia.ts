@@ -3,9 +3,12 @@
  * the first one is the cover of the group. They have a cap of their own, `max_photos_per_unit`.
  */
 import {
+    isUnlimitedLimit,
     LimitKeyEnum,
     type OwnerUnitGroupPhoto,
     OwnerUnitGroupPhotoSchema,
+    type OwnerUnitGroupPhotos,
+    OwnerUnitGroupPhotosSchema,
     UnitGroupHttpParamsSchema,
     type UnitGroupPhotoHttpBody,
     UnitGroupPhotoHttpBodySchema,
@@ -23,6 +26,7 @@ import {
     type RunContentCall,
     runDirectly,
     unitGroupMediaService,
+    unitReadService,
     unitResult
 } from './unit-routes.shared';
 
@@ -68,6 +72,49 @@ export async function addOwnerUnitGroupPhoto({
         )
     );
 }
+
+/**
+ * Reads the photos of a group and the maximum they count against: the one of the OWNER of the
+ * listing, whoever reads, and the same number that refuses an upload.
+ *
+ * @param input.actor - Who asks
+ * @param input.accommodationId - The complex or hotel
+ * @param input.groupId - The group, which has to be of that listing
+ * @throws {ServiceError} The refusal of the read
+ */
+export async function readOwnerUnitGroupPhotos(input: {
+    readonly actor: Actor;
+    readonly accommodationId: string;
+    readonly groupId: string;
+}): Promise<OwnerUnitGroupPhotos> {
+    const media = unitResult(await unitReadService.listGroupPhotos(input));
+    const max = await readListingPhotoCap({
+        vertical: VerticalEnum.ACCOMMODATION,
+        listingId: input.accommodationId,
+        key: LimitKeyEnum.MAX_PHOTOS_PER_UNIT
+    });
+    return { media, maxPhotos: isUnlimitedLimit({ value: max }) ? null : max };
+}
+
+/** GET /:id/unit-groups/:groupId/media: the photos of a group, and its maximum. */
+export const protectedGetUnitGroupPhotosRoute = createProtectedRoute({
+    method: 'get',
+    emailUnverifiedOperation: 'READ_OWN',
+    path: '/{id}/unit-groups/{groupId}/media',
+    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'READ_OWN', idParam: 'id' },
+    summary: 'List the photos of a unit group of an own complex or hotel',
+    description:
+        'Returns every visible photo of the group in order, whatever its moderation state, and the maximum of the plan per group (null when it has none). The first photo is the cover of the group.',
+    tags: ['Accommodations', 'Media'],
+    requestParams: UnitGroupHttpParamsSchema.shape,
+    responseSchema: OwnerUnitGroupPhotosSchema,
+    handler: async (ctx, params) =>
+        readOwnerUnitGroupPhotos({
+            actor: getActorFromContext(ctx),
+            accommodationId: params.id as string,
+            groupId: params.groupId as string
+        })
+});
 
 /** POST /:id/unit-groups/:groupId/media: registers an uploaded image as the group's last photo. */
 export const protectedAddUnitGroupPhotoRoute = createProtectedRoute({

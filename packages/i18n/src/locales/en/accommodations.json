@@ -84,6 +84,7 @@
             "name": "Name",
             "type": "Type",
             "price": "Price",
+            "capacity": "Capacity",
             "location": "Location",
             "rating": "Rating",
             "reviews": "Reviews",
@@ -247,6 +248,8 @@
         "bathrooms": "Bathrooms",
         "activeCurrency": "Currency: {{value}}",
         "featured": "Featured only",
+        "complexes": "Complexes",
+        "complexesAll": "Show all",
         "clearAll": "Clear filters",
         "activeFilters": "Active filters",
         "removeFilter": "Remove {{name}} filter",
@@ -1329,7 +1332,44 @@
             "badge": "{{kind}}, {{units}}",
             "perBed": "per bed",
             "combined_one": "Up to {{count}} person combining {{nouns}}",
-            "combined_other": "Up to {{count}} people combining {{nouns}}"
+            "combined_other": "Up to {{count}} people combining {{nouns}}",
+            "capacity": "Up to {{count}} per {{noun}}"
+        },
+        "finder": {
+            "guestsLabel": "How many are you?",
+            "guestsUnset": "Not set",
+            "guests_one": "{{count}} person",
+            "guests_other": "{{count}} people",
+            "removeGuest": "Remove one person",
+            "addGuest": "Add one person",
+            "amenitiesLabel": "With",
+            "withAmenities": "{{units}} with those filters",
+            "options_one": "{{count}} choice",
+            "options_other": "{{count}} choices",
+            "all": "You are seeing all the options.",
+            "combineTitle": "For {{guests}}, combining {{nouns}}",
+            "combineBeds": "beds",
+            "combineBedsAndUnits": "beds and {{nouns}}",
+            "bedsIn_one": "{{count}} bed in {{name}}",
+            "bedsIn_other": "{{count}} beds in {{name}}",
+            "exactPlaces": "Room for exactly {{count}}",
+            "morePlaces": "Room for {{count}}",
+            "cheapest": "{{places}}, the cheapest",
+            "total": "per night in total",
+            "oneByOne": {
+                "feminine": "One by one",
+                "masculine": "One by one"
+            },
+            "maxPlaces_one": "It sleeps up to {{count}} person.",
+            "maxPlaces_other": "It sleeps up to {{count}} people.",
+            "consultAnyway": "Inquire anyway",
+            "noMatch": {
+                "feminine": "No {{noun}} has all of that together.",
+                "masculine": "No {{noun}} has all of that together.",
+                "withBeds": "No option has all of that together."
+            },
+            "noRoom": "There is no room for {{guests}} with those filters.",
+            "clearFilters": "Clear filters"
         },
         "commonAreas": {
             "title": "Common areas",

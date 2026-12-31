@@ -12,17 +12,19 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { reportEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
+import {
+    type EditorAutoSaveState,
+    reportEditorAutoSave
+} from '@/components/account/editor-shell/editor-auto-save-signal';
 import type { ListingPhotoRow } from '@/lib/api/listing-photo-api';
 import type { AccommodationMediaItem, ApiError } from '@/lib/api/types';
 import { withLimitAddonOffer } from '@/lib/billing/limit-addon-offer';
 import { createTranslations } from '@/lib/i18n';
 import { webLogger } from '@/lib/logger';
 import { compressImageForUpload, isCompressionUnavailable } from '@/lib/media/compress-image';
-import { describeUploadEntityError, UploadEntityError } from '@/lib/media/upload-entity-error';
+import { describeUploadEntityError } from '@/lib/media/upload-entity-error';
 import { addToast } from '@/store/toast-store';
 import {
-    buildCapExceededOnSelectMessage,
     buildCompressionUnsupportedTooLargeMessage,
     mediaRowToItem,
     splitMediaRows,
@@ -31,16 +33,16 @@ import {
 } from './photo-section-helpers';
 import {
     describeAddMediaError,
-    isPlanLimitReached,
     legacyToDisplay,
-    type UploadBatchProgress,
     type UsePhotoSectionParams,
     type UsePhotoSectionResult
 } from './photo-section-model';
+import { useGalleryUpload } from './use-gallery-upload';
 import { usePhotoAllowance } from './use-photo-allowance';
 import { usePhotoGalleryMutations } from './use-photo-gallery-mutations';
 
-export type { UploadBatchProgress, UsePhotoSectionParams, UsePhotoSectionResult };
+export type { UploadBatchProgress } from './photo-section-model';
+export type { UsePhotoSectionParams, UsePhotoSectionResult };
 
 /**
  * Self-contained photo-section state machine (SPEC-204 persistence model +
@@ -53,11 +55,12 @@ export function usePhotoSection({
     listingId,
     initialFeaturedImage = null,
     initialGallery = [],
-    confirmRemoval
+    confirmRemoval,
+    reportsToChip = true,
+    gallery
 }: UsePhotoSectionParams): UsePhotoSectionResult {
-    const { t, tPlural } = createTranslations(locale);
+    const { t } = createTranslations(locale);
     const featuredInputRef = useRef<HTMLInputElement>(null);
-    const galleryInputRef = useRef<HTMLInputElement>(null);
 
     const [featuredItem, setFeaturedItem] = useState<AccommodationMediaItem | null>(() =>
         initialFeaturedImage ? legacyToDisplay(initialFeaturedImage, true) : null
@@ -72,11 +75,9 @@ export function usePhotoSection({
     const [isUploading, setIsUploading] = useState(false);
     const [isCompressing, setIsCompressing] = useState(false);
     const [uploadProgress, setUploadProgress] = useState<number | null>(null);
-    const [uploadBatch, setUploadBatch] = useState<UploadBatchProgress | null>(null);
     const [opLoading, setOpLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [isDragOverFeatured, setIsDragOverFeatured] = useState(false);
-    const [isDragOverGallery, setIsDragOverGallery] = useState(false);
 
     // HOS-2495: the cap is the listing's photo allowance, read from the API
     // that enforces it — the same number step 7 uses, for every vertical.
@@ -123,6 +124,26 @@ export function usePhotoSection({
             cancelled = true;
         };
     }, [api, listingId]);
+
+    const reloadMedia = useCallback(async () => {
+        setOpLoading(true);
+        const [result] = await Promise.all([api.listMedia({ id: listingId }), refreshAllowance()]);
+        if (result.ok) {
+            const { featured, gallery: items, proposal } = splitMediaRows(result.data.media);
+            setFeaturedItem(featured);
+            setCoverProposal(proposal);
+            setGalleryItems(items);
+        }
+        setOpLoading(false);
+    }, [api, listingId, refreshAllowance]);
+
+    /** Tells the chip of the page, unless its state belongs to a save bar. */
+    const reportSave = useCallback(
+        (state: EditorAutoSaveState) => {
+            if (reportsToChip) reportEditorAutoSave(state);
+        },
+        [reportsToChip]
+    );
 
     const reportUploadError = useCallback((message: string) => {
         setError(message);
@@ -186,7 +207,7 @@ export function usePhotoSection({
             setUploadProgress(0);
             // HOS-2489: an upload is a save; the shell chip says so. No chip
             // retry: a failed upload needs the file picked again.
-            reportEditorAutoSave({ status: 'saving' });
+            reportSave({ status: 'saving' });
             let saved = false;
 
             try {
@@ -230,9 +251,7 @@ export function usePhotoSection({
                     })
                 );
             } finally {
-                reportEditorAutoSave(
-                    saved ? { status: 'saved', savedAt: new Date() } : { status: 'error' }
-                );
+                reportSave(saved ? { status: 'saved', savedAt: new Date() } : { status: 'error' });
                 setIsUploading(false);
                 setUploadProgress(null);
                 if (featuredInputRef.current) {
@@ -242,7 +261,7 @@ export function usePhotoSection({
                 void refreshAllowance();
             }
         },
-        [api, listingId, t, reportUploadError, reportAddMediaError, refreshAllowance]
+        [api, listingId, t, reportSave, reportUploadError, reportAddMediaError, refreshAllowance]
     );
 
     const handleFeaturedSelect = useCallback(
@@ -275,171 +294,25 @@ export function usePhotoSection({
 
     // --- Gallery ---
 
-    const processGalleryFiles = useCallback(
-        async (files: readonly File[]) => {
-            if (files.length === 0 || !isGalleryUploadOpen) return;
-
-            const remainingSlots = galleryCap - galleryItems.length;
-            if (files.length > remainingSlots) {
-                reportUploadError(
-                    buildCapExceededOnSelectMessage({
-                        selectedCount: files.length,
-                        remainingSlots,
-                        cap: galleryCap,
-                        t,
-                        tPlural
-                    })
-                );
-                return;
-            }
-
-            for (const file of files) {
-                const typeError = validatePhotoFileType(file, t);
-                if (typeError) {
-                    reportUploadError(typeError);
-                    return;
-                }
-            }
-
-            setError(null);
-
-            // HOS-332: compress the whole batch (concurrently) BEFORE the size
-            // check, mirroring `processFeaturedFile`.
-            setIsCompressing(true);
-            const compressions = await Promise.all(
-                files.map((file) => compressImageForUpload({ file }))
-            );
-            setIsCompressing(false);
-
-            for (const compression of compressions) {
-                const sizeError = validatePhotoFileSize(compression.file, t);
-                if (sizeError) {
-                    reportUploadError(
-                        isCompressionUnavailable(compression)
-                            ? buildCompressionUnsupportedTooLargeMessage(t)
-                            : sizeError
-                    );
-                    return;
-                }
-            }
-
-            setIsUploading(true);
-            reportEditorAutoSave({ status: 'saving' });
-            let allSaved = true;
-
-            for (let index = 0; index < compressions.length; index += 1) {
-                const file = compressions[index]?.file;
-                if (!file) continue;
-                setUploadProgress(0);
-                setUploadBatch(
-                    files.length > 1 ? { current: index + 1, total: files.length } : null
-                );
-
-                try {
-                    const uploaded = await api.uploadImage({
-                        file,
-                        listingId,
-                        role: 'gallery',
-                        onProgress: setUploadProgress
-                    });
-
-                    const addResult = await api.addMedia({
-                        id: listingId,
-                        body: {
-                            url: uploaded.url,
-                            publicId: uploaded.publicId
-                        }
-                    });
-
-                    if (!addResult.ok) {
-                        allSaved = false;
-                        reportAddMediaError(addResult.error);
-                        // HOS-724: at the cap every remaining file would fail
-                        // the same way; stop after one toast.
-                        if (isPlanLimitReached(addResult.error)) {
-                            break;
-                        }
-                        continue;
-                    }
-
-                    setGalleryItems((prev) => [...prev, mediaRowToItem(addResult.data.media)]);
-                } catch (err) {
-                    allSaved = false;
-                    reportUploadError(
-                        describeUploadEntityError({
-                            err,
-                            t,
-                            fallback: t(
-                                'host.properties.editor.photo.uploadFailed',
-                                'Error al subir la imagen'
-                            )
-                        })
-                    );
-                    // HOS-2495: the upload itself is capped too (step 7 on
-                    // upload-entity). At the cap every remaining file would be
-                    // refused the same way, so stop after one message.
-                    if (
-                        err instanceof UploadEntityError &&
-                        err.status === 403 &&
-                        err.code === 'LIMIT_REACHED'
-                    ) {
-                        break;
-                    }
-                }
-            }
-
-            // The batch changed `used` (and maybe `hiddenCount`): re-read it.
-            void refreshAllowance();
-
-            reportEditorAutoSave(
-                allSaved ? { status: 'saved', savedAt: new Date() } : { status: 'error' }
-            );
-            setIsUploading(false);
-            setUploadProgress(null);
-            setUploadBatch(null);
-            if (galleryInputRef.current) {
-                galleryInputRef.current.value = '';
-            }
-        },
-        [
-            api,
-            listingId,
-            galleryCap,
-            galleryItems.length,
-            isGalleryUploadOpen,
-            t,
-            tPlural,
-            reportUploadError,
-            reportAddMediaError,
-            refreshAllowance
-        ]
-    );
-
-    const handleGallerySelect = useCallback(
-        (e: React.ChangeEvent<HTMLInputElement>) => {
-            const files = Array.from(e.target.files ?? []);
-            void processGalleryFiles(files);
-        },
-        [processGalleryFiles]
-    );
-
-    const handleGalleryDrop = useCallback(
-        (e: React.DragEvent<HTMLButtonElement>) => {
-            e.preventDefault();
-            setIsDragOverGallery(false);
-            if (isUploading || isCompressing || opLoading) return;
-            const files = Array.from(e.dataTransfer.files ?? []);
-            void processGalleryFiles(files);
-        },
-        [processGalleryFiles, isUploading, isCompressing, opLoading]
-    );
-
-    const handleGalleryDragOver = useCallback((e: React.DragEvent<HTMLButtonElement>) => {
-        e.preventDefault();
-        setIsDragOverGallery(true);
-    }, []);
-
-    const handleGalleryDragLeave = useCallback(() => setIsDragOverGallery(false), []);
+    const galleryUpload = useGalleryUpload({
+        locale,
+        api,
+        listingId,
+        galleryCap,
+        galleryCount: galleryItems.length,
+        isGalleryUploadOpen,
+        isBusy: isUploading || isCompressing || opLoading,
+        setGalleryItems,
+        setError,
+        setIsUploading,
+        setIsCompressing,
+        setUploadProgress,
+        reportSave,
+        reportUploadError,
+        reportAddMediaError,
+        refreshAllowance,
+        ...gallery
+    });
 
     const {
         handleFeaturedRemove,
@@ -463,23 +336,24 @@ export function usePhotoSection({
         setOpLoading,
         reportUploadError,
         confirmRemoval,
-        onUsageChanged: refreshAllowance
+        onUsageChanged: refreshAllowance,
+        reportsToChip
     });
 
     const anyOpInFlight = isUploading || isCompressing || opLoading;
     const opsReady = isHydrated;
 
     return {
+        ...galleryUpload,
+        reloadMedia,
         featuredItem,
         coverProposal,
         galleryItems,
         isUploading,
         isCompressing,
         uploadProgress,
-        uploadBatch,
         error,
         isDragOverFeatured,
-        isDragOverGallery,
         isGalleryFull,
         allowance,
         capView,
@@ -491,16 +365,11 @@ export function usePhotoSection({
         mediaLoadSucceeded,
         anyOpInFlight,
         featuredInputRef,
-        galleryInputRef,
         handleFeaturedSelect,
         handleFeaturedDrop,
         handleFeaturedDragOver,
         handleFeaturedDragLeave,
         handleFeaturedRemove,
-        handleGallerySelect,
-        handleGalleryDrop,
-        handleGalleryDragOver,
-        handleGalleryDragLeave,
         handleGalleryRemove,
         handlePromoteToFeatured,
         handleMoveUp,

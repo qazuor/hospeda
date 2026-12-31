@@ -22,7 +22,9 @@ import {
     AccommodationAdminSearchSchema,
     type AccommodationByDestinationParams,
     AccommodationByDestinationParamsSchema,
+    type AccommodationComparisonItem,
     AccommodationComparisonRequestSchema,
+    type AccommodationComparisonResponse,
     type AccommodationCreateDraftHttp,
     AccommodationCreateDraftHttpSchema,
     type AccommodationCreateInput,
@@ -141,6 +143,7 @@ import { hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction.js';
 import { findAccommodationsWithReadyUnit } from '../accommodation-unit';
 import { readAccommodationFamily } from '../accommodation-unit/accommodation-family';
+import { readComparedUnitFields } from '../accommodation-unit/compared-unit-fields';
 import { dropDerivedFields } from '../accommodation-unit/derived-fields-guard';
 import {
     lockCommonArea,
@@ -2588,7 +2591,7 @@ export class AccommodationService extends BaseCrudService<
         actor: Actor,
         data: { ids: string[] },
         _ctx?: ServiceContext
-    ): Promise<ServiceOutput<{ items: AccommodationSummary[] }>> {
+    ): Promise<ServiceOutput<AccommodationComparisonResponse>> {
         return this.runWithLoggingAndValidation({
             methodName: 'compareByIds',
             input: { ...data, actor },
@@ -2664,9 +2667,13 @@ export class AccommodationService extends BaseCrudService<
                 const projectedItems = withPrivacy as WithApproxLocation[];
 
                 // Build an id-keyed map for O(n) reordering
-                const summaryMap = new Map<string, AccommodationSummary>();
+                const summaryMap = new Map<string, AccommodationComparisonItem>();
+                // Only what the actor sees counts: a hidden complex must not change the answer.
+                const besideComplex = projectedItems.some(
+                    (item) => readAccommodationFamily(item) !== 'SINGLE'
+                );
                 for (const item of projectedItems) {
-                    const summary: AccommodationSummary = {
+                    const summary: AccommodationComparisonItem = {
                         id: item.id,
                         name: item.name,
                         slug: item.slug,
@@ -2686,14 +2693,15 @@ export class AccommodationService extends BaseCrudService<
                         }),
                         ...(item.cityDestination !== undefined && {
                             cityDestination: item.cityDestination
-                        })
+                        }),
+                        ...readComparedUnitFields({ accommodation: item, besideComplex })
                     };
                     summaryMap.set(item.id, summary);
                 }
 
                 // Reorder to match the original ids order (inArray/findByIds does NOT
                 // preserve order). IDs missing from the viewable set are simply omitted.
-                const items: AccommodationSummary[] = [];
+                const items: AccommodationComparisonItem[] = [];
                 for (const id of validated.ids) {
                     const summary = summaryMap.get(id);
                     if (summary) {

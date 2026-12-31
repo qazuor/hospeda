@@ -4,6 +4,7 @@
  * Used internally by FilterSidebar to keep the main component under 500 lines.
  */
 
+import { useId } from 'react';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -58,6 +59,9 @@ export function FilterGroupContent({
     onSearchChange
 }: FilterGroupContentProps) {
     const { t } = createTranslations(locale);
+    // The panel is in the page twice, sidebar and closed drawer. With one name for both, the browser
+    // keeps a single radio checked between them and the sidebar shows none.
+    const radioName = `${group.id}-${useId()}`;
 
     if (group.type === 'search') {
         const commit = (next: string) => {
@@ -116,8 +120,8 @@ export function FilterGroupContent({
                         <input
                             type="radio"
                             className={styles.radio}
-                            name={group.id}
-                            checked={(state.selections[group.id] ?? [])[0] === opt.value}
+                            name={radioName}
+                            checked={((state.selections[group.id] ?? [])[0] ?? '') === opt.value}
                             onChange={() =>
                                 dispatch({
                                     type: 'SET_RADIO',
