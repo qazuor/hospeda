@@ -174,6 +174,35 @@ describe('the units of a listing', () => {
         ]);
     });
 
+    it('shows as cover only a photo guests can see, and one in review is not missing (HOS-4028)', async () => {
+        const first = await createGroup('Para 4', 1);
+        const second = await createGroup('Para 2', 1);
+        const photo = (unitGroupId: string, name: string, sortOrder: number, state: string) => ({
+            accommodationId: ids.accommodationId,
+            state: 'visible' as const,
+            unitGroupId,
+            url: `https://example.com/${name}.jpg`,
+            sortOrder,
+            moderationState: state as 'APPROVED'
+        });
+        await getServiceTestDb()
+            .insert(accommodationMedia)
+            .values([
+                photo(first.group.id, 'pending', 0, 'PENDING'),
+                photo(first.group.id, 'rejected', 1, 'REJECTED'),
+                photo(first.group.id, 'approved', 2, 'APPROVED'),
+                photo(second.group.id, 'only-pending', 0, 'PENDING')
+            ]);
+
+        const { data } = await list();
+
+        expect(data?.groups.map(({ coverUrl }) => coverUrl)).toEqual([
+            'https://example.com/approved.jpg',
+            null
+        ]);
+        for (const { missing } of data?.groups ?? []) expect(missing).not.toContain('photo');
+    });
+
     it('counts what the owner publishes, among all their complexes and this one', async () => {
         const mine = await createGroup('Para 4', 3);
         await setListing(other.accommodationId, {
@@ -284,6 +313,25 @@ describe('the photos of a group (HOS-4028)', () => {
         expect((await photosOf(group.id, owner, other.accommodationId)).error?.code).toBe(
             'NOT_FOUND'
         );
+    });
+
+    it('do not exist when the group or the listing is deleted', async () => {
+        const db = getServiceTestDb();
+        const deletedAt = new Date();
+        const gone = await createGroup('Para 4', 1);
+        const live = await createGroup('Para 2', 1);
+        await db
+            .update(accommodationUnitGroups)
+            .set({ deletedAt })
+            .where(eq(accommodationUnitGroups.id, gone.group.id));
+        expect((await photosOf(gone.group.id)).error?.code).toBe('NOT_FOUND');
+        expect((await photosOf(live.group.id)).data).toEqual([]);
+
+        await db
+            .update(accommodations)
+            .set({ deletedAt })
+            .where(eq(accommodations.id, ids.accommodationId));
+        expect((await photosOf(live.group.id)).error?.code).toBe('NOT_FOUND');
     });
 });
 

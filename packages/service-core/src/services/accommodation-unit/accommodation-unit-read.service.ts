@@ -185,11 +185,15 @@ export class AccommodationUnitReadService extends BaseService {
                         state: 'visible',
                         tx
                     });
-                    // The photos come in the owner's order: the first of a group is its cover.
+                    // The photos come in the owner's order: the cover of a group is the first one
+                    // guests can see. One in review still counts as a photo to publish.
+                    const withPhoto = new Set<string>();
                     const covers = new Map<string, string>();
                     for (const photo of photos.get(accommodationId) ?? []) {
                         const groupId = readPhotoUnitGroupId({ photo });
-                        if (groupId !== null && !covers.has(groupId))
+                        if (groupId === null) continue;
+                        withPhoto.add(groupId);
+                        if (photo.moderationState === 'APPROVED' && !covers.has(groupId))
                             covers.set(groupId, photo.url);
                     }
                     const unitsOf = (groupId: string): readonly SelectAccommodationUnit[] =>
@@ -206,7 +210,7 @@ export class AccommodationUnitReadService extends BaseService {
                             coverUrl: covers.get(group.id) ?? null,
                             missing: resolveUnitGroupMissing({
                                 group,
-                                hasVisiblePhoto: covers.has(group.id)
+                                hasVisiblePhoto: withPhoto.has(group.id)
                             })
                         })),
                         publishedUnits: await accommodationUnitModel.countUsingCap({
