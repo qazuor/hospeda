@@ -23,6 +23,7 @@ import {
 import { readManualActivationBlockers } from './agreement-response-window.ts';
 import { agreementPeriodEnd } from './manual-agreement-calendar.ts';
 import { readAgreementPeriodTerms } from './read-agreement-period-terms.ts';
+import { assertAgreementTermsValid } from './validate-agreement-terms.ts';
 
 /**
  * The MP1 branch of an agreement payer (HOS-2211, D28): what MP1 does differently when the
@@ -61,7 +62,7 @@ async function assertOfferStillOpen(input: {
     if (offer.version !== 'OFFERED') throw agreementVersionNotOffered();
 }
 
-/** Refuses the activation a title, a grant or a previous agreement stands in the way of. */
+/** Refuses the activation a term problem, a title, a grant or a previous agreement forbids. */
 async function assertActivationUnblocked(input: {
     readonly tx: DrizzleClient;
     readonly agreementVersionId: string;
@@ -69,7 +70,12 @@ async function assertActivationUnblocked(input: {
     const { tx, agreementVersionId } = input;
     const terms = await agreementModel.findVersionWithLines({ tx, versionId: agreementVersionId });
     if (!terms) throw new Error('Agreement payer version does not exist');
-    const { blocking, previousAgreementId } = await readManualActivationBlockers({ tx, terms });
+    const { problems, blocking, previousAgreementId } = await readManualActivationBlockers({
+        tx,
+        terms
+    });
+    // The 422 term problems come before the 409 blockers, as at the offer.
+    assertAgreementTermsValid({ problems, blocking: [] });
     if (blocking.length > 0) throw agreementVerticalBlocked(blocking);
     if (previousAgreementId) throw agreementPreviousNotEnded({ previousAgreementId });
 }
@@ -83,7 +89,8 @@ async function assertActivationUnblocked(input: {
  * @param input.payer - The pending `ACUERDO` payer
  * @param input.now - The registration instant
  * @returns The period start and the next installment instant
- * @throws ServiceError 409 when the version or the agreement is no longer `OFFERED`, when a title
+ * @throws ServiceError 422 `AGREEMENT_TOURIST_VIP_REDUNDANT` when a plan bought outside already
+ *   includes the tourist line; 409 when the version or the agreement is no longer `OFFERED`, a title
  *   or grant covers a line vertical, or while a previous agreement is still active
  */
 export async function planFirstAgreementRegistration(input: {

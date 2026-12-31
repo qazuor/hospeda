@@ -13,6 +13,7 @@ import {
 } from '../../../src/services/billing/subscription/register-manual-payment.service.js';
 import { agreementFixtureNow } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import { capAt, ordinary } from './support/agreement-dry-run-fixtures.js';
 import {
     day,
     endTitle,
@@ -49,16 +50,30 @@ afterEach(async () => {
             })
             .where(db.inArray(db.permanentGrants.beneficiaryUserId, beneficiaries));
     await cleanOffers();
+    await getServiceTestDb()
+        .delete(db.platformSettings)
+        .where(
+            db.inArray(db.platformSettings.key, [
+                'billing.agreementDefaults',
+                'billing.paidSignupsFreeze'
+            ])
+        );
     await retireAgreements();
 });
 afterAll(closeServiceTestPool);
 
 /** A MANUAL offer over venues, made while the customer holds a venue title or not. */
-async function manualOffer(input: { readonly titled: boolean }) {
+async function manualOffer(input: {
+    readonly titled: boolean;
+    readonly verticals?: readonly V[];
+    readonly amountMinor?: number;
+}) {
     const { userId, actor } = await people();
     customers.push(userId);
     const titleId = input.titled ? await title(userId, agreementFixtureNow) : null;
-    const request = offerRequest({ userId, ...MANUAL, lines: [await lineOf(V.VENUE)] });
+    const lines = await Promise.all((input.verticals ?? [V.VENUE]).map(lineOf));
+    const amount = input.amountMinor === undefined ? {} : { amountMinor: input.amountMinor };
+    const request = offerRequest({ userId, ...MANUAL, lines, ...amount });
     const { agreementId, versionId } = await offer(actor, request);
     const target = { agreementId, versionId, customerUserId: userId };
     return { userId, actor, titleId, ...target, target, ...jobFor(agreementId) };
@@ -195,6 +210,19 @@ describe('a MANUAL offer made over live titles', () => {
         expect(await installments(o.userId)).toEqual([]);
     });
 
+    it('waits while a plan bought outside includes its tourist line (D18)', async () => {
+        const o = await manualOffer({ titled: true, verticals: [V.VENUE, V.TOURIST] });
+        const vip = await buyVipOutside(o.userId);
+        await endTitle(o.titleId ?? '');
+
+        expect(await issue(o, day(3))).toBe(false);
+        expect(await installments(o.userId)).toEqual([]);
+
+        await endTitle(vip.subscriptionId);
+        expect(await issue(o, day(4))).toBe(true);
+        expect(await installments(o.userId)).toHaveLength(1);
+    });
+
     it('never recreates an issued installment that lapsed', async () => {
         const o = await manualOffer({ titled: true });
         await endTitle(o.titleId ?? '');
@@ -206,6 +234,12 @@ describe('a MANUAL offer made over live titles', () => {
         expect(await installments(o.userId)).toHaveLength(1);
     });
 });
+
+/** A plan bought outside the agreement that includes Tourist VIP. */
+const buyVipOutside = (userId: string) =>
+    getServiceTestDb().transaction((tx) =>
+        ordinary(tx, { userId, vertical: V.ACCOMMODATION, inheritsTouristVip: true })
+    );
 
 describe('the first registration of a MANUAL agreement (AC-3.7)', () => {
     async function registration(o: Offer, at: Date) {
@@ -232,6 +266,40 @@ describe('the first registration of a MANUAL agreement (AC-3.7)', () => {
             preview: () => previewManualPaymentRegistration(input, ports)
         };
     }
+
+    it('refuses a tourist line a plan bought outside already includes (D18)', async () => {
+        const o = await manualOffer({ titled: false, verticals: [V.TOURIST] });
+        await buyVipOutside(o.userId);
+        const r = await registration(o, day(1));
+        const before = [await rows(o.userId), await installments(o.userId)];
+        const refusal = {
+            code: 'VALIDATION_ERROR',
+            reason: 'AGREEMENT_TOURIST_VIP_REDUNDANT'
+        };
+
+        await expect(r.preview()).rejects.toMatchObject(refusal);
+        await expect(r.register()).rejects.toMatchObject(refusal);
+
+        expect([await rows(o.userId), await installments(o.userId)]).toEqual(before);
+    });
+
+    it('takes a MANUAL payment above the CARD cap with signups frozen (AC-12.8)', async () => {
+        const o = await manualOffer({ titled: true, amountMinor: 900_000 });
+        await getServiceTestDb().transaction((tx) => capAt(tx, o.actor.id, 100_000));
+        await getServiceTestDb()
+            .insert(db.platformSettings)
+            .values({
+                key: 'billing.paidSignupsFreeze',
+                value: { frozen: true },
+                updatedBy: o.actor.id
+            });
+        await endTitle(o.titleId ?? '');
+        expect(await issue(o, day(3))).toBe(true);
+
+        await (await registration(o, day(4))).register();
+
+        expect((await payerOf(o.userId)).status).toBe('ACTIVE');
+    });
 
     it('refuses over a grant acquired after issuance and writes nothing', async () => {
         const o = await manualOffer({ titled: false });

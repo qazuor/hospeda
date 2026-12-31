@@ -25,7 +25,10 @@ import { checkAgreementAuthorizable } from './evaluate-agreement-authorize.ts';
 import type { AgreementBlockingRow } from './find-agreement-blockers.ts';
 import { readCustomerOpenAgreements } from './read-customer-open-agreements.ts';
 import { readLiveVersionPayer } from './read-offered-version.ts';
-import { validateAgreementTerms } from './validate-agreement-terms.ts';
+import {
+    type AgreementValidationResult,
+    validateAgreementTerms
+} from './validate-agreement-terms.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -70,13 +73,16 @@ async function readOldestTitleAt(input: {
 }
 
 /**
- * What keeps a MANUAL offer from being activated: the titles over its verticals and another
- * `ACTIVE` agreement of the customer (D34). The same attempt's children never count.
+ * What keeps a MANUAL offer from being activated: the term problems that can appear after the
+ * offer (a Tourist VIP bought outside, D18), the titles over its verticals and another `ACTIVE`
+ * agreement of the customer (D34). The same attempt's children never count. The amount cap and the
+ * signup freeze are CARD's alone (D36, AC-12.8).
  */
 export async function readManualActivationBlockers(input: {
     readonly tx: DrizzleClient;
     readonly terms: OfferTerms;
 }): Promise<{
+    readonly problems: AgreementValidationResult['problems'];
     readonly blocking: readonly AgreementBlockingRow[];
     readonly previousAgreementId: string | null;
 }> {
@@ -102,7 +108,11 @@ export async function readManualActivationBlockers(input: {
     const previous = open.find(
         (row) => row.agreementId !== terms.agreement.id && row.status === 'ACTIVE'
     );
-    return { blocking: validation.blocking, previousAgreementId: previous?.agreementId ?? null };
+    return {
+        problems: validation.problems,
+        blocking: validation.blocking,
+        previousAgreementId: previous?.agreementId ?? null
+    };
 }
 
 /**
@@ -129,7 +139,12 @@ export async function readAgreementActivationBlock(input: {
         if (verdict.allowed) return { blocked: false, since: null };
         return titles(verdict.blocking ?? []);
     }
-    const { blocking, previousAgreementId } = await readManualActivationBlockers({ tx, terms });
+    const { problems, blocking, previousAgreementId } = await readManualActivationBlockers({
+        tx,
+        terms
+    });
+    // As CARD's verdict: a term problem comes first and carries no date.
+    if (problems.length > 0) return { blocked: true, since: null };
     if (blocking.length > 0) return titles(blocking);
     return { blocked: previousAgreementId !== null, since: null };
 }
