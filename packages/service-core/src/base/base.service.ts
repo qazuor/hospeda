@@ -59,7 +59,7 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
         schema: TInput;
         ctx?: ServiceContext;
         authorize?: (input: { readonly actor: Actor }) => void;
-        /** Safe projection for sensitive operations: logged instead of the input and the result, and suppresses raw error text. */
+        /** Safe projection for sensitive operations: logged instead of the input, and of the result without `logOutput`; suppresses raw error text. */
         privateLogInput?: Readonly<Record<string, unknown>>;
         /** Safe projection of the result for the completion log, when it carries PII. */
         logOutput?: (result: TOutput) => unknown;
@@ -123,10 +123,10 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
             }
             const validData = validationResult.data;
             const result = await execute(validData, actor, resolvedCtx);
-            // The result of a sensitive operation is as private as its input.
+            // The result of a sensitive operation is as private as its input, unless it says what is safe.
             logMethodEnd(
                 `${this.entityName}.${methodName}`,
-                privateLogInput ?? (logOutput ? logOutput(result) : result)
+                logOutput ? logOutput(result) : (privateLogInput ?? result)
             );
             return { data: result };
         } catch (error) {

@@ -153,6 +153,7 @@ export class DirectEmailGroupService extends BaseService {
             authorize: ({ actor: caller }) => checkCanSendDirectEmail(caller),
             // The subject and the body are free text: they stay out of the log.
             privateLogInput: { segment: input.segment, idempotencyKey: input.idempotencyKey },
+            logOutput: ({ messageId, total, isReplay }) => ({ messageId, total, isReplay }),
             execute: async (validated, _actor, { tx }) => {
                 const replay = () => this.findReplay({ actor, request: validated, tx });
                 // The same key may have been stored, and even started to go out, since the first
