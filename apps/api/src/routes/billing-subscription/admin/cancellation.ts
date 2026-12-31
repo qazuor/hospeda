@@ -1,11 +1,11 @@
 import { SUBSCRIPTION_STATUSES } from '@repo/db';
 import {
+    AdminSubscriptionCancellationPreviewResponseSchema,
     AdminSubscriptionCancellationRequestSchema,
     AdminSubscriptionCancellationResponseSchema,
     PermissionEnum,
     ServiceErrorCode,
-    SubscriptionCancellationParamsSchema,
-    SubscriptionCancellationPreviewResponseSchema
+    SubscriptionCancellationParamsSchema
 } from '@repo/schemas';
 import {
     CANCEL_ACTIVE_REJECTIONS,
@@ -23,7 +23,7 @@ import { AuditEventType, auditLog } from '../../../utils/audit-logger';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
 import { buildSelfCancellationPorts } from '../cancellation-ports';
-import { readSubscription } from '../read-subscription';
+import { readSubscription, subscriptionRefOf } from '../read-subscription';
 
 /** Route-specific typed cancellation refusals. */
 export const ADMIN_CANCELLATION_ROUTE_REJECTIONS = [
@@ -97,7 +97,7 @@ export const adminSubscriptionCancellationPreviewRoute = createAdminRoute({
     tags: ['Billing subscriptions', 'Admin'],
     requiredPermissions: [PermissionEnum.BILLING_CANCEL_SUBSCRIPTION],
     requestParams: SubscriptionCancellationParamsSchema.shape,
-    responseSchema: SubscriptionCancellationPreviewResponseSchema,
+    responseSchema: AdminSubscriptionCancellationPreviewResponseSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) => {
         const actor = getActorFromContext(ctx);
         const id = params.subscriptionId as string;
@@ -127,7 +127,7 @@ export const adminSubscriptionCancellationPreviewRoute = createAdminRoute({
                 resourceId: id,
                 metadata: { subjectId: found.subjectId }
             });
-            return preview;
+            return { ...preview, subscription: await subscriptionRefOf(found) };
         } catch (error) {
             return answerAdminCancellationRejection({ error, ctx });
         }

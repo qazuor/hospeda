@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 import { CancellationReasonSchema } from '../../enums/cancellation-reason.schema.js';
-import type {
-    SubscriptionCancellationParamsSchema,
+import {
+    type SubscriptionCancellationParamsSchema,
     SubscriptionCancellationPreviewResponseSchema
 } from './subscription-self-cancel.schema.js';
 
@@ -11,6 +12,15 @@ export const AdminSubscriptionCancellationExpectedOriginSchema = z.enum([
     'GRACE_PERIOD',
     'SUSPENDED'
 ]);
+
+/**
+ * What the owner sees before cancelling, plus whose subscription it is (HOS-4573). Only the admin
+ * route answers the reference: the owner's own preview keeps its contract.
+ */
+export const AdminSubscriptionCancellationPreviewResponseSchema = z.intersection(
+    SubscriptionCancellationPreviewResponseSchema,
+    z.object({ subscription: EntityRefSchema })
+);
 
 /** Request body for administrative cancellation without a refund. */
 export const AdminSubscriptionCancellationRequestSchema = z.strictObject({
@@ -57,9 +67,9 @@ export type AdminSubscriptionCancellationExpectedOrigin = z.infer<
 export type AdminSubscriptionCancellationResponse = z.infer<
     typeof AdminSubscriptionCancellationResponseSchema
 >;
-/** Reused cancellation preview response shape. */
+/** Parsed response of the administrative cancellation preview. */
 export type AdminSubscriptionCancellationPreviewResponse = z.infer<
-    typeof SubscriptionCancellationPreviewResponseSchema
+    typeof AdminSubscriptionCancellationPreviewResponseSchema
 >;
 /** Reused cancellation route parameters. */
 export type AdminSubscriptionCancellationParams = z.infer<
