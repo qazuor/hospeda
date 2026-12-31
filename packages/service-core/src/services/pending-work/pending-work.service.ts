@@ -33,7 +33,7 @@ export class PendingWorkService {
         );
 
         const queues = await Promise.all(
-            providers.map((provider) => this.readQueue({ provider, now }))
+            providers.map((provider) => this.readQueue({ provider, now, actor: input.actor }))
         );
         return { queues, generatedAt };
     }
@@ -41,8 +41,9 @@ export class PendingWorkService {
     private async readQueue(input: {
         provider: PendingQueueProvider;
         now: Date;
+        actor: Actor;
     }): Promise<QueueRow> {
-        const { provider, now } = input;
+        const { provider, now, actor } = input;
         let timer: ReturnType<typeof setTimeout> | undefined;
         let timedOut = false;
         try {
@@ -52,7 +53,10 @@ export class PendingWorkService {
                     reject(new Error('Pending queue timed out'));
                 }, QUEUE_TIMEOUT_MS);
             });
-            const { count, oldestAt } = await Promise.race([provider.read({ now }), timeout]);
+            const { count, oldestAt } = await Promise.race([
+                provider.read({ now, actor }),
+                timeout
+            ]);
             return {
                 key: provider.key,
                 status: 'ok',

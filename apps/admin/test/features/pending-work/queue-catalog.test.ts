@@ -3,10 +3,33 @@ import { trans } from '@repo/i18n';
 import { PendingQueueKeySchema } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { photoQueueSearch } from '@/features/moderation-queue/hooks/usePhotoReviewQueue';
+import { reviewQueueSearch } from '@/features/moderation-queue/hooks/useReviewQueue';
 import { videoQueueSearch } from '@/features/moderation-queue/hooks/useVideoReviewQueue';
 import { QUEUE_CATALOG } from '@/features/pending-work/queue-catalog';
 
 describe('Pending work queue catalog', () => {
+    it.each([
+        ['destinationReviews', 'destinos', undefined],
+        ['accommodationReviews', 'alojamientos', undefined],
+        ['venueReviews', 'locales', undefined],
+        ['experienceReviews', 'experiencias', undefined],
+        ['accommodationReviewReplies', 'alojamientos', 'respuestas'],
+        ['venueReviewReplies', 'locales', 'respuestas'],
+        ['experienceReviewReplies', 'experiencias', 'respuestas']
+    ] as const)('opens %s in the matching pending review view', (key, tipo, vista) => {
+        const queue = QUEUE_CATALOG[key];
+        expect(queue).toMatchObject({ to: '/pendientes/resenas', urgency: 'rest' });
+        expect(reviewQueueSearch.parse(queue.search)).toMatchObject({ tipo, estado: 'PENDING' });
+        expect(reviewQueueSearch.parse(queue.search).vista).toBe(vista);
+    });
+
+    it('opens both host-trade sections with only pending work', () => {
+        expect(QUEUE_CATALOG.hostTradeReviews).toMatchObject({
+            to: '/clientes/oficios/moderacion',
+            search: { estado: 'PENDING' },
+            urgency: 'rest'
+        });
+    });
     it('opens the pending media queues on all listing types', () => {
         expect(QUEUE_CATALOG.photos).toMatchObject({ to: '/pendientes/fotos', urgency: 'rest' });
         expect(photoQueueSearch.parse(QUEUE_CATALOG.photos.search)).toEqual({ page: 1 });

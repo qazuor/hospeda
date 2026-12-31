@@ -7,6 +7,7 @@ import { PostTagForm } from '@/components/tags/PostTagForm';
 import { expectNoUnhandledRejection } from '../../helpers/unhandled-rejection';
 
 vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));
+vi.unmock('@/hooks/use-translations');
 const { addToast } = vi.hoisted(() => ({ addToast: vi.fn() }));
 
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ addToast }) }));
@@ -18,6 +19,18 @@ const defaults = {
     icon: 'star',
     description: 'Descripción'
 };
+
+it('labels the blog tag creation form in Spanish', () => {
+    render(
+        <PostTagForm
+            mode="create"
+            isSubmitting={false}
+            onSubmit={vi.fn()}
+        />
+    );
+    expect(screen.getByRole('form', { name: 'Crear etiqueta del blog' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Crear etiqueta del blog' })).toBeVisible();
+});
 
 const cases = [
     { name: 'admin', Form: AdminTagForm, extra: { tagType: 'SYSTEM' } as const, body: {} },

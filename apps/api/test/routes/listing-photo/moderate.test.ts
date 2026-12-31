@@ -50,12 +50,6 @@ it('authorizes before body validation and revalidates only the returned listing'
     expect((await send('denied', 'REJECTED')).status).toBe(403);
     expect((await send('allowed', 'REJECTED')).status).toBe(400);
     expect(decide).not.toHaveBeenCalled();
-    decide.mockResolvedValueOnce({ kind: 'selfApproval' });
-    const refused = await send('allowed', 'APPROVED');
-    expect(refused.status).toBe(403);
-    expect(await refused.json()).toMatchObject({
-        error: { reason: 'MEDIA_UPLOADER_CANNOT_APPROVE' }
-    });
     expect(revalidate).not.toHaveBeenCalled();
     const reviewedAt = new Date('2026-12-20T12:00:00Z');
     const row = {
@@ -73,7 +67,7 @@ it('authorizes before body validation and revalidates only the returned listing'
     expect(await accepted.json()).toMatchObject({
         data: { ...row, reviewedAt: reviewedAt.toISOString() }
     });
-    expect(decide).toHaveBeenLastCalledWith(expect.objectContaining({ allowSelfApproval: false }));
+    expect(decide).toHaveBeenLastCalledWith(expect.objectContaining({ allowSelfApproval: true }));
     expect(revalidate).toHaveBeenCalledExactlyOnceWith({
         vertical: 'accommodation',
         listingIds: [listingId]

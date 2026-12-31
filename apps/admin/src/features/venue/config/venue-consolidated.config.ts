@@ -209,7 +209,10 @@ function createVenueLocationSection(
                         number: 'location.number',
                         destinationId: 'destinationId'
                     },
-                    geocodingCountryCodes: ['ar']
+                    geocodingCountryCodes: ['ar'],
+                    // HOS-4511: a venue's public map is exact (HOS-2189), not
+                    // an approximate area.
+                    hidePrivacyNotice: true
                 }
             }
         ]
