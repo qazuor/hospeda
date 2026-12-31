@@ -416,6 +416,8 @@
                     "feminine": "Conectada com outro calendário",
                     "masculine": "Conectado com outro calendário"
                 },
+                "failed": "{{source}}: a última atualização falhou",
+                "failedOther": "Outro calendário: a última atualização falhou",
                 "choose": "Google Calendar: falta escolher o calendário",
                 "none": "Sem calendário conectado"
             },
@@ -475,6 +477,7 @@
                 },
                 "plans": "Ver planos",
                 "question": "Qual você esconde para publicar {{name}}?",
+                "notEnough": "Esconder {{name}} não basta: você já publicou mais do que seu plano inclui.",
                 "swap": "Esconder e publicar"
             },
             "last": {
@@ -520,6 +523,7 @@
                 "done": "Pronto. Excluímos {{name}}.",
                 "doneGroup": "Pronto. Excluímos {{name}} e o grupo.",
                 "error": "Não foi possível excluir. Tente de novo.",
+                "unread": "Não foi possível conferir o grupo, então não excluímos nada. Tente de novo.",
                 "unconfirmed": "Não foi possível confirmar se foi excluído. Tente de novo."
             }
         }
