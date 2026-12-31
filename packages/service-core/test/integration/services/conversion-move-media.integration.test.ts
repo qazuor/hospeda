@@ -2,11 +2,14 @@
  * HOS-55 U13.9 — merging listings brings their photos to one gallery with one cover (AC-18.20),
  * against PostgreSQL. Where each photo goes is in `photo-placement.test.ts`.
  */
-import { accommodationMedia, asc, eq, inArray } from '@repo/db';
+import { accommodationConversions, accommodationMedia, asc, eq, inArray } from '@repo/db';
+import { type ConversionPlan, ServiceErrorCode } from '@repo/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     AccommodationConversionService,
-    APPLY_CONVERSION_STEPS
+    APPLY_CONVERSION_STEPS,
+    computeConversionPlanHash,
+    readConversionSource
 } from '../../../src/services/accommodation-conversion';
 import { flagsOn } from './accommodation-conversion.helpers';
 import { arrange, cleanConversions, NOW } from './apply-conversion.helpers';
@@ -228,6 +231,92 @@ describe('photos sent to replace a cover, still without review', () => {
             });
         }
         expect(after.filter(({ isFeatured }) => isFeatured)).toHaveLength(1);
+    });
+});
+
+describe('a cover nobody approved', () => {
+    const service = new AccommodationConversionService({
+        flags: flagsOn,
+        readUnitLimit: async () => 5,
+        readPhotoCaps: async () => ({ gallery: 15, unitGroup: 5 })
+    });
+    const review = (id: string, moderationState: 'PENDING' | 'REJECTED') =>
+        getServiceTestDb()
+            .update(accommodationMedia)
+            .set({ moderationState })
+            .where(eq(accommodationMedia.id, id));
+    const coverOf = async (id: string) =>
+        (await photosOf([id])).find(({ isFeatured }) => isFeatured)?.id ?? '';
+
+    it.each([
+        'PENDING',
+        'REJECTED'
+    ] as const)('is refused in the preview when it is %s, and no plan is stored with it', async (state) => {
+        const world = await arrange();
+        const coverPhotoId = await coverOf(world.targetId);
+        const plan = { ...((await world.read()).conversion.plan as object), coverPhotoId };
+        await review(coverPhotoId, state);
+        const refusal = {
+            code: ServiceErrorCode.VALIDATION_ERROR,
+            reason: 'CONVERSION_PLAN_INVALID',
+            details: { problems: [{ reason: 'COVER_NOT_APPROVED', ids: [coverPhotoId] }] }
+        };
+        const input = { actor: world.admin, conversionId: world.conversionId };
+
+        await expect(service.preview({ ...input, plan })).rejects.toMatchObject(refusal);
+        await expect(service.savePlan({ ...input, input: { plan } })).rejects.toMatchObject(
+            refusal
+        );
+    });
+
+    it('is checked again when the conversion is applied, whatever the owner accepted', async () => {
+        const world = await arrange();
+        await review(await coverOf(world.targetId), 'REJECTED');
+        // An acceptance of the listings as they are now: only the cover is wrong.
+        const { conversion } = await world.read();
+        const planHash = computeConversionPlanHash({
+            plan: conversion.plan as ConversionPlan,
+            source: await readConversionSource({ conversion, tx: getServiceTestDb() })
+        });
+        await getServiceTestDb()
+            .update(accommodationConversions)
+            .set({ planHash })
+            .where(eq(accommodationConversions.id, world.conversionId));
+        const before = await photosOf([world.targetId]);
+
+        await expect(world.apply()).rejects.toMatchObject({
+            code: ServiceErrorCode.CONVERSION_STALE
+        });
+
+        expect((await world.read()).conversion).toMatchObject({
+            status: 'PREPARED',
+            acceptedAt: null
+        });
+        expect(await photosOf([world.targetId])).toEqual(before);
+    });
+
+    it('does not stop a conversion without a cover: the listing ends with none', async () => {
+        let pending = '';
+        const world = await arrange({
+            prepare: async ([id]) => {
+                pending = await coverOf(id ?? '');
+                await review(pending, 'PENDING');
+            }
+        });
+        const { preview } = await service.preview({
+            actor: world.admin,
+            conversionId: world.conversionId
+        });
+        expect(preview.notices).toContainEqual({ code: 'NO_COVER' });
+
+        await world.apply();
+
+        const after = await photosOf([world.targetId]);
+        expect(after.filter(({ isFeatured }) => isFeatured)).toEqual([]);
+        expect(after.find(({ id }) => id === pending)).toMatchObject({
+            state: 'visible',
+            moderationState: 'PENDING'
+        });
     });
 });
 

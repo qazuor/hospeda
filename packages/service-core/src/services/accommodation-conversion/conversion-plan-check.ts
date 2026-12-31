@@ -21,6 +21,7 @@ export interface ConversionPlanProblem {
         | 'UNKNOWN_PHOTO'
         | 'PHOTO_WITHOUT_DESTINATION'
         | 'PHOTO_ALREADY_ARCHIVED'
+        | 'COVER_NOT_APPROVED'
         | 'UNKNOWN_AMENITY'
         | 'AMENITY_WITHOUT_SCOPE'
         | 'UNKNOWN_FEATURE'
@@ -160,6 +161,13 @@ export function findConversionPlanProblems({
                         archived.has(photoId) && destination !== 'ARCHIVED'
                 )
                 .map(({ photoId }) => photoId)
+        },
+        {
+            // The same rule as choosing a cover anywhere else. A plan may have none.
+            reason: 'COVER_NOT_APPROVED',
+            ids: photos
+                .filter(({ id, isApproved }) => id === plan.coverPhotoId && !isApproved)
+                .map(({ id }) => id)
         },
         {
             reason: 'UNKNOWN_AMENITY',
