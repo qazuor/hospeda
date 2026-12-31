@@ -260,9 +260,8 @@ async function addVersion(input: {
     return id;
 }
 
-/** A private accommodation plan version, what an agreement line points at. */
-async function privatePlanVersion(): Promise<string> {
-    const vertical = 'accommodation';
+/** A private plan version of that vertical, what an agreement line points at. */
+async function privatePlanVersion(vertical = 'accommodation'): Promise<string> {
     const ids = {
         origin: crypto.randomUUID(),
         plan: crypto.randomUUID(),
@@ -332,6 +331,25 @@ async function activate(c: Claimed, versionId: string) {
         vertical,
         planVersionId: ids.planVersion,
         payerSubscriptionId: ids.payer,
+        paymentMethod: 'AGREEMENT',
+        status: 'ACTIVE'
+    });
+}
+
+/** A venue child of the activated agreement's payer. */
+async function coverVenue(c: Claimed) {
+    const [payer] = await getDb()
+        .select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(and(eq(subscriptions.userId, c.userId), eq(subscriptions.class, 'ACUERDO')));
+    if (!payer) throw new Error('Nothing to cover with');
+    const planVersionId = await privatePlanVersion('venue');
+    await getDb().insert(subscriptions).values({
+        userId: c.userId,
+        class: 'PRINCIPAL',
+        vertical: 'venue',
+        planVersionId,
+        payerSubscriptionId: payer.id,
         paymentMethod: 'AGREEMENT',
         status: 'ACTIVE'
     });
@@ -407,7 +425,43 @@ describe('a claimed draft that had to wait for an agreement (HOS-4544)', () => {
             trials: []
         };
         expect(await signIn(c)).toMatchObject(activated);
-        expect(await signIn(c)).toMatchObject({ venue: DRAFT, trials: [] });
+        // A later change that covers the venue does not turn the draft automatic again.
+        await coverVenue(c);
+        expect(await signIn(c)).toMatchObject({ ...activated, venue: DRAFT });
+    });
+
+    it('stays explicit although a newer agreement covers the vertical', async () => {
+        const c = await claimedDrafts();
+        await closeAgreement(c, 'WITHDRAWN');
+        const agreementId = crypto.randomUUID();
+        await getDb().insert(agreements).values({
+            id: agreementId,
+            customerUserId: c.userId,
+            tradeName: 'Second agreement',
+            status: 'OFFERED',
+            createdBy: c.userId
+        });
+        const versionId = await addVersion({ agreementId, userId: c.userId, versionNumber: 1 });
+        await activate({ ...c, agreementId }, versionId);
+        publicationControls.covered = true;
+
+        expect(await signIn(c)).toMatchObject(explicitDrafts);
+    });
+
+    it('owes nothing to an agreement that closed before the draft was prepared', async () => {
+        const c = await claimedDrafts();
+        await closeAgreement(c, 'WITHDRAWN');
+        await getDb()
+            .update(agreements)
+            .set({ endedAt: at(-30) })
+            .where(eq(agreements.id, c.agreementId));
+        publicationControls.covered = true;
+
+        expect(await signIn(c)).toMatchObject({
+            accommodation: PUBLISHED,
+            venue: PUBLISHED,
+            waitingFor: [null]
+        });
     });
 
     it('publishes only what is already covered while the offer is unanswered', async () => {

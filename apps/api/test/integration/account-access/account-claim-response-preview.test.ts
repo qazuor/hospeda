@@ -48,7 +48,11 @@ async function invited() {
     const offer = await getDb().transaction((tx) => offered(tx));
     const drafts = (['accommodation', 'experience'] as const).map((vertical) => ({
         vertical,
-        listingId: crypto.randomUUID()
+        id: crypto.randomUUID(),
+        listingId: crypto.randomUUID(),
+        createdAt: new Date(now.getTime() - 86_400_000),
+        waitingAgreementId: null,
+        resumeDisposition: null
     }));
     vi.spyOn(accountClaimModel, 'findLiveInvite').mockResolvedValue({
         id: crypto.randomUUID(),
@@ -80,6 +84,9 @@ const trialVerticals = async () => {
 };
 const ALL = ['accommodation', 'experience'];
 
+const pressNeeded = async () =>
+    (await viewClaim({ token, now })).listings.map(({ needsPublishPress }) => needsPublishPress);
+
 describe('the claim preview of a customer with a proposal', () => {
     it('announces no trial, not even in verticals outside the offer', async () => {
         await invited();
@@ -95,6 +102,8 @@ describe('the claim preview of a customer with a proposal', () => {
             .where(eq(agreements.id, offer.agreementId));
 
         expect(await trialVerticals()).toEqual({ pending: false, trials: ALL });
+        // Neither draft publishes on its own any more (HOS-4544).
+        expect(await pressNeeded()).toEqual([true, true]);
     });
 
     it('returns the ordinary explanation once the offer expired, before the job runs', async () => {
@@ -106,6 +115,7 @@ describe('the claim preview of a customer with a proposal', () => {
         });
 
         expect(await trialVerticals()).toEqual({ pending: false, trials: ALL });
+        expect(await pressNeeded()).toEqual([true, true]);
     });
 
     it('says which drafts wait: not the ones an independent title publishes', async () => {
