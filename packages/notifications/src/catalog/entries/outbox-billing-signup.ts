@@ -8,6 +8,7 @@
 import { defineOutboxEntry } from '../define-entry.js';
 import type { EmailCatalogEntry } from '../types.js';
 import { AGREEMENT_SAMPLE } from './agreement-sample.js';
+import { OUTBOX_AGREEMENT_READY_ENTRIES } from './outbox-agreement-ready.js';
 import { OUTBOX_AGREEMENT_RESPONSE_ENTRIES } from './outbox-agreement-responses.js';
 
 const SUBSCRIPTION_ID = '00000000-0000-4000-8000-000000000211';
@@ -126,55 +127,7 @@ export const OUTBOX_BILLING_SIGNUP_ENTRIES: readonly EmailCatalogEntry[] = [
             }
         ]
     }),
-    defineOutboxEntry({
-        template: 'billing.agreement-ready',
-        name: 'Ya se puede activar el acuerdo',
-        domain: 'billing',
-        audience: 'user',
-        scenarios: [
-            {
-                id: 'es',
-                label: 'Listo para activar (español)',
-                input: {
-                    payload: {
-                        agreementId: SUBSCRIPTION_ID,
-                        versionId: SUBSCRIPTION_ID,
-                        tradeName: 'Costa del Río',
-                        locale: 'es',
-                        accountUnclaimed: false
-                    }
-                }
-            },
-            {
-                id: 'en',
-                locale: 'en',
-                label: 'Listo para activar (inglés)',
-                input: {
-                    payload: {
-                        agreementId: SUBSCRIPTION_ID,
-                        versionId: SUBSCRIPTION_ID,
-                        tradeName: 'Costa del Río',
-                        locale: 'en',
-                        accountUnclaimed: false
-                    }
-                }
-            },
-            {
-                id: 'pt',
-                locale: 'pt',
-                label: 'Listo para activar (portugués, cuenta sin reclamar)',
-                input: {
-                    payload: {
-                        agreementId: SUBSCRIPTION_ID,
-                        versionId: SUBSCRIPTION_ID,
-                        tradeName: 'Costa del Río',
-                        locale: 'pt',
-                        accountUnclaimed: true
-                    }
-                }
-            }
-        ]
-    }),
+    ...OUTBOX_AGREEMENT_READY_ENTRIES,
     defineOutboxEntry({
         template: 'billing.signup-declined',
         name: 'Alta rechazada',
