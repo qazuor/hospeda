@@ -30,7 +30,8 @@ import { readLiveVersionPayer, readOfferedVersion } from './read-offered-version
 import { closeOfferedAgreementInTx } from './withdraw-agreement.service.ts';
 
 /** Ports: the closure's provider half and the staff notice recipients. */
-export type ContinueWithoutAgreementPorts = AgreementExitPorts & AgreementResponsePorts;
+export type ContinueWithoutAgreementPorts = AgreementExitPorts &
+    Pick<AgreementResponsePorts, 'recipients'>;
 
 /** Whether this version already carries an exit intent. */
 async function hasExit(tx: DrizzleClient, versionId: string): Promise<boolean> {

@@ -142,7 +142,7 @@ export async function enqueueAgreementCustomerResponse(
         readonly kind: 'adjustment-requested' | 'interest-recorded' | 'customer-withdrew';
         readonly message?: string;
     },
-    ports: AgreementResponsePorts
+    ports: Pick<AgreementResponsePorts, 'recipients'>
 ): Promise<void> {
     const recipients = await ports.recipients({ tx: input.tx, createdBy: input.createdBy });
     const template = `billing.agreement-${input.kind}`;
