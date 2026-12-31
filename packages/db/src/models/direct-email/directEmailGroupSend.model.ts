@@ -9,6 +9,11 @@ import {
 import type { DrizzleClient } from '../../types.ts';
 import { logQuery } from '../../utils/logger.ts';
 import { failIntegrationModel } from '../integration/integration-model-error.ts';
+import {
+    type EarlyDirectEmailNotice,
+    type FindEarlyDirectEmailNoticesInput,
+    selectEarlyNotices
+} from './directEmailGroupSend.queries.ts';
 
 /** Most attempts in any {@link DIRECT_EMAIL_GROUP_RATE_WINDOW_MS}, over every group send. */
 export const DIRECT_EMAIL_GROUP_RATE_LIMIT = 50;
@@ -369,6 +374,21 @@ export class DirectEmailGroupSendModel {
                 );
             return true;
         });
+    }
+
+    /**
+     * Stored notices of group emails that nobody applied to their person yet: see
+     * {@link selectEarlyNotices}. It only reads, and needs no active send.
+     *
+     * @param input - Start of the window and most notices
+     * @returns The notices, oldest first
+     */
+    async findEarlyNotices(
+        input: FindEarlyDirectEmailNoticesInput
+    ): Promise<EarlyDirectEmailNotice[]> {
+        const { since, limit, tx } = input;
+        const context = { since, limit };
+        return this.run('findEarlyNotices', context, tx, (db) => selectEarlyNotices(db, input));
     }
 
     /** Stops the send, whose row the caller locked, if the provider keeps failing. */

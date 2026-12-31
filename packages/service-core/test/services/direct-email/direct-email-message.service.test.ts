@@ -779,6 +779,19 @@ describe('DirectEmailMessageService reads and webhook', () => {
         });
     });
 
+    it('applyProviderEvent leaves the row untouched when the suppression fails, so a repeat still finds it', async () => {
+        const { service, recipientModel, suppressionModel } = buildService({});
+        recipientModel.findOne.mockResolvedValue({ email: 'a@example.com' });
+        suppressionModel.insertIfAbsent.mockRejectedValueOnce(new Error('down'));
+        const notice = { providerMessageId: '<id>', event: 'hard_bounce', at: new Date() } as const;
+
+        await expect(service.applyProviderEvent(notice)).rejects.toThrow('down');
+        expect(recipientModel.applyProviderEvent).not.toHaveBeenCalled();
+
+        await service.applyProviderEvent(notice);
+        expect(recipientModel.applyProviderEvent).toHaveBeenCalledTimes(1);
+    });
+
     it('applyProviderEvent does not suppress on a soft bounce or an open', async () => {
         const { service, recipientModel, suppressionModel } = buildService({});
         recipientModel.findOne.mockResolvedValue({ email: 'a@example.com' });
