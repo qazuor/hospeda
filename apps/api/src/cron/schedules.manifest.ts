@@ -446,6 +446,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Hard-delete the delivery notices (mail_delivery_event) received more than 180 days ago; email_outbox and every bounce of notification_log are untouched (HOS-3783).'
     },
     {
+        name: 'admin-mutation-audit-retention',
+        displayName: 'Purga del registro de cambios del panel',
+        category: 'system',
+        schedule: '40 4 * * *',
+        description:
+            'Hard-delete admin.mutation audit rows older than 12 months; every other family is untouched (HOS-3789).'
+    },
+    {
         name: 'public-stats-snapshot',
         displayName: 'Snapshot de estadísticas públicas',
         category: 'system',

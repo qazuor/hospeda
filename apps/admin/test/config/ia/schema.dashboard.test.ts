@@ -3,7 +3,7 @@
  *
  * Covers:
  * - bottomNav min(2) enforced
- * - bottomNav max(5) enforced
+ * - bottomNav max(8) enforced
  * - bottomNav null is valid
  * - showQuickCreate as 'all' / as array / as null all valid
  */
@@ -20,7 +20,7 @@ import {
 // Shared fixtures
 // ============================================================================
 
-const validLabel = { es: 'Widget', en: 'Widget', pt: 'Widget' } as const;
+const validLabel = 'Widget';
 
 const validWidget = {
     id: 'my-count',
@@ -304,10 +304,10 @@ describe('MobileConfigSchema', () => {
             expect(MobileConfigSchema.safeParse(input).success).toBe(true);
         });
 
-        it('should accept bottomNav with 7 items (admin/super-admin compact nav)', () => {
+        it('should accept bottomNav with 8 items (admin/super-admin compact nav)', () => {
             // Arrange
             const input = {
-                bottomNav: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'],
+                bottomNav: ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'],
                 fab: null
             };
             // Act + Assert
@@ -323,10 +323,10 @@ describe('MobileConfigSchema', () => {
             expect(MobileConfigSchema.safeParse(input).success).toBe(false);
         });
 
-        it('should reject bottomNav with 8 items (exceeds max 7)', () => {
+        it('should reject bottomNav with 9 items (exceeds max 8)', () => {
             // Arrange
             const input = {
-                bottomNav: ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'],
+                bottomNav: ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'],
                 fab: null
             };
             // Act + Assert

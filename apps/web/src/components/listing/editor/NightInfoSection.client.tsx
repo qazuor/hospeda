@@ -64,9 +64,9 @@ import {
     type VenueMinAgeScopeKind
 } from '@repo/schemas';
 import { type JSX, useEffect, useState } from 'react';
+import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import { Field } from '@/components/account/ui/Field';
 import { InputGroup } from '@/components/account/ui/InputGroup';
-import { Section } from '@/components/account/ui/Section';
 import { Select } from '@/components/account/ui/Select';
 import { Tabs } from '@/components/account/ui/Tabs';
 import { TextInput } from '@/components/account/ui/TextInput';
@@ -220,7 +220,8 @@ export function NightInfoSection({
     const notInformed = t('listing.owner.editor.nightInfo.notInformed', 'No informado');
 
     return (
-        <Section
+        <EditorSection
+            locale={locale}
             id="editor-nightInfo"
             title={t('listing.owner.editor.sectionNav.nightInfo', 'Info para salir')}
             helpId={sectionHelpId({ vertical: 'venue', slug: 'de-noche' })}
@@ -475,6 +476,6 @@ export function NightInfoSection({
                     />
                 </div>
             </div>
-        </Section>
+        </EditorSection>
     );
 }

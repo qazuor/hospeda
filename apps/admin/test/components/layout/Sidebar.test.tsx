@@ -8,14 +8,13 @@
  * 3. Renders disabled items (greyed-out, no navigation) for items with no access
  * 4. Handles mobile open/close via sidebar context
  * 5. Injects the unread-badge into the conversations-inbox item by ID
- * 6. Renders groups correctly (uses I18nLabel + resolveIcon)
+ * 6. Renders groups correctly (uses the label and resolveIcon)
  */
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { I18nLabel } from '@/config/ia/primitives';
 import { validatedConfig } from '@/config/ia/validate';
 import type { VisibleGroupItem, VisibleLinkItem } from '@/hooks/use-visible-sidebar-items';
 
@@ -92,12 +91,6 @@ vi.mock('@/hooks/use-visible-sidebar-items', () => ({
     useVisibleSidebarItems: () => mockVisibleItems
 }));
 
-// ── useLocalizedLabel mock ────────────────────────────────────────────────────
-vi.mock('@/hooks/use-localized-label', async () => {
-    const { resolveLabel } = await import('@/config/ia/primitives');
-    return { useLocalizedLabel: (label: I18nLabel) => resolveLabel({ label }) };
-});
-
 // ── Icons mock ────────────────────────────────────────────────────────────────
 vi.mock('@repo/icons', () => ({
     CloseIcon: ({ className }: { className?: string }) => (
@@ -143,18 +136,18 @@ describe('Sidebar', () => {
     });
 
     it.each([
-        ['/platform/host-trades/abc/edit', 'host-trades'],
-        ['/platform/host-trades/usages', 'host-trade-usages'],
-        ['/platform/host-trades/usages/abc', 'host-trade-usages']
-    ])('marks only the owning entry on %s', (pathname, activeId) => {
+        ['/clientes/oficios/abc/edit', 'host-trades', 'clientesSidebar'],
+        ['/clientes/oficios/usos', 'host-trade-usages', 'clientesSidebar'],
+        ['/clientes/oficios/usos/abc', 'host-trade-usages', 'clientesSidebar'],
+        ['/pendientes/consultas/abc', 'conversations-inbox', 'pendientesSidebar']
+    ])('marks only the owning entry on %s', (pathname, activeId, sidebarId) => {
         mockPathname = pathname;
-        mockCurrentSidebar = validatedConfig.sidebars.plataformaSidebar;
-        mockVisibleItems = (validatedConfig.sidebars.plataformaSidebar?.items ?? []).flatMap(
-            (item) =>
-                item.type === 'link' && ['host-trades', 'host-trade-usages'].includes(item.id)
-                    ? [{ ...item, disabled: false }]
-                    : []
-        );
+        mockCurrentSidebar = validatedConfig.sidebars[sidebarId];
+        mockVisibleItems = (validatedConfig.sidebars[sidebarId]?.items ?? [])
+            .flatMap((item) => (item.type === 'group' ? item.items : [item]))
+            .flatMap((item) =>
+                item.type === 'link' ? [{ ...item, disabled: false as const }] : []
+            );
 
         render(<Sidebar />);
         expect(
@@ -192,7 +185,7 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'home',
-                    label: { es: 'Inicio', en: 'Home', pt: 'Início' },
+                    label: 'Inicio',
                     route: '/dashboard',
                     exact: true,
                     onMissing: 'disable',
@@ -201,7 +194,7 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'about',
-                    label: { es: 'Acerca', en: 'About', pt: 'Sobre' },
+                    label: 'Acerca',
                     route: '/about',
                     exact: false,
                     onMissing: 'disable',
@@ -215,13 +208,41 @@ describe('Sidebar', () => {
             expect(screen.getByText('Acerca')).toBeInTheDocument();
         });
 
+        it('draws a divider only between two visible entries (HOS-4497)', () => {
+            const link = (id: string): MockVisibleItem => ({
+                type: 'link',
+                id,
+                label: id,
+                route: `/${id}`,
+                exact: false,
+                onMissing: 'hide',
+                disabled: false
+            });
+            const divider = (id: string): MockVisibleItem => ({
+                type: 'separator',
+                id,
+                disabled: false
+            });
+            mockCurrentSidebar = { items: [] };
+            mockVisibleItems = [
+                divider('first'),
+                link('one'),
+                divider('second'),
+                divider('third'),
+                link('two'),
+                divider('last')
+            ];
+            render(<Sidebar />);
+            expect(document.querySelectorAll('hr')).toHaveLength(1);
+        });
+
         it('should render separator items', () => {
             mockCurrentSidebar = { items: [] };
             mockVisibleItems = [
                 {
                     type: 'link',
                     id: 'home',
-                    label: { es: 'Inicio', en: 'Home', pt: 'Início' },
+                    label: 'Inicio',
                     route: '/dashboard',
                     exact: true,
                     onMissing: 'disable',
@@ -231,7 +252,7 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'about',
-                    label: { es: 'Acerca', en: 'About', pt: 'Sobre' },
+                    label: 'Acerca',
                     route: '/about',
                     exact: false,
                     onMissing: 'disable',
@@ -250,7 +271,7 @@ describe('Sidebar', () => {
                 {
                     type: 'group',
                     id: 'content',
-                    label: { es: 'Contenido', en: 'Content', pt: 'Conteúdo' },
+                    label: 'Contenido',
                     defaultOpen: false,
                     onMissing: 'disable',
                     disabled: false,
@@ -258,8 +279,8 @@ describe('Sidebar', () => {
                         {
                             type: 'link',
                             id: 'posts',
-                            label: { es: 'Posts', en: 'Posts', pt: 'Posts' },
-                            route: '/posts',
+                            label: 'Posts',
+                            route: '/contenido/blog',
                             exact: false,
                             onMissing: 'disable',
                             disabled: false
@@ -279,7 +300,7 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'admin',
-                    label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
+                    label: 'Admin',
                     route: '/admin',
                     exact: false,
                     onMissing: 'disable',
@@ -305,8 +326,8 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'conversations-inbox',
-                    label: { es: 'Inbox', en: 'Inbox', pt: 'Inbox' },
-                    route: '/conversations',
+                    label: 'Inbox',
+                    route: '/pendientes/consultas',
                     exact: false,
                     onMissing: 'disable',
                     disabled: false
@@ -325,7 +346,7 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'dashboard',
-                    label: { es: 'Dashboard', en: 'Dashboard', pt: 'Dashboard' },
+                    label: 'Dashboard',
                     route: '/dashboard',
                     exact: true,
                     onMissing: 'disable',

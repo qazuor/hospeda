@@ -157,7 +157,7 @@ export const createBasicInfoConsolidatedSection = (
                 edit: [PermissionEnum.ACCOMMODATION_BASIC_INFO_EDIT]
             },
             typeConfig: {
-                searchMode: 'client',
+                searchMode: 'server',
                 minCharToSearch: 1,
                 showAvatar: false,
                 clearable: true
@@ -181,12 +181,8 @@ export const createBasicInfoConsolidatedSection = (
                 searchDebounce: 300,
                 showAvatar: true,
                 clearable: true,
-                // Re-enabled after PR #1313 shipped the backend `?roles=` filter.
-                // SPEC-154 walkthrough commit 73e0dd945 dropped it as a temp-fix
-                // because the API rejected `?roles=HOST` with "Invalid pagination
-                // parameters"; that gap is now fixed and the picker filters to
-                // HOST users (the only role that can own an accommodation).
-                roleFilter: [RoleEnum.HOST]
+                roleFilter: [RoleEnum.HOST],
+                allowShowAll: true
             }
         }
     ]

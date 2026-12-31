@@ -2,7 +2,7 @@
  * Regression + guard: the permission catalog screen must show EVERY permission
  * category (HOS-1124).
  *
- * `/access/permissions` grouped its categories with a chain of `if/else if`
+ * `/plataforma/permisos` grouped its categories with a chain of `if/else if`
  * branches that named each group's members by hand and ended without a final
  * `else`. A category no branch claimed was not collected anywhere — it simply
  * never rendered. Thirty-four of the enum's eighty-one categories were in that
@@ -49,7 +49,7 @@ describe('every permission category reaches the screen (HOS-1124)', () => {
 
         expect(
             missing,
-            `${missing.length} permission categories never render on /access/permissions: ${missing.join(', ')}. That page is the read-only reference an operator consults to learn what the platform can express, so a missing family is invisible there while the screen still looks complete. (Assignment itself lives in PermissionPicker, which groups separately.)`
+            `${missing.length} permission categories never render on /plataforma/permisos: ${missing.join(', ')}. That page is the read-only reference an operator consults to learn what the platform can express, so a missing family is invisible there while the screen still looks complete. (Assignment itself lives in PermissionPicker, which groups separately.)`
         ).toEqual([]);
     });
 
@@ -134,7 +134,7 @@ describe('grouping output shape (HOS-1124)', () => {
 });
 
 describe('the permissions route uses the shared grouping (HOS-1124)', () => {
-    const ROUTE = join(__dirname, '../../src/routes/_authed/access/permissions.tsx');
+    const ROUTE = join(__dirname, '../../src/routes/_authed/plataforma/permisos.tsx');
 
     /**
      * The map and its totality are worth nothing if the page grows its own
@@ -163,18 +163,13 @@ describe('the permissions route uses the shared grouping (HOS-1124)', () => {
     });
 });
 
-describe('every category and group can be labelled in every locale (HOS-1124)', () => {
-    const LOCALES = ['es', 'en', 'pt'] as const;
-
-    /** Resolves a dotted `admin-pages.*` key against a locale bundle. */
-    const resolve = (locale: string, translationKey: string): unknown => {
+describe('every category and group can be labelled (HOS-1124)', () => {
+    /** Resolves a dotted `admin-pages.*` key against the Spanish bundle, the only one. */
+    const resolve = (translationKey: string): unknown => {
         const [namespace, ...path] = translationKey.split('.');
         const bundle: unknown = JSON.parse(
             readFileSync(
-                join(
-                    __dirname,
-                    `../../../../packages/i18n/src/locales/${locale}/${namespace}.json`
-                ),
+                join(__dirname, `../../../../packages/i18n/src/locales/es/${namespace}.json`),
                 'utf8'
             )
         );
@@ -188,27 +183,22 @@ describe('every category and group can be labelled in every locale (HOS-1124)', 
         );
     };
 
-    for (const locale of LOCALES) {
-        it(`${locale} has a label for every permission category`, () => {
-            const missing = ALL_CATEGORIES.filter(
-                (category) => typeof resolve(locale, categoryTranslationKey(category)) !== 'string'
-            );
+    it('has a label for every permission category', () => {
+        const missing = ALL_CATEGORIES.filter(
+            (category) => typeof resolve(categoryTranslationKey(category)) !== 'string'
+        );
 
-            expect(
-                missing,
-                `locale '${locale}' has no admin-pages.access.permissions.categories entry for: ${missing.join(', ')}. The page would render the raw i18n key — visible, but not readable.`
-            ).toEqual([]);
-        });
+        expect(
+            missing,
+            `no admin-pages.access.permissions.categories entry for: ${missing.join(', ')}. The page would render the raw i18n key — visible, but not readable.`
+        ).toEqual([]);
+    });
 
-        it(`${locale} has a heading for every domain group`, () => {
-            const missing = PERMISSION_CATEGORY_GROUPS.filter(
-                (group) => typeof resolve(locale, GROUP_TRANSLATION_KEYS[group]) !== 'string'
-            );
+    it('has a heading for every domain group', () => {
+        const missing = PERMISSION_CATEGORY_GROUPS.filter(
+            (group) => typeof resolve(GROUP_TRANSLATION_KEYS[group]) !== 'string'
+        );
 
-            expect(
-                missing,
-                `locale '${locale}' has no group heading for: ${missing.join(', ')}`
-            ).toEqual([]);
-        });
-    }
+        expect(missing, `no group heading for: ${missing.join(', ')}`).toEqual([]);
+    });
 });

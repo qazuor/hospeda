@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const seoRouteSrc = readFileSync(
-    resolve(__dirname, '../../src/routes/_authed/posts/$id_.seo.tsx'),
+    resolve(__dirname, '../../src/routes/_authed/contenido/blog/$id_.seo.tsx'),
     'utf8'
 );
 

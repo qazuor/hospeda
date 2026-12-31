@@ -11,14 +11,58 @@
 .row {
     display: flex;
     flex-wrap: wrap;
+    /* Grid cells share the tallest card's height: without this the lines of a
+       shorter card (no guide) float to its middle and the row looks misaligned. */
+    align-content: flex-start;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-3);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
 }
+/* P-184: a full departure stands out, dimmed with a coloured «Completa» tag. */
+.fullRow {
+    border-style: dashed;
+    background: color-mix(in oklch, var(--core-foreground) 5%, transparent);
+}
 .badge {
-    color: var(--core-muted-foreground);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--status-warning-border);
+    border-radius: var(--radius-pill);
+    background: var(--status-warning-bg);
+    color: var(--status-warning-fg);
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+.remaining {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+.guide {
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.875rem;
+}
+.fullRow time,
+.fullRow .guide {
+    opacity: 0.6;
+}
+.season,
+.outOfSeason {
+    margin: 0;
+}
+/* P-183: said once, above the departures. */
+.soldOut,
+.outOfSeason {
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--status-warning-border);
+    border-radius: var(--radius-md);
+    background: var(--status-warning-bg);
+    color: var(--status-warning-fg);
+    font-weight: 600;
 }
 .consult {
     display: inline-flex;
@@ -42,7 +86,9 @@
 }
 
 .stack[hidden],
-.row[hidden] {
+.row[hidden],
+.soldOut[hidden],
+.outOfSeason[hidden] {
     display: none;
 }
 
@@ -84,4 +130,72 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
+}
+
+/* Owner list: apart from the add button above it (P-076). */
+.ownerList {
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--border);
+}
+
+.notes {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--core-muted-foreground);
+}
+
+.hint {
+    margin: 0;
+    color: var(--core-muted-foreground);
+    font-size: 0.875rem;
+}
+
+.repeat {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+}
+
+.avatar {
+    inline-size: 3rem;
+    block-size: 3rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* The native file input is hidden behind a pill that reads like the other
+   actions; it stays focusable, and the label shows its focus ring. */
+.upload {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h-lg);
+    padding-inline: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    color: var(--brand-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.upload:hover {
+    border-color: var(--brand-primary);
+}
+.upload:focus-within {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+}
+.upload input {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.upload:has(input:disabled) {
+    opacity: 0.6;
+    cursor: not-allowed;
 }

@@ -276,35 +276,35 @@ describe('T-040 parallelism baseline — resolver invocation isolation', () => {
 });
 
 // ============================================================================
-// T-040 — Real HOST sources are all independently resolvable
+// T-040 — Real ADMIN sources are all independently resolvable
 // ============================================================================
 
-describe('T-040 parallelism baseline — HOST sources resolve independently', () => {
-    const HOST_SOURCE_IDS = [
-        'host.accommodations.count',
-        'host.accommodations.drafts',
-        'host.billing.plan',
-        'host.conversations.pending',
-        'host.reviews.latest',
-        'host.stats.favorites',
-        'host.stats.response-rate',
-        'host.stats.ratings'
+describe('T-040 parallelism baseline — ADMIN sources resolve independently', () => {
+    const ADMIN_SOURCE_IDS = [
+        'admin.entities.counts',
+        'admin.accommodations.latest',
+        'admin.editorial.summary',
+        'admin.crons.list',
+        'admin.system.health',
+        'admin.moderation.pending',
+        'admin.users.stats',
+        'admin.views.summary'
     ] as const;
 
-    // Register stubs for all HOST sources so this test file is self-contained.
-    // (The real host.ts module may already be registered from other test files,
+    // Register stubs for all ADMIN sources so this test file is self-contained.
+    // (The real admin.ts module may already be registered from other test files,
     // but since we clear in afterEach we register stubs here.)
-    const HOST_STUB_PREFIX = 't040.host';
-    const hostStubs = HOST_SOURCE_IDS.map((id) => {
-        const stubId = `${HOST_STUB_PREFIX}.${id}`;
+    const ADMIN_STUB_PREFIX = 't040.admin';
+    const adminStubs = ADMIN_SOURCE_IDS.map((id) => {
+        const stubId = `${ADMIN_STUB_PREFIX}.${id}`;
         return { originalId: id, stubId };
     });
 
-    it('all HOST stub sources can be resolved simultaneously without interference', async () => {
-        const ctx = makeHostCtx('usr_parallel_host');
+    it('all ADMIN stub sources can be resolved simultaneously without interference', async () => {
+        const ctx = makeAdminCtx();
 
-        // Register stubs mapping each HOST ID to a deterministic result.
-        for (const { stubId } of hostStubs) {
+        // Register stubs mapping each ADMIN ID to a deterministic result.
+        for (const { stubId } of adminStubs) {
             if (!isSourceRegistered(stubId)) {
                 const capturedId = stubId;
                 registerDataSource(stubId, (resolverCtx) => ({
@@ -316,7 +316,7 @@ describe('T-040 parallelism baseline — HOST sources resolve independently', ()
         }
 
         // Resolve all stubs simultaneously (parallel invocation).
-        const promises = hostStubs.map(({ stubId }) => {
+        const promises = adminStubs.map(({ stubId }) => {
             const { found, options } = resolveDataSource(stubId, ctx);
             expect(found).toBe(true);
             return options.queryFn();
@@ -324,7 +324,7 @@ describe('T-040 parallelism baseline — HOST sources resolve independently', ()
 
         const results = await Promise.allSettled(promises);
 
-        expect(results).toHaveLength(HOST_SOURCE_IDS.length);
+        expect(results).toHaveLength(ADMIN_SOURCE_IDS.length);
         for (const result of results) {
             expect(result.status).toBe('fulfilled');
         }

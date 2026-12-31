@@ -27,6 +27,7 @@ import {
 } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoUnhandledRejection } from '../../../../../test/helpers/unhandled-rejection';
 import { QrCodeForm } from '../QrCodeForm';
 import { diffRenderOptions } from '../qr-code-form.payload';
 
@@ -89,6 +90,21 @@ function submit() {
 }
 
 describe('QrCodeForm — edit mode', () => {
+    it('keeps the changed destination and can retry a rejected save', async () => {
+        const { onSubmit } = renderEditForm();
+        onSubmit.mockRejectedValueOnce(new Error('Raw API error'));
+        const url = screen.getByLabelText(/targetUrlLabel/i);
+        const value = 'https://hospeda.com.ar/es/alojamientos/hotel-plaza/';
+        fireEvent.change(url, { target: { value } });
+        await expectNoUnhandledRejection(async () => {
+            submit();
+            await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+        });
+        expect(url).toHaveValue(value);
+        expect(screen.getByRole('button', { name: /actions\.save/i })).toBeEnabled();
+        submit();
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+    });
     /**
      * The retarget: the one edit the whole entity exists for. Asserting the
      * payload rather than the input's value is what makes this a claim about a

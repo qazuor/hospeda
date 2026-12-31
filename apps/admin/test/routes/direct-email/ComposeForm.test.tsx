@@ -5,7 +5,7 @@
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ComposeForm } from '@/routes/_authed/direct-emails/-components/ComposeForm';
+import { ComposeForm } from '@/routes/_authed/comunicacion/correos/-components/ComposeForm';
 
 const BODY = {
     type: 'doc',
@@ -42,7 +42,8 @@ vi.mock('@/components/shared/UnsavedChangesGuard', () => ({
     UnsavedChangesGuard: ({ isDirty }: { isDirty: () => boolean }) => {
         guard.isDirty = isDirty;
         return null;
-    }
+    },
+    UnsavedChangesConfirmation: () => null
 }));
 vi.mock('@/hooks/direct-email', () => ({
     getDirectEmailErrorKey: () => 'admin-direct-email.errors.generic',
@@ -192,7 +193,7 @@ describe('ComposeForm', () => {
 
         fireEvent.click(screen.getByText('admin-direct-email.results.viewMessage'));
         expect(mocks.navigate).toHaveBeenCalledWith({
-            to: '/direct-emails/$messageId',
+            to: '/comunicacion/correos/$messageId',
             params: { messageId: 'msg-1' }
         });
     });

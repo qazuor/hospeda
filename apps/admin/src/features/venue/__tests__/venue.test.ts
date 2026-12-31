@@ -47,14 +47,14 @@ describe('createVenueColumns', () => {
         expect(ids).toContain('actions');
     });
 
-    it('name column links to the /venues/$id route', () => {
+    it('name column links to the /catalogo/comer-y-salir/$id route', () => {
         const nameCol = columns.find((c) => c.id === 'name');
         expect(nameCol?.linkHandler).toBeDefined();
         const link = nameCol?.linkHandler?.({
             id: 'uuid-venue-1',
             name: 'Test Restó'
         } as unknown as Parameters<NonNullable<typeof nameCol.linkHandler>>[0]);
-        expect(link?.to).toBe('/venues/$id');
+        expect(link?.to).toBe('/catalogo/comer-y-salir/$id');
         expect((link?.params as { id: string })?.id).toBe('uuid-venue-1');
     });
 
@@ -105,12 +105,12 @@ describe('venueListConfig', () => {
         expect(venueListConfig.entityType).toBe(EntityType.VENUE);
     });
 
-    it('basePath is /venues (top-level, not under /platform)', () => {
-        expect(venueListConfig.basePath).toBe('/venues');
+    it('basePath is /catalogo/comer-y-salir (top-level, not under /platform)', () => {
+        expect(venueListConfig.basePath).toBe('/catalogo/comer-y-salir');
     });
 
-    it('createButtonPath leads to /venues/new', () => {
-        expect(venueListConfig.layoutConfig?.createButtonPath).toBe('/venues/new');
+    it('createButtonPath leads to /catalogo/comer-y-salir/new', () => {
+        expect(venueListConfig.layoutConfig?.createButtonPath).toBe('/catalogo/comer-y-salir/new');
     });
 
     it('always includes the four shared listing filter params', () => {

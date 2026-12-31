@@ -10,12 +10,16 @@
  * the staff identity, which `AuthProvider` settles; routes outside it never
  * wait.
  *
+ * The address tells which filters a list has, but not what a person typed in them: they
+ * receive names and emails (`cleanUmamiAddress`).
+ *
  * Mount it after `DocumentTitle`, so its effect runs after the title was
  * updated for the new route.
  */
 
 import { useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
+import { cleanUmamiAddress } from '@/lib/analytics/umami-address';
 import { trackPageview } from '@/lib/analytics/umami-client';
 
 /** Route id of the layout whose `AuthProvider` settles the staff identity. */
@@ -46,10 +50,12 @@ export function UmamiPageviews(): null {
         const previous = lastCountedUrl.current;
         lastCountedUrl.current = url;
         trackPageview({
-            url,
+            url: cleanUmamiAddress({ value: url }),
             title: document.title,
             // The first page keeps the tracker's own `document.referrer`.
-            ...(previous === null ? {} : { referrer: stripOrigin(previous) }),
+            ...(previous === null
+                ? {}
+                : { referrer: cleanUmamiAddress({ value: stripOrigin(previous) }) }),
             awaitIdentity: underAuthedLayout
         });
     }, [resolvedHref, underAuthedLayout]);

@@ -3,18 +3,18 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sidebars } from '../src/config/ia/sidebars';
 
-const ROUTES_DIR = 'src/routes/_authed/billing/subscriptions';
+const ROUTES_DIR = 'src/routes/_authed/clientes/suscripciones';
 
 describe('HOS-2081 subscription finder route guard', () => {
     it('registers the gated subscriptions sidebar entry before reconciliation', () => {
-        const comercialSidebar = sidebars.comercialSidebar;
-        const links = comercialSidebar.items.flatMap((entry) =>
+        const clientesSidebar = sidebars.clientesSidebar;
+        const links = clientesSidebar.items.flatMap((entry) =>
             entry.type === 'group' ? entry.items : [entry]
         );
         const item = links.find((entry) => entry.type === 'link' && entry.id === 'subscriptions');
         expect(item).toBeDefined();
         expect(item).toMatchObject({
-            route: '/billing/subscriptions',
+            route: '/clientes/suscripciones',
             permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
             onMissing: 'hide'
         });

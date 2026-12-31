@@ -22,6 +22,8 @@ export type EntityHooksConfig<TData, TCreate = Partial<TData>, TUpdate = Partial
     readonly transformListResponse?: (data: unknown) => EntityQueryResponse<TData>;
     /** Custom create transform */
     readonly transformCreate?: (data: TCreate) => unknown;
+    /** Method of the update route, `PUT` by default; some entities only register `PATCH`. */
+    readonly updateMethod?: 'PUT' | 'PATCH';
     /** Custom update transform */
     readonly transformUpdate?: (data: TUpdate) => unknown;
 };
@@ -58,6 +60,7 @@ export const createEntityHooks = <
         apiEndpoint,
         staleTime = 5 * 60 * 1000,
         gcTime = 30 * 60 * 1000,
+        updateMethod = 'PUT',
         transformResponse,
         transformListResponse,
         transformCreate,
@@ -203,7 +206,7 @@ export const createEntityHooks = <
 
                 const response = await fetchApi<unknown>({
                     path: `${apiEndpoint}/${id}`,
-                    method: 'PUT',
+                    method: updateMethod,
                     body: payload
                 });
 
@@ -275,27 +278,6 @@ export const createEntityHooks = <
     };
 
     /**
-     * Hook for soft deleting entities
-     */
-    const useSoftDelete = () => {
-        const queryClient = useQueryClient();
-
-        return useMutation({
-            mutationFn: async (id: string) => {
-                await fetchApi({
-                    path: `${apiEndpoint}/${id}/soft-delete`,
-                    method: 'POST'
-                });
-                return id;
-            },
-            onSuccess: (id) => {
-                queryClient.invalidateQueries({ queryKey: queryKeys.detail(id) });
-                queryClient.invalidateQueries({ queryKey: queryKeys.lists() });
-            }
-        });
-    };
-
-    /**
      * Hook for restoring soft-deleted entities
      */
     const useRestore = () => {
@@ -334,7 +316,6 @@ export const createEntityHooks = <
             useUpdate: useUpdate(),
             usePatch: usePatch(),
             useDelete: useDelete(),
-            useSoftDelete: useSoftDelete(),
             useRestore: useRestore()
         };
 
@@ -374,7 +355,6 @@ export const createEntityHooks = <
         useUpdate,
         usePatch,
         useDelete,
-        useSoftDelete,
         useRestore,
 
         // Combined hook

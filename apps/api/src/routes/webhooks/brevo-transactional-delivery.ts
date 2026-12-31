@@ -174,7 +174,7 @@ export async function recordTransactionalDelivery(input: {
             providerMessageId: fields.data.messageId,
             recipient: fields.data.email,
             event,
-            reasonCode: classifyDeliveryReason(input.reason),
+            reasonCode: event === 'delivered' ? null : classifyDeliveryReason(input.reason),
             occurredAt: fields.data.at
         });
         apiLogger.info(

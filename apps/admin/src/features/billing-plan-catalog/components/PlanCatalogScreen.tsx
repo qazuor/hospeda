@@ -256,15 +256,15 @@ function PlanRow({
                         >
                             {tr(`${root}actions.publish`)}
                         </Button>
-                        {current?.cycles.some(
-                            (cycle) => cycle === 'monthly' || cycle === 'annual'
-                        ) ? (
+                        {current?.sellable ? (
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={onCyclePrice}
                             >
-                                {tr(`${root}cyclePrice.action`)}
+                                {tr(
+                                    `${root}cyclePrice.${current.cycles.length > 0 ? 'action' : 'actionMissing'}`
+                                )}
                             </Button>
                         ) : null}
                     </div>
@@ -292,7 +292,6 @@ function PlanRow({
                     >
                         <CyclePriceEditor
                             planVersionId={current.versionId}
-                            version={current}
                             onClose={onCancelCyclePrice}
                         />
                     </td>

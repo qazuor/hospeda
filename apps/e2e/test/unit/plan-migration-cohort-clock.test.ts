@@ -9,6 +9,11 @@ import {
 
 /** Notice days of the e2e deadline version for a plan retirement (`'12'`). */
 const NOTICE_DAYS = 60;
+/**
+ * The walk over a whole year formats thousands of dates. It takes one or two seconds
+ * on a developer machine and passed the default 5 seconds on a busy CI runner.
+ */
+const YEAR_WALK_TIMEOUT_MS = 30_000;
 /** Each activated card delivers two late notices: the approval and the charge. */
 const PER_CARD_MS = 2 * FAKE_NOTICE_DELAY_MS;
 
@@ -102,7 +107,9 @@ describe('HOS-2240 TEST:B12:12 cohort clock', () => {
         expect(migrationCohortClockStart({ now: new Date(iso) }).toISOString()).toBe(expected);
     });
 
-    it('gives an application day that is a charge day, whatever the day of the year', () => {
+    it('gives an application day that is a charge day, whatever the day of the year', {
+        timeout: YEAR_WALK_TIMEOUT_MS
+    }, () => {
         // Steps of 7 hours visit every day of the year and, over a week, every hour.
         for (let hour = 0; hour < 366 * 24; hour += 7) {
             // Arrange

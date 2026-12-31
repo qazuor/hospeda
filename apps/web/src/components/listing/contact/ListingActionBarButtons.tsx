@@ -61,7 +61,11 @@ export type ListingActionBarVertical = 'accommodation' | 'experience' | 'venue';
  * and knife for a food venue, a drink for a nightlife venue. Absent means `food`.
  */
 export type ListingActionBarPrimary =
-    | { readonly kind: 'inquire' }
+    /**
+     * `labelKey` renames the button's accessible name, e.g. «Consultar nuevas
+     * fechas» (HOS-1040). The visible caption stays the short inquiry caption.
+     */
+    | { readonly kind: 'inquire'; readonly labelKey?: string }
     | {
           readonly kind: 'menu';
           readonly href: string;
@@ -343,7 +347,10 @@ export function ListingActionBarButtons({
                     aria-label={
                         action.hasConversation
                             ? action.label
-                            : t('accommodations.detail.listingContact.bar.actions.inquire')
+                            : t(
+                                  (primary?.kind === 'inquire' && primary.labelKey) ||
+                                      'accommodations.detail.listingContact.bar.actions.inquire'
+                              )
                     }
                     aria-haspopup={!action.hasConversation && panelReady ? 'dialog' : undefined}
                     data-action={alsoInquire ? 'inquire' : 'primary'}
@@ -358,6 +365,10 @@ export function ListingActionBarButtons({
                         weight="bold"
                         aria-hidden="true"
                     />
+                    {/* The visible caption stays short even when `labelKey`
+                        renames the action: «Consultar nuevas fechas» does
+                        not fit under a round button at 360px. The full
+                        text lives in the accessible name above. */}
                     <span
                         className={styles.label}
                         aria-hidden="true"

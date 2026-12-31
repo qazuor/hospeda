@@ -222,7 +222,7 @@ describe('HostTradeCategoryGroupsSection', () => {
 });
 
 describe('host trade category menu entry', () => {
-    const items = (sidebars.plataformaSidebar?.items ?? []).flatMap((item) =>
+    const items = (sidebars.clientesSidebar?.items ?? []).flatMap((item) =>
         item.type === 'group' ? item.items : [item]
     );
 
@@ -233,7 +233,7 @@ describe('host trade category menu entry', () => {
 
         expect(link).toBeDefined();
         expect(link).toMatchObject({
-            route: '/content/host-trade-categories',
+            route: '/clientes/oficios/categorias',
             permissions: ['HOST_TRADE_CATEGORY_VIEW']
         });
     });

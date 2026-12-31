@@ -97,6 +97,7 @@ export interface ListAllianceLeadsForAdminInput {
     readonly query: {
         readonly kind?: string;
         readonly status?: string;
+        readonly unresolved?: boolean;
         readonly page?: number;
         readonly pageSize?: number;
     };
@@ -1000,10 +1001,11 @@ export class AllianceLeadService extends BaseService {
                     );
                 }
 
-                const { kind, status, page, pageSize } = validated;
+                const { kind, status, unresolved, page, pageSize } = validated;
                 const where: Record<string, unknown> = { deletedAt: null };
                 if (kind !== undefined) where.kind = kind;
-                if (status !== undefined) where.status = status;
+                if (unresolved) where.status = ['pending', 'reviewing'];
+                else if (status !== undefined) where.status = status;
 
                 const result = await this._model.findAll(
                     where,

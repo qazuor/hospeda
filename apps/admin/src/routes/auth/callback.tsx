@@ -11,6 +11,7 @@ import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { useTranslations } from '@/hooks/use-translations';
 import { useSession } from '@/lib/auth-client';
+import { invalidateAuthSession } from '@/lib/auth-session-cache';
 import { ADMIN_HOME_PATH } from '@/lib/nav/admin-home-path';
 
 export const Route = createFileRoute('/auth/callback')({
@@ -27,6 +28,7 @@ function AuthCallbackPage(): React.JSX.Element {
 
     useEffect(() => {
         if (isPending) return;
+        invalidateAuthSession();
 
         if (session?.user) {
             // Authenticated, redirect to the panel home (HOS-4206: one place

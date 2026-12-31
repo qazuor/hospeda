@@ -15,12 +15,14 @@ import {
     ClockIcon,
     LoaderIcon
 } from '@repo/icons';
-import type { CronJobAdmin } from '@repo/schemas';
+import { type CronJobAdmin, isFailedCronRun } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
 import { CRON_CATEGORY_LABELS, CRON_CATEGORY_ORDER } from '@/lib/cron-presentation';
 import { translateAdminApiError } from '@/lib/errors';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useCronJobsQuery } from '../hooks';
 import { CronJobCard } from './CronJobCard';
 
@@ -44,15 +46,11 @@ function sortJobs(jobs: CronJobAdmin[]): CronJobAdmin[] {
 
 /** Count of jobs whose last run failed, timed out, or completed with soft errors. */
 function failureCount(jobs: CronJobAdmin[]): number {
-    return jobs.filter(
-        (j) =>
-            j.lastRun?.status === 'failed' ||
-            j.lastRun?.status === 'timeout' ||
-            j.lastRun?.status === 'partial'
-    ).length;
+    return jobs.filter((job) => isFailedCronRun(job.lastRun?.status)).length;
 }
 
-export function CronJobsPanel() {
+/** Shows the registered jobs, optionally restricted to jobs needing attention. */
+export function CronJobsPanel({ failuresOnly = false }: { readonly failuresOnly?: boolean }) {
     const { t } = useTranslations();
     const { data, isLoading, error, isRefetching } = useCronJobsQuery();
     // Per-category collapse overrides. Default-open behaviour (computed from
@@ -86,12 +84,30 @@ export function CronJobsPanel() {
         );
     }
 
-    if (!data || data.jobs.length === 0) {
+    const showAllLink = failuresOnly ? (
+        <Link
+            to={ADMIN_ROUTES.cronJobs.list}
+            search={{}}
+            className="text-primary text-sm underline"
+        >
+            {t('admin-billing.cron.showAll')}
+        </Link>
+    ) : null;
+    const jobs =
+        data?.jobs.filter((job) => !failuresOnly || isFailedCronRun(job.lastRun?.status)) ?? [];
+    if (jobs.length === 0) {
         return (
             <Card className="border-dashed">
                 <CardContent className="py-12 text-center">
                     <ClockIcon className="mx-auto h-12 w-12 text-muted-foreground" />
-                    <p className="mt-4 text-muted-foreground">{t('admin-billing.cron.noJobs')}</p>
+                    <p className="mt-4 mb-2 text-muted-foreground">
+                        {t(
+                            failuresOnly
+                                ? 'admin-billing.cron.noFailedJobs'
+                                : 'admin-billing.cron.noJobs'
+                        )}
+                    </p>
+                    {showAllLink}
                 </CardContent>
             </Card>
         );
@@ -99,7 +115,8 @@ export function CronJobsPanel() {
 
     // Build a map category → jobs for fast lookup
     const byCategory = new Map<string, CronJobAdmin[]>();
-    for (const job of data.jobs) {
+    const enabledJobs = jobs.filter(({ enabled }) => enabled).length;
+    for (const job of jobs) {
         const existing = byCategory.get(job.category) ?? [];
         existing.push(job);
         byCategory.set(job.category, existing);
@@ -110,6 +127,8 @@ export function CronJobsPanel() {
 
     return (
         <div className="space-y-6">
+            {showAllLink}
+
             {/* Stats header */}
             <div className="grid gap-4 md:grid-cols-3">
                 <Card>
@@ -119,7 +138,7 @@ export function CronJobsPanel() {
                                 <p className="text-muted-foreground text-sm">
                                     {t('admin-billing.cron.stats.totalJobs')}
                                 </p>
-                                <p className="mt-1 font-bold text-2xl">{data.totalJobs}</p>
+                                <p className="mt-1 font-bold text-2xl">{jobs.length}</p>
                             </div>
                             <ClockIcon className="h-8 w-8 text-muted-foreground" />
                         </div>
@@ -134,7 +153,7 @@ export function CronJobsPanel() {
                                     {t('admin-billing.cron.stats.activeJobs')}
                                 </p>
                                 <p className="mt-1 font-bold text-2xl text-success">
-                                    {data.enabledJobs}
+                                    {enabledJobs}
                                 </p>
                             </div>
                             <ActivityIcon className="h-8 w-8 text-success" />
@@ -150,7 +169,7 @@ export function CronJobsPanel() {
                                     {t('admin-billing.cron.stats.disabledJobs')}
                                 </p>
                                 <p className="mt-1 font-bold text-2xl text-warning">
-                                    {data.totalJobs - data.enabledJobs}
+                                    {jobs.length - enabledJobs}
                                 </p>
                             </div>
                             <AlertCircleIcon className="h-8 w-8 text-warning" />

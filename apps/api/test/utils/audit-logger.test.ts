@@ -1268,7 +1268,7 @@ describe('audit-logger — queryable persistence (SPEC-162)', () => {
                 method: 'POST',
                 path: '/api/v1/admin/users',
                 statusCode: 201,
-                requestBody: { user: { contactEmail: 'staff@example.com', name: 'Ana' } }
+                result: { user: { contactEmail: 'staff@example.com', name: 'Ana' } }
             });
 
             expect(persister.mock.calls[0]?.[0]).toMatchObject({
@@ -1276,7 +1276,7 @@ describe('audit-logger — queryable persistence (SPEC-162)', () => {
                 ip: '1.2.3.4',
                 data: { email: 'staff@example.com', ip: '1.2.3.4', surface: 'admin' }
             });
-            expect(persister.mock.calls[1]?.[0].data.requestBody.user.contactEmail).toBe(
+            expect(persister.mock.calls[1]?.[0].data.result.user.contactEmail).toBe(
                 'staff@example.com'
             );
             const logged = getAuditInfoMock().mock.calls;

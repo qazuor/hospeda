@@ -20,7 +20,7 @@
  * ```ts
  * import { requireAdminApiAccess } from '@/lib/admin-api-access';
  *
- * export const Route = createFileRoute('/_authed/platform/ops/cron')({
+ * export const Route = createFileRoute('/_authed/plataforma/tareas')({
  *     beforeLoad: ({ context }) => requireAdminApiAccess(context),
  *     component: CronPage,
  * });

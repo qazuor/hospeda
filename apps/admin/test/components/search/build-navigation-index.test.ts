@@ -25,8 +25,7 @@ const SUPER_ADMIN_PERMISSIONS: readonly PermissionEnum[] = Object.values(Permiss
 /**
  * A real subset of the ADMIN bundle (source: rolePermissions.seed.ts): it
  * holds the panel gate, the catalog and events views, the billing inspection
- * gates — and NOT `OWNER_PROMOTION_VIEW`, which SPEC-164 keeps SUPER_ADMIN
- * only, so «Comercial» cannot open its landing promotion list.
+ * gates.
  */
 const ADMIN_PERMISSIONS: readonly PermissionEnum[] = expandPermissions({
     expressions: [
@@ -68,9 +67,9 @@ describe('build-navigation-index (HOS-4208)', () => {
 
     it.each([
         ['isr', 'revalidation', 'ISR'],
-        ['grants', 'permanent-grants', 'Accesos permanentes'],
-        ['leads', 'alliance-leads', 'Contactos de aliados'],
-        ['lugares', 'locaciones', 'Lugares']
+        ['grants', 'permanent-grants', 'Grants permanentes'],
+        ['leads', 'alliance-leads', 'Leads de aliados'],
+        ['locaciones', 'locaciones', 'Locaciones']
     ])('the old name «%s» finds the screen by its alias', (query, id, alias) => {
         const index = buildNavigationIndex({
             config: validatedConfig,
@@ -87,17 +86,13 @@ describe('build-navigation-index (HOS-4208)', () => {
             userPermissions: SUPER_ADMIN_PERMISSIONS
         });
         const aiSettings = findScreen(index.screens, 'ai-settings');
-        expect(aiSettings.label).toContain('Configuración');
+        expect(aiSettings.aliases).toContain('Configuración IA');
         expect(matchesQuery(aiSettings, normalizeSearchText('configuracion'))).toBe(true);
         expect(matchesQuery(aiSettings, normalizeSearchText('CONFIGURACIÓN IA'))).toBe(true);
         expect(normalizeSearchText('Árbol Eléctrico')).toBe('arbol electrico');
     });
 
     it('a screen without permission is not listed, with either bundle (F6.4a)', () => {
-        const debugGate = validatedConfig.sidebars['analisisSidebar'].items.find(
-            (item) => item.id === 'debug'
-        );
-        if (debugGate?.type !== 'link') throw new Error('debug link missing');
         const superIndex = buildNavigationIndex({
             config: validatedConfig,
             userPermissions: SUPER_ADMIN_PERMISSIONS
@@ -105,9 +100,10 @@ describe('build-navigation-index (HOS-4208)', () => {
         expect(superIndex.screens.some((screen) => screen.id === 'debug')).toBe(true);
         const adminIndex = buildNavigationIndex({
             config: validatedConfig,
-            userPermissions: ADMIN_PERMISSIONS
+            userPermissions: ADMIN_PERMISSIONS.filter(
+                (permission) => permission !== PermissionEnum.DEBUG_TOOLS_ACCESS
+            )
         });
-        expect(ADMIN_PERMISSIONS.includes(PermissionEnum.DEBUG_TOOLS_ACCESS)).toBe(false);
         expect(adminIndex.screens.some((screen) => screen.id === 'debug')).toBe(false);
     });
 
@@ -122,30 +118,15 @@ describe('build-navigation-index (HOS-4208)', () => {
         expect(index.screens.some((screen) => screen.id === 'eventos-list')).toBe(true);
     });
 
-    it('a section opens its first permitted link, with the ADMIN bundle of the seed (H1)', () => {
-        const index = buildNavigationIndex({
-            config: validatedConfig,
-            userPermissions: ADMIN_PERMISSIONS
-        });
-        // The seed ADMIN holds the billing inspection gates but NOT
-        // OWNER_PROMOTION_VIEW (SPEC-164), so «Comercial» cannot offer its
-        // landing promotion list: it opens its first permitted link instead.
-        expect(ADMIN_PERMISSIONS.includes(PermissionEnum.OWNER_PROMOTION_VIEW)).toBe(false);
-        expect(ADMIN_PERMISSIONS.includes(PermissionEnum.BILLING_SUBSCRIPTION_INSPECT)).toBe(true);
-        const comercial = findScreen(index.screens, 'section:comercial');
-        expect(comercial.route).not.toBe('/billing/owner-promotions');
-        expect(comercial.route).toBe('/billing/subscriptions');
-        expect(index.screens.some((screen) => screen.id === 'owner-promotions')).toBe(false);
-        // With SUPER_ADMIN every link is permitted: the section opens the
-        // sidebar's first one, which is the landing promotion list.
-        const superComercial = findScreen(
-            buildNavigationIndex({
-                config: validatedConfig,
-                userPermissions: SUPER_ADMIN_PERMISSIONS
-            }).screens,
-            'section:comercial'
-        );
-        expect(superComercial.route).toBe('/billing/owner-promotions');
+    it('a section opens its first permitted link (H1)', () => {
+        const landing = (userPermissions: readonly PermissionEnum[]) =>
+            findScreen(
+                buildNavigationIndex({ config: validatedConfig, userPermissions }).screens,
+                'section:clientes'
+            ).route;
+        // Without USER_READ_ALL the section cannot offer its landing list.
+        expect(landing([PermissionEnum.PARTNER_MANAGE])).toBe('/partners');
+        expect(landing(SUPER_ADMIN_PERMISSIONS)).toBe('/clientes/usuarios');
     });
 
     it('a section without any permitted link is not listed (H1)', () => {
@@ -182,6 +163,6 @@ describe('build-navigation-index (HOS-4208)', () => {
         const destinationAction = adminIndex.actions.find(
             (action) => action.id === 'newDestination'
         );
-        expect(destinationAction?.route).toBe('/destinations/new');
+        expect(destinationAction?.route).toBe('/catalogo/destinos/new');
     });
 });

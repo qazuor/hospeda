@@ -10,7 +10,7 @@
  * 2. **Operator edits are reported**, never written.
  * 3. **Idempotency.** Zero matches reports "no change".
  * 4. **Data coherence.** `after` carries the strict-mode wording, and its rules equal
- *    the current source (0265 took the content from here and guards it now);
+ *    the current source (0267 took the content from here and guards it now);
  *    `before` carries the retired "omit" wording.
  *
  * @module test/data-migrations/0179-hos-2294-search-prompt-strict

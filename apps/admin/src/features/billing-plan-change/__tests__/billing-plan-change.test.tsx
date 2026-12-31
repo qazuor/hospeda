@@ -142,7 +142,7 @@ describe('ACC_10 admin plan change screen', () => {
             'Próximo cobro:'
         );
         expect(screen.getByTestId('billing-plan-change-confirmation').textContent).toContain(
-            new Intl.NumberFormat('es', { style: 'currency', currency: 'ARS' }).format(200)
+            '$\u00a0200,00'
         );
         fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.confirm }));
         await waitFor(() =>
@@ -260,7 +260,7 @@ describe('ACC_10 admin plan change screen', () => {
     });
     it('requires the action 10 permission in beforeLoad', async () => {
         const { Route } = await import(
-            '@/routes/_authed/billing/subscriptions/$subscriptionId.plan-change'
+            '@/routes/_authed/clientes/suscripciones/$subscriptionId.plan-change'
         );
         const beforeLoad = Route.options.beforeLoad as (input: unknown) => unknown;
         expect(

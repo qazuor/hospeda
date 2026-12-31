@@ -1,3 +1,4 @@
+import { PartnerContentReviewStateEnum } from '@repo/schemas';
 import type { z } from 'zod';
 import { loadPartnerTypeFilterOptions } from '@/components/entity-form/fields/entity-selects/utils';
 import { createEntityListPage } from '@/components/entity-list';
@@ -28,6 +29,26 @@ export const partnersConfig: EntityConfig<Partner> = {
                 order: 1,
                 options: [],
                 loadOptions: loadPartnerTypeFilterOptions
+            },
+            {
+                paramKey: 'contentReviewState',
+                labelKey: 'admin-pages.partnerContentReview.label',
+                type: 'select',
+                order: 2,
+                options: [
+                    {
+                        value: PartnerContentReviewStateEnum.PENDING,
+                        labelKey: 'admin-pages.partnerContentReview.pending'
+                    },
+                    {
+                        value: PartnerContentReviewStateEnum.APPROVED,
+                        labelKey: 'admin-pages.partnerContentReview.approved'
+                    },
+                    {
+                        value: PartnerContentReviewStateEnum.REJECTED,
+                        labelKey: 'admin-pages.partnerContentReview.rejected'
+                    }
+                ]
             },
             {
                 paramKey: 'includeDeleted',

@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import { Route } from '@/routes/_authed/billing/subscriptions';
+import { Route } from '@/routes/_authed/clientes/suscripciones';
 import { mountListRoute } from '../mount-list-route';
 
 vi.unmock('@tanstack/react-router');
@@ -30,7 +30,7 @@ function validate(search: Record<string, unknown>) {
 
 function mount(url: string, beforeLoad?: () => Promise<void>) {
     return mountListRoute({
-        path: '/billing/subscriptions/',
+        path: '/clientes/suscripciones/',
         url,
         component: Route.options.component,
         validateSearch: validate,
@@ -40,7 +40,7 @@ function mount(url: string, beforeLoad?: () => Promise<void>) {
 
 it('restores the same query from a shared URL', () => {
     const url = new URL(
-        'https://example.test/billing/subscriptions?q=owner&vertical=venue&status=PAUSED&page=4&sort=id'
+        'https://example.test/clientes/suscripciones?q=owner&vertical=venue&status=PAUSED&page=4&sort=id'
     );
     const restore = () => validate(Object.fromEntries(url.searchParams));
     expect(restore()).toEqual({
@@ -65,7 +65,7 @@ it('keeps valid filters while discarding invalid inputs', () => {
 });
 
 it('writes filters to history, restores Back, and replaces the current entry for search', async () => {
-    const history = mount('/billing/subscriptions?q=owner&status=PAUSED&page=4&sort=id');
+    const history = mount('/clientes/suscripciones?q=owner&status=PAUSED&page=4&sort=id');
     const input = await screen.findByTestId('subscriptions-search');
     expect(input).toHaveValue('owner');
     expect(query).toHaveBeenLastCalledWith({ q: 'owner', status: 'PAUSED', page: 4, pageSize: 20 });
@@ -94,7 +94,7 @@ it('keeps letters typed while an earlier search navigation is waiting for its gu
     const gate = new Promise<void>((resolve) => {
         release = resolve;
     });
-    const history = mount('/billing/subscriptions', async () => {
+    const history = mount('/clientes/suscripciones', async () => {
         if (block) await gate;
     });
     const input = await screen.findByTestId('subscriptions-search');
@@ -117,7 +117,7 @@ it('keeps letters typed while an earlier search navigation is waiting for its gu
 });
 
 it('preserves a trailing space across a committed search before the next word', async () => {
-    mount('/billing/subscriptions');
+    mount('/clientes/suscripciones');
     const input = await screen.findByTestId('subscriptions-search');
     const user = userEvent.setup({ delay: null });
     await user.type(input, 'juan ');
@@ -132,7 +132,7 @@ it('preserves a trailing space across a committed search before the next word', 
 });
 
 it('saves the pending draft with a filter change and restores text through Back and Forward', async () => {
-    const history = mount('/billing/subscriptions?q=owner&page=4');
+    const history = mount('/clientes/suscripciones?q=owner&page=4');
     const input = await screen.findByTestId('subscriptions-search');
     fireEvent.change(input, { target: { value: 'juan ' } });
     fireEvent.change(screen.getByTestId('subscriptions-filter-vertical'), {
@@ -154,7 +154,7 @@ it('saves the pending draft with a filter change and restores text through Back 
 });
 
 it.each(['12345', 'true'])('restores hand-written text %s', async (text) => {
-    mount(`/billing/subscriptions?q=${text}`);
+    mount(`/clientes/suscripciones?q=${text}`);
     expect(await screen.findByTestId('subscriptions-search')).toHaveValue(text);
     expect(query).toHaveBeenLastCalledWith(expect.objectContaining({ q: text }));
 });
@@ -168,7 +168,7 @@ it.each([
     const gate = new Promise<void>((resolve) => {
         release = resolve;
     });
-    const history = mount('/billing/subscriptions', async () => {
+    const history = mount('/clientes/suscripciones', async () => {
         if (block) await gate;
     });
     const input = await screen.findByTestId('subscriptions-search');
@@ -182,4 +182,34 @@ it.each([
 
     expect(history.location.href).toBe('/other');
     await act(async () => release());
+});
+
+it('takes one person from the address, tells it and drops it on request (HOS-4165)', async () => {
+    const userId = '9c26f3ea-8d47-4f3e-9d1c-1f2b3c4d5e6f';
+    const history = mount(`/clientes/suscripciones?userId=${userId}&status=PAUSED&page=2`);
+    const remove = await screen.findByRole('button', { name: 'admin-filters.person.remove' });
+    expect(query).toHaveBeenLastCalledWith(expect.objectContaining({ userId, page: 2 }));
+
+    fireEvent.click(remove);
+
+    await waitFor(() => expect(history.location.search).not.toContain('userId'));
+    expect(query).toHaveBeenLastCalledWith({ status: 'PAUSED', page: 1, pageSize: 20 });
+    expect(screen.queryByText('admin-filters.person.label')).toBeNull();
+});
+
+it('ignores a person that is not an id', () => {
+    expect(validate({ userId: 'owner@example.test' })).toMatchObject({ userId: undefined });
+});
+
+it('sends the person to the API and keeps each person in its own cache entry', async () => {
+    const { adminSubscriptionsQueryKey, buildAdminSubscriptionsPath } = await vi.importActual<
+        typeof import('@/features/billing-subscriptions/hooks/useAdminSubscriptions')
+    >('@/features/billing-subscriptions/hooks/useAdminSubscriptions');
+    const filters = { page: 1, pageSize: 20 };
+
+    expect(buildAdminSubscriptionsPath({ ...filters, userId: 'a' })).toContain('userId=a');
+    expect(buildAdminSubscriptionsPath(filters)).not.toContain('userId');
+    expect(adminSubscriptionsQueryKey({ ...filters, userId: 'a' })).not.toEqual(
+        adminSubscriptionsQueryKey(filters)
+    );
 });

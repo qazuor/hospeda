@@ -19,7 +19,7 @@ describe('Route /_authed/marketing/', () => {
         const newsletterLink = screen.getByRole('link', {
             name: /admin-pages\.marketing\.newsletter\.title/
         });
-        expect(newsletterLink).toHaveAttribute('href', '/newsletter/campaigns');
+        expect(newsletterLink).toHaveAttribute('href', '/comunicacion/newsletter/campanas');
         for (const link of screen.getAllByRole('link')) {
             expect(link.getAttribute('href')).not.toMatch(/^\/social(?:\/|[?#]|$)/);
         }

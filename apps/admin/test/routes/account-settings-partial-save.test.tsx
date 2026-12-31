@@ -36,8 +36,8 @@ vi.mock('@/hooks/use-user-profile', () => ({
     useUpdateUserSettings: () => ({ mutate: mockMutate, isPending: false })
 }));
 
-import { Route as NotificationsRoute } from '../../src/routes/_authed/account/notifications';
-import { Route as PreferencesRoute } from '../../src/routes/_authed/account/preferences';
+import { Route as NotificationsRoute } from '../../src/routes/_authed/cuenta/notificaciones';
+import { Route as PreferencesRoute } from '../../src/routes/_authed/cuenta/preferencias';
 
 /** Renders the page component of a mocked file route. */
 function renderRoute(route: unknown) {

@@ -9,19 +9,13 @@ export const publicGetFeatureFlagsMeRoute = createPublicRoute({
     path: '/me',
     summary: 'Get evaluated feature flags for anonymous user',
     description:
-        'Returns evaluated feature flags for an anonymous user (default global values only). Never exposes internals (user lists, roles).',
+        'Returns every feature flag evaluated without user context, the ones that are off as false. Never exposes internals (user lists, roles).',
     tags: ['Feature Flags'],
     responseSchema: FeatureFlagPublicResponseSchema,
-    handler: async (_c) => {
-        const flags = await featureFlagService.getAllFlags();
-        const result: Record<string, boolean> = {};
-
-        for (const [key] of Object.entries(flags)) {
-            const enabled = await featureFlagService.evaluateFlag(key, {});
-            result[key] = enabled;
-        }
-
-        return result;
+    handler: async (c) => {
+        // A cut must reach every client within a minute: nothing may store the answer.
+        c.header('Cache-Control', 'no-store');
+        return featureFlagService.evaluateAll({ context: {} });
     },
     options: {}
 });

@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
 import { translateRefusalReason } from '@/lib/errors';
+import { fieldErrorText } from '@/lib/forms';
 import { useUpdateStatusMutation } from '../hooks/useUpdateStatusMutation';
 
 /** Props for BlockDialog */
@@ -109,34 +110,37 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
                             }
                         }}
                     >
-                        {(field) => (
-                            <div className="flex flex-col gap-1">
-                                <Textarea
-                                    id={field.name}
-                                    name={field.name}
-                                    value={field.state.value}
-                                    onBlur={field.handleBlur}
-                                    onChange={(e) => field.handleChange(e.target.value)}
-                                    placeholder={t('conversations.dialogs.blockReasonPlaceholder')}
-                                    rows={3}
-                                    maxLength={1000}
-                                    aria-label={t('conversations.dialogs.blockReasonPlaceholder')}
-                                />
-                                <span className="text-muted-foreground text-xs">
-                                    {field.state.value.length}/1000
-                                </span>
-                                {field.state.meta.isTouched &&
-                                    field.state.meta.errors.length > 0 && (
+                        {(field) => {
+                            const errorKey = fieldErrorText({ errors: field.state.meta.errors });
+                            return (
+                                <div className="flex flex-col gap-1">
+                                    <Textarea
+                                        id={field.name}
+                                        name={field.name}
+                                        value={field.state.value}
+                                        onBlur={field.handleBlur}
+                                        onChange={(e) => field.handleChange(e.target.value)}
+                                        placeholder={t(
+                                            'conversations.dialogs.blockReasonPlaceholder'
+                                        )}
+                                        rows={3}
+                                        maxLength={1000}
+                                        aria-label={t(
+                                            'conversations.dialogs.blockReasonPlaceholder'
+                                        )}
+                                    />
+                                    <span className="text-muted-foreground text-xs">
+                                        {field.state.value.length}/1000
+                                    </span>
+                                    {field.state.meta.isTouched && errorKey && (
                                         <p className="text-destructive text-xs">
-                                            {/* TYPE-WORKAROUND: TanStack Form types errors[0] as unknown; cast narrows to TranslationKey for the i18n t() call. */}
-                                            {t(
-                                                field.state.meta
-                                                    .errors[0] as unknown as TranslationKey
-                                            )}
+                                            {/* The validator above answers with translation keys. */}
+                                            {t(errorKey as TranslationKey)}
                                         </p>
                                     )}
-                            </div>
-                        )}
+                                </div>
+                            );
+                        }}
                     </form.Field>
 
                     {mutation.isError && (

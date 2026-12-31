@@ -35,7 +35,7 @@ import { RoleEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { rawConfig } from '@/config/ia/index';
-import { AdminIAConfigSchema, resolveLabel } from '@/config/ia/schema';
+import { AdminIAConfigSchema } from '@/config/ia/schema';
 import { KNOWN_DATA_TOUR_IDS, type TourRole } from '@/config/ia/tour.schema';
 import { tours } from '@/config/ia/tours';
 
@@ -60,14 +60,14 @@ function makeValidConfig(): ConfigInput {
             // In this minimal config we use a purely-lowercase ID to test the prefix path.
             catalogo: {
                 id: 'catalogo',
-                label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' },
+                label: 'Catálogo',
                 icon: 'HomeIcon',
                 route: '/section-a',
                 sidebar: null
             },
             editorial: {
                 id: 'editorial',
-                label: { es: 'Editorial', en: 'Editorial', pt: 'Editorial' },
+                label: 'Editorial',
                 icon: 'BookIcon',
                 route: '/section-b',
                 defaultRoute: '/section-b/dashboard',
@@ -81,7 +81,7 @@ function makeValidConfig(): ConfigInput {
                     {
                         id: 'w1',
                         type: 'kpi' as const,
-                        label: { es: 'KPI', en: 'KPI', pt: 'KPI' }
+                        label: 'KPI'
                     }
                 ]
             }
@@ -90,7 +90,7 @@ function makeValidConfig(): ConfigInput {
         roles: {
             [RoleEnum.HOST]: {
                 enabled: true,
-                label: { es: 'Anfitrión', en: 'Host', pt: 'Anfitrião' },
+                label: 'Anfitrión',
                 mainMenu: ['catalogo', 'editorial'],
                 dashboard: 'mainDashboard',
                 topbar: { showSearch: false, showQuickCreate: null, accountInMenu: true },
@@ -98,7 +98,7 @@ function makeValidConfig(): ConfigInput {
             },
             [RoleEnum.SPONSOR]: {
                 enabled: false,
-                label: { es: 'Sponsor', en: 'Sponsor', pt: 'Patrocinador' }
+                label: 'Sponsor'
             }
         },
         tours: {}
@@ -112,8 +112,8 @@ function makeStep(id: string, target = 'center') {
     return {
         id,
         target,
-        title: { es: `${id} es`, en: `${id} en`, pt: `${id} pt` },
-        body: { es: `${id} body es`, en: `${id} body en`, pt: `${id} body pt` }
+        title: `${id} es`,
+        body: `${id} body es`
     };
 }
 
@@ -410,18 +410,27 @@ describe('Welcome tour catalog (SPEC-174 T-007)', () => {
         }
     });
 
-    it('all welcome tour steps have a title and a body', () => {
-        const welcomeTours = Object.values(tours).filter((t) => t.kind === 'welcome');
-        for (const tour of welcomeTours) {
+    it('keeps the persisted tour IDs and versions', () => {
+        expect(
+            Object.fromEntries(Object.values(tours).map(({ id, version }) => [id, version]))
+        ).toEqual({
+            'admin.catalogo': 1,
+            'admin.clientes': 1,
+            'admin.contenido': 1,
+            'admin.plataforma': 1,
+            'admin.welcome': 1,
+            'superAdmin.plataforma': 1,
+            'superAdmin.welcome': 1
+        });
+    });
+
+    it('all tour steps have non-empty Spanish string titles and bodies', () => {
+        for (const tour of Object.values(tours)) {
             for (const step of tour.steps) {
-                expect(
-                    resolveLabel({ label: step.title }),
-                    `Tour '${tour.id}' step '${step.id}' has no title`
-                ).toBeTruthy();
-                expect(
-                    resolveLabel({ label: step.body }),
-                    `Tour '${tour.id}' step '${step.id}' has no body`
-                ).toBeTruthy();
+                expect(step.title, `Tour '${tour.id}' step '${step.id}' has no title`).toMatch(
+                    /\S/
+                );
+                expect(step.body, `Tour '${tour.id}' step '${step.id}' has no body`).toMatch(/\S/);
             }
         }
     });

@@ -36,6 +36,9 @@ const mockMediaModel = {
     softDelete: vi.fn()
 };
 
+/** Clears an unresolved cover proposal: runs on every upload, apart from releasing the old cover. */
+const dropCoverProposal = vi.fn(async (..._args: unknown[]) => 0);
+
 vi.mock('@repo/db', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/db')>();
     // HOS-1642: these writes now record an owner-act event; the double keeps
@@ -45,8 +48,15 @@ vi.mock('@repo/db', async (importOriginal) => {
         ...actual,
         domainEventModel: doubles.domainEventModelDouble,
         ExperienceMediaModel: vi.fn(function () {
-            return mockMediaModel;
+            return {
+                ...mockMediaModel,
+                softDelete: (where: Record<string, unknown>, ...rest: unknown[]) =>
+                    where.isCoverProposal
+                        ? dropCoverProposal(where, ...rest)
+                        : mockMediaModel.softDelete(where, ...rest)
+            };
         }),
+        lockListingCover: vi.fn(),
         withTransaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn({ __tx: true }))
     };
 });
@@ -169,6 +179,23 @@ describe('addExperienceFeaturedMedia (HOS-803)', () => {
         expect(created.experienceId).toBe(EXPERIENCE_ID);
     });
 
+    it('keeps a PENDING cover as a proposal, away from the published one', async () => {
+        const model = makeExperienceModel({ id: EXPERIENCE_ID, ownerId: OWNER_ID });
+        arrangeGallery({ galleryCount: 1, previousFeatured: true });
+
+        const result = await addExperienceFeaturedMedia(model as unknown as ModelArg, ownerActor, {
+            experienceId: EXPERIENCE_ID,
+            media: { ...PAYLOAD, moderationState: ModerationStatusEnum.PENDING }
+        });
+
+        const created = mockMediaModel.create.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(created.moderationState).toBe(ModerationStatusEnum.PENDING);
+        expect(created.isFeatured).toBe(false);
+        expect(created.isCoverProposal).toBe(true);
+        expect(mockMediaModel.softDelete).not.toHaveBeenCalled();
+        expect(result.data?.previousFeatured).toBeNull();
+    });
+
     it('threads experienceId, not another vertical key, through the reads and writes', async () => {
         const model = makeExperienceModel({ id: EXPERIENCE_ID, ownerId: OWNER_ID });
         arrangeGallery({ galleryCount: 4, previousFeatured: true });
@@ -246,6 +273,9 @@ describe('addExperienceFeaturedMedia (HOS-803)', () => {
 
         expect(mockMediaModel.softDelete).not.toHaveBeenCalled();
         expect(result.data?.previousFeatured).toBeNull();
+        expect(dropCoverProposal.mock.calls.map(([where]) => where)).toEqual([
+            { experienceId: EXPERIENCE_ID, isCoverProposal: true, deletedAt: null }
+        ]);
     });
 
     // ── Gates ──────────────────────────────────────────────────────────────

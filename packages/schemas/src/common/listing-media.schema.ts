@@ -113,6 +113,7 @@ export const BaseListingMediaSchema = z.object({
      * Content moderation state: `PENDING` | `APPROVED` | `REJECTED`.
      */
     moderationState: ModerationStatusEnumSchema,
+    rejectionReason: z.string().nullable().optional(),
 
     // ── Media-row state ───────────────────────────────────────────────────────
     /**
@@ -126,6 +127,7 @@ export const BaseListingMediaSchema = z.object({
      * partial unique index in the DB extras carril, mirroring T-003).
      */
     isFeatured: z.boolean(),
+    isCoverProposal: z.boolean().optional(),
     /**
      * 0-based display order within the active gallery. Lower = appears first.
      */

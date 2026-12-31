@@ -34,7 +34,7 @@ Forms-on-events that work (flat ids):
 → **Promote D-2.1 from a "destinations Location bug" to a cross-cutting bug** affecting every
 entity with nested fields. New name suggestion: **D-X.1 (cross-cutting)**.
 
-### D-3.2 🟡 MEDIUM — I-5 confirmed on `/events` columns
+### D-3.2 🟡 MEDIUM — I-5 confirmed on `/contenido/eventos` columns
 
 Headers: `Name | Category | Organizer | Start Date | Location | Price | Featured | Visibility | Created`. All English.
 

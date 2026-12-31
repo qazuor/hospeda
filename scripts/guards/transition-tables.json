@@ -1055,6 +1055,22 @@
             "writes": ["subscription.status", "domain_event.changes"]
         },
         {
+            "id": "TRANS:B:S41",
+            "machine": "subscription",
+            "from": ["PENDING_AUTHORIZATION"],
+            "events": ["pending_attempt_cancelled_by_provider"],
+            "to": ["CHARGE_DECLINED"],
+            "guard": {},
+            "reads": [
+                "subscription.status",
+                "subscription.payment_method",
+                "subscription.succeeds_id",
+                "payment.status"
+            ],
+            "inputs": ["provider:read_by_id"],
+            "writes": ["subscription.status"]
+        },
+        {
             "id": "TRANS:B:P0",
             "machine": "payment",
             "from": ["*NO_ROW"],

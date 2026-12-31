@@ -133,8 +133,8 @@ describe('buildAdminForgotPasswordHref', () => {
 
 describe('/auth/signin search params', () => {
     it('accepts a string redirect and drops anything else', () => {
-        expect(route.validateSearch.parse({ redirect: '/destinations' })).toEqual({
-            redirect: '/destinations'
+        expect(route.validateSearch.parse({ redirect: '/catalogo/destinos' })).toEqual({
+            redirect: '/catalogo/destinos'
         });
         expect(route.validateSearch.parse({ redirect: 42 })).toEqual({ redirect: undefined });
         expect(route.validateSearch.parse({})).toEqual({});

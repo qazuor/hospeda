@@ -359,6 +359,11 @@ describe('email catalog: a CTA in every user mail that asks for an action (HOS-2
             targets: [SUBSCRIPTION]
         },
         {
+            key: 'outbox.billing.attempt-not-completed',
+            label: 'Intentar de nuevo',
+            targets: [SUBSCRIPTION]
+        },
+        {
             key: 'outbox.billing.signup-incomplete',
             label: 'Volver a suscribirme',
             targets: [SUBSCRIPTION]
@@ -390,8 +395,8 @@ describe('email catalog: a CTA in every user mail that asks for an action (HOS-2
         }
     ];
 
-    it('covers the 11 entries of spec 7.5', () => {
-        expect(cases).toHaveLength(11);
+    it('covers the 11 entries of spec 7.5 and the HOS-4525 one', () => {
+        expect(cases).toHaveLength(12);
     });
 
     it.each(cases)('$key has a "$label" button to the right place on every scenario', async ({
@@ -492,7 +497,7 @@ describe('email catalog: reconciliation summary (HOS-2565 AC-3.6)', () => {
 
         // Assert
         expect(button?.text).toBe('Abrir el listado de conciliación');
-        expect(bare(button?.href ?? '')).toBe(`${ADMIN}/billing/reconciliation`);
+        expect(bare(button?.href ?? '')).toBe(`${ADMIN}/clientes/conciliacion`);
         expect(anchors.filter((anchor) => anchor.text === 'Abrir en el panel').length).toBe(5);
         expect(visibleText({ html })).not.toMatch(/https?:\/\//);
     });
@@ -529,36 +534,36 @@ describe('email catalog: the four staff mails (HOS-2565 AC-3.7, AC-3.8)', () => 
         {
             key: 'outbox.billing.duplicate-charge-detected',
             scenarioId: 'subscription',
-            path: `/billing/reconciliation/${MARK_ID}/events`,
-            menu: 'Comercial → Conciliación',
+            path: `/clientes/conciliacion/${MARK_ID}/events`,
+            menu: 'Clientes y cobros → Conciliación',
             rows: ['Motivo', 'Sujeto', 'Titular', 'Plan', 'Pago', 'Abierta el']
         },
         {
             key: 'outbox.billing.mark-escalated',
             scenarioId: 'default',
-            path: `/billing/reconciliation/${MARK_ID}/events`,
-            menu: 'Comercial → Conciliación',
+            path: `/clientes/conciliacion/${MARK_ID}/events`,
+            menu: 'Clientes y cobros → Conciliación',
             rows: ['Motivo', 'Sujeto', 'Titular', 'Plan', 'Abierta el', 'Escaló el', 'Plazo']
         },
         {
             key: 'outbox.billing.revocation-refund-failed',
             scenarioId: 'revocation-payment',
-            path: '/billing/reconciliation/refunds',
-            menu: 'Comercial → Devoluciones propuestas',
+            path: '/clientes/devoluciones',
+            menu: 'Clientes y cobros → Devoluciones',
             rows: ['Reembolso', 'Motivo del reembolso', 'Origen del pago', 'Sujeto', 'Monto']
         },
         {
             key: 'outbox.billing.manual-installment-unpaid',
             scenarioId: 'first-installment',
-            path: `/billing/subscriptions/${SUBSCRIPTION_ID}`,
-            menu: 'Comercial → Suscripciones',
+            path: `/clientes/suscripciones/${SUBSCRIPTION_ID}`,
+            menu: 'Clientes y cobros → Suscripciones',
             rows: ['Suscripción', 'Vertical', 'Cuota', 'Período desde', 'Abierta el', 'Titular']
         },
         {
             key: 'outbox.billing.provider-watch-alert',
             scenarioId: 'value-changed',
-            path: '/billing/settings',
-            menu: 'Comercial → Configuración',
+            path: '/clientes/ajustes-de-cobro',
+            menu: 'Clientes y cobros → Ajustes de cobro',
             rows: ['Medición', 'Qué pasó', 'Esperaba', 'Obtuvo', 'Detalle']
         }
     ] as const;

@@ -11,6 +11,10 @@ const CURRENT: AdminCatalogPlanVersion = {
     allowsPause: true,
     inheritsTouristVip: false,
     cycles: ['monthly', 'annual'],
+    prices: [
+        { cycle: 'monthly', amount: 3_500_000 },
+        { cycle: 'annual', amount: 35_000_000 }
+    ],
     entitlements: [
         { key: 'publish_accommodations' },
         { key: 'ai_search', planQuota: 100, trialQuota: 5 }
@@ -30,6 +34,10 @@ describe('plan version draft mapping', () => {
             allowsPause: true,
             inheritsTouristVip: false,
             cycles: ['monthly', 'annual'],
+            prices: [
+                { cycle: 'monthly', amount: 3_500_000 },
+                { cycle: 'annual', amount: 35_000_000 }
+            ],
             entitlements: [
                 { key: 'publish_accommodations' },
                 { key: 'ai_search', planQuota: 100, trialQuota: 5 }
@@ -47,6 +55,7 @@ describe('plan version draft mapping', () => {
             allowsPause: false,
             inheritsTouristVip: false,
             cycles: [],
+            prices: {},
             entitlements: [],
             limits: []
         });

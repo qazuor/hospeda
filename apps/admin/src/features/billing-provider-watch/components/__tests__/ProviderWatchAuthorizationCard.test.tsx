@@ -12,7 +12,7 @@ const fetchApi = vi.hoisted(() => vi.fn<(input: FetchApiInput) => Promise<FetchA
 const permissions = vi.hoisted(() => vi.fn<() => PermissionEnum[]>(() => []));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: permissions }));
-vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'es' }) }));
+vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'en' }) }));
 
 const copy = es.settings.providerWatchAuthorization;
 const SETTING = '/api/v1/admin/platform-settings/billing.providerWatchAuthorization';
@@ -115,6 +115,7 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
             )
         );
         const current = screen.getByTestId('provider-watch-authorization-current');
+        expect(current.textContent).toContain('$\u00a01.500,00');
         expect(current).toHaveTextContent('150000 centavos');
         expect(current).toHaveTextContent('HOSPEDA, id 100000001');
         expect(screen.queryByTestId('provider-watch-authorization-consumed')).toBeNull();
@@ -208,8 +209,12 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
         await waitFor(() => expect(posts()).toHaveLength(1));
         expect(posts()[0]?.[0]).toMatchObject({
             path: AUTHORIZE,
-            method: 'POST',
-            body: { month: '2026-11', maxChargeMinor: 150000, confirmedAccountId: '100000001' }
+            method: 'POST'
+        });
+        expect(posts()[0]?.[0].body).toStrictEqual({
+            month: '2026-11',
+            maxChargeMinor: 150000,
+            confirmedAccountId: '100000001'
         });
     });
 
@@ -245,6 +250,7 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
         api();
         renderCard();
         const expected = await screen.findByTestId('provider-watch-expected');
+        expect(expected.textContent).toContain('$\u00a01.500,00');
         expect(expected).toHaveTextContent('150000 centavos');
         expect(expected).toHaveTextContent('2 mediciones');
         expect(expected).toHaveTextContent('RP1, RP2');
@@ -267,8 +273,8 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
         permissions.mockReturnValue(MANAGER);
         api({
             preview: {
-                expectedMaxChargeMinor: 42000,
-                measurements: [{ id: 'RP9', maxChargeMinor: 42000 }]
+                expectedMaxChargeMinor: 42001,
+                measurements: [{ id: 'RP9', maxChargeMinor: 42001 }]
             }
         });
         renderCard();
@@ -281,7 +287,7 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
             })
         );
         await waitFor(() => expect(posts()).toHaveLength(1));
-        expect(posts()[0]?.[0]).toMatchObject({ body: { maxChargeMinor: 42000 } });
+        expect(posts()[0]?.[0]).toMatchObject({ body: { maxChargeMinor: 42001 } });
     });
 
     it('lets the owner authorize a battery with no money-moving measurement: says it moves no money and cancels what it creates, sends 0', async () => {

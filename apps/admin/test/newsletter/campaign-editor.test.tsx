@@ -26,6 +26,7 @@ import userEvent from '@testing-library/user-event';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../helpers/render-with-providers';
+import { expectNoUnhandledRejection } from '../helpers/unhandled-rejection';
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
@@ -37,7 +38,10 @@ const mockTestSendMutateAsync = vi.fn();
 const mockCancelMutateAsync = vi.fn();
 const mockSendMutateAsync = vi.fn();
 
-vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));
+vi.mock('@/components/shared/UnsavedChangesGuard', () => ({
+    UnsavedChangesGuard: () => null,
+    UnsavedChangesConfirmation: () => null
+}));
 
 vi.mock('@/hooks/newsletter', async () => {
     const { useState } = await import('react');
@@ -147,7 +151,7 @@ vi.mock('@repo/utils', () => ({
 }));
 
 // Mock CampaignPreview (visual only)
-vi.mock('@/routes/_authed/newsletter/campaigns/-components/CampaignPreview', () => ({
+vi.mock('@/routes/_authed/comunicacion/newsletter/campanas/-components/CampaignPreview', () => ({
     CampaignPreview: ({ html, subject }: { html: string; subject: string }) => (
         <div data-testid="campaign-preview">
             <span data-testid="preview-subject">{subject}</span>
@@ -157,7 +161,7 @@ vi.mock('@/routes/_authed/newsletter/campaigns/-components/CampaignPreview', () 
 }));
 
 // Mock SendConfirmDialog — tested via simplified inline mock
-vi.mock('@/routes/_authed/newsletter/campaigns/-components/SendConfirmDialog', () => ({
+vi.mock('@/routes/_authed/comunicacion/newsletter/campanas/-components/SendConfirmDialog', () => ({
     SendConfirmDialog: ({
         open,
         onOpenChange,
@@ -234,7 +238,7 @@ const SENDING_CAMPAIGN: NewsletterCampaign = {
 
 // ── Import component under test ────────────────────────────────────────────────
 
-import { CampaignEditor } from '@/routes/_authed/newsletter/campaigns/-components/CampaignEditor';
+import { CampaignEditor } from '@/routes/_authed/comunicacion/newsletter/campanas/-components/CampaignEditor';
 
 // ── Test suites ───────────────────────────────────────────────────────────────
 
@@ -302,6 +306,26 @@ describe('CampaignEditor', () => {
                     })
                 );
             });
+        });
+
+        it('keeps the draft and reports a failed manual save once', async () => {
+            mockCreateMutateAsync.mockRejectedValueOnce(new Error('Raw API error'));
+            renderWithProviders(<CampaignEditor mode="create" />);
+            const title = screen.getByTestId('campaign-title-input');
+            const submit = screen.getByTestId('save-draft-btn');
+            const message = 'admin-common.errorBoundary.generic.description';
+            fireEvent.change(title, { target: { value: 'Draft Title' } });
+            fireEvent.change(screen.getByTestId('campaign-subject-input'), {
+                target: { value: 'Draft Subject' }
+            });
+            expect(screen.queryByText(message)).not.toBeInTheDocument();
+            await expectNoUnhandledRejection(async () => {
+                fireEvent.click(submit);
+                expect(await screen.findAllByText(message)).toHaveLength(1);
+            });
+            expect(title).toHaveValue('Draft Title');
+            expect(submit).toBeEnabled();
+            expect(screen.queryByText('Raw API error')).not.toBeInTheDocument();
         });
 
         it('renders locale and content-type dropdowns', () => {
@@ -419,7 +443,7 @@ describe('CampaignEditor', () => {
             expect(screen.getByText('Error al guardar')).toHaveClass('text-destructive');
         });
 
-        it('leaves the global notice on for a manual save, which shows no error', async () => {
+        it('silences the global notice for manual saves, which own their error notice', async () => {
             const user = userEvent.setup({ delay: null });
             renderWithProviders(
                 <CampaignEditor
@@ -430,7 +454,7 @@ describe('CampaignEditor', () => {
 
             await user.click(screen.getByTestId('save-draft-btn'));
 
-            await waitFor(() => expect(mockUpdateNotice.mock.calls).toEqual([[undefined]]));
+            await waitFor(() => expect(mockUpdateNotice.mock.calls).toEqual([['silent']]));
         });
 
         it('does NOT autosave before 3 seconds', async () => {

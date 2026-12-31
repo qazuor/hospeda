@@ -21,22 +21,30 @@
  * @see SPEC-154 T-026
  */
 
+import type { TranslationKey } from '@repo/i18n';
+import { MenuIcon, SearchIcon } from '@repo/icons';
 import type { PermissionEnum } from '@repo/schemas';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
+import { commandPaletteStore } from '@/components/search/command-palette-store';
 import type { CreateAction, Section } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
+import { useSidebarContext } from '@/contexts/sidebar-context';
 import { useCurrentRoleConfig } from '@/hooks/use-current-role-config';
 import { useCurrentSection } from '@/hooks/use-current-section';
-import { useLocalizedLabel } from '@/hooks/use-localized-label';
+import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
-import { hasSidebarAccessibleItem, isPermissionGateGranted } from '@/lib/nav/permission-visibility';
+import {
+    hasSidebarAccessibleItem,
+    isPermissionGateGranted,
+    resolveSectionLanding
+} from '@/lib/nav/permission-visibility';
 import { resolveNavIcon } from '@/lib/nav-icon-map';
 import { cn } from '@/lib/utils';
 
 /**
  * Above this many visible sections the bottom nav switches to icon-only
- * (compact) mode: labels become `sr-only` so 6–7 sections still fit a phone
+ * (compact) mode: labels become `sr-only` so many sections still fit a phone
  * width without truncation. Roles with few sections (editor/host) keep labels.
  */
 const COMPACT_THRESHOLD = 5;
@@ -90,9 +98,16 @@ interface BottomNavItemProps {
  * label is visually hidden but remains available to assistive technology.
  */
 function BottomNavItem({ section, isActive, compact }: BottomNavItemProps) {
-    const label = useLocalizedLabel(section.label);
+    const label = section.label;
+    const { t } = useTranslations();
+    const shortClients = t('admin-nav.mobile.clients' as TranslationKey);
     const IconComponent = section.icon ? resolveNavIcon({ iconName: section.icon }) : undefined;
-    const href = section.defaultRoute ?? section.route;
+    const userPermissions = useUserPermissions();
+    const href = resolveSectionLanding({
+        section,
+        items: section.sidebar ? (validatedConfig.sidebars[section.sidebar]?.items ?? []) : [],
+        userPermissions
+    });
 
     return (
         <Link
@@ -117,7 +132,9 @@ function BottomNavItem({ section, isActive, compact }: BottomNavItemProps) {
                     aria-hidden="true"
                 />
             )}
-            <span className={compact ? 'sr-only' : 'max-w-16 truncate'}>{label}</span>
+            <span className={compact ? 'sr-only' : 'max-w-16 truncate'}>
+                {section.id === 'clientes' ? shortClients : label}
+            </span>
         </Link>
     );
 }
@@ -130,7 +147,7 @@ interface BottomNavFabProps {
  * Renders the Floating Action Button for the single FAB create action.
  */
 function BottomNavFab({ action }: BottomNavFabProps) {
-    const label = useLocalizedLabel(action.label);
+    const label = action.label;
     const navigate = useNavigate();
     const IconComponent = action.icon ? resolveNavIcon({ iconName: action.icon }) : undefined;
 
@@ -187,6 +204,8 @@ function BottomNavFab({ action }: BottomNavFabProps) {
  * ```
  */
 export function BottomNav() {
+    const { t } = useTranslations();
+    const { openMobile, closeMobile, isMobileOpen } = useSidebarContext();
     const roleConfig = useCurrentRoleConfig();
     const activeSection = useCurrentSection();
     const userPermissions = useUserPermissions();
@@ -242,6 +261,35 @@ export function BottomNav() {
                         compact={compact}
                     />
                 ))}
+
+                {(roleConfig.topbar?.showSearch ?? true) && (
+                    <button
+                        type="button"
+                        className="flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-xs"
+                        onClick={() => {
+                            closeMobile();
+                            commandPaletteStore.open();
+                        }}
+                    >
+                        <SearchIcon
+                            size="sm"
+                            aria-hidden="true"
+                        />
+                        {t('admin-nav.mobile.search' as TranslationKey)}
+                    </button>
+                )}
+                <button
+                    type="button"
+                    className="flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-xs"
+                    aria-expanded={isMobileOpen}
+                    onClick={isMobileOpen ? closeMobile : openMobile}
+                >
+                    <MenuIcon
+                        size="sm"
+                        aria-hidden="true"
+                    />
+                    {t('admin-nav.mobile.menu' as TranslationKey)}
+                </button>
 
                 {fabAction && <BottomNavFab action={fabAction} />}
             </div>

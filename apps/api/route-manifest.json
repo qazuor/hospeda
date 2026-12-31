@@ -575,7 +575,15 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/audit-logs/facets"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/auth/cache/stats"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/auth/sessions/revoke-others"
         },
         {
             "method": "POST",
@@ -620,6 +628,50 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/billing-deadlines/preview"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/charges"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/collected"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/expected"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/movement"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/mrr"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/projection"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/subscribers"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/subscribers/summary"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/trials"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/trials/conversion"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/unpaid"
         },
         {
             "method": "POST",
@@ -1515,6 +1567,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/feature-flags/evaluated"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/features"
         },
         {
@@ -1712,6 +1768,10 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/listing-fix-requests"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/listing-photos/:vertical/:mediaId/moderation"
         },
         {
             "method": "GET",
@@ -1931,6 +1991,22 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/outgoing-mail"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/outgoing-mail/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/outgoing-mail/:id/resend"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/outgoing-mail/summary"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/owner-promotions"
         },
         {
@@ -2064,6 +2140,10 @@
         {
             "method": "PATCH",
             "path": "/api/v1/admin/partners/:partnerId/mentions/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/pending-work"
         },
         {
             "method": "GET",
@@ -2520,6 +2600,10 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/system/health"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/system/sentry-issues"
         },
         {
             "method": "GET",
@@ -3608,6 +3692,10 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/billing/subscriptions/:subscriptionId/pending-attempt-cancellation"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/billing/subscriptions/:subscriptionId/pending-attempt-check"
         },
         {
             "method": "GET",

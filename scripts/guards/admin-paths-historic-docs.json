@@ -20,8 +20,122 @@
         },
         {
             "file": "apps/admin/docs/route-audit.md",
-            "address": "/access/users/$id/activity",
-            "motive": "Historic audit report (HOS-14) describing the panel as it was; it lists the retired user-activity tab as rows. Rewritten by the F6.14 reachability pass.",
+            "address": "/posts",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "apps/admin/docs/route-audit.md",
+            "address": "/events/locations",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "apps/admin/docs/route-audit.md",
+            "address": "/events/organizers",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "docs/admin-pages-audit-report.md",
+            "address": "/posts",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "docs/admin-pages-audit-report.md",
+            "address": "/events/new",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "docs/admin-pages-audit-report.md",
+            "address": "/events/{id}",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "docs/admin-pages-audit-report.md",
+            "address": "/events/locations",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "docs/admin-pages-audit-report.md",
+            "address": "/events/organizers",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "docs/admin-pages-audit-report.md",
+            "address": "/tags/post-tags",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "docs/admin-pages-audit-report.md",
+            "address": "/tags/user-moderation",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/phase-1/01-code-structure.md",
+            "address": "/posts",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/phase-1/01-code-structure.md",
+            "address": "/events/locations",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/phase-1/01-code-structure.md",
+            "address": "/events/organizers",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/proposals/04-settings.md",
+            "address": "/tags/post-tags",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/proposals/04-settings.md",
+            "address": "/tags/user-moderation",
+            "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/phase-1/02-navigation.md",
+            "address": "/billing/exchange-rates",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/phase-1/05-dashboard-settings.md",
+            "address": "/billing/settings",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/proposals/04-settings.md",
+            "address": "/billing/settings",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/proposals/04b-mi-facturacion-verification.md",
+            "address": "/billing/settings",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/phase-1/01-code-structure.md",
+            "address": "/sponsors",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
             "expiresAt": "2027-06-30"
         }
     ]

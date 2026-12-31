@@ -35,11 +35,11 @@ import { AddIcon, LoaderIcon } from '@repo/icons';
 import type { AccommodationMedia } from '@repo/schemas';
 import { ModerationStatusEnum } from '@repo/schemas';
 import * as React from 'react';
+import { GalleryCoverSection } from '@/components/gallery/GalleryCoverSection';
 import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { GalleryGridItem } from '@/features/accommodations/components/GalleryGridItem';
 import { GalleryPhotoTextDialog } from '@/features/accommodations/components/GalleryPhotoTextDialog';
-import { GalleryPortadaSection } from '@/features/accommodations/components/GalleryPortadaSection';
 import {
     useAccommodationMediaAdd,
     useAccommodationMediaAddFeatured,
@@ -47,6 +47,8 @@ import {
     useAccommodationMediaRemove,
     useAccommodationMediaSetFeatured
 } from '@/features/accommodations/hooks/useAccommodationMedia';
+import { ListingGalleryAlerts } from '@/features/listing/components/ListingGalleryAlerts';
+import { PhotoQueueLink } from '@/features/moderation-queue/components/PhotoQueueLink';
 import { useMediaUpload } from '@/hooks/use-media-upload';
 import { useTranslations } from '@/hooks/use-translations';
 import { deriveAltFromEntityName } from '@/lib/utils/media-alt.utils';
@@ -157,7 +159,12 @@ export function GalleryManager({
 
     // ── Derived state ─────────────────────────────────────────────────────────
     const featuredRow: AccommodationMedia | undefined = allMedia.find((m) => m.isFeatured);
-    const galleryRows: AccommodationMedia[] = allMedia.filter((m) => !m.isFeatured);
+    const proposedCover =
+        allMedia.find((m) => m.isCoverProposal && m.moderationState === 'PENDING') ??
+        allMedia.find((m) => m.isCoverProposal && m.moderationState === 'REJECTED');
+    const galleryRows: AccommodationMedia[] = allMedia.filter(
+        (m) => !m.isFeatured && !m.isCoverProposal
+    );
 
     const anyMutationPending =
         addMutation.isPending ||
@@ -176,12 +183,16 @@ export function GalleryManager({
     const [removeError, setRemoveError] = React.useState<string | null>(null);
     const [setFeaturedError, setSetFeaturedError] = React.useState<string | null>(null);
     const [uploadError, setUploadError] = React.useState<string | null>(null);
+    // HOS-4528: the server decides the state of an added photo (approved for the owner, pending
+    // for the team on somebody else's listing), so it is read from its answer and never sent.
+    const [pendingNotice, setPendingNotice] = React.useState(false);
 
     const clearErrors = React.useCallback(() => {
         setAddError(null);
         setRemoveError(null);
         setSetFeaturedError(null);
         setUploadError(null);
+        setPendingNotice(false);
     }, []);
 
     // ── Portada upload handler ────────────────────────────────────────────────
@@ -218,12 +229,12 @@ export function GalleryManager({
             // NOT fall back into the gallery — so the swap moves no count and
             // there is no cappable intermediate state.
             try {
-                await addFeaturedMutation.mutateAsync({
+                const { media } = await addFeaturedMutation.mutateAsync({
                     url,
                     publicId,
-                    moderationState: ModerationStatusEnum.APPROVED,
                     ...(derivedAlt ? { alt: derivedAlt } : {})
                 });
+                setPendingNotice(media.moderationState === ModerationStatusEnum.PENDING);
             } catch {
                 setAddError(t('admin-pages.gallery.errors.addFailed'));
             }
@@ -268,12 +279,12 @@ export function GalleryManager({
             }
 
             try {
-                await addMutation.mutateAsync({
+                const media = await addMutation.mutateAsync({
                     url,
                     publicId,
-                    moderationState: ModerationStatusEnum.APPROVED,
                     ...(derivedAlt ? { alt: derivedAlt } : {})
                 });
+                setPendingNotice(media.moderationState === ModerationStatusEnum.PENDING);
             } catch {
                 setAddError(t('admin-pages.gallery.errors.addFailed'));
             }
@@ -325,6 +336,7 @@ export function GalleryManager({
 
     return (
         <div className="space-y-8">
+            <PhotoQueueLink />
             {/* Loading skeleton */}
             {isLoading && (
                 <div className="space-y-4">
@@ -351,33 +363,30 @@ export function GalleryManager({
             )}
 
             {/* Global operation errors */}
-            {(uploadError || addError || removeError || setFeaturedError) && (
-                <div
-                    role="alert"
-                    className="rounded-lg border border-destructive/50 bg-destructive/10 p-4"
-                >
-                    <p className="text-destructive text-sm">
-                        {uploadError ?? addError ?? removeError ?? setFeaturedError}
-                    </p>
-                </div>
-            )}
+            <ListingGalleryAlerts
+                t={t}
+                errorMessage={uploadError ?? addError ?? removeError ?? setFeaturedError}
+                showPendingNotice={pendingNotice}
+            />
 
             {!isLoading && !isError && (
                 <>
                     {/* ── Portada slot ─────────────────────────────────────── */}
-                    <GalleryPortadaSection
-                        t={t}
-                        featuredRow={featuredRow}
-                        anyMutationPending={anyMutationPending}
+                    <GalleryCoverSection
+                        labels={t}
+                        cover={featuredRow}
+                        proposal={proposedCover}
+                        onRemoveProposal={handleRemoveGalleryItem}
+                        isPending={anyMutationPending}
                         isUploadPending={uploadEntityImage.isPending}
                         isRemovingPortada={
                             removeMutation.isPending &&
                             removeMutation.variables?.mediaId === featuredRow?.id
                         }
-                        onOpenFilePicker={portadaInput.open}
+                        onReplace={portadaInput.open}
                         onFileInputChange={portadaInput.handleChange}
                         fileInputRef={portadaInput.inputRef}
-                        onRemovePortada={handleRemovePortada}
+                        onRemove={handleRemovePortada}
                         onEditText={
                             featuredRow ? () => setPhotoBeingEdited(featuredRow) : undefined
                         }

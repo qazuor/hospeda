@@ -24,7 +24,7 @@ test('recurring schedule: create, simulate, run, pause, skip, end @p2 @admin @ne
             [address]
         );
         await useAdminSession({ page, user: admin, adminUrl: new URL(adminUrl).origin });
-        await page.goto(`${adminUrl}/newsletter/schedules/new`);
+        await page.goto(`${adminUrl}/comunicacion/newsletter/recurrentes/new`);
         await expect(page.locator('html')).toHaveAttribute('lang', 'es');
         await page.getByLabel(/Nombre de la plantilla|Template name/).fill(template);
         await page.getByLabel(/Frecuencia|Frequency/).selectOption('daily');

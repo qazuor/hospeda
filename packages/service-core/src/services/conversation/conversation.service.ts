@@ -223,6 +223,7 @@ const ListForOwnerInputSchema = z.object({
     status: z.string().optional(),
     search: z.string().optional(),
     searchGuestEmails: z.boolean().optional(),
+    guestUserId: z.string().uuid().optional(),
     accommodationId: z.string().uuid().optional()
 });
 
@@ -247,6 +248,11 @@ const GetUnreadCountInputSchema = z.object({
     actorId: z.string().uuid(),
     actorSide: z.enum(['GUEST', 'OWNER']),
     allVerticals: z.boolean().optional(),
+    /**
+     * HOS-4518: count every owner-side unread conversation of the platform,
+     * with no ownership scope. Only for staff that can see every conversation.
+     */
+    allConversations: z.boolean().optional(),
     accommodationIds: z.array(z.string().uuid()).optional()
 });
 
@@ -1229,6 +1235,8 @@ export class ConversationService extends BaseService {
              * (HOS-3951); the admin conversations route passes `true`.
              */
             searchGuestEmails?: boolean;
+            /** Only the conversations of this registered guest, inside the scope. */
+            guestUserId?: string;
             accommodationId?: string;
         },
         ctx?: ServiceContext
@@ -1278,7 +1286,8 @@ export class ConversationService extends BaseService {
                         pageSize: validated.pageSize,
                         status: validated.status,
                         search: validated.search,
-                        searchGuestEmails: validated.searchGuestEmails
+                        searchGuestEmails: validated.searchGuestEmails,
+                        guestUserId: validated.guestUserId
                     }
                 );
                 return {
@@ -1760,9 +1769,12 @@ export class ConversationService extends BaseService {
      *   `allVerticals` to every listing `actorId` owns (excluding deleted and
      *   purged listings, and `PENDING_VERIFICATION`); unread when `lastGuestMessageAt` is newer than
      *   `lastReadAtByOwner`.
+     * - Staff (HOS-4518): `allConversations` drops the ownership scope and counts
+     *   the owner side of every conversation, the same set the admin inbox lists
+     *   with its `all` scope. The actor needs `CONVERSATION_VIEW_ALL`.
      *
      * @param actor - Actor requesting the count.
-     * @param input - `{ actorId, actorSide, accommodationIds?, allVerticals? }`.
+     * @param input - `{ actorId, actorSide, accommodationIds?, allVerticals?, allConversations? }`.
      * @param ctx - Optional service context.
      * @returns ServiceOutput wrapping `{ count }`.
      *
@@ -1778,6 +1790,7 @@ export class ConversationService extends BaseService {
             actorSide: 'GUEST' | 'OWNER';
             accommodationIds?: string[];
             allVerticals?: boolean;
+            allConversations?: boolean;
         },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<{ count: number }>> {
@@ -1786,8 +1799,15 @@ export class ConversationService extends BaseService {
             input: { actor, ...input },
             schema: GetUnreadCountInputSchema,
             ctx,
-            execute: async (validated) => {
+            execute: async (validated, validatedActor) => {
                 const db = (ctx?.tx as DrizzleClient | undefined) ?? getDb();
+
+                if (
+                    validated.allConversations &&
+                    !validatedActor.permissions.includes(PermissionEnum.CONVERSATION_VIEW_ALL)
+                ) {
+                    throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'Insufficient permissions');
+                }
 
                 if (validated.actorSide === 'GUEST') {
                     const rows = await db
@@ -1811,7 +1831,11 @@ export class ConversationService extends BaseService {
                 }
 
                 // Owner side
-                if (!validated.allVerticals && !validated.accommodationIds?.length) {
+                if (
+                    !validated.allConversations &&
+                    !validated.allVerticals &&
+                    !validated.accommodationIds?.length
+                ) {
                     return { count: 0 };
                 }
 
@@ -1820,18 +1844,20 @@ export class ConversationService extends BaseService {
                     .from(conversations)
                     .where(
                         and(
-                            validated.allVerticals
-                                ? conversationOwnerScope({
-                                      db,
-                                      // HOS-4517: the owner is `actorId`; `actor`
-                                      // may be a system actor.
-                                      ownerId: validated.actorId,
-                                      excludePurged: true
-                                  })
-                                : inArray(
-                                      conversations.accommodationId,
-                                      validated.accommodationIds ?? []
-                                  ),
+                            validated.allConversations
+                                ? undefined
+                                : validated.allVerticals
+                                  ? conversationOwnerScope({
+                                        db,
+                                        // HOS-4517: the owner is `actorId`; `actor`
+                                        // may be a system actor.
+                                        ownerId: validated.actorId,
+                                        excludePurged: true
+                                    })
+                                  : inArray(
+                                        conversations.accommodationId,
+                                        validated.accommodationIds ?? []
+                                    ),
                             isNull(conversations.deletedAt),
                             // HOS-2615: unverified anonymous inquiries are invisible to owners.
                             ne(conversations.status, 'PENDING_VERIFICATION' as const),

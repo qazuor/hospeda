@@ -226,8 +226,8 @@ describe('HOS-2081 CA-1 un admin con permiso encuentra una suscripción por el e
             .getAllByTestId('subscriptions-row')
             .map((link) => link.getAttribute('href'));
         expect(hrefs).toEqual([
-            `/billing/subscriptions/${FIRST_ID}`,
-            `/billing/subscriptions/${SECOND_ID}`
+            `/clientes/suscripciones/${FIRST_ID}`,
+            `/clientes/suscripciones/${SECOND_ID}`
         ]);
     });
 

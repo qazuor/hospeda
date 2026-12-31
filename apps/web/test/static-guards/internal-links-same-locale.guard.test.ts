@@ -94,14 +94,6 @@ const LOCALES_ALLOWLIST: readonly AllowlistEntry[] = [
     {
         path: 'es/admin-qr-codes.json',
         reason: 'Admin input placeholder (example text), never rendered as a link on the web.'
-    },
-    {
-        path: 'en/admin-qr-codes.json',
-        reason: 'Admin input placeholder (example text), never rendered as a link on the web.'
-    },
-    {
-        path: 'pt/admin-qr-codes.json',
-        reason: 'Admin input placeholder (example text), never rendered as a link on the web.'
     }
 ];
 

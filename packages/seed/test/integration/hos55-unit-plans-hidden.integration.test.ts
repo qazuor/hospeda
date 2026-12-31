@@ -1,8 +1,8 @@
 /**
  * HOS-55 (U10.1) against the catalog a fresh database ends with: migrations, extras, the required
- * seed and every `contentOnly` data-migration through the real runner, 0264 included.
+ * seed and every `contentOnly` data-migration through the real runner, 0266 included.
  *
- * It lives here and not in service-core because this package owns 0264 and the scratch database
+ * It lives here and not in service-core because this package owns 0266 and the scratch database
  * the real runner needs. AC-14.5 (81 directions), AC-15.6 (the trial of a common listing) and the
  * data part of AC-14.4 (hidden, without a price).
  */
@@ -14,7 +14,7 @@ import { resolveTrialValues } from '../../../verticals/src/effective-set/trial-r
 import type { PlanCatalogReader } from '../../../verticals/src/plan-catalog/catalog-reader.js';
 import { createPlanCatalogInverse } from '../../../verticals/src/plan-catalog/plan-catalog-inverse.js';
 import { UNIT_PLANS } from '../../src/catalog/unit-plans.js';
-import { up } from '../../src/data-migrations/0264-hos55-unit-plans-hidden.js';
+import { up } from '../../src/data-migrations/0266-hos55-unit-plans-hidden.js';
 import { logger } from '../../src/utils/logger.js';
 import { repoRoot, scratchDatabase } from './support/scratch-database.js';
 
@@ -211,7 +211,7 @@ const without = <T>(record: Readonly<Record<string, T>>): Record<string, T> =>
         Object.entries(record).filter(([key]) => !(OWN_KEYS as readonly string[]).includes(key))
     );
 
-describe('0264 — the six hidden unit plans on a fresh database (HOS-55, U10.1)', () => {
+describe('0266 — the six hidden unit plans on a fresh database (HOS-55, U10.1)', () => {
     it('creates them hidden, with one version, their declared values and no price (AC-14.4)', async () => {
         const plans = await snapshot();
 
@@ -321,7 +321,7 @@ describe('0264 — the six hidden unit plans on a fresh database (HOS-55, U10.1)
     });
 });
 
-describe('0264 — a second run and a catalog edited from the admin', () => {
+describe('0266 — a second run and a catalog edited from the admin', () => {
     it('changes nothing when it runs again', async () => {
         await rolledBack(async (tx) => {
             const before = await snapshot(tx);

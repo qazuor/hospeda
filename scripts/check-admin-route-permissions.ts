@@ -80,6 +80,7 @@ export const NAMED_GATES: readonly string[] = [
     'requireAdminApiAccess',
     'requireAiAccess',
     'requireAiConversationsAccess',
+    'requireDirectEmailPermission',
     'requireAnalyticsViewAccess'
 ];
 
@@ -106,27 +107,27 @@ export interface ExpectedRoute {
 
 /** Routes the retired per-route tests pinned, keyed by path relative to {@link ROUTES_DIR}. */
 export const EXPECTED_ROUTES: Readonly<Record<string, ExpectedRoute>> = {
-    '_authed/billing/deadlines.tsx': {
+    '_authed/clientes/plazos.tsx': {
         permission: 'MAINTENANCE_MODE_WRITE',
         renders: '<DeadlinesScreen'
     },
-    '_authed/billing/addon-catalog.tsx': {
+    '_authed/clientes/complementos.tsx': {
         permission: 'BILLING_PUBLISH_ADDON_VERSION',
         renders: '<AddonCatalogScreen'
     },
-    '_authed/billing/plan-catalog.tsx': {
+    '_authed/clientes/planes.tsx': {
         permission: 'MAINTENANCE_MODE_WRITE',
         renders: '<PlanCatalogScreen'
     },
-    '_authed/billing/settings.tsx': {
+    '_authed/clientes/ajustes-de-cobro.tsx': {
         permission: 'BILLING_SETTINGS_VIEW',
         renders: '<SignupFreezeCard'
     },
-    '_authed/billing/subscriptions/index.tsx': {
+    '_authed/clientes/suscripciones/index.tsx': {
         permission: 'BILLING_SUBSCRIPTION_INSPECT',
         renders: '<SubscriptionsListScreen'
     },
-    '_authed/billing/subscriptions/$subscriptionId.index.tsx': {
+    '_authed/clientes/suscripciones/$subscriptionId.index.tsx': {
         permission: 'BILLING_SUBSCRIPTION_INSPECT',
         renders: '<SubscriptionDetailScreen'
     },

@@ -53,7 +53,7 @@ describe('PATCH /api/v1/protected/conversations/:id/archive', () => {
     });
 
     it('archives the GUEST side and returns 200 for the conversation owner', async () => {
-        ownedThread();
+        const getThread = ownedThread();
         const archive = vi
             .spyOn(ConversationService.prototype, 'archive')
             .mockResolvedValue({ data: makeConversation({ archivedByGuest: true }) } as never);
@@ -68,6 +68,11 @@ describe('PATCH /api/v1/protected/conversations/:id/archive', () => {
             archived: true,
             guestUserId: makeConversation().userId
         });
+        expect(getThread).toHaveBeenCalledExactlyOnceWith(
+            expect.anything(),
+            expect.objectContaining({ markAsRead: false }),
+            []
+        );
     });
 
     it('accepts archived=false (un-archive) and returns 200', async () => {
@@ -102,8 +107,8 @@ describe('PATCH /api/v1/protected/conversations/:id/archive', () => {
         expect(archive).not.toHaveBeenCalled();
     });
 
-    it('returns 404 (not 403) for a conversation owned by somebody else', async () => {
-        vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue({
+    it('returns 404 (not 403) for a conversation owned by somebody else, without marking it read', async () => {
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue({
             data: {
                 conversation: makeConversation({ userId: OTHER_USER_ID }),
                 messages: [],
@@ -116,6 +121,11 @@ describe('PATCH /api/v1/protected/conversations/:id/archive', () => {
 
         expect(res.status).toBe(404);
         expect((await res.json()).error.reason).toBe('CONVERSATION_NOT_FOUND');
+        expect(getThread).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ conversationId: CONVERSATION_ID, markAsRead: false }),
+            []
+        );
         expect(archive).not.toHaveBeenCalled();
     });
 

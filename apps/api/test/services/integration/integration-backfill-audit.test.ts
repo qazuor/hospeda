@@ -80,7 +80,8 @@ describe('integration backfill audit', () => {
             method: 'SCRIPT',
             path: 'pnpm integrations:backfill',
             statusCode: 200,
-            requestBody: { client: 'crm', dryRun: false },
+            target: { clientSlug: 'crm' },
+            fieldNames: ['client', 'dryRun'],
             result: summarizeIntegrationBackfillReport({ report: REPORT })
         });
 
@@ -90,7 +91,8 @@ describe('integration backfill audit', () => {
             auditEvent: AuditEventType.ROUTE_MUTATION,
             method: 'SCRIPT',
             statusCode: 200,
-            requestBody: { client: 'crm', dryRun: false },
+            target: { clientSlug: 'crm' },
+            fieldNames: ['client', 'dryRun'],
             result: { outcome: 'completed', inserted: 3, failuresByTable: { subscription: 2 } }
         });
     });

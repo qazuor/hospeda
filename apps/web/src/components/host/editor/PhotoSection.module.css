@@ -260,6 +260,12 @@
     opacity: 0.55;
 }
 
+.coverApprovalNote {
+    margin: 0;
+    color: var(--core-muted-foreground);
+    font-size: var(--app-ui-size);
+}
+
 .overCapBadge {
     display: inline-block;
     margin-block-end: var(--space-1);

@@ -1,6 +1,6 @@
 import { DeleteIcon, SettingsIcon } from '@repo/icons';
 import { type QrCodeTag, TagColorEnum } from '@repo/schemas';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PostTagColorBadge } from '@/components/tags/PostTagColorBadge';
 import {
     AlertDialog,
@@ -35,6 +35,7 @@ import {
     useQrCodeTagCatalog,
     useUpdateQrCodeTag
 } from '@/features/qr-codes/hooks/useQrCodeTags';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 
@@ -107,12 +108,15 @@ function TagRow({
     tag,
     canUpdate,
     canDelete,
-    onAskDelete
+    onAskDelete,
+    onDraftChange
 }: {
     readonly tag: QrCodeTag;
     readonly canUpdate: boolean;
     readonly canDelete: boolean;
     readonly onAskDelete: (tag: QrCodeTag) => void;
+    /** Reports whether the row holds a typed name that was not sent yet. */
+    readonly onDraftChange: (input: { readonly id: string; readonly isDraft: boolean }) => void;
 }) {
     const { t } = useTranslations();
     const { addToast } = useToast();
@@ -130,6 +134,7 @@ function TagRow({
     };
 
     const commitName = () => {
+        onDraftChange({ id: tag.id, isDraft: false });
         const trimmed = name.trim();
         if (trimmed === '' || trimmed === tag.name) {
             setName(tag.name);
@@ -145,8 +150,16 @@ function TagRow({
                 aria-label={t('admin-qr-codes.tags.nameLabel')}
                 disabled={!canUpdate || updateTag.isPending}
                 maxLength={80}
-                onChange={(e) => setName(e.target.value)}
-                onBlur={commitName}
+                onChange={(e) => {
+                    setName(e.target.value);
+                    onDraftChange({ id: tag.id, isDraft: e.target.value !== tag.name });
+                }}
+                onBlur={(e) => {
+                    // The question about unsaved changes takes the focus: it must not
+                    // save the very name it is asking about.
+                    if (e.relatedTarget?.closest('[role="alertdialog"]')) return;
+                    commitName();
+                }}
                 onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                         e.preventDefault();
@@ -197,6 +210,21 @@ export function QrCodeTagManagerDialog({
     const [newName, setNewName] = useState('');
     const [newColor, setNewColor] = useState<TagColorEnum | null>(null);
     const [pendingDelete, setPendingDelete] = useState<QrCodeTag | null>(null);
+    const [open, setOpen] = useState(false);
+    const draftRows = useRef(new Set<string>());
+
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => newName !== '' || newColor !== null || draftRows.current.size > 0,
+        onOpenChange: (next) => {
+            if (!next) {
+                setNewName('');
+                setNewColor(null);
+                draftRows.current.clear();
+            }
+            setOpen(next);
+        }
+    });
 
     const handleCreate = async () => {
         const name = newName.trim();
@@ -225,7 +253,10 @@ export function QrCodeTagManagerDialog({
 
     return (
         <>
-            <Dialog>
+            <Dialog
+                open={open}
+                onOpenChange={handleOpenChange}
+            >
                 <DialogTrigger asChild>
                     <Button
                         type="button"
@@ -290,11 +321,16 @@ export function QrCodeTagManagerDialog({
                                     canUpdate={canUpdate}
                                     canDelete={canDelete}
                                     onAskDelete={setPendingDelete}
+                                    onDraftChange={({ id, isDraft }) => {
+                                        if (isDraft) draftRows.current.add(id);
+                                        else draftRows.current.delete(id);
+                                    }}
                                 />
                             ))}
                         </ul>
                     )}
                 </DialogContent>
+                {confirmDialog}
             </Dialog>
 
             <AlertDialog

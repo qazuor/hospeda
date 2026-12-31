@@ -1,12 +1,15 @@
 import { planCatalogModel } from '@repo/db';
 import {
+    activateCreditedPendingAddons,
     activateCreditedPendingAuthorizations,
+    cancelAddonsAfterClosedCheckouts,
     expireAddonAuthorizationWindows,
     expireAddonInstances,
     expireAuthorizationWindows,
     sweepInheritedTouristVips
 } from '@repo/service-core';
 import { createPlanCatalogInverse } from '@repo/verticals';
+import { buildAddonWithdrawalPorts } from '../../routes/billing-addon/withdrawal-ports.js';
 import { beforeCancelNotice } from '../../routes/billing-subscription/before-cancel-notice.js';
 import { touristVipInheritance } from '../../routes/billing-subscription/tourist-vip-inheritance.js';
 import { getAnalyticsFactSink } from '../../utils/analytics/analytics-facts.js';
@@ -23,7 +26,7 @@ import { createScheduledChangeSurplusStep } from '../../utils/listing-publicatio
 import { getPaymentProvider } from '../../utils/payment-provider.js';
 import type { CronJobDefinition } from '../types.js';
 
-/** HOS-1521 / HOS-1740: recover credited pending signups, expire windows, then sweep VIP inheritance every 15 minutes. */
+/** HOS-1521 / HOS-1740: recover credited pending signups and addons (HOS-4526), expire windows, cancel addons a closed checkout left without a plan (HOS-4523), then sweep VIP inheritance every 15 minutes. */
 export const subscriptionWindowExpiryJob: CronJobDefinition = {
     name: 'subscription-window-expiry',
     description:
@@ -77,6 +80,14 @@ export const subscriptionWindowExpiryJob: CronJobDefinition = {
             failed: 0
         };
         let addonInstanceSummary = { examined: 0, expired: 0, skipped: 0, failed: 0 };
+        let creditedAddons = {
+            candidates: 0,
+            activated: 0,
+            notActive: 0,
+            skipped: 0,
+            failed: 0
+        };
+        let closedCheckoutAddons = { examined: 0, cancelled: 0, failed: 0, providerFailures: 0 };
         const collector = createScheduledChangeCollector();
         const ports = {
             provider: getPaymentProvider(),
@@ -101,6 +112,18 @@ export const subscriptionWindowExpiryJob: CronJobDefinition = {
             rejected = true;
             errors++;
             logger.error('Credited pending authorization recovery failed', {
+                error: error instanceof Error ? error.message : String(error)
+            });
+        }
+        try {
+            creditedAddons = await activateCreditedPendingAddons(100, ports);
+            await collector.finish();
+            errors += creditedAddons.failed;
+        } catch (error) {
+            collector.discard();
+            rejected = true;
+            errors++;
+            logger.error('Credited pending addon recovery failed', {
                 error: error instanceof Error ? error.message : String(error)
             });
         }
@@ -148,6 +171,20 @@ export const subscriptionWindowExpiryJob: CronJobDefinition = {
             });
         }
         try {
+            // After the window expiry above, so a checkout abandoned in this run is examined too.
+            closedCheckoutAddons = await cancelAddonsAfterClosedCheckouts(
+                100,
+                buildAddonWithdrawalPorts()
+            );
+            errors += closedCheckoutAddons.failed;
+        } catch (error) {
+            rejected = true;
+            errors++;
+            logger.error('Cancelling the addons of closed plan checkouts failed', {
+                error: error instanceof Error ? error.message : String(error)
+            });
+        }
+        try {
             vipSummary = await sweepInheritedTouristVips(100, {
                 provider: getPaymentProvider(),
                 clock: getClock().clock,
@@ -166,16 +203,20 @@ export const subscriptionWindowExpiryJob: CronJobDefinition = {
         const durationMs = Date.now() - startedAt.getTime();
         const processed =
             creditedPending.activated +
+            creditedAddons.activated +
             summary.abandoned +
             summary.activated +
             addonSummary.activated +
             addonSummary.abandoned +
-            addonInstanceSummary.expired;
+            addonInstanceSummary.expired +
+            closedCheckoutAddons.cancelled;
         logger.info('Authorization window expiry completed', {
             ...summary,
             creditedPending,
+            creditedAddons,
             addonSummary,
             addonInstanceSummary,
+            closedCheckoutAddons,
             durationMs
         });
         return {
@@ -187,8 +228,10 @@ export const subscriptionWindowExpiryJob: CronJobDefinition = {
             details: {
                 ...summary,
                 creditedPending,
+                creditedAddons,
                 addonSummary,
                 addonInstanceSummary,
+                closedCheckoutAddons,
                 ...vipSummary
             }
         };

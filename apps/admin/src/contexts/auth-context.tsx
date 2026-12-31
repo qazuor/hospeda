@@ -8,11 +8,12 @@
  * @module auth-context
  */
 
-import { createContext, type ReactNode, useCallback, useEffect, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { identifyUser, markVisitorAnonymous, resetUser } from '@/lib/analytics/umami-client';
 import { fetchApi } from '@/lib/api/client';
 import { signOut as authSignOut, useSession } from '@/lib/auth-client';
 import type { AuthState as ServerAuthState } from '@/lib/auth-session';
+import { invalidateAuthSession } from '@/lib/auth-session-cache';
 import { ADMIN_SIGNIN_PATH } from '@/lib/auth-signin-redirect';
 import { isSentryInitialized, setSentryUser } from '@/lib/sentry';
 import { adminLogger } from '../utils/logger';
@@ -294,6 +295,7 @@ export function AuthProvider({ children, initialAuthState }: AuthProviderProps) 
      * Clear session
      */
     const clearSession = useCallback((): void => {
+        invalidateAuthSession();
         clearStoredSession();
         setAuthState({
             isLoading: false,
@@ -309,7 +311,7 @@ export function AuthProvider({ children, initialAuthState }: AuthProviderProps) 
      * browser stays signed in. The navigation happens even when the call
      * fails, so the user is never left on a page that looks signed in.
      */
-    const handleSignOut = async (): Promise<void> => {
+    const handleSignOut = useCallback(async (): Promise<void> => {
         try {
             clearSession();
             resetUser();
@@ -320,7 +322,7 @@ export function AuthProvider({ children, initialAuthState }: AuthProviderProps) 
         if (typeof window !== 'undefined') {
             window.location.href = ADMIN_SIGNIN_PATH;
         }
-    };
+    }, [clearSession]);
 
     /**
      * Persist server-hydrated session to sessionStorage on mount.
@@ -442,12 +444,15 @@ export function AuthProvider({ children, initialAuthState }: AuthProviderProps) 
         if (!authState.isLoading) markVisitorAnonymous();
     }, [authState.isAuthenticated, authState.isLoading, authState.user]);
 
-    const contextValue: AuthContextValue = {
-        ...authState,
-        refreshSession,
-        clearSession,
-        signOut: handleSignOut
-    };
+    const contextValue = useMemo<AuthContextValue>(
+        () => ({
+            ...authState,
+            refreshSession,
+            clearSession,
+            signOut: handleSignOut
+        }),
+        [authState, refreshSession, clearSession, handleSignOut]
+    );
 
     return (
         <HospedaAuthContext.Provider value={contextValue}>{children}</HospedaAuthContext.Provider>

@@ -566,38 +566,6 @@ export const CLIENT_ADMIN_ENV_VARS = [
             'Poné "true" en dev para ver logs verbosos del cliente del admin. Por defecto false (silencio en prod).'
     },
     {
-        name: 'VITE_SUPPORTED_LOCALES',
-        description: 'Comma-separated list of locale codes supported by the admin app',
-        descriptionEs: 'Lista de locales soportados por el admin (separada por comas)',
-        type: 'string',
-        required: false,
-        secret: false,
-        defaultValue: 'es,en,pt',
-        exampleValue: 'es,en,pt',
-        apps: ['admin'],
-        category: 'client-admin',
-        howToObtain:
-            'Comma-separated locale codes the admin UI offers (e.g. "es,en,pt"). Must match what @repo/i18n actually has translations for.',
-        howToObtainEs:
-            'Códigos de locale separados por comas que ofrece la UI del admin (ej: "es,en,pt"). Tiene que coincidir con los locales que @repo/i18n realmente tiene traducidos.'
-    },
-    {
-        name: 'VITE_DEFAULT_LOCALE',
-        description: 'Default locale code used by the admin app',
-        descriptionEs: 'Código de locale por defecto del admin',
-        type: 'string',
-        required: false,
-        secret: false,
-        defaultValue: 'es',
-        exampleValue: 'es',
-        apps: ['admin'],
-        category: 'client-admin',
-        howToObtain:
-            'Locale used when the user has no preference (e.g. "es" for Argentina). Must be one of VITE_SUPPORTED_LOCALES.',
-        howToObtainEs:
-            'Locale que se usa cuando el usuario no tiene preferencia (ej: "es" para Argentina). Tiene que ser uno de los de VITE_SUPPORTED_LOCALES.'
-    },
-    {
         name: 'VITE_LOG_LEVEL',
         description: 'Minimum log level for the admin client-side logger',
         descriptionEs: 'Nivel mínimo de log del logger del cliente del admin',

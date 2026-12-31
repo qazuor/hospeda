@@ -24,6 +24,14 @@ describe('HOS-2081 CA-1 un admin con permiso encuentra una suscripción por el e
         );
         expect(AdminSubscriptionListQuerySchema.safeParse({ limit: 10 }).success).toBe(false);
     });
+
+    it('takes one owner by id, and nothing that is not an id (HOS-4165)', () => {
+        const userId = crypto.randomUUID();
+        expect(AdminSubscriptionListQuerySchema.parse({ userId }).userId).toBe(userId);
+        expect(
+            AdminSubscriptionListQuerySchema.safeParse({ userId: 'owner@example.test' }).success
+        ).toBe(false);
+    });
 });
 
 describe('HOS-2081 the admin subscription detail schemas validate ids and strip extra fields', () => {
@@ -56,6 +64,9 @@ describe('HOS-2081 the admin subscription detail schemas validate ids and strip 
             cycle: null,
             paymentMethod: null,
             nextChargeAt: null,
+            nextAmountMinor: null,
+            promos: [],
+            lastCharge: null,
             createdAt: new Date('2026-01-01T00:00:00.000Z'),
             serviceEndsAt: null,
             planVersion: null,
@@ -73,6 +84,8 @@ describe('HOS-2081 the admin subscription detail schemas validate ids and strip 
             'createdAt',
             'cycle',
             'id',
+            'lastCharge',
+            'nextAmountMinor',
             'nextChargeAt',
             'owner',
             'pause',
@@ -80,6 +93,7 @@ describe('HOS-2081 the admin subscription detail schemas validate ids and strip 
             'plan',
             'planVersion',
             'price',
+            'promos',
             'serviceEndsAt',
             'status',
             'succeededById',
@@ -131,6 +145,9 @@ describe('HOS-2081 the admin subscription HTTP schemas require ISO strings for d
             cycle: null,
             paymentMethod: null,
             nextChargeAt: null,
+            nextAmountMinor: null,
+            promos: [],
+            lastCharge: null,
             serviceEndsAt: null,
             planVersion: null,
             price: null,
@@ -150,7 +167,17 @@ describe('HOS-2081 the admin subscription HTTP schemas require ISO strings for d
             AdminSubscriptionDetailHttpSchema.safeParse({
                 ...base,
                 createdAt: iso,
+                lastCharge: { at: new Date(iso), amountMinor: 10_000, source: 'PROVIDER' }
+            }).success
+        ).toBe(false);
+        expect(
+            AdminSubscriptionDetailHttpSchema.safeParse({
+                ...base,
+                createdAt: iso,
                 serviceEndsAt: iso,
+                nextAmountMinor: 9000,
+                promos: [{ code: 'TEN', effect: 'PERCENTAGE', amountMinor: 10, chargesLeft: null }],
+                lastCharge: { at: iso, amountMinor: 10_000, source: 'PROVIDER' },
                 planVersion: {
                     id: crypto.randomUUID(),
                     current: true,

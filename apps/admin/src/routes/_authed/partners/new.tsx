@@ -5,6 +5,7 @@ import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import { PartnerForm } from '@/features/partners/components/PartnerForm';
 import { useCreatePartnerMutation } from '@/features/partners/hooks/usePartnerQuery';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
+import { createActionTitle } from '@/lib/nav/menu-labels';
 
 export const Route = createFileRoute('/_authed/partners/new')({
     component: PartnerCreatePage,
@@ -20,7 +21,9 @@ function PartnerCreatePage() {
         <RoutePermissionGuard permissions={[PermissionEnum.PARTNER_MANAGE]}>
             <div className="space-y-6 p-6">
                 <div>
-                    <h1 className="font-semibold text-2xl">Nuevo partner</h1>
+                    <h1 className="font-semibold text-2xl">
+                        {createActionTitle({ id: 'newPartner' })}
+                    </h1>
                     <p className="text-muted-foreground">
                         Creá un partner. Queda sin dueño hasta que alguien lo reclame con el link
                         del aviso.

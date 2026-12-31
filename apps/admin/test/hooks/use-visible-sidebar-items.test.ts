@@ -51,8 +51,8 @@ function setPermissions(...perms: PermissionEnum[]): void {
     mockPermissions.push(...perms);
 }
 
-/** Builds a minimal valid I18nLabel. */
-const LABEL = { es: 'Test', en: 'Test', pt: 'Test' } as const;
+/** Builds a minimal valid label. */
+const LABEL = 'Test';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -62,7 +62,7 @@ const LABEL = { es: 'Test', en: 'Test', pt: 'Test' } as const;
 const publicLink: SidebarItem = {
     type: 'link',
     id: 'public-link',
-    label: { ...LABEL },
+    label: LABEL,
     route: '/public',
     exact: false,
     onMissing: 'disable'
@@ -72,7 +72,7 @@ const publicLink: SidebarItem = {
 const gatedLink: SidebarItem = {
     type: 'link',
     id: 'gated-link',
-    label: { ...LABEL },
+    label: LABEL,
     route: '/accommodations',
     exact: false,
     permissions: ['ACCOMMODATION_VIEW_ALL'],
@@ -83,7 +83,7 @@ const gatedLink: SidebarItem = {
 const hiddenLink: SidebarItem = {
     type: 'link',
     id: 'hidden-link',
-    label: { ...LABEL },
+    label: LABEL,
     route: '/hidden',
     exact: false,
     permissions: ['ACCOMMODATION_VIEW_ALL'],
@@ -100,14 +100,14 @@ const separator: SidebarItem = {
 const allHiddenGroup: SidebarItem = {
     type: 'group',
     id: 'all-hidden-group',
-    label: { ...LABEL },
+    label: LABEL,
     defaultOpen: false,
     onMissing: 'disable',
     items: [
         {
             type: 'link',
             id: 'child-hidden-1',
-            label: { ...LABEL },
+            label: LABEL,
             route: '/secret/a',
             exact: false,
             permissions: ['ACCOMMODATION_VIEW_ALL'],
@@ -116,7 +116,7 @@ const allHiddenGroup: SidebarItem = {
         {
             type: 'link',
             id: 'child-hidden-2',
-            label: { ...LABEL },
+            label: LABEL,
             route: '/secret/b',
             exact: false,
             permissions: ['ACCOMMODATION_VIEW_ALL'],
@@ -129,14 +129,14 @@ const allHiddenGroup: SidebarItem = {
 const mixedGroup: SidebarItem = {
     type: 'group',
     id: 'mixed-group',
-    label: { ...LABEL },
+    label: LABEL,
     defaultOpen: true,
     onMissing: 'disable',
     items: [
         {
             type: 'link',
             id: 'child-public',
-            label: { ...LABEL },
+            label: LABEL,
             route: '/open',
             exact: false,
             onMissing: 'disable'
@@ -144,7 +144,7 @@ const mixedGroup: SidebarItem = {
         {
             type: 'link',
             id: 'child-disabled',
-            label: { ...LABEL },
+            label: LABEL,
             route: '/protected',
             exact: false,
             permissions: ['ACCOMMODATION_VIEW_ALL'],
@@ -157,7 +157,7 @@ const mixedGroup: SidebarItem = {
 const wildcardGroup: SidebarItem = {
     type: 'group',
     id: 'wildcard-group',
-    label: { ...LABEL },
+    label: LABEL,
     defaultOpen: false,
     permissions: ['ACCOMMODATION_*'],
     onMissing: 'disable',
@@ -165,7 +165,7 @@ const wildcardGroup: SidebarItem = {
         {
             type: 'link',
             id: 'accommodation-list',
-            label: { ...LABEL },
+            label: LABEL,
             route: '/accommodations',
             exact: false,
             onMissing: 'disable'

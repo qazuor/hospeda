@@ -16,6 +16,7 @@ import {
     type Actor,
     acquireIntegrationRelayLock,
     CANNOT_DELETE_LAST_SUPER_ADMIN,
+    deleteUnusedMediaFile,
     lockActiveSuperAdminIds,
     permissionsActorLacks,
     pseudonymiseIntegrationDataOfUser,
@@ -292,9 +293,11 @@ export class AccountClosureService {
         readonly publicIds: readonly string[];
         readonly userId: string;
     }): Promise<void> {
+        const provider = getMediaProvider();
+        if (!provider) return;
         for (const publicId of input.publicIds) {
             try {
-                await getMediaProvider()?.delete({ publicId });
+                await deleteUnusedMediaFile({ provider, publicId });
             } catch (error) {
                 apiLogger.warn(
                     { error, userId: input.userId, publicId },

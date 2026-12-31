@@ -119,7 +119,8 @@ describe('HOS-1448 corrida 2b - exhaustive billing transition annotations', () =
         // trial.status and trial.ends_at).
         // 2026-12-11, HOS-2966 T4 declared reads: 197 (T4, the promo-code trial extension, adds
         // trial.started_at and domain_event.changes, the reopen gaps it reads).
-        expect(corpus.transitions.reduce((total, row) => total + row.reads.length, 0)).toBe(197);
+        // 2026-12-29, HOS-4525: 201 (S41, the attempt the provider cancelled, adds four).
+        expect(corpus.transitions.reduce((total, row) => total + row.reads.length, 0)).toBe(201);
     });
 });
 

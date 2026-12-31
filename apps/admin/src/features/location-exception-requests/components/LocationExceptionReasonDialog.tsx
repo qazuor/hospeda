@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 
 /** Structural subset of a Zod schema the dialog needs. */
 interface ReasonSchema {
@@ -54,29 +55,19 @@ export interface LocationExceptionReasonDialogProps {
 }
 
 /**
- * Renders the reason dialog. The form is mounted only while open so every
+ * Renders the reason dialog. The dialog is mounted only while open so every
  * opening starts from `initialReason`.
  *
  * @param props - See {@link LocationExceptionReasonDialogProps}.
  */
 export function LocationExceptionReasonDialog(props: LocationExceptionReasonDialogProps) {
-    return (
-        <Dialog
-            open={props.open}
-            onOpenChange={props.onOpenChange}
-        >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{props.title}</DialogTitle>
-                    <DialogDescription>{props.description}</DialogDescription>
-                </DialogHeader>
-                {props.open && <ReasonForm {...props} />}
-            </DialogContent>
-        </Dialog>
-    );
+    return props.open ? <OpenReasonDialog {...props} /> : null;
 }
 
-function ReasonForm({
+function OpenReasonDialog({
+    open,
+    title,
+    description,
     reasonLabel,
     confirmLabel,
     cancelLabel,
@@ -109,60 +100,78 @@ function ReasonForm({
         }
     });
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => form.state.isDirty,
+        onOpenChange
+    });
+
     return (
-        <form
-            className="space-y-3"
-            onSubmit={(event) => {
-                event.preventDefault();
-                form.handleSubmit();
-            }}
+        <Dialog
+            open={open}
+            onOpenChange={handleOpenChange}
         >
-            <form.Field name="reason">
-                {(field) => (
-                    <>
-                        <Label htmlFor={field.name}>{reasonLabel}</Label>
-                        <Textarea
-                            id={field.name}
-                            name={field.name}
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(event) => field.handleChange(event.target.value)}
-                            rows={4}
-                        />
-                    </>
-                )}
-            </form.Field>
-            {invalid && (
-                <p
-                    role="alert"
-                    className="text-destructive text-sm"
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{title}</DialogTitle>
+                    <DialogDescription>{description}</DialogDescription>
+                </DialogHeader>
+                <form
+                    className="space-y-3"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.handleSubmit();
+                    }}
                 >
-                    {invalidMessage}
-                </p>
-            )}
-            {error && (
-                <p
-                    role="alert"
-                    className="text-destructive text-sm"
-                >
-                    {error}
-                </p>
-            )}
-            <DialogFooter>
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => onOpenChange(false)}
-                >
-                    {cancelLabel}
-                </Button>
-                <Button
-                    type="submit"
-                    disabled={isPending}
-                >
-                    {confirmLabel}
-                </Button>
-            </DialogFooter>
-        </form>
+                    <form.Field name="reason">
+                        {(field) => (
+                            <>
+                                <Label htmlFor={field.name}>{reasonLabel}</Label>
+                                <Textarea
+                                    id={field.name}
+                                    name={field.name}
+                                    value={field.state.value}
+                                    onBlur={field.handleBlur}
+                                    onChange={(event) => field.handleChange(event.target.value)}
+                                    rows={4}
+                                />
+                            </>
+                        )}
+                    </form.Field>
+                    {invalid && (
+                        <p
+                            role="alert"
+                            className="text-destructive text-sm"
+                        >
+                            {invalidMessage}
+                        </p>
+                    )}
+                    {error && (
+                        <p
+                            role="alert"
+                            className="text-destructive text-sm"
+                        >
+                            {error}
+                        </p>
+                    )}
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => handleOpenChange(false)}
+                        >
+                            {cancelLabel}
+                        </Button>
+                        <Button
+                            type="submit"
+                            disabled={isPending}
+                        >
+                            {confirmLabel}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+            {confirmDialog}
+        </Dialog>
     );
 }

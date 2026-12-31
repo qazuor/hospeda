@@ -7,11 +7,11 @@ const featureFlagService = new FeatureFlagService();
 export const publicGetAllFlagsRoute = createPublicRoute({
     method: 'get',
     path: '/',
-    summary: 'Get all active feature flags',
+    summary: 'Get all feature flags',
     description:
-        'Returns a key-value map of all active (enabled + not kill-switched) feature flags.',
+        'Returns every feature flag evaluated without user context, the ones that are off as false.',
     tags: ['Feature Flags'],
     responseSchema: FeatureFlagPublicResponseSchema,
-    handler: async () => featureFlagService.getAllFlags(),
+    handler: async () => featureFlagService.evaluateAll({ context: {} }),
     options: {}
 });

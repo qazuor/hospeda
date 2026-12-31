@@ -1,12 +1,11 @@
 import type { TranslationKey } from '@repo/i18n';
 import { BreadcrumbsIcon } from '@repo/icons';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
-import { validatedConfig } from '@/config/ia/validate';
 import { useTranslations } from '@/hooks/use-translations';
 import { breadcrumbRoutePatternLabels, breadcrumbSegmentLabels } from '@/lib/breadcrumb-labels';
 import { getRoutePaths, isRegisteredPath, matchesRoutePattern } from '@/lib/breadcrumb-routes';
 import { ADMIN_HOME_PATH } from '@/lib/nav/admin-home-path';
-import { menuLabelIndex } from '@/lib/nav/menu-label-index';
+import { MENU_LABELS } from '@/lib/nav/menu-labels';
 import { adminLogger } from '@/utils/logger';
 
 /**
@@ -22,12 +21,6 @@ export type EntityBreadcrumbContext = {
 };
 
 type LabelResult = { type: 'i18n'; key: string } | { type: 'text'; value: string };
-
-/**
- * The menu's `route → name` index, built once from the validated IA config
- * (HOS-4241). A menu rename changes the breadcrumbs by itself.
- */
-const MENU_LABELS = menuLabelIndex({ config: validatedConfig });
 
 /**
  * TanStack marks every link whose path is a prefix of the current location as
@@ -62,7 +55,7 @@ export const isEntityId = (segment: string): boolean => {
  * 2. the menu index (`route → name`: a link wins for its own route, deeper
  *    structural prefixes read as the group they live under);
  * 3. the first segment of a structural prefix reads as the section of the
- *    screen being shown, so `/platform/ops/logs` reads «Plataforma» and never
+ *    screen being shown, so `/platform/location-duplicates` reads «Pendientes» and never
  *    the first section that registered under `/platform`;
  * 4. the detail-route patterns (e.g. a subscription id → «Suscripción»);
  * 5. a generic detail label for any other id-like last segment;
@@ -105,7 +98,7 @@ export const getLabelForPath = (
     }
 
     // Detail-route patterns whose last segment is a dynamic id (e.g.
-    // `/billing/subscriptions/<uuid>` shows «Suscripción», not the uuid).
+    // `/clientes/suscripciones/<uuid>` shows «Suscripción», not the uuid).
     for (const [pattern, key] of Object.entries(breadcrumbRoutePatternLabels)) {
         if (matchesRoutePattern({ path, pattern })) {
             return { type: 'i18n', key };

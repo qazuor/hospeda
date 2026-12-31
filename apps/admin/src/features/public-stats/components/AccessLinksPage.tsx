@@ -1,6 +1,4 @@
-import en from '@repo/i18n/locales/en/admin-pages.json';
 import es from '@repo/i18n/locales/es/admin-pages.json';
-import pt from '@repo/i18n/locales/pt/admin-pages.json';
 import {
     PermissionEnum,
     PUBLIC_STATS_ACCESS_EXPIRY_DAYS,
@@ -32,25 +30,18 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { env } from '@/env';
-import { useTranslations } from '@/hooks/use-translations';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { ACCESS_LINK_LOCALES, type AccessLinkLocale, buildAccessLinkUrl } from '../access-link-url';
 import { useAccessLinks, useCreateAccessLink, useRevokeAccessLink } from '../use-access-links';
+import { AccessLinksTable } from './AccessLinksTable';
 import { expiryLabel } from './access-link-expiry-label';
 
-const COPY_BY_LOCALE = { es, en, pt } as const;
-type Copy = (typeof COPY_BY_LOCALE)['es']['publicStats']['links'];
+type Copy = typeof es.publicStats.links;
 
 const SELECT_CLASS =
     'border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs';
-
-function formatDate({ value, locale }: { readonly value: string | null; readonly locale: string }) {
-    if (value === null) return null;
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-        new Date(value)
-    );
-}
 
 /**
  * Personal access links of the public stats page (HOS-3217 F2 §6.12): issue a
@@ -65,9 +56,7 @@ export function AccessLinksPage() {
 }
 
 function AccessLinksBody() {
-    const { locale } = useTranslations();
-    const selectedLocale = locale === 'en' || locale === 'pt' ? locale : 'es';
-    const copy: Copy = COPY_BY_LOCALE[selectedLocale].publicStats.links;
+    const copy = es.publicStats.links;
     const links = useAccessLinks();
     const revoke = useRevokeAccessLink();
     const [createOpen, setCreateOpen] = useState(false);
@@ -133,10 +122,10 @@ function AccessLinksBody() {
                 </p>
             )}
             {links.data && links.data.length > 0 && (
-                <LinksTable
+                <AccessLinksTable
                     links={links.data}
                     copy={copy}
-                    locale={selectedLocale}
+                    locale="es"
                     onRevoke={(link) => {
                         setRevokeFailed(false);
                         setToRevoke(link);
@@ -148,7 +137,7 @@ function AccessLinksBody() {
                 open={createOpen}
                 onClose={() => setCreateOpen(false)}
                 copy={copy}
-                locale={selectedLocale}
+                locale="es"
             />
 
             <AlertDialog
@@ -185,82 +174,6 @@ function AccessLinksBody() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
-    );
-}
-
-function LinksTable({
-    links,
-    copy,
-    locale,
-    onRevoke
-}: {
-    readonly links: readonly PublicStatsAccessLink[];
-    readonly copy: Copy;
-    readonly locale: string;
-    readonly onRevoke: (link: PublicStatsAccessLink) => void;
-}) {
-    const statusLabel = {
-        active: copy.statusActive,
-        expired: copy.statusExpired,
-        revoked: copy.statusRevoked
-    } as const;
-    return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-                <thead>
-                    <tr className="border-b">
-                        <th className="p-2">{copy.colLabel}</th>
-                        <th className="p-2">{copy.colHint}</th>
-                        <th className="p-2">{copy.colCreator}</th>
-                        <th className="p-2">{copy.colStatus}</th>
-                        <th className="p-2">{copy.colExpires}</th>
-                        <th className="p-2">{copy.colFirstOpen}</th>
-                        <th className="p-2">{copy.colLastOpen}</th>
-                        <th className="p-2">{copy.colOpens}</th>
-                        <th className="p-2">{copy.colActions}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {links.map((link) => (
-                        <tr
-                            key={link.id}
-                            className="border-b"
-                            data-testid={`link-${link.id}`}
-                        >
-                            <td className="p-2">{link.label}</td>
-                            <td className="p-2 font-mono">…{link.tokenHint}</td>
-                            <td className="p-2">{link.createdByName ?? '—'}</td>
-                            <td
-                                className="p-2"
-                                data-testid={`status-${link.id}`}
-                            >
-                                {statusLabel[link.status]}
-                            </td>
-                            <td className="p-2">{formatDate({ value: link.expiresAt, locale })}</td>
-                            <td className="p-2">
-                                {formatDate({ value: link.firstOpenedAt, locale }) ?? copy.never}
-                            </td>
-                            <td className="p-2">
-                                {formatDate({ value: link.lastOpenedAt, locale }) ?? copy.never}
-                            </td>
-                            <td className="p-2">{link.openCount}</td>
-                            <td className="p-2">
-                                {link.status === 'active' && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => onRevoke(link)}
-                                    >
-                                        {copy.revoke}
-                                    </Button>
-                                )}
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
         </div>
     );
 }
@@ -324,11 +237,21 @@ function CreateLinkDialog({
         setFailed(false);
         setLabelError(false);
         setSiteUrlMissing(false);
+        setPageLocale(locale);
         // Drops the mutation result: the raw token must not stay in the MutationCache.
         create.reset();
         form.reset();
         onClose();
     };
+
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        // Once the link exists the form was saved: there is nothing left to lose.
+        isDirty: () => createdUrl === null && (form.state.isDirty || pageLocale !== locale),
+        onOpenChange: (next) => {
+            if (!next) close();
+        }
+    });
 
     const copyLink = async () => {
         if (createdUrl === null) return;
@@ -339,9 +262,7 @@ function CreateLinkDialog({
     return (
         <Dialog
             open={open}
-            onOpenChange={(next) => {
-                if (!next) close();
-            }}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent>
                 {createdUrl === null ? (
@@ -442,7 +363,7 @@ function CreateLinkDialog({
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={close}
+                                onClick={() => handleOpenChange(false)}
                             >
                                 {copy.cancel}
                             </Button>
@@ -485,7 +406,7 @@ function CreateLinkDialog({
                             </Button>
                             <Button
                                 type="button"
-                                onClick={close}
+                                onClick={() => handleOpenChange(false)}
                             >
                                 {copy.done}
                             </Button>
@@ -493,6 +414,7 @@ function CreateLinkDialog({
                     </div>
                 )}
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

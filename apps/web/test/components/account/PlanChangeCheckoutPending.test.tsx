@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlanChangeCheckoutPending } from '@/components/account/PlanChangeCheckoutPending.client';
 
@@ -23,6 +23,19 @@ const spyOnReloadTimer = () => {
                 ? 0
                 : realSetTimeout(handler, delay, ...rest)) as typeof window.setTimeout);
 };
+
+/** Answers the provider check with `outcome`, and captures where the page goes. */
+const stubCheck = (respond: () => Promise<unknown>) => {
+    fetchMock.mockImplementation(respond);
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign, reload: vi.fn() });
+    return assign;
+};
+const checkAnswer = (outcome: string) => async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ success: true, data: { subscriptionId: successorId, outcome } })
+});
 
 beforeEach(() => {
     vi.useRealTimers();
@@ -118,5 +131,86 @@ describe('HOS-2344: PlanChangeCheckoutPending', () => {
             expect(screen.getByTestId('my-subscription-plan-change-cancel-error')).toBeTruthy()
         );
         expect(screen.queryByTestId('my-subscription-plan-change-cancelled')).toBeNull();
+    });
+});
+
+describe('HOS-4525: PlanChangeCheckoutPending asks Mercado Pago before resuming', () => {
+    const clickResume = () => {
+        render(
+            <PlanChangeCheckoutPending
+                successorId={successorId}
+                checkoutUrl={checkoutUrl}
+                locale="es"
+            />
+        );
+        fireEvent.click(screen.getByTestId('my-subscription-plan-change-resume'));
+    };
+
+    it('goes to the checkout when it is still open', async () => {
+        const assign = stubCheck(checkAnswer('OPEN'));
+        clickResume();
+        await waitFor(() => expect(assign).toHaveBeenCalledWith(checkoutUrl));
+        const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        expect(url).toContain(`/billing/subscriptions/${successorId}/pending-attempt-check`);
+        expect(init.method).toBe('POST');
+    });
+
+    it('does not offer the checkout again once Mercado Pago cancelled the attempt', async () => {
+        const timeout = spyOnReloadTimer();
+        const assign = stubCheck(checkAnswer('CLOSED'));
+        clickResume();
+        const notice = await screen.findByTestId('my-subscription-plan-change-closed');
+        expect(notice.textContent).toContain('Podés probar de nuevo con otra tarjeta');
+        expect(screen.queryByTestId('my-subscription-plan-change-resume')).toBeNull();
+        expect(assign).not.toHaveBeenCalled();
+        expect(timeout).toHaveBeenCalledWith(expect.any(Function), RELOAD_DELAY_MS);
+    });
+
+    it('says the payment is being processed when it is authorized', async () => {
+        const assign = stubCheck(checkAnswer('PROCESSING'));
+        clickResume();
+        const notice = await screen.findByTestId('my-subscription-plan-change-processing');
+        expect(notice.textContent).toContain('ya se está procesando');
+        expect(assign).not.toHaveBeenCalled();
+    });
+
+    it('refreshes the page when the attempt was closed another way', async () => {
+        const timeout = spyOnReloadTimer();
+        const assign = stubCheck(checkAnswer('CHANGED'));
+        clickResume();
+        const notice = await screen.findByTestId('my-subscription-plan-change-changed');
+        expect(notice.textContent).toContain('ya cambió');
+        expect(assign).not.toHaveBeenCalled();
+        expect(timeout).toHaveBeenCalledWith(expect.any(Function), RELOAD_DELAY_MS);
+    });
+
+    it('asks once on a double click and never navigates after the person left', async () => {
+        let answer: (value: unknown) => void = () => undefined;
+        const assign = stubCheck(
+            () =>
+                new Promise((resolve) => {
+                    answer = resolve;
+                })
+        );
+        clickResume();
+        fireEvent.click(screen.getByTestId('my-subscription-plan-change-resume'));
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        cleanup();
+        answer(await checkAnswer('OPEN')());
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(assign).not.toHaveBeenCalled();
+    });
+
+    it('goes to the checkout anyway when the check fails', async () => {
+        const assign = stubCheck(async () => ({
+            ok: false,
+            status: 503,
+            json: async () => ({
+                success: false,
+                error: { code: 'SERVICE_UNAVAILABLE', message: 'x', reason: 'PROVIDER_UNAVAILABLE' }
+            })
+        }));
+        clickResume();
+        await waitFor(() => expect(assign).toHaveBeenCalledWith(checkoutUrl));
     });
 });

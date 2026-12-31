@@ -2,7 +2,7 @@
  * @file views-entity-types.ts
  *
  * Per-entity-type presentation metadata for the admin views analytics page
- * (`/analytics/views`).
+ * (`/plataforma/metricas/vistas`).
  *
  * The LIST of entity types is NOT declared here: it is re-exported from
  * `@repo/schemas` (`TRACKABLE_ENTITY_TYPES`), the single source of truth shared

@@ -41,9 +41,9 @@ describe('TEST:V5:12 — no impersonation affordance in the admin source', () =>
 
     it('scans the admin source tree (the walker is not vacuous)', () => {
         expect(files.length).toBeGreaterThan(100);
-        expect(files.some((file) => file.endsWith('routes/_authed/access/users/$id.tsx'))).toBe(
-            true
-        );
+        expect(
+            files.some((file) => file.endsWith('routes/_authed/clientes/usuarios/$id.tsx'))
+        ).toBe(true);
     });
 
     it('no admin source references an impersonation identifier', () => {

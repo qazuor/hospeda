@@ -27,7 +27,7 @@ import { type Actor, buildIntegrationCatalog } from '@repo/service-core';
 import { createAdjustableClock } from '@repo/test-clock';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { UNIT_PLANS } from '../../../../../packages/seed/src/catalog/unit-plans';
-import { up } from '../../../../../packages/seed/src/data-migrations/0264-hos55-unit-plans-hidden';
+import { up } from '../../../../../packages/seed/src/data-migrations/0266-hos55-unit-plans-hidden';
 import type { SeedMigrationCtx } from '../../../../../packages/seed/src/data-migrations/types';
 import { initApp } from '../../../src/app';
 import { getPlanPricesTool } from '../../../src/mcp/tools/plan/get-plan-prices';

@@ -10,6 +10,10 @@
  */
 
 import type { FC } from 'react';
+import {
+    UserSelectField,
+    type UserSelectFieldProps
+} from '@/components/entity-form/fields/entity-selects/UserSelectField';
 import { useTranslations } from '@/hooks/use-translations';
 import { ApiSelect, type ApiSelectOption } from '../ui/ApiSelect';
 
@@ -39,6 +43,8 @@ type OwnerSelectProps = {
     className?: string;
     /** Maximum number of users to fetch (default: 100) */
     limit?: number;
+    /** Use server search in a modal, without changing the default picker. */
+    searchField?: UserSelectFieldProps['config'];
 };
 
 /**
@@ -89,9 +95,23 @@ export const OwnerSelect: FC<OwnerSelectProps> = ({
     required = false,
     error,
     className = '',
-    limit = 100
+    limit = 100,
+    searchField
 }) => {
     const { t } = useTranslations();
+
+    if (searchField) {
+        return (
+            <UserSelectField
+                config={searchField}
+                value={value}
+                onChange={(next) => onValueChange(typeof next === 'string' ? next : '')}
+                error={error}
+                disabled={disabled}
+                modalPopover
+            />
+        );
+    }
 
     return (
         <ApiSelect

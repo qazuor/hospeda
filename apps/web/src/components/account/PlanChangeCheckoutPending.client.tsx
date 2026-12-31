@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useResumeCheckout } from '@/hooks/use-resume-checkout';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 import { isDisplayableCheckoutUrl } from '@/lib/billing/signup-checkout';
@@ -6,6 +7,13 @@ import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 import styles from './PlanChangeOffer.module.css';
 import { Button, LinkButton } from './ui';
+
+/** What each answer of the check tells the person. */
+const CHECK_NOTICE_KEY = {
+    closed: 'account.subscription.mine.planChange.checkoutClosed',
+    processing: 'account.subscription.mine.pendingAuthorization.processing',
+    changed: 'account.subscription.mine.pendingAuthorization.changed'
+} as const;
 
 /** Props for the open plan-change checkout actions. */
 export interface PlanChangeCheckoutPendingProps {
@@ -27,6 +35,7 @@ export function PlanChangeCheckoutPending({
 }: PlanChangeCheckoutPendingProps) {
     const { t } = createTranslations(locale);
     const [state, setState] = useState<'idle' | 'pending' | 'done' | 'error'>('idle');
+    const checkout = useResumeCheckout({ subscriptionId: successorId });
     const resumeHref = resolveSafeExternalUrl(
         checkoutUrl && isDisplayableCheckoutUrl({ checkoutUrl }) ? checkoutUrl : undefined
     );
@@ -48,6 +57,18 @@ export function PlanChangeCheckoutPending({
             setState('error');
         }
     }
+
+    if (checkout.state !== 'idle' && checkout.state !== 'checking')
+        return (
+            <p
+                className={styles.root}
+                role="status"
+                data-expanded="true"
+                data-testid={`my-subscription-plan-change-${checkout.state}`}
+            >
+                {t(CHECK_NOTICE_KEY[checkout.state])}
+            </p>
+        );
 
     if (state === 'done')
         return (
@@ -73,15 +94,21 @@ export function PlanChangeCheckoutPending({
                         size="md"
                         data-testid="my-subscription-plan-change-resume"
                         href={resumeHref}
+                        aria-busy={checkout.state === 'checking'}
+                        onClick={(event) => void checkout.resume(event)}
                     >
-                        {t('account.subscription.mine.planChange.resumeCheckout')}
+                        {t(
+                            checkout.state === 'checking'
+                                ? 'account.subscription.mine.pendingAuthorization.checking'
+                                : 'account.subscription.mine.planChange.resumeCheckout'
+                        )}
                     </LinkButton>
                 )}
                 <Button
                     variant="secondary"
                     size="md"
                     data-testid="my-subscription-plan-change-cancel"
-                    disabled={state === 'pending'}
+                    disabled={state === 'pending' || checkout.state === 'checking'}
                     onClick={() => void cancel()}
                 >
                     {state === 'pending'

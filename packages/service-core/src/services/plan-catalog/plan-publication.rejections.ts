@@ -30,6 +30,11 @@ export const PLAN_PUBLICATION_REJECTIONS = {
         'el plan de alojamiento de mayor rank a la venta tiene que incluir todos los permisos de los demás, porque la prueba gratis los toma de ahí: a «[plan]» le falta [claves]',
     planWithoutCurrent: 'el plan no queda con exactamente una versión vigente',
     trialDaysFlip: 'los días de prueba de la vertical no pueden pasar de cero a más, ni al revés',
+    // HOS-4516: a version is born with its prices, or the plan leaves the public page.
+    sellableWithoutPrice:
+        'una versión vendible necesita un precio en cada ciclo que ofrece, y al menos un ciclo',
+    priceOutsideCycles: 'hay un precio para un ciclo que la versión no ofrece',
+    priceOnNonSellableRole: 'un plan no vendible por construcción no lleva precios',
     graceNotShorter: 'la gracia debe ser menor que el ciclo más corto que la versión ofrece'
 } as const;
 

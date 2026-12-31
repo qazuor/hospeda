@@ -57,10 +57,11 @@ describe('Mi cuenta -> Mis reservas page', () => {
 describe('venue owner panel page', () => {
     const page = read('pages/[lang]/mi-cuenta/comercio/[vertical]/[id]/reservas.astro');
 
-    it('gates the area, resolves the owner like the QR and reviews pages and is venue only', () => {
+    it('gates the area and resolves the owner like the QR and reviews pages', () => {
         expect(page).toContain('guardVenueOrExperienceArea');
         expect(page).toContain('resolveComercioQrPage');
-        expect(page).toContain("resolution.vertical !== 'venue'");
+        // HOS-1040: the same page serves the departure reservations of an experience.
+        expect(page).toContain('ExperienceReservationsPanel');
         expect(page).toContain('export const prerender = false');
     });
 

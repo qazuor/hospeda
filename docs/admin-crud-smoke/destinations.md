@@ -9,7 +9,7 @@
 
 | # | Step | Result | Notes |
 |---|------|--------|-------|
-| 1 | List baseline | ✅ | 10 rows visible (default `destinationType=CITY` filter), pagination "Página 1 de 3", 0 console errors, GET `/api/v1/admin/destinations?page=1&pageSize=10&destinationType=CITY` → 200 |
+| 1 | List baseline | ✅ | 10 rows visible (default `destinationType=CITY` filter), pagination "Página 1 de 3", 0 console errors, GET `/api/v1/admin/catalogo/destinos?page=1&pageSize=10&destinationType=CITY` → 200 |
 | 2 | Create | 🔴 BLOCKED | Cannot fill required Location fields (see D-2.1). Form cannot reach submit. |
 | 3 | Verify created — UI | ⏭ N/A | Blocked by step 2 |
 | 4 | Verify created — DB | ⏭ N/A | Blocked by step 2 |
@@ -21,7 +21,7 @@
 
 ## Findings
 
-### D-2.1 🔴 CRITICAL — `/destinations/new` Location fields are write-protected
+### D-2.1 🔴 CRITICAL — `/catalogo/destinos/new` Location fields are write-protected
 
 The Location section's required fields (`field-location.country`, `field-location.state`, plus
 optional `field-location.city`, `field-location.zipCode`, `field-location.coordinates.lat`,
@@ -45,7 +45,7 @@ empty. Result: **destinations cannot be created from the admin UI**.
      a geocoding autocomplete callback).
   2. Resets the value on every render via stale-state binding.
   3. Has the input behind a `pointer-events: none` overlay (less likely — focus succeeds).
-- **File suspects**: `apps/admin/src/features/destinations/config/sections/basic-info.consolidated.ts`
+- **File suspects**: `apps/admin/src/features/catalogo/destinos/config/sections/basic-info.consolidated.ts`
   (location field definitions) and the shared `EntityFormField` / `LocationSelect` /
   `CoordinatesInput` components in `apps/admin/src/components/entity-form/` and
   `apps/admin/src/components/selects/`.
@@ -86,13 +86,13 @@ Heading shows `Nuevo {entity} Destino`. Already tracked as I-1. No new info.
 
 ### D-2.5 🟡 MEDIUM — Confirms previously-known I-5 (English column headers)
 
-`/destinations` list table headers: `Name | Accommodations | Attractions | Rating | Reviews |
+`/catalogo/destinos` list table headers: `Name | Accommodations | Attractions | Rating | Reviews |
 Featured | Visibility | Created`. Already tracked as I-5. No new info.
 
 ## Console errors during this smoke
 
 None during steps 1-2. (No `Failed to load resource`, no React warnings.) Network panel clean
-on the list view; only the GET to `/api/v1/admin/destinations` was observed.
+on the list view; only the GET to `/api/v1/admin/catalogo/destinos` was observed.
 
 ## Next action
 

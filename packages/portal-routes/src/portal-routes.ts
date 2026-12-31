@@ -53,6 +53,8 @@ export const PORTAL_ROUTE_TEMPLATES = {
     accommodationList: 'mi-cuenta/propiedades',
     /** The owner's venues and experiences (one page for both). */
     listingList: 'mi-cuenta/comercio',
+    /** The experience owner's guide team (HOS-1040). */
+    listingGuides: 'mi-cuenta/comercio/guias',
     /** Publish page of accommodations. */
     createAccommodation: 'publicar',
     /** Publish page of venues. */
@@ -188,6 +190,7 @@ export const PORTAL_PAGE_LABELS = {
     accountNewsletter: 'Administrar el boletín',
     accountAllies: 'Ver mis aliados',
     accountReceipts: 'Ver mis recibos',
+    listingGuides: 'Ver mi equipo de guías',
     referrals: 'Ver mis referidos',
     checkout: 'Ir al pago',
     subscriberPlans: 'Ver los planes de suscriptores',

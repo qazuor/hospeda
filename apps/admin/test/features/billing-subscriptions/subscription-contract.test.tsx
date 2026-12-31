@@ -43,6 +43,9 @@ const emptyRow: AdminSubscriptionListItemHttp = {
 };
 const detail: AdminSubscriptionDetailHttp = {
     ...row,
+    nextAmountMinor: 112500,
+    promos: [{ code: 'FIXTURE', effect: 'PERCENTAGE', amountMinor: 10, chargesLeft: 2 }],
+    lastCharge: { at: DATE, amountMinor: 125000, source: 'PROVIDER' },
     serviceEndsAt: DATE,
     planVersion: { id: OTHER_ID, current: true, sellable: false, createdAt: DATE },
     price: { amountMinor: 125000, currency: 'ARS', cycle: 'monthly' },

@@ -154,7 +154,7 @@ describe('TEST:1620:9 actionable reconciliation marks screen', () => {
         expect(reasonSeven.queryByTestId('reconciliation-mark-action14')).not.toBeInTheDocument();
         expect(reasonSeven.getByTestId('reconciliation-mark-event-link')).toHaveAttribute(
             'href',
-            `/billing/reconciliation/${marks[0]!.markId}/events`
+            `/clientes/conciliacion/${marks[0]!.markId}/events`
         );
         const payments = reasonSeven.getAllByTestId('reconciliation-mark-payment');
         expect(payments).toHaveLength(2);

@@ -8,7 +8,7 @@
  * step). Registration order (review H2 of the F6.13 pass):
  *
  * 1. every sidebar link first — a link wins for its own route, so
- *    `/access/users` reads «Todos los usuarios» (the name the menu shows) even
+ *    `/clientes/usuarios` reads «Todos los usuarios» (the name the menu shows) even
  *    where the section lands on it, and its deeper prefixes read as the group
  *    the link lives under;
  * 2. every section afterwards — its route, its deeper prefixes and its
@@ -18,14 +18,13 @@
  * put links under `/platform`, `/content` or `/tags`), so it is not fixed at
  * build time: the consumer asks {@link MenuLabelIndex.sectionLabelFor} with
  * the screen it is standing on, and a shared prefix reads as the section of
- * the current screen — `/platform/ops/logs` reads «Plataforma», never the
+ * the current screen — `/platform/location-duplicates` reads «Pendientes», never the
  * first section that happened to register under `/platform`.
  *
  * @module lib/nav/menu-label-index
  * @see apps/admin/src/components/layout/Breadcrumbs.tsx — consumer
  */
 
-import { resolveLabel } from '@/config/ia/primitives';
 import type { AdminIAConfig, SidebarItem } from '@/config/ia/schema';
 
 /** Input of {@link menuLabelIndex}. */
@@ -78,9 +77,11 @@ export function menuLabelIndex({ config }: MenuLabelIndexInput): MenuLabelIndex 
         }
     };
 
-    // 1. The links: a link wins for its own route (H2).
+    // 1. The links: a link wins for its own route (H2). Their prefixes wait for the last link,
+    //    so a link of another section never loses its own route to one of them.
+    const linkPrefixes: { readonly route: string; readonly label: string }[] = [];
     for (const section of Object.values(config.sections)) {
-        const sectionLabel = resolveLabel({ label: section.label });
+        const sectionLabel = section.label;
         sectionLabels.set(section.id, sectionLabel);
         if (section.sidebar === null) continue;
         const sidebar = config.sidebars[section.sidebar];
@@ -89,24 +90,25 @@ export function menuLabelIndex({ config }: MenuLabelIndexInput): MenuLabelIndex 
             for (const item of items) {
                 if (item.type === 'separator') continue;
                 if (item.type === 'group') {
-                    walk(item.items, resolveLabel({ label: item.label }));
+                    walk(item.items, item.label);
                     continue;
                 }
                 if (!labels.has(item.route)) {
-                    labels.set(item.route, resolveLabel({ label: item.label }));
+                    labels.set(item.route, item.label);
                 }
                 linkOwners.push({ route: item.route, sectionId: section.id });
-                registerPrefixes(item.route, groupLabel ?? sectionLabel);
+                linkPrefixes.push({ route: item.route, label: groupLabel ?? sectionLabel });
             }
         };
         walk(sidebar.items, undefined);
     }
+    for (const { route, label } of linkPrefixes) registerPrefixes(route, label);
 
     // 2. The sections: their address reads as the section wherever no link
     //    took it first, their deeper prefixes back the group labels, and the
     //    first real segment of their territory backs the shared first segment
     //    when no link of the section prefixes the screen (an orphan page like
-    //    `/platform/feature-flags` still reads «Plataforma»).
+    //    `/plataforma/flags` still reads «Plataforma»).
     for (const section of Object.values(config.sections)) {
         const sectionLabel = sectionLabels.get(section.id);
         if (sectionLabel === undefined) continue;

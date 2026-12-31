@@ -125,7 +125,7 @@ pnpm format
 | Task | Command | Guide |
 |------|---------|-------|
 | Add new page | Create file in `src/routes/` | [Creating Pages](./development/creating-pages.md) |
-| Add UI component | `pnpx shadcn@latest add <component>` | [UI Components](./development/components.md) |
+| Add UI component | `pnpx shadcn@latest add <component>`; replace generated Lucide imports with `@repo/icons` | [UI Components](./development/components.md) |
 | Create form | Use `@tanstack/react-form` | [Forms](./development/forms.md) |
 | Add table | Use `@tanstack/react-table` | [Tables](./development/tables.md) |
 | Fetch data | Use `useQuery` hook | [Data Fetching](./development/queries.md) |

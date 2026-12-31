@@ -96,7 +96,7 @@ import { VenueMenuReplacePayloadSchema } from '@repo/schemas';
 import type { JSX } from 'react';
 import { useId, useState } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
-import { Section } from '@/components/account/ui/Section';
+import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -190,7 +190,8 @@ export function VenueMenuManager({
         menu.sections.length > 0 || menu.file !== null || menu.currentMenuUrl !== null;
 
     return (
-        <Section
+        <EditorSection
+            locale={locale}
             id="editor-menu"
             helpId={sectionHelpId({ vertical: 'venue', slug: 'carta' })}
             title={t('venue.owner.editor.menuManager.title', 'Carta')}
@@ -307,6 +308,6 @@ export function VenueMenuManager({
                     </p>
                 ) : null}
             </div>
-        </Section>
+        </EditorSection>
     );
 }

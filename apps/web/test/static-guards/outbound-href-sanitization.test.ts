@@ -144,6 +144,8 @@ const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
         'caller-built by contract (MenuItem.href JSDoc): the only external item today is the property card «Ver en el sitio», a `buildUrl` internal accommodation page opened in a new tab (HOS-2483); a URL from user data must go through the sanitizer before it reaches a Menu',
     'lib/help/help-entry.ts#helpArticlePath({ id: entry.id':
         '`helpLinkAttributes` builds the "?" link with `helpArticlePath` (lib/help/help-tokens.ts), an internal `mi-cuenta/ayuda/<id>` path from `buildUrl`; outbound only because the "?" opens the article in a new tab outside the help center (HOS-2410, HOS-2552)',
+    'lib/help/help-entry.ts#landingUrl':
+        '`helpCenterLinkAttributes` builds it from `buildUrl` of the fixed `mi-cuenta/ayuda` path plus a `?para=` from a closed map; outbound only because the "?" opens a new tab',
     'components/destination/DestinationPOIFilter.client.tsx#{href}':
         'an internal POI facet URL from `buildMultiToggleParamHref`; outbound only because HOS-524 puts `rel="nofollow"` on facet chips',
     'components/destination/DestinationPOIFilter.client.tsx#{clearChip.href}':

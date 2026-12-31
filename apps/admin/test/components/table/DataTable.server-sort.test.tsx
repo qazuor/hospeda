@@ -61,3 +61,13 @@ it('requests the next server page without slicing the current one', () => {
     expect(onPageChange).toHaveBeenCalledWith(3);
     expect(names()).toEqual(['Zulu', 'Alpha']);
 });
+
+it('shows every header as plain text when the screen does not sort', () => {
+    mount({ overrides: { sort: undefined, onSortChange: undefined } });
+    const header = screen.getByRole('columnheader', { name: 'Name' });
+    expect(within(header).queryByRole('button')).not.toBeInTheDocument();
+    expect(
+        screen.queryByRole('button', { name: 'ui.accessibility.sortColumn' })
+    ).not.toBeInTheDocument();
+    expect(names()).toEqual(['Zulu', 'Alpha']);
+});

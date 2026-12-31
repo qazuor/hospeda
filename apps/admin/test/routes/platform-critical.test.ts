@@ -12,16 +12,16 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { pickActiveAnnouncement } from '../../src/routes/_authed/platform/critical/index';
+import { pickActiveAnnouncement } from '../../src/routes/_authed/plataforma/ajustes-criticos/index';
 
 const criticalSrc = readFileSync(
-    resolve(__dirname, '../../src/routes/_authed/platform/critical/index.tsx'),
+    resolve(__dirname, '../../src/routes/_authed/plataforma/ajustes-criticos/index.tsx'),
     'utf8'
 );
 
 describe('platform/critical/index.tsx (T-019 + T-029)', () => {
     it('registers the new route path', () => {
-        expect(criticalSrc).toContain("createFileRoute('/_authed/platform/critical/')");
+        expect(criticalSrc).toContain("createFileRoute('/_authed/plataforma/ajustes-criticos/')");
     });
 
     describe('data layer migration (T-029)', () => {

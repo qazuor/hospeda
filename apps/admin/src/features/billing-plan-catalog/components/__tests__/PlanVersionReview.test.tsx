@@ -32,6 +32,7 @@ const plan: AdminCatalogPlan = {
         allowsPause: true,
         inheritsTouristVip: false,
         cycles: ['monthly'],
+        prices: [{ cycle: 'monthly', amount: 3_500_000 }],
         entitlements: [{ key: 'publish_accommodations' }],
         limits: []
     }
@@ -101,7 +102,8 @@ describe('TEST:1704:15 PlanVersionReview', () => {
                 inheritsTouristVip: false,
                 entitlements: [{ key: 'publish_accommodations' }],
                 limits: [{ key: 'max_accommodations', value: 10 }],
-                cycles: ['monthly']
+                cycles: ['monthly'],
+                prices: [{ cycle: 'monthly', amount: 3_500_000 }]
             }
         });
         expect(within(review).getByTestId('plan-change-setting-graceDays')).toHaveTextContent('2');

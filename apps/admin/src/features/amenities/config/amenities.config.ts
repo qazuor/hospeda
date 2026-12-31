@@ -87,7 +87,7 @@ export const amenitiesConfig: EntityConfig<Amenity> = {
 
     // Routes
     basePath: ADMIN_ROUTES.amenities.list,
-    detailPath: '/content/accommodation-amenities/[id]',
+    detailPath: '/catalogo/amenidades/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<Amenity>, but AmenityListItemSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.

@@ -33,7 +33,7 @@ An empty output can mean a swallowed command error; it does not prove there are 
 
 ## 4. Record the revocation (S36)
 
-Open `/billing/subscriptions/<subscriptionId>/revocation` in the admin. The action requires `billing.cancelSubscription`.
+Open `/clientes/suscripciones/<subscriptionId>/revocation` in the admin. The action requires `billing.cancelSubscription`.
 
 Review the preview, which shows the payment to be returned, its amount, and the end of the window. Confirming cancels the authorization (our email first), ends the service immediately, and creates an RF1 refund request for the total. Put the request reference in the note.
 
@@ -48,7 +48,7 @@ The preview and action report the following twelve reasons (source: `apps/api/do
 | `REVOCATION_NOT_PRINCIPAL` | Find the customer's `PRINCIPAL` subscription. |
 | `REVOCATION_STATE_NOT_ALLOWED` | Check the current subscription state and escalate to the billing owner; do not force the action. If the subscription is already `CANCELLED`, the screen says “This subscription is already cancelled”; there is nothing to retry, and open refund requests remain in their list (§6). |
 | `REVOCATION_NO_CREDITED_PAYMENT` | Check the subscription's payment history and escalate; there is no credited payment for S36 to revoke. |
-| `REVOCATION_WINDOW_CLOSED` | Tell the customer the window closed. If they still want to leave, use administrative cancellation without refund at `/billing/subscriptions/<id>/cancellation` (HOS-1696), or direct them to self-service cancellation. |
+| `REVOCATION_WINDOW_CLOSED` | Tell the customer the window closed. If they still want to leave, use administrative cancellation without refund at `/clientes/suscripciones/<id>/cancellation` (HOS-1696), or direct them to self-service cancellation. |
 | `REVOCATION_AMOUNT_UNAVAILABLE` | Do not confirm. Escalate the unanchored manual payment amount to the billing owner. |
 | `REVOCATION_PAYMENT_CHANGED` | Reload the preview and confirm again only if it still shows the intended payment. |
 | `REVOCATION_STATE_CHANGED` | Reload the preview and confirm again only if the subscription remains eligible. |
@@ -70,7 +70,7 @@ If the refunded amount differs from the request, the review step explains the di
 
 ### If the result screen was closed
 
-Return to `/billing/subscriptions/<subscriptionId>/revocation` for that subscription. Its **Open refund requests** section lists each `REQUESTED` refund for that subscription's payments and offers the same settlement form for each request (D-1, option 2). Reading the list requires `billing.subscription.inspect`; settling requires `billing.settleExternal`. If you do not have either permission, another team member can do it. After a reload, the screen shows the already-cancelled notice alongside the list.
+Return to `/clientes/suscripciones/<subscriptionId>/revocation` for that subscription. Its **Open refund requests** section lists each `REQUESTED` refund for that subscription's payments and offers the same settlement form for each request (D-1, option 2). Reading the list requires `billing.subscription.inspect`; settling requires `billing.settleExternal`. If you do not have either permission, another team member can do it. After a reload, the screen shows the already-cancelled notice alongside the list.
 
 ### API fallback
 

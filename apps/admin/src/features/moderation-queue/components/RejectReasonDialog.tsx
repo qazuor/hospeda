@@ -4,7 +4,7 @@
  * stays written when the decision could not be saved.
  */
 
-import { type FormEvent, useId } from 'react';
+import { type FormEvent, type RefObject, useId, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -16,11 +16,15 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useModerationReason } from '@/hooks/use-moderation-reason';
 import { useTranslations } from '@/hooks/use-translations';
 
 /** The lowest limit among the moderation routes, so any of them accepts the reason. */
 const REASON_MAX_LENGTH = 500;
+
+/** Name of the reason field inside the form. */
+const REASON_FIELD = 'reason';
 
 interface RejectReasonFormProps {
     readonly isPending: boolean;
@@ -48,12 +52,22 @@ export interface RejectReasonDialogProps extends RejectReasonFormProps {
  */
 export function RejectReasonDialog({ open, title, onClosed, ...form }: RejectReasonDialogProps) {
     const { t } = useTranslations();
+    const formRef = useRef<HTMLFormElement>(null);
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        // The typed reason lives in the form, which only exists while the dialog is open.
+        isDirty: () =>
+            !form.isPending &&
+            formRef.current !== null &&
+            new FormData(formRef.current).get(REASON_FIELD) !== '',
+        onOpenChange: (next) => {
+            if (!next && !form.isPending) form.onCancel();
+        }
+    });
 
     return (
         <Dialog
-            onOpenChange={(next) => {
-                if (!next && !form.isPending) form.onCancel();
-            }}
+            onOpenChange={handleOpenChange}
             open={open}
         >
             <DialogContent
@@ -68,13 +82,24 @@ export function RejectReasonDialog({ open, title, onClosed, ...form }: RejectRea
                         {t('admin-pages.moderationDecision.reasonHelp')}
                     </DialogDescription>
                 </DialogHeader>
-                <RejectReasonForm {...form} />
+                <RejectReasonForm
+                    {...form}
+                    formRef={formRef}
+                    onCancel={() => handleOpenChange(false)}
+                />
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }
 
-function RejectReasonForm({ isPending, hasFailed, onCancel, onConfirm }: RejectReasonFormProps) {
+function RejectReasonForm({
+    formRef,
+    isPending,
+    hasFailed,
+    onCancel,
+    onConfirm
+}: RejectReasonFormProps & { readonly formRef: RefObject<HTMLFormElement | null> }) {
     const { t } = useTranslations();
     const fieldId = useId();
     const field = useModerationReason<HTMLTextAreaElement>();
@@ -89,6 +114,7 @@ function RejectReasonForm({ isPending, hasFailed, onCancel, onConfirm }: RejectR
         <form
             className="space-y-3"
             onSubmit={submit}
+            ref={formRef}
         >
             <Label htmlFor={fieldId}>{t('admin-pages.moderationDecision.reasonLabel')}</Label>
             <Textarea
@@ -96,6 +122,7 @@ function RejectReasonForm({ isPending, hasFailed, onCancel, onConfirm }: RejectR
                 aria-invalid={field.isMissing}
                 id={fieldId}
                 maxLength={REASON_MAX_LENGTH}
+                name={REASON_FIELD}
                 onChange={(event) => field.changeReason(event.target.value)}
                 readOnly={isPending}
                 ref={field.fieldRef}

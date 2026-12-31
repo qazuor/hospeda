@@ -29,8 +29,6 @@
  *
  * @see apps/admin/src/lib/dashboard-sources.ts
  * @see apps/admin/src/lib/dashboard-sources/admin.ts
- * @see apps/admin/src/lib/dashboard-sources/host.ts
- * @see apps/admin/src/lib/dashboard-sources/editor.ts
  * @see SPEC-155 resolver-widget-shape-bug fix
  */
 
@@ -143,7 +141,7 @@ function makeKpiWidget(sourceId: string): Widget {
     return {
         id: `test-kpi-${sourceId}`,
         type: 'kpi',
-        label: { es: 'Test KPI', en: 'Test KPI', pt: 'Test KPI' },
+        label: 'Test KPI',
         scope: 'all',
         onMissing: 'disable',
         config: { source: sourceId }
@@ -154,7 +152,7 @@ function makeListWidget(sourceId: string): Widget {
     return {
         id: `test-list-${sourceId}`,
         type: 'list',
-        label: { es: 'Test List', en: 'Test List', pt: 'Test List' },
+        label: 'Test List',
         scope: 'all',
         onMissing: 'disable',
         config: { source: sourceId, maxItems: 5 }
@@ -165,7 +163,7 @@ function makeChartWidget(sourceId: string): Widget {
     return {
         id: `test-chart-${sourceId}`,
         type: 'chart',
-        label: { es: 'Test Chart', en: 'Test Chart', pt: 'Test Chart' },
+        label: 'Test Chart',
         scope: 'all',
         onMissing: 'disable',
         config: { source: sourceId, chartType: 'bar' }
@@ -179,7 +177,7 @@ function makeStatusWidget(
     return {
         id: `test-status-${sourceId}`,
         type: 'status',
-        label: { es: 'Test Status', en: 'Test Status', pt: 'Test Status' },
+        label: 'Test Status',
         scope: 'all',
         onMissing: 'disable',
         config: { source: sourceId, variantMap }
@@ -225,15 +223,15 @@ describe('resolver → widget integration (shape contract)', () => {
                 kpis: [
                     {
                         key: 'accommodations',
-                        label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Alojamentos' },
+                        label: 'Alojamientos',
                         value: 120,
                         href: '/accommodations'
                     },
                     {
                         key: 'destinations',
-                        label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' },
+                        label: 'Destinos',
                         value: 45,
-                        href: '/destinations'
+                        href: '/catalogo/destinos'
                     }
                 ]
             });

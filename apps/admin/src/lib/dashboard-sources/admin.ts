@@ -264,7 +264,7 @@ registerDataSource('admin.accommodations.latest', (ctx) => ({
                     ? ACCOMMODATION_LIFECYCLE_BADGE[item.lifecycleState]
                     : undefined,
                 ownerName: item.owner?.displayName,
-                ownerHref: item.owner?.id ? `/access/users/${item.owner.id}` : undefined
+                ownerHref: item.owner?.id ? `/clientes/usuarios/${item.owner.id}` : undefined
             };
         });
     },
@@ -327,49 +327,33 @@ registerDataSource('admin.editorial.summary', (ctx) => ({
         const kpis = [
             {
                 key: 'featuredEvents',
-                label: {
-                    es: 'Eventos destacados próximos',
-                    en: 'Upcoming featured events',
-                    pt: 'Eventos destacados próximos'
-                },
+                label: 'Eventos destacados próximos',
                 value: featuredEventsTotal,
-                href: '/events',
+                href: '/contenido/eventos',
                 accent: 'accent',
                 icon: 'calendar'
             },
             {
                 key: 'postsThisMonth',
-                label: {
-                    es: 'Posts publicados este mes',
-                    en: 'Posts published this month',
-                    pt: 'Posts publicados este mês'
-                },
+                label: 'Posts publicados este mes',
                 value: postsThisMonthTotal,
-                href: '/posts',
+                href: '/contenido/blog',
                 accent: 'forest',
                 icon: 'article'
             },
             {
                 key: 'draftPosts',
-                label: {
-                    es: 'Posts borrador',
-                    en: 'Draft posts',
-                    pt: 'Posts rascunho'
-                },
+                label: 'Posts borrador',
                 value: draftPostsTotal,
-                href: '/posts',
+                href: '/contenido/blog',
                 accent: 'terracotta',
                 icon: 'article'
             },
             {
                 key: 'draftEvents',
-                label: {
-                    es: 'Eventos borrador',
-                    en: 'Draft events',
-                    pt: 'Eventos rascunho'
-                },
+                label: 'Eventos borrador',
                 value: draftEventsTotal,
-                href: '/events',
+                href: '/contenido/eventos',
                 accent: 'sand',
                 icon: 'calendar'
             }
@@ -562,25 +546,25 @@ registerDataSource('admin.moderation.pending', (ctx) => ({
         const kpis = [
             {
                 key: 'destinations',
-                label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' },
+                label: 'Destinos',
                 value: byEntity.destinations ?? 0,
-                href: '/destinations',
+                href: '/catalogo/destinos',
                 accent: 'forest',
                 icon: 'compass'
             },
             {
                 key: 'posts',
-                label: { es: 'Posts', en: 'Posts', pt: 'Posts' },
+                label: 'Publicaciones',
                 value: byEntity.posts ?? 0,
-                href: '/posts',
+                href: '/contenido/blog',
                 accent: 'terracotta',
                 icon: 'article'
             },
             {
                 key: 'events',
-                label: { es: 'Eventos', en: 'Events', pt: 'Eventos' },
+                label: 'Eventos',
                 value: byEntity.events ?? 0,
-                href: '/events',
+                href: '/contenido/eventos',
                 accent: 'accent',
                 icon: 'calendar'
             }

@@ -62,14 +62,14 @@ El user pidió fixear **TODO** incluso features missing. Estimado total: 7-10h.
 ### Bug real pendiente (orden 1)
 
 **D-8.1 — Sponsor ghost-create**
-- Síntoma: `/sponsors/new` Create reporta success toast + redirect, pero
+- Síntoma: `/clientes/patrocinadores/new` Create reporta success toast + redirect, pero
   el row NO está en DB. UUID en la URL es válido pero no persiste.
 - Sospecha actual: `useCreateAccommodationMutation` HAD el bug equivalente
   (response envelope unwrap mismatch), pero `useSponsorQuery.createSponsor`
   ya lo hace bien (`result.data.data`). Entonces sponsor tiene otro bug
   más profundo — quizás service.create devuelve un id fabricado sin
   commit, o un afterCreate hook rollback la transaction.
-- Plan: reproducir en browser (cuidado, /sponsors/new me dio Navigation
+- Plan: reproducir en browser (cuidado, /clientes/patrocinadores/new me dio Navigation
   timeout antes — puede ser slow load o error JS). Si reproduce, verificar
   qué id devolvió el server vs qué está en DB. Inspeccionar
   `PostSponsorService.create` y sus hooks en
@@ -79,10 +79,10 @@ El user pidió fixear **TODO** incluso features missing. Estimado total: 7-10h.
 
 **Orden 2: D-USERS.5 + D-CONTENT.1 (delete UI bundle)**
 - Agregar botón "Eliminar" con confirmation dialog a:
-  - /access/users list row + detail (D-USERS.5)
-  - /content/accommodation-amenities (D-CONTENT.1)
-  - /content/accommodation-features (D-CONTENT.1)
-  - /content/destination-attractions (D-CONTENT.1)
+  - /clientes/usuarios list row + detail (D-USERS.5)
+  - /catalogo/amenidades (D-CONTENT.1)
+  - /catalogo/caracteristicas (D-CONTENT.1)
+  - /catalogo/atracciones (D-CONTENT.1)
 - Cada uno necesita: mutation hook (DELETE), confirm dialog,
   row action + detail action bar.
 - Reusar patrón de `apps/admin/src/components/tags/AdminTagDeleteDialog.tsx`
@@ -106,7 +106,7 @@ El user pidió fixear **TODO** incluso features missing. Estimado total: 7-10h.
 
 **Orden 4: D-SPONSORSHIP.1 (Create sponsorship dialog)**
 - Implementar feature completa de Create sponsorship desde
-  `/billing/sponsorships` "Crear patrocinio" button.
+  `/clientes/patrocinios` "Crear patrocinio" button.
 - Necesita: form dialog (sponsor select, post select, tier, dates, amount),
   mutation hook, i18n strings, validation schema. ~200-400 líneas.
 - Verificar si el backend POST /admin/sponsorships ya existe (sí, ya
@@ -114,7 +114,7 @@ El user pidió fixear **TODO** incluso features missing. Estimado total: 7-10h.
 - Niveles y Paquetes tabs probablemente tienen el mismo bug (no probado).
 
 **Orden 5: D-OWNERPROMO.1 + D-NEWSLETTER.1 (Create UI missing)**
-- `/billing/owner-promotions` y `/newsletter/campaigns` listas funcionan
+- `/clientes/promociones` y `/comunicacion/newsletter/campanas` listas funcionan
   pero no tienen botón Crear.
 - Product decision: confirmar con el user que el admin debería poder crear
   estas entidades (puede que sea read-only by design en owner-promotions).
@@ -126,7 +126,7 @@ El user pidió fixear **TODO** incluso features missing. Estimado total: 7-10h.
 - Las keys YA EXISTEN en `packages/i18n/src/locales/{es,en,pt}/admin-entities.json`
   (`columns.fullName`, `types.userRole.*`, `types.authProvider.*`,
   `types.postCategory.*`, `columns.sponsor/sponsorship`).
-- /destinations carga 0 missing. /users + /posts + /permissions muestran
+- /catalogo/destinos carga 0 missing. /users + /contenido/blog + /permissions muestran
   MISSING porque el SSR Node cachea trans map stale del state pre-Phase 4.
 - Acción del user: terminar admin dev con `Ctrl+C` → borrar
   `apps/admin/node_modules/.vite` → `pnpm dev`. Después verificar que
@@ -151,7 +151,7 @@ El user pidió fixear **TODO** incluso features missing. Estimado total: 7-10h.
 ## Arrancá
 
 1. Pedirle al user que restartée admin dev (D-USERS.1+D-POSTS.1 verify).
-2. Mientras tanto: arrancar con D-8.1 (sponsor ghost-create) — `/sponsors/new`,
+2. Mientras tanto: arrancar con D-8.1 (sponsor ghost-create) — `/clientes/patrocinadores/new`,
    submit, capturar response body + DB state, comparar.
 3. Después: orden 2-5 secuencial.
 ```

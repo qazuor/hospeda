@@ -1,6 +1,4 @@
-import en from '@repo/i18n/locales/en/admin-pages.json';
 import es from '@repo/i18n/locales/es/admin-pages.json';
-import pt from '@repo/i18n/locales/pt/admin-pages.json';
 import { PLAN_MIGRATION_REJECTIONS } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { PLAN_MIGRATION_ERROR_KEYS } from '../PlanMigrationScreen';
@@ -18,8 +16,6 @@ function resolve(node: unknown, path: string): unknown {
         );
 }
 
-const LOCALES: Readonly<Record<string, unknown>> = { en, es, pt };
-
 describe('HOS-2110 plan migration error codes', () => {
     it('types the copy map over the shared tuple', () => {
         // Arrange + Act + Assert
@@ -31,12 +27,10 @@ describe('HOS-2110 plan migration error codes', () => {
         );
     });
 
-    it.each(
-        Object.entries(LOCALES)
-    )('every tuple code has an admin-pages.planMigration.errors text in %s', (_locale, catalog) => {
+    it('every tuple code has a Spanish plan migration error', () => {
         // Arrange
         const missing = PLAN_MIGRATION_REJECTIONS.filter(
-            (code) => typeof resolve(catalog, `planMigration.errors.${code}`) !== 'string'
+            (code) => typeof resolve(es, `planMigration.errors.${code}`) !== 'string'
         );
 
         // Act + Assert

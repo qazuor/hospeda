@@ -16,7 +16,8 @@
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -37,6 +38,10 @@ vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key })
 }));
 
+import {
+    expectDraftIsGuarded,
+    UNSAVED_CHANGES_KEYS
+} from '../../../../../test/helpers/expect-draft-is-guarded';
 import { GalleryPhotoTextDialog } from '../GalleryPhotoTextDialog';
 
 const PHOTO_A = {
@@ -70,6 +75,21 @@ function renderDialog(photo: unknown) {
         )
     );
     return { ...view, onClose };
+}
+
+/** Owns the open photo like `GalleryManager` does, so closing really closes. */
+function OpenPhoto({ onClose }: { readonly onClose: () => void }) {
+    const [photo, setPhoto] = React.useState<typeof PHOTO_A | null>(PHOTO_A);
+    return (
+        <GalleryPhotoTextDialog
+            accommodationId="acc-1"
+            photo={photo}
+            onClose={() => {
+                onClose();
+                setPhoto(null);
+            }}
+        />
+    );
 }
 
 describe('GalleryPhotoTextDialog', () => {
@@ -124,6 +144,54 @@ describe('GalleryPhotoTextDialog', () => {
 
         expect(mockMutateAsync).not.toHaveBeenCalled();
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        'fieldAlt',
+        'fieldCaption',
+        'fieldDescription'
+    ])('asks before closing with an edited %s and keeps it when staying', async (name) => {
+        const user = userEvent.setup({ delay: null });
+        const onClose = vi.fn();
+        render(<OpenPhoto onClose={onClose} />);
+        const field = () => screen.getByLabelText(`admin-pages.gallery.photoText.${name}`);
+        await user.clear(field());
+        await user.type(field(), 'Texto nuevo');
+
+        await expectDraftIsGuarded({
+            user,
+            field,
+            value: 'Texto nuevo',
+            cancelName: 'admin-pages.gallery.photoText.actions.cancel',
+            names: UNSAVED_CHANGES_KEYS
+        });
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(mockMutateAsync).not.toHaveBeenCalled();
+    });
+
+    it.each(['cancel', 'escape'])('closes an untouched form via %s without asking', async (via) => {
+        const user = userEvent.setup({ delay: null });
+        render(<OpenPhoto onClose={vi.fn()} />);
+        if (via === 'escape') await user.keyboard('{Escape}');
+        else await user.click(screen.getByText('admin-pages.gallery.photoText.actions.cancel'));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+
+    it('closes after saving an edited text without asking', async () => {
+        const user = userEvent.setup({ delay: null });
+        render(<OpenPhoto onClose={vi.fn()} />);
+        await user.type(
+            screen.getByLabelText('admin-pages.gallery.photoText.fieldAlt'),
+            ' corregido'
+        );
+        await user.click(screen.getByText('admin-pages.gallery.photoText.actions.save'));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(mockMutateAsync).toHaveBeenCalledWith({
+            mediaId: 'media-a',
+            patch: { alt: 'Alt de la foto A corregido' }
+        });
     });
 
     it('renders nothing when there is no photo to edit', () => {

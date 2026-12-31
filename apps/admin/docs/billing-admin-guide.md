@@ -1,6 +1,6 @@
 # Billing Admin Guide
 
-> **Partially outdated after HOS-1352**, which replaced the QZPay stack. Several screens described below (`/billing/plans`, `/billing/payments`, `/billing/invoices`, `/billing/addons`, `/billing/metrics`, `/billing/settings`) no longer exist as routes under `apps/admin/src/routes/_authed/billing/`. Current pointers: the "Billing and verticals (HOS-1352)" section of the root `CLAUDE.md`, `docs/billing/smoke-checklist.md`, and the admin API routes `apps/api/src/routes/plan-catalog`, `billing-subscription`, `billing-reconciliation`, `billing-refund`, `billing-promo`.
+> **Partially outdated after HOS-1352**, which replaced the QZPay stack. Several screens described below (`/billing/plans`, `/billing/payments`, `/billing/invoices`, `/billing/addons`, `/billing/metrics`, `/clientes/ajustes-de-cobro`) no longer exist as routes under `apps/admin/src/routes/_authed/billing/`. Current pointers: the "Billing and verticals (HOS-1352)" section of the root `CLAUDE.md`, `docs/billing/smoke-checklist.md`, and the admin API routes `apps/api/src/routes/plan-catalog`, `billing-subscription`, `billing-reconciliation`, `billing-refund`, `billing-promo`.
 
 Complete guide for managing billing, subscriptions, payments, and sponsorships in the Hospeda admin panel.
 
@@ -57,7 +57,7 @@ Manage the 9 subscription plans (3 owner tiers, 3 complex tiers, 3 tourist tiers
 - Configure trial days
 - Toggle active status
 
-### Subscriptions (`/billing/subscriptions`)
+### Subscriptions (`/clientes/suscripciones`)
 
 Monitor and manage all active subscriptions across the platform.
 
@@ -149,7 +149,7 @@ Invoice management and generation.
 - Send invoice email
 - Mark as paid (manual)
 
-### Promo Codes (`/billing/promo-codes`)
+### Promo Codes (`/clientes/codigos-promocionales`)
 
 Full CRUD interface for promotional codes and discounts.
 
@@ -212,7 +212,7 @@ Manage one-time purchase add-ons (e.g., featured listings, extra photos).
 - Toggle availability
 - View purchase history
 
-### Owner Promotions (`/billing/owner-promotions`)
+### Owner Promotions (`/clientes/promociones`)
 
 Moderate owner-created promotions for their accommodations.
 
@@ -242,7 +242,7 @@ Moderate owner-created promotions for their accommodations.
 - Delete promotion
 - View promotion performance
 
-### Sponsorships (`/billing/sponsorships`)
+### Sponsorships (`/clientes/patrocinios`)
 
 Manage sponsorship deals for events and posts.
 
@@ -300,7 +300,7 @@ Revenue analytics and business intelligence dashboard.
 - Last 90 days
 - Custom date range
 
-### Settings (`/billing/settings`)
+### Settings (`/clientes/ajustes-de-cobro`)
 
 Configure billing system behavior and defaults.
 

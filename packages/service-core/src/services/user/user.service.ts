@@ -17,7 +17,6 @@ import type {
     RoleEnum,
     User,
     UserAdminStats,
-    UserBanResponse,
     UserInternalAccountResponse,
     UserOnboarding,
     UserOnboardingWhatsNew
@@ -74,6 +73,7 @@ import { entityNotFoundError, normalizePhoneNumber, serviceLogger } from '../../
 import { checkCanFindOptions, hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction';
 import { USER_ENTITY_NAME } from '../entity-names';
+import { deleteUnusedMediaFile } from '../media/delete-media-asset';
 import { grantRole } from '../user-role/user-role.service.js';
 import {
     assertCanBlockUsers,
@@ -82,6 +82,7 @@ import {
     UserBanServiceInputSchema,
     UserUnbanServiceInputSchema
 } from './user.ban';
+import type { UserBanOutcome } from './user.ban-changes';
 import { assertAccountNotClosed, assertCanChangeEmail } from './user.closed-account';
 import {
     assertCanMarkInternalAccount,
@@ -1138,7 +1139,11 @@ export class UserService extends BaseCrudService<
                 ctx.hookState.deletedImagePublicId ??
                 `hospeda/${env}/avatars/${ctx.hookState.deletedEntityId}`;
             try {
-                await this.mediaProvider.delete({ publicId });
+                await deleteUnusedMediaFile({
+                    provider: this.mediaProvider,
+                    publicId,
+                    tx: ctx.tx
+                });
             } catch (mediaError) {
                 this.logger.warn(
                     { error: mediaError, publicId },
@@ -1890,7 +1895,7 @@ export class UserService extends BaseCrudService<
      * `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` (D-10) or `SUBJECT_OUTRANKS_ACTOR`.
      *
      * @param params - `{ actor, userId, reason, expiresAt?, readTargetPermissions, ctx? }`.
-     * @returns `{ userId, banned: true, banExpires, revokedSessionCount }`.
+     * @returns `{ userId, banned: true, banExpires, revokedSessionCount, changedFields }`.
      */
     public async banUser(params: {
         readonly actor: Actor;
@@ -1900,7 +1905,7 @@ export class UserService extends BaseCrudService<
         /** Reads the target's effective permissions (D-10 privileged-target rule). */
         readonly readTargetPermissions: ReadTargetPermissions;
         readonly ctx?: ServiceContext;
-    }): Promise<ServiceOutput<UserBanResponse>> {
+    }): Promise<ServiceOutput<UserBanOutcome>> {
         const { actor, ctx, readTargetPermissions, ...input } = params;
         return this.runWithLoggingAndValidation({
             methodName: 'banUser',
@@ -1991,7 +1996,7 @@ export class UserService extends BaseCrudService<
      * Lifts a ban. Clears the three ban columns and never touches sessions.
      *
      * @param params - `{ actor, userId, readTargetPermissions, ctx? }`.
-     * @returns `{ userId, banned: false, banExpires: null, revokedSessionCount: 0 }`.
+     * @returns `{ userId, banned: false, banExpires: null, revokedSessionCount: 0, changedFields }`.
      */
     public async unbanUser(params: {
         readonly actor: Actor;
@@ -1999,7 +2004,7 @@ export class UserService extends BaseCrudService<
         /** Reads the target's effective permissions (D-10 privileged-target rule). */
         readonly readTargetPermissions: ReadTargetPermissions;
         readonly ctx?: ServiceContext;
-    }): Promise<ServiceOutput<UserBanResponse>> {
+    }): Promise<ServiceOutput<UserBanOutcome>> {
         const { actor, ctx, readTargetPermissions, ...input } = params;
         return this.runWithLoggingAndValidation({
             methodName: 'unbanUser',

@@ -37,7 +37,6 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { I18nLabel } from '@/config/ia/primitives';
 import type { RoleConfig } from '@/config/ia/schema';
 
 // ---------------------------------------------------------------------------
@@ -86,11 +85,6 @@ vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (k: string) => k, locale: 'es' })
 }));
 
-vi.mock('@/hooks/use-localized-label', async () => {
-    const { resolveLabel } = await import('@/config/ia/primitives');
-    return { useLocalizedLabel: (label: I18nLabel) => resolveLabel({ label }) };
-});
-
 vi.mock('@/lib/nav-icon-map', () => ({
     resolveNavIcon: ({ iconName }: { iconName: string }) => {
         const MockIcon = (p: Record<string, unknown>) => (
@@ -122,7 +116,7 @@ vi.mock('@/config/ia/validate', () => ({
         sections: {
             inicio: {
                 id: 'inicio',
-                label: { es: 'Inicio', en: 'Home', pt: 'Início' },
+                label: 'Inicio',
                 icon: 'HomeIcon',
                 route: '/dashboard',
                 defaultRoute: '/dashboard',
@@ -130,7 +124,7 @@ vi.mock('@/config/ia/validate', () => ({
             },
             catalogo: {
                 id: 'catalogo',
-                label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' },
+                label: 'Catálogo',
                 icon: 'AccommodationIcon',
                 route: '/accommodations',
                 defaultRoute: '/accommodations',
@@ -142,7 +136,7 @@ vi.mock('@/config/ia/validate', () => ({
         createActions: {
             'create-accommodation': {
                 id: 'create-accommodation',
-                label: { es: 'Alojamiento', en: 'Accommodation', pt: 'Alojamento' },
+                label: 'Alojamiento',
                 route: '/accommodations/new',
                 icon: 'AccommodationIcon',
                 permissions: []
@@ -160,7 +154,7 @@ vi.mock('@/config/ia/validate', () => ({
 vi.mock('@/hooks/use-current-role-config', () => ({
     useCurrentRoleConfig: (): RoleConfig => ({
         enabled: true,
-        label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
+        label: 'Admin',
         mainMenu: ['inicio', 'catalogo'],
         dashboard: 'adminDashboard',
         topbar: { showSearch: true, showQuickCreate: 'all', accountInMenu: false },
@@ -303,6 +297,8 @@ vi.mock('@/hooks/use-auth-context', () => ({
         signOut: vi.fn()
     })
 }));
+
+vi.mock('@/hooks/useCanReportProblem', () => ({ useCanReportProblem: () => true }));
 
 vi.mock('@/lib/auth-client', () => ({
     signOut: vi.fn().mockResolvedValue(undefined)

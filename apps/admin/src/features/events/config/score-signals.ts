@@ -235,7 +235,11 @@ export function createEventSignals({
             weight: 4,
             sectionId: 'contact-media',
             check: (entity) => {
-                const channels = ['contact.email', 'contact.phone', 'contact.website'];
+                const channels = [
+                    'contactInfo.personalEmail',
+                    'contactInfo.mobilePhone',
+                    'contactInfo.website'
+                ];
                 const filled = channels.some((path) => isNonEmptyString(readPath(entity, path)));
                 return filled ? { status: 'done' } : { status: 'pending' };
             }

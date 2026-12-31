@@ -107,7 +107,7 @@ describe('RichTextField disabled toggle (HOS-3890)', () => {
                     description: '',
                     entityName: 'evento',
                     entityNamePlural: 'eventos',
-                    basePath: '/events',
+                    basePath: '/contenido/eventos',
                     submitLabel: 'Crear',
                     savingLabel: 'Creando',
                     successToastTitle: 'ok',

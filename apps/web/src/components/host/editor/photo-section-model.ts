@@ -6,7 +6,7 @@
  */
 
 import type { ListingPhotoAllowance } from '@repo/schemas';
-import type { ListingPhotoApi } from '@/lib/api/listing-photo-api';
+import type { ListingPhotoApi, ListingPhotoRow } from '@/lib/api/listing-photo-api';
 import type { AccommodationMediaItem, ApiError } from '@/lib/api/types';
 import { translateApiError } from '@/lib/api-errors';
 import {
@@ -189,6 +189,7 @@ export interface UploadBatchProgress {
 /** What `usePhotoSection` returns. */
 export interface UsePhotoSectionResult {
     readonly featuredItem: AccommodationMediaItem | null;
+    readonly coverProposal: ListingPhotoRow | null;
     readonly galleryItems: readonly AccommodationMediaItem[];
     readonly isUploading: boolean;
     /**
@@ -230,7 +231,7 @@ export interface UsePhotoSectionResult {
     readonly handleGalleryDrop: (e: React.DragEvent<HTMLButtonElement>) => void;
     readonly handleGalleryDragOver: (e: React.DragEvent<HTMLButtonElement>) => void;
     readonly handleGalleryDragLeave: () => void;
-    readonly handleGalleryRemove: (item: AccommodationMediaItem) => void;
+    readonly handleGalleryRemove: (item: Pick<AccommodationMediaItem, 'id'>) => void;
     readonly handlePromoteToFeatured: (item: AccommodationMediaItem) => void;
     readonly handleMoveUp: (item: AccommodationMediaItem) => void;
     readonly handleMoveDown: (item: AccommodationMediaItem) => void;

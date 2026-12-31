@@ -99,9 +99,9 @@ src/routes/
 │   ├── $id.edit.tsx              # Edit page (/accommodations/:id/edit)
 │   └── new.tsx                   # Create page (/accommodations/new)
 ├── destinations/
-│   ├── index.tsx                 # /destinations
-│   ├── $id.tsx                   # /destinations/:id
-│   └── new.tsx                   # /destinations/new
+│   ├── index.tsx                 # /catalogo/destinos
+│   ├── $id.tsx                   # /catalogo/destinos/:id
+│   └── new.tsx                   # /catalogo/destinos/new
 ├── events/
 │   └── ...                       # Similar structure
 ├── users/

@@ -46,6 +46,13 @@ export const PlanVersionLimitInputSchema = z.object({
 });
 export type PlanVersionLimitInput = z.infer<typeof PlanVersionLimitInputSchema>;
 
+/** The price of one billing cycle of a version, in ARS minor units (centavos). */
+export const PlanVersionPriceInputSchema = z.object({
+    cycle: BillingCycleSchema,
+    amount: z.number().int().positive()
+});
+export type PlanVersionPriceInput = z.infer<typeof PlanVersionPriceInputSchema>;
+
 /**
  * What a version being published declares. `current` is not here: publishing a
  * version always makes it the plan's current one.
@@ -65,7 +72,17 @@ export const PlanVersionContentSchema = z.object({
     entitlements: z.array(PlanVersionEntitlementInputSchema).default([]),
     limits: z.array(PlanVersionLimitInputSchema).default([]),
     /** Optional subset of the closed cycles, read by cause (h) of `G-R3`. */
-    cycles: z.array(BillingCycleSchema).optional()
+    cycles: z.array(BillingCycleSchema).optional(),
+    /**
+     * Price of each cycle (HOS-4516). A cycle without one keeps the price the current version has
+     * for it, so a republish never leaves a plan on sale without a price.
+     */
+    prices: z
+        .array(PlanVersionPriceInputSchema)
+        .refine((prices) => new Set(prices.map(({ cycle }) => cycle)).size === prices.length, {
+            error: 'Cada ciclo lleva un solo precio'
+        })
+        .optional()
 });
 export type PlanVersionContentInput = z.infer<typeof PlanVersionContentSchema>;
 
@@ -108,6 +125,14 @@ export const PlanPublicationChangeSchema = z.object({
 });
 export type PlanPublicationChange = z.infer<typeof PlanPublicationChangeSchema>;
 
+/** One cycle price against the current version; `null` when that side has none. */
+export const PlanPublicationPriceSchema = z.object({
+    cycle: BillingCycleSchema,
+    previousAmount: z.number().int().nullable(),
+    newAmount: z.number().int().nullable()
+});
+export type PlanPublicationPrice = z.infer<typeof PlanPublicationPriceSchema>;
+
 /** The key-by-key confirmation shown before publishing (ACC:18). */
 export const PlanPublicationConfirmationSchema = z.object({
     planId: z.string().uuid(),
@@ -118,6 +143,8 @@ export const PlanPublicationConfirmationSchema = z.object({
     /** How many customers the version reaches (0 until B3 anchors subscriptions). */
     anchoredCustomers: z.number().int().nonnegative(),
     changes: z.array(PlanPublicationChangeSchema),
+    /** Every cycle either version offers, changed or not (HOS-4516). */
+    prices: z.array(PlanPublicationPriceSchema).default([]),
     message: z.string()
 });
 export type PlanPublicationConfirmation = z.infer<typeof PlanPublicationConfirmationSchema>;

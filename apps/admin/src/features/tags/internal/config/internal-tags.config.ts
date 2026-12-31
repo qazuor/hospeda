@@ -11,7 +11,7 @@ import { createInternalTagsColumns } from './internal-tags.columns';
  * Entity config for the internal-tags admin list.
  *
  * Migrates the hand-rolled `<table>` at
- * `routes/_authed/platform/tags/internal/index.tsx` onto `createEntityListPage`
+ * `routes/_authed/contenido/etiquetas/internas/index.tsx` onto `createEntityListPage`
  * so the list inherits FilterBar + grid view + peek drawer.
  *
  * INTERNAL tags are only visible to admin users with `TAG_INTERNAL_VIEW`
@@ -24,7 +24,7 @@ import { createInternalTagsColumns } from './internal-tags.columns';
  * this config does NOT change those routes.
  *
  * @see SPEC-185 Phase 5 / T-014
- * @see apps/admin/src/routes/_authed/platform/tags/internal/index.tsx
+ * @see apps/admin/src/routes/_authed/contenido/etiquetas/internas/index.tsx
  */
 export const internalTagsConfig: EntityConfig<Tag> = {
     name: 'internal-tags',

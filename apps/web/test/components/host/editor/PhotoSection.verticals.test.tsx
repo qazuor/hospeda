@@ -88,6 +88,49 @@ function row(id: string, sortOrder: number, overrides: Record<string, unknown> =
 }
 
 const COVER = row('cover', 0, { isFeatured: true });
+
+describe.each([
+    'accommodation',
+    'venue',
+    'experience'
+] as const)('cover eligibility for %s', (vertical) => {
+    it('disables only the unapproved stars and shows why', async () => {
+        vi.clearAllMocks();
+        const api = vertical === 'accommodation' ? accommodationApi : listingApi;
+        api.listMedia.mockReturnValue(
+            listOk([
+                COVER,
+                row('approved', 1),
+                row('pending', 2, { moderationState: 'PENDING' }),
+                row('rejected', 3, { moderationState: 'REJECTED' })
+            ])
+        );
+        mockGetAllowance.mockImplementation(() => allowanceOk({ vertical, cap: 5, used: 3 }));
+        render(
+            <PhotoSection
+                locale="es"
+                vertical={vertical}
+                listingId={LISTING_ID}
+            />
+        );
+
+        expect(
+            await screen.findByRole('button', { name: 'Usar foto 1 como portada' })
+        ).toBeEnabled();
+        for (const index of [2, 3]) {
+            const star = screen.getByRole('button', { name: `Usar foto ${index} como portada` });
+            expect(star).toBeDisabled();
+            expect(star).toHaveAccessibleDescription(
+                'Solo las fotos aprobadas pueden usarse como portada.'
+            );
+            fireEvent.click(star);
+        }
+        expect(
+            screen.getAllByText('Solo las fotos aprobadas pueden usarse como portada.')
+        ).toHaveLength(2);
+        expect(api.setFeaturedMedia).not.toHaveBeenCalled();
+    });
+});
 /** g1 is still in moderation: it never takes a public slot and is never marked. */
 const ROWS = [
     COVER,
@@ -133,6 +176,47 @@ describe.each(['venue', 'experience'] as const)('PhotoSection for %s (HOS-2495)'
                 listingId={LISTING_ID}
             />
         );
+
+    it.each([
+        ['PENDING', 'Portada pendiente de aprobación', null],
+        ['REJECTED', 'Portada rechazada', 'La foto está borrosa']
+    ])('shows the %s proposal outside the sortable gallery and removes it separately', async (moderationState, label, rejectionReason) => {
+        mockGetAllowance.mockImplementation(() => allowanceOk({ vertical, cap: 2, used: 1 }));
+        listingApi.listMedia.mockReturnValue(
+            listOk([
+                COVER,
+                ROWS[1]!,
+                row('proposal', 10, { isCoverProposal: true, moderationState, rejectionReason })
+            ])
+        );
+        listingApi.removeMedia.mockResolvedValue({ ok: true, data: {} });
+        renderSection();
+
+        const proposal = await screen.findByRole('region', { name: label });
+        expect(screen.getByRole('img', { name: 'Foto cover' })).toBeInTheDocument();
+        expect(within(proposal).getByRole('img', { name: 'Foto proposal' })).toBeInTheDocument();
+        expect(document.querySelector('[data-sortable-id="proposal"]')).toBeNull();
+        expect(within(proposal).getAllByRole('button')).toHaveLength(1);
+        expect(screen.getByRole('button', { name: 'Agregar fotos a la galería' })).toBeEnabled();
+        if (rejectionReason)
+            expect(within(proposal).getByText(rejectionReason)).toBeInTheDocument();
+
+        fireEvent.click(
+            within(proposal).getByRole('button', { name: 'Quitar propuesta de portada' })
+        );
+        fireEvent.click(
+            within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Eliminar' })
+        );
+        await waitFor(() =>
+            expect(screen.queryByRole('region', { name: label })).not.toBeInTheDocument()
+        );
+        expect(listingApi.removeMedia).toHaveBeenCalledWith({
+            vertical,
+            id: LISTING_ID,
+            mediaId: 'proposal'
+        });
+        expect(screen.getByRole('img', { name: 'Foto cover' })).toBeInTheDocument();
+    });
 
     it('hydrates from the vertical media API and reads the vertical allowance (AC-20)', async () => {
         renderSection();

@@ -22,6 +22,7 @@ export class LivenessScanner {
     private readonly alive = new Set<string>();
     private readonly markedWhole = new Set<string>();
     private readonly markedNames = new Set<string>();
+    private readonly external = new Set<string>();
 
     /**
      * @param input.srcDir - Absolute admin src directory
@@ -35,6 +36,11 @@ export class LivenessScanner {
     /** Whether something reached the file. */
     isAlive(file: string): boolean {
         return this.alive.has(file);
+    }
+
+    /** Unresolved specifiers seen on traversed edges, including external imports. */
+    externalSpecifiers(): readonly string[] {
+        return [...this.external];
     }
 
     /** Marks a file alive together with everything it exports. */
@@ -83,7 +89,10 @@ export class LivenessScanner {
 
     private markImport(file: string, { specifier, names }: ModuleImport): void {
         const target = this.resolveTarget(file, specifier);
-        if (!target) return;
+        if (!target) {
+            this.external.add(specifier);
+            return;
+        }
         if (names === 'all') {
             this.markWhole(target);
             return;

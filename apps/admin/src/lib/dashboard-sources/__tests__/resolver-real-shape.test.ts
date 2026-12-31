@@ -36,7 +36,7 @@ vi.mock('@/lib/api/client', () => ({
 
 import { fetchApi } from '@/lib/api/client';
 import { type ResolverContext, resolveDataSource } from '@/lib/dashboard-sources';
-// Side-effect import: registers host/editor/admin/super sources into the registry.
+// Side-effect import: registers admin/super sources into the registry.
 import '@/lib/dashboard-sources/index';
 
 const mockFetchApi = vi.mocked(fetchApi);
@@ -95,8 +95,8 @@ describe('resolver real-shape contract', () => {
             expect(result.kpis.find((k) => k.key === 'attractions')).toBeUndefined();
             expect(result.kpis[0]).toMatchObject({ value: 7, href: '/accommodations' });
             // Tourists + owners both link to the users admin list.
-            expect(result.kpis.find((k) => k.key === 'tourists')?.href).toBe('/access/users');
-            expect(result.kpis.find((k) => k.key === 'owners')?.href).toBe('/access/users');
+            expect(result.kpis.find((k) => k.key === 'tourists')?.href).toBe('/clientes/usuarios');
+            expect(result.kpis.find((k) => k.key === 'owners')?.href).toBe('/clientes/usuarios');
         });
 
         it('splits users into tourists (USER+GUEST) and owners (HOST) from byRole', async () => {
@@ -204,11 +204,13 @@ describe('resolver real-shape contract', () => {
             // No legacy routes; events/posts links resolve to the real lists.
             expect(
                 result.kpis.every(
-                    (k) => !k.href.includes('/catalogo/') && !k.href.includes('/contenido/')
+                    (k) => k.href === '/contenido/eventos' || k.href === '/contenido/blog'
                 )
             ).toBe(true);
-            expect(result.kpis.find((k) => k.key === 'featuredEvents')?.href).toBe('/events');
-            expect(result.kpis.find((k) => k.key === 'draftPosts')?.href).toBe('/posts');
+            expect(result.kpis.find((k) => k.key === 'featuredEvents')?.href).toBe(
+                '/contenido/eventos'
+            );
+            expect(result.kpis.find((k) => k.key === 'draftPosts')?.href).toBe('/contenido/blog');
         });
     });
 
@@ -429,9 +431,9 @@ describe('resolver real-shape contract', () => {
 
             expect(result.value).toBe(6);
             expect(result.kpis.map(({ key, value, href }) => ({ key, value, href }))).toEqual([
-                { key: 'destinations', value: 1, href: '/destinations' },
-                { key: 'posts', value: 2, href: '/posts' },
-                { key: 'events', value: 3, href: '/events' }
+                { key: 'destinations', value: 1, href: '/catalogo/destinos' },
+                { key: 'posts', value: 2, href: '/contenido/blog' },
+                { key: 'events', value: 3, href: '/contenido/eventos' }
             ]);
         });
     });

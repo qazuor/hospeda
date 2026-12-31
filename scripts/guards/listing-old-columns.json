@@ -71,6 +71,13 @@
             "reason": "a photo in a non-approved state, which the public detail must not show"
         },
         {
+            "file": "apps/web/src/components/host/editor/CoverProposal.tsx",
+            "name": "moderationState",
+            "count": 1,
+            "table": "accommodation_media, venue_media, experience_media (moderation_state)",
+            "reason": "The proposed cover is a photo row with its own moderation_state (HOS-4530)."
+        },
+        {
             "file": "apps/web/test/components/host/external-reputation/fixtures.tsx",
             "name": "lifecycleState",
             "count": 1,

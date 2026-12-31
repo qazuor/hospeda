@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     __resetGeocodingCacheForTests,
+    GeocodingUnavailableError,
     geocodingAutocomplete,
     geocodingForward,
     geocodingReverse
@@ -90,16 +91,20 @@ describe('geocodingAutocomplete (Photon)', () => {
         expect(new URL(url).searchParams.get('lang')).toBe(lang);
     });
 
-    it('logs a Photon rejection without the query and returns an empty list', async () => {
+    it('logs a Photon rejection without the query and reports the provider unavailable', async () => {
         warn.mockClear();
         const fetchFn = vi.fn().mockResolvedValue({ ok: false, status: 400 });
 
-        const result = await geocodingAutocomplete(
-            { query: 'Urquiza 600', locale: 'es' },
-            { fetchFn: fetchFn as unknown as typeof fetch, userAgent }
-        );
-
-        expect(result).toEqual([]);
+        await expect(
+            geocodingAutocomplete(
+                { query: 'Urquiza 600', locale: 'es' },
+                { fetchFn: fetchFn as unknown as typeof fetch, userAgent }
+            )
+        ).rejects.toMatchObject({
+            name: 'GeocodingUnavailableError',
+            provider: 'photon',
+            status: 400
+        });
         expect(warn).toHaveBeenCalledWith(
             { provider: 'photon', status: 400, lang: 'default' },
             'Geocoding autocomplete rejected by the provider'
@@ -142,22 +147,49 @@ describe('geocodingAutocomplete (Photon)', () => {
         expect(fetchFn).not.toHaveBeenCalled();
     });
 
-    it('returns an empty array on non-OK response', async () => {
+    it('throws GeocodingUnavailableError on a non-OK response, distinct from no match', async () => {
         const fetchFn = vi.fn().mockResolvedValue(createErrorResponse());
+        await expect(
+            geocodingAutocomplete(
+                { query: 'Av. Belgrano' },
+                { fetchFn: fetchFn as unknown as typeof fetch, userAgent }
+            )
+        ).rejects.toBeInstanceOf(GeocodingUnavailableError);
+    });
+
+    it('throws GeocodingUnavailableError on a network exception', async () => {
+        const fetchFn = vi.fn().mockRejectedValue(new Error('network'));
+        await expect(
+            geocodingAutocomplete(
+                { query: 'Av. Belgrano' },
+                { fetchFn: fetchFn as unknown as typeof fetch, userAgent }
+            )
+        ).rejects.toBeInstanceOf(GeocodingUnavailableError);
+    });
+
+    it('returns an empty array when Photon answers with no features', async () => {
+        const fetchFn = vi.fn().mockResolvedValue(createOkResponse({ features: [] }));
         const result = await geocodingAutocomplete(
-            { query: 'Av. Belgrano' },
+            { query: 'zzqxwv inexistente' },
             { fetchFn: fetchFn as unknown as typeof fetch, userAgent }
         );
         expect(result).toEqual([]);
     });
 
-    it('returns an empty array on network exception', async () => {
-        const fetchFn = vi.fn().mockRejectedValue(new Error('network'));
-        const result = await geocodingAutocomplete(
-            { query: 'Av. Belgrano' },
-            { fetchFn: fetchFn as unknown as typeof fetch, userAgent }
+    it('does not cache a provider failure: the next identical query asks again', async () => {
+        const fetchFn = vi
+            .fn()
+            .mockResolvedValueOnce(createErrorResponse())
+            .mockResolvedValueOnce(createOkResponse(photonResponse));
+        const deps = { fetchFn: fetchFn as unknown as typeof fetch, userAgent };
+
+        await expect(geocodingAutocomplete({ query: 'Belgrano' }, deps)).rejects.toBeInstanceOf(
+            GeocodingUnavailableError
         );
-        expect(result).toEqual([]);
+        const retry = await geocodingAutocomplete({ query: 'Belgrano' }, deps);
+
+        expect(retry).toHaveLength(1);
+        expect(fetchFn).toHaveBeenCalledTimes(2);
     });
 
     it('caches identical queries (single fetch call across two invocations)', async () => {
@@ -200,6 +232,23 @@ describe('geocodingForward (Nominatim)', () => {
         );
         expect(result).toBeNull();
     });
+
+    it('throws GeocodingUnavailableError on a non-OK response and does not cache it', async () => {
+        const fetchFn = vi
+            .fn()
+            .mockResolvedValueOnce(createErrorResponse())
+            .mockResolvedValueOnce(createOkResponse(nominatimResult));
+        const deps = { fetchFn: fetchFn as unknown as typeof fetch, userAgent };
+
+        await expect(geocodingForward({ query: 'Av. Belgrano 123' }, deps)).rejects.toMatchObject({
+            provider: 'nominatim',
+            status: 503
+        });
+        const retry = await geocodingForward({ query: 'Av. Belgrano 123' }, deps);
+
+        expect(retry?.street).toBe('Av. Belgrano');
+        expect(fetchFn).toHaveBeenCalledTimes(2);
+    });
 });
 
 describe('geocodingReverse (Nominatim)', () => {
@@ -222,5 +271,69 @@ describe('geocodingReverse (Nominatim)', () => {
         );
         expect(result).toBeNull();
         expect(fetchFn).not.toHaveBeenCalled();
+    });
+});
+
+describe('geocodingReverse provider failures', () => {
+    it('throws GeocodingUnavailableError on a network exception', async () => {
+        const fetchFn = vi.fn().mockRejectedValue(new Error('network'));
+        await expect(
+            geocodingReverse(
+                { lat: -32.48, lng: -58.23 },
+                { fetchFn: fetchFn as unknown as typeof fetch, userAgent }
+            )
+        ).rejects.toBeInstanceOf(GeocodingUnavailableError);
+    });
+
+    it('throws GeocodingUnavailableError on a non-OK response', async () => {
+        const fetchFn = vi.fn().mockResolvedValue(createErrorResponse());
+        await expect(
+            geocodingReverse(
+                { lat: -32.48, lng: -58.23 },
+                { fetchFn: fetchFn as unknown as typeof fetch, userAgent }
+            )
+        ).rejects.toMatchObject({ provider: 'nominatim', status: 503 });
+    });
+});
+
+describe('unexpected provider bodies are failures, never a cached no-match', () => {
+    it('autocomplete: a 200 without features throws and is not cached', async () => {
+        const fetchFn = vi
+            .fn()
+            .mockResolvedValueOnce(createOkResponse({ error: 'temporarily unavailable' }))
+            .mockResolvedValueOnce(createOkResponse(photonResponse));
+        const deps = { fetchFn: fetchFn as unknown as typeof fetch, userAgent };
+
+        await expect(geocodingAutocomplete({ query: 'Belgrano' }, deps)).rejects.toBeInstanceOf(
+            GeocodingUnavailableError
+        );
+        expect(await geocodingAutocomplete({ query: 'Belgrano' }, deps)).toHaveLength(1);
+    });
+
+    it('forward: a 200 that is not a list throws', async () => {
+        const fetchFn = vi.fn().mockResolvedValue(createOkResponse({ error: 'busy' }));
+        await expect(
+            geocodingForward(
+                { query: 'Av. Belgrano 123' },
+                { fetchFn: fetchFn as unknown as typeof fetch, userAgent }
+            )
+        ).rejects.toBeInstanceOf(GeocodingUnavailableError);
+    });
+
+    it('reverse: an unknown error body throws, "Unable to geocode" is a no-match', async () => {
+        const busy = vi.fn().mockResolvedValue(createOkResponse({ error: 'busy' }));
+        await expect(
+            geocodingReverse(
+                { lat: -32.1, lng: -58.1 },
+                { fetchFn: busy as unknown as typeof fetch, userAgent }
+            )
+        ).rejects.toBeInstanceOf(GeocodingUnavailableError);
+
+        const sea = vi.fn().mockResolvedValue(createOkResponse({ error: 'Unable to geocode' }));
+        const result = await geocodingReverse(
+            { lat: -33.9, lng: -55.1 },
+            { fetchFn: sea as unknown as typeof fetch, userAgent }
+        );
+        expect(result).toBeNull();
     });
 });

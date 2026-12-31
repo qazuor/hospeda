@@ -134,6 +134,20 @@ describe('createListingPhotoApi(accommodation)', () => {
 });
 
 describe('toListingPhotoRow', () => {
+    it('preserves the cover proposal marker and the moderation reason', () => {
+        const rejectedProposal = {
+            ...ROW,
+            isCoverProposal: true,
+            moderationState: 'REJECTED',
+            rejectionReason: 'Image is blurry'
+        };
+        expect(toListingPhotoRow(rejectedProposal)).toMatchObject({
+            isCoverProposal: true,
+            moderationState: 'REJECTED',
+            rejectionReason: 'Image is blurry'
+        });
+    });
+
     it('reads nullable text fields as undefined and keeps the moderation state', () => {
         expect(toListingPhotoRow(ROW as Parameters<typeof toListingPhotoRow>[0])).toEqual({
             id: 'm1',

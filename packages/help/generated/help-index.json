@@ -1,5 +1,5 @@
 {
-  "contentHash": "c02cb5e0e5d13651d9f430001182bd15bbd89649e1da163b2c5d0c57c1123a9d",
+  "contentHash": "fadaf22fbee51f4aab75667329287142e52ab088066c49fe2ede7150f690eb8e",
   "locales": {
     "es": [
       {
@@ -853,6 +853,78 @@
       },
       {
         "audiences": [
+          "experience"
+        ],
+        "covers": [
+          "entitlement:manage_experience_departures",
+          "file:apps/web/src/components/experience/ExperienceBookingSettings.client.tsx",
+          "file:apps/web/src/components/experience/ExperienceDeparturesEditor.client.tsx",
+          "file:apps/web/src/components/experience/ExperienceGuidesManager.client.tsx",
+          "file:apps/web/src/components/experience/ExperienceReservationsPanel.client.tsx",
+          "file:packages/seed/src/data-migrations/0233-hos-1040-experience-departures-grant.ts",
+          "file:packages/service-core/src/services/experience/experience-departure.service.ts",
+          "limit:max_experience_departures"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Salidas programadas",
+            "section": "departures",
+            "vertical": "experience"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para experiencias",
+            "vertical": "experience"
+          }
+        ],
+        "entryFor": [
+          "page:mi-cuenta/comercio/guias",
+          "section:experience.salidas"
+        ],
+        "folder": "experience",
+        "id": "experience-departures",
+        "keywords": [
+          "salidas programadas",
+          "agregar salida",
+          "tope de salidas",
+          "reservas de salidas",
+          "pedir lugar",
+          "cupo",
+          "guias",
+          "repetir semanalmente"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "opening-hours",
+          "listing-basic-info",
+          "publish-requirements"
+        ],
+        "reviewedAt": "2026-12-30",
+        "sections": {
+          "canDo": "Anunciar las próximas salidas de tu experiencia con fecha, hora, cupo y guía, declarar tu temporada y recibir pedidos de lugar sin cobro.",
+          "expect": "- La ficha muestra las próximas salidas, el cupo que queda y el guía.\n- Una salida sin cupo cargado no muestra contador ni pasa sola a «Completa».",
+          "howTo": {
+            "after": "Los horarios semanales se cargan aparte: mirá {{article:opening-hours|horarios de atención}}.",
+            "steps": [
+              "Entrá a «Mis experiencias», tocá «Editar» y abrí {{link:section:experience:salidas|Salidas programadas}}.",
+              "Tocá «Agregar salida» y completá la fecha y la hora.",
+              "Si querés recibir pedidos, activá «Recibir reservas»."
+            ]
+          },
+          "notExpect": "- Cobros ni señas: cada pedido es una solicitud sin pago.\n- Salidas que se creen solas: «Repetir semanalmente» las crea una sola vez.",
+          "troubleshooting": "### ¿Cómo anuncio una salida para una fecha concreta? {#salidas-programadas}\n\nA diferencia de los horarios, que se repiten cada semana, cada salida tiene su propia fecha y hora. Para anunciar una salida, abrí {{link:section:experience:salidas|Salidas programadas}} en el editor de tu experiencia.\n\nTocá «Agregar salida» y elegí la fecha y la hora de Argentina. Si querés, indicá el cupo, elegí un guía o agregá una nota privada. La nota no aparece en la ficha pública.\n\nTocá «Guardar salida». Si la experiencia está publicada, la salida se muestra en «Próximas salidas». Si se llena, podés marcarla como «Completa»; si no se realiza, usá «Cancelar salida» para que deje de mostrarse. Cuando pasa la fecha, la salida figura como «Realizada» y ya no se puede cancelar.\n\nUna salida que ya pasó queda casi en solo lectura: podés cambiar las notas y el guía, repetirla o eliminarla, pero no cancelarla ni cambiar su fecha o su cupo.\n\n### Cómo recibo pedidos de lugar {#recibir-reservas}\n\nEn {{link:section:experience:salidas|Salidas programadas}}, activá «Recibir reservas». Desde entonces la ficha muestra «Pedir lugar» en cada salida con lugar. El viajero pide de 1 a 50 lugares. No se cobra nada: es una solicitud.\n\nCada pedido te llega por email y lo resolvés desde «Ver reservas»: «Confirmar» o «Rechazar», con un motivo opcional. Solo las reservas confirmadas descuentan cupo, y al llenarse la salida pasa sola a «Completa». Si no respondés, el pedido vence a las 24 horas, o una hora antes de la salida.\n\nCon cupo cargado, la ficha muestra cuántos lugares quedan. No podés bajar el cupo por debajo de los lugares confirmados. Al cancelar una salida se cancelan sus reservas y se le avisa a cada viajero.\n\n### Cómo cargo mis guías {#guias}\n\nEntrá a {{link:page:listingGuides|Tu equipo de guías}}, o tocá «Administrar guías» en la sección de salidas. Cargá el nombre, al menos un idioma y, si querés, una foto. Después elegí el guía en cada salida. Si eliminás un guía, sus salidas quedan sin guía.\n\n### Cómo declaro la temporada {#temporada}\n\nEn «Reservas y temporada», elegí el día y el mes de inicio y de fin. Se repite cada año y puede cruzar el año. La ficha la muestra y, fuera de temporada, avisa cuándo vuelve. La temporada no bloquea cargar salidas.\n\n### Cómo repito una salida cada semana {#repetir}\n\nEn la salida, tocá «Repetir semanalmente» y elegí hasta qué fecha, hasta un año por delante. Se copian el cupo, el guía y la nota, no las reservas. Sirve también con una salida pasada: se crean solo las semanas que vienen. Se crean las que entren en el tope de tu plan y se te informa cuántas quedaron afuera.\n\n### Cuántas salidas podés programar {#tope-de-salidas}\n\nEn {{link:plans:experience|la comparación de planes para experiencias}}, buscá «Salidas programadas» y «Salidas futuras de experiencias». Ahí vas a ver qué plan no incluye la función, cuál tiene un tope y cuál permite programar salidas sin límite. Si tu plan no la incluye, podés sumarla con el complemento «Salidas con cupo» desde Mi cuenta, en Complementos.\n\nSi tu plan incluye la función, el tope de salidas futuras es: {{limit:max_experience_departures:experience}}. Se comparte entre todas tus experiencias, no se aplica por ficha. Las salidas futuras marcadas como «Programada» o «Completa» cuentan; las pasadas, canceladas o eliminadas no. Si llegás al tope, podés esperar a que pase una salida, cancelar una que no se vaya a realizar, sumar el complemento «Salidas extra» o cambiar de plan."
+        },
+        "summary": "Cómo anunciar las salidas de una experiencia, cargar guías y la temporada, repetirlas y recibir pedidos de lugar.",
+        "title": "Salidas programadas, cupo y reservas",
+        "translation": null,
+        "verticals": [
+          "experience"
+        ]
+      },
+      {
+        "audiences": [
           "experience",
           "host",
           "venue"
@@ -1178,7 +1250,7 @@
           "change-plan",
           "photos"
         ],
-        "reviewedAt": "2026-11-25",
+        "reviewedAt": "2026-12-30",
         "sections": {
           "canDo": "Encontrar cómo se hace algo en tu cuenta sin salir de {{link:help|Ayuda}}: buscar por palabras, ver los artículos de lo que publicás y abrir la ayuda de la pantalla en la que estás.",
           "expect": "- La pestaña que se abre primero es la de lo que publicás. Podés cambiarla cuando quieras.\n- Cada artículo tiene siempre las mismas partes: qué podés hacer, cómo se hace, qué esperar, qué no esperar y problemas comunes. Al final hay artículos relacionados.\n- El botón «?» abre la ayuda en otra pestaña, así no perdés lo que estabas cargando. Dentro de la ayuda se abre en la misma pestaña.",
@@ -1193,7 +1265,7 @@
               "Dentro de un artículo, usá el índice para ir directo a una parte."
             ]
           },
-          "notExpect": "- Que todas las pantallas tengan el botón «?» al lado del título: aparece solo donde ya hay un artículo para esa pantalla. El «?» del encabezado sí está siempre.\n- Que la ayuda haga cambios en tu cuenta: solo explica cómo hacerlos. Para que un asistente los haga por vos, mirá {{article:ai-assistants|cómo conectar un asistente de IA}}.",
+          "notExpect": "- Que el «?» del título abra siempre un artículo propio: si esa pantalla todavía no tiene el suyo, abre la portada de la ayuda para que busques ahí. Algunas pantallas no lo tienen al lado del título; el «?» del encabezado sí está siempre.\n- Que la ayuda haga cambios en tu cuenta: solo explica cómo hacerlos. Para que un asistente los haga por vos, mirá {{article:ai-assistants|cómo conectar un asistente de IA}}.",
           "troubleshooting": "### No encuentro lo que busco {#no-encuentro}\n\nProbá con otras palabras o desmarcá «Solo para mi tipo de cuenta». Si igual no aparece, mirá las {{link:faq|preguntas frecuentes}} o {{link:contact|escribinos}}.\n\n### El artículo está en español {#en-espanol}\n\nAlgunos artículos todavía no están traducidos. Mientras tanto se muestran en español, con un aviso arriba."
         },
         "summary": "Buscá una respuesta, elegí la pestaña de lo que publicás, abrí la ayuda de cada pantalla con el botón «?» y leé un artículo por partes.",
@@ -1446,13 +1518,8 @@
           "venue"
         ],
         "covers": [
-          "entitlement:manage_experience_departures",
-          "file:apps/web/src/components/experience/ExperienceDeparturesEditor.client.tsx",
           "file:apps/web/src/components/listing/editor/OpeningHoursSection.client.tsx",
-          "file:packages/schemas/src/common/opening-hours.schema.ts",
-          "file:packages/seed/src/data-migrations/0233-hos-1040-experience-departures-grant.ts",
-          "file:packages/service-core/src/services/experience/experience-departure.service.ts",
-          "limit:max_experience_departures"
+          "file:packages/schemas/src/common/opening-hours.schema.ts"
         ],
         "destinations": [
           {
@@ -1466,17 +1533,10 @@
             "label": "Horarios",
             "section": "openingHours",
             "vertical": "experience"
-          },
-          {
-            "kind": "ownEditorSection",
-            "label": "Salidas programadas",
-            "section": "departures",
-            "vertical": "experience"
           }
         ],
         "entryFor": [
           "section:experience.horarios",
-          "section:experience.salidas",
           "section:venue.horarios"
         ],
         "folder": "common",
@@ -1493,19 +1553,17 @@
           "turno partido",
           "abierto ahora",
           "dias que abro",
-          "dias cerrado",
-          "salidas programadas",
-          "agregar salida",
-          "tope de salidas"
+          "dias cerrado"
         ],
         "locale": "es",
         "public": false,
         "related": [
+          "experience-departures",
           "listing-basic-info",
           "publish-requirements",
           "ai-assistants"
         ],
-        "reviewedAt": "2026-12-27",
+        "reviewedAt": "2026-12-30",
         "sections": {
           "canDo": "Cargar los días y horarios en que atendés, en {{link:section:venue:horarios|Horarios del comercio}} o {{link:section:experience:horarios|Horarios de la experiencia}}. Cada día puede tener uno o más turnos.",
           "expect": "- Si la hora de cierre es anterior a la de apertura, el turno termina después de la medianoche.\n- Un comercio necesita al menos un día abierto con un turno para publicarse. En una experiencia los horarios son opcionales. Mirá {{article:publish-requirements|qué hace falta para publicar}}.\n- En los comercios, los horarios alimentan el cartel «Abierto ahora» de la ficha y de las tarjetas del listado.\n- Un asistente de IA conectado a tu cuenta también puede cargar tus horarios. Mirá {{article:ai-assistants|cómo conectar un asistente}}.",
@@ -1520,11 +1578,11 @@
               "Tocá «Guardar cambios»."
             ]
           },
-          "notExpect": "- Horarios de atención especiales para una fecha o un feriado: los horarios se repiten todas las semanas. Si querés anunciar una fecha concreta para una experiencia, usá «Salidas programadas».\n- Horarios para un alojamiento: esta sección existe solo en comercios y experiencias.\n- El cartel «Abierto ahora» en las experiencias: se muestra solo en los comercios.",
-          "troubleshooting": "### ¿Cómo anuncio una salida para una fecha concreta? {#salidas-programadas}\n\nA diferencia de «Horarios», que se repite cada semana, cada salida tiene su propia fecha y hora. Para anunciar una salida, abrí {{link:section:experience:salidas|Salidas programadas}} en el editor de tu experiencia.\n\nTocá «Agregar salida» y elegí la fecha y la hora de Argentina. Si querés, indicá una capacidad informativa o agregá una nota privada. La nota no aparece en la ficha pública.\n\nTocá «Guardar salida». Si la experiencia está publicada, la salida se muestra en «Próximas salidas». Si se llena, podés marcarla como «Completa»; si no se realiza, usá «Cancelar salida» para que deje de mostrarse. Cuando pasa la fecha, la salida figura como «Realizada» y ya no se puede cancelar.\n\nLa agenda es informativa: no recibe reservas ni descuenta lugares automáticamente.\n\n### Cuántas salidas podés programar {#tope-de-salidas}\n\nEn {{link:plans:experience|la comparación de planes para experiencias}}, buscá «Salidas programadas» y «Salidas futuras de experiencias». Ahí vas a ver qué plan no incluye la función, cuál tiene un tope y cuál permite programar salidas sin límite. Si tu plan no la incluye, podés sumarla con el complemento «Salidas con cupo» desde Mi cuenta, en Complementos.\n\nSi tu plan incluye la función, el tope de salidas futuras es: {{limit:max_experience_departures:experience}}. Se comparte entre todas tus experiencias, no se aplica por ficha. Las salidas futuras marcadas como «Programada» o «Completa» cuentan; las pasadas, canceladas o eliminadas no. Si llegás al tope, podés esperar a que pase una salida, cancelar una que no se vaya a realizar, sumar el complemento «Salidas extra» o cambiar de plan.\n\n### Dice que la hora de cierre no puede ser igual a la de apertura {#horas-iguales}\n\nUn turno con la misma hora de apertura y de cierre no se acepta. Revisá las dos horas de ese turno.\n\n### Dice «Marcá el día como cerrado o cargá al menos un turno» {#dia-sin-turno}\n\nUn día marcado como abierto necesita al menos un turno. Cargá uno o pasalo a «Cerrado».\n\n### No puedo publicar mi comercio {#no-publica}\n\nRevisá que al menos un día esté abierto y tenga un turno cargado."
+          "notExpect": "- Horarios de atención especiales para una fecha o un feriado: los horarios se repiten todas las semanas. Si querés anunciar una fecha concreta para una experiencia, usá «Salidas programadas». Mirá {{article:experience-departures|cómo anunciar salidas y recibir reservas}}.\n- Horarios para un alojamiento: esta sección existe solo en comercios y experiencias.\n- El cartel «Abierto ahora» en las experiencias: se muestra solo en los comercios.",
+          "troubleshooting": "### Dice que la hora de cierre no puede ser igual a la de apertura {#horas-iguales}\n\nUn turno con la misma hora de apertura y de cierre no se acepta. Revisá las dos horas de ese turno.\n\n### Dice «Marcá el día como cerrado o cargá al menos un turno» {#dia-sin-turno}\n\nUn día marcado como abierto necesita al menos un turno. Cargá uno o pasalo a «Cerrado».\n\n### No puedo publicar mi comercio {#no-publica}\n\nRevisá que al menos un día esté abierto y tenga un turno cargado."
         },
-        "summary": "Cómo cargar los horarios semanales de tu comercio o experiencia y anunciar las próximas salidas de una experiencia.",
-        "title": "Horarios de atención y salidas programadas",
+        "summary": "Cómo cargar los horarios semanales de tu comercio o experiencia.",
+        "title": "Horarios de atención",
         "translation": null,
         "verticals": [
           "experience",

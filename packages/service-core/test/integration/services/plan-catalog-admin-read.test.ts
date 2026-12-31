@@ -176,7 +176,11 @@ describe('TEST:1704:3 admin plan catalog reader', () => {
                             { key: entitlementKeys[1]!.key, planQuota: 20, trialQuota: 5 }
                         ].sort((a, b) => a.key.localeCompare(b.key)),
                         limits: [{ key: limitKeys[0]!.key, value: 3 }],
-                        cycles: ['annual', 'monthly']
+                        cycles: ['annual', 'monthly'],
+                        prices: [
+                            { cycle: 'annual', amount: 9000 },
+                            { cycle: 'monthly', amount: 1000 }
+                        ]
                     }
                 },
                 {

@@ -1,4 +1,32 @@
+import { communityPendingQueues } from './providers/community.js';
+import { contentPendingQueues } from './providers/content.js';
+import { integrationPendingQueue } from './providers/integrations.js';
+import { allianceLeadPendingQueue } from './providers/leads.js';
+import { listingPendingQueues } from './providers/listings.js';
+import { mediaPendingQueues } from './providers/media.js';
+import { conversationPendingQueue, failedJobsPendingQueue } from './providers/operations.js';
+import { reconciliationPendingQueue } from './providers/reconciliation.js';
+import { refundPendingQueues } from './providers/refunds.js';
+import { whatsappPendingQueue } from './providers/whatsapp.js';
 import type { PendingQueueProvider } from './queue-provider.js';
 
-/** Ordered registry; actual data sources are registered by subsequent changes. */
-export const pendingQueueRegistry: readonly PendingQueueProvider[] = [];
+/** Independently authorized and executed pending-work providers. */
+export const pendingQueueRegistry: readonly PendingQueueProvider[] = [
+    ...contentPendingQueues,
+    reconciliationPendingQueue,
+    ...refundPendingQueues,
+    allianceLeadPendingQueue,
+    whatsappPendingQueue,
+    integrationPendingQueue,
+    ...communityPendingQueues,
+    conversationPendingQueue,
+    ...listingPendingQueues,
+    ...mediaPendingQueues
+];
+
+/** Adds the queue whose membership comes from the API's runtime cron registry. */
+export function pendingQueueRegistryWithCron(
+    jobNames: readonly string[]
+): readonly PendingQueueProvider[] {
+    return [...pendingQueueRegistry, failedJobsPendingQueue(jobNames)];
+}

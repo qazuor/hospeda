@@ -287,7 +287,7 @@ describe('HOS-2565 staff notices: admin link, holder rows and reason label', () 
         });
 
         // Assert
-        expect(html).toContain(`href="${ADMIN_URL}/billing/reconciliation/mark-9/events"`);
+        expect(html).toContain(`href="${ADMIN_URL}/clientes/conciliacion/mark-9/events"`);
         expect(html).toContain('Ana Pérez &lt;ana@example.com&gt;');
         expect(html).toContain('Comer y salir Pro mensual $18.500,00');
         expect(html).toContain('Etiqueta del panel');
@@ -315,7 +315,7 @@ describe('HOS-2565 staff notices: admin link, holder rows and reason label', () 
         expect(html).toContain('Motivo');
         expect(html).not.toContain('Titular');
         expect(html).not.toContain('Plan</');
-        expect(html).toContain(`href="${ADMIN_URL}/billing/reconciliation/mark-9/events"`);
+        expect(html).toContain(`href="${ADMIN_URL}/clientes/conciliacion/mark-9/events"`);
         expect(onEnrichmentError).toHaveBeenCalledTimes(1);
     });
 
@@ -348,9 +348,9 @@ describe('HOS-2565 staff notices: admin link, holder rows and reason label', () 
         const withoutAdmin = await render({});
 
         // Assert
-        expect(withAdmin).toContain(`href="${ADMIN_URL}/billing/reconciliation/refunds"`);
+        expect(withAdmin).toContain(`href="${ADMIN_URL}/clientes/devoluciones"`);
         expect(withoutAdmin).not.toContain('class="hospeda-btn"');
-        expect(withoutAdmin).toContain('Comercial → Devoluciones propuestas');
+        expect(withoutAdmin).toContain('Clientes y cobros → Devoluciones');
         expect(withAdmin).toContain('Complemento sin suscripción');
         expect(withAdmin).toContain('Pago manual');
         expect(withAdmin).toContain('(moneda no registrada)');

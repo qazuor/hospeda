@@ -78,14 +78,14 @@ export default defineConfig({
         // HOS-2799 T-9.2: CI shards split by measured duration (test-durations/).
         sequence: { sequencer: DurationSequencer },
         // HOS-2799 T-7.6: `unit` is the suite as it always ran; `static` runs the
-        // source-reading tests (`test/static-test-files.ts`) with NO setupFiles. `unit`
+        // source-reading tests (`test/static-test-files.ts`) without `test/setup.ts`. `unit`
         // excludes exactly that resolved list, so each file runs once. Both run in the
         // same `test` task, so `--shard` still splits across them.
         projects: [
             {
                 test: {
                     name: 'unit',
-                    setupFiles: ['./test/setup.ts'],
+                    setupFiles: ['./test/helpers/block-mercadopago.setup.ts', './test/setup.ts'],
                     include: ['test/**/*.test.ts', 'src/**/*.test.ts'],
                     exclude: [...UNIT_EXCLUDE, ...staticTestFiles]
                 }
@@ -93,6 +93,7 @@ export default defineConfig({
             {
                 test: {
                     name: 'static',
+                    setupFiles: ['./test/helpers/block-mercadopago.setup.ts'],
                     include: [...staticTestFiles]
                 }
             }

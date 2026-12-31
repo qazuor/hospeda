@@ -29,6 +29,8 @@
  * @module ai-core/providers/list-models
  */
 
+import { type ListModelsTransport, safeListModelsTransport } from './list-models.transport.js';
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
@@ -192,11 +194,8 @@ export interface ListProviderModelsInput {
      * When absent, the provider-family default is used.
      */
     readonly baseURL?: string;
-    /**
-     * Replaces the global `fetch`. The caller passes a hardened one when `baseURL` was
-     * typed by an operator: this package cannot tell a public address from a private one.
-     */
-    readonly fetch?: (url: string, init: RequestInit) => Promise<Response>;
+    /** Overrides the public-only transport for an explicitly trusted caller. */
+    readonly transport?: ListModelsTransport;
 }
 
 /**
@@ -240,21 +239,23 @@ const GEMINI_NAME_PREFIX = 'models/';
  * connection refused, timeout, …) into a {@link ListModelsUpstreamError}
  * instead of letting a raw exception escape.
  *
- * @param input - `providerId` for error attribution, and the `fetch` to use.
+ * @param input - `providerId` for error attribution, and the transport to use.
  * @param url - The fully-resolved request URL.
- * @param init - Standard `fetch` options (method/headers).
+ * @param init - Request headers.
  */
 async function performListModelsFetch(
-    { providerId, fetch: request = fetch }: ListProviderModelsInput,
+    { providerId, transport = safeListModelsTransport }: ListProviderModelsInput,
     url: string,
-    init: RequestInit
-): Promise<Response> {
+    init: { readonly headers?: Readonly<Record<string, string>> }
+): Promise<{ readonly status: number; readonly body: string }> {
     try {
-        // The key must not follow a redirect to another server.
-        return await request(url, { ...init, redirect: 'error' });
-    } catch (cause) {
-        const detail = cause instanceof Error ? cause.message : 'network request failed';
-        throw new ListModelsUpstreamError(providerId, undefined, detail);
+        return await transport({ url, headers: init.headers ?? {} });
+    } catch {
+        throw new ListModelsUpstreamError(
+            providerId,
+            undefined,
+            'provider request blocked or unavailable'
+        );
     }
 }
 
@@ -266,18 +267,14 @@ async function performListModelsFetch(
  * @throws {ListModelsRateLimitError} On HTTP 429.
  * @throws {ListModelsUpstreamError} On any other non-OK status.
  */
-function throwForHttpError(providerId: string, response: Response): never {
+function throwForHttpError(providerId: string, response: { readonly status: number }): never {
     if (response.status === 401 || response.status === 403) {
         throw new ListModelsAuthError(providerId, response.status);
     }
     if (response.status === 429) {
         throw new ListModelsRateLimitError(providerId);
     }
-    throw new ListModelsUpstreamError(
-        providerId,
-        response.status,
-        `HTTP ${response.status} ${response.statusText}`
-    );
+    throw new ListModelsUpstreamError(providerId, response.status, `HTTP ${response.status}`);
 }
 
 /**
@@ -285,12 +282,14 @@ function throwForHttpError(providerId: string, response: Response): never {
  * {@link ListModelsUpstreamError} instead of letting it escape as a raw
  * `SyntaxError`.
  */
-async function parseJsonBody<T>(providerId: string, response: Response): Promise<T> {
+function parseJsonBody<T>(
+    providerId: string,
+    response: { readonly status: number; readonly body: string }
+): T {
     try {
-        return (await response.json()) as T;
-    } catch (cause) {
-        const detail = cause instanceof Error ? cause.message : 'invalid JSON response';
-        throw new ListModelsUpstreamError(providerId, response.status, detail);
+        return JSON.parse(response.body) as T;
+    } catch {
+        throw new ListModelsUpstreamError(providerId, response.status, 'invalid JSON response');
     }
 }
 
@@ -352,17 +351,16 @@ async function fetchOpenAiCompatibleModels(
     const url = `${baseURL ?? DEFAULT_OPENAI_BASE_URL}/models`;
 
     const response = await performListModelsFetch(input, url, {
-        method: 'GET',
         headers: {
             Authorization: `Bearer ${apiKey}`
         }
     });
 
-    if (!response.ok) {
+    if (response.status < 200 || response.status >= 300) {
         throwForHttpError(providerId, response);
     }
 
-    const body = await parseJsonBody<OpenAiModelsListResponse>(providerId, response);
+    const body = parseJsonBody<OpenAiModelsListResponse>(providerId, response);
 
     if (!Array.isArray(body.data)) {
         throw new ListModelsUpstreamError(
@@ -408,18 +406,17 @@ async function fetchAnthropicModels(
     const { providerId, apiKey } = input;
 
     const response = await performListModelsFetch(input, ANTHROPIC_MODELS_URL, {
-        method: 'GET',
         headers: {
             'x-api-key': apiKey,
             'anthropic-version': ANTHROPIC_API_VERSION
         }
     });
 
-    if (!response.ok) {
+    if (response.status < 200 || response.status >= 300) {
         throwForHttpError(providerId, response);
     }
 
-    const body = await parseJsonBody<AnthropicModelsListResponse>(providerId, response);
+    const body = parseJsonBody<AnthropicModelsListResponse>(providerId, response);
 
     if (!Array.isArray(body.data)) {
         throw new ListModelsUpstreamError(
@@ -467,13 +464,13 @@ async function fetchGeminiModels(
     const { providerId, apiKey } = input;
     const url = `${GEMINI_MODELS_BASE_URL}?key=${encodeURIComponent(apiKey)}`;
 
-    const response = await performListModelsFetch(input, url, { method: 'GET' });
+    const response = await performListModelsFetch(input, url, {});
 
-    if (!response.ok) {
+    if (response.status < 200 || response.status >= 300) {
         throwForHttpError(providerId, response);
     }
 
-    const body = await parseJsonBody<GeminiModelsListResponse>(providerId, response);
+    const body = parseJsonBody<GeminiModelsListResponse>(providerId, response);
 
     if (!Array.isArray(body.models)) {
         throw new ListModelsUpstreamError(
@@ -530,13 +527,13 @@ async function fetchOllamaModels(
     }
 
     const url = `${baseURL}/api/tags`;
-    const response = await performListModelsFetch(input, url, { method: 'GET' });
+    const response = await performListModelsFetch(input, url, {});
 
-    if (!response.ok) {
+    if (response.status < 200 || response.status >= 300) {
         throwForHttpError(providerId, response);
     }
 
-    const body = await parseJsonBody<OllamaTagsResponse>(providerId, response);
+    const body = parseJsonBody<OllamaTagsResponse>(providerId, response);
 
     if (!Array.isArray(body.models)) {
         throw new ListModelsUpstreamError(

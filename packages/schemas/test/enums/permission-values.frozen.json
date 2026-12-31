@@ -101,6 +101,7 @@
     "adSlotReservation.update",
     "adSlotReservation.view",
     "ai.settings.manage",
+    "ai.translation.manage",
     "aiConversation.viewAny",
     "allianceLead.manage",
     "allianceLead.viewAll",

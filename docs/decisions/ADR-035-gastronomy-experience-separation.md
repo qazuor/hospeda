@@ -130,7 +130,7 @@ and **never** included in the HTTP response.
 
 > The lead funnel and its endpoints were retired afterwards; gastronomy and <!-- legacy-name-allowed: historical decision record (HOS-1823) -->
 > experience owners now create their listings from the protected tier
-> (`POST /api/v1/protected/gastronomies/` and `/experiences/`). <!-- legacy-name-allowed: historical decision record (HOS-1823) -->
+> (`POST /api/v1/protected/gastronomies/` and `POST /api/v1/protected/experiences/`). <!-- legacy-name-allowed: historical decision record (HOS-1823) -->
 
 ### 4. Listing-owner role and permissions
 

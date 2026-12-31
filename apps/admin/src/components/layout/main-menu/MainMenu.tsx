@@ -27,9 +27,8 @@ import type { Section } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
 import { useCurrentRoleConfig } from '@/hooks/use-current-role-config';
 import { useCurrentSection } from '@/hooks/use-current-section';
-import { useLocalizedLabel } from '@/hooks/use-localized-label';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
-import { hasSidebarAccessibleItem } from '@/lib/nav/permission-visibility';
+import { hasSidebarAccessibleItem, resolveSectionLanding } from '@/lib/nav/permission-visibility';
 import { resolveNavIcon } from '@/lib/nav-icon-map';
 import { cn } from '@/lib/utils';
 
@@ -73,20 +72,28 @@ function isSectionVisibleForUser(
 interface MainMenuItemProps {
     readonly section: Section;
     readonly isActive: boolean;
+    readonly mobile?: boolean;
+    readonly onSelect?: () => void;
 }
 
 /**
  * Renders a single main-menu nav link with icon + label, matching
  * HeaderNavItem active styling.
  */
-function MainMenuItem({ section, isActive }: MainMenuItemProps) {
-    const label = useLocalizedLabel(section.label);
+function MainMenuItem({ section, isActive, mobile, onSelect }: MainMenuItemProps) {
+    const label = section.label;
     const IconComponent = section.icon ? resolveNavIcon({ iconName: section.icon }) : undefined;
-    const href = section.defaultRoute ?? section.route;
+    const userPermissions = useUserPermissions();
+    const href = resolveSectionLanding({
+        section,
+        items: section.sidebar ? (validatedConfig.sidebars[section.sidebar]?.items ?? []) : [],
+        userPermissions
+    });
 
     return (
         <Link
             to={href}
+            onClick={onSelect}
             className={cn(
                 'flex items-center gap-2 rounded-md px-3 py-2 font-medium text-sm transition-colors duration-150',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
@@ -107,7 +114,7 @@ function MainMenuItem({ section, isActive }: MainMenuItemProps) {
                     />
                 </span>
             )}
-            <span className="hidden lg:inline">{label}</span>
+            <span className={mobile ? undefined : 'hidden lg:inline'}>{label}</span>
         </Link>
     );
 }
@@ -130,7 +137,7 @@ function MainMenuItem({ section, isActive }: MainMenuItemProps) {
  * <MainMenu />
  * ```
  */
-export function MainMenu() {
+export function MainMenu({ mobile, onSelect }: { mobile?: boolean; onSelect?: () => void } = {}) {
     const roleConfig = useCurrentRoleConfig();
     const activeSection = useCurrentSection();
     const userPermissions = useUserPermissions();
@@ -156,7 +163,11 @@ export function MainMenu() {
 
     return (
         <nav
-            className="hidden items-center gap-1 md:flex"
+            className={
+                mobile
+                    ? 'mb-2 grid gap-1 border-b pb-2 md:hidden'
+                    : 'hidden items-center gap-1 md:flex'
+            }
             aria-label="Main navigation"
             data-tour="main-menu"
         >
@@ -165,6 +176,8 @@ export function MainMenu() {
                     key={section.id}
                     section={section}
                     isActive={activeSection?.id === section.id}
+                    mobile={mobile}
+                    onSelect={onSelect}
                 />
             ))}
         </nav>

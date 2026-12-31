@@ -1915,7 +1915,7 @@ export const PRODUCTION_PLAN_CATALOG = [
  * advanced-statistics grants to venue and experience Premium; migration 0214 the HOS-2961
  * comparison grant on the Tourist floor; migration 0238 the HOS-2280 venue-event grants; migration 0245 the HOS-2281 follower-notice grants;
  * migration 0242 the HOS-2943 featured-listing removals from Pro;
- * migration 0262 the HOS-55 unit limits of the accommodation trial);
+ * migration 0264 the HOS-55 unit limits of the accommodation trial);
  * re-exported here so the catalog source stays the one place to read the whole catalog. Not part of the
  * generated SQL on purpose: see the constants' own docblock (GUARD:G18).
  */

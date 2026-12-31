@@ -13,8 +13,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { CommentsFiltersValue } from '@/routes/_authed/comments/-components/CommentsFilters';
-import { CommentsFilters } from '@/routes/_authed/comments/-components/CommentsFilters';
+import type { CommentsFiltersValue } from '@/routes/_authed/contenido/comentarios/-components/CommentsFilters';
+import { CommentsFilters } from '@/routes/_authed/contenido/comentarios/-components/CommentsFilters';
 
 const EMPTY_FILTERS: CommentsFiltersValue = {
     entityType: '',

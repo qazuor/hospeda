@@ -105,7 +105,7 @@ function makeWidget(overrides: Partial<Widget> = {}): Widget {
     return {
         id: 'test-kpi',
         type: 'kpi',
-        label: { es: 'Total alojamientos', en: 'Total accommodations', pt: 'Total alojamentos' },
+        label: 'Total alojamientos',
         scope: 'all',
         onMissing: 'disable',
         config: { source: 'admin.entities.counts' },
@@ -442,39 +442,39 @@ describe('KpiWidget', () => {
             kpis: [
                 {
                     key: 'accommodations',
-                    label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Alojamentos' },
+                    label: 'Alojamientos',
                     value: 120,
                     href: '/accommodations'
                 },
                 {
                     key: 'destinations',
-                    label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' },
+                    label: 'Destinos',
                     value: 45,
-                    href: '/destinations'
+                    href: '/catalogo/destinos'
                 },
                 {
                     key: 'events',
-                    label: { es: 'Eventos', en: 'Events', pt: 'Eventos' },
+                    label: 'Eventos',
                     value: 38,
-                    href: '/events'
+                    href: '/contenido/eventos'
                 },
                 {
                     key: 'posts',
-                    label: { es: 'Posts', en: 'Posts', pt: 'Posts' },
+                    label: 'Posts',
                     value: 210,
-                    href: '/posts'
+                    href: '/contenido/blog'
                 },
                 {
                     key: 'attractions',
-                    label: { es: 'Atracciones', en: 'Attractions', pt: 'Atrações' },
+                    label: 'Atracciones',
                     value: 17,
-                    href: '/content/destination-attractions'
+                    href: '/catalogo/atracciones'
                 },
                 {
                     key: 'users',
-                    label: { es: 'Usuarios', en: 'Users', pt: 'Usuários' },
+                    label: 'Usuarios',
                     value: 569,
-                    href: '/access/users'
+                    href: '/clientes/usuarios'
                 }
             ]
         };
@@ -556,7 +556,7 @@ describe('KpiWidget', () => {
                 found: true,
                 options: stubQueryOptions({
                     value: 10,
-                    kpis: [{ key: 'x', label: { es: 'Equis', en: 'X', pt: 'X' }, value: 10 }]
+                    kpis: [{ key: 'x', label: 'Equis', value: 10 }]
                 })
             });
 
@@ -618,11 +618,7 @@ describe('KpiWidget', () => {
                     kpis: [
                         {
                             key: 'openRate',
-                            label: {
-                                es: 'Tasa de apertura',
-                                en: 'Open rate',
-                                pt: 'Taxa de abertura'
-                            },
+                            label: 'Tasa de apertura',
                             value: 40,
                             unitSuffix: '%'
                         }
@@ -651,11 +647,7 @@ describe('KpiWidget', () => {
                     kpis: [
                         {
                             key: 'openRate',
-                            label: {
-                                es: 'Tasa de apertura',
-                                en: 'Open rate',
-                                pt: 'Taxa de abertura'
-                            },
+                            label: 'Tasa de apertura',
                             // No campaign ever sent → undefined value → empty state.
                             value: undefined,
                             unitSuffix: undefined

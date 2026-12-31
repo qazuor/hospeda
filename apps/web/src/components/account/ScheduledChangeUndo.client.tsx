@@ -4,6 +4,7 @@ import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-
 import { undoScheduledPlanChange } from '@/lib/billing/undo-scheduled-change';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './PlanChangeOffer.module.css';
+import { SubscriptionActionOffer } from './SubscriptionActionOffer';
 import { Button } from './ui';
 
 /** Props for taking back a queued plan change. */
@@ -46,20 +47,13 @@ export function ScheduledChangeUndo({
     }
 
     return (
-        <section
-            className={styles.root}
-            data-testid="scheduled-change-undo"
-            data-expanded={state === 'idle' ? undefined : 'true'}
+        <SubscriptionActionOffer
+            testId="scheduled-change-undo"
+            label={t('account.subscription.mine.planChange.undo.open')}
+            open={state !== 'idle'}
+            canStart={state === 'idle' || state === 'error'}
+            onStart={() => setState('confirm')}
         >
-            {state === 'idle' && (
-                <Button
-                    variant="secondary"
-                    size="md"
-                    onClick={() => setState('confirm')}
-                >
-                    {t('account.subscription.mine.planChange.undo.open')}
-                </Button>
-            )}
             {(state === 'confirm' || state === 'pending') && (
                 <div className={styles.panel}>
                     <p>
@@ -102,6 +96,6 @@ export function ScheduledChangeUndo({
             {state === 'done' && (
                 <p role="status">{t('account.subscription.mine.planChange.regret')}</p>
             )}
-        </section>
+        </SubscriptionActionOffer>
     );
 }

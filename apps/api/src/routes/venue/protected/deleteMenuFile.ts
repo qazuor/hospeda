@@ -21,7 +21,7 @@
  */
 
 import { PermissionEnum, SuccessSchema, VerticalEnum } from '@repo/schemas';
-import { VenueService } from '@repo/service-core';
+import { deleteUnusedMediaFile, VenueService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 
@@ -98,11 +98,12 @@ export const protectedDeleteVenueMenuFileRoute = createProtectedRoute({
 
         // Best-effort, AFTER the columns are cleared. Ordered this way on
         // purpose: if the asset deletion throws, the menu is already withdrawn
-        // from the listing, which is what the owner asked for.
+        // from the listing, which is what the owner asked for. The cleared columns
+        // no longer count as a use, so the asset stays only if something else shows it.
         if (publicId) {
             const provider = getMediaProvider();
             try {
-                await provider?.delete({ publicId });
+                if (provider) await deleteUnusedMediaFile({ provider, publicId });
             } catch (error) {
                 apiLogger.warn(
                     {

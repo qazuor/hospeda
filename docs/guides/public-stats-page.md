@@ -61,7 +61,7 @@ The code is defensive about each one; confirm them on staging:
 ## Detailed mode: personal links (HOS-3217 F2)
 
 An admin with `ANALYTICS_TRACKING_MODE_MANAGE` issues a personal link per prospective
-client from **Platform > Stats links** (`/platform/public-stats/links`).
+client from **Plataforma > Métricas > Enlaces** (`/plataforma/estadisticas-publicas/enlaces`).
 
 - **Issuing.** Label (the client), validity 7, 30 (default), 90 or 180 days, and the page
   language. The full link is shown once, with a copy button. Only the SHA-256 of the token

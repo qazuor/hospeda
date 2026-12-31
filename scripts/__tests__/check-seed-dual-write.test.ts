@@ -327,7 +327,8 @@ describe('check-seed-dual-write.sh (HOS-25 T-024)', () => {
             'M\tpackages/seed/src/required/aiPrompts.seed.ts',
             'M\tpackages/seed/src/required/aiSettings.seed.ts',
             'M\tpackages/seed/src/required/contentModeration.seed.ts',
-            'M\tpackages/seed/src/required/systemUser.seed.ts'
+            'M\tpackages/seed/src/required/systemUser.seed.ts',
+            'M\tpackages/seed/src/required/featureFlags.seed.ts'
         ]) {
             // Act
             const result = runGuard({ CHANGED_FILES_OVERRIDE: path, MARKER_TEXT_OVERRIDE: '' });

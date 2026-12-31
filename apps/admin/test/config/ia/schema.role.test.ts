@@ -18,7 +18,7 @@ import { RoleConfigSchema } from '@/config/ia/schema';
 // Shared fixtures
 // ============================================================================
 
-const validLabel = { es: 'Admin', en: 'Admin', pt: 'Admin' } as const;
+const validLabel = 'Admin';
 
 const validTopbar = {
     showSearch: false,
@@ -96,11 +96,7 @@ describe('RoleConfigSchema — enabled role', () => {
             const input = {
                 ...fullEnabledRole,
                 labelOverrides: {
-                    'inicioSidebar.dashboard': {
-                        es: 'Mi negocio',
-                        en: 'My business',
-                        pt: 'Meu negócio'
-                    }
+                    'inicioSidebar.dashboard': 'Mi negocio'
                 }
             };
             // Act + Assert

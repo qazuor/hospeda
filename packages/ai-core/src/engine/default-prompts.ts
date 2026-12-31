@@ -329,7 +329,7 @@ ${DESTINO_GUIDANCE}`,
      * for a slot the query does not state (HOS-2294, strict structured outputs).
      * A guard test in apps/api derives the key list from the schema and fails on
      * drift. A change here also needs a numbered seed data-migration for the
-     * `ai_prompt_versions` rows already seeded (see `0265-hos55-...`).
+     * `ai_prompt_versions` rows already seeded (see `0267-hos55-...`).
      */
     search: `You are a structured-data extraction assistant for a tourism search \
 engine focused on accommodations in the Litoral \

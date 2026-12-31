@@ -36,16 +36,16 @@ interface FinderWorld {
 }
 
 /** Builds the admin list URL, where the finder lives. */
-const listUrl = `${ADMIN_URL}/billing/subscriptions`;
+const listUrl = `${ADMIN_URL}/clientes/suscripciones`;
 /** Builds the admin detail URL for one subscription. */
 const detailUrl = (subscriptionId: string): string =>
-    `${ADMIN_URL}/billing/subscriptions/${subscriptionId}`;
+    `${ADMIN_URL}/clientes/suscripciones/${subscriptionId}`;
 /** Matches the detail pathname with or without its trailing slash. */
 const detailPattern = (subscriptionId: string): RegExp =>
-    new RegExp(`/billing/subscriptions/${subscriptionId}/?$`);
+    new RegExp(`/clientes/suscripciones/${subscriptionId}/?$`);
 /** Matches the pause action pathname. */
 const pausePattern = (subscriptionId: string): RegExp =>
-    new RegExp(`/billing/subscriptions/${subscriptionId}/pause$`);
+    new RegExp(`/clientes/suscripciones/${subscriptionId}/pause$`);
 
 /**
  * Requires the suite's `owner-basico` catalog, the E2E API and admin builds,
@@ -156,7 +156,7 @@ test.describe('HOS-2081 CA-1 CA-2 CA-3 encontrar una suscripción por email y ll
         await expect(actionLinks.getByRole('link')).toHaveCount(6);
         await expect(page.getByTestId('subscription-action-refunds')).toHaveAttribute(
             'href',
-            `/billing/subscriptions/${card.subscriptionId}/refunds`
+            `/clientes/suscripciones/${card.subscriptionId}/refunds`
         );
         await page.getByTestId('subscription-action-pause').click();
         await expect(page).toHaveURL(pausePattern(card.subscriptionId));
@@ -169,7 +169,7 @@ test.describe('HOS-2081 CA-1 CA-2 CA-3 encontrar una suscripción por email y ll
         });
         await expect(detailCrumb).toHaveAttribute(
             'href',
-            `/billing/subscriptions/${card.subscriptionId}`
+            `/clientes/suscripciones/${card.subscriptionId}`
         );
         await detailCrumb.click();
         await expect(page).toHaveURL(detailPattern(card.subscriptionId));

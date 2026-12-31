@@ -2,7 +2,9 @@
  * Admin AI translation routes (SPEC-212 T-009, T-010).
  *
  * Mounted at `/api/v1/admin/ai/translate/*` by the main router.
- * Provides batch translation and manual override endpoints for SUPER_ADMINs.
+ * Translates records and corrects their translations. Gated by `AI_TRANSLATION_MANAGE`
+ * (ADMIN and SUPER_ADMIN, HOS-4519); the batch also asks for `AI_SETTINGS_MANAGE`, as the AI
+ * configuration does (SUPER_ADMIN).
  *
  * Routes:
  * - POST /         — translate a single entity's fields ("Translate now")
@@ -81,7 +83,9 @@ const OverrideRequestSchema = z.object({
 export const adminAiTranslateRoute = createRouter();
 
 // Auth middleware for all routes
-adminAiTranslateRoute.use('*', adminAuthMiddleware([PermissionEnum.AI_SETTINGS_MANAGE]));
+adminAiTranslateRoute.use('*', adminAuthMiddleware([PermissionEnum.AI_TRANSLATION_MANAGE]));
+// The batch can spend a lot of AI in one go and no screen calls it: SUPER_ADMIN only (HOS-4519).
+adminAiTranslateRoute.use('/batch', adminAuthMiddleware([PermissionEnum.AI_SETTINGS_MANAGE]));
 
 // Per-user cost guard (HOS-325).
 //
@@ -202,11 +206,32 @@ adminAiTranslateRoute.post('/', auditTranslate, async (c) => {
 
         await meterTranslationSpend({ userId: actor.id, result, startedAtMs, logContext });
 
+        // One result per field and language that was missing (HOS-3959). The spend is already
+        // recorded: a total failure can also have been charged by the provider.
+        const succeededCount = result.translations.filter(({ success }) => success).length;
+        const failedCount = result.translations.length - succeededCount;
+
+        if (failedCount > 0 && succeededCount === 0) {
+            apiLogger.error(
+                { userId: actor.id, entityType, entityId, failedCount },
+                'admin-ai-translate: no field could be translated'
+            );
+            return c.json(
+                {
+                    success: false,
+                    error: { code: 'TRANSLATION_FAILED', message: 'Translation failed' }
+                },
+                500
+            );
+        }
+
         return c.json({
             success: true,
             data: {
                 entityId: result.entityId,
                 translations: result.translations,
+                succeededCount,
+                failedCount,
                 totalTokens: result.totalTokens,
                 provider: result.provider,
                 model: result.model

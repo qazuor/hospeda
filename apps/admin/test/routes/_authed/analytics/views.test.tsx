@@ -1,5 +1,5 @@
 /**
- * Tests for the /analytics/views route (SPEC-197 T-019).
+ * Tests for the /plataforma/metricas/vistas route (SPEC-197 T-019).
  *
  * Strategy:
  * - Mock `@tanstack/react-query` at the call site so individual `useQuery` /
@@ -125,7 +125,7 @@ vi.mock('@tanstack/react-query', async (importActual) => {
 // ---------------------------------------------------------------------------
 // Import route AFTER mocks
 // ---------------------------------------------------------------------------
-import { Route } from '@/routes/_authed/analytics/views';
+import { Route } from '@/routes/_authed/plataforma/metricas/vistas';
 
 // ============================================================================
 // TESTS

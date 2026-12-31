@@ -98,6 +98,7 @@ keep the order and document it, rather than move the gate after auth.
 | Venue notifications (HOS-2266): a venue that is missing or not published, an event that is not an active upcoming event of that venue, and `GET /protected/venues/:id/followers/summary` on a venue that is not the caller's (never 403) | **404** | `NOT_FOUND` |
 | Venue notifications (HOS-2266): `GET /protected/venues/:id/followers/summary` by the owner whose plan lacks `venue_event_notifications` (fails closed). The body is only `{ followers, eventSubscribers }` | **403** | `ENTITLEMENT_REQUIRED` |
 | Deleting a provider trade category that live providers still use, or a catalog group that still has categories (HOS-919; deactivate instead) | **409** | `CATEGORY_IN_USE` |
+| Deleting an uploaded file by its public id (`DELETE /protected/media/delete-entity`, `DELETE /admin/media`) while a photo still shows it; the file stays, and the ownership 404 is decided first | **409** | `CONFLICT` with `error.reason = MEDIA_IN_USE` |
 | Deactivating or soft-deleting a partner type that non-deleted partners still use (HOS-2336; reassign them first) | **409** | `PARTNER_TYPE_IN_USE` (`details.count` is public) |
 | Plan change while the next charge date is still being confirmed | **409** | `CONFLICT`, `error.details.reason: CYCLE_END_PENDING` |
 | Admin trial reopen (`POST /admin/trials/reopen`, T9, HOS-2966) on a trial that is not `TRIAL_EXPIRED` | **409** | `CONFLICT`, `error.details.reason: TRIAL_NOT_EXPIRED`; `error.details.status` is the trial's current status |
@@ -424,6 +425,7 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `ALREADY_EXISTS` (only `DUPLICATE_REQUEST` and `ALREADY_MEMBER`), the reason itself as code (HOS-3195) or `VALIDATION_ERROR`, with a venue reservation `reason` (`NO_AVAILABILITY`, `INVALID_TRANSITION`, `TOO_LATE_TO_CANCEL`, `KIND_NOT_ALLOWED_FOR_BUSINESS_LINE`, ... see `VENUE_RESERVATION_REASONS`) | `{ reason }` | The booking island and the panel branch on `details.reason` to say why a request or a transition was refused (HOS-2275). The gate is the closed value set (`isVenueReservationReason`), never the shape of `details`. |
 | `ALREADY_EXISTS` with `reason: 'DUPLICATE_LOCATION'` | `{ reason: 'DUPLICATE_LOCATION', existingListingId }` | The owner editor links to the listing that already holds the address. The id is always one of the caller's own listings: a duplicate held by another owner never produces this error. |
 | `ALREADY_EXISTS` with `reason: 'MODERATION_ALREADY_RESOLVED'` | `{ currentState }` | The admin moderation queue says that someone else already decided and shows the state the item is in now (HOS-4141). Admin-only routes; no user data travels. |
+| `FORBIDDEN` with `reason: 'MEDIA_UPLOADER_CANNOT_APPROVE'` | — | A listing photo uploader cannot approve their own pending photo. Photo moderation checks session, permission, validation, missing photo and already-resolved conflict before this refusal. |
 | `ALREADY_EXISTS` with `reason: 'LOCATION_EXCEPTION_REVOKE_CONFLICT'` | `{ reason: 'LOCATION_EXCEPTION_REVOKE_CONFLICT', existingListingId }` | The admin form links to the owner's other published listing that would share the address once the exception is removed. Admin-only route; the id is the same owner's. |
 | `VALIDATION_ERROR` with `reason: 'AI_PROVIDER_URL_NOT_ALLOWED'` | `{ field: 'metadata.baseURL', reason }` | The admin AI credential form shows the refusal next to the address (HOS-4435). It never says what the name resolves to nor which check failed. Admin-only routes: saving, rotating the key, listing the models and previewing them, because the stored address is checked again before the key is sent. |
 | `VALIDATION_ERROR` with `reason: 'AI_KEY_REQUIRED_FOR_NEW_HOST'` | `{ field: 'plaintextKey', reason }` | The same form asks for the key again when the credential moves to another server (HOS-4435). No part of the stored key travels. |
@@ -804,6 +806,10 @@ The two reasons differ because the retry differs: a 429 is refused before proces
 `GET /api/v1/protected/billing/subscriptions/signup-notice/{billingOptionId}` includes `pendingAttempt`: `null` unless the caller has a live pending attempt for another billing option in the requested vertical; otherwise it contains the attempt plan, authorization-window end, and a resumable checkout URL when the stored creation result is valid. `unconfirmedCharge` is `true` when something the caller cancelled in that vertical may still charge, because no provider read has seen it cancelled; it only drives a warning and never rejects the signup.
 
 `POST /api/v1/protected/billing/subscriptions/{subscriptionId}/pending-attempt-cancellation` returns 200 with `{ subscriptionId, outcome: 'ABANDONED' | 'ALREADY_ABANDONED' }`. An unknown subscription or one owned by another person returns 404 `NOT_FOUND`. `COMMITMENT_TAKEN` and `PREVIOUS_ATTEMPT_IN_PROGRESS` return 409 `ALREADY_EXISTS` with the corresponding `reason`.
+
+### Pending attempt check (HOS-4525)
+
+`POST /api/v1/protected/billing/subscriptions/{subscriptionId}/pending-attempt-check` returns 200 with `{ subscriptionId, outcome }`: `OPEN` (the stored checkout still works), `CLOSED` (the provider had cancelled the attempt, now `CHARGE_DECLINED`) `PROCESSING` (authorized, or with a charge being settled) or `CHANGED` (closed another way). An unknown subscription or one owned by another person returns 404 `NOT_FOUND`. A provider read that fails returns 503 `SERVICE_UNAVAILABLE` with `reason: PROVIDER_UNAVAILABLE`, and writes nothing.
 
 ## Action 14 rejections (B5.3)
 
@@ -1487,3 +1493,14 @@ audit with `administrativeAction: ACC_1`.
 ### Mi Suscripción: cortesía vigente y checkout sucesor (HOS-1580)
 
 `GET /api/v1/protected/billing-subscription/` agrega `liveCourtesyMonths` opcional por suscripción (meses de cortesía no diferida restantes, cero cuando no hay grant vigente) y `succession.checkoutDeadline` opcional (fecha individual de la ventana de autorización de la sucesora; `null` si no se registró). La fecha sólo aparece cuando hay una sucesión con checkout abierto.
+
+### Resending outgoing mail (HOS-3777)
+
+`POST /api/v1/admin/outgoing-mail/{id}/resend` applies authorization and request validation before checking the original message. Once found, the following refusals are evaluated in order:
+
+| Status | `error.code` | `error.reason` |
+| --- | --- | --- |
+| 422 | `VALIDATION_ERROR` | `MAIL_NOT_RESENDABLE` |
+| 409 | `ALREADY_EXISTS` | `MAIL_ADDRESS_BOUNCED` |
+| 409 | `ALREADY_EXISTS` | `MAIL_ACCOUNT_CLOSED` |
+| 409 | `ALREADY_EXISTS` | `MAIL_STILL_QUEUED` |

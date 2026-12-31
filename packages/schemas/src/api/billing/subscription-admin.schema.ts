@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { VerticalEnumSchema } from '../../enums/vertical.schema.js';
+import { InsightsLastChargeHttpSchema } from './insights-subscribers.schema.js';
 
 /** Persisted subscription statuses exposed in the administrative list. */
 export const AdminSubscriptionStatusSchema = z.enum([
@@ -23,6 +24,8 @@ export const AdminSubscriptionListQuerySchema = z
         page: z.coerce.number().int().min(1).default(1),
         pageSize: z.coerce.number().int().min(1).max(100).default(20),
         q: z.string().trim().min(1).max(254).optional(),
+        /** Exactly one owner, by id: `q` matches part of a name or an email (HOS-4165). */
+        userId: z.uuid().optional(),
         vertical: VerticalEnumSchema.optional(),
         status: AdminSubscriptionStatusSchema.optional()
     })
@@ -68,6 +71,16 @@ export const AdminSubscriptionListResponseSchema = z.object({
 
 /** One administrative subscription detail before HTTP date serialization. */
 export const AdminSubscriptionDetailSchema = AdminSubscriptionListItemSchema.extend({
+    nextAmountMinor: z.number().int().nullable(),
+    promos: z.array(
+        z.object({
+            code: z.string(),
+            effect: z.enum(['PERCENTAGE', 'FIXED']),
+            amountMinor: z.number().int(),
+            chargesLeft: z.number().int().nonnegative().nullable()
+        })
+    ),
+    lastCharge: InsightsLastChargeHttpSchema.extend({ at: z.date() }).nullable(),
     serviceEndsAt: z.date().nullable(),
     planVersion: z
         .object({
@@ -116,6 +129,7 @@ export const AdminSubscriptionListItemHttpSchema = AdminSubscriptionListItemSche
 
 /** One administrative subscription detail serialized for HTTP (dates as ISO strings). */
 export const AdminSubscriptionDetailHttpSchema = AdminSubscriptionDetailSchema.extend({
+    lastCharge: InsightsLastChargeHttpSchema.nullable(),
     nextChargeAt: z.string().datetime().nullable(),
     createdAt: z.string().datetime(),
     serviceEndsAt: z.string().datetime().nullable(),

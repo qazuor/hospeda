@@ -8,6 +8,9 @@ import type { ConsolidatedSectionConfig } from '@/features/destinations/types/co
  * The id stays `contact-media` on purpose even though the media fields are
  * gone (HOS-390): the section id is referenced by the form's section ordering
  * and by tests, and renaming it would be churn with no behavioural payoff.
+ *
+ * The field ids are the `contactInfo` keys of `EventSchema` (HOS-3880): the
+ * update schema is strict, so any other key is refused with a 400.
  */
 export const createContactMediaConsolidatedSection = (): ConsolidatedSectionConfig => ({
     id: 'contact-media',
@@ -21,7 +24,7 @@ export const createContactMediaConsolidatedSection = (): ConsolidatedSectionConf
     },
     fields: [
         {
-            id: 'contact.email',
+            id: 'contactInfo.personalEmail',
             type: FieldTypeEnum.TEXT,
             required: false,
             modes: ['view', 'edit', 'create'],
@@ -38,7 +41,7 @@ export const createContactMediaConsolidatedSection = (): ConsolidatedSectionConf
             }
         },
         {
-            id: 'contact.phone',
+            id: 'contactInfo.mobilePhone',
             type: FieldTypeEnum.TEXT,
             required: false,
             modes: ['view', 'edit', 'create'],
@@ -54,7 +57,7 @@ export const createContactMediaConsolidatedSection = (): ConsolidatedSectionConf
             }
         },
         {
-            id: 'contact.website',
+            id: 'contactInfo.website',
             type: FieldTypeEnum.TEXT,
             required: false,
             modes: ['view', 'edit', 'create'],
@@ -73,7 +76,7 @@ export const createContactMediaConsolidatedSection = (): ConsolidatedSectionConf
         // HOS-390: `media.featuredImage` (IMAGE) and `media.gallery` (GALLERY)
         // were REMOVED here. Event photos live in the relational `event_media`
         // table and are managed exclusively via the Gallery tab
-        // (`/events/:id/gallery`, `ContentGalleryManager`), never through this
+        // (`/contenido/eventos/:id/gallery`, `ContentGalleryManager`), never through this
         // form. Leaving them would write a JSONB blob nothing reads any more —
         // the read switch composes `media` from the table.
     ]

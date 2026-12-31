@@ -20,6 +20,7 @@ import {
 } from '@repo/schemas';
 import type { Context } from 'hono';
 import type { z } from 'zod';
+import { setAuditChangedFields } from '../../middlewares/admin-mutation-audit';
 import { toOwnerView } from '../../services/accommodation-video/accommodation-video.service';
 import {
     getListingVideoModel,
@@ -30,6 +31,7 @@ import { getActorFromContext } from '../../utils/actor';
 import { getListingPublicationPorts } from '../../utils/listing-publication/ports';
 import { getPaginationResponse } from '../../utils/pagination';
 import { videoModerationRefusalResponse } from '../../utils/video-moderation-refusal';
+import { VIDEO_MODERATION_AUDIT } from './video-audit-fields';
 
 /** Default and maximum page size of the review queue. */
 const DEFAULT_PAGE_SIZE = 20;
@@ -114,6 +116,7 @@ export async function handleModerateListingVideo(input: {
     if (outcome.kind !== 'updated') {
         return videoModerationRefusalResponse({ ctx, refusal: outcome });
     }
+    setAuditChangedFields(ctx, VIDEO_MODERATION_AUDIT.effectiveFields);
     await getListingPublicationPorts().afterCommit.revalidate({
         vertical,
         listingIds: [listingId]

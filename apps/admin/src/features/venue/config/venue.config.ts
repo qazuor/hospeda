@@ -81,7 +81,7 @@ export const venueListConfig = createListingListConfig<VenueListItem>({
     entityType: EntityType.VENUE,
     apiEndpoint: '/api/v1/admin/venues',
     basePath: ADMIN_ROUTES.venues.list,
-    detailPath: '/venues/[id]',
+    detailPath: '/catalogo/comer-y-salir/[id]',
     // Use the admin LIST schema, which keeps the eager-loaded `owner` and
     // `destination` relation summaries. The base admin schema strips them, so the
     // grid could only show raw FK UUIDs in the Destino / Propietario columns.

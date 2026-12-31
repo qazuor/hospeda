@@ -132,7 +132,7 @@ const mcpActivityPage = createEntityListPage(mcpActivityConfig);
 
 /**
  * The assistant activity list page, rendered by
- * `routes/_authed/platform/ops/mcp-activity.tsx`. The route guards it with
+ * `routes/_authed/plataforma/actividad-mcp.tsx`. The route guards it with
  * `MCP_ACTIVITY_VIEW` before it renders.
  */
 export const McpActivityPageComponent = mcpActivityPage.component;

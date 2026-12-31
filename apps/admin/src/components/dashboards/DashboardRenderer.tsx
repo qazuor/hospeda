@@ -49,18 +49,19 @@
  * @see SPEC-155 T-034
  */
 
-import { resolveLabel } from '@/config/ia/primitives';
 import type { Dashboard, Widget, WidgetType } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
 import { DashboardResolverProvider } from '@/contexts/dashboard-resolver-context';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useCurrentRoleConfig } from '@/hooks/use-current-role-config';
 import { useTranslations } from '@/hooks/use-translations';
+import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { joinRolesForKey } from '@/lib/dashboard-sources';
 // Side-effect import — registers all per-role data sources at module load time.
 import '@/lib/dashboard-sources/index';
 import { RefreshIcon } from '@repo/icons';
 import { useQueryClient } from '@tanstack/react-query';
+import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
 import { gridSpanClasses } from './dashboard-grid';
 import {
     ChartWidget,
@@ -118,7 +119,7 @@ function WidgetDispatcher({ widget }: { readonly widget: Widget }) {
         return (
             <DeferredWidget
                 phaseSpec={phaseSpec}
-                title={resolveLabel({ label: widget.label })}
+                title={widget.label}
             />
         );
     }
@@ -140,7 +141,7 @@ function WidgetDispatcher({ widget }: { readonly widget: Widget }) {
             return (
                 <DeferredWidget
                     phaseSpec={DEFERRED_FALLBACK_SPEC}
-                    title={resolveLabel({ label: widget.label })}
+                    title={widget.label}
                 />
             );
     }
@@ -222,6 +223,11 @@ interface DashboardGridProps {
  * parallelises them.
  */
 function DashboardGrid({ dashboard, userRole }: DashboardGridProps) {
+    const userPermissions = useUserPermissions();
+    // Without its permission a card is not mounted, so it never asks the API for a 403.
+    const widgets = dashboard.widgets.filter((widget) =>
+        isPermissionGateGranted({ gate: widget.permissions, userPermissions })
+    );
     return (
         <div
             className="space-y-6"
@@ -230,7 +236,7 @@ function DashboardGrid({ dashboard, userRole }: DashboardGridProps) {
         >
             {/* Widget grid — each widget fires its useQuery independently */}
             <div className="grid auto-rows-[minmax(220px,auto)] grid-cols-1 gap-4 md:grid-cols-2 lg:grid-flow-dense lg:grid-cols-6">
-                {dashboard.widgets.map((widget) => {
+                {widgets.map((widget) => {
                     const spanClasses = gridSpanClasses(widget.gridSpan);
                     const wrapperClass = spanClasses ? `h-full ${spanClasses}` : 'h-full';
                     return (

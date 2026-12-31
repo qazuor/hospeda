@@ -1,5 +1,5 @@
 {
-  "id": "571f07b6-442c-4185-93f3-d85358b78cd8",
+  "id": "8cbfbbba-7e2a-4862-a246-228937f8b742",
   "prevId": "02a809fc-a8d3-49cb-a641-7c969c0f26fe",
   "version": "7",
   "dialect": "postgresql",
@@ -41983,12 +41983,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "family": {
-          "name": "family",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -48962,6 +48956,7 @@
         "billing.manageReferrals",
         "user.update.self",
         "ai.settings.manage",
+        "ai.translation.manage",
         "aiConversation.viewAny",
         "mcpActivity.view",
         "whatsapp.linkReview.manage",

@@ -6,7 +6,7 @@
  * all structural types used throughout `apps/admin/src/config/ia/`.
  *
  * File layout (tasks build on top of each other in order):
- *   T-001 — Core primitives (I18nLabel, PermissionExpression, PermissionGate, OnMissing)
+ *   T-001 — Core primitives (PermissionExpression, PermissionGate, OnMissing)
  *   T-002 — SectionSchema + SidebarItem discriminated union (link | group | separator)
  *   T-003 — SidebarConfig
  *   T-004 — DashboardConfig, TopbarConfig, MobileConfig
@@ -36,18 +36,11 @@ import {
     I18nLabelSchema,
     OnMissingSchema,
     PermissionExpressionSchema,
-    PermissionGateSchema,
-    resolveLabel
+    PermissionGateSchema
 } from './primitives';
 
-export type { I18nLabel, OnMissing, PermissionExpression, PermissionGate } from './primitives';
-export {
-    I18nLabelSchema,
-    OnMissingSchema,
-    PermissionExpressionSchema,
-    PermissionGateSchema,
-    resolveLabel
-};
+export type { OnMissing, PermissionExpression, PermissionGate } from './primitives';
+export { I18nLabelSchema, OnMissingSchema, PermissionExpressionSchema, PermissionGateSchema };
 
 // ============================================================================
 // TOUR CONFIG (re-exported from tour.schema.ts — SPEC-174)
@@ -73,7 +66,7 @@ import { DATA_TOUR_SECTION_PREFIX, KNOWN_DATA_TOUR_IDS, ToursRecordSchema } from
  * ```ts
  * const section: Section = {
  *   id: 'catalogo',
- *   label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' },
+ *   label: 'Catálogo',
  *   icon: 'package',
  *   route: '/catalogo',
  *   defaultRoute: '/catalogo/dashboard',
@@ -107,7 +100,7 @@ export const SectionSchema = z.object({
  * ```ts
  * const s: Section = {
  *   id: 'inicio',
- *   label: { es: 'Inicio', en: 'Home', pt: 'Início' },
+ *   label: 'Inicio',
  *   icon: 'house',
  *   route: '/inicio',
  *   sidebar: 'inicioSidebar',
@@ -160,7 +153,7 @@ const ItemBaseFields = {
  * const link: LinkItem = {
  *   type: 'link',
  *   id: 'aloj-list',
- *   label: { es: 'Listado', en: 'List', pt: 'Lista' },
+ *   label: 'Listado',
  *   route: '/catalogo/alojamientos',
  *   permissions: ['ACCOMMODATION_VIEW_ALL', 'ACCOMMODATION_VIEW_OWN'],
  * };
@@ -244,7 +237,7 @@ export type GroupChildItem = z.infer<typeof GroupChildItemSchema>;
  * const group: GroupItem = {
  *   type: 'group',
  *   id: 'alojamientos',
- *   label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Hospedagens' },
+ *   label: 'Alojamientos',
  *   defaultOpen: true,
  *   items: [
  *     { type: 'link', id: 'aloj-list', label: {...}, route: '/catalogo/alojamientos' },
@@ -406,7 +399,7 @@ export type WidgetType = z.infer<typeof WidgetTypeSchema>;
  * const widget: Widget = {
  *   id: 'admin-card-a',
  *   type: 'kpi',
- *   label: { es: 'Estadísticas de entidades', en: 'Entity statistics', pt: 'Estatísticas de entidades' },
+ *   label: 'Estadísticas de entidades',
  *   scope: 'all',
  *   config: { source: 'admin.entities.counts' },
  * };
@@ -580,14 +573,15 @@ export type TopbarConfig = z.infer<typeof TopbarConfigSchema>;
  * Mobile navigation configuration for a role.
  *
  * `bottomNav` contains section IDs to surface in the bottom navigation bar.
- * Min 2 (less doesn't justify a bottom nav); max 7. With 6–7 entries the bar
+ * Min 2 (less doesn't justify a bottom nav); max 8 (7 once F6.2d retires Inicio and
+ * Análisis). With 6–8 entries the bar
  * renders icon-only (compact mode) so it still fits a phone width.
  * Set to `null` to use hamburger menu only.
  *
  * @example
  * ```ts
  * const mobile: MobileConfig = {
- *   bottomNav: ['inicio', 'catalogo', 'comunidad'],
+ *   bottomNav: ['inicio', 'catalogo', 'clientes'],
  *   fab: null,
  * };
  * ```
@@ -595,9 +589,9 @@ export type TopbarConfig = z.infer<typeof TopbarConfigSchema>;
 export const MobileConfigSchema = z.object({
     /**
      * Section IDs to surface in the bottom navigation bar.
-     * Must be between 2 and 7 entries (6–7 render icon-only). Set to `null` for hamburger-only.
+     * Must be between 2 and 8 entries (6–8 render icon-only). Set to `null` for hamburger-only.
      */
-    bottomNav: z.array(z.string()).min(2).max(7).nullable(),
+    bottomNav: z.array(z.string()).min(2).max(8).nullable(),
     /** ID of a single create-action to render as a Floating Action Button. `null` = no FAB. */
     fab: z.string().nullable()
 });
@@ -635,7 +629,7 @@ export type MobileConfig = z.infer<typeof MobileConfigSchema>;
  * // Enabled role
  * const admin: RoleConfig = {
  *   enabled: true,
- *   label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
+ *   label: 'Admin',
  *   mainMenu: ['inicio', 'catalogo', 'editorial'],
  *   dashboard: 'adminBaseDashboard',
  *   topbar: { showSearch: true, showQuickCreate: 'all', accountInMenu: false },
@@ -646,7 +640,7 @@ export type MobileConfig = z.infer<typeof MobileConfigSchema>;
  * // Deferred role
  * const deferred: RoleConfig = {
  *   enabled: false,
- *   label: { es: 'Futuro', en: 'Future', pt: 'Futuro' },
+ *   label: 'Futuro',
  * };
  * ```
  */
@@ -718,7 +712,7 @@ export const RoleConfigSchema = z
  *
  * @example
  * ```ts
- * const rc: RoleConfig = { enabled: false, label: { es: 'Futuro', en: 'Future', pt: 'Futuro' } };
+ * const rc: RoleConfig = { enabled: false, label: 'Futuro' };
  * ```
  */
 export type RoleConfig = z.infer<typeof RoleConfigSchema>;
@@ -731,7 +725,7 @@ export type RoleConfig = z.infer<typeof RoleConfigSchema>;
  * ```ts
  * const action: CreateAction = {
  *   id: 'newAccommodation',
- *   label: { es: 'Nuevo alojamiento', en: 'New accommodation', pt: 'Nova hospedagem' },
+ *   label: 'Nuevo alojamiento',
  *   route: '/catalogo/alojamientos/new',
  *   icon: 'plus',
  *   permissions: ['ACCOMMODATION_CREATE'],
@@ -742,6 +736,8 @@ export const CreateActionSchema = z.object({
     /** Unique identifier — referenced by topbar and mobile configs. */
     id: z.string().min(1),
     label: I18nLabelSchema,
+    /** Old or alternative names the search still answers to (never drawn). */
+    aliases: z.array(z.string().min(1)).readonly().optional(),
     /** Target route — must begin with "/". */
     route: z.string().startsWith('/'),
     /** Optional icon ID from @repo/icons. */

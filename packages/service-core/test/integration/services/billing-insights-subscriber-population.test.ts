@@ -191,10 +191,12 @@ describe('AC-F7a-2.1: one row per customer and vertical, with the first situatio
                     charging: [
                         {
                             subscriptionId: agreed.id,
+                            status: 'GRACE_PERIOD',
                             kind: 'PLAN',
                             amountMinor: null,
                             everyMonths: null,
                             cycle: null,
+                            currency: null,
                             nextChargeAt: TOMORROW
                         }
                     ]

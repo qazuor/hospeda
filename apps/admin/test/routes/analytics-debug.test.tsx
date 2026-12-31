@@ -25,7 +25,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Route as DebugRoute } from '@/routes/_authed/analytics/debug';
+import { Route as DebugRoute } from '@/routes/_authed/plataforma/metricas/diagnostico';
 
 vi.unmock('@tanstack/react-router');
 // The global setup stubs the guard to always render children; these tests
@@ -64,7 +64,7 @@ function mountAt(url: string, permissions: string[]) {
     const authed = createRoute({ getParentRoute: () => root, id: '_authed' });
     const list = createRoute({
         getParentRoute: () => authed,
-        path: '/analytics/debug',
+        path: '/plataforma/metricas/diagnostico',
         component
     });
     const history = createMemoryHistory({ initialEntries: [url] });
@@ -97,7 +97,7 @@ beforeEach(() => {
 
 describe('analytics debug page (HOS-3953)', () => {
     it('queries the admin system health route and shows API and DB from it', async () => {
-        mountAt('/analytics/debug', ALL_ACCESS);
+        mountAt('/plataforma/metricas/diagnostico', ALL_ACCESS);
 
         await waitFor(() =>
             expect(
@@ -123,7 +123,7 @@ describe('analytics debug page (HOS-3953)', () => {
 
     it('the maintenance button says it resets metrics and confirms before POSTing', async () => {
         const user = userEvent.setup({ delay: null });
-        mountAt('/analytics/debug', ALL_ACCESS);
+        mountAt('/plataforma/metricas/diagnostico', ALL_ACCESS);
 
         const button = await screen.findByRole('button', {
             name: 'admin-pages.analytics.debug.resetMetrics'

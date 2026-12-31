@@ -14,7 +14,7 @@ import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 const ROUTES_DIR = resolve(__dirname, '../../../src/routes');
 
-/** The address of each page file: `events/$id_.edit.tsx` is `/events/$id/edit`. */
+/** The address of each page file: `events/$id_.edit.tsx` is `/contenido/eventos/$id/edit`. */
 const PANEL_ADDRESSES: ReadonlySet<string> = new Set(
     readdirSync(ROUTES_DIR, { recursive: true, encoding: 'utf8' })
         .filter(

@@ -4,16 +4,17 @@ import { validatedConfig } from '@/config/ia/validate';
 import { resolveActiveNavItem } from '@/lib/nav/resolve-active-nav-item';
 
 it.each([
-    ['/platform/host-trades', 'host-trades'],
-    ['/platform/host-trades/abc/edit', 'host-trades'],
-    ['/platform/host-trades/usages', 'host-trade-usages'],
-    ['/platform/host-trades/usages/abc/', 'host-trade-usages'],
-    ['/platform/host-trades/moderation', 'host-trade-moderation'],
-    ['/platform/critical', 'critical-settings'],
-    ['/platform/critical/announcements/abc/edit', 'announcements']
-])('resolves %s using the current menu', (pathname, itemId) => {
+    ['/clientes/oficios', 'clientes', 'host-trades'],
+    ['/clientes/oficios/abc/edit', 'clientes', 'host-trades'],
+    ['/clientes/oficios/usos', 'clientes', 'host-trade-usages'],
+    ['/clientes/oficios/usos/abc/', 'clientes', 'host-trade-usages'],
+    ['/clientes/oficios/moderacion', 'clientes', 'host-trade-moderation'],
+    ['/plataforma/ajustes-criticos', 'plataforma', 'critical-settings'],
+    ['/pendientes/consultas/abc', 'pendientes', 'conversations-inbox'],
+    ['/comunicacion/avisos/abc/edit', 'comunicacion', 'announcements']
+])('resolves %s using the current menu', (pathname, sectionId, itemId) => {
     expect(resolveActiveNavItem({ pathname, config: validatedConfig })).toEqual({
-        sectionId: 'plataforma',
+        sectionId,
         itemId
     });
 });
@@ -31,14 +32,14 @@ const config = {
                 LinkItemSchema.parse({
                     id: 'directory',
                     type: 'link',
-                    label: { es: 'Directorio', en: 'Directory', pt: 'Diretório' },
+                    label: 'Directorio',
                     route: '/directory',
                     matches: ['/records/$id']
                 }),
                 LinkItemSchema.parse({
                     id: 'reports',
                     type: 'link',
-                    label: { es: 'Informes', en: 'Reports', pt: 'Relatórios' },
+                    label: 'Informes',
                     route: '/records/reports'
                 })
             ]

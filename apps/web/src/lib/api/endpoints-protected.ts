@@ -39,6 +39,7 @@ import type {
     ListingTrafficStatsWindow,
     OccupancySourceEnum,
     PendingAttemptCancellationResponseSchema,
+    PendingAttemptCheckResponseSchema,
     PendingItemsResponse,
     PriceAlertResponse,
     PricingSituationResponse,
@@ -5003,9 +5004,11 @@ export interface AccommodationMediaRow {
     /** Photo credit (H-125). `null` when the row has none. */
     readonly attribution?: MediaAttribution | null;
     readonly isFeatured: boolean;
+    readonly isCoverProposal?: boolean;
     readonly sortOrder: number;
     readonly state: 'visible' | 'archived';
     readonly moderationState: string;
+    readonly rejectionReason?: string | null;
 }
 
 /**
@@ -5719,9 +5722,11 @@ export interface ListingMediaRow {
      */
     readonly attribution?: MediaAttribution | null;
     readonly isFeatured: boolean;
+    readonly isCoverProposal?: boolean;
     readonly sortOrder: number;
     readonly state: 'visible' | 'archived';
     readonly moderationState: string;
+    readonly rejectionReason?: string | null;
 }
 
 /**
@@ -6456,6 +6461,19 @@ export const billingSubscriptionApi = {
     }): Promise<ApiResult<z.infer<typeof PendingAttemptCancellationResponseSchema>>> {
         return apiClient.postProtected({
             path: `${PROTECTED}/billing/subscriptions/${subscriptionId}/pending-attempt-cancellation`
+        });
+    },
+    /** Ask whether the provider still accepts a pending attempt's checkout (HOS-4525). */
+    checkPendingAttempt({
+        subscriptionId,
+        timeoutMs
+    }: {
+        readonly subscriptionId: string;
+        readonly timeoutMs?: number;
+    }): Promise<ApiResult<z.infer<typeof PendingAttemptCheckResponseSchema>>> {
+        return apiClient.postProtected({
+            path: `${PROTECTED}/billing/subscriptions/${subscriptionId}/pending-attempt-check`,
+            timeoutMs
         });
     }
 };

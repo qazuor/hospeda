@@ -15,6 +15,7 @@ import {
 import { execSQL } from '../../../fixtures/db-helpers.ts';
 import { cleanupPlanChangeCase } from '../../../fixtures/plan-change-e2e.ts';
 import {
+    PUBLICATION_PRICE,
     readSoldEntitlements,
     withVersionlessPlanDiscarded
 } from '../../../fixtures/plan-migration-flow.ts';
@@ -81,6 +82,7 @@ export async function createPausableMigrationPlan(args: {
                         entitlements: await readSoldEntitlements(),
                         limits: [{ key: args.limitKey, value: 2 }],
                         cycles: ['monthly'],
+                        prices: [{ cycle: 'monthly', amount: PUBLICATION_PRICE }],
                         confirmed: true
                     })
                 }

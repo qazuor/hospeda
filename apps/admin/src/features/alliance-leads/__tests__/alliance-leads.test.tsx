@@ -16,9 +16,14 @@
 import type { AllianceLead } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchApi } from '@/lib/api/client';
+import {
+    expectDraftIsGuarded,
+    UNSAVED_CHANGES_KEYS
+} from '../../../../test/helpers/expect-draft-is-guarded';
 import { AllianceLeadInbox } from '../components/AllianceLeadInbox';
 
 // ---------------------------------------------------------------------------
@@ -100,9 +105,18 @@ function createWrapper() {
     };
 }
 
+/** Holds the status the way the route does with its URL. */
+function InboxWithStatus() {
+    const [statusFilter, setStatusFilter] = React.useState('');
+    return React.createElement(AllianceLeadInbox, {
+        statusFilter,
+        onStatusChange: setStatusFilter
+    });
+}
+
 /** Renders `AllianceLeadInbox` inside the QueryClientProvider wrapper. */
 function renderInbox() {
-    return render(React.createElement(AllianceLeadInbox), { wrapper: createWrapper() });
+    return render(React.createElement(InboxWithStatus), { wrapper: createWrapper() });
 }
 
 afterEach(() => {
@@ -389,6 +403,55 @@ describe('AllianceLeadInbox — handle dialog', () => {
                 })
             );
         });
+    });
+});
+
+describe('AllianceLeadInbox — unsaved handle dialog', () => {
+    const openDialog = async () => {
+        const user = userEvent.setup({ delay: null });
+        renderInbox();
+        const [handle] = await screen.findAllByText('admin-entities.allianceLeads.actions.handle');
+        await user.click(handle as HTMLElement);
+        return { user, handle: handle as HTMLElement };
+    };
+    const note = () => screen.getByLabelText('admin-entities.allianceLeads.handle.noteLabel');
+
+    it('asks before discarding a note and opens empty afterwards', async () => {
+        mockedFetchApi.mockResolvedValue(MOCK_PAGE_RESPONSE);
+        const { user, handle } = await openDialog();
+        await user.type(note(), 'Falta el CUIT');
+        await expectDraftIsGuarded({
+            user,
+            field: note,
+            value: 'Falta el CUIT',
+            cancelName: 'admin-entities.actions.cancel',
+            names: UNSAVED_CHANGES_KEYS
+        });
+        await user.click(handle);
+        expect(note()).toHaveValue('');
+    });
+
+    it('asks when only the decision changed', async () => {
+        mockedFetchApi.mockResolvedValue(MOCK_PAGE_RESPONSE);
+        const { user } = await openDialog();
+        fireEvent.click(screen.getByDisplayValue('rejected'));
+        await user.keyboard('{Escape}');
+        expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    });
+
+    it('closes after saving a note without asking', async () => {
+        mockedFetchApi.mockImplementation((async ({ method }: { method?: string }) =>
+            method === 'POST'
+                ? {
+                      data: { success: true, data: { ...MOCK_LEAD_PENDING, status: 'approved' } },
+                      status: 200
+                  }
+                : MOCK_PAGE_RESPONSE) as typeof fetchApi);
+        const { user } = await openDialog();
+        await user.type(note(), 'Todo en orden');
+        await user.click(screen.getByText('admin-entities.allianceLeads.handle.submit'));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     });
 });
 

@@ -26,6 +26,7 @@
  * @see SPEC-155 T-034
  */
 
+import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -116,6 +117,14 @@ vi.mock('@/hooks/use-auth-context', () => ({
     useAuthContext: () => mockUseAuthContext()
 }));
 
+// -- Permissions: everything, unless a test narrows it -----------------------
+const mockUseUserPermissions = vi.fn((): readonly PermissionEnum[] =>
+    Object.values(PermissionEnum)
+);
+vi.mock('@/hooks/use-user-permissions', () => ({
+    useUserPermissions: () => mockUseUserPermissions()
+}));
+
 // -- Current role config hook -----------------------------------------------
 const mockUseCurrentRoleConfig = vi.fn();
 vi.mock('@/hooks/use-current-role-config', () => ({
@@ -131,7 +140,7 @@ vi.mock('@/config/ia/validate', () => ({
                     {
                         id: 'w-kpi',
                         type: 'kpi',
-                        label: { es: 'KPI', en: 'KPI', pt: 'KPI' },
+                        label: 'KPI',
                         scope: 'all',
                         onMissing: 'disable',
                         config: { source: 'test.source' }
@@ -194,7 +203,7 @@ function makeWidget(overrides: Partial<Widget>): Widget {
     return {
         id: `w-${overrides.type ?? 'kpi'}`,
         type: 'kpi',
-        label: { es: 'Label ES', en: 'Label EN', pt: 'Label PT' },
+        label: 'Label ES',
         scope: 'all',
         onMissing: 'disable',
         ...overrides
@@ -439,6 +448,23 @@ describe('DashboardRenderer', () => {
         expect(Object.values(rendered).reduce((a, b) => a + b, 0)).toBe(dashboard.widgets.length);
     });
 
+    it('AC-F1-1.1: a card without its permission is not mounted, so it asks for nothing', () => {
+        mockUseUserPermissions.mockReturnValueOnce([PermissionEnum.ACCESS_PANEL_ADMIN]);
+        render(
+            <TestWrapper>
+                <DashboardRenderer
+                    dashboard={DashboardSchema.parse(dashboards.adminBaseDashboard)}
+                    userRole="ADMIN"
+                />
+            </TestWrapper>
+        );
+        expect(screen.queryByTestId('status-widget')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('views-widget')).not.toBeInTheDocument();
+        expect(
+            screen.getAllByTestId('list-widget').map((node) => node.getAttribute('data-widget-id'))
+        ).not.toContain('admin-card-d');
+    });
+
     // ── Actualizar button ───────────────────────────────────────────────────
 
     it('calls invalidateQueries with ["dashboard", role] when Actualizar is clicked', () => {
@@ -495,7 +521,7 @@ describe('DashboardRenderer', () => {
     it('returns null when roleConfig has enabled=false', () => {
         mockUseCurrentRoleConfig.mockReturnValue({
             enabled: false,
-            label: { es: 'Test', en: 'Test', pt: 'Test' },
+            label: 'Test',
             labelOverrides: {}
         });
 
@@ -511,7 +537,7 @@ describe('DashboardRenderer', () => {
     it('returns null when roleConfig.dashboard does not resolve in validatedConfig', () => {
         mockUseCurrentRoleConfig.mockReturnValue({
             enabled: true,
-            label: { es: 'Test', en: 'Test', pt: 'Test' },
+            label: 'Test',
             dashboard: 'nonExistentDashboard',
             mainMenu: ['inicio'],
             topbar: { showSearch: false, showQuickCreate: null, accountInMenu: false },
@@ -533,7 +559,7 @@ describe('DashboardRenderer', () => {
     it('renders the dashboard from roleConfig when no explicit dashboard is given', () => {
         mockUseCurrentRoleConfig.mockReturnValue({
             enabled: true,
-            label: { es: 'Test', en: 'Test', pt: 'Test' },
+            label: 'Test',
             dashboard: 'testDashboard',
             mainMenu: ['inicio'],
             topbar: { showSearch: false, showQuickCreate: null, accountInMenu: false },

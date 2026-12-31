@@ -36,6 +36,9 @@ const mockMediaModel = {
     softDelete: vi.fn()
 };
 
+/** Clears an unresolved cover proposal: runs on every upload, apart from releasing the old cover. */
+const dropCoverProposal = vi.fn(async (..._args: unknown[]) => 0);
+
 vi.mock('@repo/db', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/db')>();
     // HOS-1642: these writes now record an owner-act event; the double keeps
@@ -45,8 +48,15 @@ vi.mock('@repo/db', async (importOriginal) => {
         ...actual,
         domainEventModel: doubles.domainEventModelDouble,
         VenueMediaModel: vi.fn(function () {
-            return mockMediaModel;
+            return {
+                ...mockMediaModel,
+                softDelete: (where: Record<string, unknown>, ...rest: unknown[]) =>
+                    where.isCoverProposal
+                        ? dropCoverProposal(where, ...rest)
+                        : mockMediaModel.softDelete(where, ...rest)
+            };
         }),
+        lockListingCover: vi.fn(),
         withTransaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn({ __tx: true }))
     };
 });
@@ -194,6 +204,9 @@ describe('addVenueFeaturedMedia (HOS-803)', () => {
 
         const created = mockMediaModel.create.mock.calls[0]?.[0] as Record<string, unknown>;
         expect(created.moderationState).toBe(ModerationStatusEnum.PENDING);
+        // Pending means proposed: the published cover stays in place (HOS-4530).
+        expect(created.isFeatured).toBe(false);
+        expect(created.isCoverProposal).toBe(true);
     });
 
     it('persists a cover sent without a moderationState as PENDING inside an ACC_15 scope', async () => {
@@ -211,6 +224,9 @@ describe('addVenueFeaturedMedia (HOS-803)', () => {
 
         const created = mockMediaModel.create.mock.calls[0]?.[0] as Record<string, unknown>;
         expect(created.moderationState).toBe(ModerationStatusEnum.PENDING);
+        // Pending means proposed: the published cover stays in place (HOS-4530).
+        expect(created.isFeatured).toBe(false);
+        expect(created.isCoverProposal).toBe(true);
     });
 
     it('threads venueId, not another vertical key, through the reads and writes', async () => {
@@ -290,6 +306,9 @@ describe('addVenueFeaturedMedia (HOS-803)', () => {
 
         expect(mockMediaModel.softDelete).not.toHaveBeenCalled();
         expect(result.data?.previousFeatured).toBeNull();
+        expect(dropCoverProposal.mock.calls.map(([where]) => where)).toEqual([
+            { venueId: VENUE_ID, isCoverProposal: true, deletedAt: null }
+        ]);
     });
 
     // ── Gates ──────────────────────────────────────────────────────────────

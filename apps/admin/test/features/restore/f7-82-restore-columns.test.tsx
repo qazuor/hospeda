@@ -18,7 +18,10 @@ const { addToast, fetchApi, permissions } = vi.hoisted(() => ({
 
 // The global setup mocks this hook to echo keys; the texts are asserted in Spanish.
 vi.unmock('@/hooks/use-translations');
-vi.mock('@/lib/api/client', () => ({ fetchApi }));
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/api/client')>()),
+    fetchApi
+}));
 vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast }) }));
 vi.mock('@/hooks/use-user-permissions', () => ({
     useUserPermissions: () => permissions.value,

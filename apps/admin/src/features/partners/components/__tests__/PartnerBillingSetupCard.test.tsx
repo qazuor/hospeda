@@ -56,8 +56,6 @@ vi.mock('../../hooks/usePartnerBillingSetup', () => ({
     usePartnerBillingSetupPreview: () => preview,
     usePartnerBillingSetupMutation: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
     partnerBillingSetupErrorKey: () => 'admin-entities.partnerBillingSetup.errors.commitmentTaken',
-    formatPartnerBillingSetupAmount: (option: { amountMinor: number; currency: string }) =>
-        `${option.amountMinor} ${option.currency}`,
     partnerBillingSetupCycleKey: (cycle: string) =>
         `admin-entities.partnerBillingSetup.cycle.${cycle}`
 }));
@@ -68,6 +66,7 @@ vi.mock('../../hooks/usePartnerManualPayments', () => ({
 describe('PartnerBillingSetupCard', () => {
     beforeEach(() => {
         mocks.permissions = [
+            PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
             PermissionEnum.PARTNER_CONFIGURE_BILLING,
             PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT
         ];
@@ -86,6 +85,7 @@ describe('PartnerBillingSetupCard', () => {
         render(<PartnerBillingSetupCard partnerId={preview.data.partner.id} />);
         expect(screen.getByText('Plan y pago del Partner')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Configurar plan y pago' }));
+        expect(screen.getByText(/\$ 1\.200,00/)).toBeInTheDocument();
         const review = screen.getByRole('button', { name: 'Revisar' });
         expect(review).toBeDisabled();
         fireEvent.click(screen.getByRole('radio'));
@@ -163,13 +163,21 @@ describe('PartnerBillingSetupCard', () => {
     });
 
     it('renders no action buttons without the dedicated permission', () => {
-        mocks.permissions = [PermissionEnum.PARTNER_MANAGE];
+        mocks.permissions = [
+            PermissionEnum.PARTNER_MANAGE,
+            PermissionEnum.BILLING_SUBSCRIPTION_INSPECT
+        ];
         render(<PartnerBillingSetupCard partnerId={preview.data.partner.id} />);
         expect(screen.getByText('Plan y pago del Partner')).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
-    it('shows the live manual subscription and registers its awaiting installment with the note', async () => {
+    it.each([
+        ['ARS', '$\u00a01.200,00'],
+        ['USD', 'US$\u00a01.200,00'],
+        ['BRL', 'BRL\u00a01.200,00'],
+        ['XYZ', 'XYZ\u00a01.200,00']
+    ])('shows the %s manual subscription and registers its installment with the note', async (currency, amount) => {
         mocks.billing = {
             isLoading: false,
             isError: false,
@@ -178,7 +186,7 @@ describe('PartnerBillingSetupCard', () => {
                 plan: { planName: 'Silver' },
                 cycle: 'monthly',
                 status: 'ACTIVE',
-                price: { amountMinor: 120000, currency: 'ARS', cycle: 'monthly' }
+                price: { amountMinor: 120000, currency, cycle: 'monthly' }
             },
             installments: [
                 { id: 'payment-1', periodStart: '2026-11-01T00:00:00.000Z', status: 'AWAITING' }
@@ -192,7 +200,12 @@ describe('PartnerBillingSetupCard', () => {
             />
         );
         expect(screen.getByText(/Silver/)).toBeInTheDocument();
-        expect(screen.getAllByText(/1,200 ARS/)).toHaveLength(2);
+        expect(
+            screen.getAllByText(
+                (_text, element) =>
+                    element?.tagName === 'P' && Boolean(element.textContent?.includes(amount))
+            )
+        ).toHaveLength(2);
         await userEvent.type(
             screen.getByLabelText('Nota interna opcional'),
             'Transferencia recibida'

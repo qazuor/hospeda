@@ -10,6 +10,7 @@ import {
 } from '@repo/schemas';
 import { isMeteredEntitlement } from '@repo/verticals';
 import { ServiceError } from '../../types';
+import { offeredCycles } from './plan-publication.prices.js';
 import {
     CYCLE_MINIMUM_DAYS,
     FLOOR_REQUIRED_KEYS,
@@ -79,16 +80,7 @@ function isCommercialKey(input: { key: string; keyClasses: ReadonlyMap<string, s
  * stored), per `G-R3` (04-catalogos.md:7813-7821, V2.md:507-520).
  */
 export function validatePublication(input: { context: PublicationContext }): void {
-    const {
-        content,
-        role,
-        activationEvent,
-        catalog,
-        planId,
-        keyClasses,
-        previousCycles,
-        vertical
-    } = input.context;
+    const { content, role, activationEvent, catalog, planId, keyClasses, vertical } = input.context;
     const entitlementKeys = content.entitlements.map((item) => item.key);
     const reject = (message: string): never => {
         throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, message);
@@ -282,8 +274,8 @@ export function validatePublication(input: { context: PublicationContext }): voi
     // (h) the grace is strictly shorter than the shortest cycle the version offers.
     // The cycles come from the request, else from the current version's billing
     // options; with neither, (h) does not apply.
-    const cycles = content.cycles ?? previousCycles;
-    if (cycles != null && cycles.length > 0) {
+    const cycles = offeredCycles({ context: input.context });
+    if (cycles.length > 0) {
         const shortest = Math.min(...cycles.map((cycle) => CYCLE_MINIMUM_DAYS[cycle]));
         if (content.graceDays >= shortest) {
             reject(PLAN_PUBLICATION_REJECTIONS.graceNotShorter);

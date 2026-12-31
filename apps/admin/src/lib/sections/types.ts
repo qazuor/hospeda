@@ -32,6 +32,15 @@ export interface TabConfig {
     labelKey?: string;
     /** Route path (relative to the entity base path) */
     href: string;
+    /** Absolute route for a tab that leaves the entity page. */
+    to?: '/pendientes/resenas';
+    /** Search parameters for an entity-scoped review tab. */
+    search?: (input: { readonly entityId: string }) => {
+        readonly tipo: 'destinos';
+        readonly estado: 'todas';
+        readonly destinationId: string;
+        readonly page: number;
+    };
     /** Optional icon */
     icon?: ReactNode;
     /** Required permissions */

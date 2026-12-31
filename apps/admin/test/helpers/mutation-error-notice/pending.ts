@@ -99,7 +99,6 @@ export const PENDING_SILENT_MUTATIONS = {
         'features/venue/hooks/useChangeVenueBusinessLinesMutation.ts#useChangeVenueBusinessLinesMutation',
         'hooks/use-user-profile.ts#useUpdateUserProfile',
         'hooks/use-user-profile.ts#useUpdateUserSettings',
-        'hooks/use-user-tag-moderation.ts#useDeleteAnyUserTag',
-        'routes/_authed/platform/feature-flags/$id_.edit.tsx#EditFeatureFlag'
+        'hooks/use-user-tag-moderation.ts#useDeleteAnyUserTag'
     ]
 } as const satisfies Readonly<Record<string, readonly string[]>>;

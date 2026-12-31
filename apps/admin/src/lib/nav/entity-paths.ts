@@ -16,206 +16,218 @@ export const ADMIN_ROUTES = {
         create: '/accommodations/new'
     },
     accountProfile: {
-        list: '/account/profile'
+        list: '/cuenta/perfil'
     },
     aiConversations: {
-        list: '/ai/conversations',
-        detail: '/ai/conversations/$id'
+        list: '/ia/conversaciones',
+        detail: '/ia/conversaciones/$id'
     },
     amenities: {
-        list: '/content/accommodation-amenities',
-        detail: '/content/accommodation-amenities/$id',
-        edit: '/content/accommodation-amenities/$id/edit',
-        create: '/content/accommodation-amenities/new'
+        list: '/catalogo/amenidades',
+        detail: '/catalogo/amenidades/$id',
+        edit: '/catalogo/amenidades/$id/edit',
+        create: '/catalogo/amenidades/new'
     },
     appLogs: {
-        list: '/platform/ops/logs'
+        list: '/plataforma/logs'
     },
     attractions: {
-        list: '/content/destination-attractions',
-        detail: '/content/destination-attractions/$id',
-        edit: '/content/destination-attractions/$id/edit',
-        create: '/content/destination-attractions/new'
+        list: '/catalogo/atracciones',
+        detail: '/catalogo/atracciones/$id',
+        edit: '/catalogo/atracciones/$id/edit',
+        create: '/catalogo/atracciones/new'
     },
     auditLogs: {
-        list: '/platform/ops/audit-logs'
+        list: '/plataforma/auditoria'
     },
     comments: {
-        list: '/comments'
+        list: '/contenido/comentarios'
     },
     conversations: {
-        list: '/conversations',
-        detail: '/conversations/$id'
+        list: '/pendientes/consultas',
+        detail: '/pendientes/consultas/$id'
+    },
+    cronJobs: {
+        list: '/plataforma/tareas'
     },
     dashboard: {
         list: '/dashboard'
     },
     destinations: {
-        list: '/destinations',
-        detail: '/destinations/$id',
-        create: '/destinations/new'
+        list: '/catalogo/destinos',
+        detail: '/catalogo/destinos/$id',
+        create: '/catalogo/destinos/new'
     },
     directEmails: {
-        list: '/direct-emails',
-        detail: '/direct-emails/$messageId',
-        create: '/direct-emails/new'
+        list: '/comunicacion/correos',
+        detail: '/comunicacion/correos/$messageId',
+        create: '/comunicacion/correos/new'
     },
     eventLocations: {
-        list: '/events/locations',
-        detail: '/events/locations/$id',
-        edit: '/events/locations/$id/edit',
-        create: '/events/locations/new'
+        list: '/contenido/lugares',
+        detail: '/contenido/lugares/$id',
+        edit: '/contenido/lugares/$id/edit',
+        create: '/contenido/lugares/new'
     },
     eventOrganizers: {
-        list: '/events/organizers',
-        detail: '/events/organizers/$id',
-        edit: '/events/organizers/$id/edit',
-        create: '/events/organizers/new'
+        list: '/contenido/organizadores',
+        detail: '/contenido/organizadores/$id',
+        edit: '/contenido/organizadores/$id/edit',
+        create: '/contenido/organizadores/new'
     },
     events: {
-        list: '/events',
-        detail: '/events/$id',
-        edit: '/events/$id/edit',
-        create: '/events/new'
+        list: '/contenido/eventos',
+        detail: '/contenido/eventos/$id',
+        edit: '/contenido/eventos/$id/edit',
+        create: '/contenido/eventos/new'
     },
     experiences: {
-        list: '/experiences',
-        detail: '/experiences/$id',
-        edit: '/experiences/$id/edit',
-        create: '/experiences/new'
+        list: '/catalogo/experiencias',
+        detail: '/catalogo/experiencias/$id',
+        edit: '/catalogo/experiencias/$id/edit',
+        create: '/catalogo/experiencias/new'
     },
     features: {
-        list: '/content/accommodation-features',
-        detail: '/content/accommodation-features/$id',
-        edit: '/content/accommodation-features/$id/edit',
-        create: '/content/accommodation-features/new'
+        list: '/catalogo/caracteristicas',
+        detail: '/catalogo/caracteristicas/$id',
+        edit: '/catalogo/caracteristicas/$id/edit',
+        create: '/catalogo/caracteristicas/new'
     },
     hostTrades: {
-        list: '/platform/host-trades',
-        detail: '/platform/host-trades/$id',
-        edit: '/platform/host-trades/$id/edit',
-        create: '/platform/host-trades/new'
+        list: '/clientes/oficios',
+        detail: '/clientes/oficios/$id',
+        edit: '/clientes/oficios/$id/edit',
+        create: '/clientes/oficios/new'
     },
+    allianceLeads: { list: '/platform/alliance-leads' },
     integrations: {
-        list: '/platform/integrations',
-        detail: '/platform/integrations/$id'
+        list: '/plataforma/integraciones',
+        detail: '/plataforma/integraciones/$id'
     },
     internalTags: {
-        list: '/platform/tags/internal',
-        edit: '/platform/tags/internal/$id/edit',
-        create: '/platform/tags/internal/new'
+        list: '/contenido/etiquetas/internas',
+        edit: '/contenido/etiquetas/internas/$id/edit',
+        create: '/contenido/etiquetas/internas/new'
     },
     mcpActivity: {
-        list: '/platform/ops/mcp-activity'
+        list: '/plataforma/actividad-mcp'
     },
     moderationTerms: {
-        list: '/content/moderation-terms',
-        create: '/content/moderation-terms/new'
+        list: '/plataforma/moderacion/terminos',
+        create: '/plataforma/moderacion/terminos/new'
     },
     moderationThresholds: {
-        list: '/content/moderation-thresholds'
+        list: '/plataforma/moderacion/umbrales'
     },
     newsletterCampaigns: {
-        list: '/newsletter/campaigns',
-        detail: '/newsletter/campaigns/$campaignId',
-        create: '/newsletter/campaigns/new'
+        list: '/comunicacion/newsletter/campanas',
+        detail: '/comunicacion/newsletter/campanas/$campaignId',
+        create: '/comunicacion/newsletter/campanas/new'
     },
     newsletterSchedules: {
-        list: '/newsletter/schedules',
-        detail: '/newsletter/schedules/$scheduleId',
-        create: '/newsletter/schedules/new'
+        list: '/comunicacion/newsletter/recurrentes',
+        detail: '/comunicacion/newsletter/recurrentes/$scheduleId',
+        create: '/comunicacion/newsletter/recurrentes/new'
     },
     ownerPromotions: {
-        list: '/billing/owner-promotions'
+        list: '/clientes/promociones'
     },
+    permanentGrants: {
+        list: '/clientes/accesos-permanentes'
+    },
+    partnerApplications: { list: '/platform/partner-applications' },
     partners: {
         list: '/partners',
         detail: '/partners/$id',
         create: '/partners/new'
     },
     planMigration: {
-        list: '/billing/plan-migration'
+        list: '/clientes/migracion-de-planes'
     },
     pointsOfInterest: {
-        list: '/content/points-of-interest',
-        detail: '/content/points-of-interest/$id',
-        edit: '/content/points-of-interest/$id/edit',
-        create: '/content/points-of-interest/new'
+        list: '/catalogo/puntos-de-interes',
+        detail: '/catalogo/puntos-de-interes/$id',
+        edit: '/catalogo/puntos-de-interes/$id/edit',
+        create: '/catalogo/puntos-de-interes/new'
     },
     posts: {
-        list: '/posts',
-        detail: '/posts/$id',
-        edit: '/posts/$id/edit',
-        create: '/posts/new'
+        list: '/contenido/blog',
+        detail: '/contenido/blog/$id',
+        edit: '/contenido/blog/$id/edit',
+        create: '/contenido/blog/new'
     },
     postTags: {
-        list: '/tags/post-tags',
-        edit: '/tags/post-tags/$id/edit',
-        create: '/tags/post-tags/new'
+        list: '/contenido/etiquetas/blog',
+        edit: '/contenido/etiquetas/blog/$id/edit',
+        create: '/contenido/etiquetas/blog/new'
     },
     promoCodes: {
-        list: '/billing/promo-codes'
+        list: '/clientes/codigos-promocionales'
     },
     publicStats: {
-        list: '/platform/public-stats'
+        list: '/plataforma/estadisticas-publicas'
     },
     qrCodes: {
-        list: '/platform/qr-codes',
-        detail: '/platform/qr-codes/$id',
-        edit: '/platform/qr-codes/$id/edit',
-        create: '/platform/qr-codes/new'
+        list: '/contenido/codigos-qr',
+        detail: '/contenido/codigos-qr/$id',
+        edit: '/contenido/codigos-qr/$id/edit',
+        create: '/contenido/codigos-qr/new'
+    },
+    proposedRefunds: {
+        list: '/clientes/devoluciones'
     },
     reconciliation: {
-        list: '/billing/reconciliation'
+        list: '/clientes/conciliacion'
     },
     securityLogs: {
-        list: '/platform/ops/security-logs'
+        list: '/plataforma/seguridad'
     },
     seoConfiguration: {
-        list: '/platform/configuration/seo'
+        list: '/plataforma/seo'
     },
     signin: {
         list: '/auth/signin'
     },
     sponsors: {
-        list: '/sponsors',
-        detail: '/sponsors/$id',
-        edit: '/sponsors/$id/edit',
-        create: '/sponsors/new'
+        list: '/clientes/patrocinadores',
+        detail: '/clientes/patrocinadores/$id',
+        edit: '/clientes/patrocinadores/$id/edit',
+        create: '/clientes/patrocinadores/new'
     },
     subscriptions: {
-        list: '/billing/subscriptions',
-        detail: '/billing/subscriptions/$subscriptionId',
-        cancellation: '/billing/subscriptions/$subscriptionId/cancellation',
-        courtesy: '/billing/subscriptions/$subscriptionId/courtesy',
-        pause: '/billing/subscriptions/$subscriptionId/pause',
-        planChange: '/billing/subscriptions/$subscriptionId/plan-change',
-        refunds: '/billing/subscriptions/$subscriptionId/refunds',
-        revocation: '/billing/subscriptions/$subscriptionId/revocation'
+        list: '/clientes/suscripciones',
+        detail: '/clientes/suscripciones/$subscriptionId',
+        cancellation: '/clientes/suscripciones/$subscriptionId/cancellation',
+        courtesy: '/clientes/suscripciones/$subscriptionId/courtesy',
+        pause: '/clientes/suscripciones/$subscriptionId/pause',
+        planChange: '/clientes/suscripciones/$subscriptionId/plan-change',
+        refunds: '/clientes/suscripciones/$subscriptionId/refunds',
+        revocation: '/clientes/suscripciones/$subscriptionId/revocation'
     },
     systemTags: {
-        list: '/platform/tags/system',
-        create: '/platform/tags/system/new'
+        list: '/contenido/etiquetas/sistema',
+        create: '/contenido/etiquetas/sistema/new'
     },
     usageAnalytics: {
-        list: '/analytics/usage'
+        list: '/plataforma/metricas/uso'
     },
     userModerationTags: {
-        list: '/tags/user-moderation'
+        list: '/contenido/etiquetas/usuarios'
     },
     users: {
-        list: '/access/users',
-        detail: '/access/users/$id',
-        edit: '/access/users/$id/edit',
-        create: '/access/users/new'
+        list: '/clientes/usuarios',
+        detail: '/clientes/usuarios/$id',
+        edit: '/clientes/usuarios/$id/edit',
+        create: '/clientes/usuarios/new'
     },
     venues: {
-        list: '/venues',
-        detail: '/venues/$id',
-        edit: '/venues/$id/edit',
-        create: '/venues/new'
+        list: '/catalogo/comer-y-salir',
+        detail: '/catalogo/comer-y-salir/$id',
+        edit: '/catalogo/comer-y-salir/$id/edit',
+        create: '/catalogo/comer-y-salir/new'
     },
+    whatsappLinkReviews: { list: '/ai/whatsapp-link-reviews' },
     whatsappSpend: {
-        list: '/ai/whatsapp-spend'
+        list: '/ia/gasto-whatsapp'
     }
 } as const;

@@ -93,7 +93,7 @@ function makeWidget(overrides: Partial<Widget> = {}): Widget {
     return {
         id: 'test-list',
         type: 'list',
-        label: { es: 'Consultas recientes', en: 'Recent inquiries', pt: 'Consultas recentes' },
+        label: 'Consultas recientes',
         scope: 'all',
         onMissing: 'disable',
         config: { source: 'admin.recent.consultations' },
@@ -553,10 +553,9 @@ describe('ListWidget', () => {
     // ── i18n label resolution (regression) ─────────────────────────────────
     // Dashboard configs supply `actionPerItem.label` as an { es, en, pt } object.
     // Rendering that object directly crashes React ("Objects are not valid as a
-    // React child"). The widget must resolve it to the es locale string.
 
     describe('i18n label resolution (regression)', () => {
-        it('renders the es locale when actionPerItem.label is an I18nLabel object', async () => {
+        it('renders the text from actionPerItem.label', async () => {
             mockResolveForScope.mockReturnValue({
                 found: true,
                 options: stubQueryOptions([
@@ -568,7 +567,7 @@ describe('ListWidget', () => {
                 config: {
                     source: 'admin.accommodations.latest',
                     actionPerItem: {
-                        label: { es: 'Ver', en: 'View', pt: 'Ver' },
+                        label: 'Ver',
                         hrefTemplate: '/x/{id}'
                     }
                 }
@@ -585,10 +584,10 @@ describe('ListWidget', () => {
             expect(link).toHaveTextContent('Ver');
         });
 
-        it('renders the es locale when an item.label is an I18nLabel object', async () => {
+        it('renders the text from an item.label', async () => {
             mockResolveForScope.mockReturnValue({
                 found: true,
-                options: stubQueryOptions([{ id: '1', label: { es: 'Hola', en: 'Hi', pt: 'Olá' } }])
+                options: stubQueryOptions([{ id: '1', label: 'Hola' }])
             });
 
             render(
@@ -760,7 +759,7 @@ describe('ListWidget', () => {
                 config: {
                     source: 'admin.recent.consultations',
                     footerLink: {
-                        label: { es: 'Ver todas', en: 'See all', pt: 'Ver todas' },
+                        label: 'Ver todas',
                         action: 'whats-new-panel'
                     },
                     onFooterLinkClick: vi.fn()
@@ -869,7 +868,7 @@ describe('ListWidget', () => {
             const widget = makeWidget({
                 config: {
                     source: 'whats-new.recent',
-                    actionPerItem: { label: { es: 'Ver', en: 'View', pt: 'Ver' } },
+                    actionPerItem: { label: 'Ver' },
                     onItemClick
                 }
             });

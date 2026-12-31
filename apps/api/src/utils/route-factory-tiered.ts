@@ -162,7 +162,10 @@ export interface AdminRouteOptions extends CreateOpenApiRouteInterface {
      * is strictly AND and cannot express that. See `AuthorizationConfig`.
      */
     anyOfPermissions?: readonly (readonly PermissionEnum[])[];
-    /** How the audit register names this change, when its method and path say it wrong (HOS-3792). */
+    /**
+     * How the audit register names this change, when its method and path say it wrong
+     * (HOS-3792), and the columns it can change, when the body does not say it (HOS-4166).
+     */
     audit?: AdminMutationAuditDeclaration;
     /** Override default tags to include "Admin" prefix */
     adminTag?: boolean;

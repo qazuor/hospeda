@@ -14,13 +14,13 @@
  */
 
 import type { TranslationKey } from '@repo/i18n';
-import { MenuIcon, NotificationIcon, SettingsIcon, UserIcon } from '@repo/icons';
-import { Link, useRouter } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { MenuIcon, SettingsIcon, UserIcon } from '@repo/icons';
+import { Link } from '@tanstack/react-router';
 import { BrandWordmark } from '@/components/brand/BrandWordmark';
 import { CommandPalette } from '@/components/search/CommandPalette';
 import { WhatsNewBadge } from '@/components/whats-new/WhatsNewBadge';
 import { useSidebarContext } from '@/contexts/sidebar-context';
+import { PendingWorkBell } from '@/features/pending-work/components/PendingWorkBell';
 import { useCurrentRoleConfig } from '@/hooks/use-current-role-config';
 import { useTranslations } from '@/hooks/use-translations';
 import { HeaderUser as AuthHeader } from '@/integrations/clerk/header-user';
@@ -38,61 +38,11 @@ import { QuickCreate } from '../quick-create/QuickCreate';
  */
 export function Header() {
     const { t } = useTranslations();
-    const router = useRouter();
     const { openMobile, closeMobile, isMobileOpen } = useSidebarContext();
     const roleConfig = useCurrentRoleConfig();
 
     // Topbar config from the IA role config.
     const showSearch = roleConfig?.topbar?.showSearch ?? true;
-
-    // Notifications dropdown state.
-    const [showNotifications, setShowNotifications] = useState(false);
-    const notifRef = useRef<HTMLDivElement | null>(null);
-
-    // Close notifications on navigation.
-    useEffect(() => {
-        const unsub = router.subscribe('onResolved', () => setShowNotifications(false));
-        return () => unsub();
-    }, [router]);
-
-    // Close notifications on outside click.
-    useEffect(() => {
-        if (!showNotifications) return;
-        const onPointerDown = (e: PointerEvent) => {
-            if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-                setShowNotifications(false);
-            }
-        };
-        window.addEventListener('pointerdown', onPointerDown, true);
-        return () => window.removeEventListener('pointerdown', onPointerDown, true);
-    }, [showNotifications]);
-
-    // Close notifications on Escape.
-    useEffect(() => {
-        if (!showNotifications) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setShowNotifications(false);
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [showNotifications]);
-
-    // Close notifications when keyboard focus moves outside the widget
-    // (mirrors the previous onBlur-on-container behavior without an event
-    // handler on a static element).
-    useEffect(() => {
-        if (!showNotifications) return;
-        const onFocusOut = (e: FocusEvent) => {
-            const next = e.relatedTarget as Node | null;
-            if (notifRef.current && next && notifRef.current.contains(next)) return;
-            if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-                setShowNotifications(false);
-            }
-        };
-        const node = notifRef.current;
-        node?.addEventListener('focusout', onFocusOut);
-        return () => node?.removeEventListener('focusout', onFocusOut);
-    }, [showNotifications]);
 
     return (
         <header>
@@ -141,52 +91,14 @@ export function Header() {
                             </span>
                         )}
 
-                        {/* Notifications */}
-                        <div
-                            ref={notifRef}
-                            className="relative"
-                        >
-                            <button
-                                type="button"
-                                aria-label={t('admin-common.aria.notifications' as TranslationKey)}
-                                title={t('admin-nav.topbar.notifications' as TranslationKey)}
-                                className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-white/60 hover:text-primary"
-                                onClick={() => setShowNotifications((v) => !v)}
-                                data-tour="notifications"
-                            >
-                                <NotificationIcon className="icon-river-header h-5 w-5" />
-                            </button>
-                            {showNotifications && (
-                                <div className="absolute right-0 mt-2 w-80 rounded-md border bg-popover p-2 text-sm shadow">
-                                    <div className="mb-2 font-semibold">
-                                        {t('admin-nav.topbar.notifications' as TranslationKey)}
-                                    </div>
-                                    <ul className="space-y-1">
-                                        <li className="rounded-md px-2 py-1 hover:bg-accent/50">
-                                            {t(
-                                                'admin-common.notifications.noNew' as TranslationKey
-                                            )}
-                                        </li>
-                                    </ul>
-                                    <div className="mt-2 border-t pt-2 text-right">
-                                        <Link
-                                            to="/notifications"
-                                            className="underline"
-                                            onClick={() => setShowNotifications(false)}
-                                        >
-                                            {t('admin-common.actions.seeAll' as TranslationKey)}
-                                        </Link>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
+                        <PendingWorkBell />
 
                         {/* What's New badge — between Notifications and Profile (SPEC-175) */}
                         <WhatsNewBadge />
 
                         {/* Profile */}
                         <Link
-                            to="/account/profile"
+                            to="/cuenta/perfil"
                             aria-label={t('admin-common.aria.profile' as TranslationKey)}
                             title={t('admin-nav.topbar.profile' as TranslationKey)}
                             className="hidden h-9 w-9 items-center justify-center rounded-md hover:bg-white/60 hover:text-primary sm:inline-flex"
@@ -196,7 +108,7 @@ export function Header() {
 
                         {/* Settings */}
                         <Link
-                            to="/account/preferences"
+                            to="/cuenta/preferencias"
                             aria-label={t('admin-common.aria.settings' as TranslationKey)}
                             title={t('admin-nav.topbar.settings' as TranslationKey)}
                             className="hidden h-9 w-9 items-center justify-center rounded-md hover:bg-white/60 hover:text-primary sm:inline-flex"

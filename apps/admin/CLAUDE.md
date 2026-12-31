@@ -14,7 +14,6 @@ TanStack Start-based admin dashboard for managing the Hospeda platform. Features
 # Development
 pnpm dev               # Start dev server (port 3000)
 pnpm dev:clean         # Clear Vite cache and start dev
-pnpm dev:watch         # Watch packages for changes and restart
 
 # Build & Deploy
 pnpm build             # Production build
@@ -47,13 +46,12 @@ src/
 │   ├── _authed/               # Authenticated routes wrapper
 │   │   ├── accommodations/    # Accommodation CRUD pages
 │   │   ├── destinations/      # Destination CRUD pages
-│   │   ├── events/            # Events + locations + organizers
 │   │   ├── content/           # Amenities, features, attractions
 │   │   ├── sponsors/          # Sponsor pages (nested folder)
 │   │   ├── settings/          # Tags, critical settings
 │   │   ├── access/            # User management
 │   │   ├── billing/           # Billing pages
-│   │   └── posts/             # Blog post pages
+│   │   └── contenido/         # Blog, events, comments, QR codes, tags, locations and organizers
 ├── features/              # Feature-specific modules
 │   ├── accommodations/        # config/, hooks/, utils/
 │   ├── destinations/
@@ -97,13 +95,13 @@ routes/_authed/
 │   ├── $id.tsx                → VIEW page
 │   ├── $id_.edit.tsx          → EDIT page ($id_ = sibling, not child)
 │   └── new.tsx                → CREATE page
-├── events/
-│   ├── locations/             → Nested folder (NOT flat locations.tsx)
+├── contenido/
+│   ├── lugares/               → Nested folder (NOT flat locations.tsx)
 │   │   ├── index.tsx          → LIST
 │   │   ├── $id.tsx            → VIEW
 │   │   ├── $id_.edit.tsx      → EDIT
 │   │   └── new.tsx            → CREATE
-│   └── organizers/            → Same pattern
+│   └── organizadores/         → Same pattern
 ├── sponsors/                  → Nested folder (NOT flat sponsors.tsx)
 │   ├── index.tsx
 │   ├── $id.tsx
@@ -583,6 +581,9 @@ describe('AccommodationCard', () => {
 
 ## Styling
 
+Admin text belongs in Spanish-only `admin-*` namespaces. `check-locales` rejects these files in
+`en` and `pt`. Namespaces used by the public web or API must not use the `admin-` prefix.
+
 This app uses **Tailwind CSS v4** utility classes (with `class-variance-authority` for component variants). Do NOT use CSS Modules or vanilla CSS files here — that pattern belongs to `apps/web` only.
 
 Use Tailwind CSS with class variance authority:
@@ -653,7 +654,7 @@ Destinations and accommodations expose an admin **"FAQs" sub-tab** to create, ed
 
 ## Points of Interest — relation-manager patterns (HOS-144)
 
-Points of interest (`/content/points-of-interest`) expose two admin sub-tabs on
+Points of interest (`/catalogo/puntos-de-interes`) expose two admin sub-tabs on
 the VIEW/EDIT pages — **Categories** and **Destinations** — that each pioneer a
 reusable relation-management pattern for future many-to-many / relation-heavy
 entities. Both live under `features/points-of-interest/components/` and are

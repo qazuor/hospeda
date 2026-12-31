@@ -334,6 +334,7 @@ export function createDbMock() {
         // HOS-2186: owner scope across the three inquiry verticals. Owns nothing
         // by default; a test that needs listings overrides it per call.
         listOwnedConversationListingIds: vi.fn(async () => [] as string[]),
+        readConversationListingNames: vi.fn(async () => new Map()),
         // Resolves the conversation's listing through the model the route hands
         // in (its module-level `AccommodationModel`, which tests spy on), so a
         // route that switched from `accommodationModel.findById` keeps its stubs.
@@ -649,6 +650,13 @@ export function createDbMock() {
             column: a,
             values: b
         })),
+
+        // Every photo deletion asks whether another row still shows the file.
+        // Nothing does by default; a test that needs a use overrides it per call.
+        mediaUsageModel: {
+            isFileInUse: vi.fn(async () => false),
+            isFolderInUse: vi.fn(async () => false)
+        },
 
         // HOS-1499: every listing create/update records the owner act through
         // this singleton; without it a real service under this mock throws
