@@ -14,6 +14,7 @@ import {
     createPlan,
     previewPlanVersion,
     publishPlanVersion,
+    purgePricingPagesCache,
     readAdminPlanCatalog
 } from '@repo/service-core';
 import type { Context } from 'hono';
@@ -155,6 +156,7 @@ export const adminPublishPlanVersionRoute = createAdminRoute({
             correlationId: getRequestCorrelationId()
         });
         await invalidateAllEffectiveSets();
+        await purgePricingPagesCache({ triggeredBy: actor.id });
         auditLog({
             auditEvent: AuditEventType.BILLING_MUTATION,
             actorId: actor.id,

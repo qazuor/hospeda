@@ -6,7 +6,11 @@ import {
     PermissionEnum,
     PublishAddonVersionRequestSchema
 } from '@repo/schemas';
-import { previewAddonVersionPublication, publishAddonVersion } from '@repo/service-core';
+import {
+    previewAddonVersionPublication,
+    publishAddonVersion,
+    purgePricingPagesCache
+} from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { getRequestCorrelationId } from '../../../lib/request-context.js';
@@ -99,6 +103,7 @@ export const adminPublishAddonVersionRoute = createAdminRoute({
                     currency: 'ARS'
                 }
             });
+            await purgePricingPagesCache({ triggeredBy: actor.id });
             return result;
         } catch (error) {
             return answerAddonVersionPublicationRejection({ error, ctx });
