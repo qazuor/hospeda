@@ -16,7 +16,7 @@ import { readUnitWords } from '@/components/host/editor/units/unit-words';
 import type { CardPrice, CardUnitGroup, CardUnits } from '@/data/types';
 import { getAccommodationTypeLabel } from '@/lib/colors';
 import { formatPrice } from '@/lib/format-utils';
-import { createT, type SupportedLocale } from '@/lib/i18n';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 
 const ROOT = 'accommodations.units.listing';
 
@@ -69,7 +69,7 @@ export function buildUnitCardView({
     const family = ACCOMMODATION_FAMILIES.find((value) => value === fields.family) ?? 'SINGLE';
     if (family === 'SINGLE') return undefined;
 
-    const t = createT(locale);
+    const { t, tPlural } = createTranslations(locale);
     const unitNoun = UNIT_NOUNS.find((value) => value === fields.unitNoun);
     const words = unitNoun === undefined ? undefined : readUnitWords({ unitNoun, t });
     const count = fields.unitCount ?? 0;
@@ -116,8 +116,7 @@ export function buildUnitCardView({
             fields.fromPriceSaleMode === 'BED' ? `${perNight} ${t(`${ROOT}.perBed`)}` : perNight,
         ...(mustCombine && words !== undefined
             ? {
-                  combinedLabel: t(`${ROOT}.combined`, undefined, {
-                      guests: places,
+                  combinedLabel: tPlural(`${ROOT}.combined`, places, {
                       nouns: words.nouns
                   })
               }

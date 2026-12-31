@@ -1328,7 +1328,8 @@
             "complex": "Complex",
             "badge": "{{kind}}, {{units}}",
             "perBed": "per bed",
-            "combined": "Up to {{guests}} people combining {{nouns}}"
+            "combined_one": "Up to {{count}} person combining {{nouns}}",
+            "combined_other": "Up to {{count}} people combining {{nouns}}"
         },
         "commonAreas": {
             "title": "Common areas",
