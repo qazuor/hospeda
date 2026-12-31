@@ -29,6 +29,16 @@
     color: var(--core-foreground);
 }
 
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1, 0.35rem);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
 .legend {
     padding: 0 var(--space-1, 0.35rem);
     font-family: var(--font-sans);

@@ -115,7 +115,10 @@ export const protectedCalendarSyncStatusRoute = createProtectedRoute({
                             accommodationId,
                             lastSyncStatus: row.lastSyncStatus,
                             lastSyncAt: row.lastSyncAt ?? null,
-                            externalCalendarId: row.externalCalendarId ?? null
+                            externalCalendarId: row.externalCalendarId ?? null,
+                            storedCalendarName: row.externalCalendarName ?? null,
+                            eventScope: row.eventScope,
+                            lastErrorKind: row.lastErrorKind ?? null
                         }))
                     };
                 })
