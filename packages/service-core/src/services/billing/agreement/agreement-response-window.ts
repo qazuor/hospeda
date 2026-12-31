@@ -70,6 +70,42 @@ async function readOldestTitleAt(input: {
 }
 
 /**
+ * What keeps a MANUAL offer from being activated: the titles over its verticals and another
+ * `ACTIVE` agreement of the customer (D34). The same attempt's children never count.
+ */
+export async function readManualActivationBlockers(input: {
+    readonly tx: DrizzleClient;
+    readonly terms: OfferTerms;
+}): Promise<{
+    readonly blocking: readonly AgreementBlockingRow[];
+    readonly previousAgreementId: string | null;
+}> {
+    const { tx, terms } = input;
+    const validation = await validateAgreementTerms({
+        tx,
+        customerUserId: terms.agreement.customerUserId,
+        at: 'AUTHORIZE',
+        versionId: terms.version.id,
+        terms: AgreementVersionTermsSchema.parse({
+            paymentMethod: terms.version.paymentMethod,
+            amountMinor: terms.version.amountMinor,
+            cycle: terms.version.cycle,
+            graceDays: terms.version.graceDays,
+            lines: terms.lines.map(({ vertical, planVersionId }) => ({ vertical, planVersionId })),
+            items: terms.items.map(({ text }) => text)
+        })
+    });
+    const open = await readCustomerOpenAgreements({
+        tx,
+        customerUserId: terms.agreement.customerUserId
+    });
+    const previous = open.find(
+        (row) => row.agreementId !== terms.agreement.id && row.status === 'ACTIVE'
+    );
+    return { blocking: validation.blocking, previousAgreementId: previous?.agreementId ?? null };
+}
+
+/**
  * Whether anything keeps this offer from being activated today, and since when if a title says so.
  * CARD asks the authorization verdict itself (previous agreement, signup freeze, live titles);
  * MANUAL has no authorization step, so it reads the same title blockers and any previous ACTIVE
@@ -93,29 +129,9 @@ export async function readAgreementActivationBlock(input: {
         if (verdict.allowed) return { blocked: false, since: null };
         return titles(verdict.blocking ?? []);
     }
-    const validation = await validateAgreementTerms({
-        tx,
-        customerUserId: terms.agreement.customerUserId,
-        at: 'AUTHORIZE',
-        versionId: terms.version.id,
-        terms: AgreementVersionTermsSchema.parse({
-            paymentMethod: terms.version.paymentMethod,
-            amountMinor: terms.version.amountMinor,
-            cycle: terms.version.cycle,
-            graceDays: terms.version.graceDays,
-            lines: terms.lines.map(({ vertical, planVersionId }) => ({ vertical, planVersionId })),
-            items: terms.items.map(({ text }) => text)
-        })
-    });
-    if (validation.blocking.length > 0) return titles(validation.blocking);
-    const open = await readCustomerOpenAgreements({
-        tx,
-        customerUserId: terms.agreement.customerUserId
-    });
-    const previous = open.some(
-        (row) => row.agreementId !== terms.agreement.id && row.status === 'ACTIVE'
-    );
-    return { blocked: previous, since: null };
+    const { blocking, previousAgreementId } = await readManualActivationBlockers({ tx, terms });
+    if (blocking.length > 0) return titles(blocking);
+    return { blocked: previousAgreementId !== null, since: null };
 }
 
 /**

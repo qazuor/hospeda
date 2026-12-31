@@ -1,7 +1,8 @@
 /**
  * The expiry half of the hourly agreement job (HOS-4543, AC-19.7, AC-21.5): it brings the clock of
  * every unanswered offer up to date, closes the due ones through the same closure the customer's
- * "continue without" uses, and retries the exits whose preapproval is not yet seen cancelled.
+ * "continue without" uses, issues the MANUAL ones whose titles were released (HOS-4541) and
+ * retries the exits whose preapproval is not yet seen cancelled.
  *
  * @module services/billing/agreement/expire-agreement-offers.service
  */
@@ -30,6 +31,7 @@ import {
     reevaluateAgreementResponseWindow
 } from './agreement-response-window.ts';
 import { lockAgreementScope } from './agreement-scope-lock.ts';
+import { issueReadyManualAgreement } from './issue-ready-manual-agreement.service.ts';
 import { lockCustomerRow } from './lock-customer-row.ts';
 import { readOfferedVersion } from './read-offered-version.ts';
 import { closeOfferedAgreementInTx } from './withdraw-agreement.service.ts';
@@ -161,6 +163,12 @@ export async function expireAgreementOffers(
             return false;
         });
     for (const candidate of await base().where(offered))
-        await run(candidate, () => expireOne(candidate, ports));
+        await run(candidate, async () => {
+            if (await expireOne(candidate, ports)) return true;
+            // The only reevaluation nobody has to ask for: without it a released MANUAL offer
+            // would wait forever (AC-21.3).
+            await issueReadyManualAgreement(candidate, ports);
+            return false;
+        });
     return { agreementIds, failedAgreementIds };
 }

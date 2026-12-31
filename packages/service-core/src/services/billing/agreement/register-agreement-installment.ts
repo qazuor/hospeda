@@ -1,4 +1,5 @@
 import {
+    agreementModel,
     agreements,
     agreementVersions,
     type DrizzleClient,
@@ -13,7 +14,13 @@ import {
     type AgreementActivationPorts,
     activateAgreementPayer
 } from './activate-agreement-payer.ts';
-import { agreementNotLive, agreementVersionNotOffered } from './agreement-errors.ts';
+import {
+    agreementNotLive,
+    agreementPreviousNotEnded,
+    agreementVersionNotOffered,
+    agreementVerticalBlocked
+} from './agreement-errors.ts';
+import { readManualActivationBlockers } from './agreement-response-window.ts';
 import { agreementPeriodEnd } from './manual-agreement-calendar.ts';
 import { readAgreementPeriodTerms } from './read-agreement-period-terms.ts';
 
@@ -54,15 +61,30 @@ async function assertOfferStillOpen(input: {
     if (offer.version !== 'OFFERED') throw agreementVersionNotOffered();
 }
 
+/** Refuses the activation a title, a grant or a previous agreement stands in the way of. */
+async function assertActivationUnblocked(input: {
+    readonly tx: DrizzleClient;
+    readonly agreementVersionId: string;
+}): Promise<void> {
+    const { tx, agreementVersionId } = input;
+    const terms = await agreementModel.findVersionWithLines({ tx, versionId: agreementVersionId });
+    if (!terms) throw new Error('Agreement payer version does not exist');
+    const { blocking, previousAgreementId } = await readManualActivationBlockers({ tx, terms });
+    if (blocking.length > 0) throw agreementVerticalBlocked(blocking);
+    if (previousAgreementId) throw agreementPreviousNotEnded({ previousAgreementId });
+}
+
 /**
  * The period of an agreement payer's FIRST registration. It starts at the registration instant,
- * not at the offer, and ends on the calendar of the version (AC-12.43, AC-12.44, AC-12.50).
+ * not at the offer, and ends on the calendar of the version (AC-12.43, AC-12.44, AC-12.50). The
+ * payment is the acceptance, so whatever blocks the activation is checked again here (AC-3.7).
  *
  * @param input.tx - MP1's transaction
  * @param input.payer - The pending `ACUERDO` payer
  * @param input.now - The registration instant
  * @returns The period start and the next installment instant
- * @throws ServiceError 409 when the version or the agreement is no longer `OFFERED`
+ * @throws ServiceError 409 when the version or the agreement is no longer `OFFERED`, when a title
+ *   or grant covers a line vertical, or while a previous agreement is still active
  */
 export async function planFirstAgreementRegistration(input: {
     readonly tx: DrizzleClient;
@@ -72,6 +94,7 @@ export async function planFirstAgreementRegistration(input: {
     const { tx, payer, now } = input;
     if (!payer.agreementVersionId) throw new Error('Agreement payer has no version');
     await assertOfferStillOpen({ tx, agreementVersionId: payer.agreementVersionId });
+    await assertActivationUnblocked({ tx, agreementVersionId: payer.agreementVersionId });
     const { cycleMonths } = await readAgreementPeriodTerms({
         tx,
         agreementVersionId: payer.agreementVersionId
