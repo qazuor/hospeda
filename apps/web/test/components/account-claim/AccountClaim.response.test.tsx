@@ -163,4 +163,25 @@ describe('claiming with a proposal when coverage publishes the drafts anyway', (
         expect(screen.getByText(/Las fichas marcadas esperan/)).toBeInTheDocument();
         expect(screen.getAllByText('Espera tu respuesta')).toHaveLength(1);
     });
+
+    it('drops the waiting mark when the announced draft got published anyway', async () => {
+        // The proposal closed between the preview and the claim.
+        api.claim.mockResolvedValue({
+            ok: true,
+            data: {
+                listings: [
+                    settled('Cabañas del Río', 'cabanas-del-rio', 'accommodation', 'PUBLISHED')
+                ],
+                signedIn: true
+            }
+        });
+        render(<AccountClaim locale="es" />);
+
+        expect(await screen.findByText(WAITING_TEXT)).toBeInTheDocument();
+        await claimWith('Aceptar y activar mi cuenta');
+
+        expect(screen.queryByText(WAITING_TEXT)).not.toBeInTheDocument();
+        expect(screen.queryByText('Espera tu respuesta')).not.toBeInTheDocument();
+        expect(screen.getByText(/Tu ficha ya está publicada/)).toBeInTheDocument();
+    });
 });
