@@ -194,7 +194,7 @@ describe('AccommodationService.compareByIds() (HOS-85)', () => {
         const [, withoutData] = await compare([complexRow, { ...commonRow, extraInfo: null }]);
         // A complex the actor cannot see leaves no trace.
         const [besideHidden] = await compare([
-            { ...complexRow, publicationStatus: PublicationStatusEnum.UNPUBLISHED },
+            { ...complexRow, publicationStatus: PublicationStatusEnum.DRAFT },
             commonRow
         ]);
 
