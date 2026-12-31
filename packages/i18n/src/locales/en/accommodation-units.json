@@ -240,7 +240,7 @@
                     "masculine": "The other {{nouns}} on your listing are priced in {{currency}}. Refresh the page to add this one in the same currency."
                 },
                 "maxUnits": "A listing can have up to {{max}} {{nouns}} in total.",
-                "maxGroups": "You reached the maximum of groups of {{nouns}} per listing: {{max}}.",
+                "maxGroups": "You reached the maximum number of groups of {{nouns}} per listing: {{max}}.",
                 "bedSale": "Only a hotel or a hostel can sell by the bed.",
                 "unconfirmedEdit": "We couldn't confirm whether it was saved. Try saving again.",
                 "alreadySaved": "This had already been saved, without your latest changes. Find it on your list of {{nouns}} to correct it."
