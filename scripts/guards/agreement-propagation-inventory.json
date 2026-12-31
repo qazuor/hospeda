@@ -2898,6 +2898,14 @@
             "sites": 1,
             "decision": "PER_USER_VERTICAL_READ",
             "reason": "Whoever holds the version is anchored to it, a child included; the payer has no plan version."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/issue-ready-manual-agreement.service.ts",
+            "symbol": "readUnissuedTerms",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Deferred MANUAL issuance asks only whether the version already has its ACUERDO payer, of any status; a child is never ACUERDO.",
+            "evidence": [{ "code": "eq(subscriptions.class, 'ACUERDO')" }]
         }
     ]
 }
