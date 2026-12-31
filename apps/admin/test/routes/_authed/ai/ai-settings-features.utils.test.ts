@@ -205,7 +205,7 @@ describe('getMaxTokensHint (HOS-2095)', () => {
         for (const featureId of others) {
             const hint = getMaxTokensHint({ featureId });
             expect(hint.placeholder).toBe('');
-            expect(hint.helpText).toContain('Not applied yet');
+            expect(hint.helpText).toContain('Todavía no se aplica');
         }
     });
 });
