@@ -128,3 +128,22 @@ describe('AC-20.2 one acknowledgement per agreement', () => {
         expect((await card(o))?.welcome?.highlighted).toBe(true);
     });
 });
+
+describe('two agreements of one customer', () => {
+    it('keeps one acknowledgement per agreement', async () => {
+        const old = await activated();
+        await seen(old);
+        // Only one agreement is ACTIVE at a time: the old one ends before the new one activates.
+        await getServiceTestDb()
+            .update(db.agreements)
+            .set({ status: 'ENDED', endReason: 'STAFF_CANCELLED', endedAt: day(2) })
+            .where(db.eq(db.agreements.id, old.agreementId));
+
+        const next = await getServiceTestDb().transaction((tx) =>
+            seedAgreement({ tx, userId: old.userId, lines: [{ vertical: 'experience' }] })
+        );
+
+        expect(await card(old)).toBeUndefined();
+        expect((await card(next))?.welcome?.highlighted).toBe(true);
+    });
+});

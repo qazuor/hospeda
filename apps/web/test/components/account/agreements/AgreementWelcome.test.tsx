@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgreementWelcome } from '../../../../src/components/account/agreements/AgreementWelcome.client';
 import type { AgreedPlanEntry } from '../../../../src/lib/billing/agreed-plan-view';
@@ -31,19 +32,16 @@ beforeEach(() => {
 });
 
 describe('AgreementWelcome', () => {
-    it('highlights the welcome and acknowledges it once, even across re-renders', () => {
+    it('highlights the welcome and acknowledges it once, even when effects run twice', () => {
         const entry = active();
-        const view = render(
-            <AgreementWelcome
-                entry={entry}
-                locale="es"
-            />
-        );
-        view.rerender(
-            <AgreementWelcome
-                entry={{ ...entry }}
-                locale="es"
-            />
+        // StrictMode runs every effect twice, as a remount would.
+        render(
+            <StrictMode>
+                <AgreementWelcome
+                    entry={entry}
+                    locale="es"
+                />
+            </StrictMode>
         );
 
         expect(screen.getByText('Tu acuerdo está activo')).toBeInTheDocument();
