@@ -252,12 +252,12 @@ export interface UsePhotoSectionResult {
     readonly handleGalleryDrop: (e: React.DragEvent<HTMLButtonElement>) => void;
     readonly handleGalleryDragOver: (e: React.DragEvent<HTMLButtonElement>) => void;
     readonly handleGalleryDragLeave: () => void;
-    readonly handleGalleryRemove: (item: Pick<AccommodationMediaItem, 'id'>) => void;
+    readonly handleGalleryRemove: (item: Pick<AccommodationMediaItem, 'id'>) => Promise<void>;
     readonly handlePromoteToFeatured: (item: AccommodationMediaItem) => void;
-    readonly handleMoveUp: (item: AccommodationMediaItem) => void;
-    readonly handleMoveDown: (item: AccommodationMediaItem) => void;
+    readonly handleMoveUp: (item: AccommodationMediaItem) => Promise<void>;
+    readonly handleMoveDown: (item: AccommodationMediaItem) => Promise<void>;
     /** Drag-and-drop gallery reorder (HOS-2126). */
-    readonly handleReorderGallery: (fromIndex: number, toIndex: number) => void;
+    readonly handleReorderGallery: (fromIndex: number, toIndex: number) => Promise<void>;
     readonly handleUpdateMediaText: (
         item: AccommodationMediaItem,
         body: PhotoMetadataUpdateBody

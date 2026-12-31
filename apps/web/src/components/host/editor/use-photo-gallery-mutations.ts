@@ -62,12 +62,12 @@ export interface UsePhotoGalleryMutationsParams {
 
 export interface UsePhotoGalleryMutationsResult {
     readonly handleFeaturedRemove: () => void;
-    readonly handleGalleryRemove: (item: Pick<AccommodationMediaItem, 'id'>) => void;
+    readonly handleGalleryRemove: (item: Pick<AccommodationMediaItem, 'id'>) => Promise<void>;
     readonly handlePromoteToFeatured: (item: AccommodationMediaItem) => void;
-    readonly handleMoveUp: (item: AccommodationMediaItem) => void;
-    readonly handleMoveDown: (item: AccommodationMediaItem) => void;
+    readonly handleMoveUp: (item: AccommodationMediaItem) => Promise<void>;
+    readonly handleMoveDown: (item: AccommodationMediaItem) => Promise<void>;
     /** Drag-and-drop reorder: move the gallery photo at `fromIndex` to `toIndex`. */
-    readonly handleReorderGallery: (fromIndex: number, toIndex: number) => void;
+    readonly handleReorderGallery: (fromIndex: number, toIndex: number) => Promise<void>;
     readonly handleUpdateMediaText: (
         item: AccommodationMediaItem,
         body: PhotoMetadataUpdateBody
@@ -366,12 +366,12 @@ export function usePhotoGalleryMutations({
     );
 
     const handleMoveGalleryItem = useCallback(
-        (item: AccommodationMediaItem, direction: -1 | 1) => {
+        async (item: AccommodationMediaItem, direction: -1 | 1) => {
             const index = galleryItems.findIndex((g) => g.id === item.id);
             if (index === -1) return;
             const targetIndex = index + direction;
             if (targetIndex < 0 || targetIndex >= galleryItems.length) return;
-            void persistGalleryOrder(moveArrayItem(galleryItems, index, targetIndex));
+            await persistGalleryOrder(moveArrayItem(galleryItems, index, targetIndex));
         },
         [galleryItems, persistGalleryOrder]
     );
@@ -390,11 +390,11 @@ export function usePhotoGalleryMutations({
      * `toIndex` and persist. Same persistence path as the buttons.
      */
     const handleReorderGallery = useCallback(
-        (fromIndex: number, toIndex: number) => {
+        async (fromIndex: number, toIndex: number) => {
             if (fromIndex === toIndex) return;
             if (fromIndex < 0 || toIndex < 0) return;
             if (fromIndex >= galleryItems.length || toIndex >= galleryItems.length) return;
-            void persistGalleryOrder(moveArrayItem(galleryItems, fromIndex, toIndex));
+            await persistGalleryOrder(moveArrayItem(galleryItems, fromIndex, toIndex));
         },
         [galleryItems, persistGalleryOrder]
     );
