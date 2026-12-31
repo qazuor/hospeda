@@ -2408,6 +2408,9 @@
         "billingInterval": {
             "invalid": "El billing interval no es válido"
         },
+        "calendarEventScope": {
+            "invalid": "A opção de eventos do calendário não é válida"
+        },
         "calendarSyncStatus": {
             "invalid": "O status de sincronização do calendário é inválido"
         },

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CalendarEventScopeEnumSchema } from '../../enums/calendar-event-scope.schema.js';
 import { CalendarSyncResultSchema } from './accommodation-calendar-sync.http.schema.js';
 
 /**
@@ -35,7 +36,12 @@ export const GoogleCalendarListResponseSchema = z.object({
      * `primary` alias is mapped to the primary calendar's id). `null` when
      * the account has no calendar to preselect.
      */
-    selectedCalendarId: z.string().nullable()
+    selectedCalendarId: z.string().nullable(),
+    /**
+     * `true` when a calendar is stored but the account no longer lists it
+     * (HOS-4604), so the host has to choose one explicitly.
+     */
+    storedCalendarMissing: z.boolean()
 });
 
 /** TypeScript type for {@link GoogleCalendarListResponseSchema}. */
@@ -47,7 +53,9 @@ export const SelectGoogleCalendarBodySchema = z.object({
     calendarId: z
         .string({ message: 'zodError.accommodationCalendarSync.calendarId.required' })
         .min(1, { message: 'zodError.accommodationCalendarSync.calendarId.required' })
-        .max(1024, { message: 'zodError.accommodationCalendarSync.calendarId.max' })
+        .max(1024, { message: 'zodError.accommodationCalendarSync.calendarId.max' }),
+    /** Which events block days (HOS-4604). Absent keeps the stored choice. */
+    eventScope: CalendarEventScopeEnumSchema.optional()
 });
 
 /** TypeScript type for {@link SelectGoogleCalendarBodySchema}. */
