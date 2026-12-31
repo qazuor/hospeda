@@ -59,6 +59,8 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     '{{count}} ocupadas': ['pt'],
     '{{count}} ocupado': ['pt'],
     '{{count}} ocupados': ['pt'],
+    // HOS-4103 note of a stay in that calendar: same word in Brazilian Portuguese.
+    Nota: ['pt'],
     // HOS-4485 editor section of a complex: same word in Brazilian Portuguese.
     Unidades: ['pt'],
     // HOS-3217 public stats page and its admin screen: same spelling in Brazilian Portuguese.
