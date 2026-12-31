@@ -22,8 +22,9 @@ import {
     createResponse,
     handleRouteError
 } from '../../../utils/response-helpers';
+import { conversationWriteError } from '../write-error';
 
-/** System-level actor used for service permission checks. */
+/** Used only for the pure ownership lookup; guests lack the service's thread-view permission. */
 const SYSTEM_ACTOR = createSystemActor({
     jobId: 'conversations.protected.archive',
     permissions: [
@@ -107,7 +108,7 @@ router.patch('/:id/archive', declareActAs('ALLOW'), async (c) => {
             );
         }
 
-        const result = await conversationSvc.archive(SYSTEM_ACTOR, {
+        const result = await conversationSvc.archive(actor, {
             conversationId,
             side: 'GUEST',
             archived: body.archived,
@@ -115,15 +116,7 @@ router.patch('/:id/archive', declareActAs('ALLOW'), async (c) => {
         });
 
         if (result.error) {
-            const status = result.error.code === ServiceErrorCode.NOT_FOUND ? 404 : 400;
-            return createErrorResponse(
-                {
-                    code: result.error.code,
-                    message: result.error.message
-                },
-                c,
-                status
-            );
+            return conversationWriteError(result.error, c);
         }
 
         return createResponse(result.data, c, 200, ConversationSchema);

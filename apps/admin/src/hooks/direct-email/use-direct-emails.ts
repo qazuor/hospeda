@@ -26,7 +26,11 @@ export const directEmailQueryKeys = {
     lists: () => [...directEmailQueryKeys.all, 'list'] as const,
     list: (filters: DirectEmailListFilters) => [...directEmailQueryKeys.lists(), filters] as const,
     details: () => [...directEmailQueryKeys.all, 'detail'] as const,
-    detail: (id: string) => [...directEmailQueryKeys.details(), id] as const
+    detail: (id: string) => [...directEmailQueryKeys.details(), id] as const,
+    segments: () => [...directEmailQueryKeys.all, 'segments'] as const,
+    audience: (segment: string) => [...directEmailQueryKeys.all, 'audience', segment] as const,
+    groupProgress: (id: string) => [...directEmailQueryKeys.all, 'group-progress', id] as const,
+    groupRecipients: (id: string) => [...directEmailQueryKeys.all, 'group-recipients', id] as const
 };
 
 /** Filters accepted by the history list endpoint. */

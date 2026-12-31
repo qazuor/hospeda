@@ -4,8 +4,9 @@
  *
  * @module services/accommodation-unit/unit-post-commit
  */
-import { type DrizzleClient, withTransaction } from '@repo/db';
+import { type DrizzleClient, domainEventModel, withTransaction } from '@repo/db';
 import type { Actor } from '../../types';
+import { resolveServiceCorrelationId } from '../../utils/correlation';
 import {
     type ListingSubEntityField,
     recordListingSubEntityEdit
@@ -21,7 +22,8 @@ import type { LockedUnitListing } from './unit-listing-lock';
 export interface UnitEdit {
     /** The listing, as it was locked by the transaction of the change. */
     readonly listing: LockedUnitListing;
-    readonly actor: Actor;
+    /** Who edited, or `null` for a change the platform makes by itself (a job or a listener). */
+    readonly actor: Actor | null;
     /** What was edited, by name. One operation leaves one event, whatever it touched. */
     readonly fields: readonly [ListingSubEntityField, ...ListingSubEntityField[]];
     /** `false` when guests cannot see what changed: it leaves the event and refreshes nothing. */
@@ -74,13 +76,26 @@ export async function runUnitChange<T>(
         const change = await work(tx);
         if (change.edit) {
             const { listing, actor, fields } = change.edit;
-            await recordListingSubEntityEdit({
-                entityType: 'accommodation',
-                listing,
-                actor,
-                field: fields,
-                ctx: { tx }
-            });
+            if (actor === null) {
+                // Nobody's act: the retention clock, which reads the owner's, does not count it.
+                await domainEventModel.insert({
+                    eventType: 'listing.edited',
+                    entityType: 'accommodation',
+                    entityId: listing.id,
+                    actorType: 'job',
+                    correlationId: resolveServiceCorrelationId({}).correlationId,
+                    changes: fields.map((field) => ({ field })),
+                    tx
+                });
+            } else {
+                await recordListingSubEntityEdit({
+                    entityType: 'accommodation',
+                    listing,
+                    actor,
+                    field: fields,
+                    ctx: { tx }
+                });
+            }
         }
         return change;
     });

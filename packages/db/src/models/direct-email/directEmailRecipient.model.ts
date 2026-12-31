@@ -1,11 +1,21 @@
-import type { DirectEmailRecipientRow as DirectEmailRecipient } from '@repo/schemas';
-import { DirectEmailRecipientStatusEnum } from '@repo/schemas';
-import { and, asc, eq } from 'drizzle-orm';
+import type {
+    DirectEmailGroupProgress,
+    DirectEmailGroupRecipient,
+    DirectEmailGroupRecipientStatus,
+    DirectEmailRecipientRow as DirectEmailRecipient
+} from '@repo/schemas';
+import {
+    DirectEmailGroupRecipientStatusSchema,
+    DirectEmailRecipientStatusEnum
+} from '@repo/schemas';
+import { and, asc, count, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
+import { directEmailMessages } from '../../schemas/direct-email/direct_email_message.dbschema.ts';
 import { directEmailRecipients } from '../../schemas/direct-email/direct_email_recipient.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { DbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
+import { failIntegrationModel } from '../integration/integration-model-error.ts';
 
 /** Provider events that move a recipient row. */
 export type DirectEmailProviderEvent = 'delivered' | 'opened' | 'hard_bounce' | 'soft_bounce';
@@ -80,6 +90,29 @@ export function resolveProviderEventUpdate(input: {
     return Object.keys(update).length > 0 ? update : null;
 }
 
+/** Input of {@link DirectEmailRecipientModel.findGroupPage}. */
+export interface DirectEmailGroupRecipientPageInput {
+    readonly messageId: string;
+    readonly page: number;
+    readonly pageSize: number;
+    readonly status?: DirectEmailGroupRecipientStatus;
+    readonly tx?: DrizzleClient;
+}
+
+/**
+ * The result of a person of a group send, as the panel shows it. Needs the message joined: once
+ * the send is over, somebody still in `sending` was left without a result.
+ *
+ * Without bound values, so it is the same expression in SELECT and in GROUP BY.
+ */
+const groupRecipientStatus = sql<DirectEmailGroupRecipientStatus>`CASE
+    WHEN ${directEmailRecipients.status} = 'sending' AND (
+        ${directEmailRecipients.failureKind} = 'uncertain'
+        OR ${directEmailMessages.groupStatus} IN ('done', 'stopped')
+    ) THEN 'uncertain'
+    ELSE ${directEmailRecipients.status}::text
+END`;
+
 /** Attempts of the read-decide-write loop of a provider event before giving up. */
 const PROVIDER_EVENT_MAX_ATTEMPTS = 3;
 
@@ -131,6 +164,163 @@ export class DirectEmailRecipientModel extends BaseModelImpl<DirectEmailRecipien
             .limit(1);
         // DRIZZLE-LIMITATION: select() rows carry the unknown-typed jsonb / branded pgEnum columns; cast to the canonical schema type.
         return (row as unknown as DirectEmailRecipient) ?? null;
+    }
+
+    /**
+     * Progress of a group send, read in one statement so the counts always add up (HOS-3835).
+     *
+     * @param input.messageId - Message id
+     * @param input.tx - Optional transaction client
+     * @returns The progress, or `null` when the message is not a group send or does not exist
+     */
+    async findGroupProgress(input: {
+        readonly messageId: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<DirectEmailGroupProgress | null> {
+        const { messageId, tx } = input;
+        const context = { messageId };
+        try {
+            const rows = await this.getClient(tx)
+                .select({
+                    groupStatus: directEmailMessages.groupStatus,
+                    stopReason: directEmailMessages.stopReason,
+                    segment: directEmailMessages.segmentKey,
+                    audienceTotal: directEmailMessages.audienceTotal,
+                    finishedAt: directEmailMessages.finishedAt,
+                    status: groupRecipientStatus,
+                    people: count(directEmailRecipients.id)
+                })
+                .from(directEmailMessages)
+                .leftJoin(
+                    directEmailRecipients,
+                    eq(directEmailRecipients.messageId, directEmailMessages.id)
+                )
+                .where(eq(directEmailMessages.id, messageId))
+                .groupBy(directEmailMessages.id, groupRecipientStatus);
+            logQuery(this.entityName, 'findGroupProgress', context, null);
+            const [send] = rows;
+            if (!send?.groupStatus || !send.segment) return null;
+            const people = new Map(rows.map((row) => [row.status, row.people]));
+            const counts = Object.fromEntries(
+                DirectEmailGroupRecipientStatusSchema.options.map((status) => [
+                    status,
+                    people.get(status) ?? 0
+                ])
+            ) as DirectEmailGroupProgress['counts'];
+            return {
+                groupStatus: send.groupStatus,
+                stopReason: send.stopReason,
+                segment: send.segment,
+                total: send.audienceTotal ?? rows.reduce((sum, row) => sum + row.people, 0),
+                counts,
+                finishedAt: send.finishedAt
+            };
+        } catch (error) {
+            return failIntegrationModel({
+                entity: this.entityName,
+                method: 'findGroupProgress',
+                context,
+                error,
+                redact: true
+            });
+        }
+    }
+
+    /**
+     * How many people of the active group send still wait for their email (HOS-3827).
+     *
+     * @param tx - Optional transaction client
+     * @returns The people waiting, 0 without an active send
+     */
+    async countGroupWaiting(tx?: DrizzleClient): Promise<number> {
+        try {
+            const [row] = await this.getClient(tx)
+                .select({ people: count() })
+                .from(directEmailRecipients)
+                .innerJoin(
+                    directEmailMessages,
+                    eq(directEmailMessages.id, directEmailRecipients.messageId)
+                )
+                .where(
+                    and(
+                        inArray(directEmailMessages.groupStatus, ['queued', 'sending']),
+                        eq(directEmailRecipients.status, DirectEmailRecipientStatusEnum.PENDING)
+                    )
+                );
+            logQuery(this.entityName, 'countGroupWaiting', {}, null);
+            return row?.people ?? 0;
+        } catch (error) {
+            return failIntegrationModel({
+                entity: this.entityName,
+                method: 'countGroupWaiting',
+                context: {},
+                error,
+                redact: true
+            });
+        }
+    }
+
+    /**
+     * One page of the people of a group send, in address order, without their opt-out token
+     * (HOS-3835).
+     *
+     * @param input - Message id, page, optional result to filter by and optional transaction
+     * @returns The page and the total that matches, or `null` when the message is not a group
+     *   send or does not exist
+     */
+    async findGroupPage(input: DirectEmailGroupRecipientPageInput): Promise<{
+        readonly items: DirectEmailGroupRecipient[];
+        readonly total: number;
+    } | null> {
+        const { messageId, page, pageSize, status, tx } = input;
+        const context = { messageId, page, pageSize, status };
+        const db = this.getClient(tx);
+        const ofMessage = and(
+            eq(directEmailRecipients.messageId, directEmailMessages.id),
+            status ? sql`${groupRecipientStatus} = ${status}` : undefined
+        );
+        const isGroupSend = and(
+            eq(directEmailMessages.id, messageId),
+            isNotNull(directEmailMessages.groupStatus)
+        );
+        try {
+            const [send] = await db
+                .select({ total: count(directEmailRecipients.id) })
+                .from(directEmailMessages)
+                .leftJoin(directEmailRecipients, ofMessage)
+                .where(isGroupSend)
+                .groupBy(directEmailMessages.id);
+            if (!send) return null;
+            const items = await db
+                .select({
+                    id: directEmailRecipients.id,
+                    messageId: directEmailRecipients.messageId,
+                    email: directEmailRecipients.email,
+                    status: groupRecipientStatus,
+                    providerMessageId: directEmailRecipients.providerMessageId,
+                    errorMessage: directEmailRecipients.errorMessage,
+                    sentAt: directEmailRecipients.sentAt,
+                    deliveredAt: directEmailRecipients.deliveredAt,
+                    openedAt: directEmailRecipients.openedAt,
+                    bouncedAt: directEmailRecipients.bouncedAt
+                })
+                .from(directEmailMessages)
+                .innerJoin(directEmailRecipients, ofMessage)
+                .where(isGroupSend)
+                .orderBy(asc(directEmailRecipients.email))
+                .limit(pageSize)
+                .offset((page - 1) * pageSize);
+            logQuery(this.entityName, 'findGroupPage', context, { total: send.total });
+            return { items, total: send.total };
+        } catch (error) {
+            return failIntegrationModel({
+                entity: this.entityName,
+                method: 'findGroupPage',
+                context,
+                error,
+                redact: true
+            });
+        }
     }
 
     /**

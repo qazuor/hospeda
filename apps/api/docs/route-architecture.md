@@ -672,9 +672,10 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 | `POST` | `/unit-groups` | `EDIT` | **201** the group with its 1 to 50 units, all in draft |
 | `PUT` | `/unit-groups/order` | `EDIT` | `{ groupIds }`; the body names every live group once |
 | `PATCH` | `/unit-groups/{groupId}` | `EDIT` | The group. `version` is required: an old one answers 409 `STALE_VERSION`, and taking away what a published unit needs 409 `PUBLISHED_UNIT_REQUIREMENT` |
-| `GET` | `/unit-groups/{groupId}/media` | `READ_OWN` | `{ media, maxPhotos }`: every visible photo in order, in any moderation state; `maxPhotos` is `null` without a maximum |
+| `GET` | `/unit-groups/{groupId}/media` | `READ_OWN` | `{ media, maxPhotos }`: every visible photo in order, in any moderation state; `maxPhotos` is `null` without a maximum; the archived ones come apart in `archivedMedia` |
 | `POST` | `/unit-groups/{groupId}/media` | `EDIT` + `max_photos_per_unit` | **201** `{ media }`, last in the group |
 | `PUT` | `/unit-groups/{groupId}/media/order` | `EDIT` | `{ mediaIds }`; the body names every visible photo of the group once, and the first is its cover |
+| `POST` | `/unit-groups/{groupId}/media/{mediaId}/restore` | `EDIT` | **201** `{ media }`: an archived photo back, last in the group; 403 `LIMIT_REACHED` when the group is full (judged under the lock, HOS-55) |
 | `POST` | `/unit-groups/{groupId}/units` | `EDIT` | **201** `{ units }`, only the new ones |
 | `POST` | `/units/occupancy/batch` | `EDIT` of the calendar (`can_use_calendar`) and `ACCOMMODATION_OCCUPANCY_MANAGE` | `{ occupancy }`, what those units have in the range afterwards. Body `{ unitIds, from, to, action: 'block' \| 'free', note? }`, `to` is the check-out. All or nothing: a taken night answers 409 `UNIT_DATES_TAKEN` |
 | `POST` | `/units/visibility` | `EDIT`, and the unit cap of the family | `{ groups, usage }`, as `GET /units`. Body `{ publish, hide }`, unit ids without repetitions. All or nothing, judged on the final result: 409 `LISTING_NOT_PUBLISHED` when publishing in a listing that is not published, 422 `UNIT_INCOMPLETE`, 403 `LIMIT_REACHED`, 409 `LAST_OPERATIVE_UNIT` |
@@ -683,6 +684,9 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 | `DELETE` | `/unit-groups/{groupId}?occupancyToken=` | `EDIT` | `{ deleted }`. The same, over all its units and with a single token |
 | `GET` | `/units/calendar-sync/status` | owner, or `ACCOMMODATION_VIEW_ALL`; no plan | `{ units: [{ unitId, connections }] }`: every live unit, one connection per provider it ever had. One query, it never asks Google and never returns a feed URL |
 | `POST` | `/units/{unitId}/calendar-sync/connect-ical` | `EDIT` + `can_sync_external_calendar` and `ACCOMMODATION_OCCUPANCY_MANAGE` | **201** the state of the connection after its first sync. Body `{ provider: 'airbnb' \| 'booking' \| 'other', feedUrl }`. 409 `CALENDAR_ALREADY_CONNECTED`, 422 `CALENDAR_SELF_IMPORT` |
+| `POST` | `/units/{unitId}/calendar-sync/google/connect` | same | **201** `{ authorizeUrl }`, the consent screen of Google. Body `{ returnTo? }`. The browser comes back to the fixed callback of common listings (below) |
+| `GET` | `/units/{unitId}/calendar-sync/google/calendars` | same | `{ calendars, selectedCalendarId }` of the account of that unit. 404 without an active connection, 503 when Google fails |
+| `PUT` | `/units/{unitId}/calendar-sync/google/calendar` | same | `{ calendarId, calendarName, sync }`. Body `{ calendarId }`. Replaces the nights of the previous calendar in that unit only. 409 `CALENDAR_ALREADY_CONNECTED` leaves the previous one with its nights; 400 when it is not of the account |
 | `POST` | `/units/{unitId}/calendar-sync` | same | **201** the result of the sync; a failed one is `status: 'error'`. Body `{ provider? }`, `google` by default |
 | `DELETE` | `/units/{unitId}/calendar-sync/{provider}?purgeFuture=` | `EDIT` and `ACCOMMODATION_OCCUPANCY_MANAGE`; not the calendar key | `{ disconnected }`. `purgeFuture=true` also deletes the dates that came from that calendar, from today on (Argentina); by default they stay |
 | `GET` | `/common-areas` | `READ_OWN` | `{ commonAreas }` in order, each with the `mediaIds` of its visible photos |
@@ -695,9 +699,19 @@ The photo of a common area is a photo of the general gallery: `POST /media` and 
 
 A common listing answers 422 `FAMILY_HAS_NO_UNITS` on all of them but `/family` and the calendars of one unit, where
 no `unitId` is its own and the answer is 404. The other way round, a complex or hotel answers 422 `UNIT_REQUIRED` on
-`/calendar-sync/connect-ical`, `/sync`, `/status` and `DELETE /calendar-sync/{provider}`. Literal paths are registered before the ones with
-a parameter (`routes/accommodation/protected/units/index.ts`). The image of a group photo is uploaded with
+`/calendar-sync/connect-ical`, `/connect-google`, `/google/calendars`, `/google/calendar`, `/sync`, `/status` and
+`DELETE /calendar-sync/{provider}`. Literal paths are registered before the ones with a parameter (`routes/accommodation/protected/units/index.ts`). The image of a group photo is uploaded with
 `POST /api/v1/protected/media/upload-entity` and `unitGroupId`, which judges it by the cap of the group.
+
+**Coming back from Google (HOS-4098).** `GET /api/v1/protected/accommodations/calendar-sync/google/callback` serves a
+common listing and a unit; which one is in the one-time `state`, on the server. It always answers a 302 to the web with
+`calendarSync` and `accommodationId`, plus `unitId` for a unit. A unit adds three results to `connected` and `error`:
+`choose-calendar` (the account is connected, but its main calendar already feeds another unit or listing of the owner:
+nothing is read until they choose one with the `PUT` above, and the status says `needsCalendarSelection: true`),
+`unit-gone` (it was deleted, or the listing deleted or handed to another owner) and `duplicate` (the same clash when the
+unit already reads a calendar). A refusal, that is `unit-gone` or `duplicate`, saves nothing and leaves a connection the unit
+already had as it was; the new permission is revoked at Google unless an active connection uses, or may use, that
+account. The iCal address of a Google calendar and the same calendar connected by permission count as one.
 
 #### The same units, from the panel (HOS-4051)
 

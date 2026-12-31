@@ -13,7 +13,12 @@ import {
     planVersions,
     subscriptions
 } from '@repo/db';
-import { type BillingCycle, type LimitKeyEnum, VerticalEnum } from '@repo/schemas';
+import {
+    type AccommodationFamily,
+    type BillingCycle,
+    type LimitKeyEnum,
+    VerticalEnum
+} from '@repo/schemas';
 import { expect } from 'vitest';
 import { getCoverageNotices } from '../../../src/utils/listing-access/coverage-notices';
 import { drainListingCoverageRecalculations } from '../../../src/utils/listing-publication/coverage-listener';
@@ -24,17 +29,27 @@ const vertical = VerticalEnum.ACCOMMODATION;
 /** The limits of a plan, by key. */
 export type Limits = Partial<Record<LimitKeyEnum, number>>;
 
-/** A complex plan version with these limits, and its price. */
+/** A plan version with these limits, and its price. It is for complexes unless told. */
 export async function seedPlan(
     limits: Limits,
-    { cycle = 'monthly', sellable = false }: { cycle?: BillingCycle; sellable?: boolean } = {}
+    {
+        cycle = 'monthly',
+        sellable = false,
+        entitlements = [],
+        family = 'COMPLEX'
+    }: {
+        cycle?: BillingCycle;
+        sellable?: boolean;
+        entitlements?: readonly string[];
+        family?: AccommodationFamily;
+    } = {}
 ) {
     return getDb().transaction(async (tx) => {
         const [plan] = await tx
             .insert(plans)
             .values({
                 vertical,
-                family: 'COMPLEX',
+                family,
                 slug: `hos55-down-${randomUUID()}`,
                 name: 'Down plan'
             })
@@ -53,9 +68,12 @@ export async function seedPlan(
             })
             .returning({ id: planVersions.id });
         if (!version) throw new Error('Plan version insert failed');
-        await tx
-            .insert(planVersionEntitlements)
-            .values({ planVersionId: version.id, key: 'publish_accommodations' });
+        await tx.insert(planVersionEntitlements).values(
+            ['publish_accommodations', ...entitlements].map((key) => ({
+                planVersionId: version.id,
+                key
+            }))
+        );
         await tx.insert(planVersionLimits).values(
             Object.entries(limits).map(([key, value]) => ({
                 planVersionId: version.id,

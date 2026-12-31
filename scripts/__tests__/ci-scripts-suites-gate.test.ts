@@ -82,7 +82,7 @@ const ACCEPTED_GAPS: ReadonlyMap<string, string> = new Map([
         'check-admin-paths runs the same rule over the real tree in Guards (2/2), on every PR'
     ],
     [
-        'apps/admin/src/config/ia/dashboards.ts',
+        'apps/admin/src/config/ia/create-actions.ts',
         'check-admin-paths runs the same rule over the real tree in Guards (2/2), on every PR'
     ]
 ]);

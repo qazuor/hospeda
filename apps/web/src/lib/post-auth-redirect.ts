@@ -74,11 +74,11 @@ export interface ResolvePostAuthRedirectUrlArgs {
  *
  * // SPEC-182 external (admin) redirect: used verbatim.
  * resolvePostAuthRedirectUrl({
- *   target: 'https://admin.hospeda.com.ar/dashboard',
+ *   target: 'https://admin.hospeda.com.ar/pendientes',
  *   currentOrigin: 'https://hospeda.com.ar',
  *   externalRedirect: true
  * });
- * // => 'https://admin.hospeda.com.ar/dashboard'
+ * // => 'https://admin.hospeda.com.ar/pendientes'
  * ```
  */
 export function resolvePostAuthRedirectUrl({

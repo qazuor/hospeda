@@ -6,6 +6,10 @@
  */
 
 import {
+    type DirectEmailAudiencePreview,
+    type DirectEmailSegmentKey,
+    type SendDirectEmailGroupRequest,
+    SendDirectEmailGroupRequestSchema,
     type SendDirectEmailRequest,
     SendDirectEmailRequestSchema,
     type TestSendDirectEmailRequest,
@@ -16,8 +20,12 @@ import type { TiptapDocument } from '@repo/utils';
 /** Form fields that can carry a validation error. */
 export type ComposeField = 'subject' | 'bodyJson' | 'recipients' | 'form';
 
+/** Who the email goes to: addresses typed by hand, or a group. */
+export type ComposeMode = 'addresses' | 'group';
+
 /** Raw compose form values. */
 export interface ComposeValues {
+    readonly mode: ComposeMode;
     readonly subject: string;
     readonly bodyJson: TiptapDocument | null;
     readonly recipients: ReadonlyArray<string>;
@@ -32,6 +40,11 @@ export type ComposeErrors = Readonly<Partial<Record<ComposeField, string>>>;
 /** Outcome of {@link buildSendPayload}. */
 export type BuildSendPayloadResult =
     | { readonly success: true; readonly payload: SendDirectEmailRequest }
+    | { readonly success: false; readonly errors: ComposeErrors };
+
+/** Outcome of {@link buildGroupSendPayload}. */
+export type BuildGroupSendPayloadResult =
+    | { readonly success: true; readonly payload: SendDirectEmailGroupRequest }
     | { readonly success: false; readonly errors: ComposeErrors };
 
 /** Outcome of {@link buildTestSendPayload}. */
@@ -62,6 +75,9 @@ function mapIssues({
 /**
  * Validates the compose values against `SendDirectEmailRequestSchema`.
  *
+ * The addresses typed before choosing a group stay in the form, so in group mode there is never
+ * a payload: it would go to those people. Every way of sending asks for the payload here.
+ *
  * @param input.values - Current form values.
  * @returns The typed payload, or the first error message per field.
  */
@@ -70,6 +86,9 @@ export function buildSendPayload({
 }: {
     readonly values: ComposeValues;
 }): BuildSendPayloadResult {
+    if (values.mode === 'group') {
+        return { success: false, errors: {} };
+    }
     const parsed = SendDirectEmailRequestSchema.safeParse({
         subject: values.subject,
         bodyJson: values.bodyJson ?? EMPTY_DOC,
@@ -79,6 +98,38 @@ export function buildSendPayload({
     });
     if (parsed.success) return { success: true, payload: parsed.data };
 
+    return { success: false, errors: mapIssues({ issues: parsed.error.issues }) };
+}
+
+/**
+ * Validates the compose values against `SendDirectEmailGroupRequestSchema`. The typed addresses
+ * never take part, and in addresses mode there is never a payload.
+ *
+ * @param input.values - Current form values.
+ * @param input.segment - The chosen group.
+ * @param input.audience - The preview the admin is looking at: its count and its revision.
+ * @returns The typed payload, or the first error message per field.
+ */
+export function buildGroupSendPayload({
+    values,
+    segment,
+    audience
+}: {
+    readonly values: ComposeValues;
+    readonly segment: DirectEmailSegmentKey;
+    readonly audience: Pick<DirectEmailAudiencePreview, 'recipientCount' | 'audienceRevision'>;
+}): BuildGroupSendPayloadResult {
+    if (values.mode !== 'group') return { success: false, errors: {} };
+    const parsed = SendDirectEmailGroupRequestSchema.safeParse({
+        segment,
+        subject: values.subject,
+        bodyJson: values.bodyJson ?? EMPTY_DOC,
+        expectedCount: audience.recipientCount,
+        audienceRevision: audience.audienceRevision,
+        idempotencyKey: values.idempotencyKey,
+        ...(values.templateId ? { templateId: values.templateId } : {})
+    });
+    if (parsed.success) return { success: true, payload: parsed.data };
     return { success: false, errors: mapIssues({ issues: parsed.error.issues }) };
 }
 

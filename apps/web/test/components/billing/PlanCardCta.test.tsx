@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlanCardCta } from '@/components/billing/PlanCardCta.client';
 import { resetPricingSituationCacheForTests } from '@/lib/billing/pricing-situation';
@@ -299,6 +299,78 @@ describe('PlanCardCta', () => {
             'Reanudá tu suscripción para cambiar de plan.'
         );
     });
+    it.each([
+        [
+            'a free plan',
+            { reason: 'COURTESY', planChangeFrom: '2099-03-16T15:00:00.000Z' },
+            'CARD',
+            'Tu plan está bonificado. Podés cambiarlo desde el 16 de marzo de 2099.'
+        ],
+        [
+            'a free plan without a known date',
+            { reason: 'COURTESY', planChangeFrom: null },
+            'CARD',
+            'Tu plan está bonificado. Vas a poder cambiarlo cuando termine la bonificación.'
+        ],
+        [
+            'a free plan whose date is gone',
+            { reason: 'COURTESY', planChangeFrom: '2020-03-16T15:00:00.000Z' },
+            'CARD',
+            'Tu plan está bonificado. Vas a poder cambiarlo cuando termine la bonificación.'
+        ],
+        ['a free plan paid by hand', { reason: 'COURTESY', planChangeFrom: null }, 'MANUAL', null],
+        [
+            'a pause the owner asked for',
+            { reason: 'CUSTOMER_REQUEST' },
+            'CARD',
+            'Reanudá tu suscripción para cambiar de plan.'
+        ],
+        ['an unknown cause', undefined, 'CARD', 'Reanudá tu suscripción para cambiar de plan.']
+    ])('HOS-4115 on %s, once the cause is read', async (_case, cause, paymentMethod, text) => {
+        pricingSituation.mockResolvedValue({
+            ok: true,
+            data: {
+                situation: 'SUBSCRIBED',
+                status: 'PAUSED',
+                planVersionId: 'v1',
+                billingOptionId: 'm1'
+            }
+        });
+        let answer: (value: unknown) => void = () => undefined;
+        listMine.mockReturnValue(
+            new Promise((resolve) => {
+                answer = resolve;
+            })
+        );
+        render(
+            <PlanCardCta
+                locale="es"
+                vertical="venue"
+                planVersionId="v1"
+                billingOptions={{ monthly: 'm1', annual: null }}
+            />
+        );
+        await waitFor(() => expect(listMine).toHaveBeenCalled());
+        expect(screen.queryByTestId('pricing-plan-change-paused')).toBeNull();
+
+        const paused = {
+            id: 's1',
+            vertical: 'venue',
+            status: 'PAUSED',
+            paymentMethod,
+            pause: cause && { expectedEndAt: '2099-03-15T15:00:00.000Z', ...cause }
+        };
+        await act(async () =>
+            answer(
+                cause
+                    ? { ok: true, data: { subscriptions: [paused], deferredCourtesies: [] } }
+                    : { ok: false, error: { status: 500 } }
+            )
+        );
+
+        expect(screen.queryByTestId('pricing-plan-change-paused')?.textContent ?? null).toBe(text);
+        expect(screen.queryByRole('button')).toBeNull();
+    });
     it('TEST:B8b:14 posts the selected ACTIVE pricing option to the protected route', async () => {
         pricingSituation.mockResolvedValue({
             ok: true,
@@ -331,7 +403,7 @@ describe('PlanCardCta', () => {
         vi.stubGlobal('fetch', fetchMock);
         render(
             <PlanCardCta
-                commonPlanVersionIds={['v1']}
+                commonPlanVersionIds={['v1', 'v2']}
                 locale="es"
                 vertical="accommodation"
                 planVersionId="v2"
@@ -385,7 +457,7 @@ describe('PlanCardCta', () => {
         });
         render(
             <PlanCardCta
-                commonPlanVersionIds={['v1']}
+                commonPlanVersionIds={['v1', 'v2']}
                 locale="es"
                 vertical="accommodation"
                 planVersionId="v2"
@@ -447,7 +519,7 @@ describe('PlanCardCta', () => {
         vi.stubGlobal('fetch', fetchMock);
         render(
             <PlanCardCta
-                commonPlanVersionIds={['v1']}
+                commonPlanVersionIds={['v1', 'v2']}
                 locale="es"
                 vertical="accommodation"
                 planVersionId="v2"

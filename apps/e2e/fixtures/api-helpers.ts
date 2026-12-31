@@ -252,8 +252,8 @@ const ADMIN_TOUR_SEEN_VERSION = 9999;
  * SPEC-174 says an eligible welcome tour offered from a NON-dashboard route
  * redirects to the dashboard FIRST (`decideAutoTrigger` returns
  * `{ kind: 'welcome-redirect' }`, which `TourAutoTrigger` turns into
- * `navigate({ to: '/dashboard' })`). An account created mid-test has seen
- * nothing, so any deep admin URL it opens bounces to `/dashboard` — whatever
+ * `navigate({ to: '/pendientes' })`). An account created mid-test has seen
+ * nothing, so any deep admin URL it opens bounces to `/pendientes` — whatever
  * its permissions are.
  *
  * That bounce is what `spec172-amenity-chips-smoke` was disabled for. Its

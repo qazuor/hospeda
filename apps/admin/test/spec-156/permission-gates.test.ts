@@ -97,7 +97,7 @@ const ADMIN_API_PAGES: ReadonlyArray<GatedPage> = [
         label: '/plataforma/cache — ISR revalidation panel',
         file: `${ADMIN_SRC_ROOT}/plataforma/cache/index.tsx`,
         mustReferencePermissions: ['ACCESS_API_ADMIN'],
-        notes: 'Page only had a client-side RoutePermissionGuard (which redirected HOST to /dashboard, not /auth/forbidden). Added server-side beforeLoad as defense-in-depth and to normalize the forbidden UX.',
+        notes: 'Page only had a client-side RoutePermissionGuard (which redirected HOST to /pendientes, not /auth/forbidden). Added server-side beforeLoad as defense-in-depth and to normalize the forbidden UX.',
         viaHelper: ADMIN_API_HELPER
     },
     {

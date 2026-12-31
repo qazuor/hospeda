@@ -21,7 +21,6 @@
 import { RoleEnum } from '@repo/schemas';
 import type { z } from 'zod';
 import { createActions } from './create-actions';
-import { dashboards } from './dashboards';
 import { adminRole } from './roles/admin';
 import { superAdminRole } from './roles/super-admin';
 import type { AdminIAConfigSchema } from './schema';
@@ -66,7 +65,6 @@ const roles: Record<string, z.input<typeof AdminIAConfigSchema>['roles'][string]
 export const rawConfig: z.input<typeof AdminIAConfigSchema> = {
     sections,
     sidebars,
-    dashboards,
     createActions,
     roles,
     tours

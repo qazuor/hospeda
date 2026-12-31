@@ -75,24 +75,12 @@ function makeValidConfig(): ConfigInput {
             }
         },
         sidebars: {},
-        dashboards: {
-            mainDashboard: {
-                widgets: [
-                    {
-                        id: 'w1',
-                        type: 'kpi' as const,
-                        label: 'KPI'
-                    }
-                ]
-            }
-        },
         createActions: {},
         roles: {
             [RoleEnum.HOST]: {
                 enabled: true,
                 label: 'Anfitrión',
                 mainMenu: ['catalogo', 'editorial'],
-                dashboard: 'mainDashboard',
                 topbar: { showSearch: false, showQuickCreate: null, accountInMenu: true },
                 mobile: { bottomNav: ['catalogo', 'editorial'] as string[], fab: null }
             },
@@ -400,7 +388,7 @@ describe('Welcome tour catalog (SPEC-174 T-007)', () => {
         }
     });
 
-    it('all welcome tours have at least 4 steps (greeting + nav + dashboard + closing)', () => {
+    it('all welcome tours have at least 4 steps (greeting + nav + pending work + closing)', () => {
         const welcomeTours = Object.values(tours).filter((t) => t.kind === 'welcome');
         for (const tour of welcomeTours) {
             expect(

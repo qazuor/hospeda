@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useResumeCheckout } from '@/hooks/use-resume-checkout';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
@@ -22,6 +22,10 @@ export interface PlanChangeCheckoutPendingProps {
     /** The successor's applied MP checkout, or null when it cannot be resumed. */
     readonly checkoutUrl: string | null;
     readonly locale: SupportedLocale;
+    /** The label of the link to Mercado Pago; defaults to the one of a payment left half done. */
+    readonly resumeLabel?: string;
+    /** Shown above the actions, only while they are offered. */
+    readonly children?: ReactNode;
 }
 
 /**
@@ -31,7 +35,9 @@ export interface PlanChangeCheckoutPendingProps {
 export function PlanChangeCheckoutPending({
     successorId,
     checkoutUrl,
-    locale
+    locale,
+    resumeLabel,
+    children
 }: PlanChangeCheckoutPendingProps) {
     const { t } = createTranslations(locale);
     const [state, setState] = useState<'idle' | 'pending' | 'done' | 'error'>('idle');
@@ -88,6 +94,7 @@ export function PlanChangeCheckoutPending({
             data-testid="my-subscription-plan-change-pending"
             data-expanded={state === 'error' ? 'true' : undefined}
         >
+            {children}
             <div className={styles.actions}>
                 {resumeHref && (
                     <LinkButton
@@ -97,11 +104,10 @@ export function PlanChangeCheckoutPending({
                         aria-busy={checkout.state === 'checking'}
                         onClick={(event) => void checkout.resume(event)}
                     >
-                        {t(
-                            checkout.state === 'checking'
-                                ? 'account.subscription.mine.pendingAuthorization.checking'
-                                : 'account.subscription.mine.planChange.resumeCheckout'
-                        )}
+                        {checkout.state === 'checking'
+                            ? t('account.subscription.mine.pendingAuthorization.checking')
+                            : (resumeLabel ??
+                              t('account.subscription.mine.planChange.resumeCheckout'))}
                     </LinkButton>
                 )}
                 <Button

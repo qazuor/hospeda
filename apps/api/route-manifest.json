@@ -1178,12 +1178,36 @@
             "path": "/api/v1/admin/direct-emails/:id"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/:id/progress"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/:id/recipients"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/direct-emails/:id/stop"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/direct-emails/check-recipients"
         },
         {
             "method": "POST",
+            "path": "/api/v1/admin/direct-emails/group"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/admin/direct-emails/preview"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/segments"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/segments/:key/audience"
         },
         {
             "method": "POST",
@@ -1832,10 +1856,6 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/moderation/host-trade-reviews/pending-count"
-        },
-        {
-            "method": "GET",
-            "path": "/api/v1/admin/moderation/pending-count"
         },
         {
             "method": "GET",
@@ -3330,6 +3350,10 @@
             "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId/media"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId/media/:mediaId/restore"
+        },
+        {
             "method": "PUT",
             "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId/media/order"
         },
@@ -3380,6 +3404,18 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync/connect-ical"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync/google/calendar"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync/google/calendars"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync/google/connect"
         },
         {
             "method": "GET",

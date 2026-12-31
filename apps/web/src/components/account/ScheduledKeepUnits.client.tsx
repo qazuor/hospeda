@@ -84,6 +84,11 @@ export function ScheduledKeepUnits({
             window.location.assign(result.checkoutUrl);
             return;
         }
+        // Saving on a queued change never opens a checkout; if one is open, the card says so.
+        if (result.kind === 'commonPlanCheckout') {
+            scheduleSubscriptionRefresh({ delayMs: 0 });
+            return;
+        }
         if (result.invalidSelection) {
             setRefusal(result.message);
             keep.reload();

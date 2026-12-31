@@ -3,7 +3,6 @@
  *
  * Covers:
  * - enabled=false role with no mainMenu is valid (deferred role)
- * - enabled=true missing dashboard caught by superRefine
  * - enabled=true missing topbar caught by superRefine
  * - enabled=true with all required fields is valid
  *
@@ -35,7 +34,6 @@ const fullEnabledRole = {
     enabled: true,
     label: validLabel,
     mainMenu: ['inicio', 'catalogo', 'editorial'],
-    dashboard: 'adminBaseDashboard',
     topbar: validTopbar,
     mobile: validMobile,
     labelOverrides: {}
@@ -96,7 +94,7 @@ describe('RoleConfigSchema — enabled role', () => {
             const input = {
                 ...fullEnabledRole,
                 labelOverrides: {
-                    'inicioSidebar.dashboard': 'Mi negocio'
+                    'inicioSidebar.resumen': 'Mi negocio'
                 }
             };
             // Act + Assert
@@ -105,19 +103,6 @@ describe('RoleConfigSchema — enabled role', () => {
     });
 
     describe('when required navigation fields are missing (superRefine)', () => {
-        it('should catch missing dashboard and report the correct path', () => {
-            // Arrange
-            const { dashboard: _d, ...input } = fullEnabledRole;
-            // Act
-            const result = RoleConfigSchema.safeParse(input);
-            // Assert
-            expect(result.success).toBe(false);
-            if (!result.success) {
-                const paths = result.error.issues.map((i) => i.path.join('.'));
-                expect(paths).toContain('dashboard');
-            }
-        });
-
         it('should catch missing topbar and report the correct path', () => {
             // Arrange
             const { topbar: _t, ...input } = fullEnabledRole;
@@ -183,7 +168,6 @@ describe('RoleConfigSchema — enabled role', () => {
             if (!result.success) {
                 const paths = result.error.issues.map((i) => i.path.join('.'));
                 expect(paths).toContain('mainMenu');
-                expect(paths).toContain('dashboard');
                 expect(paths).toContain('topbar');
                 expect(paths).toContain('mobile');
             }

@@ -411,7 +411,7 @@ function AuthenticatedLayout() {
 src/routes/
 ├── _authenticated.tsx              # Layout
 ├── _authenticated/
-│   ├── dashboard.tsx               # /dashboard
+│   ├── pendientes/index.tsx        # /pendientes
 │   ├── users.tsx                   # /users
 │   └── settings.tsx                # /settings
 ```
@@ -459,7 +459,7 @@ src/routes/
 Layouts with `_` prefix don't add to the URL:
 
 ```text
-_authenticated/dashboard.tsx    → /dashboard (not /_authenticated/dashboard)
+_authenticated/pendientes/index.tsx → /pendientes (not /_authenticated/pendientes)
 _admin/users.tsx                → /users (not /_admin/users)
 ```
 
@@ -607,7 +607,7 @@ export const Route = createFileRoute('/_authenticated/_admin')({
     // Never gate on `auth.user.roles` — always check the specific permission
     if (!auth.user.permissions.includes(PermissionEnum.ACCESS_PANEL_ADMIN)) {
       throw redirect({
-        to: '/dashboard',
+        to: '/pendientes',
         search: {
           error: 'Insufficient permissions',
         },

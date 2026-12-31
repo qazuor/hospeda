@@ -7,6 +7,8 @@ import { formatPrice } from '@/lib/format-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { formatNoticeInstant } from '@/lib/listing/listing-notices';
 
+const FROM_COMMON = 'account.subscription.mine.planChange.fromCommonPlan';
+
 /** Props of {@link PlanChangePreview}. */
 export interface PlanChangePreviewProps {
     /** The subscription being changed; `null` while it is not known. */
@@ -19,6 +21,18 @@ export interface PlanChangePreviewProps {
     readonly locale: SupportedLocale;
     /** HOS-55: receives the units to choose between; the caller draws them. */
     readonly keep?: Pick<KeepUnits, 'receive' | 'version'>;
+    /**
+     * HOS-55: the page knows that this goes from a common plan to one for complexes or hotels. Used
+     * when the server could not be read; its own answer says so too.
+     */
+    readonly isFromCommonPlan?: boolean;
+    /** Gift months that move to the new plan; told only when it goes from a common plan (HOS-55). */
+    readonly keptCourtesyMonths?: number;
+    /**
+     * HOS-55: told on every read whether the server already knows that the change is too close to
+     * the next charge, so the caller does not offer to confirm it. Must be stable.
+     */
+    readonly onTooLate?: (isTooLate: boolean) => void;
 }
 
 /**
@@ -32,7 +46,10 @@ export function PlanChangePreview({
     planName,
     cycleLabel,
     locale,
-    keep
+    keep,
+    isFromCommonPlan = false,
+    keptCourtesyMonths = 0,
+    onTooLate
 }: PlanChangePreviewProps) {
     const { t, tPlural } = useMemo(() => createTranslations(locale), [locale]);
     // `undefined` while reading; `null` when the read failed.
@@ -46,21 +63,40 @@ export function PlanChangePreview({
         let active = true;
         async function load() {
             setPreview(undefined);
+            onTooLate?.(false);
             const read = await readPlanChangePreview({ subscriptionId, billingOptionId });
             if (!active) return;
             setPreview(read);
+            onTooLate?.(isTooCloseToCharge(read));
             receive?.(toKeepUnitsList({ preview: read }));
         }
         void load();
         return () => {
             active = false;
         };
-    }, [subscriptionId, billingOptionId, receive, version]);
+    }, [subscriptionId, billingOptionId, receive, version, onTooLate]);
 
     if (preview === undefined)
         return (
             <p aria-live="polite">{t('account.subscription.mine.planChange.preview.loading')}</p>
         );
+    if (preview?.outcome === 'UNAVAILABLE' && isTooCloseToCharge(preview)) {
+        const from = preview.availableFrom
+            ? formatNoticeInstant({ iso: preview.availableFrom, locale })
+            : null;
+        return (
+            <p
+                aria-live="polite"
+                data-testid="plan-change-too-late"
+            >
+                {from
+                    ? t('account.subscription.mine.planChange.reason.windowDate', undefined, {
+                          date: from
+                      })
+                    : t('account.subscription.mine.planChange.reason.window')}
+            </p>
+        );
+    }
     const iso =
         preview?.outcome === 'SUCCESSION'
             ? preview.firstChargeAt
@@ -68,6 +104,24 @@ export function PlanChangePreview({
               ? preview.effectiveAt
               : null;
     const date = iso ? formatNoticeInstant({ iso, locale }) : null;
+    const isImmediate =
+        isFromCommonPlan ||
+        (preview !== null && preview.outcome !== 'DOWNGRADE' && preview.fromCommonPlan === true);
+    const courtesyKept = keptCourtesyMonths > 0 && (
+        <p data-testid="plan-change-courtesy-kept">
+            {tPlural(`${FROM_COMMON}.courtesyKept`, keptCourtesyMonths, {
+                count: keptCourtesyMonths
+            })}
+        </p>
+    );
+    if (isImmediate && preview?.outcome !== 'SUCCESSION')
+        return (
+            <>
+                <p data-testid="plan-change-immediate">{t(`${FROM_COMMON}.immediate`)}</p>
+                <p>{t(`${FROM_COMMON}.untilAuthorized`)}</p>
+                {courtesyKept}
+            </>
+        );
     if (!preview || preview.outcome === 'UNAVAILABLE' || !date)
         return (
             <>
@@ -85,6 +139,18 @@ export function PlanChangePreview({
         }),
         cycle: cycleLabel
     };
+    // The days and the date come with the checkout, from the answer that creates it.
+    if (preview.outcome === 'SUCCESSION' && isImmediate)
+        return (
+            <>
+                <p data-testid="plan-change-immediate">{t(`${FROM_COMMON}.immediate`)}</p>
+                <p data-testid="plan-change-preview">
+                    {t(`${FROM_COMMON}.authorize`, undefined, params)}
+                </p>
+                <p>{t(`${FROM_COMMON}.untilAuthorized`)}</p>
+                {courtesyKept}
+            </>
+        );
     if (preview.outcome === 'SUCCESSION')
         return (
             <p data-testid="plan-change-preview">
@@ -109,9 +175,14 @@ export function PlanChangePreview({
     );
 }
 
+/** The server names the family change of an `UNAVAILABLE` only when the next charge is too close. */
+function isTooCloseToCharge(preview: SubscriptionPlanChangePreviewResponse | null): boolean {
+    return preview?.outcome === 'UNAVAILABLE' && preview.fromCommonPlan === true;
+}
+
 /**
- * The units a preview asks the owner to choose between, with the date of the change. `null`
- * carries over a failed read.
+ * The units and common listings a preview asks the owner to choose between, with the date of the
+ * change. `null` carries over a failed read.
  */
 export function toKeepUnitsList({
     preview
@@ -120,7 +191,10 @@ export function toKeepUnitsList({
 }): Parameters<KeepUnits['receive']>[0] {
     if (!preview) return null;
     return {
-        choices: preview.outcome === 'UNAVAILABLE' ? [] : (preview.units ?? []),
+        choices: [
+            ...(preview.outcome === 'SUCCESSION' && preview.listings ? [preview.listings] : []),
+            ...(preview.outcome === 'UNAVAILABLE' ? [] : (preview.units ?? []))
+        ],
         effectiveAt: preview.outcome === 'DOWNGRADE' ? preview.effectiveAt : null
     };
 }

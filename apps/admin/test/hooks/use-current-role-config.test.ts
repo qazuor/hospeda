@@ -142,13 +142,12 @@ describe('useCurrentRoleConfig', () => {
             setUser({ roles: ['HOST', 'ADMIN'], permissions: [] });
             const { result } = renderHook(() => useCurrentRoleConfig());
             expect(result.current?.label).toEqual(adminRole.label);
-            expect(result.current?.dashboard).toBe(adminRole.dashboard);
         });
 
         it('SUPER_ADMIN wins over ADMIN regardless of the order in the account', () => {
             setUser({ roles: ['ADMIN', 'SUPER_ADMIN'], permissions: [] });
             const { result } = renderHook(() => useCurrentRoleConfig());
-            expect(result.current?.dashboard).toBe(superAdminRole.dashboard);
+            expect(result.current?.label).toEqual(superAdminRole.label);
         });
 
         it.each([

@@ -8,6 +8,11 @@ import { createRouter } from '../../../../utils/create-app';
 import { protectedUnitCalendarConnectIcalRoute } from './calendarConnectIcal';
 import { protectedUnitCalendarExportRoutes } from './calendarExport';
 import {
+    protectedUnitCalendarConnectGoogleRoute,
+    protectedUnitCalendarGoogleCalendarsRoute,
+    protectedUnitCalendarGoogleSelectRoute
+} from './calendarGoogle';
+import {
     protectedUnitCalendarDisconnectRoute,
     protectedUnitCalendarSyncRoute,
     protectedUnitCalendarSyncStatusRoute
@@ -26,7 +31,8 @@ import { protectedUnitOccupancyBatchRoute } from './occupancyBatch';
 import {
     protectedAddUnitGroupPhotoRoute,
     protectedGetUnitGroupPhotosRoute,
-    protectedReorderUnitGroupPhotosRoute
+    protectedReorderUnitGroupPhotosRoute,
+    protectedRestoreUnitGroupPhotoRoute
 } from './unitGroupMedia';
 import {
     protectedCreateUnitGroupRoute,
@@ -49,6 +55,7 @@ app.route('/', protectedDeleteUnitGroupRoute);
 app.route('/', protectedGetUnitGroupPhotosRoute);
 app.route('/', protectedAddUnitGroupPhotoRoute);
 app.route('/', protectedReorderUnitGroupPhotosRoute);
+app.route('/', protectedRestoreUnitGroupPhotoRoute);
 app.route('/', protectedAddUnitsRoute);
 app.route('/', protectedUnitOccupancyBatchRoute);
 app.route('/', protectedUnitVisibilityRoute);
@@ -61,6 +68,9 @@ app.route('/', protectedPatchCommonAreaRoute);
 app.route('/', protectedDeleteCommonAreaRoute);
 for (const route of protectedUnitCalendarExportRoutes) app.route('/', route);
 app.route('/', protectedUnitCalendarConnectIcalRoute);
+app.route('/', protectedUnitCalendarConnectGoogleRoute);
+app.route('/', protectedUnitCalendarGoogleCalendarsRoute);
+app.route('/', protectedUnitCalendarGoogleSelectRoute);
 app.route('/', protectedUnitCalendarSyncRoute);
 app.route('/', protectedUnitCalendarDisconnectRoute);
 for (const route of protectedConversionRoutes) app.route('/', route);

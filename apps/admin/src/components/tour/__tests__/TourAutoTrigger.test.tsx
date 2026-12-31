@@ -6,7 +6,7 @@
  * 2. Does not fire while `isRunning` is true.
  * 3. Does not fire when `role` is null.
  * 4. Welcome tour fires (double-rAF + startTour) when on the dashboard.
- * 5. Welcome-redirect navigates to /dashboard when NOT on dashboard; does NOT
+ * 5. Welcome-redirect navigates to /pendientes when NOT on dashboard; does NOT
  *    call startTour pre-redirect (D13).
  * 6. Does NOT redirect when welcome tour has already been seen (D9).
  * 7. Contextual tour fires when welcome is seen and route has a matching tour.
@@ -34,7 +34,7 @@ import { TourAutoTrigger } from '../TourAutoTrigger';
 // ---------------------------------------------------------------------------
 
 const mockState = {
-    pathname: '/dashboard',
+    pathname: '/pendientes',
     isLoading: false,
     hasSeen: (_input: { tourId: string; version: number }) => false,
     isRunning: false,
@@ -148,7 +148,7 @@ describe('TourAutoTrigger', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         // Reset mutable state to defaults.
-        mockState.pathname = '/dashboard';
+        mockState.pathname = '/pendientes';
         mockState.isLoading = false;
         mockState.hasSeen = () => false;
         mockState.isRunning = false;
@@ -196,7 +196,7 @@ describe('TourAutoTrigger', () => {
 
     describe('welcome tour on dashboard', () => {
         it('calls startTour with the welcome tourId and source auto', async () => {
-            mockState.pathname = '/dashboard';
+            mockState.pathname = '/pendientes';
             mockState.hasSeen = () => false;
 
             render(<TourAutoTrigger />);
@@ -211,7 +211,7 @@ describe('TourAutoTrigger', () => {
         });
 
         it('does NOT navigate when already on the dashboard', async () => {
-            mockState.pathname = '/dashboard';
+            mockState.pathname = '/pendientes';
 
             render(<TourAutoTrigger />);
             await flushDoubleRaf();
@@ -225,14 +225,14 @@ describe('TourAutoTrigger', () => {
     // -------------------------------------------------------------------------
 
     describe('welcome-redirect (D13)', () => {
-        it('navigates to /dashboard when welcome is unseen and NOT on dashboard', async () => {
+        it('navigates to /pendientes when welcome is unseen and NOT on dashboard', async () => {
             mockState.pathname = '/accommodations';
             mockState.hasSeen = () => false;
 
             render(<TourAutoTrigger />);
 
             await waitFor(() => {
-                expect(mockState.navigate).toHaveBeenCalledWith({ to: '/dashboard' });
+                expect(mockState.navigate).toHaveBeenCalledWith({ to: '/pendientes' });
             });
         });
 
@@ -290,7 +290,7 @@ describe('TourAutoTrigger', () => {
 
     describe('latch prevents double-fire', () => {
         it('calls startTour exactly once even when the effect re-runs with same pathname', async () => {
-            mockState.pathname = '/dashboard';
+            mockState.pathname = '/pendientes';
             mockState.hasSeen = () => false;
 
             const { rerender } = render(<TourAutoTrigger />);

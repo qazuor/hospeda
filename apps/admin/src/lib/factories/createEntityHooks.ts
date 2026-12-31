@@ -262,6 +262,8 @@ export const createEntityHooks = <
         const queryClient = useQueryClient();
 
         return useMutation({
+            // The delete button shows the reason in its own message.
+            meta: { errorNotice: 'silent' },
             mutationFn: async (id: string) => {
                 await fetchApi({
                     path: `${apiEndpoint}/${id}`,

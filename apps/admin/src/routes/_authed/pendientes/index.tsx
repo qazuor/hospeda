@@ -13,7 +13,9 @@ export const Route = createFileRoute('/_authed/pendientes/')({
 function PendingWorkPage() {
     return (
         <SidebarPageLayout titleKey="admin-pages.pendingWork.title">
-            <PendingWorkTable />
+            <div data-tour="pending-work">
+                <PendingWorkTable />
+            </div>
         </SidebarPageLayout>
     );
 }

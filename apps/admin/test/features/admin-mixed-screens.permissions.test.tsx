@@ -7,11 +7,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ComponentType, ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { dashboards } from '@/config/ia/dashboards';
-import { DashboardSchema } from '@/config/ia/schema';
 import { TranslationSection } from '@/features/content/components/TranslationSection';
 import { PartnerBillingSetupCard } from '@/features/partners/components/PartnerBillingSetupCard';
-import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
 import { Route as UserPermissionsRoute } from '@/routes/_authed/clientes/usuarios/$id_.permissions';
 import { Route as RevalidationRoute } from '@/routes/_authed/plataforma/cache/index';
 import { ROLE_PERMISSIONS } from '../../../../packages/seed/src/required/rolePermissions.seed';
@@ -21,7 +18,10 @@ vi.unmock('@tanstack/react-router');
 const fetchApi = vi.hoisted(() => vi.fn());
 const permissions = vi.hoisted(() => ({ current: [] as readonly string[] }));
 
-vi.mock('@/lib/api/client', () => ({ fetchApi }));
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/api/client')>()),
+    fetchApi
+}));
 vi.mock('@/hooks/use-auth-context', () => ({
     useAuthContext: () => ({
         user: { id: 'u1', permissions: permissions.current },
@@ -148,23 +148,5 @@ describe('the revalidation settings', () => {
         expect(toggles).toHaveLength(2);
         for (const toggle of toggles) expect(toggle.hasAttribute('disabled')).toBe(!editable);
         expect(screen.getByText('47').closest('button') !== null).toBe(editable);
-    });
-});
-
-describe('the home of the panel', () => {
-    const cards = (held: readonly PermissionEnum[]) =>
-        DashboardSchema.parse(dashboards.adminBaseDashboard)
-            .widgets.filter(({ permissions: gate }) =>
-                isPermissionGateGranted({ gate, userPermissions: held })
-            )
-            .map(({ config }) => (config as { source: string }).source);
-
-    it('leaves out for an ADMIN the cards whose API refuses them, and only those', () => {
-        const kept = cards(ADMIN);
-        const complete = cards(SUPER_ADMIN);
-        expect(complete.filter((source) => !kept.includes(source))).toEqual([
-            'admin.crons.list',
-            'admin.system.health'
-        ]);
     });
 });

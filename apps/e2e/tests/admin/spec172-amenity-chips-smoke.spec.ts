@@ -30,12 +30,12 @@
  * inventory as a SPEC-172 regression guard while guarding nothing.
  *
  * Its stated reason was that the admin "redirects a freshly-granted SUPER_ADMIN
- * to /dashboard despite the API reporting all 691 permissions", and it pointed
+ * to /pendientes despite the API reporting all 691 permissions", and it pointed
  * at `RoutePermissionGuard` and the admin permission mirror. The observation
  * was right; the diagnosis was wrong. The redirect is SPEC-174 D13: the admin
  * auto-offers its welcome tour on first visit, and when that offer lands on a
  * non-dashboard route `decideAutoTrigger` returns `welcome-redirect`, which
- * `TourAutoTrigger` turns into `navigate({ to: '/dashboard' })`. The failure
+ * `TourAutoTrigger` turns into `navigate({ to: '/pendientes' })`. The failure
  * screenshot is the dashboard with the welcome dialog open on top of it.
  * Permissions were never involved.
  *
@@ -70,7 +70,7 @@ const ADMIN_URL = process.env.HOSPEDA_E2E_ADMIN_URL ?? 'http://localhost:3000';
  * Creates a verified SUPER_ADMIN whose welcome tour is retired, and returns it.
  *
  * Without `markAdminToursSeen` every deep admin URL this session opens is
- * redirected to /dashboard by D13 — see its JSDoc, which is the actual reason
+ * redirected to /pendientes by D13 — see its JSDoc, which is the actual reason
  * this spec spent months under a `test.fixme` blaming the permission guard.
  *
  * The admin session itself is planted by the shared `useAdminSession`: since

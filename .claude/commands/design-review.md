@@ -45,7 +45,7 @@ This command bridges the gap between code review and visual quality assurance, c
 ### Examples
 
 ```bash
-/design-review https://localhost:3000/dashboard         # Review live page
+/design-review https://localhost:3000/pendientes         # Review live page
 /design-review src/components/Header/                   # Review component files
 /design-review --url https://staging.example.com/login  # Review staging URL
 /design-review --path src/pages/Home.tsx --breakpoints all
@@ -204,7 +204,7 @@ This command bridges the gap between code review and visual quality assurance, c
 Design Review Results
 ===================================================================
 
-Target: https://localhost:3000/dashboard
+Target: https://localhost:3000/pendientes
 Type: Live page review
 Breakpoints: mobile, tablet, desktop
 Design System: brand-config.json loaded

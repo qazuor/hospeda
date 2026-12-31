@@ -51,7 +51,12 @@ export const SubscriptionPlanChangeResponseSchema = z.discriminatedUnion('outcom
         subscriptionId: z.uuid(),
         checkoutUrl: z.url(),
         firstChargeAt: z.iso.datetime(),
-        creditDays: z.number().int().nonnegative()
+        creditDays: z.number().int().nonnegative(),
+        /**
+         * HOS-55: from a common plan to one for complexes or hotels. The owner sees the days and the
+         * date above before leaving to Mercado Pago. Absent in every other change.
+         */
+        fromCommonPlan: z.literal(true).optional()
     }),
     z.strictObject({
         outcome: z.literal('DOWNGRADE'),
@@ -103,6 +108,21 @@ export const PlanChangeUnitChoiceSchema = z.strictObject({
 });
 export type PlanChangeUnitChoice = z.infer<typeof PlanChangeUnitChoiceSchema>;
 
+/**
+ * The common listings the owner can choose to keep published when a plan for complexes or hotels
+ * holds fewer of them (HOS-55). The same shape as {@link PlanChangeUnitChoiceSchema}: `units` are
+ * the published common listings, in the order the server keeps them when not chosen.
+ */
+export const PlanChangeListingChoiceSchema = z.strictObject({
+    limitKey: z.literal(LimitKeyEnum.MAX_ACCOMMODATIONS),
+    /** How many of them the owner holds after the change. */
+    targetLimit: z.number().int().positive(),
+    units: z.array(z.strictObject({ id: z.uuid(), name: z.string() })),
+    /** The choice sent with a checkout still pending; empty when there is none. */
+    selected: z.array(z.uuid())
+});
+export type PlanChangeListingChoice = z.infer<typeof PlanChangeListingChoiceSchema>;
+
 /** The destination a plan change is previewed for. */
 export const SubscriptionPlanChangePreviewQuerySchema = z.strictObject({
     billingOptionId: z.uuid()
@@ -114,14 +134,17 @@ export const SubscriptionPlanChangePreviewQuerySchema = z.strictObject({
  * - `DOWNGRADE`: nothing is paid now; the new plan starts on `effectiveAt`.
  * - `UNAVAILABLE`: it cannot be told in advance; the change itself answers why.
  *
- * `units` travels only when the owner has units to choose between, so a strict client that does
- * not know the field still reads every other answer.
+ * `units` travels only when the owner has units to choose between, and `listings` and
+ * `fromCommonPlan` only from a common plan to one for complexes or hotels, so a strict client that
+ * does not know a field still reads every other answer.
  */
 export const SubscriptionPlanChangePreviewResponseSchema = z.discriminatedUnion('outcome', [
     z.strictObject({
         outcome: z.literal('SUCCESSION'),
         amountMinor: z.number().int().nonnegative(),
         firstChargeAt: z.iso.datetime(),
+        fromCommonPlan: z.literal(true).optional(),
+        listings: PlanChangeListingChoiceSchema.optional(),
         units: z.array(PlanChangeUnitChoiceSchema).optional()
     }),
     z.strictObject({
@@ -131,7 +154,15 @@ export const SubscriptionPlanChangePreviewResponseSchema = z.discriminatedUnion(
         listingsToUnpublish: z.number().int().nonnegative(),
         units: z.array(PlanChangeUnitChoiceSchema).optional()
     }),
-    z.strictObject({ outcome: z.literal('UNAVAILABLE') })
+    z.strictObject({
+        outcome: z.literal('UNAVAILABLE'),
+        fromCommonPlan: z.literal(true).optional(),
+        /**
+         * Sent with `fromCommonPlan`, which here means it is only too close to the next charge:
+         * from when the change is offered.
+         */
+        availableFrom: z.iso.datetime().optional()
+    })
 ]);
 export type SubscriptionPlanChangePreviewResponse = z.infer<
     typeof SubscriptionPlanChangePreviewResponseSchema

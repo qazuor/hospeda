@@ -4,7 +4,7 @@
  * a live status, oldest first, each with its anchored plan version.
  */
 
-import { eq, subscriptions } from '@repo/db';
+import { eq, subscriptionPauses, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import {
     readOwnPlanState,
@@ -89,6 +89,40 @@ describe('readOwnSubscriptions (HOS-2328)', () => {
             [paused.subscriptionId, 'PAUSED']
         ]);
         expect(pendingRows).toEqual([]);
+    });
+
+    it.each([
+        ['a card payer', {}, 'COURTESY', '2027-03-10T12:00:00.000Z'],
+        ['a manual payer', { paymentMethod: 'MANUAL' }, 'COURTESY', null],
+        ['a partner', { vertical: 'partner' }, 'COURTESY', null],
+        ['a pause the customer asked for', {}, 'CUSTOMER_REQUEST', undefined]
+    ] as const)('HOS-4115: says from when %s can change plans', async (_case, seed, reason, planChangeFrom) => {
+        const paused = await seedPausePrincipal({
+            harness: providerHarness(),
+            status: 'PAUSED',
+            ...seed
+        });
+        const expectedEndAt = new Date('2027-03-09T12:00:00.000Z');
+        await getServiceTestDb()
+            .insert(subscriptionPauses)
+            .values({
+                subscriptionId: paused.subscriptionId,
+                reason,
+                requestedMonths: 1,
+                startsAt: new Date('2027-02-01T12:00:00.000Z'),
+                expectedEndAt
+            });
+
+        const [row] = await readOwnSubscriptions({
+            userId: paused.userId,
+            now: new Date('2027-02-15T12:00:00.000Z')
+        });
+
+        expect(row?.pause).toEqual({
+            reason,
+            expectedEndAt: expectedEndAt.toISOString(),
+            ...(planChangeFrom === undefined ? {} : { planChangeFrom })
+        });
     });
 
     it('HOS-2553: reads a recent CHARGE_DECLINED and PENDING_AUTHORIZATION only when asked', async () => {

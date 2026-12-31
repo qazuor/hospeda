@@ -2,7 +2,7 @@
  * RoutePermissionGuard Component
  *
  * Client-side route guard that checks user permissions and redirects
- * to the dashboard if the user lacks the required permissions.
+ * to the panel home if the user lacks the required permissions.
  * Used to protect edit/create routes that require specific permissions.
  */
 
@@ -27,7 +27,7 @@ export interface RoutePermissionGuardProps {
 
 /**
  * Guards a route by checking user permissions client-side.
- * Redirects to dashboard (or custom route) if the user lacks required permissions.
+ * Redirects to the panel home (or custom route) if the user lacks required permissions.
  */
 export function RoutePermissionGuard({
     permissions,

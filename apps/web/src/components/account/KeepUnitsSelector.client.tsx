@@ -1,6 +1,6 @@
-import type { PlanChangeUnitChoice, UnitNoun } from '@repo/schemas';
+import { LimitKeyEnum, type PlanChangeListingChoice, type UnitNoun } from '@repo/schemas';
 import { useEffect, useId, useRef } from 'react';
-import type { KeepUnits } from '@/lib/billing/keep-units';
+import type { KeepChoice, KeepUnits } from '@/lib/billing/keep-units';
 import {
     createTranslations,
     type SupportedLocale,
@@ -27,8 +27,8 @@ export interface KeepUnitsSelectorProps {
 }
 
 /**
- * The lists where the owner ticks which units stay published after a downgrade (HOS-55), one per
- * limit that leaves something over. Choosing fewer than the cap, or none, is valid.
+ * The lists where the owner ticks which units, or common listings, stay published after a plan change
+ * (HOS-55), one per limit that leaves something over. Choosing fewer than the cap, or none, is valid.
  */
 export function KeepUnitsSelector({
     keep,
@@ -98,7 +98,7 @@ function UnitLists({
                 tabIndex={-1}
                 className={styles.title}
             >
-                {t(`${ROOT}.title`)}
+                {t(choices.every(isListingChoice) ? `${ROOT}.listings.title` : `${ROOT}.title`)}
             </h5>
             <p data-testid="keep-units-date">
                 {date
@@ -137,9 +137,45 @@ function unitWords({
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** Whether the list is of common listings, not of units. */
+function isListingChoice(choice: KeepChoice): choice is PlanChangeListingChoice {
+    return choice.limitKey === LimitKeyEnum.MAX_ACCOMMODATIONS;
+}
+
+/** What a list says of itself: its name, the gender of its words and what each item belongs to. */
+function describeChoice({
+    choice,
+    locale,
+    t
+}: {
+    readonly choice: KeepChoice;
+    readonly locale: SupportedLocale;
+    readonly t: TranslationFn;
+}) {
+    if (isListingChoice(choice))
+        return {
+            legend: t(`${ROOT}.listings.legend`),
+            isFeminine: t(`${ROOT}.listings.gender`) === 'feminine',
+            items: choice.units.map(({ id, name }) => ({ id, name, listingName: undefined }))
+        };
+    const nouns = [...new Set(choice.units.map(({ unitNoun }) => unitNoun))];
+    const hasSeveralListings = new Set(choice.units.map(({ listingName }) => listingName)).size > 1;
+    return {
+        legend: unitWords({ nouns, locale, t }),
+        isFeminine: nouns.every(
+            (noun) => t(`accommodation-units.unit_noun.${noun}.gender`) === 'feminine'
+        ),
+        items: choice.units.map(({ id, name, listingName }) => ({
+            id,
+            name,
+            listingName: hasSeveralListings ? listingName : undefined
+        }))
+    };
+}
+
 /** One limit: its units, the counter and why the rest cannot be ticked. */
 function UnitList({
-    choice: { limitKey, targetLimit, units },
+    choice,
     chosen,
     onChange,
     disabled,
@@ -147,39 +183,45 @@ function UnitList({
     t
 }: {
     readonly disabled: boolean;
-    readonly choice: PlanChangeUnitChoice;
+    readonly choice: KeepChoice;
     readonly chosen: readonly string[];
     readonly onChange: KeepUnits['change'];
     readonly locale: SupportedLocale;
     readonly t: TranslationFn;
 }) {
     const reasonId = useId();
-    const nouns = [...new Set(units.map(({ unitNoun }) => unitNoun))];
-    const isFeminine = nouns.every(
-        (noun) => t(`accommodation-units.unit_noun.${noun}.gender`) === 'feminine'
-    );
+    const { tPlural } = createTranslations(locale);
+    const { limitKey, targetLimit } = choice;
+    const { legend, isFeminine, items } = describeChoice({ choice, locale, t });
     const agreement = `${ROOT}.${isFeminine ? 'feminine' : 'masculine'}`;
     const isFull = chosen.length >= targetLimit;
-    const hasSeveralListings = new Set(units.map(({ listingName }) => listingName)).size > 1;
 
     return (
         <div
             className={styles.list}
             data-testid={`keep-units-list-${limitKey}`}
         >
+            {isListingChoice(choice) && (
+                <p data-testid="keep-listings-intro">
+                    {tPlural(`${ROOT}.listings.intro`, targetLimit, {
+                        count: targetLimit,
+                        published: items.length
+                    })}
+                </p>
+            )}
             <CheckboxGroup
-                legend={unitWords({ nouns, locale, t })}
+                legend={legend}
                 locale={locale}
                 disabled={disabled}
             >
-                {units.map(({ id, name, listingName }) => {
+                {items.map(({ id, name, listingName }) => {
                     const isChecked = chosen.includes(id);
                     const isLocked = isFull && !isChecked;
                     return (
                         <Checkbox
                             key={id}
                             label={name}
-                            description={hasSeveralListings ? listingName : undefined}
+                            description={listingName}
                             checked={isChecked}
                             disabled={disabled || isLocked}
                             aria-describedby={isLocked ? reasonId : undefined}

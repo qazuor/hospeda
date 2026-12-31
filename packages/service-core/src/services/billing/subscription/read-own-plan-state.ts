@@ -48,6 +48,7 @@ import { buildPendingAuthorization } from './pending-authorization-block';
 import { readDeclinedPlanChanges } from './read-declined-plan-changes';
 import { readOpenSuccessors } from './read-open-successors';
 import { readScheduledChanges } from './read-scheduled-changes';
+import { resolveCourtesyPlanChangeFrom } from './temporary-courtesy-window';
 
 const logger = createLogger('read-own-subscriptions');
 const arsCurrencySchema = z.literal('ARS');
@@ -337,7 +338,17 @@ export async function readOwnSubscriptions(input: {
                     (openPause.reason === 'CUSTOMER_REQUEST' || openPause.reason === 'COURTESY')
                         ? {
                               reason: openPause.reason,
-                              expectedEndAt: openPause.expectedEndAt?.toISOString() ?? null
+                              expectedEndAt: openPause.expectedEndAt?.toISOString() ?? null,
+                              ...(openPause.reason === 'COURTESY'
+                                  ? {
+                                        planChangeFrom:
+                                            resolveCourtesyPlanChangeFrom({
+                                                vertical: row.vertical,
+                                                paymentMethod: row.paymentMethod,
+                                                expectedEndAt: openPause.expectedEndAt
+                                            })?.toISOString() ?? null
+                                    }
+                                  : {})
                           }
                         : null,
                 promo: livePromos.length > 0 ? { endsAt: null } : null,

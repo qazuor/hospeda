@@ -101,7 +101,7 @@ export function PlanCatalogScreen() {
                                 key={value}
                                 value={value}
                             >
-                                {value}
+                                {tr(`admin-billing.permanentGrants.verticals.${value}`)}
                             </option>
                         ))}
                     </select>

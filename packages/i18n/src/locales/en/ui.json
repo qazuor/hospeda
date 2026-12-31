@@ -302,6 +302,9 @@
         "accept": "View in English",
         "dismiss": "Close the language notice"
     },
+    "feedback": {
+        "paused": "Reports are paused for now."
+    },
     "preferenceErrors": {
         "languageNotSaved": "We could not save the language to your account. Try again.",
         "themeNotSaved": "We could not save the theme to your account. Try again."

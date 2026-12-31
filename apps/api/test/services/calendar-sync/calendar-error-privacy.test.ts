@@ -228,7 +228,7 @@ describe('a failed calendar query leaks no value (HOS-4082)', () => {
     });
 
     it.each([
-        ['listing the calendars', () => listGoogleCalendars({ accommodationId: 'acc-1' })],
+        ['listing the calendars', () => listGoogleCalendars(listing)],
         ['choosing a calendar', () => selectGoogleCalendar({ ...listing, calendarId: 'any' })]
     ])('%s answers the code', async (_name, run) => {
         mocks.getGoogleCredentialByConnection.mockRejectedValue(failedCalendarQuery());

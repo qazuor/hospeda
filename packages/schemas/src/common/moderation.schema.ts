@@ -83,23 +83,3 @@ export const ModerationSchema = z.object({
     ...BaseModerationFields
 });
 export type Moderation = z.infer<typeof ModerationSchema>;
-
-/**
- * Response schema for `GET /api/v1/admin/moderation/pending-count`.
- *
- * Returns the count of content items in PENDING moderation state across
- * the content entities that are moderated: destinations, posts and events. Accommodations
- * are not part of it: they have no moderation state (HOS-4157).
- *
- * - `byEntity`: per-entity breakdown of PENDING items.
- * - `total`: sum of the three entity counts.
- */
-export const ModerationPendingCountSchema = z.object({
-    total: z.number().int().min(0),
-    byEntity: z.object({
-        destinations: z.number().int().min(0),
-        posts: z.number().int().min(0),
-        events: z.number().int().min(0)
-    })
-});
-export type ModerationPendingCount = z.infer<typeof ModerationPendingCountSchema>;

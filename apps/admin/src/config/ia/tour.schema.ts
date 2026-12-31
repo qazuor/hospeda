@@ -76,7 +76,7 @@ export const DATA_TOUR_SECTION_PREFIX = 'main-menu-section-' as const;
  * |----|----------|
  * | `main-menu` | `MainMenu.tsx` — the full top-level navigation menu |
  * | `sidebar` | `Sidebar.tsx` — the secondary left navigation rail |
- * | `dashboard-region` | Dashboard page — the main widget grid area |
+ * | `pending-work` | `/pendientes` — the pending work inbox, the panel home |
  * | `quick-create` | `QuickCreate.tsx` — the "+" quick-create button in the topbar |
  * | `command-palette` | `Header.tsx` — the Cmd+K command-palette trigger |
  * | `notifications` | `Header.tsx` — the notification bell button |
@@ -88,7 +88,7 @@ export const DATA_TOUR_SECTION_PREFIX = 'main-menu-section-' as const;
 export const KNOWN_DATA_TOUR_IDS: ReadonlySet<string> = new Set([
     'main-menu',
     'sidebar',
-    'dashboard-region',
+    'pending-work',
     'quick-create',
     'command-palette',
     'notifications',
@@ -293,7 +293,7 @@ export type TourRole = z.infer<typeof TourRoleSchema>;
  * Object-level invariants (enforced by `.superRefine`):
  * - `kind === 'contextual'` → `route` is required.
  * - `kind === 'welcome'` → `route` must be absent (welcome tours fire on the
- *   dashboard regardless of current route via the redirect logic — D13).
+ *   panel home regardless of current route via the redirect logic — D13).
  * - All step `id` values within a single tour must be unique.
  *
  * @example
@@ -342,7 +342,7 @@ export const TourSchema = z
 
         /**
          * Tour category.
-         * - `'welcome'` — shown once on first login, triggers from `/dashboard`.
+         * - `'welcome'` — shown once on first login, triggers from `/pendientes`.
          * - `'contextual'` — shown once on first visit to a specific route.
          */
         kind: z.enum(['welcome', 'contextual']),
@@ -369,7 +369,7 @@ export const TourSchema = z
          * When and how this tour is triggered automatically.
          *
          * - `'auto-first-visit'` — triggered automatically the first time the
-         *   user visits the associated route (welcome → `/dashboard`; contextual
+         *   user visits the associated route (welcome → `/pendientes`; contextual
          *   → the tour's `route`). Respects the version check.
          * - `'manual'` — only triggered when the user explicitly requests it
          *   ("Ver guía" / "Ver guía de esta página"). Version check is ignored.

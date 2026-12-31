@@ -19,6 +19,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PermissionOverridesCard } from '@/features/users/components/permissions/PermissionOverridesCard';
+import { UserRoleHistory } from '@/features/users/components/roles/UserRoleHistory';
 import { UserRolesCard } from '@/features/users/components/roles/UserRolesCard';
 import { UserSiblingPageShell } from '@/features/users/components/UserSiblingPageShell';
 import { useTranslations } from '@/hooks/use-translations';
@@ -97,6 +98,13 @@ function PermissionsBody({ userId }: { readonly userId: string }) {
             {/* Direct permission overrides (SPEC-170): live grant/deny management. */}
             <PermissionGate permissions={[PermissionEnum.PERMISSION_VIEW]}>
                 <PermissionOverridesCard userId={userId} />
+            </PermissionGate>
+
+            <PermissionGate permissions={[PermissionEnum.USER_READ_ALL]}>
+                <UserRoleHistory
+                    key={userId}
+                    userId={userId}
+                />
             </PermissionGate>
         </div>
     );

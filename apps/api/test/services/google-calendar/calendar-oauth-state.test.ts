@@ -46,6 +46,19 @@ describe('calendar-oauth-state', () => {
         expect(second).toBeNull();
     });
 
+    it('carries the unit, keeps it out of the token and gives it back once (HOS-4098)', () => {
+        const request = {
+            accommodationId: 'acc-1',
+            userId: 'user-1',
+            unit: { unitId: 'unit-coral', ownerId: 'user-1' }
+        };
+        const state = generateCalendarOAuthState(request);
+
+        expect(state).toMatch(/^[0-9a-f]{64}$/);
+        expect(validateAndConsumeCalendarOAuthState(state)).toEqual(request);
+        expect(validateAndConsumeCalendarOAuthState(state)).toBeNull();
+    });
+
     it('returns null for an unknown token', () => {
         expect(validateAndConsumeCalendarOAuthState('never-issued')).toBeNull();
     });

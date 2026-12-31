@@ -115,7 +115,12 @@ export const CalendarProviderConnectionSchema = z.object({
      * Google only (HOS-3112): `true` when the last sync succeeded but left no
      * occupancy row from this calendar, so the host should check it is the right one.
      */
-    noOccupancyFound: z.boolean().optional()
+    noOccupancyFound: z.boolean().optional(),
+    /**
+     * Google only (HOS-4098): `true` when the account is connected but the owner has not chosen
+     * which calendar to sync, so nothing is read yet. Absent otherwise.
+     */
+    needsCalendarSelection: z.boolean().optional()
 });
 
 /** TypeScript type for {@link CalendarProviderConnectionSchema}. */

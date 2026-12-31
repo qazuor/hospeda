@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { localizeRedactionTokens } from '../src/redaction-labels';
+import { replaceRedactionTokens } from '../src/redaction-tokens';
 
 describe('localizeRedactionTokens', () => {
     it.each([
@@ -41,5 +42,15 @@ describe('localizeRedactionTokens', () => {
         expect(localizeRedactionTokens({ text: '[REDACTED_OTHER]', locale: 'es' }).text).toBe(
             '[REDACTED_OTHER]'
         );
+    });
+});
+
+describe('replaceRedactionTokens', () => {
+    it('uses the label the caller gives and leaves a marker without one', () => {
+        const { text } = replaceRedactionTokens({
+            text: '[REDACTED_EMAIL] y [REDACTED_CARD]',
+            labelOf: (key) => (key === 'common.redactedContact.email' ? '[email]' : undefined)
+        });
+        expect(text).toBe('[email] y [REDACTED_CARD]');
     });
 });

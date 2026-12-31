@@ -7,7 +7,7 @@
  * the model delegates to them and keeps the logging and the error contract.
  */
 import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
-import { and, asc, eq, isNull, notInArray, type SQL } from 'drizzle-orm';
+import { and, asc, eq, isNull, notInArray, or, type SQL } from 'drizzle-orm';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
@@ -38,6 +38,8 @@ export interface UpsertConnectionInput extends ConnectionScope {
     readonly tokenExpiresAt?: Date | null;
     /** Digest of the calendar (HOS-4085). Omitted, it stays NULL until the next sync. */
     readonly feedDigest?: string | null;
+    /** Digest of the account behind it (HOS-4082). Omitted, the next sync fills it in. */
+    readonly providerAccountDigest?: string | null;
     readonly createdById: string;
 }
 
@@ -87,7 +89,7 @@ function isLegacyUniqueViolation(error: unknown): boolean {
 /**
  * Creates the connection, or re-establishes it in place, keyed by listing, unit and provider.
  *
- * Reconnecting replaces the feed digest and clears the account one: the stored ones may
+ * Reconnecting replaces both digests, or clears the ones that are not given: the stored ones may
  * belong to another feed URL or account.
  *
  * While the old `(accommodation, provider)` index coexists with the per-unit one, two
@@ -122,7 +124,7 @@ export async function upsertConnectionByScope({
         tokenScope: connection.tokenScope ?? null,
         tokenExpiresAt: connection.tokenExpiresAt ?? null,
         feedDigest: connection.feedDigest ?? null,
-        providerAccountDigest: null,
+        providerAccountDigest: connection.providerAccountDigest ?? null,
         lastSyncStatus: 'PENDING' as const,
         isActive: true,
         updatedAt: now
@@ -322,11 +324,64 @@ export async function findAccountRevocationContext({
     };
 }
 
+/**
+ * Whether revoking the grant of a Google account could cut a connection that works (HOS-4098).
+ *
+ * For a grant that was just issued and is not stored, so there is no row to start from, as
+ * {@link findAccountRevocationContext} needs. Google keeps one grant per account, whoever owns the
+ * listing, so an equal digest counts anywhere. One not known yet counts when it is of that owner
+ * or of that listing, which may have changed hands meanwhile.
+ *
+ * @param input.db - The client to run on.
+ * @param input.providerAccountDigest - The digest of the account.
+ * @param input.ownerId - Who the grant was asked for.
+ * @param input.accommodationId - The listing it was asked for.
+ * @returns `true` when an active connection uses the account, or may use it.
+ */
+export async function isGoogleAccountInUse({
+    db,
+    providerAccountDigest,
+    ownerId,
+    accommodationId
+}: {
+    readonly db: DrizzleClient;
+    readonly providerAccountDigest: string;
+    readonly ownerId: string;
+    readonly accommodationId: string;
+}): Promise<boolean> {
+    const rows = await db
+        .select({ id: accommodationCalendarSync.id })
+        .from(accommodationCalendarSync)
+        .innerJoin(accommodations, eq(accommodations.id, accommodationCalendarSync.accommodationId))
+        .where(
+            and(
+                isNull(accommodations.deletedAt),
+                eq(accommodationCalendarSync.provider, OccupancySourceEnum.GOOGLE_CALENDAR),
+                eq(accommodationCalendarSync.isActive, true),
+                or(
+                    eq(accommodationCalendarSync.providerAccountDigest, providerAccountDigest),
+                    and(
+                        isNull(accommodationCalendarSync.providerAccountDigest),
+                        or(
+                            eq(accommodations.ownerId, ownerId),
+                            eq(accommodations.id, accommodationId)
+                        )
+                    )
+                )
+            )
+        )
+        .limit(1);
+    return rows.length > 0;
+}
+
 /** The sync health of one connection, without its address, credential or digests. */
 export type UnitCalendarHealth = Pick<
     AccommodationCalendarSync,
     'provider' | 'isActive' | 'lastSyncAt' | 'lastSyncStatus' | 'lastErrorMessage'
->;
+> & {
+    /** Present when the account is connected and the owner has not chosen its calendar (HOS-4098). */
+    readonly needsCalendarSelection?: true;
+};
 
 /** The calendars of one unit. */
 export interface UnitCalendarConnections {
@@ -360,7 +415,8 @@ export async function findUnitCalendarConnections({
                 isActive: sync.isActive,
                 lastSyncAt: sync.lastSyncAt,
                 lastSyncStatus: sync.lastSyncStatus,
-                lastErrorMessage: sync.lastErrorMessage
+                lastErrorMessage: sync.lastErrorMessage,
+                externalCalendarId: sync.externalCalendarId
             }
         })
         .from(accommodationUnits)
@@ -383,7 +439,18 @@ export async function findUnitCalendarConnections({
     const units = new Map<string, UnitCalendarHealth[]>();
     for (const { unitId, connection } of rows) {
         const connections = units.get(unitId) ?? [];
-        if (connection !== null) connections.push(connection as UnitCalendarHealth);
+        if (connection !== null) {
+            // The id of a Google calendar is an email address: only its absence gets out.
+            const { externalCalendarId, ...health } = connection;
+            const needsCalendarSelection =
+                health.isActive &&
+                health.provider === OccupancySourceEnum.GOOGLE_CALENDAR &&
+                externalCalendarId === null;
+            connections.push({
+                ...health,
+                ...(needsCalendarSelection ? { needsCalendarSelection } : {})
+            } as UnitCalendarHealth);
+        }
         units.set(unitId, connections);
     }
     return [...units].map(([unitId, connections]) => ({ unitId, connections }));

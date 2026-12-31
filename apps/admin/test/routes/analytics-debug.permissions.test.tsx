@@ -97,7 +97,7 @@ describe('analytics debug permissions (HOS-3953)', () => {
             PermissionEnum.SYSTEM_MAINTENANCE_MODE
         ]);
 
-        await waitFor(() => expect(history.location.pathname).toBe('/dashboard'));
+        await waitFor(() => expect(history.location.pathname).toBe('/pendientes'));
 
         expect(screen.queryByText('admin-pages.analytics.debug.title')).not.toBeInTheDocument();
         expect(fetchApi).not.toHaveBeenCalled();

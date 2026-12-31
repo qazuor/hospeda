@@ -17,6 +17,11 @@ const REASON_KEYS: Readonly<Record<string, TranslationKey>> = {
     DIRECT_EMAIL_TEST_SEND_FAILED: 'admin-direct-email.errors.testSendFailed',
     DIRECT_EMAIL_TEMPLATE_NOT_FOUND: 'admin-direct-email.errors.templateNotFound',
     DIRECT_EMAIL_PERMISSION_DENIED: 'admin-direct-email.errors.permissionDenied',
+    DIRECT_EMAIL_AUDIENCE_CHANGED: 'admin-direct-email.errors.groupChanged',
+    DIRECT_EMAIL_GROUP_EMPTY: 'admin-direct-email.errors.groupEmpty',
+    DIRECT_EMAIL_GROUP_TOO_LARGE: 'admin-direct-email.errors.groupTooLarge',
+    DIRECT_EMAIL_GROUP_IN_PROGRESS: 'admin-direct-email.errors.groupInProgress',
+    DIRECT_EMAIL_IDEMPOTENCY_KEY_CONFLICT: 'admin-direct-email.errors.keyConflict',
     DIRECT_EMAIL_SUPPRESSION_OPT_OUT_LOCKED: 'admin-direct-email.errors.optOutLocked'
 };
 

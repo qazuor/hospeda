@@ -23,6 +23,7 @@ class NoteService extends BaseService {
     save(input: {
         note: string;
         privateLogInput?: Readonly<Record<string, unknown>>;
+        logOutput?: (result: { stored: string }) => unknown;
         fails?: boolean;
     }) {
         return this.runWithLoggingAndValidation({
@@ -30,6 +31,7 @@ class NoteService extends BaseService {
             input: { actor, note: input.note },
             schema: z.object({ note: z.string() }),
             privateLogInput: input.privateLogInput,
+            logOutput: input.logOutput,
             execute: async ({ note }) => {
                 if (input.fails) throw new Error(`insert failed: ${note}`);
                 return { stored: note };
@@ -62,6 +64,17 @@ describe('BaseService: log of a sensitive operation', () => {
         expect(result.data).toEqual({ stored: 'Guest Jane Roe' });
         expect(logged()).toContain('Completed Note.save');
         expect(logged()).toContain('units');
+        expect(logged()).not.toContain('Jane Roe');
+    });
+
+    it('logs what the operation declares safe of its result', async () => {
+        await new NoteService().save({
+            note: 'Guest Jane Roe',
+            privateLogInput: { units: 2 },
+            logOutput: ({ stored }) => ({ letters: stored.length })
+        });
+
+        expect(logged()).toContain('letters');
         expect(logged()).not.toContain('Jane Roe');
     });
 

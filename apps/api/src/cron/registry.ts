@@ -29,6 +29,7 @@ import {
     dbTimeoutsProbeBudgetJob,
     dbTimeoutsProbeIdleJob,
     destinationWeatherFetchJob,
+    directEmailGroupSenderJob,
     emailOutboxSenderJob,
     entityViewsPurgeJob,
     exchangeRateFetchJob,
@@ -133,6 +134,8 @@ export const cronJobs: CronJobDefinition[] = [
     notificationScheduleJob,
     // HOS-1423: the email outbox sender (unit U2).
     emailOutboxSenderJob,
+    // HOS-3827: the direct email to a group.
+    directEmailGroupSenderJob,
     // HOS-2780: the outbound integrations relay (translate step only in PR 1).
     integrationRelayJob,
     // HOS-2780 PR 5: the 400-day retention of integration events.

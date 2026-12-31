@@ -17,6 +17,7 @@ import {
     fillFeedDigest,
     findConnectedFeed,
     getDb,
+    holdListingOfOwner,
     lockCalendarFeedsOfOwner,
     lockCalendarScope,
     shareListingForCalendarWrite,
@@ -50,19 +51,25 @@ export const isDigestClash = (error: unknown): boolean => {
  * BEFORE calling this: nothing may wait on the network while the lock is held.
  *
  * @param input.scope - The connection being saved. Reconnecting it is always allowed.
- * @param input.feedDigest - The digest of its calendar.
+ * @param input.feedDigest - The digest of its calendar, or `null` when it reads none yet: then
+ *   nothing can clash and the rest is checked all the same (HOS-4098).
+ * @param input.expectedOwnerId - When given, the listing must still be of that owner, and it
+ *   cannot change hands until the save commits (HOS-4098).
  * @param input.save - Writes the connection with the given transaction.
  * @returns Whatever `save` returns.
  * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED` (409) with `unitName` and `listingName`,
- *   or `NOT_FOUND` when the listing does not exist, is deleted or the unit is not a live one of it.
+ *   or `NOT_FOUND` when the listing does not exist, is deleted or is no longer of the expected
+ *   owner, or the unit is not a live one of it.
  */
 export async function saveUnlessConnected<T>({
     scope,
     feedDigest,
+    expectedOwnerId,
     save
 }: {
     readonly scope: ConnectionScope;
-    readonly feedDigest: string;
+    readonly feedDigest: string | null;
+    readonly expectedOwnerId?: string;
     readonly save: (tx: DrizzleClient) => Promise<T>;
 }): Promise<T> {
     let ownerId: string | null = null;
@@ -78,10 +85,10 @@ export async function saveUnlessConnected<T>({
                 throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
             }
             // Behind the lock: a merge that this waited for deleted the listing (HOS-55).
-            const isLive = await shareListingForCalendarWrite({
-                tx,
-                accommodationId: scope.accommodationId
-            });
+            const { accommodationId } = scope;
+            const isLive = await (expectedOwnerId === undefined
+                ? shareListingForCalendarWrite({ tx, accommodationId })
+                : holdListingOfOwner({ tx, accommodationId, ownerId: expectedOwnerId }));
             if (!isLive) {
                 throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
             }
@@ -96,7 +103,10 @@ export async function saveUnlessConnected<T>({
             ) {
                 throw entityNotFoundError({ entityName: 'accommodationUnit' });
             }
-            const connected = await findConnectedFeed({ db: tx, ownerId, scope, feedDigest });
+            const connected =
+                feedDigest === null
+                    ? null
+                    : await findConnectedFeed({ db: tx, ownerId, scope, feedDigest });
             if (connected !== null) throw alreadyConnected(connected);
             return save(tx);
         });
@@ -104,7 +114,9 @@ export async function saveUnlessConnected<T>({
         // A sync completing an old digest does not take the lock, so the index can still
         // refuse the row. The transaction is gone: look for the other unit outside it.
         // Whoever catches this logs it, and a failed query carries the digest and the tokens.
-        if (ownerId === null || !isDigestClash(error)) throw hideQueryValues({ error });
+        if (ownerId === null || feedDigest === null || !isDigestClash(error)) {
+            throw hideQueryValues({ error });
+        }
         const connected = await findConnectedFeed({
             db: getDb(),
             ownerId,

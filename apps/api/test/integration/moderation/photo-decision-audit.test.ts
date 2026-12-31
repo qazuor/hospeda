@@ -40,10 +40,10 @@ it('records effective fields only on committed decisions', async () => {
         destinationId: await createDestination(),
         status: PublicationStatusEnum.DRAFT
     });
-    const [other, own] = await getDb()
+    const [other, own, selfApproved] = await getDb()
         .insert(accommodationMedia)
         .values(
-            [null, actorId].map((uploadedById, sortOrder) => ({
+            [null, actorId, actorId].map((uploadedById, sortOrder) => ({
                 accommodationId: listingId,
                 sortOrder,
                 uploadedById,
@@ -52,10 +52,10 @@ it('records effective fields only on committed decisions', async () => {
             }))
         )
         .returning();
-    if (!other || !own) throw new Error('Missing photo fixtures');
+    if (!other || !own || !selfApproved) throw new Error('Missing photo fixtures');
     const missing = crypto.randomUUID();
     for (const [id, decision, status, fields] of [
-        [own.id, 'APPROVED', 403, []],
+        [selfApproved.id, 'APPROVED', 200, ['moderationState', 'reviewedAt', 'reviewedById']],
         [missing, 'APPROVED', 404, []],
         [other.id, 'APPROVED', 200, ['moderationState', 'reviewedAt', 'reviewedById']],
         [other.id, 'REJECTED', 409, []],

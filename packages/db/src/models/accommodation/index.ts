@@ -20,6 +20,7 @@ export {
     fillProviderAccountDigest,
     findAccountRevocationContext,
     findUnitCalendarConnections,
+    isGoogleAccountInUse,
     type UnitCalendarConnections
 } from './calendar-sync-unit-queries.ts';
 export * from './feature.model.ts';

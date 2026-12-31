@@ -6,7 +6,7 @@ import {
     PermissionEnum,
     SetCyclePriceRequestSchema
 } from '@repo/schemas';
-import { previewCyclePrice, setCyclePrice } from '@repo/service-core';
+import { previewCyclePrice, purgePricingPagesCache, setCyclePrice } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getRequestCorrelationId } from '../../../lib/request-context.js';
 import { getActorFromContext } from '../../../utils/actor.js';
@@ -77,6 +77,7 @@ export const adminSetCyclePriceRoute = createAdminRoute({
                     currency: 'ARS'
                 }
             });
+            await purgePricingPagesCache({ triggeredBy: actor.id });
             return result;
         } catch (error) {
             return answerCyclePriceRejection({ error, ctx });

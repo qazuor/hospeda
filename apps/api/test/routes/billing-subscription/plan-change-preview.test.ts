@@ -77,7 +77,19 @@ describe('GET /protected/billing-subscription/:id/plan-change-preview', () => {
                 listingsToUnpublish: 2
             }
         ],
-        [{ outcome: 'UNAVAILABLE' }, { outcome: 'UNAVAILABLE' }]
+        [{ outcome: 'UNAVAILABLE' }, { outcome: 'UNAVAILABLE' }],
+        [
+            {
+                outcome: 'UNAVAILABLE',
+                fromCommonPlan: true,
+                availableFrom: new Date('2027-01-13T10:00:00.000Z')
+            },
+            {
+                outcome: 'UNAVAILABLE',
+                fromCommonPlan: true,
+                availableFrom: '2027-01-13T10:00:00.000Z'
+            }
+        ]
     ])('answers the owner the $outcome preview', async (preview, expected) => {
         mocks.previewPlanChange.mockResolvedValue(preview);
 

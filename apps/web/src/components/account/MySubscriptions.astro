@@ -168,7 +168,7 @@ const renewalKind = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
                     {row.status === 'GRACE_PERIOD' && row.paymentMethod === 'CARD' && <LinkButton size="md" external locale={locale} href={MERCADO_PAGO_SUBSCRIPTIONS_URL} data-testid="my-subscription-update-card">{t('account.subscription.mine.updateCard.cta')}</LinkButton>}
                     {resubscribeVertical && <ResubscribeOffer client:visible subscriptionId={row.id} vertical={resubscribeVertical} planName={summary.title} plansHref={buildUrl({ locale, path: plansPathForVertical({ vertical: row.vertical }) })} locale={locale} />}
                     {row.status === 'ACTIVE' && <PauseOffer client:visible subscriptionId={row.id} locale={locale} vertical={row.vertical} />}
-                    {!row.succession?.checkoutOpen && row.status === 'ACTIVE' && <PlanChangeOffer client:visible subscriptionId={row.id} vertical={row.vertical as PricingSituationVertical} locale={locale} promo={row.promo !== null} courtesyMonths={totalCourtesyMonths({ row, deferredCourtesies: result.deferredCourtesies })} />}
+                    {!row.succession?.checkoutOpen && row.status === 'ACTIVE' && <PlanChangeOffer client:visible subscriptionId={row.id} vertical={row.vertical as PricingSituationVertical} locale={locale} promo={row.promo !== null} courtesyMonths={totalCourtesyMonths({ row, deferredCourtesies: result.deferredCourtesies })} liveCourtesyMonths={row.liveCourtesyMonths} />}
                     {row.status === 'ACTIVE' && row.paymentMethod === 'CARD' && row.scheduledChange?.undoable && row.scheduledChange.target && <ScheduledChangeUndo
                         client:visible
                         subscriptionId={row.id}

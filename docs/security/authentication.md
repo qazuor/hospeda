@@ -350,7 +350,7 @@ export function SignUpForm() {
     });
 
     if (response.ok) {
-      window.location.href = '/dashboard';
+      window.location.href = '/pendientes';
     }
   };
 
@@ -448,7 +448,7 @@ export function SignInForm() {
     });
 
     if (response.ok) {
-      window.location.href = '/dashboard';
+      window.location.href = '/pendientes';
     }
   };
 
@@ -1053,7 +1053,7 @@ export const deleteAccommodationRoute = createOpenApiRoute({
 
 import { defineMiddleware } from 'astro:middleware';
 
-const protectedRoutes = ['/dashboard', '/accommodations/new', '/profile'];
+const protectedRoutes = ['/mi-cuenta', '/accommodations/new', '/profile'];
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const isProtected = protectedRoutes.some(route =>
@@ -1610,7 +1610,7 @@ describe('DELETE /accommodations/:id - Authorization', () => {
 localStorage.setItem('session', sessionData); // INSECURE!
 
 // Never expose session tokens in URL
-window.location.href = `/dashboard?token=${token}`; // INSECURE!
+window.location.href = `/pendientes?token=${token}`; // INSECURE!
 ```
 
 ### HTTPS Only
