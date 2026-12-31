@@ -109,7 +109,8 @@ describe('conversation write attribution (PostgreSQL)', () => {
             expect(payload).not.toMatch(/failed query|update.*conversations|test_archive_failure/i);
             expect(response.status).toBe(500);
             expect(JSON.parse(payload)).toMatchObject({
-                error: { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred' }
+                // The write runs in a transaction, which reports its failure as a database error.
+                error: { code: 'DATABASE_ERROR', message: 'A database error occurred' }
             });
         } finally {
             await db.execute(sql`ALTER TABLE conversations DROP CONSTRAINT test_archive_failure`);
