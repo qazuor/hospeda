@@ -279,8 +279,70 @@
             "manual": "Added by you",
             "bar": "{{name}}, {{source}}. Check-in {{from}}, check-out {{to}}.",
             "more": "See all the stays on {{date}}: {{count}}",
-            "readOnly": "For now this calendar is only for viewing: tapping a day or a bar opens nothing.",
-            "loadError": "We couldn't load the calendar. Try again."
+            "loadError": "We couldn't load the calendar. Try again.",
+            "dorm": {
+                "fullCount": "Full dorms: {{count}}",
+                "freeCount": "Dorms with room: {{count}}",
+                "free": "With room",
+                "help": "Mark it as full when there are no beds left."
+            },
+            "day": {
+                "list": "Stays on {{date}}",
+                "none": "Nothing is marked for this day.",
+                "markOther": {
+                    "feminine": "Mark another one as taken",
+                    "masculine": "Mark another one as taken"
+                },
+                "markOtherDorm": "Mark another one as full"
+            },
+            "stay": {
+                "arrive": "Check-in",
+                "leave": "Check-out",
+                "note": "Note",
+                "change": "To change the dates or the note, remove it and mark it again.",
+                "synced": "To change it, go to {{source}}. It updates here on its own.",
+                "syncedOther": "To change it, go to the calendar it came from. It updates here on its own.",
+                "remove": "Remove, it's free now",
+                "removeDorm": "Remove, there is room",
+                "removed": "Done. {{name}} is free {{dates}}.",
+                "removedDorm": "Done. {{name}} has room {{dates}}.",
+                "stillTaken": "Done. We removed what you had added, but {{name}} still has dates taken by {{source}}.",
+                "error": "We couldn't remove it. Try again.",
+                "unconfirmed": "We couldn't confirm whether it was removed. Check the calendar before you try again."
+            },
+            "block": {
+                "title": {
+                    "feminine": "Mark as taken",
+                    "masculine": "Mark as taken"
+                },
+                "titleDorm": "Mark as full",
+                "units": "Which {{nouns}} do you want to mark?",
+                "all": {
+                    "feminine": "Select all",
+                    "masculine": "Select all"
+                },
+                "leaveHint": "That day stays free for another check-in.",
+                "save": "Save",
+                "saved": "Done. Dates marked: {{dates}}.",
+                "dates": "from {{from}} to {{to}}",
+                "taken": {
+                    "feminine": "{{name}} is already taken {{dates}}.",
+                    "masculine": "{{name}} is already taken {{dates}}."
+                },
+                "takenDorm": "{{name}} is already full {{dates}}.",
+                "error": {
+                    "units": {
+                        "feminine": "Choose at least one.",
+                        "masculine": "Choose at least one."
+                    },
+                    "date": "Choose a date.",
+                    "past": "Check-in can't be before today.",
+                    "order": "Check-out has to be after check-in.",
+                    "fields": "Check the marked fields.",
+                    "save": "We couldn't save. Try again.",
+                    "unconfirmed": "We couldn't confirm whether it was saved. Check the calendar before you save again."
+                }
+            }
         }
     },
     "create": {

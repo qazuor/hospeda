@@ -1,0 +1,72 @@
+/* unit-calendar-dialogs.module.css — the dialogs of the calendar of a complex or hotel (HOS-55). */
+
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.hint,
+.errorLine {
+    margin: 0;
+}
+
+.hint {
+    font: var(--app-ui);
+    color: var(--core-muted-foreground);
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.list > li + li {
+    border-block-start: 1px solid var(--border);
+}
+
+.stay,
+.room {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--control-h-lg);
+    padding: var(--space-2);
+    color: var(--popover-foreground);
+    font: var(--app-control);
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.stay {
+    gap: var(--space-1);
+    margin: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    cursor: pointer;
+}
+
+.stay:hover {
+    background-color: var(--muted);
+}
+
+.stay:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+}
+
+.stayDetail {
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}
+
+/* Two dates side by side when they fit: about 9rem each, with the calendar icon of the browser. */
+.dates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: var(--space-4);
+}
