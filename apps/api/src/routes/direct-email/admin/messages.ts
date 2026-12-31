@@ -27,8 +27,8 @@ import { createAdminListRoute, createAdminRoute } from '../../../utils/route-fac
 import { z } from '../../../utils/zod';
 import { getDirectEmailMessageService, unwrapDirectEmailResult } from '../_singletons';
 
-/** Per-admin cap on sends and test sends: each call can reach up to 20 mailboxes. */
-const SEND_RATE_LIMIT = { requests: 10, windowMs: 60_000 } as const;
+/** Per-admin cap on each route that sends or tests: a call can reach up to 20 mailboxes. */
+export const SEND_RATE_LIMIT = { requests: 10, windowMs: 60_000 } as const;
 
 /** GET /: paginated history, newest first. */
 export const adminListDirectEmailsRoute = createAdminListRoute({

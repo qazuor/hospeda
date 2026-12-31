@@ -121,12 +121,24 @@ const BUSINESS_REFUSAL_CODE_REASONS: ReadonlySet<string> = new Set([
     VENUE_EVENT_REMINDER_TOO_LATE_REASON
 ]);
 
+/**
+ * Reasons of a well-formed request the server cannot act on: 422, keeping `VALIDATION_ERROR`
+ * (HOS-3829). The service has a single code for these and for a bad shape, which is a 400.
+ */
+const UNPROCESSABLE_REASONS: ReadonlySet<string> = new Set([
+    'DIRECT_EMAIL_GROUP_EMPTY',
+    'DIRECT_EMAIL_GROUP_TOO_LARGE'
+]);
+
 /** Resolve transport overrides for specific typed service refusals in either error handler. */
 export function resolveServiceErrorOverride(error: {
     readonly code: ServiceErrorCode;
     readonly reason?: string;
 }):
-    | { readonly statusCode: 422; readonly code: 'SEND_MODE_NOT_AVAILABLE' }
+    | {
+          readonly statusCode: 422;
+          readonly code: 'SEND_MODE_NOT_AVAILABLE' | ServiceErrorCode.VALIDATION_ERROR;
+      }
     | { readonly statusCode: 409; readonly code: string }
     | undefined {
     if (
@@ -134,6 +146,13 @@ export function resolveServiceErrorOverride(error: {
         error.reason === 'SEND_MODE_NOT_AVAILABLE'
     ) {
         return { statusCode: 422, code: error.reason };
+    }
+    if (
+        error.code === ServiceErrorCode.VALIDATION_ERROR &&
+        error.reason !== undefined &&
+        UNPROCESSABLE_REASONS.has(error.reason)
+    ) {
+        return { statusCode: 422, code: error.code };
     }
     if (
         error.code === ServiceErrorCode.ALREADY_EXISTS &&

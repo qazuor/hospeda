@@ -21,6 +21,9 @@ import {
 /** Most people one group send reaches. */
 export const DIRECT_EMAIL_GROUP_MAX_RECIPIENTS = 2000;
 
+/** Most people written to per minute, over every group send. */
+export const DIRECT_EMAIL_GROUP_RATE_LIMIT = 50;
+
 /** Confirmation of a group send. */
 export const SendDirectEmailGroupRequestSchema = z
     .object({
@@ -51,8 +54,11 @@ export const SendDirectEmailGroupResponseSchema = z.object({
 /** TypeScript type inferred from {@link SendDirectEmailGroupResponseSchema}. */
 export type SendDirectEmailGroupResponse = z.infer<typeof SendDirectEmailGroupResponseSchema>;
 
+/** `error.reason` of a confirmation whose group changed since the preview. */
+export const DIRECT_EMAIL_AUDIENCE_CHANGED_REASON = 'DIRECT_EMAIL_AUDIENCE_CHANGED';
+
 /**
- * Details of the 409 `DIRECT_EMAIL_AUDIENCE_CHANGED`: the new preview without its sample. Error
+ * Details of the 409 {@link DIRECT_EMAIL_AUDIENCE_CHANGED_REASON}: the new preview without its sample. Error
  * details end up in logs, so they never carry names or addresses.
  */
 export const DirectEmailAudienceChangedDetailsSchema = DirectEmailAudiencePreviewSchema.omit({

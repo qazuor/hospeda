@@ -1,4 +1,4 @@
-import { DirectEmailRecipientStatusEnum } from '@repo/schemas';
+import { DIRECT_EMAIL_GROUP_RATE_LIMIT, DirectEmailRecipientStatusEnum } from '@repo/schemas';
 import { and, asc, count, desc, eq, gt, inArray, isNull, lte, notInArray, or } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import { directEmailMessages } from '../../schemas/direct-email/direct_email_message.dbschema.ts';
@@ -15,10 +15,7 @@ import {
     selectEarlyNotices
 } from './directEmailGroupSend.queries.ts';
 
-/** Most attempts in any {@link DIRECT_EMAIL_GROUP_RATE_WINDOW_MS}, over every group send. */
-export const DIRECT_EMAIL_GROUP_RATE_LIMIT = 50;
-
-/** Length of the window of {@link DIRECT_EMAIL_GROUP_RATE_LIMIT}. */
+/** No window of this length has more than {@link DIRECT_EMAIL_GROUP_RATE_LIMIT} attempts. */
 export const DIRECT_EMAIL_GROUP_RATE_WINDOW_MS = 60_000;
 
 /** Attempts in a row without one accepted by the provider that stop a group send. */
