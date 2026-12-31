@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { adminLogger } from '@/utils/logger';
 import { type RotateKind, useRotateIntegrationCredential } from '../hooks/useIntegrations';
@@ -86,16 +87,22 @@ export function RotateCredentialDialog({
         }
     });
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open: kind !== null,
+        isDirty: () => form.state.isDirty,
+        onOpenChange: (open) => {
+            if (!open) {
+                setError(null);
+                form.reset();
+            }
+            onOpenChange(open);
+        }
+    });
+
     return (
         <Dialog
             open={kind !== null}
-            onOpenChange={(open) => {
-                if (!open) {
-                    setError(null);
-                    form.reset();
-                }
-                onOpenChange(open);
-            }}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent data-testid="integration-rotate-dialog">
                 <DialogHeader>
@@ -152,7 +159,7 @@ export function RotateCredentialDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => handleOpenChange(false)}
                         >
                             {t('admin-integrations.common.cancel')}
                         </Button>
@@ -168,6 +175,7 @@ export function RotateCredentialDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

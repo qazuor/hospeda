@@ -130,6 +130,17 @@ describe('conversion proposal', () => {
         expect(plan.photos[0]).toEqual({ destination: 'ARCHIVED', photoId: uuid(101) });
     });
 
+    it('chooses no cover when nobody approved the one of the target, and the plan still fits', () => {
+        const source = sourceOf([
+            listing(1, { photos: [photo(uuid(101), { isFeatured: true, isApproved: false })] }),
+            listing(2)
+        ]);
+        const plan = propose(source);
+        expect(plan.coverPhotoId).toBeNull();
+        expect(plan.photos[0]).toEqual({ destination: 'GENERAL', photoId: uuid(101) });
+        expect(findConversionPlanProblems({ plan, source })).toEqual([]);
+    });
+
     it('leaves the group without a price when the listing has none, and reads ARS by default', () => {
         const plan = propose(
             sourceOf([
@@ -262,6 +273,25 @@ describe('a plan that does not fit its conversion', () => {
         ['forgets an amenity', { amenities: [] }, 'AMENITY_WITHOUT_SCOPE']
     ])('is refused when it %s', (_case, change, reason) => {
         expect(reasons({ ...base, ...change })).toEqual([reason]);
+    });
+
+    it('is refused when nobody approved its cover, and says which photo it is', () => {
+        const pending = sourceOf([
+            listing(1, {
+                photos: [
+                    photo(uuid(101), { isFeatured: true }),
+                    photo(uuid(102), { isApproved: false })
+                ]
+            })
+        ]);
+        const plan = propose(pending);
+        expect(findConversionPlanProblems({ plan, source: pending })).toEqual([]);
+        expect(
+            findConversionPlanProblems({
+                plan: { ...plan, coverPhotoId: uuid(102) },
+                source: pending
+            })
+        ).toEqual([{ reason: 'COVER_NOT_APPROVED', ids: [uuid(102)] }]);
     });
 
     it('is refused when it has a unit of a foreign listing', () => {

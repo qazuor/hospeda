@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Route as ExperienceRoute } from '../../../src/routes/_authed/experiences/$id_.reviews';
-import { Route as VenueRoute } from '../../../src/routes/_authed/venues/$id_.reviews';
+import { Route as VenueRoute } from '../../../src/routes/_authed/catalogo/comer-y-salir/$id_.reviews';
+import { Route as ExperienceRoute } from '../../../src/routes/_authed/catalogo/experiencias/$id_.reviews';
 
 const { fetchApi, listingId } = vi.hoisted(() => ({
     fetchApi: vi.fn(),
@@ -14,6 +14,16 @@ vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key, locale: 'en' })
 }));
+vi.mock('@/hooks/use-user-permissions', async () => {
+    const { PermissionEnum } = await import('@repo/schemas');
+    return {
+        useUserPermissions: () => [
+            PermissionEnum.ACCESS_API_ADMIN,
+            PermissionEnum.VENUE_MODERATE_REVIEW,
+            PermissionEnum.EXPERIENCE_MODERATE_REVIEW
+        ]
+    };
+});
 vi.mock('@/components/layout/SidebarPageLayout', () => ({
     SidebarPageLayout: ({ children }: { children: ReactNode }) => <>{children}</>
 }));
@@ -110,7 +120,7 @@ describe.each([
         });
         expect(screen.getByRole('tab', { name: 'admin-tabs.reviews' })).toHaveAttribute(
             'href',
-            `/${segment}/${listingId}/reviews`
+            `/catalogo/${segment === 'venues' ? 'comer-y-salir' : 'experiencias'}/${listingId}/reviews`
         );
 
         fireEvent.click(

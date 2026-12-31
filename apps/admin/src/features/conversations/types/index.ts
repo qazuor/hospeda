@@ -102,6 +102,8 @@ export interface ConversationListFilters {
     conversationStatus?: ConversationStatus;
     /** Free-text search over the guest's email or name; the API names it `search`. */
     search?: string;
+    /** Only the conversations of this registered guest. */
+    guestUserId?: string;
 }
 
 /** Unread count API response */

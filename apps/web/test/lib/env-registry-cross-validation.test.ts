@@ -22,6 +22,9 @@ const REGISTRY_KEYS_FOR_WEB = new Set<string>(
  * Registry vars that are intentionally NOT validated by serverEnvSchema.
  */
 const KNOWN_GAPS_REGISTRY_NOT_IN_SCHEMA = new Set<string>([
+    // The shared config maps the deployment names to the public web settings.
+    'HOSPEDA_SUPPORTED_LOCALES',
+    'HOSPEDA_DEFAULT_LOCALE',
     // (PUBLIC_ENABLE_LOGGING was previously here as an exception — registered
     // post-Astro 6 audit: now validated by serverEnvSchema and read through
     // getEnv() in lib/env.ts instead of raw import.meta.env.)

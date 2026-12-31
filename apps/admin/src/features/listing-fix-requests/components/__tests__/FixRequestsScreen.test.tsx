@@ -153,14 +153,14 @@ describe('TEST:1704:5 AC:1704:6 pending requests table', () => {
         const venue = within(screen.getByTestId(`fix-request-row-${items[1].fixRequestId}`));
         expect(venue.getByText('Sala Norte')).toHaveAttribute(
             'href',
-            '/venues/10000000-0000-4000-8000-000000000002'
+            '/catalogo/comer-y-salir/10000000-0000-4000-8000-000000000002'
         );
         expect(venue.getByText('hace 1 día')).toBeInTheDocument();
         expect(venue.getByText('Sin aviso')).toBeInTheDocument();
         const experience = within(screen.getByTestId(`fix-request-row-${items[2].fixRequestId}`));
         expect(experience.getByText('Paseo Sur')).toHaveAttribute(
             'href',
-            '/experiences/10000000-0000-4000-8000-000000000003'
+            '/catalogo/experiencias/10000000-0000-4000-8000-000000000003'
         );
         expect(experience.getByText('hace 5 días')).toBeInTheDocument();
     });

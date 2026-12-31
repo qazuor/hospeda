@@ -28,6 +28,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { validateFormWithZod } from '@/lib/validation/validate-form';
 import {
@@ -93,10 +94,22 @@ export function PartnerTypeDialog({
         }
     });
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open: true,
+        isDirty: () => form.state.isDirty,
+        onOpenChange: (next) => {
+            if (!next) {
+                form.reset();
+                setErrors({});
+            }
+            onOpenChange(next);
+        }
+    });
+
     return (
         <Dialog
             open
-            onOpenChange={onOpenChange}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent
                 className="max-h-[90vh] overflow-y-auto"
@@ -216,7 +229,7 @@ export function PartnerTypeDialog({
                             type="button"
                             variant="outline"
                             disabled={isPending}
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => handleOpenChange(false)}
                         >
                             {t(partnerTypesKey({ path: 'actions.cancel' }))}
                         </Button>
@@ -230,6 +243,7 @@ export function PartnerTypeDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

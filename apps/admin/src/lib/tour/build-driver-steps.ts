@@ -23,14 +23,12 @@
  *
  * @module lib/tour/build-driver-steps
  * @see apps/admin/src/lib/nav/permission-visibility.ts — isPermissionGateGranted
- * @see apps/admin/src/lib/tour/resolve-step-text.ts    — locale resolution
  * @see SPEC-174 §7.3, §7.2
  */
 
 import type { PermissionEnum } from '@repo/schemas';
 import type { Tour } from '@/config/ia/tour.schema';
 import { isPermissionGateGranted } from '../nav/permission-visibility';
-import { resolveStepText } from './resolve-step-text';
 
 // ============================================================================
 // Local driver.js-compatible step interface (T-010 maps this to DriveStep)
@@ -56,9 +54,9 @@ export interface TourDriveStep {
 
     /** Driver.js popover configuration. */
     readonly popover: {
-        /** Step heading text, already resolved to the requested locale. */
+        /** Step heading text, from the tour config. */
         readonly title: string;
-        /** Step body text, already resolved to the requested locale. */
+        /** Step body text, from the tour config. */
         readonly description: string;
         /**
          * Which side of the target element the popover appears on.
@@ -87,11 +85,7 @@ export interface BuildDriverStepsInput {
      * are not needed here.
      */
     readonly tour: Tour;
-    /**
-     * The resolved locale to use for step `title` and `body` text.
-     * Typically from `useTranslations().locale`.
-     */
-    readonly locale: string;
+
     /**
      * The current user's `PermissionEnum` VALUES (from `useUserPermissions()`).
      * Steps with a `permissions` gate are filtered out when the user does not
@@ -116,19 +110,18 @@ export interface BuildDriverStepsInput {
  *    - `'center'` → `element` omitted (driver.js viewport-center popover).
  *    - `'data-tour:<id>'` → `element: '[data-tour="<id>"]'` (CSS attribute selector).
  * 3. **Locale resolution** — `title` and `body` are resolved via
- *    {@link resolveStepText} using the provided locale + fallback chain.
+ *    the Spanish strings in the configuration.
  * 4. **Side/align** — passed through as-is when present; omitted otherwise.
  *
  * Returns an empty array when all steps are filtered out by permission gates.
  *
- * @param input - `{ tour, locale, userPermissions }`.
+ * @param input - `{ tour, userPermissions }`.
  * @returns Array of {@link TourDriveStep} for driver.js (may be empty).
  *
  * @example
  * ```ts
  * const steps = buildDriverSteps({
  *   tour: validatedConfig.tours['host.welcome'],
- *   locale: 'es',
  *   userPermissions: [PermissionEnum.ACCOMMODATION_VIEW_OWN],
  * });
  * // steps[0] = { popover: { title: '¡Bienvenido!', description: '...' } }
@@ -137,7 +130,7 @@ export interface BuildDriverStepsInput {
  */
 export function buildDriverSteps({
     tour,
-    locale,
+
     userPermissions
 }: BuildDriverStepsInput): TourDriveStep[] {
     const result: TourDriveStep[] = [];
@@ -163,8 +156,8 @@ export function buildDriverSteps({
         }
 
         // Step 3: Resolve localized text.
-        const title = resolveStepText({ field: step.title, locale });
-        const description = resolveStepText({ field: step.body, locale });
+        const title = step.title;
+        const description = step.body;
 
         // Step 4: Build the popover config (side/align are pass-through when present).
         const popover: TourDriveStep['popover'] = {

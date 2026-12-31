@@ -25,12 +25,11 @@ import type { Tour } from '@/config/ia/tour.schema';
 // ---------------------------------------------------------------------------
 
 vi.mock('@/config/ia/validate', () => {
-    const label = (t: string) => ({ es: t, en: t, pt: t });
     const step = (id: string) => ({
         id,
         target: 'center' as const,
-        title: label('T'),
-        body: label('B')
+        title: 'T',
+        body: 'B'
     });
 
     return {
@@ -38,7 +37,7 @@ vi.mock('@/config/ia/validate', () => {
             sections: {
                 inicio: {
                     id: 'inicio',
-                    label: label('Inicio'),
+                    label: 'Inicio',
                     icon: 'HomeIcon',
                     route: '/dashboard',
                     defaultRoute: '/dashboard',
@@ -46,7 +45,7 @@ vi.mock('@/config/ia/validate', () => {
                 },
                 catalogo: {
                     id: 'catalogo',
-                    label: label('Catálogo'),
+                    label: 'Catálogo',
                     icon: 'AccommodationIcon',
                     route: '/accommodations',
                     defaultRoute: '/accommodations',
@@ -311,13 +310,13 @@ describe('useContextualTourForRoute', () => {
             id: 'analytics',
             label: { es: 'Analytics', en: 'Analytics', pt: 'Analytics' },
             icon: 'ChartIcon',
-            route: '/analytics/usage',
+            route: '/plataforma/metricas/uso',
             sidebar: null
         };
         mockActiveSection = unknownSection;
 
         const { result } = renderHook(() =>
-            useContextualTourForRoute({ pathname: '/analytics/usage' })
+            useContextualTourForRoute({ pathname: '/plataforma/metricas/uso' })
         );
 
         expect(result.current).toBeUndefined();

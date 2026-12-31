@@ -3,11 +3,12 @@
  * Tests for the campaign test-send recipient dialog (HOS-2585).
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
     resolveTestSendRecipient,
     TestSendDialog
-} from '@/routes/_authed/newsletter/campaigns/-components/TestSendDialog';
+} from '@/routes/_authed/comunicacion/newsletter/campanas/-components/TestSendDialog';
 
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key, locale: 'es' })
@@ -58,6 +59,82 @@ describe('TestSendDialog', () => {
             await screen.findByText('admin-newsletter.campaigns.testSendEmailInvalid')
         ).toBeInTheDocument();
         expect(onSubmit).not.toHaveBeenCalled();
+    });
+});
+
+describe('TestSendDialog dismissal (AC-F1-7.6)', () => {
+    function Host({ isPending = false }: { readonly isPending?: boolean }) {
+        const [open, setOpen] = useState(true);
+        return (
+            <TestSendDialog
+                open={open}
+                onOpenChange={setOpen}
+                defaultEmail={ACTOR}
+                isPending={isPending}
+                onSubmit={() => setOpen(false)}
+            />
+        );
+    }
+    const field = () => screen.getByLabelText('admin-newsletter.campaigns.testSendEmailLabel');
+    const write = () => fireEvent.change(field(), { target: { value: 'other@example.com' } });
+    const cancel = () =>
+        fireEvent.click(screen.getByText('admin-newsletter.campaigns.testSendCancel'));
+    const pressEscape = () => fireEvent.keyDown(document, { key: 'Escape' });
+    const dismissals = [
+        ['Cancel', cancel],
+        ['Escape', pressEscape]
+    ] as const;
+
+    it.each(dismissals)('asks on %s and keeps the typed address', (_name, dismiss) => {
+        render(<Host />);
+        write();
+
+        dismiss();
+        expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('admin-common.unsavedChanges.stay'));
+
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+        expect(field()).toHaveValue('other@example.com');
+    });
+
+    it('closes once the discard is confirmed', () => {
+        render(<Host />);
+        write();
+
+        cancel();
+        fireEvent.click(screen.getByText('admin-common.unsavedChanges.leave'));
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it.each(dismissals)('closes on %s without asking when nothing changed', (_name, dismiss) => {
+        render(<Host />);
+
+        dismiss();
+
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('closes after sending without asking', async () => {
+        render(<Host />);
+        write();
+
+        fireEvent.click(screen.getByText('admin-newsletter.campaigns.testSendSubmit'));
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('neither closes nor asks while it is sending', () => {
+        const { rerender } = render(<Host />);
+        write();
+        rerender(<Host isPending />);
+
+        pressEscape();
+
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+        expect(field()).toHaveValue('other@example.com');
     });
 });
 

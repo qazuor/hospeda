@@ -1,10 +1,18 @@
 /**
- * The last photo of a group a merge has just published, removed or archived by its owner while the
- * merge runs (HOS-55 U13.12). Two real connections; the locks decide who goes first.
+ * The photos of a merge, changed by somebody else while it runs (HOS-55 U13.12): the last photo of
+ * a group it has just published, removed or archived by its owner, and a cover approved by an admin.
+ * Two real connections; the locks decide who goes first.
  */
-import { accommodationMedia, accommodationUnits, eq } from '@repo/db';
+import {
+    accommodationMedia,
+    accommodationUnits,
+    type DrizzleClient,
+    decideListingPhoto,
+    eq,
+    lockListingCover
+} from '@repo/db';
 import type { ImageProvider } from '@repo/media/server';
-import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
+import { PermissionEnum, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
 import { APPLY_CONVERSION_STEPS } from '../../../src/services/accommodation-conversion';
@@ -122,4 +130,53 @@ it('the last photo of a published group cannot be archived either', async () => 
 
     expect(error?.code).toBe(ServiceErrorCode.PUBLISHED_UNIT_REQUIREMENT);
     expect(await photoOf(merge.targetId, merge.photoId)).toMatchObject({ state: 'visible' });
+});
+
+it('a cover approved meanwhile and the merge do not block each other', async () => {
+    let listingId = '';
+    // The merge takes the photos by id: this one comes after the cover it would replace.
+    const proposalId = `ffffffff${crypto.randomUUID().slice(8)}`;
+    const merge = await mergeOf(async ([target]) => {
+        listingId = target as string;
+        await getServiceTestDb().insert(accommodationMedia).values({
+            id: proposalId,
+            accommodationId: listingId,
+            url: 'https://example.com/proposal.jpg',
+            moderationState: 'PENDING',
+            isCoverProposal: true,
+            sortOrder: 9
+        });
+    });
+    let applying: Promise<unknown> = Promise.resolve();
+
+    const decided = await getServiceTestDb().transaction(async (raw) => {
+        const client = raw as DrizzleClient;
+        // What an approval holds between its two writes.
+        await lockListingCover({ client, listingId });
+        await client
+            .update(accommodationMedia)
+            .set({ reviewedAt: new Date() })
+            .where(eq(accommodationMedia.id, proposalId));
+        applying = merge.apply();
+        applying.catch(() => undefined);
+        await untilSomebodyWaits();
+        return decideListingPhoto({
+            client,
+            vertical: VerticalEnum.ACCOMMODATION,
+            mediaId: proposalId,
+            reviewerId: merge.admin.id,
+            reviewedAt: new Date(),
+            decision: 'APPROVED',
+            rejectionReason: null,
+            allowSelfApproval: true
+        });
+    });
+
+    expect(decided.kind).toBe('updated');
+    // The cover the owner accepted is no longer there, so the plan is prepared again.
+    await expect(applying).rejects.toMatchObject({ code: ServiceErrorCode.CONVERSION_STALE });
+    expect(await photoOf(listingId, proposalId)).toMatchObject({
+        is_featured: true,
+        is_cover_proposal: false
+    });
 });

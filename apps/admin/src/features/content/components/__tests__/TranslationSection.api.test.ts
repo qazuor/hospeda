@@ -15,15 +15,32 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { createElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/errors';
+import { TranslationSection } from '../TranslationSection';
 import { deriveTranslationFieldStates, TRANSLATABLE_FIELDS } from '../translation-section.fields';
+
+const mocks = vi.hoisted(() => ({ fetchApi: vi.fn(), addToast: vi.fn() }));
+vi.mock('@/lib/api/client', () => ({ fetchApi: mocks.fetchApi }));
+vi.mock('@/components/ui/ToastProvider', () => ({
+    useToast: () => ({ addToast: mocks.addToast })
+}));
+vi.mock('@/hooks/use-user-permissions', () => ({ useHasPermission: () => true }));
+vi.mock('@/hooks/use-translations', () => ({
+    useTranslations: () => ({
+        t: (key: string, params?: Record<string, unknown>) =>
+            [key, ...Object.values(params ?? {})].join(' ')
+    })
+}));
 
 const src = readFileSync(resolve(__dirname, '../TranslationSection.tsx'), 'utf8');
 
 describe('TranslationSection API wiring (SPEC-212)', () => {
     it('uses the fetchApi client (targets the API server), not raw fetch', () => {
         expect(src).toContain("import { fetchApi } from '@/lib/api/client'");
-        expect(src).toContain('await fetchApi(');
+        expect(src).toMatch(/await fetchApi[<(]/);
         // No raw relative fetch() to /api — that hits the admin origin, not the API.
         expect(src).not.toMatch(/fetch\(\s*['"]\/api\//);
     });
@@ -111,11 +128,11 @@ describe('TranslationSection venue and experience (HOS-2658 AC-30)', () => {
     it('is mounted on the admin venue and experience edit pages', () => {
         // Arrange
         const venuePage = readFileSync(
-            resolve(__dirname, '../../../../routes/_authed/venues/$id_.edit.tsx'),
+            resolve(__dirname, '../../../../routes/_authed/catalogo/comer-y-salir/$id_.edit.tsx'),
             'utf8'
         );
         const experiencePage = readFileSync(
-            resolve(__dirname, '../../../../routes/_authed/experiences/$id_.edit.tsx'),
+            resolve(__dirname, '../../../../routes/_authed/catalogo/experiencias/$id_.edit.tsx'),
             'utf8'
         );
 
@@ -233,5 +250,95 @@ describe('TranslationSection SEO fields (HOS-3189)', () => {
             expect(source).toContain('admin-common.aiTranslate.field.seoTitle');
             expect(source).toContain('admin-common.aiTranslate.field.seoDescription');
         }
+    });
+});
+
+describe('TranslationSection outcome of «Traducir ahora» (HOS-3959)', () => {
+    const reload = vi.fn();
+
+    beforeEach(() => {
+        mocks.fetchApi.mockReset();
+        mocks.addToast.mockReset();
+        reload.mockReset();
+        vi.stubGlobal('location', { ...window.location, reload });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    /** Asks for the translation, waits for the notice and lets any scheduled reload run. */
+    async function translateNow() {
+        render(
+            createElement(TranslationSection, {
+                entityType: 'experience',
+                entityId: 'e1',
+                entity: { nameI18n: { es: 'Kayak' } }
+            })
+        );
+        fireEvent.click(screen.getByTestId('accordion-header-translations'));
+        vi.useFakeTimers({ toFake: ['setTimeout'] });
+        const [button] = screen.getAllByText('admin-common.aiTranslate.translateNow');
+        if (!button) throw new Error('Expected a translate button');
+        fireEvent.click(button);
+        await vi.waitFor(() => expect(mocks.addToast).toHaveBeenCalledTimes(1));
+        vi.advanceTimersByTime(60_000);
+    }
+
+    const answer = (counts: { succeededCount: number; failedCount: number }) =>
+        mocks.fetchApi.mockResolvedValue({
+            status: 200,
+            data: { success: true, data: { entityId: 'e1', translations: [], ...counts } }
+        });
+
+    it('warns with both counts when one part failed, and keeps the warning on screen', async () => {
+        answer({ succeededCount: 3, failedCount: 1 });
+
+        await translateNow();
+
+        expect(mocks.addToast).toHaveBeenCalledWith({
+            title: 'admin-common.aiTranslate.partialTitle',
+            message: 'admin-common.aiTranslate.partialMessage 3 1',
+            variant: 'warning'
+        });
+        expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('says there was nothing to translate instead of confirming a translation', async () => {
+        answer({ succeededCount: 0, failedCount: 0 });
+
+        await translateNow();
+
+        expect(mocks.addToast).toHaveBeenCalledWith({
+            message: 'admin-common.aiTranslate.nothingToTranslate',
+            variant: 'info'
+        });
+        expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('confirms and reloads when everything was translated', async () => {
+        answer({ succeededCount: 4, failedCount: 0 });
+
+        await translateNow();
+
+        expect(mocks.addToast).toHaveBeenCalledWith(
+            expect.objectContaining({ variant: 'success' })
+        );
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('says it failed when nothing could be translated', async () => {
+        mocks.fetchApi.mockRejectedValue(new ApiError('Translation failed', { status: 500 }));
+
+        await translateNow();
+
+        expect(mocks.addToast).toHaveBeenCalledWith(
+            expect.objectContaining({
+                title: 'admin-common.aiTranslate.batchError',
+                variant: 'error'
+            })
+        );
+        expect(reload).not.toHaveBeenCalled();
     });
 });

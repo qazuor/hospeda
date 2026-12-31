@@ -14,13 +14,13 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const seoSrc = readFileSync(
-    resolve(__dirname, '../../src/routes/_authed/platform/configuration/seo.tsx'),
+    resolve(__dirname, '../../src/routes/_authed/plataforma/seo.tsx'),
     'utf8'
 );
 
 describe('platform/configuration/seo.tsx (T-020 + T-030)', () => {
     it('registers the new route path', () => {
-        expect(seoSrc).toContain("createFileRoute('/_authed/platform/configuration/seo')");
+        expect(seoSrc).toContain("createFileRoute('/_authed/plataforma/seo')");
     });
 
     describe('data layer migration (T-030)', () => {

@@ -53,6 +53,8 @@ export const PORTAL_ROUTE_TEMPLATES = {
     accommodationList: 'mi-cuenta/propiedades',
     /** The owner's venues and experiences (one page for both). */
     listingList: 'mi-cuenta/comercio',
+    /** The experience owner's guide team (HOS-1040). */
+    listingGuides: 'mi-cuenta/comercio/guias',
     /** Publish page of accommodations. */
     createAccommodation: 'publicar',
     /** Publish page of venues. */
@@ -188,6 +190,7 @@ export const PORTAL_PAGE_LABELS = {
     accountNewsletter: 'Administrar el boletín',
     accountAllies: 'Ver mis aliados',
     accountReceipts: 'Ver mis recibos',
+    listingGuides: 'Ver mi equipo de guías',
     referrals: 'Ver mis referidos',
     checkout: 'Ir al pago',
     subscriberPlans: 'Ver los planes de suscriptores',
@@ -252,8 +255,8 @@ export const EDITOR_SECTION_TEMPLATE_BY_VERTICAL = {
  * - No venue section remains unreleased after HOS-2271.
  */
 export const UNRELEASED_EDITOR_SECTIONS = {
-    // HOS-55: the units and the common areas of a complex or hotel.
-    accommodation: ['units', 'commonAreas'],
+    // HOS-55: the common areas of a complex or hotel.
+    accommodation: ['commonAreas'],
     // HOS-2274: `guestList` has no editor page; its panel lives inside the events page.
     venue: ['guestList'],
     experience: []
@@ -280,7 +283,8 @@ export const EDITOR_SECTION_SLUGS = {
         seo: 'seo',
         calendar: 'calendario',
         translations: 'traducciones',
-        externalReputation: 'reputacion'
+        externalReputation: 'reputacion',
+        units: 'unidades'
     },
     venue: {
         basicInfo: 'datos',

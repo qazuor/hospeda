@@ -35,6 +35,12 @@
     "destination": {
         "label": "Destino"
     },
+    "accommodationFamily": {
+        "label": "Categoría",
+        "single": "Alojamiento",
+        "complex": "Complejo",
+        "hotel": "Hotel y hostel"
+    },
     "accommodationType": {
         "label": "Tipo",
         "apartment": "Departamento",
@@ -106,6 +112,10 @@
     },
     "verified": {
         "label": "Verificado"
+    },
+    "person": {
+        "label": "De una sola persona",
+        "remove": "Quitar el filtro por persona"
     },
     "ownerId": {
         "label": "Propietario"

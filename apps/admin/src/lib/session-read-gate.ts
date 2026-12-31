@@ -17,6 +17,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import type { AuthState } from '@/lib/auth-session';
 import { fetchAuthSession, UNREADABLE_STATE } from '@/lib/auth-session';
+import { getCachedAuthSession } from '@/lib/auth-session-cache';
 import { adminLogger } from '@/utils/logger';
 
 /** The only part of an error that survives the server render is its message. */
@@ -102,7 +103,7 @@ const holdUntilRetry = ({ signal }: { readonly signal: AbortSignal }): Promise<v
 
 const readSession = async (): Promise<AuthState> => {
     try {
-        return await fetchAuthSession();
+        return await getCachedAuthSession({ fetch: fetchAuthSession });
     } catch (error) {
         // On the server this is a misconfiguration and must stay visible. In the
         // browser it is the panel's own server not answering.

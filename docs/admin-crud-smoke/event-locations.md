@@ -30,7 +30,7 @@ POST `/api/v1/admin/event-locations` rejects the submission with:
 }
 ```
 
-The `/events/locations/new` form has 12 fields visible (placeName, slug, street, number, floor,
+The `/contenido/lugares/new` form has 12 fields visible (placeName, slug, street, number, floor,
 apartment, neighborhood, city, department, country, latitude, longitude) plus the lifecycle
 combobox — **none of them is `destinationId`**. Yet the backend declares it required.
 
@@ -50,8 +50,8 @@ combobox — **none of them is `destinationId`**. Yet the backend declares it re
 
 ### D-4.4 — Inconsistent address modeling between `event-locations` and `destinations`
 
-`/events/locations/new` uses **flat** field ids: `field-street`, `field-city`, `field-country`.
-`/destinations/new` uses **nested** field ids: `field-location.street`, `field-location.city`,
+`/contenido/lugares/new` uses **flat** field ids: `field-street`, `field-city`, `field-country`.
+`/catalogo/destinos/new` uses **nested** field ids: `field-location.street`, `field-location.city`,
 `field-location.country`. Both forms model "address" data but with different id schemes. Pick
 one convention and apply it to both — affects the dot-notation form bug (D-2.1) which only
 applies to the destinations side.

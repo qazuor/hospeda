@@ -29,6 +29,7 @@ import {
 } from '@repo/db';
 import type { EntityTypeEnum, UserBookmark } from '@repo/schemas';
 import { inArray } from 'drizzle-orm';
+import { isApprovedPhoto } from '../media/validate-cover-candidate';
 
 /**
  * Display data extracted from the referenced entity for rendering a bookmark
@@ -235,11 +236,14 @@ export async function enrichBookmarksWithEntityInfo(
      *
      * Shared by the three verticals whose photos live in per-vertical media
      * tables (SPEC-204 for accommodations, HOS-372 for venue and experience). Entities with
-     * no featured row are simply absent from the map.
+     * no featured row are simply absent from the map. One nobody approved gives no image, as in the
+     * public lists: whoever has the favorite is not the owner of the photo.
      */
     const featuredUrlFrom = (map: unknown, entityId: string): string | null => {
-        const rows = (map as Map<string, { isFeatured: boolean; url: string }[]>).get(entityId);
-        return rows?.find((row) => row.isFeatured)?.url ?? null;
+        const rows = (
+            map as Map<string, { isFeatured: boolean; moderationState: string; url: string }[]>
+        ).get(entityId);
+        return rows?.find((row) => row.isFeatured && isApprovedPhoto(row))?.url ?? null;
     };
 
     for (const row of accommodationRows) {

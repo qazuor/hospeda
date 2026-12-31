@@ -27,14 +27,13 @@ const SEEDED: SelectFeatureFlag = {
     updatedById: null
 };
 
-/** The real flag service over a table that only answers `findByKey`. */
-function flagsWith(findByKey: (key: string) => Promise<SelectFeatureFlag | null>) {
-    return new FeatureFlagService({ findByKey } as unknown as FeatureFlagModel);
+/** The real flag service over a table that only answers the read of every row. */
+function flagsWith(findAllForEvaluation: () => Promise<SelectFeatureFlag[]>) {
+    return new FeatureFlagService({ findAllForEvaluation } as unknown as FeatureFlagModel);
 }
 
 /** A table holding one row of the program's flag. */
-const holding = (row: SelectFeatureFlag) =>
-    flagsWith(async (key) => (key === row.key ? row : null));
+const holding = (row: SelectFeatureFlag) => flagsWith(async () => [row]);
 
 describe('canUseAccommodationFamilies (HOS-4017)', () => {
     beforeEach(() => {
@@ -45,7 +44,7 @@ describe('canUseAccommodationFamilies (HOS-4017)', () => {
         expect(
             await canUseAccommodationFamilies(
                 { userId: TESTER },
-                flagsWith(async () => null)
+                flagsWith(async () => [])
             )
         ).toBe(false);
         expect(await canUseAccommodationFamilies({ userId: TESTER }, holding(SEEDED))).toBe(false);
@@ -62,11 +61,9 @@ describe('canUseAccommodationFamilies (HOS-4017)', () => {
         expect(await canUseAccommodationFamilies({ userId: OTHER }, flags)).toBe(true);
     });
 
-    it('throws a failed read instead of answering', async () => {
-        const findByKey = vi.fn().mockRejectedValue(new Error('database down'));
-        await expect(
-            canUseAccommodationFamilies({ userId: TESTER }, flagsWith(findByKey))
-        ).rejects.toThrow('database down');
-        expect(findByKey).toHaveBeenCalledWith('accommodation-families');
+    it('is false when the flags never could be read', async () => {
+        const read = vi.fn().mockRejectedValue(new Error('database down'));
+        expect(await canUseAccommodationFamilies({ userId: TESTER }, flagsWith(read))).toBe(false);
+        expect(read).toHaveBeenCalledOnce();
     });
 });

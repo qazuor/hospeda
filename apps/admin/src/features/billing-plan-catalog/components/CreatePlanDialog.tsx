@@ -32,6 +32,26 @@ type CreatePlanValues = {
     family: string;
 };
 
+const EMPTY_PLAN: CreatePlanValues = {
+    slug: '',
+    name: '',
+    description: '',
+    pricingOrder: '',
+    role: '',
+    family: ''
+};
+
+/** Creates the form of a new plan. Its type is {@link CreatePlanFormApi}. */
+function useCreatePlanForm({
+    onSubmit
+}: {
+    readonly onSubmit: (input: { readonly value: CreatePlanValues }) => Promise<void>;
+}) {
+    return useForm({ defaultValues: EMPTY_PLAN, onSubmit });
+}
+
+type CreatePlanFormApi = ReturnType<typeof useCreatePlanForm>;
+
 /** Creates a plan in the currently selected vertical. */
 export function CreatePlanDialog({
     open,
@@ -50,15 +70,7 @@ export function CreatePlanDialog({
     const root = 'admin-billing.planCatalogEditor.';
     const create = useCreatePlan();
     const [error, setError] = useState<string | null>(null);
-    const form = useForm<CreatePlanValues>({
-        defaultValues: {
-            slug: '',
-            name: '',
-            description: '',
-            pricingOrder: '',
-            role: '',
-            family: ''
-        },
+    const form = useCreatePlanForm({
         onSubmit: async ({ value }) => {
             setError(null);
             // Only an ordinary accommodation plan has a category; the API refuses it elsewhere.
@@ -226,7 +238,7 @@ function FormInput({
     label,
     type = 'text'
 }: {
-    readonly form: ReturnType<typeof useForm<CreatePlanValues>>;
+    readonly form: CreatePlanFormApi;
     readonly name: keyof CreatePlanValues;
     readonly label: string;
     readonly type?: string;

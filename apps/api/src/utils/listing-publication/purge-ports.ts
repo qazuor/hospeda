@@ -1,6 +1,6 @@
 import { listingPurgeModel } from '@repo/db';
 import { OccupancySourceEnum } from '@repo/schemas';
-import { getCalendarConnectionRevocationPort } from '@repo/service-core';
+import { deleteUnusedMediaFile, getCalendarConnectionRevocationPort } from '@repo/service-core';
 import type { PurgeAfterCommit } from '../../../../../packages/verticals/src/publication/publication-types';
 import { getMediaProvider } from '../../services/media';
 import { emitListingPurged } from './listing-purged-emitter';
@@ -16,7 +16,8 @@ export function getPurgeAfterCommit(): PurgeAfterCommit {
             if (publicId) {
                 const provider = getMediaProvider();
                 if (!provider) throw new Error('Media provider is unavailable');
-                await provider.delete({ publicId });
+                // Marked rows never count as a use, so a file shared by two purged rows still goes.
+                await deleteUnusedMediaFile({ provider, publicId });
             }
             await listingPurgeModel.deleteMarkedMedia({ vertical, mediaId });
         },

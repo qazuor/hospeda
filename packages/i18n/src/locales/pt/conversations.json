@@ -121,6 +121,7 @@
         "listingDeleted": "Ficha excluída",
         "status": "Status",
         "title": "Caixa de entrada",
+        "unread": "Não lidas",
         "unreadCount": "{count} não lida(s)",
         "loadError": {
             "title": "Não conseguimos carregar suas consultas",

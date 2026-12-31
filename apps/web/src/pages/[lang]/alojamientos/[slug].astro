@@ -32,6 +32,9 @@ import ListingContactBlock from '@/components/listing/contact/ListingContactBloc
 import { renderContent as renderRich } from '@/lib/render-content';
 import AmenitiesGrid from '@/components/accommodation/AmenitiesGrid.astro';
 import FeaturesGrid from '@/components/accommodation/FeaturesGrid.astro';
+import CommonAreasSection from '@/components/accommodation/units/CommonAreasSection.astro';
+import UnitGroupSection from '@/components/accommodation/units/UnitGroupSection.astro';
+import { buildCommonAreas, buildUnitGroupSection } from '@/lib/units/unit-group-view';
 import ReviewPreview from '@/components/accommodation/ReviewPreview.astro';
 import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
 import { ReviewsModal } from '@/components/accommodation/ReviewsModal.client';
@@ -603,6 +606,10 @@ const displayDescription = displaySummary && isRedundantText({ a: descriptionTex
     ? ''
     : accommodation.richDescription ? safeRichDescriptionHtml : safeDescriptionHtml;
 const hasAmenitiesSection = accommodation.features.length > 0 || accommodation.amenities.length > 0;
+// HOS-55: the units of a complex or hotel close slot 3, and the spaces its guests share follow the
+// amenities in slot 4. A common listing has neither.
+const unitSection = buildUnitGroupSection({ units: accommodation.units, locale });
+const commonAreas = buildCommonAreas({ areas: accommodation.units?.commonAreas ?? [], locale });
 // Videos close slot 4, so the slot also opens for a video alone.
 const hasVideos =
     accommodation.media.hostedVideo !== undefined || (accommodation.media.videos?.length ?? 0) > 0;
@@ -757,9 +764,9 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
             </PreviewInert>
         </ListingDetailSlot>
         <!-- Slot 3: description with «Leer más». -->
-        {hasDescriptionSection && (
+        {(hasDescriptionSection || unitSection) && (
         <ListingDetailSlot name="description" anchorId={LISTING_SECTION_IDS.details}>
-            <ListingAboutHeading name={accommodation.name} locale={locale} />
+            {hasDescriptionSection && (<ListingAboutHeading name={accommodation.name} locale={locale} />)}
             <Description
                 lang={locale}
                 summary={displaySummary}
@@ -769,13 +776,15 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
                     body: accommodation.richDescription ? blockLang.rich : blockLang.body
                 }}
             />
+            {unitSection && <UnitGroupSection section={unitSection} panelId={panelId} locale={locale} />}
         </ListingDetailSlot>
         )}
         <!-- Slot 4: features and amenities, then the videos. -->
-        {(hasAmenitiesSection || hasVideos) && (
+        {(hasAmenitiesSection || hasVideos || commonAreas.length > 0) && (
             <ListingDetailSlot name="offers" anchorId={LISTING_SECTION_IDS.amenities}>
                 <FeaturesGrid features={accommodation.features} lang={locale} />
                 <AmenitiesGrid amenities={accommodation.amenities} lang={locale} />
+                {commonAreas.length > 0 && <CommonAreasSection areas={commonAreas} locale={locale} />}
                 <!-- Videos (HOS-1022), separate from the photo mosaic. After what the
                      place offers: full-width players push that content far down. -->
                 <!-- Own MP4 (HOS-2033): poster first, no autoplay, bytes only after play. -->

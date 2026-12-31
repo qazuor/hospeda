@@ -9,6 +9,7 @@ import {
 const mocks = vi.hoisted(() => ({
     readOwnerListingNotices: vi.fn(),
     readListing: vi.fn(),
+    findUnits: vi.fn(),
     lock: vi.fn(),
     reportFixed: vi.fn(),
     readOpenFixRequest: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock('@repo/db', () => {
     mocks.transactionTx = db;
     return {
         getDb: () => db,
+        accommodationUnitModel: { findByAccommodationIds: mocks.findUnits },
         domainEvent: {},
         trials: {},
         plans: {},
@@ -165,6 +167,66 @@ describe('HOS-1997 the quota read is best effort', () => {
 
         // Assert
         expect(mocks.effectiveSet).not.toHaveBeenCalled();
+    });
+});
+
+describe('HOS-55 the units of complexes and hotels', () => {
+    const ownRow = (id: string, family: string, publicationStatus = 'PUBLISHED') => ({
+        id,
+        name: 'Cabañas del Río',
+        publicationStatus,
+        deletionAnnouncedAt: null,
+        family,
+        unitNoun: family === 'SINGLE' ? null : 'CABIN',
+        enteredCurrentStatus: null,
+        openFixRequest: null,
+        lastLift: null
+    });
+    const read = () => listListingNotices({ userId: OWNER, vertical: VerticalEnum.ACCOMMODATION });
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mocks.trialRows = [];
+        mocks.coverage.mockResolvedValue({ covered: false, sources: [] });
+    });
+
+    it('reads no unit, and says nothing new, for an owner of common listings', async () => {
+        mocks.readOwnerListingNotices.mockResolvedValue([ownRow(LISTING, 'SINGLE')]);
+
+        const result = await read();
+
+        expect(mocks.findUnits).not.toHaveBeenCalled();
+        expect(result.items[0]).not.toHaveProperty('units');
+    });
+
+    it('reads the units of every complex once, and skips the purged ones', async () => {
+        mocks.readOwnerListingNotices.mockResolvedValue([
+            ownRow(LISTING, 'COMPLEX'),
+            ownRow(OWNER, 'COMPLEX', 'PURGED')
+        ]);
+        mocks.findUnits.mockResolvedValue([
+            { accommodationId: LISTING, status: 'PUBLISHED' },
+            { accommodationId: LISTING, status: 'DRAFT' }
+        ]);
+
+        const result = await read();
+
+        expect(mocks.findUnits).toHaveBeenCalledTimes(1);
+        expect(mocks.findUnits).toHaveBeenCalledWith({ accommodationIds: [LISTING] });
+        expect(result.items[0]?.units).toEqual({
+            family: 'COMPLEX',
+            unitNoun: 'CABIN',
+            loaded: 2,
+            underCap: 1
+        });
+        expect(result.items[1]).not.toHaveProperty('units');
+    });
+
+    it('fails the read when the units cannot be read, instead of answering zero', async () => {
+        mocks.readOwnerListingNotices.mockResolvedValue([ownRow(LISTING, 'COMPLEX')]);
+        mocks.findUnits.mockRejectedValue(new Error('units down'));
+
+        await expect(read()).rejects.toThrow('units down');
     });
 });
 

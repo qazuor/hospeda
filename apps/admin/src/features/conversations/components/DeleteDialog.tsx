@@ -3,7 +3,7 @@
  *
  * Shadcn AlertDialog for soft-deleting a conversation.
  * Only rendered when the current actor has CONVERSATION_DELETE_ANY permission.
- * Navigates to /conversations after successful deletion.
+ * Navigates to /pendientes/consultas after successful deletion.
  */
 
 import { PermissionEnum } from '@repo/schemas';

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
     and,
     eq,
@@ -21,10 +22,17 @@ import {
 import type { Actor } from '../../types';
 import { ServiceError } from '../../types';
 import { buildConfirmation } from './plan-publication.confirmation.js';
+import {
+    assertPriceChangesPermitted,
+    comparePrices,
+    resolveVersionPrices,
+    writeVersionPrices
+} from './plan-publication.prices.js';
 import { buildPublicationContext } from './plan-publication.reader.js';
 import {
     type CountAnchoredCustomersPort,
     type PlanVersionRow,
+    type PublicationContext,
     zeroAnchoredCustomers
 } from './plan-publication.types.js';
 import { validatePublication } from './plan-publication.validation.js';
@@ -106,6 +114,17 @@ export async function createPlan(input: {
     return row;
 }
 
+/** Resolves the version's prices against the current ones and checks who may change them. */
+function reviewPrices(input: { actor: Actor; context: PublicationContext }) {
+    const { actor, context } = input;
+    const comparison = comparePrices({
+        previousPrices: context.previousPrices ?? [],
+        prices: resolveVersionPrices({ context })
+    });
+    assertPriceChangesPermitted({ actor, comparison });
+    return comparison;
+}
+
 /** Builds the confirmation of publishing a version; writes nothing. */
 export async function previewPlanVersion(input: {
     actor: Actor;
@@ -124,6 +143,7 @@ export async function previewPlanVersion(input: {
     return buildConfirmation({
         client,
         context,
+        prices: reviewPrices({ actor: input.actor, context }),
         countAnchoredCustomers: input.countAnchoredCustomers ?? zeroAnchoredCustomers
     });
 }
@@ -132,22 +152,32 @@ export async function previewPlanVersion(input: {
  * Publishes a version of a plan. Retiring a plan and undoing a retire are both
  * this action: the retire publishes a non-sellable version, the undo publishes
  * a sellable one. Previous current version is flipped off, the new version and
- * its effects are written in the SAME transaction (extras 041 requires it).
+ * its effects are written in the SAME transaction (extras 041 requires it), and
+ * so are its prices (HOS-4516).
  */
 export async function publishPlanVersion(input: {
     actor: Actor;
     planId: string;
     content: PlanVersionContentInput;
     countAnchoredCustomers?: CountAnchoredCustomersPort;
+    correlationId?: string;
 }): Promise<PlanVersionRow> {
     requirePlanPublisher(input.actor);
     return getDb().transaction(async (tx) => {
+        // The lock action 19 takes, before reading: a price being set on the current version is
+        // either already the inherited one or waits for this publication (HOS-4516).
+        await tx
+            .select({ id: planVersions.id })
+            .from(planVersions)
+            .where(and(eq(planVersions.planId, input.planId), eq(planVersions.current, true)))
+            .for('update');
         const context = await buildPublicationContext({
             client: tx,
             planId: input.planId,
             content: input.content
         });
         validatePublication({ context });
+        const comparison = reviewPrices({ actor: input.actor, context });
         await tx
             .update(planVersions)
             .set({ current: false })
@@ -204,6 +234,13 @@ export async function publishPlanVersion(input: {
                 }))
             );
         }
+        await writeVersionPrices({
+            tx,
+            actor: input.actor,
+            planVersionId: published.id,
+            comparison,
+            correlationId: input.correlationId ?? randomUUID()
+        });
         return published;
     });
 }

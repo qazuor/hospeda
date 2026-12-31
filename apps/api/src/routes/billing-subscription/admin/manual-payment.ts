@@ -187,6 +187,11 @@ export const adminRegisterManualPaymentRoute = createAdminRoute({
     description: 'Perform administrative action 3 (MP1).',
     tags: ['Billing subscriptions', 'Admin'],
     requiredPermissions: [PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT],
+    audit: {
+        entity: 'subscription',
+        action: 'register-manual-payment',
+        targetParam: 'subscriptionId'
+    },
     requestParams: ManualPaymentParamsSchema.shape,
     requestBody: ManualPaymentRegistrationBodySchema,
     responseSchema: ManualPaymentRegistrationResponseSchema,
@@ -284,6 +289,11 @@ export const adminDeclareManualUnpaidRoute = createAdminRoute({
     description: 'Perform administrative action 4 (MP2).',
     tags: ['Billing subscriptions', 'Admin'],
     requiredPermissions: [PermissionEnum.BILLING_DECLARE_MANUAL_UNPAID],
+    audit: {
+        entity: 'subscription',
+        action: 'declare-manual-unpaid',
+        targetParam: 'subscriptionId'
+    },
     requestParams: ManualPaymentParamsSchema.shape,
     responseSchema: ManualUnpaidResponseSchema,
     successStatusCode: 200,

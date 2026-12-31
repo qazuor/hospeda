@@ -342,6 +342,24 @@ describe('the file of the photo', () => {
         expect(saved.publicId).toBe(file('old'));
     });
 
+    it('is kept while another photo shows it, and deleted with the last one', async () => {
+        const shared = { publicId: file('shared'), url: `https://example.com/${file('shared')}` };
+        const first = await photo('first', shared);
+        const second = await photo('second', { ...shared, unitGroupId: null });
+
+        expect((await removePhoto(first)).error).toBeUndefined();
+
+        // The row goes, and nothing is left for the daily run: the file is not its own any more.
+        expect(await readPhoto(first)).toMatchObject({
+            deletedAt: expect.any(Date),
+            remoteDeletionPendingAt: null
+        });
+        expect(remove).not.toHaveBeenCalled();
+
+        expect((await removePhoto(second)).error).toBeUndefined();
+        expect(remove).toHaveBeenCalledExactlyOnceWith({ publicId: file('shared') });
+    });
+
     it('a photo with no file of ours is not marked: nobody could retry it', async () => {
         const id = await photo('foreign', {
             publicId: null,

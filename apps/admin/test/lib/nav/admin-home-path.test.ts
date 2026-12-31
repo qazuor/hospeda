@@ -17,7 +17,7 @@ it.each([
 it('retains the dashboard default and preserves a pending destination', () => {
     expect(ADMIN_HOME_PATH).toBe('/dashboard');
     expect(sanitizeSigninRedirect({ redirect: undefined })).toBe(ADMIN_HOME_PATH);
-    expect(sanitizeSigninRedirect({ redirect: '/events/abc?tab=details' })).toBe(
-        '/events/abc?tab=details'
+    expect(sanitizeSigninRedirect({ redirect: '/contenido/eventos/abc?tab=details' })).toBe(
+        '/contenido/eventos/abc?tab=details'
     );
 });

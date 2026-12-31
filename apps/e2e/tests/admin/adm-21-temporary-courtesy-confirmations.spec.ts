@@ -35,7 +35,7 @@ const uiDate = (date: Date) =>
     }).format(date);
 
 async function openCourtesy(page: Page, subscriptionId: string): Promise<void> {
-    await page.goto(`${ADMIN_URL}/billing/subscriptions/${subscriptionId}/courtesy`);
+    await page.goto(`${ADMIN_URL}/clientes/suscripciones/${subscriptionId}/courtesy`);
     await expect(page.getByTestId('temporary-courtesy-screen')).toBeVisible();
 }
 

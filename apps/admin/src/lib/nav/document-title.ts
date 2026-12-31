@@ -1,8 +1,7 @@
+import type { AdminIAConfig } from '@/config/ia/schema';
 /**
  * Document title of the panel, derived from the navigation config.
  */
-
-import { type AdminIAConfig, resolveLabel } from '@/config/ia/schema';
 
 /** Title of a page that belongs to no section. */
 export const BASE_TITLE = 'Hospeda Admin';
@@ -33,7 +32,7 @@ export const getDocumentTitle = ({ pathname, sections }: GetDocumentTitleInput):
                 const score = candidate.length;
                 if (score > bestScore) {
                     bestScore = score;
-                    bestLabel = resolveLabel({ label: section.label });
+                    bestLabel = section.label;
                 }
             }
         }

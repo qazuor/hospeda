@@ -1,0 +1,75 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { LinkReviewReasonDialog } from '@/features/whatsapp-link-reviews/components/LinkReviewReasonDialog';
+import { expectDraftIsGuarded, UNSAVED_CHANGES_KEYS } from '../../helpers/expect-draft-is-guarded';
+import { renderWithProviders } from '../../helpers/render-with-providers';
+
+const onSubmit = vi.fn();
+
+function Harness() {
+    const [open, setOpen] = useState(true);
+    return (
+        <>
+            <button
+                type="button"
+                onClick={() => setOpen(true)}
+            >
+                Abrir
+            </button>
+            <LinkReviewReasonDialog
+                open={open}
+                onOpenChange={setOpen}
+                title="Revocar"
+                description="Se corta el acceso."
+                reasonLabel="Motivo"
+                confirmLabel="Confirmar"
+                cancelLabel="Cancelar"
+                onSubmit={(input) => {
+                    onSubmit(input);
+                    setOpen(false);
+                }}
+            />
+        </>
+    );
+}
+
+const field = () => screen.getByLabelText('Motivo');
+
+describe('LinkReviewReasonDialog with unsaved text', () => {
+    it('asks before discarding a reason and opens empty afterwards', async () => {
+        const user = userEvent.setup({ delay: null });
+        renderWithProviders(<Harness />);
+        await user.type(field(), 'El número es de otra persona');
+        await expectDraftIsGuarded({
+            user,
+            field,
+            value: 'El número es de otra persona',
+            cancelName: 'Cancelar',
+            names: UNSAVED_CHANGES_KEYS
+        });
+        expect(onSubmit).not.toHaveBeenCalled();
+        await user.click(screen.getByRole('button', { name: 'Abrir' }));
+        expect(field()).toHaveValue('');
+    });
+
+    it('closes untouched without asking', async () => {
+        const user = userEvent.setup({ delay: null });
+        renderWithProviders(<Harness />);
+        await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+
+    it('closes after submitting without asking', async () => {
+        const user = userEvent.setup({ delay: null });
+        renderWithProviders(<Harness />);
+        await user.type(field(), 'El número es de otra persona');
+        // jsdom does not submit the form from a user-event click (PointerEvent stub).
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(onSubmit).toHaveBeenCalledWith({ reason: 'El número es de otra persona' });
+    });
+});

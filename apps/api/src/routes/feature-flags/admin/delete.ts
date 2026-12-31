@@ -1,4 +1,5 @@
 import {
+    FeatureFlagDeleteQuerySchema,
     FeatureFlagDeleteResponseSchema,
     FeatureFlagIdSchema,
     PermissionEnum
@@ -13,14 +14,16 @@ export const adminDeleteFeatureFlagRoute = createAdminRoute({
     method: 'delete',
     path: '/{id}',
     summary: 'Delete a feature flag (admin)',
-    description: 'Permanently deletes a feature flag.',
+    description: 'Deletes a feature flag. The optional `reason` stays in its history.',
     tags: ['Feature Flags'],
     requiredPermissions: [PermissionEnum.FEATURE_FLAG_MANAGE],
     requestParams: { id: FeatureFlagIdSchema },
+    requestQuery: FeatureFlagDeleteQuerySchema.shape,
     responseSchema: FeatureFlagDeleteResponseSchema,
-    handler: async (ctx, params) => {
+    handler: async (ctx, params, _body, query) => {
         const actor = getActorFromContext(ctx);
-        await featureFlagService.deleteFlag(actor, params.id as string);
+        const { reason } = FeatureFlagDeleteQuerySchema.parse(query ?? {});
+        await featureFlagService.deleteFlag(actor, params.id as string, reason);
         return { success: true };
     }
 });

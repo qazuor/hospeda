@@ -380,6 +380,8 @@ test.describe('TEST:B8b:26 AC:B8b:26 plan changes end to end @p0 @billing @clock
             (await planChangeResponse).ok(),
             'TEST:B8b:26 downgrade: plan-change request succeeds.'
         ).toBe(true);
+        // Read now: the card refreshes shortly after and the message goes away.
+        const resultText = await current.article.getByTestId('plan-change-result').textContent();
         const [scheduled] = await execSQL<{ effective_at: Date; target_billing_option_id: string }>(
             'SELECT effective_at, target_billing_option_id FROM subscription_scheduled_change WHERE subscription_id = $1',
             [current.subscriptionId]
@@ -393,10 +395,9 @@ test.describe('TEST:B8b:26 AC:B8b:26 plan changes end to end @p0 @billing @clock
             new Date(effectiveAt).toISOString(),
             'TEST:B8b:26 downgrade: UI date equals queued date.'
         ).toBe(scheduled.effective_at.toISOString());
-        await expect(
-            current.article.getByTestId('plan-change-result'),
-            'TEST:B8b:26 downgrade: full effective date message.'
-        ).toHaveText(`Tu plan cambia el ${formatMarketDate(scheduled.effective_at)}.`);
+        expect(resultText, 'TEST:B8b:26 downgrade: full effective date message.').toBe(
+            `Tu plan cambia el ${formatMarketDate(scheduled.effective_at)}.`
+        );
         const [target] = await execSQL<{ amount: string }>(
             'SELECT amount FROM billing_option WHERE id = $1',
             [targetOptionId]

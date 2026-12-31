@@ -10,17 +10,17 @@ import { validatedConfig } from '@/config/ia/validate';
 import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
 
 const SCREENS = [
-    { route: '/comments', permissions: [PermissionEnum.EVENT_COMMENT_VIEW] },
-    { route: '/comments', permissions: [PermissionEnum.POST_COMMENT_VIEW] },
+    { route: '/contenido/comentarios', permissions: [PermissionEnum.EVENT_COMMENT_VIEW] },
+    { route: '/contenido/comentarios', permissions: [PermissionEnum.POST_COMMENT_VIEW] },
     {
-        route: '/platform/host-trades/moderation',
+        route: '/clientes/oficios/moderacion',
         permissions: [PermissionEnum.HOST_TRADE_REVIEW_VIEW_ALL]
     },
     {
-        route: '/platform/critical/announcements',
+        route: '/comunicacion/avisos',
         permissions: [PermissionEnum.MAINTENANCE_MODE_WRITE]
     },
-    { route: '/ai/usage', permissions: [PermissionEnum.AI_SETTINGS_MANAGE] }
+    { route: '/ia/consumo', permissions: [PermissionEnum.AI_SETTINGS_MANAGE] }
 ] as const;
 const ROUTES = [...new Set<string>(SCREENS.map(({ route }) => route))];
 

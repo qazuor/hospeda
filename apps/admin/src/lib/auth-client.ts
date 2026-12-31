@@ -16,6 +16,7 @@
 
 import { ADMIN_AUTH_BASE_PATH } from '@repo/config';
 import { createAuthClient } from 'better-auth/react';
+import { invalidateAuthSession, withAuthSessionChange } from './auth-session-cache';
 
 /**
  * Resolves the API base URL for Better Auth client initialization.
@@ -49,28 +50,40 @@ function getBaseURL(): string {
  *
  * @example
  * ```tsx
- * import { authClient } from '@/lib/auth-client';
+ * import { signIn, useSession } from '@/lib/auth-client';
  *
  * // Sign in
- * const { data, error } = await authClient.signIn.email({
+ * const { data, error } = await signIn.email({
  *   email: 'user@example.com',
  *   password: 'password123'
  * });
  *
  * // Use session hook in a component
- * const { data: session, isPending } = authClient.useSession();
+ * const { data: session, isPending } = useSession();
  * ```
  */
-export const authClient = createAuthClient({
+const authClient = createAuthClient({
     baseURL: getBaseURL(),
-    basePath: ADMIN_AUTH_BASE_PATH
+    basePath: ADMIN_AUTH_BASE_PATH,
+    fetchOptions: {
+        onError: ({ response }) => {
+            if (response.status === 401) invalidateAuthSession();
+        }
+    }
 });
 
 /** Sign in with email/password (the admin instance has no social providers) */
-export const signIn = authClient.signIn;
+export const signIn = {
+    email: (...args: Parameters<typeof authClient.signIn.email>) =>
+        withAuthSessionChange({ change: () => authClient.signIn.email(...args) }),
+    // Required by the shared form interface. The admin has showOAuth=false.
+    social: (...args: Parameters<typeof authClient.signIn.social>) =>
+        withAuthSessionChange({ change: () => authClient.signIn.social(...args) })
+};
 
 /** Sign out and invalidate session */
-export const signOut = authClient.signOut;
+export const signOut = (...args: Parameters<typeof authClient.signOut>) =>
+    withAuthSessionChange({ change: () => authClient.signOut(...args) });
 
 /** React hook for accessing current session state */
 export const useSession = authClient.useSession;

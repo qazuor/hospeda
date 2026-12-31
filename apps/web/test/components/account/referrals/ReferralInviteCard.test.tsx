@@ -84,12 +84,30 @@ describe('ReferralInviteCard (HOS-3101)', () => {
             />
         );
 
-        expect(await screen.findByText(/Your payment has been credited/)).toBeInTheDocument();
+        expect(await screen.findByText(/^If Hospeda works for you/)).toBeInTheDocument();
         expect(screen.getByText('Invite a colleague and earn a free month')).toBeInTheDocument();
         expect(screen.getByTestId('referral-invite-cta')).toHaveAttribute(
             'href',
             '/en/mi-cuenta/referidos/'
         );
+    });
+
+    it.each([
+        'es',
+        'en',
+        'pt'
+    ] as const)('never claims the payment was credited (%s): a plan change can be charged later', async (locale) => {
+        mockGetMine.mockResolvedValue(eligible());
+
+        render(
+            <ReferralInviteCard
+                locale={locale}
+                variant="afterPayment"
+            />
+        );
+
+        await screen.findByTestId('referral-invite-cta');
+        expect(document.body.textContent).not.toMatch(/acreditad|credited|creditado/i);
     });
 
     it('renders nothing while the read is in flight', () => {

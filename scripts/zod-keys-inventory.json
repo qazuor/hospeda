@@ -195,6 +195,7 @@
         "zodError.admin.search.accommodationReview.userId.uuid",
         "zodError.admin.search.conversation.accommodationId.uuid",
         "zodError.admin.search.conversation.guestEmail.email",
+        "zodError.admin.search.conversation.guestUserId.uuid",
         "zodError.admin.search.conversation.ownerId.uuid",
         "zodError.admin.search.destination.level.int",
         "zodError.admin.search.destination.level.max",
@@ -2086,7 +2087,7 @@
         "zodError.whatsappLinkReview.reason.min",
         "zodError.whatsappLinkReview.reason.required"
     ],
-    "total": 2085,
+    "total": 2086,
     "byNamespace": {
         "accommodation": 69,
         "accommodationAmenity": 5,
@@ -2102,7 +2103,7 @@
         "accommodationUnitGroup": 30,
         "accommodationUnitOccupancy": 8,
         "accountAccess": 1,
-        "admin": 46,
+        "admin": 47,
         "adminView": 3,
         "ai": 7,
         "allianceLead": 27,

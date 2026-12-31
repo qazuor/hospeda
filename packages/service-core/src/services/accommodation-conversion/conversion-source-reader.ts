@@ -31,8 +31,9 @@ import {
     type SelectAccommodationUnitGroup,
     sql
 } from '@repo/db';
-import { ModerationStatusEnum, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
+import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { readPhotoUnitGroupId } from '../accommodation-unit/photo-owner';
+import { isApprovedPhoto } from '../media/validate-cover-candidate';
 import { type ConversionCounts, readConversionCounts } from './conversion-counts-reader';
 
 /** A row the plan distributes: its id and when it last changed. */
@@ -45,7 +46,9 @@ export interface ConversionRow {
 export interface ConversionPhoto extends ConversionRow {
     readonly state: 'visible' | 'archived';
     readonly isFeatured: boolean;
-    /** Only an approved cover counts as one when the listing has to be shown again. */
+    /** The owner sent it to replace the cover, and it waits for a review. */
+    readonly isCoverProposal: boolean;
+    /** Only an approved photo can be chosen as the cover, or counts as one to show the listing. */
     readonly isApproved: boolean;
     readonly sortOrder: number;
     /** Its group, or `null` in the general gallery. */
@@ -377,7 +380,8 @@ export async function readConversionSource({
                 updatedAt: photo.updatedAt,
                 state: photo.state,
                 isFeatured: photo.isFeatured,
-                isApproved: photo.moderationState === ModerationStatusEnum.APPROVED,
+                isCoverProposal: photo.isCoverProposal ?? false,
+                isApproved: isApprovedPhoto(photo),
                 sortOrder: photo.sortOrder,
                 unitGroupId: readPhotoUnitGroupId({ photo })
             })),

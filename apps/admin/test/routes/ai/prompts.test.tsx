@@ -44,7 +44,7 @@ vi.mock('@/features/ai-settings', async () => {
     };
 });
 
-const { Route } = await import('../../../src/routes/_authed/ai/prompts');
+const { Route } = await import('../../../src/routes/_authed/ia/prompts');
 const Page = (Route as unknown as { component: ComponentType }).component;
 
 describe('listing search prompt editors', () => {

@@ -9,12 +9,11 @@
  *   session resolves, and clearing the identity on sign-out.
  *
  * Scope: only these two effects. The rest of AuthProvider's session-sync
- * behavior already has coverage elsewhere (integration tests under
- * test/integration/, HeaderUser tests).
+ * behavior already has coverage elsewhere (HeaderUser tests).
  */
 
 import { fireEvent, render, waitFor } from '@testing-library/react';
-import { type ReactNode, useContext } from 'react';
+import { memo, type ReactNode, useContext } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext, AuthProvider } from '@/contexts/auth-context';
 
@@ -94,6 +93,29 @@ function Consumer() {
     const ctx = useContext(AuthContext);
     return <div data-testid="authed">{String(ctx?.isAuthenticated)}</div>;
 }
+
+it('does not render a memoized session consumer again on an unrelated parent render', () => {
+    mockUseSession.mockReturnValue({ data: null, isPending: true });
+    const renders = vi.fn();
+    const SessionConsumer = memo(function SessionConsumer() {
+        const context = useContext(AuthContext);
+        renders(context?.isAuthenticated);
+        return null;
+    });
+    const { rerender } = render(
+        <AuthProvider initialAuthState={AUTHENTICATED_SERVER_STATE}>
+            <SessionConsumer />
+        </AuthProvider>
+    );
+    expect(renders).toHaveBeenCalledWith(true);
+    const count = renders.mock.calls.length;
+    rerender(
+        <AuthProvider initialAuthState={AUTHENTICATED_SERVER_STATE}>
+            <SessionConsumer />
+        </AuthProvider>
+    );
+    expect(renders).toHaveBeenCalledTimes(count);
+});
 
 function renderWithProvider(
     children: ReactNode,

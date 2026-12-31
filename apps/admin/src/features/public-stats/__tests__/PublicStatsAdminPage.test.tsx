@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoUnhandledRejection } from '../../../../test/helpers/unhandled-rejection';
 import { PublicStatsAdminPage } from '../components/PublicStatsAdminPage';
 
 type FetchApiInput = { readonly path: string; readonly method?: string; readonly body?: unknown };
@@ -14,7 +15,7 @@ const fetchApi = vi.hoisted(() =>
 const permissions = vi.hoisted(() => vi.fn<() => PermissionEnum[]>(() => []));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: permissions }));
-vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'es' }) }));
+vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'en' }) }));
 
 const copy = es.publicStats;
 const SETTING = '/api/v1/admin/platform-settings/analytics.publicStats';
@@ -136,6 +137,38 @@ describe('PublicStatsAdminPage (HOS-3217)', () => {
         fireEvent.submit(await screen.findByTestId('public-stats-form'));
         expect(await screen.findByRole('button', { name: copy.confirm })).toBeInTheDocument();
         expect(fetchApi.mock.calls.filter(([c]) => c.method === 'PATCH')).toHaveLength(0);
+    });
+
+    it('keeps the confirmation and draft when saving fails', async () => {
+        serve();
+        const respond = fetchApi.getMockImplementation();
+        if (!respond) throw new Error('Missing API fixture');
+        fetchApi.mockImplementation(async (input) => {
+            if (input.method === 'PATCH') throw new Error('Raw API error');
+            return respond(input);
+        });
+        renderPage();
+        const toggle = await screen.findByTestId('public-stats-visible-visitors');
+        fireEvent.click(toggle);
+        fireEvent.click(screen.getByTestId('public-stats-save'));
+        const confirm = await screen.findByRole('button', { name: copy.confirm });
+        expect(screen.queryByText(copy.saveError)).not.toBeInTheDocument();
+        await expectNoUnhandledRejection(async () => {
+            fireEvent.click(confirm);
+            expect(await screen.findByText(copy.saveError)).toBeVisible();
+        });
+        expect(screen.getByRole('alertdialog')).toContainElement(screen.getByText(copy.saveError));
+        expect(screen.queryByText('Raw API error')).not.toBeInTheDocument();
+        expect(toggle).toHaveAttribute('data-state', 'checked');
+        expect(confirm).toBeEnabled();
+
+        // Reopening the confirmation starts clean, with the draft still there.
+        fireEvent.click(screen.getByRole('button', { name: copy.cancel }));
+        await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+        fireEvent.click(screen.getByTestId('public-stats-save'));
+        await screen.findByRole('alertdialog');
+        expect(screen.queryByText(copy.saveError)).not.toBeInTheDocument();
+        expect(toggle).toHaveAttribute('data-state', 'checked');
     });
 
     it('saves only after the confirmation dialog, with the toggled metric', async () => {

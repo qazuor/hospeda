@@ -169,6 +169,7 @@ export class AccommodationMediaModel extends BaseModelImpl<AccommodationMedia> {
             }
             if (isFeatured !== undefined) {
                 conditions.push(eq(accommodationMedia.isFeatured, isFeatured));
+                if (!isFeatured) conditions.push(eq(accommodationMedia.isCoverProposal, false));
             }
 
             const whereClause = and(...conditions);
@@ -289,6 +290,7 @@ export class AccommodationMediaModel extends BaseModelImpl<AccommodationMedia> {
             }
             if (isFeatured !== undefined) {
                 conditions.push(eq(accommodationMedia.isFeatured, isFeatured));
+                if (!isFeatured) conditions.push(eq(accommodationMedia.isCoverProposal, false));
             }
 
             // Secondary sort by `id` guarantees a deterministic order even when two

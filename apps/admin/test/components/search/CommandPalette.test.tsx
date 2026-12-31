@@ -9,10 +9,11 @@
  */
 
 import { PermissionEnum } from '@repo/schemas';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { commandPaletteStore } from '@/components/search/command-palette-store';
+import { renderWithProviders as render } from '../../helpers/render-with-providers';
 
 const navigateMock = vi.hoisted(() => vi.fn());
 const permissionsHolder = vi.hoisted(() => ({ current: [] as readonly PermissionEnum[] }));
@@ -137,12 +138,12 @@ describe('CommandPalette (HOS-4208)', () => {
             'Buscá una pantalla, una persona o una ficha'
         );
         await userEvent.type(input, 'ISR');
-        const item = await screen.findByText('Revalidación ISR');
+        const item = await screen.findByText('Caché');
         expect(item).toBeInTheDocument();
         await userEvent.keyboard('{Enter}');
         await waitFor(() => {
             expect(navigateMock).toHaveBeenCalledWith({
-                to: '/platform/cache/revalidation'
+                to: '/plataforma/cache'
             });
         });
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -166,12 +167,12 @@ describe('CommandPalette (HOS-4208)', () => {
             'Buscá una pantalla, una persona o una ficha'
         );
         await userEvent.type(input, 'crear destino');
-        const entry = await screen.findByText('Crear destino');
+        const entry = await screen.findByText('Nuevo destino');
         expect(entry).toBeInTheDocument();
         // Selecting it navigates to the create page.
         await userEvent.keyboard('{Enter}');
         await waitFor(() => {
-            expect(navigateMock).toHaveBeenCalledWith({ to: '/destinations/new' });
+            expect(navigateMock).toHaveBeenCalledWith({ to: '/catalogo/destinos/new' });
         });
         view.unmount();
 
@@ -187,7 +188,7 @@ describe('CommandPalette (HOS-4208)', () => {
         );
         await userEvent.type(secondInput, 'crear destino');
         await screen.findByText(/No encontramos nada/);
-        expect(screen.queryByText('Crear destino')).not.toBeInTheDocument();
+        expect(screen.queryByText('Nuevo destino')).not.toBeInTheDocument();
     });
 
     it('the SUPER_ADMIN bundle also lists the screens ADMIN cannot see', async () => {
@@ -198,6 +199,6 @@ describe('CommandPalette (HOS-4208)', () => {
             'Buscá una pantalla, una persona o una ficha'
         );
         await userEvent.type(input, 'debug');
-        expect(await screen.findByText('Debug')).toBeInTheDocument();
+        expect(await screen.findByText('Diagnóstico')).toBeInTheDocument();
     });
 });

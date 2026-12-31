@@ -168,9 +168,18 @@ describe('action 18 keeps every entitlement in the highest-rank plan (AC-19.5)',
                 publishPlanVersion({ actor, planId, content: { ...basic.content, rank: 90 } })
             ).rejects.toThrow('«Top» le falta');
             const sold = await publishPlanVersion({
-                actor,
+                // Setting a price is its own action, with its own permission.
+                actor: {
+                    ...actor,
+                    permissions: [...actor.permissions, PermissionEnum.BILLING_SET_CYCLE_PRICE]
+                },
                 planId,
-                content: { ...withKey(premium.content, 'view_unit_stats'), rank: 90 }
+                content: {
+                    ...withKey(premium.content, 'view_unit_stats'),
+                    rank: 90,
+                    // The plan is new: it has no price of an earlier version to keep (HOS-4516).
+                    prices: [{ cycle: 'monthly', amount: 150_000 }]
+                }
             });
             expect(sold).toMatchObject({ sellable: true, current: true, rank: 90 });
         });

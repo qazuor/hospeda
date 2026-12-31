@@ -49,7 +49,7 @@ export const pointOfInterestConfig: EntityConfig<PointOfInterest> = {
 
     // Routes
     basePath: ADMIN_ROUTES.pointsOfInterest.list,
-    detailPath: '/content/points-of-interest/[id]',
+    detailPath: '/catalogo/puntos-de-interes/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<PointOfInterest>, but PointOfInterestListItemSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.

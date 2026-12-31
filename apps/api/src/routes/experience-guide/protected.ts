@@ -17,7 +17,11 @@ import {
     ExperienceGuideSchema,
     ExperienceGuidesSchema
 } from '@repo/schemas';
-import { type ExperienceGuideSideEffects, getRevalidationService } from '@repo/service-core';
+import {
+    deleteUnusedMediaFile,
+    type ExperienceGuideSideEffects,
+    getRevalidationService
+} from '@repo/service-core';
 import type { Context } from 'hono';
 import { createSlidingWindowPerUserRateLimit } from '../../middlewares/rate-limit';
 import { getMediaProvider } from '../../services/media';
@@ -37,7 +41,7 @@ import { departureResult, guideService } from '../experience/departure-service';
 /** Formats a guide photo may use. */
 const PHOTO_MIME_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
 
-/** Deletes the replaced asset and purges the pages that showed the guide. */
+/** Deletes the replaced asset, unless something else shows it, and purges the pages that showed the guide. */
 async function settle({
     experienceIds,
     stalePhotoPublicId
@@ -46,8 +50,9 @@ async function settle({
         for (const id of experienceIds) {
             getRevalidationService()?.scheduleRevalidation({ entityType: 'experience', id });
         }
-        if (stalePhotoPublicId) {
-            await getMediaProvider()?.delete({ publicId: stalePhotoPublicId });
+        const provider = stalePhotoPublicId ? getMediaProvider() : null;
+        if (provider && stalePhotoPublicId) {
+            await deleteUnusedMediaFile({ provider, publicId: stalePhotoPublicId });
         }
     } catch (error) {
         apiLogger.warn({ error }, 'Guide cache purge or photo cleanup failed');
@@ -195,9 +200,11 @@ export async function handleUploadGuidePhoto(ctx: Context, guideId: string) {
             503
         );
     }
+    // The folder lands in the public photo URL, so it names the guide and never
+    // the owner: public reads expose no user ids (HOS-1040 spec 7.2).
     const uploaded = await uploadToProvider(provider, {
         buffer,
-        folder: buildEntityFolder('experience', `guide-owner-${actor.id}`),
+        folder: buildEntityFolder('experience', `guide-${guideId}`),
         publicId: `guide/${generateGalleryId()}`,
         overwrite: false,
         entityType: 'experienceGuide',

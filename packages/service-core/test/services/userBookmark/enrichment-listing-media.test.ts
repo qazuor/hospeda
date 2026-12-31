@@ -17,12 +17,16 @@ import { EntityTypeEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const VENUE_ID = '390a09a5-dee0-5a59-83b1-21d4a62bd0c5';
+const ACCOMMODATION_ID = '0c0a2c1e-6f0f-5c0e-9a39-0d6a4a1f7b11';
 const EXPERIENCE_ID = '686b70d4-aa3f-57c6-8958-a83eca33cd69';
 
 const RELATIONAL_URL = 'https://cdn.example.com/from-media-table.jpg';
 /** The value a regression would surface — never expected in an assertion. */
 const BLOB_URL = 'https://cdn.example.com/from-jsonb-blob.jpg';
 
+const approvedCover = { isFeatured: true, moderationState: 'APPROVED', url: RELATIONAL_URL };
+
+const mockFindByAccommodations = vi.fn();
 const mockFindByVenues = vi.fn();
 const mockFindByExperiences = vi.fn();
 const mockSelect = vi.fn();
@@ -32,7 +36,7 @@ vi.mock('@repo/db', async (importOriginal) => {
     return {
         ...actual,
         getDb: () => ({ select: mockSelect }),
-        accommodationMediaModel: { findByAccommodations: vi.fn() },
+        accommodationMediaModel: { findByAccommodations: mockFindByAccommodations },
         venueMediaModel: { findByVenues: mockFindByVenues },
         experienceMediaModel: { findByExperiences: mockFindByExperiences }
     };
@@ -70,9 +74,7 @@ describe('enrichBookmarksWithEntityInfo — listing thumbnails (HOS-372)', () =>
                 media: { featuredImage: { url: BLOB_URL } }
             }
         ]);
-        mockFindByVenues.mockResolvedValue(
-            new Map([[VENUE_ID, [{ isFeatured: true, url: RELATIONAL_URL }]]])
-        );
+        mockFindByVenues.mockResolvedValue(new Map([[VENUE_ID, [approvedCover]]]));
 
         const [enriched] = await enrichBookmarksWithEntityInfo([
             {
@@ -98,9 +100,7 @@ describe('enrichBookmarksWithEntityInfo — listing thumbnails (HOS-372)', () =>
                 media: { featuredImage: { url: BLOB_URL } }
             }
         ]);
-        mockFindByExperiences.mockResolvedValue(
-            new Map([[EXPERIENCE_ID, [{ isFeatured: true, url: RELATIONAL_URL }]]])
-        );
+        mockFindByExperiences.mockResolvedValue(new Map([[EXPERIENCE_ID, [approvedCover]]]));
 
         const [enriched] = await enrichBookmarksWithEntityInfo([
             {
@@ -120,7 +120,7 @@ describe('enrichBookmarksWithEntityInfo — listing thumbnails (HOS-372)', () =>
         // Non-featured rows must not be promoted into the thumbnail slot.
         stubSelectChain([{ id: VENUE_ID, name: 'Sin foto', slug: 'sin-foto', media: null }]);
         mockFindByVenues.mockResolvedValue(
-            new Map([[VENUE_ID, [{ isFeatured: false, url: RELATIONAL_URL }]]])
+            new Map([[VENUE_ID, [{ ...approvedCover, isFeatured: false }]]])
         );
 
         const [enriched] = await enrichBookmarksWithEntityInfo([
@@ -132,5 +132,28 @@ describe('enrichBookmarksWithEntityInfo — listing thumbnails (HOS-372)', () =>
         ]);
 
         expect(enriched?.entityImage).toBeNull();
+    });
+
+    describe.each([
+        [EntityTypeEnum.ACCOMMODATION, ACCOMMODATION_ID, mockFindByAccommodations],
+        [EntityTypeEnum.VENUE, VENUE_ID, mockFindByVenues],
+        [EntityTypeEnum.EXPERIENCE, EXPERIENCE_ID, mockFindByExperiences]
+    ])('the cover of a favorite %s (HOS-55)', (entityType, entityId, findMedia) => {
+        it.each([
+            ['APPROVED', RELATIONAL_URL],
+            ['PENDING', null],
+            ['REJECTED', null]
+        ])('when it is %s gives the image %s', async (moderationState, image) => {
+            stubSelectChain([{ id: entityId, name: 'Favorite', slug: 'favorite' }]);
+            findMedia.mockResolvedValue(
+                new Map([[entityId, [{ ...approvedCover, moderationState }]]])
+            );
+
+            const [enriched] = await enrichBookmarksWithEntityInfo([
+                { id: 'bookmark-4', entityId, entityType } as never
+            ]);
+
+            expect(enriched).toMatchObject({ entityName: 'Favorite', entityImage: image });
+        });
     });
 });

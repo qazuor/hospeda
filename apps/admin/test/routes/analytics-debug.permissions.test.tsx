@@ -24,7 +24,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Route as DebugRoute } from '@/routes/_authed/analytics/debug';
+import { Route as DebugRoute } from '@/routes/_authed/plataforma/metricas/diagnostico';
 
 vi.unmock('@tanstack/react-router');
 // The global setup stubs the guard to always render children; these tests
@@ -62,7 +62,7 @@ function mountAt(url: string, permissions: string[]) {
     const authed = createRoute({ getParentRoute: () => root, id: '_authed' });
     const list = createRoute({
         getParentRoute: () => authed,
-        path: '/analytics/debug',
+        path: '/plataforma/metricas/diagnostico',
         component
     });
     const history = createMemoryHistory({ initialEntries: [url] });
@@ -93,7 +93,9 @@ beforeEach(() => {
 
 describe('analytics debug permissions (HOS-3953)', () => {
     it('without DEBUG_TOOLS_ACCESS the visitor is redirected and nothing is queried', async () => {
-        const history = mountAt('/analytics/debug', [PermissionEnum.SYSTEM_MAINTENANCE_MODE]);
+        const history = mountAt('/plataforma/metricas/diagnostico', [
+            PermissionEnum.SYSTEM_MAINTENANCE_MODE
+        ]);
 
         await waitFor(() => expect(history.location.pathname).toBe('/dashboard'));
 
@@ -102,7 +104,7 @@ describe('analytics debug permissions (HOS-3953)', () => {
     });
 
     it('with access and status but without METRICS_RESET the page renders with no reset button', async () => {
-        mountAt('/analytics/debug', [
+        mountAt('/plataforma/metricas/diagnostico', [
             PermissionEnum.DEBUG_TOOLS_ACCESS,
             PermissionEnum.SYSTEM_MAINTENANCE_MODE
         ]);
@@ -116,7 +118,7 @@ describe('analytics debug permissions (HOS-3953)', () => {
     });
 
     it('without SYSTEM_MAINTENANCE_MODE the status is not queried and the page says why', async () => {
-        mountAt('/analytics/debug', [PermissionEnum.DEBUG_TOOLS_ACCESS]);
+        mountAt('/plataforma/metricas/diagnostico', [PermissionEnum.DEBUG_TOOLS_ACCESS]);
 
         await screen.findByText('admin-pages.analytics.debug.noStatusPermission');
 
@@ -126,7 +128,7 @@ describe('analytics debug permissions (HOS-3953)', () => {
 
     it('cancelling the confirmation does not call the API; accepting POSTs once', async () => {
         const user = userEvent.setup({ delay: null });
-        mountAt('/analytics/debug', [
+        mountAt('/plataforma/metricas/diagnostico', [
             PermissionEnum.DEBUG_TOOLS_ACCESS,
             PermissionEnum.SYSTEM_MAINTENANCE_MODE,
             PermissionEnum.METRICS_RESET

@@ -79,7 +79,9 @@ test.describe('TEST:V8a:7 (panel, fila 4) admin user trial summary @p1 @admin', 
                 .url()
                 .endsWith(`/api/v1/admin/users/${owner.id}/trial-summary?vertical=accommodation`)
         );
-        await page.goto(`${ADMIN_URL}/access/users/${owner.id}`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${ADMIN_URL}/clientes/usuarios/${owner.id}`, {
+            waitUntil: 'domcontentloaded'
+        });
         const card = page.getByTestId('user-trial-summary');
         await expect(card).toBeVisible({ timeout: 30_000 });
         expect((await summaryResponse).status()).toBe(200);
@@ -105,7 +107,7 @@ test.describe('TEST:V8a:7 (panel, fila 4) admin user trial summary @p1 @admin', 
         const account = await createUser({}, { apiBaseUrl: API_URL });
         ownedUserIds.push(account.id);
         await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/access/users/${account.id}`, {
+        await page.goto(`${ADMIN_URL}/clientes/usuarios/${account.id}`, {
             waitUntil: 'domcontentloaded'
         });
         const card = page.getByTestId('user-trial-summary');

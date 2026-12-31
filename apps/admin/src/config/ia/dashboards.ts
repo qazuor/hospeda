@@ -72,11 +72,7 @@ const adminBaseDashboard: DashboardInput = {
         {
             id: 'admin-card-a',
             type: 'kpi',
-            label: {
-                es: 'Estadísticas de entidades',
-                en: 'Entity statistics',
-                pt: 'Estatísticas de entidades'
-            },
+            label: 'Estadísticas de entidades',
             scope: 'all',
             // Bento: full-width hero — 6 horizontal KPI tiles benefit from max width.
             gridSpan: { cols: 3 },
@@ -89,11 +85,7 @@ const adminBaseDashboard: DashboardInput = {
         {
             id: 'admin-card-b',
             type: 'list',
-            label: {
-                es: 'Últimos alojamientos',
-                en: 'Latest accommodations',
-                pt: 'Últimas hospedagens'
-            },
+            label: 'Últimos alojamientos',
             scope: 'all',
             // Bento: tall (1×2) — vertical list of 5 needs height to breathe.
             gridSpan: { rows: 2 },
@@ -103,7 +95,7 @@ const adminBaseDashboard: DashboardInput = {
                 icon: 'buildings',
                 maxItems: 5,
                 actionPerItem: {
-                    label: { es: 'Ver', en: 'View', pt: 'Ver' },
+                    label: 'Ver',
                     hrefTemplate: '/accommodations/{id}'
                 }
             }
@@ -115,11 +107,7 @@ const adminBaseDashboard: DashboardInput = {
         {
             id: 'admin-card-c',
             type: 'kpi',
-            label: {
-                es: 'Editorial',
-                en: 'Editorial',
-                pt: 'Editorial'
-            },
+            label: 'Editorial',
             scope: 'all',
             config: {
                 source: 'admin.editorial.summary',
@@ -134,12 +122,9 @@ const adminBaseDashboard: DashboardInput = {
         {
             id: 'admin-card-d',
             type: 'list',
-            label: {
-                es: 'Crons',
-                en: 'Crons',
-                pt: 'Crons'
-            },
+            label: 'Crons',
             scope: 'all',
+            permissions: ['SYSTEM_MAINTENANCE_MODE'],
             // Bento: big square (2×2) — grouped list with categories + scrollable body.
             gridSpan: { cols: 2, rows: 2 },
             config: {
@@ -161,12 +146,9 @@ const adminBaseDashboard: DashboardInput = {
         {
             id: 'admin-card-e',
             type: 'status',
-            label: {
-                es: 'Estado del sistema',
-                en: 'System health',
-                pt: 'Estado do sistema'
-            },
+            label: 'Estado del sistema',
             scope: 'all',
+            permissions: ['SYSTEM_MAINTENANCE_MODE'],
             // Bento: wide (2×1) — 3 chips + 4 metric tiles row needs horizontal room.
             gridSpan: { cols: 2 },
             config: {
@@ -195,12 +177,9 @@ const adminBaseDashboard: DashboardInput = {
         {
             id: 'admin-card-f',
             type: 'kpi',
-            label: {
-                es: 'Pendiente de moderación',
-                en: 'Pending moderation',
-                pt: 'Pendente de moderação'
-            },
+            label: 'Pendiente de moderación',
             scope: 'all',
+            permissions: ['ACCOMMODATION_MODERATION_CHANGE'],
             config: {
                 source: 'admin.moderation.pending',
                 accent: 'warning',
@@ -221,12 +200,9 @@ const adminBaseDashboard: DashboardInput = {
         {
             id: 'admin-card-g',
             type: 'chart',
-            label: {
-                es: 'Usuarios',
-                en: 'Users',
-                pt: 'Usuários'
-            },
+            label: 'Usuarios',
             scope: 'all',
+            permissions: ['USER_READ_ALL'],
             // Bento: wide (2×1) — horizontal ranking bars need width to show role spread.
             gridSpan: { cols: 2 },
             config: {
@@ -249,12 +225,9 @@ const adminBaseDashboard: DashboardInput = {
         {
             id: 'admin-card-views',
             type: 'views',
-            label: {
-                es: 'Vistas de plataforma',
-                en: 'Platform views',
-                pt: 'Visualizações da plataforma'
-            },
+            label: 'Vistas de plataforma',
             scope: 'all',
+            permissions: ['ANALYTICS_VIEW'],
             // Bento: wide (2×1) — three entity-type rows read better with horizontal room.
             gridSpan: { cols: 2 },
             config: {
@@ -312,11 +285,7 @@ export const superAdminOnlySection: DashboardInput = {
         {
             id: 'super-card-h',
             type: 'callout',
-            label: {
-                es: 'Audit Logs',
-                en: 'Audit Logs',
-                pt: 'Audit Logs'
-            },
+            label: 'Audit Logs',
             scope: 'all',
             onMissing: 'hide',
             config: {
@@ -419,11 +388,7 @@ export const superAdminOnlySection: DashboardInput = {
 const whatsNewWidget = {
     id: 'whats-new',
     type: 'list',
-    label: {
-        es: 'Últimas novedades',
-        en: "What's New",
-        pt: 'Novidades'
-    },
+    label: 'Últimas novedades',
     // Half-width (2 of 6 columns at lg) — wide enough for entry titles.
     gridSpan: { cols: 2 },
     scope: 'all',
@@ -437,11 +402,11 @@ const whatsNewWidget = {
         errorText: 'No pudimos cargar las novedades',
         errorDescription: 'Probá actualizar el panel.',
         actionPerItem: {
-            label: { es: 'Ver', en: 'View', pt: 'Ver' }
+            label: 'Ver'
             // No hrefTemplate → renders as button, dispatched to 'whats-new-entry'.
         },
         footerLink: {
-            label: { es: 'Ver todas', en: 'See all', pt: 'Ver todas' },
+            label: 'Ver todas',
             action: 'whats-new-panel'
         }
     }

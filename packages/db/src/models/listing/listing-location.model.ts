@@ -11,6 +11,24 @@ const TABLES: Record<LocationKeyVertical, string> = {
     [VerticalEnum.VENUE]: 'venues'
 };
 
+function duplicateGroupSource(vertical: LocationKeyVertical) {
+    return sql`FROM ${sql.identifier(TABLES[vertical])}
+        WHERE location_key IS NOT NULL AND deleted_at IS NULL
+          AND publication_status = ${PublicationStatusEnum.PUBLISHED}
+          AND (location_exception_at IS NULL OR location_exception_key IS DISTINCT FROM location_key)
+        GROUP BY location_key HAVING count(*) > 1`;
+}
+
+/** Counts repeated-address groups across the verticals in the admin report. */
+export async function countLocationDuplicateGroups(): Promise<number> {
+    const groups = Object.keys(TABLES).map(
+        (vertical) => sql`SELECT 1 ${duplicateGroupSource(vertical as LocationKeyVertical)}`
+    );
+    const result = await getDb().execute<{ total: number }>(sql`
+        SELECT count(*)::int AS total FROM (${sql.join(groups, sql` UNION ALL `)}) groups`);
+    return result.rows[0]?.total ?? 0;
+}
+
 /** The location-rule columns of one listing row. */
 export interface ListingLocationState {
     readonly id: string;
@@ -192,20 +210,13 @@ export const listingLocationModel = {
         readonly tx?: DrizzleClient;
     }): Promise<{ readonly items: readonly LocationDuplicateGroup[]; readonly total: number }> {
         const db = args.tx ?? getDb();
-        const table = sql.identifier(TABLES[args.vertical]);
         const offset = (args.page - 1) * args.pageSize;
         const groups = await db.execute(
             sql`SELECT location_key,
                        count(DISTINCT owner_id)::int AS owner_count,
                        json_agg(json_build_object('id', id, 'ownerId', owner_id) ORDER BY created_at) AS listings,
                        count(*) OVER () AS total_groups
-                FROM ${table}
-                WHERE location_key IS NOT NULL AND deleted_at IS NULL
-                  AND publication_status = ${PublicationStatusEnum.PUBLISHED}
-                  AND (location_exception_at IS NULL
-                       OR location_exception_key IS DISTINCT FROM location_key)
-                GROUP BY location_key
-                HAVING count(*) > 1
+                ${duplicateGroupSource(args.vertical)}
                 ORDER BY location_key
                 LIMIT ${args.pageSize} OFFSET ${offset}`
         );

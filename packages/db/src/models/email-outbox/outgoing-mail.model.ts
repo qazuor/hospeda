@@ -87,8 +87,9 @@ export function resolvedStatusExpression(): SQL {
 }
 
 /** The outer filters of the list, all on the union output. */
-function filterConditions(filter: OutgoingMailFilter): SQL[] {
+function filterConditions(filter: OutgoingMailFilter, id?: string): SQL[] {
     const conditions: SQL[] = [];
+    if (id !== undefined) conditions.push(sql`m.id = ${id}`);
     if (filter.recipient !== undefined) {
         const term = filter.recipient.trim();
         if (term.includes('@')) {
@@ -112,8 +113,8 @@ function filterConditions(filter: OutgoingMailFilter): SQL[] {
 }
 
 /** The shared union + filter CTEs of the list, parameterised by the outer filters. */
-function mailWithFilters(filter: OutgoingMailFilter): SQL {
-    const conditions = filterConditions(filter);
+function mailWithFilters(filter: OutgoingMailFilter, id?: string, noticesThrough?: Date): SQL {
+    const conditions = filterConditions(filter, id);
     const where = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
     return sql`
         WITH mail AS (
@@ -171,6 +172,7 @@ function mailWithFilters(filter: OutgoingMailFilter): SQL {
                 FROM mail_delivery_event d2
                 WHERE d2.provider_message_id = m.provider_message_id
                     AND d2.recipient = lower(m.recipient)
+                    ${noticesThrough ? sql`AND d2.received_at <= ${noticesThrough}` : sql``}
                 ORDER BY d2.occurred_at DESC, d2.received_at DESC
                 LIMIT 1
             ) d ON true
@@ -257,6 +259,62 @@ function toOutgoingMail(row: OutgoingMailQueryRow): OutgoingMail {
  */
 export class OutgoingMailModel {
     public entityName = 'outgoing_mail';
+
+    /** Counts resolved mail statuses and provider evidence as of the supplied clock. */
+    async summarize(
+        {
+            now,
+            dayAgo,
+            weekAgo
+        }: { readonly now: Date; readonly dayAgo: Date; readonly weekAgo: Date },
+        tx?: DrizzleClient
+    ) {
+        const { rows } = await (tx ?? getDb()).execute<{
+            period: '24h' | '7d';
+            sent: number;
+            delivered: number;
+            bounced: number;
+            blocked: number;
+            failed: number;
+            suppressed: number;
+            withoutNotice: number;
+            lastNoticeAt: Date | string | null;
+        }>(sql`
+            ${mailWithFilters({ page: 1, pageSize: 1, fromDate: weekAgo, toDate: now }, undefined, now)},
+            periods(period, starts_at) AS (VALUES ('24h', ${dayAgo}::timestamptz), ('7d', ${weekAgo}::timestamptz)),
+            notice AS (SELECT max(received_at) AS last_at FROM mail_delivery_event WHERE received_at <= ${now})
+            SELECT p.period, count(*) FILTER (WHERE f.status = 'sent')::int AS sent,
+                count(*) FILTER (WHERE f.status = 'delivered')::int AS delivered,
+                count(*) FILTER (WHERE f.status = 'bounced')::int AS bounced,
+                count(*) FILTER (WHERE f.status = 'blocked')::int AS blocked,
+                count(*) FILTER (WHERE f.status = 'failed')::int AS failed,
+                count(*) FILTER (WHERE f.status = 'suppressed')::int AS suppressed,
+                count(*) FILTER (WHERE f.status = 'sent' AND f.delivery_event IS NULL)::int AS "withoutNotice",
+                n.last_at AS "lastNoticeAt"
+            FROM periods p CROSS JOIN notice n
+            LEFT JOIN filtered f ON f.created_at >= p.starts_at
+            GROUP BY p.period, n.last_at ORDER BY p.period
+        `);
+        const lastNoticeAt = rows[0]?.lastNoticeAt;
+        return {
+            windows: rows.map(({ lastNoticeAt: _, ...window }) => window),
+            lastNoticeAt: lastNoticeAt ? new Date(lastNoticeAt) : null
+        };
+    }
+
+    /** Finds one mail by its public ID using the same safe projection as the list. */
+    async findById(id: string, tx?: DrizzleClient): Promise<OutgoingMail | null> {
+        try {
+            const { rows } = await (tx ?? getDb()).execute<Record<string, unknown>>(
+                sql`${mailWithFilters({ page: 1, pageSize: 1 }, id)} SELECT * FROM filtered LIMIT 1`
+            );
+            // DRIZZLE-LIMITATION: execute() cannot infer the row shape of a raw query.
+            return rows[0] ? toOutgoingMail(rows[0] as unknown as OutgoingMailQueryRow) : null;
+        } catch (error) {
+            const safe = toSafeDbError(error);
+            throw new DbError(this.entityName, 'findById', {}, safe.message, safe);
+        }
+    }
 
     /**
      * @param filter - The filters and page.

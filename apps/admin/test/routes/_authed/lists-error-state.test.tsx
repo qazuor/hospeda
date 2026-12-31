@@ -37,7 +37,7 @@ vi.mock('@tanstack/react-router', () => {
     };
     const routerStub = {
         history: {
-            location: { pathname: '/comments' },
+            location: { pathname: '/contenido/comentarios' },
             subscribe: () => () => undefined
         },
         parseLocation: () => ({ search: {} })
@@ -101,10 +101,10 @@ function renderScreen(node: React.ReactNode) {
     );
 }
 
-const qrRoute = (await import('@/routes/_authed/platform/qr-codes/index')).Route;
-const commentsRoute = (await import('@/routes/_authed/comments/index')).Route;
-const conversationsRoute = (await import('@/routes/_authed/conversations/index')).Route;
-const analyticsRoute = (await import('@/routes/_authed/analytics/business')).Route;
+const qrRoute = (await import('@/routes/_authed/contenido/codigos-qr/index')).Route;
+const commentsRoute = (await import('@/routes/_authed/contenido/comentarios/index')).Route;
+const conversationsRoute = (await import('@/routes/_authed/pendientes/consultas/index')).Route;
+const analyticsRoute = (await import('@/routes/_authed/clientes/resumen')).Route;
 const { InboxList } = await import('@/features/conversations/components/InboxList');
 
 type ScreenComponent = () => React.ReactNode;
@@ -121,6 +121,35 @@ beforeEach(() => {
 });
 
 describe('QR codes list', () => {
+    it('does not advertise sorting in its column headers', async () => {
+        fetchApi.mockImplementation(async ({ path }: { readonly path: string }) =>
+            path.startsWith('/api/v1/admin/qr-codes?')
+                ? {
+                      data: {
+                          data: {
+                              items: [
+                                  {
+                                      id: 'code-1',
+                                      label: 'Folleto',
+                                      slug: 'folleto',
+                                      targetUrl: 'https://example.test',
+                                      isActive: true,
+                                      tags: [],
+                                      scanUtm: {}
+                                  }
+                              ],
+                              pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 }
+                          }
+                      }
+                  }
+                : { data: { data: [] } }
+        );
+        renderScreen(<QrCodesPage />);
+        expect(await screen.findByText('Folleto')).toBeVisible();
+        for (const header of screen.getAllByRole('columnheader')) {
+            expect(within(header).queryByRole('button')).not.toBeInTheDocument();
+        }
+    });
     it('shows the error with a retry instead of reading as empty', async () => {
         // Arrange
         fetchApi.mockRejectedValue(failure());

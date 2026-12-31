@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
 import { testDb } from '../../e2e/setup/test-database';
 import {
+    FIXTURE_PRICE,
     insertPlan,
     insertVersion,
     restoreProductionPlanCatalog,
@@ -78,8 +79,8 @@ describe('HOS-1621 public plan catalog (TEST:1621:1)', () => {
             noOptionsVersion
         ]);
         expect(body.plans[0].billingOptions).toEqual([
-            expect.objectContaining({ cycle: 'monthly', amount: 1000, currency: 'ARS' }),
-            expect.objectContaining({ cycle: 'annual', amount: 1000, currency: 'ARS' })
+            expect.objectContaining({ cycle: 'monthly', amount: FIXTURE_PRICE, currency: 'ARS' }),
+            expect.objectContaining({ cycle: 'annual', amount: FIXTURE_PRICE, currency: 'ARS' })
         ]);
         expect(body.plans[0].entitlements).toEqual(['view_basic_stats']);
         expect(body.plans[0].limits).toEqual({ max_photos_per_accommodation: 12 });

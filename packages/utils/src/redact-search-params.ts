@@ -25,6 +25,7 @@ const SEARCH_PARAMS: ReadonlySet<string> = new Set([
     'rawquery',
     'email',
     'emails',
+    'recipient',
     'guestemail',
     'customeremail',
     'personalemail',

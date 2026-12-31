@@ -148,14 +148,16 @@ describe('accommodationMediaModel owner (AC-3.4)', () => {
  * case, and these tests keep it that way.
  */
 describe('photo writes while the old and the new keys coexist', () => {
-    it('have no unique key but the single cover, which no unit column is part of', async () => {
+    it('have no unique key but the single cover and its proposal, which no unit column is part of', async () => {
         const { rows } = await getTestDb().execute<{ indexdef: string }>(sql`
             SELECT indexdef FROM pg_indexes
             WHERE tablename = 'accommodation_media' AND indexdef LIKE 'CREATE UNIQUE%'
-              AND indexname <> 'accommodation_media_pkey'`);
-        expect(rows).toHaveLength(1);
-        expect(rows[0]?.indexdef).toContain('uq_accommodation_media_single_featured');
-        expect(rows[0]?.indexdef).toMatch(/\(accommodation_id\) WHERE/);
+              AND indexname <> 'accommodation_media_pkey'
+            ORDER BY indexname`);
+        expect(rows).toHaveLength(2);
+        expect(rows[0]?.indexdef).toContain('accommodation_media_cover_proposal_idx');
+        expect(rows[1]?.indexdef).toContain('uq_accommodation_media_single_featured');
+        for (const { indexdef } of rows) expect(indexdef).toMatch(/\(accommodation_id\) WHERE/);
     });
 
     it('accept simultaneous photos in one position, of the listing and of its groups', async () => {

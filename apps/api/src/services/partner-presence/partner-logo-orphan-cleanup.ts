@@ -8,13 +8,14 @@
  * provably ours AND a partner logo of THIS partner: a Hospeda Cloudinary asset
  * under `hospeda/<env>/partners/<partnerId>/logo/`, which is exactly where
  * `POST /partners/mine/logo` uploads. A seeded, external or foreign URL is
- * skipped.
+ * skipped, and so is one that another row still shows.
  *
  * It runs after the row is written and never fails the request: the row is the
  * source of truth, and an asset left behind costs storage, not correctness.
  */
 
 import type { ImageProvider } from '@repo/media/server';
+import { deleteUnusedMediaFile } from '@repo/service-core';
 import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
 import { getMediaProvider } from '../media';
@@ -57,7 +58,7 @@ export async function deletePartnerLogoOrphans({
     });
     const marker = `/partners/${partnerId}/logo/`;
     const ours = plan.publicIds.filter((publicId) => publicId.includes(marker));
-    const skipped = plan.skipped + plan.publicIds.length - ours.length;
+    let skipped = plan.skipped + plan.publicIds.length - ours.length;
     if (ours.length === 0) return { deleted: [], skipped, failed: [] };
 
     const provider = mediaProvider === undefined ? getMediaProvider() : mediaProvider;
@@ -73,8 +74,9 @@ export async function deletePartnerLogoOrphans({
     const failed: string[] = [];
     for (const publicId of ours) {
         try {
-            await provider.delete({ publicId });
-            deleted.push(publicId);
+            const result = await deleteUnusedMediaFile({ provider, publicId });
+            if (result.deleted) deleted.push(publicId);
+            else skipped += 1;
         } catch (error) {
             failed.push(publicId);
             apiLogger.warn({ partnerId, publicId, error }, '[partner-logo] orphan deletion failed');

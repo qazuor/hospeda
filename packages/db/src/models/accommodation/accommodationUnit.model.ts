@@ -215,7 +215,7 @@ export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUni
         }
     }
 
-    /** Which units use the owner's cap: the only place that says it. */
+    /** Which units use the owner's cap: the only place that decides it. The web repeats it to explain the count (`resolvePlanUse`). */
     private usesCap({
         db,
         ownerId,

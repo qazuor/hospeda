@@ -107,7 +107,7 @@ describe('HOS-2780 DeliveriesPanel', () => {
 
         await waitFor(() =>
             expect(fetchApi).toHaveBeenCalledWith({
-                path: `/api/v1/admin/integrations/deliveries?clientId=${CLIENT_ID}&page=1&pageSize=25&status=dead`
+                path: `/api/v1/admin/integrations/deliveries?page=1&pageSize=25&clientId=${CLIENT_ID}&status=dead`
             })
         );
     });

@@ -52,15 +52,22 @@
  *   export the same name, every source that provides it is kept alive.
  * - Files imported from OUTSIDE `apps/admin/src` (another app).
  *
- * This script is the detector only (F3.80a): CI wiring and the frozen
+ * This script is the detector only (F3.80a/b): CI wiring and the frozen
  * exception list arrive with F3.80c. Run it directly:
- * `pnpm tsx scripts/check-admin-unused-code.ts` — exit 1 when any file is
- * unused, naming each one.
+ * `pnpm tsx scripts/check-admin-unused-code.ts` — exit 1 when it finds unused
+ * files, unused dependencies or duplicate declarations, naming each one.
+ * Pass `--dependencies-only` to check the manifest without reporting dead files.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+    type AdminManifest,
+    collectDependencySpecifiers,
+    findUnusedDependencies
+} from './admin-unused-code/dependencies.js';
+import { evaluateExceptions, readExceptions } from './admin-unused-code/exceptions.js';
 import { LivenessScanner } from './admin-unused-code/liveness.js';
 import { parseModuleEdges, resolveSpecifier } from './admin-unused-code/module-edges.js';
 
@@ -99,6 +106,10 @@ export interface UnusedScanResult {
     readonly scanned: number;
     /** Repo-relative posix paths of unused files, sorted. */
     readonly unused: readonly string[];
+    /** Absolute paths reached by the scanner, including CSS. */
+    readonly liveFiles: readonly string[];
+    /** External specifiers found along the traversed edges. */
+    readonly externalSpecifiers: readonly string[];
 }
 
 /** Absolute path of the admin `src` directory for a repo root. */
@@ -222,7 +233,33 @@ export function findUnusedFiles({
     const unused = universe
         .filter((file) => !scanner.isAlive(file))
         .map((file) => relative(repoRoot, file).split(sep).join('/'));
-    return { scanned: universe.length, unused };
+    return {
+        scanned: universe.length,
+        unused,
+        liveFiles: universe.filter((file) => scanner.isAlive(file)),
+        externalSpecifiers: scanner.externalSpecifiers()
+    };
+}
+
+/** Checks the admin manifest against the same liveness graph as the file check. */
+export function scanAdminDependencies({
+    repoRoot,
+    result
+}: {
+    readonly repoRoot: string;
+    readonly result: UnusedScanResult;
+}): ReturnType<typeof findUnusedDependencies> {
+    const adminDir = join(repoRoot, 'apps/admin');
+    const manifest: AdminManifest = JSON.parse(
+        readFileSync(join(adminDir, 'package.json'), 'utf8')
+    );
+    return findUnusedDependencies({
+        manifest,
+        specifiers: [
+            ...result.externalSpecifiers,
+            ...collectDependencySpecifiers({ adminDir, liveFiles: result.liveFiles })
+        ]
+    });
 }
 
 /** Prints the scan result and exits non-zero when dead files exist. */
@@ -239,15 +276,35 @@ function main(): void {
         process.exit(1);
     }
     const result = findUnusedFiles({ repoRoot, srcDir, entryFiles });
-    if (result.unused.length === 0) {
-        console.log(`check-admin-unused-code: OK — ${result.scanned} files scanned, none unused`);
-        return;
+    const dependencies = scanAdminDependencies({ repoRoot, result });
+    const verdict = evaluateExceptions({
+        ...readExceptions({ repoRoot, baselineSha: process.env.CI_BASELINE_SHA }),
+        files: result.unused,
+        dependencies: dependencies.unused
+    });
+    const unusedFiles = process.argv.includes('--dependencies-only') ? [] : verdict.files;
+    for (const problem of verdict.problems) console.error(`  ${problem}`);
+    if (verdict.dependencies.length === 0 && dependencies.duplicates.length === 0) {
+        console.log('check-admin-unused-code: OK — no unused or duplicate dependencies');
     }
-    console.error(
-        `check-admin-unused-code: ${result.unused.length} unused file(s) of ${result.scanned} scanned:`
-    );
-    for (const file of result.unused) console.error(`  ${file}`);
-    process.exit(1);
+    for (const name of verdict.dependencies) console.error(`  unused dependency: ${name}`);
+    for (const name of dependencies.duplicates) console.error(`  duplicate dependency: ${name}`);
+    if (unusedFiles.length === 0 && !process.argv.includes('--dependencies-only')) {
+        console.log(`check-admin-unused-code: OK — ${result.scanned} files scanned, none unused`);
+    }
+    if (unusedFiles.length > 0) {
+        console.error(
+            `check-admin-unused-code: ${unusedFiles.length} unused file(s) of ${result.scanned} scanned:`
+        );
+        for (const file of unusedFiles) console.error(`  ${file}`);
+    }
+    if (
+        unusedFiles.length ||
+        verdict.dependencies.length ||
+        dependencies.duplicates.length ||
+        verdict.problems.length
+    )
+        process.exitCode = 1;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

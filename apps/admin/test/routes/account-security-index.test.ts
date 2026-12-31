@@ -12,17 +12,17 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const landingSrc = readFileSync(
-    resolve(__dirname, '../../src/routes/_authed/account/security/index.tsx'),
+    resolve(__dirname, '../../src/routes/_authed/cuenta/seguridad/index.tsx'),
     'utf8'
 );
 
 describe('account/security/index.tsx (T-016, HOS-4178)', () => {
     it('registers the new route path', () => {
-        expect(landingSrc).toContain("createFileRoute('/_authed/account/security/')");
+        expect(landingSrc).toContain("createFileRoute('/_authed/cuenta/seguridad/')");
     });
 
     it('links to the password change page at its new location', () => {
-        expect(landingSrc).toContain('to="/account/security/change-password"');
+        expect(landingSrc).toContain('to="/cuenta/seguridad/cambiar-clave"');
     });
 
     it('renders the available actions section', () => {

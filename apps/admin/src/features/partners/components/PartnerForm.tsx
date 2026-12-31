@@ -17,6 +17,7 @@ import { Button } from '@/components/ui-wrapped/Button';
 import { usePartnerTypeOptions } from '@/hooks/use-partner-types';
 import { isApiError } from '@/lib/errors';
 import { hasFormChanges } from '@/lib/form-changes';
+import { fieldErrorsText } from '@/lib/forms';
 import { PartnerClaimEmailField } from './PartnerClaimEmailField';
 
 // ---------------------------------------------------------------------------
@@ -128,8 +129,7 @@ interface FieldMetaLike {
  */
 function fieldError(meta: FieldMetaLike, submitAttempted: boolean): string | undefined {
     if (!meta.isTouched && !submitAttempted) return undefined;
-    const text = meta.errors.filter(Boolean).join(', ');
-    return text.length > 0 ? text : undefined;
+    return fieldErrorsText({ errors: meta.errors });
 }
 
 function FieldWrapper({ label, htmlFor, required, error, children }: FieldWrapperProps) {
@@ -191,17 +191,18 @@ export function PartnerForm({
     // even when inactive, so saving other fields never forces a type change.
     const typeOptions = usePartnerTypeOptions({ currentTypeId: initialData?.typeId });
 
-    const form = useForm<PartnerFormSubmitValues>({
-        defaultValues: {
-            name: initialData?.name ?? '',
-            slug: initialData?.slug ?? '',
-            typeId: initialData?.typeId ?? '',
-            logoUrl: initialData?.logoUrl ?? null,
-            websiteUrl: initialData?.websiteUrl ?? null,
-            description: initialData?.description ?? null,
-            lifecycleState: initialData?.lifecycleState ?? LifecycleStatusEnum.ACTIVE,
-            ...(withClaimEmail ? { claimEmail: '' } : {})
-        } as PartnerFormSubmitValues,
+    const defaultValues: PartnerFormSubmitValues = {
+        name: initialData?.name ?? '',
+        slug: initialData?.slug ?? '',
+        typeId: initialData?.typeId ?? '',
+        logoUrl: initialData?.logoUrl ?? null,
+        websiteUrl: initialData?.websiteUrl ?? null,
+        description: initialData?.description ?? null,
+        lifecycleState: initialData?.lifecycleState ?? LifecycleStatusEnum.ACTIVE,
+        ...(withClaimEmail ? { claimEmail: '' } : {})
+    };
+    const form = useForm({
+        defaultValues,
         onSubmit: async ({ value }) => {
             submitHandlerRan.current = true;
             setGlobalError(null);

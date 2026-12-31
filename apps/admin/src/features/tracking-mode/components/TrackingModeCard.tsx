@@ -1,6 +1,4 @@
-import en from '@repo/i18n/locales/en/admin-pages.json';
 import es from '@repo/i18n/locales/es/admin-pages.json';
-import pt from '@repo/i18n/locales/pt/admin-pages.json';
 import { LoaderIcon } from '@repo/icons';
 import { PermissionEnum, type TrackingMode } from '@repo/schemas';
 import { useState } from 'react';
@@ -19,10 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useUserQuery } from '@/features/users/hooks/useUserQuery';
 import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platform-setting';
-import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
-
-const COPY_BY_LOCALE = { es, en, pt } as const;
 
 type CopyKey = keyof typeof es.systemSettings.critical.trackingMode;
 
@@ -56,13 +51,10 @@ export function TrackingModeCard() {
 }
 
 function TrackingModeCardBody() {
-    const { locale } = useTranslations();
     const query = usePlatformSetting({ key: 'analytics.trackingMode' });
     const mutation = useUpdatePlatformSetting({ key: 'analytics.trackingMode' });
     const [dialogOpen, setDialogOpen] = useState(false);
-    const selectedLocale = locale === 'en' || locale === 'pt' ? locale : 'es';
-    const translate = (key: CopyKey): string =>
-        COPY_BY_LOCALE[selectedLocale].systemSettings.critical.trackingMode[key];
+    const translate = (key: CopyKey): string => es.systemSettings.critical.trackingMode[key];
 
     const row = query.data?.row ?? null;
     const mode: TrackingMode = row?.value.mode ?? 'consent';
@@ -73,7 +65,7 @@ function TrackingModeCardBody() {
         ? translate('lastChanged')
               .replace(
                   '{{date}}',
-                  new Intl.DateTimeFormat(selectedLocale, {
+                  new Intl.DateTimeFormat('es', {
                       dateStyle: 'medium',
                       timeStyle: 'short'
                   }).format(new Date(row.updatedAt))

@@ -10,7 +10,7 @@ import { createPostTagsColumns } from './post-tags.columns';
 /**
  * Entity config for the post-tags admin list.
  *
- * Migrates the hand-rolled `<table>` at `routes/_authed/tags/post-tags/index.tsx`
+ * Migrates the hand-rolled `<table>` at `routes/_authed/contenido/etiquetas/blog/index.tsx`
  * onto `createEntityListPage` so the list inherits FilterBar + grid view + peek drawer.
  *
  * API endpoint: `/api/v1/admin/posts/tags`
@@ -20,7 +20,7 @@ import { createPostTagsColumns } from './post-tags.columns';
  * this config does NOT change those routes.
  *
  * @see SPEC-185 Phase 5 / T-013
- * @see apps/admin/src/routes/_authed/tags/post-tags/index.tsx
+ * @see apps/admin/src/routes/_authed/contenido/etiquetas/blog/index.tsx
  */
 export const postTagsConfig: EntityConfig<PostTag> = {
     name: 'post-tags',

@@ -43,6 +43,7 @@ import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import SubscriptionTabs from '@/components/account/SubscriptionTabs.astro';
 import TrialSummary from '@/components/account/TrialSummary.astro';
 import MySubscriptions from '@/components/account/MySubscriptions.astro';
+import { UnitPlanPrompt } from '@/components/account/UnitPlanPrompt';
 import { ExpiredDeclinedSignupNotice } from '@/components/account/ExpiredDeclinedSignupNotice';
 import { PromoCodeRedeem } from '@/components/account/PromoCodeRedeem.client';
 import StripMercadoPagoReturnParams from '@/components/billing/StripMercadoPagoReturnParams.astro';
@@ -55,6 +56,8 @@ import { getPlanName } from '@/lib/billing-i18n';
 import { eligibleSubscriptionTargets, plansPathForVertical } from '@/lib/billing/addon-purchase';
 import { hasOwnSubscriptionContent } from '@/lib/billing/my-subscription-state-lines';
 import { resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
+import { buildUnitPlanPrompt } from '@/lib/billing/unit-plan-prompt';
+import { loadUnitUsage } from '@/lib/billing/unit-usage';
 import { buildUrl } from '@/lib/urls';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -138,15 +141,35 @@ const shownSubscriptions = ownSubscriptions && {
 };
 const showSubscriptions = activeTrials.length === 0 || !shownSubscriptions || hasOwnSubscriptionContent({ result: shownSubscriptions });
 const audience = isOwnerAudience({ roles: user.roles }) ? 'owner' : 'tourist';
+// Verticals whose own card already speaks for them: a live title, or an ended subscription.
+const liveSubscriptionVerticals = [
+	...(shownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []),
+	...(shownSubscriptions?.permanentGrants?.map((grant) => grant.vertical) ?? []),
+	...(shownSubscriptions?.endedSubscriptions?.map((ended) => ended.vertical) ?? [])
+];
+// HOS-55: the owner of a complex or hotel with a trial and no plan is asked to choose one, naming
+// what they loaded. With the subscriptions unread nobody knows whether they have a plan.
+const accommodationTrial = trialSummaries.find(({ vertical }) => vertical === 'accommodation')?.summary;
+const canChooseUnitPlan =
+	audience === 'owner' &&
+	!isActingAs &&
+	shownSubscriptions !== null &&
+	!liveSubscriptionVerticals.includes('accommodation') &&
+	accommodationTrial !== undefined &&
+	accommodationTrial.status !== 'NONE';
+const unitPlanPrompt = canChooseUnitPlan
+	? buildUnitPlanPrompt({
+			usage: await loadUnitUsage({ cookieHeader }),
+			trial: accommodationTrial,
+			now: new Date(),
+			locale
+		})
+	: null;
 const trialProps = {
 	locale,
 	entries: trialSummaries,
-	// Verticals whose own card already speaks for them: a live title, or an ended subscription.
-	liveSubscriptionVerticals: [
-		...(shownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []),
-		...(shownSubscriptions?.permanentGrants?.map((grant) => grant.vertical) ?? []),
-		...(shownSubscriptions?.endedSubscriptions?.map((ended) => ended.vertical) ?? [])
-	],
+	liveSubscriptionVerticals,
+	planOfferedElsewhere: unitPlanPrompt ? ['accommodation'] : [],
 	audience,
 	readOnly: isActingAs
 } as const;
@@ -232,6 +255,12 @@ const returnAlreadyRefreshed = parseReturnRefreshed({ search: Astro.url.search }
 		/>
 	))}
 	<div data-subscription-sections class="sub-page__sections" hidden={returnHidesSections}>
+	{unitPlanPrompt && <UnitPlanPrompt
+		locale={locale}
+		view={unitPlanPrompt}
+		ctaLabel={t('account.subscription.trialSummary.choosePlan')}
+		href={buildUrl({ locale, path: plansPathForVertical({ vertical: 'accommodation' }) })}
+	/>}
 	{activeTrials.length > 0 && <TrialSummary {...trialProps} />}
 	{showSubscriptions && <MySubscriptions locale={locale} result={shownSubscriptions} accountEmail={user.email} plansPath={resolveEmptySubscriptionPlansPath({ roles: user.roles })} addonsHref={addonsHref} audience={audience} readOnly={isActingAs} />}
 	{activeTrials.length === 0 && <TrialSummary {...trialProps} />}

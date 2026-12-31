@@ -1,7 +1,7 @@
 /**
  * Domain grouping for the permission catalog screen (HOS-1124).
  *
- * `/access/permissions` shows every {@link PermissionCategoryEnum} arranged into
+ * `/plataforma/permisos` shows every {@link PermissionCategoryEnum} arranged into
  * a handful of domain groups. It used to do that with a chain of `if/else if`
  * branches that listed the categories of each group by hand and had NO final
  * `else`: a category no branch claimed was not put in an "other" bucket, it was

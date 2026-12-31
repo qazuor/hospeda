@@ -1,18 +1,11 @@
-import { EntitlementKeyEnum } from '@repo/schemas';
-import { useStore } from '@tanstack/react-form';
+import { AccommodationAdminSchema, EntitlementKeyEnum } from '@repo/schemas';
 import * as React from 'react';
 import { useEntityFormContext } from '@/components/entity-form/context/EntityFormContext';
 import { computeScore } from '@/components/quality-score';
 import { QualityScore } from '@/components/quality-score/QualityScore';
 import { useEffectiveSet } from '@/features/billing/use-effective-set';
+import { useFormValues } from '@/lib/forms';
 import { createAccommodationSignals } from '../config/score-signals';
-
-// The `ReactFormApi` alias used by EntityFormContext in this monorepo doesn't
-// expose `.store` on the type even though the runtime FormApi from useForm
-// always has it. We cast through `unknown` to a structural shape that matches
-// what `useStore` accepts as its first arg — no behavior change at runtime.
-type FormStore = Parameters<typeof useStore>[0];
-type FormStoreState = { readonly values: Record<string, unknown> };
 
 export interface AccommodationQualityScoreProps {
     /**
@@ -29,7 +22,7 @@ export interface AccommodationQualityScoreProps {
  * MUST be rendered inside an EntityFormProvider — EntityPageBase places the
  * header (and therefore the `qualityScore` slot) inside the provider for
  * exactly this reason. The component subscribes to TanStack Form's store via
- * `useStore`, so the score recomputes as the host types (spec §4.9 "en vivo
+ * `useFormValues`, so the score recomputes as the host types (spec §4.9 "en vivo
  * en edit"). In view mode the form's initial values mirror the loaded entity,
  * giving the same widget a stable snapshot without any extra plumbing.
  */
@@ -40,13 +33,8 @@ export const AccommodationQualityScore = React.memo(function AccommodationQualit
     const { has, isLoading: entitlementsLoading } = useEffectiveSet();
 
     // The engine is pure so recomputation is cheap (~10 signals per pass).
-    // Selecting `state.values` triggers a re-render only when the values
-    // identity changes, which TanStack Form does after each mutation.
-    // TYPE-WORKAROUND: `ReactFormApi` (the EntityFormContext type alias) doesn't expose
-    // `.store` in its public type even though the runtime `FormApi` from `useForm` always
-    // has it; casting to a structural shape that matches what `useStore` accepts.
-    const formStore = (form as unknown as { readonly store: FormStore }).store;
-    const values = useStore(formStore, (state) => (state as FormStoreState).values);
+    // The widget re-renders only when the values change.
+    const values = useFormValues({ form });
 
     // Feature availability comes straight from the entitlements resolver
     // (SPEC-171): staff receive every entitlement (`has` → true) so they are
@@ -54,9 +42,12 @@ export const AccommodationQualityScore = React.memo(function AccommodationQualit
     // we fail-open to avoid flashing the gated state.
     const hasVideoGalleryFeature = entitlementsLoading || has(EntitlementKeyEnum.CAN_EMBED_VIDEO);
 
+    // The form keeps every value of the loaded entity, the category included.
+    const family = AccommodationAdminSchema.shape.family.safeParse(values.family).data;
+
     const signals = React.useMemo(
-        () => createAccommodationSignals({ hasVideoGalleryFeature }),
-        [hasVideoGalleryFeature]
+        () => createAccommodationSignals({ hasVideoGalleryFeature, family }),
+        [hasVideoGalleryFeature, family]
     );
 
     const result = React.useMemo(() => computeScore(signals, values), [signals, values]);

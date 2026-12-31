@@ -104,7 +104,7 @@ export interface BuildConversionProposalInput {
  * Builds the first plan: one group and one unit per listing, the target first and the others from
  * the oldest. An amenity in every listing is of the whole place. The photos of the target stay in
  * the general gallery and those of the origins go to their group; the only cover is the one of the
- * target. The target keeps its features, and none of an origin is added.
+ * target, if it was approved. The target keeps its features, and none of an origin is added.
  *
  * To a target that already is a complex or hotel it only adds: one new group with one unit per
  * origin, whose amenities all stay in its group. Joining a group the target has is up to the admin.
@@ -194,8 +194,10 @@ export function buildConversionProposal({
         // A target with units keeps its cover, so the plan chooses none.
         coverPhotoId: existing
             ? null
-            : (target.photos.find(({ isFeatured, state }) => isFeatured && state === 'visible')
-                  ?.id ?? null),
+            : (target.photos.find(
+                  ({ isFeatured, isApproved, state }) =>
+                      isFeatured && isApproved && state === 'visible'
+              )?.id ?? null),
         verifiedAddresses: [],
         priceCorrections: []
     };

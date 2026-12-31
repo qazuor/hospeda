@@ -171,6 +171,80 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
         ]);
     });
 
+    it.each([
+        '/venues',
+        '/destinations',
+        '/content/accommodation-amenities',
+        '/content/accommodation-features',
+        '/content/destination-attractions',
+        '/content/points-of-interest',
+        '/experiences'
+    ])('rejects stale catalog links under %s', (prefix) => {
+        const address = `${prefix}/example/edit`;
+        expect(
+            rule2Violations({
+                files: [
+                    { path: 'apps/admin/src/example.tsx', content: `const to = '${address}';` }
+                ],
+                retiredPrefixes: RETIRED_PREFIXES
+            })
+        ).toEqual([expect.objectContaining({ rule: 2, address })]);
+    });
+
+    it.each([
+        '/posts',
+        '/newsletter/campaigns',
+        '/newsletter/schedules',
+        '/newsletter/subscribers',
+        '/direct-emails',
+        '/platform/critical/announcements',
+        '/platform/critical',
+        '/platform/cache/revalidation',
+        '/platform/configuration/seo',
+        '/platform/feature-flags',
+        '/analytics/business',
+        '/analytics/debug',
+        '/analytics/usage',
+        '/analytics/views',
+        '/platform/public-stats',
+        '/access/permissions',
+        '/access/roles',
+        '/content/moderation-terms',
+        '/content/moderation-thresholds',
+        '/conversations',
+        '/account/notifications',
+        '/account/preferences',
+        '/account/profile',
+        '/account/security',
+        '/account/tags',
+        '/platform/emails',
+        '/ai/conversations',
+        '/ai/credentials',
+        '/ai/playground',
+        '/ai/prompts',
+        '/ai/settings',
+        '/ai/usage',
+        '/ai/whatsapp-spend',
+        '/comments',
+        '/platform/qr-codes',
+        '/platform/tags/internal',
+        '/platform/tags/system',
+        '/tags/post-tags',
+        '/tags/user-moderation',
+        '/events',
+        '/events/locations',
+        '/events/organizers'
+    ])('rejects stale content links under %s', (prefix) => {
+        const address = `${prefix}/example`;
+        const file = 'apps/admin/src/example.ts';
+        expect(
+            rule2Violations({
+                files: [{ path: file, content: `const href = '${address}';` }],
+                retiredPrefixes: RETIRED_PREFIXES
+            })
+        ).toEqual([expect.objectContaining({ file, address, rule: 2 })]);
+    });
+
     it('fails on a template-built link to a retired destination sub-tab (HOS-4181)', () => {
         const violations = rule2Violations({
             files: [
@@ -180,7 +254,7 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
                         "const href = `/destinations/${id}/accommodations`; const typed = '/destinations/$id/attractions';"
                 }
             ],
-            retiredPrefixes: RETIRED_PREFIXES
+            retiredPrefixes: ['/destinations/$id/accommodations', '/destinations/$id/attractions']
         });
         expect(violations).toHaveLength(2);
         expect(violations[0]).toMatchObject({
@@ -339,7 +413,7 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
         );
         const literals = adminRoutesLiterals(source);
         expect(literals.get('dashboard.list')).toBe('/dashboard');
-        expect(literals.get('subscriptions.list')).toBe('/billing/subscriptions');
+        expect(literals.get('subscriptions.list')).toBe('/clientes/suscripciones');
     });
 
     it('fails when a literal address only matches a route through its parameter (I1)', () => {
@@ -375,23 +449,31 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
         expect(violations).toEqual([]);
     });
 
-    it('retires the account-data screen and the user activity tab (I2)', () => {
+    it('retires account data and every old user URL without retiring the access parent', () => {
         expect(RETIRED_PREFIXES).toContain('/account/data');
-        expect(RETIRED_PREFIXES).toContain('/access/users/$id/activity');
+        expect(RETIRED_PREFIXES).toContain('/access/users');
         const violations = rule2Violations({
             files: [
                 {
                     path: 'apps/admin/src/features/account/OldLink.tsx',
                     content: "const to = '/account/data';"
                 },
-                {
-                    path: 'apps/admin/src/features/users/OldTab.tsx',
-                    content: 'const to = `/access/users/${id}/activity`;'
-                }
+                ...[
+                    '/access/users',
+                    '/access/users/new',
+                    '/access/users/example',
+                    '/access/users/example/edit',
+                    '/access/users/example/permissions',
+                    '/access/users/example/activity',
+                    '/access'
+                ].map((address) => ({
+                    path: 'apps/admin/src/features/users/Link.tsx',
+                    content: `const to = '${address}';`
+                }))
             ],
             retiredPrefixes: RETIRED_PREFIXES
         });
-        expect(violations).toHaveLength(2);
+        expect(violations).toHaveLength(7);
     });
 
     it('splits a trailing query or fragment before comparing a retired prefix (I2)', () => {

@@ -40,6 +40,8 @@ const ERROR_REPORT_TYPE: ReportTypeId = 'bug-js';
  * Props for the FeedbackErrorBoundary component.
  */
 export interface FeedbackErrorBoundaryProps {
+    /** Optional observer for caught render errors; must not affect the fallback. */
+    readonly onError?: (error: Error, errorInfo: ErrorInfo) => void;
     /** Child components to wrap and protect from unhandled errors. */
     readonly children: ReactNode;
     /** Application source identifier (e.g. 'web', 'admin'). */
@@ -62,6 +64,11 @@ export interface FeedbackErrorBoundaryProps {
      * If omitted the new-tab fallback is silently skipped.
      */
     readonly feedbackPageUrl?: string;
+    /**
+     * Whether the default error card offers to report the error (default `true`).
+     * Turning it off hides the button but never closes a report already open.
+     */
+    readonly canReport?: boolean;
     /**
      * Optional render-prop for a fully custom fallback UI.
      *
@@ -192,8 +199,13 @@ export class FeedbackErrorBoundary extends Component<
      * @param _error - The error that was thrown
      * @param info - React diagnostic info including `componentStack`
      */
-    componentDidCatch(_error: Error, info: ErrorInfo): void {
+    componentDidCatch(error: Error, info: ErrorInfo): void {
         this.setState({ errorInfo: info });
+        try {
+            this.props.onError?.(error, info);
+        } catch {
+            // Reporting must not prevent users from reaching the feedback fallback.
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -312,14 +324,16 @@ export class FeedbackErrorBoundary extends Component<
                     <p className="errorMessage">{FEEDBACK_STRINGS.errorBoundary.message}</p>
 
                     <div className="errorActions">
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            onClick={this.handleReportClick}
-                            data-testid="error-boundary-report-button"
-                        >
-                            {FEEDBACK_STRINGS.buttons.reportError}
-                        </Button>
+                        {this.props.canReport !== false && (
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                onClick={this.handleReportClick}
+                                data-testid="error-boundary-report-button"
+                            >
+                                {FEEDBACK_STRINGS.buttons.reportError}
+                            </Button>
+                        )}
 
                         <Button
                             type="button"

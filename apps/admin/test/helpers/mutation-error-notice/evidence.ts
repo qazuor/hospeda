@@ -7,7 +7,9 @@
  * - raises an error toast, or fills an error state (`setError(...)`), from the `catch`
  *   around `mutateAsync`, from a `.catch(...)` or from an `onError`;
  * - passes the action, its hook or the function that runs it to a component that does one
- *   of those.
+ *   of those;
+ * - spreads what its hook returned (`<Queue {...decisions} />`) into a component that shows
+ *   the text of a `failed` notice, as `ModerationQueue` does.
  *
  * Blind spots: an action inside an object that is not an adapted action, a failure followed
  * through more than three functions or components, and an error state whose setter name does
@@ -164,6 +166,19 @@ function usesOf(scope: ts.Node, name: string): ts.Identifier[] {
     return found;
 }
 
+/** Whether a component picks a text for a `failed` notice: `{ failed: '…' }[notice]`. */
+function showsFailedNotice(component: FunctionNode): boolean {
+    const notice = propName(component, 'notice');
+    if (!notice) return false;
+    let shows = false;
+    walk(component, (node) => {
+        if (!ts.isElementAccessExpression(node) || node.argumentExpression.getText() !== notice)
+            return;
+        shows ||= property(node.expression, 'failed') !== undefined;
+    });
+    return shows;
+}
+
 /**
  * The questions the scan asks about one use of an action.
  *
@@ -283,6 +298,17 @@ export function createEvidence(graph: ModuleGraph) {
                 byResult(file, scope, parent, depth)
         );
 
+    /** The object `name` is spread into a component that shows the failed notice. */
+    const bySpread = (file: string, scope: ts.Node, name: string): boolean =>
+        usesOf(scope, name).some(({ parent }) => {
+            if (!ts.isJsxSpreadAttribute(parent)) return false;
+            const { tagName } = parent.parent.parent;
+            const target = ts.isIdentifier(tagName)
+                ? graph.resolve({ file, expression: tagName })
+                : undefined;
+            return target !== undefined && showsFailedNotice(target.node);
+        });
+
     /** The hook is called at `call`, inside `scope`. */
     const byResult = (
         file: string,
@@ -297,11 +323,16 @@ export function createEvidence(graph: ModuleGraph) {
             const receiver = receiverOf(call);
             return receiver !== undefined && byReceiver(file, receiver, false, depth + 1);
         }
-        if (ts.isIdentifier(target.name)) return byName(file, scope, target.name.text, depth);
+        if (ts.isIdentifier(target.name))
+            return (
+                bySpread(file, scope, target.name.text) ||
+                byName(file, scope, target.name.text, depth)
+            );
         if (!ts.isObjectBindingPattern(target.name)) return false;
         return target.name.elements.some((element) => {
             const member = (element.propertyName ?? element.name).getText();
             if (member === 'error' || member === 'isError') return !isHook(scope);
+            if (bySpread(file, scope, element.name.getText())) return true;
             return (
                 member.startsWith('mutate') &&
                 usesOf(scope, element.name.getText()).some((use) => byCall(file, use, scope, depth))

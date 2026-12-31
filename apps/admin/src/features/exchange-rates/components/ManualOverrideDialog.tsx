@@ -28,9 +28,11 @@ import {
     SelectTrigger,
     SelectValue
 } from '@/components/ui/select';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { translateAdminApiError } from '@/lib/errors';
+import { fieldErrorText } from '@/lib/forms';
 import type { ExchangeRateCreateInput } from '../types';
 import { ExchangeRateSourceEnum, ExchangeRateTypeEnum, PriceCurrencyEnum } from '../types';
 
@@ -132,10 +134,19 @@ export function ManualOverrideDialog({
                   options: { minimumFractionDigits: 6, maximumFractionDigits: 6 }
               });
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => form.state.isDirty,
+        onOpenChange: (next) => {
+            if (!next) form.reset();
+            onOpenChange(next);
+        }
+    });
+
     return (
         <Dialog
             open={open}
-            onOpenChange={onOpenChange}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
                 <DialogHeader>
@@ -252,9 +263,11 @@ export function ManualOverrideDialog({
                                             onBlur={field.handleBlur}
                                             placeholder="1234.5678"
                                         />
-                                        {field.state.meta.errors && (
+                                        {fieldErrorText({ errors: field.state.meta.errors }) && (
                                             <p className="mt-1 text-destructive text-xs">
-                                                {field.state.meta.errors[0]}
+                                                {fieldErrorText({
+                                                    errors: field.state.meta.errors
+                                                })}
                                             </p>
                                         )}
                                         <p className="mt-1 text-muted-foreground text-xs">
@@ -348,7 +361,7 @@ export function ManualOverrideDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => handleOpenChange(false)}
                             disabled={isSubmitting}
                         >
                             {t('admin-billing.exchangeRates.manualOverrideDialog.cancelButton')}
@@ -363,6 +376,7 @@ export function ManualOverrideDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

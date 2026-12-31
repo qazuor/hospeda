@@ -1,4 +1,5 @@
 import {
+    AccommodationAdminSchema,
     AccommodationSchema,
     AccommodationListItemSchema as BaseAccommodationListItemSchema,
     CityDestinationRefSchema,
@@ -34,7 +35,11 @@ export const AccommodationListItemSchema = BaseAccommodationListItemSchema.exten
         // The admin list API exposes the linked destination as the SPEC-095
         // `cityDestination` projection (not a `destination` relation), so the
         // schema must keep it to survive response validation.
-        cityDestination: CityDestinationRefSchema.nullable().optional()
+        cityDestination: CityDestinationRefSchema.nullable().optional(),
+        // HOS-55: absent in a common listing, which the list shows as `SINGLE`.
+        family: AccommodationAdminSchema.shape.family.default('SINGLE'),
+        unitNoun: AccommodationAdminSchema.shape.unitNoun,
+        unitCount: AccommodationAdminSchema.shape.unitCount
     });
 
 /**

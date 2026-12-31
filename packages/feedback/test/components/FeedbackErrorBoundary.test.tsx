@@ -596,6 +596,23 @@ function renderWithErrorBoundary(
 }
 
 describe('FeedbackErrorBoundary (RTL render)', () => {
+    it('reports a caught render error once, even when the reporter throws', () => {
+        const onError = vi.fn(() => {
+            throw new Error('Reporter unavailable');
+        });
+
+        renderWithErrorBoundary(<ThrowingComponent message="Render crash" />, { onError });
+
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledWith(
+            new Error('Render crash'),
+            expect.objectContaining({
+                componentStack: expect.stringContaining('ThrowingComponent')
+            })
+        );
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+    });
+
     it('renders children when no error occurs', () => {
         render(
             <FeedbackErrorBoundary
@@ -704,6 +721,29 @@ describe('FeedbackErrorBoundary (RTL render)', () => {
         await user.click(screen.getByTestId('reset-btn'));
 
         expect(screen.getByTestId('recovered')).toBeInTheDocument();
+    });
+
+    it('hides the report button, but not an open report, when canReport is false', async () => {
+        const user = userEvent.setup({ delay: null });
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const tree = (canReport: boolean) => (
+            <FeedbackErrorBoundary
+                appSource="web"
+                apiUrl="http://localhost:3001"
+                canReport={canReport}
+            >
+                <ThrowingComponent message="Boom" />
+            </FeedbackErrorBoundary>
+        );
+        const { rerender } = render(tree(true));
+        await user.click(screen.getByTestId('error-boundary-report-button'));
+
+        rerender(tree(false));
+        spy.mockRestore();
+
+        expect(screen.queryByTestId('error-boundary-report-button')).not.toBeInTheDocument();
+        expect(screen.getByTestId('error-boundary-reload-button')).toBeInTheDocument();
+        expect(screen.getByTestId('feedback-modal-dialog')).toBeInTheDocument();
     });
 
     it('error fallback has role=alert and aria-live=assertive', () => {

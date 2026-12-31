@@ -17,14 +17,14 @@ export type FlagEvaluator = Pick<FeatureFlagService, 'evaluateFlag'>;
 
 /**
  * Tells whether an account can CREATE a complex or hotel, or CONVERT a listing
- * into one. It is off by default; without the flag row the answer is `false`.
+ * into one. The flag registry declares it off, so without its row the answer is `false`.
  *
  * **Rule for the whole program: the flag decides only creating and converting.**
  * Reads, calendar sync, search, billing and the reconciler never ask it, so
  * switching it off leaves the complexes and hotels that already exist working.
  *
  * The flag is kept in memory per process for up to a minute, so a change takes
- * that long to be seen. A failed read is thrown, never answered as "on".
+ * that long to be seen. When it cannot be read the last known value answers, or `false`.
  *
  * @param input - {@link CanUseAccommodationFamiliesInput}
  * @param flags - Flag evaluator; injected by tests

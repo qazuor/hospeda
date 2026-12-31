@@ -9,8 +9,8 @@ import type { ComponentType, ReactElement, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeleteOwnTagDialog } from '@/components/tags/DeleteOwnTagDialog';
 import { SuperAdminRoleDialog } from '@/features/users/components/roles/SuperAdminRoleDialog';
-import { SubscriberStatsBar } from '@/routes/_authed/newsletter/subscribers/-components/SubscriberStatsBar';
-import { Route as SystemTagsRoute } from '@/routes/_authed/platform/tags/system/index';
+import { SubscriberStatsBar } from '@/routes/_authed/comunicacion/newsletter/suscriptores/-components/SubscriberStatsBar';
+import { Route as SystemTagsRoute } from '@/routes/_authed/contenido/etiquetas/sistema/index';
 
 const { fetchApi } = vi.hoisted(() => ({ fetchApi: vi.fn() }));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));

@@ -10,11 +10,11 @@ import {
 } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RichTextEditorHandle, TiptapDocument } from '@/components/newsletter/RichTextEditor';
-import { Route as moderation } from '@/routes/_authed/content/moderation-terms/$id_.edit';
-import { Route as campaign } from '@/routes/_authed/newsletter/campaigns/new';
-import { Route as schedule } from '@/routes/_authed/newsletter/schedules/new';
-import { Route as internalTag } from '@/routes/_authed/platform/tags/internal/new';
-import { Route as postTag } from '@/routes/_authed/tags/post-tags/$id_.edit';
+import { Route as campaign } from '@/routes/_authed/comunicacion/newsletter/campanas/new';
+import { Route as schedule } from '@/routes/_authed/comunicacion/newsletter/recurrentes/new';
+import { Route as postTag } from '@/routes/_authed/contenido/etiquetas/blog/$id_.edit';
+import { Route as internalTag } from '@/routes/_authed/contenido/etiquetas/internas/new';
+import { Route as moderation } from '@/routes/_authed/plataforma/moderacion/terminos/$id_.edit';
 import { renderWithProviders } from '../../helpers/render-with-providers';
 
 const mocks = vi.hoisted(() => ({
@@ -97,7 +97,7 @@ vi.mock('@/hooks/newsletter/use-newsletter-schedules', () => ({
     useCreateSchedule: () => ({ mutateAsync: mocks.mutate }),
     useScheduleConfig: () => ({ data: { softCapDays: 7 } })
 }));
-vi.mock('@/routes/_authed/newsletter/campaigns/-components/CampaignPreview', () => ({
+vi.mock('@/routes/_authed/comunicacion/newsletter/campanas/-components/CampaignPreview', () => ({
     CampaignPreview: () => null
 }));
 vi.mock('@/components/newsletter/RichTextEditor', () => ({

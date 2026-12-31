@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatCancellationDate } from '@/features/billing-cancellation/cancellation-format';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors';
+import { formatMinorUnits } from '@/lib/format-helpers';
 import {
     useBillingPlanChangeAction,
     useBillingPlanChangeData
@@ -61,12 +62,7 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
               nextChargeAt: data.data?.options.nextChargeAt ?? null
           })
         : null;
-    const amount = selected
-        ? new Intl.NumberFormat(locale, {
-              style: 'currency',
-              currency: selected.currency
-          }).format(selected.amountMinor / 100)
-        : '';
+    const amount = selected ? formatMinorUnits(selected) : '';
     const result = action.data;
     const submit = async () => {
         if (!selected || inspection?.status !== 'ACTIVE' || action.isPending) return;
@@ -195,10 +191,7 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
                                                         t
                                                     })}{' '}
                                                     · {cycleLabel({ cycle: option.cycle, t })} ·{' '}
-                                                    {new Intl.NumberFormat(locale, {
-                                                        style: 'currency',
-                                                        currency: option.currency
-                                                    }).format(option.amountMinor / 100)}
+                                                    {formatMinorUnits(option)}
                                                 </option>
                                             ))}
                                         </select>

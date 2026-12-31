@@ -4,7 +4,7 @@
  * Covers:
  * - 'center' target → no `element` in output step.
  * - 'data-tour:<id>' target → `element: '[data-tour="<id>"]'` in output.
- * - Locale resolution: correct locale selected, fallback to es.
+ * - Tour text is passed through as authored.
  * - Permission filtering: gated step excluded when user lacks permission.
  * - Permission filtering: gated step included when user has permission.
  * - Ungated steps (no permissions field) are always included.
@@ -44,10 +44,6 @@ import { buildDriverSteps } from '../build-driver-steps';
 // Fixtures
 // ---------------------------------------------------------------------------
 
-function makeLabel(text: string) {
-    return { es: `${text} es`, en: `${text} en`, pt: `${text} pt` };
-}
-
 /** A simple tour with one centered step and one data-tour step. */
 const BASIC_TOUR: Tour = {
     id: 'host.welcome',
@@ -60,14 +56,14 @@ const BASIC_TOUR: Tour = {
         {
             id: 'greeting',
             target: 'center',
-            title: makeLabel('Greeting title'),
-            body: makeLabel('Greeting body')
+            title: 'Greeting title',
+            body: 'Greeting body'
         },
         {
             id: 'main-menu',
             target: 'data-tour:main-menu',
-            title: makeLabel('Menu title'),
-            body: makeLabel('Menu body'),
+            title: 'Menu title',
+            body: 'Menu body',
             side: 'bottom',
             align: 'start'
         }
@@ -87,14 +83,14 @@ const GATED_TOUR: Tour = {
         {
             id: 'ungated',
             target: 'center',
-            title: makeLabel('Ungated title'),
-            body: makeLabel('Ungated body')
+            title: 'Ungated title',
+            body: 'Ungated body'
         },
         {
             id: 'gated',
             target: 'data-tour:sidebar',
-            title: makeLabel('Gated title'),
-            body: makeLabel('Gated body'),
+            title: 'Gated title',
+            body: 'Gated body',
             permissions: ['ACCOMMODATION_VIEW_OWN']
         }
     ]
@@ -114,7 +110,6 @@ describe('buildDriverSteps', () => {
         // Arrange
         const steps = buildDriverSteps({
             tour: BASIC_TOUR,
-            locale: 'es',
             userPermissions: []
         });
 
@@ -126,7 +121,6 @@ describe('buildDriverSteps', () => {
         // Arrange
         const steps = buildDriverSteps({
             tour: BASIC_TOUR,
-            locale: 'es',
             userPermissions: []
         });
 
@@ -147,12 +141,12 @@ describe('buildDriverSteps', () => {
                 {
                     id: 's1',
                     target: 'data-tour:sidebar',
-                    title: makeLabel('T'),
-                    body: makeLabel('B')
+                    title: 'T',
+                    body: 'B'
                 }
             ]
         };
-        const steps = buildDriverSteps({ tour, locale: 'es', userPermissions: [] });
+        const steps = buildDriverSteps({ tour, userPermissions: [] });
         expect(steps[0]).toHaveProperty('element', '[data-tour="sidebar"]');
     });
 
@@ -160,26 +154,10 @@ describe('buildDriverSteps', () => {
     // Locale resolution
     // -------------------------------------------------------------------------
 
-    it('resolves title and body in the requested locale (es)', () => {
-        const steps = buildDriverSteps({ tour: BASIC_TOUR, locale: 'es', userPermissions: [] });
-        expect(steps[0].popover.title).toBe('Greeting title es');
-        expect(steps[0].popover.description).toBe('Greeting body es');
-    });
-
-    it('resolves title and body in the requested locale (en)', () => {
-        const steps = buildDriverSteps({ tour: BASIC_TOUR, locale: 'en', userPermissions: [] });
-        expect(steps[0].popover.title).toBe('Greeting title en');
-        expect(steps[0].popover.description).toBe('Greeting body en');
-    });
-
-    it('resolves title and body in the requested locale (pt)', () => {
-        const steps = buildDriverSteps({ tour: BASIC_TOUR, locale: 'pt', userPermissions: [] });
-        expect(steps[0].popover.title).toBe('Greeting title pt');
-    });
-
-    it('falls back to es for an unknown locale', () => {
-        const steps = buildDriverSteps({ tour: BASIC_TOUR, locale: 'fr', userPermissions: [] });
-        expect(steps[0].popover.title).toBe('Greeting title es');
+    it('uses the configured title and body', () => {
+        const steps = buildDriverSteps({ tour: BASIC_TOUR, userPermissions: [] });
+        expect(steps[0].popover.title).toBe('Greeting title');
+        expect(steps[0].popover.description).toBe('Greeting body');
     });
 
     // -------------------------------------------------------------------------
@@ -187,25 +165,25 @@ describe('buildDriverSteps', () => {
     // -------------------------------------------------------------------------
 
     it('passes through side when present', () => {
-        const steps = buildDriverSteps({ tour: BASIC_TOUR, locale: 'es', userPermissions: [] });
+        const steps = buildDriverSteps({ tour: BASIC_TOUR, userPermissions: [] });
         // Second step has side: 'bottom'
         expect(steps[1].popover.side).toBe('bottom');
     });
 
     it('passes through align when present', () => {
-        const steps = buildDriverSteps({ tour: BASIC_TOUR, locale: 'es', userPermissions: [] });
+        const steps = buildDriverSteps({ tour: BASIC_TOUR, userPermissions: [] });
         // Second step has align: 'start'
         expect(steps[1].popover.align).toBe('start');
     });
 
     it('omits side when not specified', () => {
-        const steps = buildDriverSteps({ tour: BASIC_TOUR, locale: 'es', userPermissions: [] });
+        const steps = buildDriverSteps({ tour: BASIC_TOUR, userPermissions: [] });
         // First step has no side
         expect(steps[0].popover).not.toHaveProperty('side');
     });
 
     it('omits align when not specified', () => {
-        const steps = buildDriverSteps({ tour: BASIC_TOUR, locale: 'es', userPermissions: [] });
+        const steps = buildDriverSteps({ tour: BASIC_TOUR, userPermissions: [] });
         // First step has no align
         expect(steps[0].popover).not.toHaveProperty('align');
     });
@@ -223,7 +201,6 @@ describe('buildDriverSteps', () => {
 
         const steps = buildDriverSteps({
             tour: GATED_TOUR,
-            locale: 'es',
             userPermissions: [PermissionEnum.ACCOMMODATION_VIEW_OWN]
         });
 
@@ -240,13 +217,12 @@ describe('buildDriverSteps', () => {
 
         const steps = buildDriverSteps({
             tour: GATED_TOUR,
-            locale: 'es',
             userPermissions: []
         });
 
         // Only the ungated step
         expect(steps).toHaveLength(1);
-        expect(steps[0].popover.title).toBe('Ungated title es');
+        expect(steps[0].popover.title).toBe('Ungated title');
     });
 
     it('returns empty array when all steps are filtered by permissions', () => {
@@ -257,7 +233,7 @@ describe('buildDriverSteps', () => {
             id: 'all-gated',
             roles: ['ADMIN'],
             kind: 'contextual',
-            route: '/access/users',
+            route: '/clientes/usuarios',
             version: 1,
             trigger: 'auto-first-visit',
             showWelcomeModal: false,
@@ -265,21 +241,21 @@ describe('buildDriverSteps', () => {
                 {
                     id: 'g1',
                     target: 'center',
-                    title: makeLabel('G1'),
-                    body: makeLabel('G1 body'),
+                    title: 'G1',
+                    body: 'G1 body',
                     permissions: ['USER_READ_ALL']
                 },
                 {
                     id: 'g2',
                     target: 'data-tour:sidebar',
-                    title: makeLabel('G2'),
-                    body: makeLabel('G2 body'),
+                    title: 'G2',
+                    body: 'G2 body',
                     permissions: ['USER_READ_ALL']
                 }
             ]
         };
 
-        const steps = buildDriverSteps({ tour: allGatedTour, locale: 'es', userPermissions: [] });
+        const steps = buildDriverSteps({ tour: allGatedTour, userPermissions: [] });
         expect(steps).toHaveLength(0);
     });
 
@@ -291,7 +267,6 @@ describe('buildDriverSteps', () => {
 
         const steps = buildDriverSteps({
             tour: BASIC_TOUR,
-            locale: 'es',
             userPermissions: []
         });
 
@@ -304,22 +279,22 @@ describe('buildDriverSteps', () => {
     // -------------------------------------------------------------------------
 
     it('produces the correct output shape for a center step', () => {
-        const steps = buildDriverSteps({ tour: BASIC_TOUR, locale: 'es', userPermissions: [] });
+        const steps = buildDriverSteps({ tour: BASIC_TOUR, userPermissions: [] });
         expect(steps[0]).toStrictEqual({
             popover: {
-                title: 'Greeting title es',
-                description: 'Greeting body es'
+                title: 'Greeting title',
+                description: 'Greeting body'
             }
         });
     });
 
     it('produces the correct output shape for a data-tour step with side/align', () => {
-        const steps = buildDriverSteps({ tour: BASIC_TOUR, locale: 'en', userPermissions: [] });
+        const steps = buildDriverSteps({ tour: BASIC_TOUR, userPermissions: [] });
         expect(steps[1]).toStrictEqual({
             element: '[data-tour="main-menu"]',
             popover: {
-                title: 'Menu title en',
-                description: 'Menu body en',
+                title: 'Menu title',
+                description: 'Menu body',
                 side: 'bottom',
                 align: 'start'
             }

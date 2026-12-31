@@ -25,8 +25,8 @@ describe('venueListConfig', () => {
         expect(venueListConfig.apiEndpoint).toBe('/api/v1/admin/venues');
     });
 
-    it('should have basePath /venues', () => {
-        expect(venueListConfig.basePath).toBe('/venues');
+    it('should have basePath /catalogo/comer-y-salir', () => {
+        expect(venueListConfig.basePath).toBe('/catalogo/comer-y-salir');
     });
 
     it('should have entityKey venue', () => {

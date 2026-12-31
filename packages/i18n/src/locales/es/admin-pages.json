@@ -35,8 +35,58 @@
         "settingsCritical": "Configuración - Portal (Crítico)",
         "analyticsUsage": "Analíticas - Uso",
         "analyticsDebug": "Analíticas - Debug",
-        "analyticsBusiness": "Analíticas - Negocio",
         "analyticsViews": "Analíticas - Vistas"
+    },
+    "pendingWork": {
+        "bellTotal": "Pendientes: {{count}}",
+        "bellIncomplete": "Pendientes: al menos {{count}}, hay colas sin datos",
+        "bellUnavailable": "Pendientes: no pudimos cargar el total",
+        "title": "Pendientes",
+        "total_other": "{count} cosas esperan una decisión",
+        "total_one": "1 cosa espera una decisión",
+        "incomplete_other": "Al menos {total}. Hay {count} colas que no pudimos leer.",
+        "incomplete_one": "Al menos {total}. Hay 1 cola que no pudimos leer.",
+        "money": "Plata y huéspedes",
+        "rest": "Lo demás",
+        "clear": "Al día",
+        "empty": "No hay nada pendiente",
+        "loading": "Cargando pendientes…",
+        "error": "No pudimos cargar los pendientes",
+        "retry": "Reintentar",
+        "noData": "sin datos",
+        "noAge": "sin antigüedad",
+        "view": "Ver",
+        "openAnyway": "Abrir igual",
+        "columns": {
+            "queue": "Cola",
+            "count": "Cantidad",
+            "oldest": "Lo más viejo",
+            "action": "Acción"
+        },
+        "queues": {
+            "photos": "Fotos para moderar",
+            "videos": "Videos para moderar",
+            "destinationModeration": "Destinos para moderar",
+            "postModeration": "Notas para moderar",
+            "eventModeration": "Eventos para moderar",
+            "reconciliationMarks": "Marcas de conciliación abiertas",
+            "proposedRefunds": "Devoluciones propuestas",
+            "stuckRefunds": "Devoluciones trabadas",
+            "allianceLeads": "Contactos de aliados sin resolver",
+            "whatsappLinkReviews": "Vínculos de WhatsApp para revisar",
+            "failedIntegrations": "Entregas de integraciones sin reintentos",
+            "postComments": "Comentarios de notas para moderar",
+            "eventComments": "Comentarios de eventos para moderar",
+            "partnerApplications": "Postulaciones de aliados",
+            "partnerContent": "Contenido de aliados para revisar",
+            "conversations": "Consultas sin responder",
+            "failedJobs": "Tareas con fallas",
+            "fixRequests": "Arreglos informados",
+            "locationDuplicates": "Direcciones repetidas",
+            "accommodationLocationExceptions": "Pedidos de excepción de alojamientos",
+            "venueLocationExceptions": "Pedidos de excepción de Comer y salir"
+        },
+        "approximateAge": "aprox."
     },
     "auth": {
         "signin": {
@@ -912,6 +962,42 @@
             }
         },
         "users": {
+            "ban": {
+                "action": "Bloquear cuenta",
+                "title": "¿Bloquear a {{name}}?",
+                "description": "No va a poder entrar y se cierran sus sesiones abiertas.",
+                "reason": "Motivo",
+                "reasonError": "Escribí un motivo de 1 a 500 caracteres.",
+                "expiry": "Hasta cuándo (opcional, hora de Argentina)",
+                "expiryError": "Ingresá una fecha y hora futuras.",
+                "confirm": "Bloquear",
+                "self": "No podés bloquear tu propia cuenta",
+                "protected": "Esta persona puede bloquear cuentas: hace falta un permiso mayor",
+                "failed": "No pudimos bloquear la cuenta. Probá de nuevo.",
+                "success_one": "Cuenta bloqueada. Cerramos {{count}} sesión.",
+                "success_other": "Cuenta bloqueada. Cerramos {{count}} sesiones.",
+                "blocked": "Bloqueado",
+                "blockedUntil": "Bloqueado hasta el {{date}}"
+            },
+            "unban": {
+                "action": "Desbloquear",
+                "title": "¿Desbloquear a {{name}}?",
+                "description": "Va a poder entrar de nuevo. Las sesiones cerradas no se recuperan: tendrá que iniciar sesión otra vez.",
+                "reason": "Motivo del bloqueo: {{reason}}",
+                "expiry": "Vencimiento del bloqueo: {{date}}",
+                "confirm": "Confirmar desbloqueo",
+                "failed": "No pudimos desbloquear la cuenta. Probá de nuevo."
+            },
+            "relatedLinks": {
+                "title": "Ver también",
+                "accommodations": "Alojamientos",
+                "venues": "Locales",
+                "experiences": "Experiencias",
+                "subscriptions": "Suscripciones",
+                "permanentGrants": "Accesos permanentes",
+                "conversations": "Conversaciones",
+                "auditLogs": "Lo que hizo en el panel"
+            },
             "internalAccount": {
                 "title": "Cuenta interna de prueba",
                 "description": "Marcá las cuentas que el equipo usa para probar la plataforma. Nada de lo que hagan llega a las integraciones (CRM) y no cuentan en las métricas del panel. Sus pagos y devoluciones siguen registrados. Desmarcar reactiva el envío al CRM, pero no envía lo que se omitió mientras estuvo marcada.",
@@ -939,7 +1025,7 @@
                 "venuesShort": "Gastro.",
                 "experiencesShort": "Exp.",
                 "eventsShort": "Ev.",
-                "postsShort": "Posts"
+                "postsShort": "Publ."
             },
             "accommodations": {
                 "title": "Alojamientos del usuario",
@@ -1208,6 +1294,11 @@
             "errorGeneric": "No se pudo generar el borrador. Intentá de nuevo."
         }
     },
+    "createSponsorship": {
+        "userReadDenied": "No tenés permiso para ver usuarios. Pedile a un superadministrador que cree el sponsoreo.",
+        "levelsTruncated": "No se muestran todos los niveles. La lista está limitada a los primeros 100.",
+        "levelsUnavailable": "No pudimos cargar los niveles. Cerrá el diálogo y volvé a intentarlo."
+    },
     "seo": {
         "searchEnginePreview": "Vista previa en Google",
         "autoGenerated": "Auto",
@@ -1222,6 +1313,12 @@
         "translatedLocaleNote": "Este título y esta descripción se muestran solo en la página de este idioma. Si los dejás vacíos, la página usa el texto generado en este idioma, nunca el del español."
     },
     "accommodations": {
+        "importFromUrl": {
+            "additionalData": "También encontramos: {{fields}}. Cargalos después de crear el alojamiento.",
+            "foundContact": "datos de contacto",
+            "foundPrice": "precio",
+            "foundCapacity": "capacidad"
+        },
         "contactInfo": {
             "primaryContact": "Contacto Principal",
             "website": "Sitio Web",
@@ -1249,6 +1346,16 @@
         },
         "pricing": {
             "noData": "No hay información de precios disponible.",
+            "calculated": {
+                "title": "Precio y capacidad",
+                "note": "Se calculan a partir de las unidades y no se editan acá. Para cambiarlos, hay que editar las unidades.",
+                "from": "Desde, por noche",
+                "units": "Unidades publicadas y en servicio",
+                "capacity": "Máximo de huéspedes por unidad",
+                "bedrooms": "Máximo de dormitorios por unidad",
+                "bathrooms": "Máximo de baños por unidad",
+                "beds": "Máximo de camas por unidad"
+            },
             "basePricing": "Precios Base",
             "pricePerNight": "Precio por Noche",
             "currency": "Moneda",
@@ -1338,7 +1445,6 @@
         }
     },
     "exchangeRates": {
-        "title": "Tasas de Cambio",
         "subtitle": "Gestiona las tasas de cambio entre divisas con actualizaciones automáticas y overrides manuales",
         "confirmDelete": "¿Estás seguro de que deseas eliminar este override manual?",
         "ratesAvailable_one": "{{count}} tasa de cambio disponible",
@@ -1513,13 +1619,19 @@
             "title": "Acciones disponibles",
             "subtitle": "Lo que podés gestionar hoy"
         },
+        "revokeOthers": {
+            "title": "Cerrar las demás sesiones",
+            "description": "Vas a cerrar las demás sesiones de tu cuenta en el panel y en la web.",
+            "confirm": "Confirmar cierre",
+            "result": "Sesiones cerradas: {{count}}",
+            "error": "No se pudieron cerrar las sesiones. Intentá de nuevo."
+        },
         "changePassword": {
             "title": "Cambiar contraseña",
             "subtitle": "Actualizá tu contraseña para mantener tu cuenta segura"
         }
     },
     "announcements": {
-        "title": "Anuncios globales",
         "subtitle": "Mensajes que se muestran en la web para todos los visitantes",
         "list": {
             "loading": "Cargando anuncios…",
@@ -1577,7 +1689,6 @@
         }
     },
     "planMigration": {
-        "title": "Migrar un plan retirado",
         "intro": "Elegí la versión retirada y la versión destino. Revisá cada cliente antes de confirmar.",
         "loading": "Cargando opciones…",
         "source": "Versión retirada",
@@ -1839,6 +1950,10 @@
             "description": "La imagen principal que se muestra al inicio",
             "empty": "Sin portada. Subí una imagen para establecerla.",
             "altFallback": "Foto de portada",
+            "published": "Portada publicada",
+            "proposal": "Portada pendiente de aprobación",
+            "rejectedProposal": "Portada rechazada",
+            "removeProposal": "Quitar propuesta de portada",
             "actions": {
                 "upload": "Subir portada",
                 "replace": "Reemplazar portada",
@@ -1854,7 +1969,8 @@
                 "add": "Agregar foto",
                 "remove": "Quitar foto",
                 "makeCover": "Hacer portada"
-            }
+            },
+            "coverRequiresApproval": "Solo las fotos aprobadas pueden usarse como portada."
         },
         "notices": {
             "pendingApproval": "La foto se agregó y queda pendiente de aprobación. No se verá en la ficha pública hasta que la aprueben."
@@ -1883,6 +1999,13 @@
                 "saveFailed": "No se pudieron guardar los textos. Intentá de nuevo."
             }
         }
+    },
+    "allianceLeadUnresolved": "Sin resolver",
+    "partnerContentReview": {
+        "label": "Revisión de contenido",
+        "pending": "Por revisar",
+        "approved": "Aprobado",
+        "rejected": "Rechazado"
     },
     "partnerMentions": {
         "title": "Bitácora de menciones",
@@ -2050,7 +2173,6 @@
         }
     },
     "hostTradeCategories": {
-        "title": "Categorías de proveedores",
         "subtitle": "Catálogo de rubros que los proveedores pueden ofrecer, agrupados por encabezado.",
         "tabs": {
             "groups": "Grupos",
@@ -2379,7 +2501,6 @@
         }
     },
     "partnerTypes": {
-        "title": "Tipos de partner",
         "subtitle": "Catálogo de tipos que se pueden asignar a un partner.",
         "loading": "Cargando…",
         "error": "No se pudo cargar el catálogo.",
@@ -2661,6 +2782,67 @@
             "revokeError": "No se pudo revocar el enlace."
         }
     },
+    "reviewQueue": {
+        "view": "Vista",
+        "reviews": "Reseñas",
+        "replies": "Respuestas",
+        "replyCount_one": "{{count}} respuesta pendiente",
+        "replyCount_other": "{{count}} respuestas pendientes",
+        "viewAll": "Ver todas las reseñas",
+        "title": "Cola de reseñas",
+        "type": "Tipo de reseña",
+        "state": "Estado de revisión",
+        "destinos": "Destinos",
+        "alojamientos": "Alojamientos",
+        "locales": "Locales",
+        "experiencias": "Experiencias",
+        "PENDING": "Pendiente",
+        "APPROVED": "Aprobada",
+        "REJECTED": "Rechazada",
+        "todas": "Todas",
+        "count_one": "{{count}} reseña",
+        "count_other": "{{count}} reseñas",
+        "empty": "No hay reseñas para este filtro",
+        "approved": "Reseña aprobada",
+        "rejected": "Reseña rechazada",
+        "rejectTitle": "Rechazar la reseña «{{item}}»",
+        "rating": "Puntaje: {{rating}} de 5",
+        "unknownAuthor": "Autor sin dato",
+        "target": "Ver ficha"
+    },
+    "photoQueue": {
+        "title": "Fotos pendientes",
+        "coverProposal": "Al aprobar esta foto, pasa a ser la portada de la ficha.",
+        "count_one": "{{count}} foto por revisar",
+        "count_other": "{{count}} fotos por revisar",
+        "empty": "No hay fotos por revisar",
+        "emptyFiltered": "No hay fotos de {{vertical}} por revisar",
+        "all": "Ver todas",
+        "approved": "Foto aprobada",
+        "rejected": "Foto rechazada",
+        "rejectTitle": "Rechazar foto de {{item}}",
+        "unknown": "sin dato",
+        "owner": "Dueño: {{name}}",
+        "uploader": "La cargó: {{name}}",
+        "uploaderCannotApprove": "La cargaste vos: tiene que aprobarla otra persona",
+        "galleryLink": "Revisar fotos pendientes"
+    },
+    "videoQueue": {
+        "title": "Videos pendientes",
+        "all": "Todos",
+        "vertical": "Tipo de ficha",
+        "accommodation": "Alojamientos",
+        "venue": "Locales",
+        "experience": "Experiencias",
+        "count_one": "{{count}} video por revisar",
+        "count_other": "{{count}} videos por revisar",
+        "empty": "No hay videos por revisar",
+        "approved": "Video aprobado",
+        "rejected": "Video rechazado",
+        "rejectTitle": "Rechazar el video de {{item}}",
+        "unknownOwner": "Dueño sin dato",
+        "noPreview": "Vista previa no disponible"
+    },
     "moderationDecision": {
         "reasonRequired": "Escribí por qué la rechazás",
         "reasonLabel": "Motivo",
@@ -2688,6 +2870,143 @@
             "accommodations": "Ver los alojamientos de este destino",
             "events": "Ver los eventos de este destino",
             "attractions": "Ver el catálogo de atracciones"
+        }
+    },
+    "experienceDepartures": {
+        "title": "Salidas",
+        "empty": "Esta experiencia no tiene salidas.",
+        "loadError": "No se pudieron cargar las salidas.",
+        "statusScheduled": "Programada",
+        "statusFull": "Completa",
+        "statusCancelled": "Cancelada",
+        "capacity": "Cupo",
+        "confirmed": "Confirmados",
+        "pending": "Pendientes",
+        "guide": "Guía",
+        "reservations": "Reservas",
+        "cancel": "Cancelar salida",
+        "reasonLabel": "Motivo de la cancelación",
+        "reasonHelp": "Se envía a los viajeros y al prestador.",
+        "cancelError": "No se pudo cancelar la salida.",
+        "confirmCancel": "Confirmar cancelación",
+        "keep": "Volver",
+        "reservationsError": "No se pudieron cargar las reservas.",
+        "noReservations": "Esta salida no tiene reservas.",
+        "name": "Nombre",
+        "seats": "Lugares",
+        "status": "Estado",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "reservationStatus": {
+            "REQUESTED": "Pendiente",
+            "CONFIRMED": "Confirmada",
+            "REJECTED": "Rechazada",
+            "EXPIRED": "Vencida",
+            "CANCELLED_BY_GUEST": "Cancelada por el viajero",
+            "CANCELLED_BY_OWNER": "Cancelada por el prestador"
+        }
+    },
+    "featureFlags": {
+        "loading": "Cargando…",
+        "detailError": "No pudimos cargar la función.",
+        "detail": {
+            "back": "Volver a funciones",
+            "createdAt": "Creación"
+        },
+        "delete": {
+            "action": "Borrar",
+            "title": "¿Borrar «{{name}}»?",
+            "description": "Donde se consulte va a usar su valor por defecto.",
+            "defaultOn": "Por defecto queda prendida.",
+            "defaultOff": "Por defecto queda apagada.",
+            "error": "No pudimos borrar la función."
+        },
+        "history": {
+            "title": "Historial",
+            "empty": "Todavía no hubo cambios.",
+            "error": "No pudimos cargar el historial.",
+            "activated": "La reactivó",
+            "deactivated": "La cortó",
+            "created": "La creó",
+            "deleted": "La borró",
+            "updated": "Cambió la función",
+            "changed": "Cambió: {{fields}}",
+            "fields": {
+                "key": "clave",
+                "description": "descripción",
+                "enabled": "valor general",
+                "forceOnUserIds": "personas para las que está siempre prendida",
+                "forceOffUserIds": "personas para las que está siempre apagada",
+                "enabledForRoles": "roles",
+                "isActive": "corte general"
+            }
+        },
+        "form": {
+            "edit": "Editar función",
+            "key": "Clave",
+            "description": "Descripción",
+            "enabled": "Prendida para todos",
+            "forceOnUserIds": "Siempre prendida para",
+            "forceOffUserIds": "Siempre apagada para",
+            "enabledForRoles": "Prendida para roles",
+            "reason": "Motivo del cambio (opcional)",
+            "keyError": "Usá minúsculas, números y guiones.",
+            "duplicate": "Ya existe una función con esa clave.",
+            "overlap": "Esta persona ya está en la otra lista.",
+            "global": "Esta función se prende o se apaga para todos.",
+            "descriptionError": "Ingresá una descripción válida.",
+            "reasonError": "El motivo no puede superar los 500 caracteres.",
+            "invalid": "Revisá los datos de la función.",
+            "unchanged": "No hay cambios para guardar.",
+            "save": "Guardar",
+            "cancel": "Cancelar"
+        },
+        "intro": "Prendé o cortá funciones del sitio, el panel y la API sin publicar una versión nueva.",
+        "create": "Nueva función",
+        "searchLabel": "Buscar",
+        "searchPlaceholder": "Clave o descripción",
+        "stateFilter": "Estado",
+        "allStates": "Todos los estados",
+        "filters": {
+            "CUT": "Cortada",
+            "ON": "Prendida",
+            "OFF": "Apagada o sólo para algunos"
+        },
+        "columns": {
+            "function": "Función",
+            "state": "Estado",
+            "exceptions": "Excepciones",
+            "updatedAt": "Último cambio",
+            "actions": "Acciones"
+        },
+        "states": {
+            "cut": "Cortada",
+            "on": "Prendida",
+            "some": "Sólo para algunos",
+            "off": "Apagada"
+        },
+        "exceptions": {
+            "none": "Ninguna",
+            "users_one": "{{count}} usuario",
+            "users_other": "{{count}} usuarios",
+            "roles_one": "{{count}} rol",
+            "roles_other": "{{count}} roles"
+        },
+        "empty": "Todavía no hay funciones cargadas.",
+        "loadError": "No pudimos cargar las funciones.",
+        "view": "Ver",
+        "edit": "Editar",
+        "cut": "Cortar",
+        "reactivate": "Reactivar",
+        "dialog": {
+            "cutTitle": "¿Cortar «{{name}}»?",
+            "cutDescription": "Se apaga para todos en menos de un minuto.",
+            "reactivateTitle": "¿Reactivar «{{name}}»?",
+            "reactivateDescription": "Vuelve a quedar: {{state}}.",
+            "reasonLabel": "Motivo (opcional)",
+            "reasonHelp": "Queda guardado en el historial de la función.",
+            "cancel": "Volver",
+            "error": "No pudimos guardar el cambio."
         }
     }
 }

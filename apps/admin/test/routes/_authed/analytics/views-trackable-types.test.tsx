@@ -1,7 +1,7 @@
 /**
- * HOS-1188 regressions for the `/analytics/views` page: the summary cards, the
+ * HOS-1188 regressions for the `/plataforma/metricas/vistas` page: the summary cards, the
  * top-10 rankings and the daily-series chart must cover EVERY trackable entity
- * type, with labels that exist in es/en/pt.
+ * type, with labels that exist in the catalog.
  *
  * Unlike `views.test.tsx` (which echoes translation keys), this file uses the
  * REAL `@repo/i18n` translations: nothing is mocked or defaulted, so a missing
@@ -65,29 +65,27 @@ vi.mock('@tanstack/react-query', async (importActual) => {
     };
 });
 
-import { Route } from '@/routes/_authed/analytics/views';
+import { Route } from '@/routes/_authed/plataforma/metricas/vistas';
 
-const LOCALES = ['es', 'en', 'pt'] as const;
-
-function renderPage({ locale }: { readonly locale: (typeof LOCALES)[number] }) {
+function renderPage() {
     const Page = Route.options.component;
     if (!Page) throw new Error('Component not found in Route.options');
     return renderWithProviders(
-        <LocaleProvider locale={locale}>
+        <LocaleProvider locale="es">
             <Page />
         </LocaleProvider>
     );
 }
 
-function label({ locale, type }: { locale: (typeof LOCALES)[number]; type: string }): string {
+function label({ type }: { readonly type: string }): string {
     const key = VIEW_ENTITY_LABEL_KEYS[type as keyof typeof VIEW_ENTITY_LABEL_KEYS];
-    return (trans[locale] as Record<string, string>)[key] as string;
+    return (trans.es as Record<string, string>)[key] as string;
 }
 
-describe('/analytics/views covers every trackable type (HOS-1188)', () => {
-    it.each(LOCALES)('should render one summary card per type in %s', async (locale) => {
+describe('/plataforma/metricas/vistas covers every trackable type (HOS-1188)', () => {
+    it('should render one summary card per type', async () => {
         // Act
-        const { container } = renderPage({ locale });
+        const { container } = renderPage();
 
         // Assert
         await waitFor(() => {
@@ -96,7 +94,7 @@ describe('/analytics/views covers every trackable type (HOS-1188)', () => {
             ) as HTMLElement;
             expect(section).not.toBeNull();
             for (const type of TRACKABLE_ENTITY_TYPES) {
-                expect(within(section).getByText(label({ locale, type }))).toBeTruthy();
+                expect(within(section).getByText(label({ type }))).toBeTruthy();
             }
             // each card shows its own total
             for (const row of SUMMARY_ROWS) {
@@ -107,7 +105,7 @@ describe('/analytics/views covers every trackable type (HOS-1188)', () => {
 
     it('should render one ranking table per type', async () => {
         // Act
-        const { container } = renderPage({ locale: 'es' });
+        const { container } = renderPage();
 
         // Assert
         await waitFor(() => {
@@ -119,7 +117,7 @@ describe('/analytics/views covers every trackable type (HOS-1188)', () => {
                 expect(
                     within(section).getByRole('heading', {
                         level: 4,
-                        name: label({ locale: 'es', type })
+                        name: label({ type })
                     })
                 ).toBeTruthy();
             }
@@ -128,7 +126,7 @@ describe('/analytics/views covers every trackable type (HOS-1188)', () => {
 
     it('should render one chart line per type', async () => {
         // Act
-        const { queryByTestId } = renderPage({ locale: 'es' });
+        const { queryByTestId } = renderPage();
 
         // Assert
         await waitFor(() => {
@@ -139,17 +137,17 @@ describe('/analytics/views covers every trackable type (HOS-1188)', () => {
     });
 });
 
-describe('views analytics labels exist in every locale without fallback (HOS-1188)', () => {
+describe('views analytics labels exist without fallback (HOS-1188)', () => {
     const KEYS = [
         ...Object.values(VIEW_ENTITY_LABEL_KEYS),
         ...Object.values(VIEW_ENTITY_CHART_LABEL_KEYS)
     ];
 
-    it.each(LOCALES)('should define every label and chart key in %s', (locale) => {
+    it('should define every label and chart key', () => {
         // Arrange
-        const catalog = trans[locale] as Record<string, string | undefined>;
+        const catalog = trans.es as Record<string, string | undefined>;
 
-        // Assert — read the locale catalog directly: no es fallback, no mocked t().
+        // Assert — read the catalog directly: no mocked t().
         const missing = KEYS.filter((key) => !catalog[key] || catalog[key] === key);
         expect(missing).toEqual([]);
     });

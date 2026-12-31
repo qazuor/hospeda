@@ -5,10 +5,20 @@ import { guideService } from '../../../src/routes/experience/departure-service';
 import { protectedExperienceGuideRoutes } from '../../../src/routes/experience-guide/protected';
 import type { AppBindings } from '../../../src/types';
 
-const { scheduleRevalidation } = vi.hoisted(() => ({ scheduleRevalidation: vi.fn() }));
+const { scheduleRevalidation, uploadToProvider } = vi.hoisted(() => ({
+    scheduleRevalidation: vi.fn(),
+    uploadToProvider: vi.fn()
+}));
 vi.mock('@repo/service-core', async (original) => ({
     ...(await original<typeof import('@repo/service-core')>()),
     getRevalidationService: () => ({ scheduleRevalidation })
+}));
+vi.mock('../../../src/services/media', () => ({ getMediaProvider: () => ({}) }));
+vi.mock('../../../src/services/media/upload-helpers', async (original) => ({
+    ...(await original<typeof import('../../../src/services/media/upload-helpers')>()),
+    validateContentLength: () => null,
+    validateFile: () => null,
+    uploadToProvider
 }));
 
 const guideId = '14000000-0000-4000-8000-000000000001';
@@ -66,6 +76,27 @@ it('purges the pages that showed a deleted guide and hides the internals', async
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ data: { deleted: true } });
     expect(scheduleRevalidation).toHaveBeenCalledWith({ entityType: 'experience', id: 'exp-1' });
+});
+
+it('stores a guide photo under a folder that names the guide, never the owner', async () => {
+    // Arrange: the photo URL is public (spec 7.2: no user ids on public reads).
+    vi.spyOn(guideService, 'assertCanEdit').mockResolvedValue({ data: undefined } as never);
+    vi.spyOn(guideService, 'setPhoto').mockResolvedValue({ data: { id: guideId } } as never);
+    uploadToProvider.mockResolvedValue({ url: 'https://cdn.test/g.jpg', publicId: 'g' });
+    const body = new FormData();
+    body.append(
+        'file',
+        new File([new Uint8Array([0xff, 0xd8, 0xff])], 'g.jpg', { type: 'image/jpeg' })
+    );
+
+    // Act
+    await buildApp().request(`/${guideId}/photo`, { method: 'POST', body });
+
+    // Assert
+    expect(uploadToProvider).toHaveBeenCalledTimes(1);
+    const { folder } = uploadToProvider.mock.calls[0]?.[1] as { folder: string };
+    expect(folder).toContain(guideId);
+    expect(folder).not.toContain(actor.id);
 });
 
 it('rejects a guide without languages', async () => {

@@ -5,7 +5,10 @@ import { accommodationsConfig } from '@/features/accommodations/config/accommoda
 import { fetchApi } from '@/lib/api/client';
 import { mockAccommodation } from '../fixtures/accommodation.fixture';
 
-vi.mock('@/lib/api/client', () => ({ fetchApi: vi.fn() }));
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/api/client')>()),
+    fetchApi: vi.fn()
+}));
 
 const UUID_A = 'f47ac10b-58cc-4372-a567-0e02b2c3d479';
 const UUID_B = '0b6f1d0e-53a1-4f0e-9b57-6a1c2d3e4f50';

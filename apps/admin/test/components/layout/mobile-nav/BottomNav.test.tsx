@@ -19,7 +19,6 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { I18nLabel } from '@/config/ia/primitives';
 import type { RoleConfig, Section } from '@/config/ia/schema';
 
 // ---------------------------------------------------------------------------
@@ -62,11 +61,6 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (k: string) => k, locale: 'es' })
 }));
-
-vi.mock('@/hooks/use-localized-label', async () => {
-    const { resolveLabel } = await import('@/config/ia/primitives');
-    return { useLocalizedLabel: (label: I18nLabel) => resolveLabel({ label }) };
-});
 
 // ---------------------------------------------------------------------------
 // Mock icons
@@ -114,9 +108,16 @@ vi.mock('@/hooks/use-current-section', () => ({
 vi.mock('@/config/ia/validate', () => ({
     validatedConfig: {
         sections: {
+            mixta: {
+                id: 'mixta',
+                label: 'Mixta',
+                route: '/mixta',
+                defaultRoute: '/mixta/ajustes',
+                sidebar: 'mixtaSidebar'
+            },
             inicio: {
                 id: 'inicio',
-                label: { es: 'Inicio', en: 'Home', pt: 'Início' },
+                label: 'Inicio',
                 icon: 'HouseIcon',
                 route: '/inicio',
                 defaultRoute: '/inicio/dashboard',
@@ -124,26 +125,48 @@ vi.mock('@/config/ia/validate', () => ({
             },
             catalogo: {
                 id: 'catalogo',
-                label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' },
+                label: 'Catálogo',
                 icon: 'PackageIcon',
                 route: '/catalogo',
                 sidebar: 'catalogoSidebar'
             },
             // sidebar:null sections are always visible (no items to filter) — used
             // to exercise the compact (icon-only) threshold without permission setup.
-            s3: { id: 's3', label: { es: 'S3', en: 'S3', pt: 'S3' }, route: '/s3', sidebar: null },
-            s4: { id: 's4', label: { es: 'S4', en: 'S4', pt: 'S4' }, route: '/s4', sidebar: null },
-            s5: { id: 's5', label: { es: 'S5', en: 'S5', pt: 'S5' }, route: '/s5', sidebar: null },
-            s6: { id: 's6', label: { es: 'S6', en: 'S6', pt: 'S6' }, route: '/s6', sidebar: null },
-            s7: { id: 's7', label: { es: 'S7', en: 'S7', pt: 'S7' }, route: '/s7', sidebar: null }
+            s3: { id: 's3', label: 'S3', route: '/s3', sidebar: null },
+            s4: { id: 's4', label: 'S4', route: '/s4', sidebar: null },
+            s5: { id: 's5', label: 'S5', route: '/s5', sidebar: null },
+            s6: { id: 's6', label: 'S6', route: '/s6', sidebar: null },
+            s7: { id: 's7', label: 'S7', route: '/s7', sidebar: null }
         },
         sidebars: {
+            mixtaSidebar: {
+                items: [
+                    {
+                        type: 'link',
+                        id: 'mixta-ajustes',
+                        label: 'Ajustes',
+                        route: '/mixta/ajustes',
+                        exact: false,
+                        onMissing: 'hide',
+                        permissions: ['ACCOMMODATION_VIEW_ALL']
+                    },
+                    {
+                        type: 'link',
+                        id: 'mixta-conversaciones',
+                        label: 'Conversaciones',
+                        route: '/mixta/conversaciones',
+                        exact: false,
+                        onMissing: 'hide',
+                        permissions: ['ACCOMMODATION_CREATE']
+                    }
+                ]
+            },
             inicioSidebar: {
                 items: [
                     {
                         type: 'link',
                         id: 'link-public',
-                        label: { es: 'Public', en: 'Public', pt: 'Public' },
+                        label: 'Public',
                         route: '/inicio/dashboard',
                         exact: false,
                         onMissing: 'disable'
@@ -155,7 +178,7 @@ vi.mock('@/config/ia/validate', () => ({
                     {
                         type: 'link',
                         id: 'link-gated',
-                        label: { es: 'Gated', en: 'Gated', pt: 'Gated' },
+                        label: 'Gated',
                         route: '/catalogo/alojamientos',
                         exact: false,
                         onMissing: 'hide',
@@ -168,7 +191,7 @@ vi.mock('@/config/ia/validate', () => ({
         createActions: {
             newAccommodation: {
                 id: 'newAccommodation',
-                label: { es: 'Nuevo alojamiento', en: 'New accommodation', pt: 'Novo alojamento' },
+                label: 'Nuevo alojamiento',
                 route: '/accommodations/new',
                 icon: 'AccommodationIcon',
                 permissions: ['ACCOMMODATION_CREATE']
@@ -184,7 +207,7 @@ vi.mock('@/config/ia/validate', () => ({
 
 const SECTION_INICIO: Section = {
     id: 'inicio',
-    label: { es: 'Inicio', en: 'Home', pt: 'Início' },
+    label: 'Inicio',
     icon: 'HouseIcon',
     route: '/inicio',
     defaultRoute: '/inicio/dashboard',
@@ -216,6 +239,10 @@ vi.mock('@/lib/utils', () => ({
 
 import { BottomNav } from '@/components/layout/mobile-nav/BottomNav';
 
+vi.mock('@/contexts/sidebar-context', () => ({
+    useSidebarContext: () => ({ openMobile: vi.fn(), closeMobile: vi.fn(), isMobileOpen: false })
+}));
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -223,7 +250,7 @@ import { BottomNav } from '@/components/layout/mobile-nav/BottomNav';
 function buildRoleConfig(bottomNav: string[] | null, fab: string | null = null): RoleConfig {
     return {
         enabled: true,
-        label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
+        label: 'Admin',
         mainMenu: ['inicio', 'catalogo'],
         dashboard: 'adminBaseDashboard',
         topbar: { showSearch: false, showQuickCreate: null, accountInMenu: true },
@@ -279,6 +306,16 @@ describe('BottomNav', () => {
     });
 
     describe('section rendering', () => {
+        it.each([
+            ['its landing', 'accommodation.viewAll', '/mixta/ajustes'],
+            ['the first entry they can open', 'accommodation.create', '/mixta/conversaciones']
+        ])('opens a section on %s (HOS-4182)', (_name, permission, href) => {
+            setRole(buildRoleConfig(['mixta']));
+            setPermissions(permission);
+            render(<BottomNav />);
+            expect(screen.getByRole('link')).toHaveAttribute('href', href);
+        });
+
         it('renders bottomNav section links in declared order', () => {
             setRole(buildRoleConfig(['inicio', 'catalogo']));
             setPermissions('accommodation.viewAll'); // grants catalogo
@@ -377,7 +414,9 @@ describe('BottomNav', () => {
             setRole(buildRoleConfig(['inicio'], null));
             render(<BottomNav />);
 
-            expect(screen.queryByRole('button')).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole('button', { name: 'Nuevo alojamiento' })
+            ).not.toBeInTheDocument();
         });
 
         it('renders FAB icon when action has an icon id', () => {

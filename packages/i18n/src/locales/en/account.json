@@ -1019,6 +1019,46 @@
                 "doneCredit": "Your service ends on {{date}}."
             },
             "planChange": {
+                "units": {
+                    "fits_one": "Covers your {{noun}}",
+                    "fits_other": "Covers your {{units}}",
+                    "notEnough": "Not enough: you added {{units}}",
+                    "feminine": {
+                        "stays_one": "1 will stay published.",
+                        "stays_other": "{{count}} will stay published.",
+                        "stored_one": "The other one is saved and comes back if you upgrade.",
+                        "stored_other": "The other {{count}} are saved and come back if you upgrade.",
+                        "alsoStored_one": "1 more is saved and comes back if you upgrade.",
+                        "alsoStored_other": "{{count}} more are saved and come back if you upgrade."
+                    },
+                    "masculine": {
+                        "stays_one": "1 will stay published.",
+                        "stays_other": "{{count}} will stay published.",
+                        "stored_one": "The other one is saved and comes back if you upgrade.",
+                        "stored_other": "The other {{count}} are saved and come back if you upgrade.",
+                        "alsoStored_one": "1 more is saved and comes back if you upgrade.",
+                        "alsoStored_other": "{{count}} more are saved and come back if you upgrade."
+                    },
+                    "upTo": "With this plan you can publish up to {{count}} at a time.",
+                    "notCovered_one": "This plan does not include {{units}}: your listing will not be shown.",
+                    "notCovered_other": "This plan does not include {{units}}: those listings will not be shown.",
+                    "perKind": "{{units}}: {{detail}}",
+                    "prompt": {
+                        "titleOne": "Choose the plan for {{name}}",
+                        "titleMany": "Choose the plan for your listings",
+                        "loaded": "You added {{units}}.",
+                        "endsToday": "Your trial ends today.",
+                        "endsIn_one": "Your trial ends tomorrow.",
+                        "endsIn_other": "Your trial ends in {{count}} days.",
+                        "ended": "Your trial has ended.",
+                        "hides_one": "If you do not choose a plan, the listing stops being shown. Nothing is deleted.",
+                        "hides_other": "If you do not choose a plan, the listings stop being shown. Nothing is deleted.",
+                        "notShown_one": "If you do not choose a plan, the listing cannot be shown after the trial. Nothing is deleted.",
+                        "notShown_other": "If you do not choose a plan, the listings cannot be shown after the trial. Nothing is deleted.",
+                        "hidden_one": "Without a plan, the listing is not shown.",
+                        "hidden_other": "Without a plan, the listings are not shown."
+                    }
+                },
                 "scheduledTo": "You move to {{plan}} ({{amount}} {{cycle}}) on {{date}}.",
                 "undo": {
                     "open": "Cancel the scheduled change",
@@ -1098,7 +1138,10 @@
                     "providerNotApplied": "Mercado Pago couldn't apply the change. Your current plan remains active. Please try again later.",
                     "payerEmail": "The email you use to log in to Mercado Pago is missing. Enter it and try again.",
                     "other": "This change isn't available now. Check your subscription and try again."
-                }
+                },
+                "checkoutClosed": "Mercado Pago could not complete the payment, so we closed that attempt. You were not charged. You can try again with another card.",
+                "declined": "The change to the {{plan}} plan could not be completed: Mercado Pago could not complete the payment. You were not charged and your current plan stays the same. You can try again with another card.",
+                "declinedSuspended": "The change to the {{plan}} plan could not be completed: Mercado Pago could not complete the payment. You were not charged and your subscription is still suspended. You can try again with another card."
             },
             "graceChangePlan": {
                 "CARD": "You can't change plans while you have a payment pending. Get your subscription up to date by changing the card you pay with on Mercado Pago (the charge is retried right away); once your subscription is up to date, you'll be able to make changes to your plan.",
@@ -1149,7 +1192,10 @@
                     "emailInvalid": "Enter a valid email.",
                     "retry": "Try again",
                     "retrying": "Opening Mercado Pago…"
-                }
+                },
+                "checking": "Opening Mercado Pago…",
+                "closed": "Mercado Pago could not complete the payment, so we closed that attempt. You were not charged. You can try again with another card.",
+                "changed": "This payment attempt has already changed. We are refreshing the page to show you how it ended up."
             },
             "status": {
                 "ACTIVE": "Active",
@@ -3154,7 +3200,7 @@
             "title_one": "Invite a colleague and earn a free month",
             "title_other": "Invite a colleague and earn {{count}} free months",
             "description": "Share your link: for every colleague who becomes a customer, you add free time to your subscription.",
-            "descriptionAfterPayment": "Your payment has been credited. If Hospeda works for you, share your link with a colleague and earn free time.",
+            "descriptionAfterPayment": "If Hospeda works for you, share your link with a colleague and earn free time.",
             "cta": "See my link"
         },
         "empty": {

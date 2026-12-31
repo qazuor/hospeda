@@ -42,6 +42,9 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // HOS-4022 what a complex rents out: the same nouns, as option labels.
     Bungalows: ['en'],
     Casas: ['pt'],
+    // HOS-4025 unit list buttons: both verbs are the same in Brazilian Portuguese.
+    'Editar {{name}}': ['pt'],
+    'Publicar {{name}}': ['pt'],
     // HOS-4485 editor section of a complex: same word in Brazilian Portuguese.
     Unidades: ['pt'],
     // HOS-3217 public stats page and its admin screen: same spelling in Brazilian Portuguese.
@@ -89,6 +92,20 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Eventos: ['pt'],
     Funcionalidades: ['pt'],
     Mapa: ['pt'],
+    // HOS-1040 experience departures: spelled the same in Brazilian Portuguese.
+    Confirmados: ['pt'],
+    Confirmada: ['pt'],
+    Programada: ['pt'],
+    '{{confirmed}} / {{capacity}} confirmados': ['pt'],
+    Idiomas: ['pt'],
+    'Cancelar reserva': ['pt'],
+    'Reservas de {{name}}': ['pt'],
+    'Motivo: {{note}}': ['pt'],
+    'Repetir semanalmente': ['pt'],
+    'Pedir lugar': ['pt'],
+    'Enviar pedido': ['pt'],
+    'Pedir lugar: {{date}}': ['pt'],
+    'Ver reservas': ['pt'],
     Turistas: ['pt'],
     // HOS-2772 signup summary category: «turista» is the same word in Brazilian Portuguese.
     turista: ['pt'],
@@ -323,7 +340,18 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     'Número de WhatsApp': ['pt'],
     País: ['pt'],
     // HOS-3081: a proper noun, written with its Spanish accent in every locale.
-    'Concepción del Uruguay': ['pt']
+    'Concepción del Uruguay': ['pt'],
+    // HOS-55 unit cards: words that are the same in both languages, and a unit of measure.
+    '{{count}} m²': ['en', 'pt'],
+    '{{count}} queen': ['en', 'pt'],
+    '{{count}} king': ['en', 'pt'],
+    '{{units}} para {{capacity}}': ['pt'],
+    'Comodidades de {{name}}': ['pt'],
+    'Foto de {{name}}': ['pt'],
+    '{{count}} cama queen': ['pt'],
+    '{{count}} camas queen': ['pt'],
+    '{{count}} cama king': ['pt'],
+    '{{count}} camas king': ['pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */

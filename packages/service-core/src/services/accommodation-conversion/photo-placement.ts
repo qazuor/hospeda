@@ -107,7 +107,11 @@ export function placeConversionPhotos({
         [null, Math.max(-1, ...gallery.map(({ sortOrder }) => sortOrder)) + 1]
     ]);
     const usedIn = new Map<string | null, number>([
-        [null, gallery.filter(({ isFeatured }) => !isFeatured).length]
+        [
+            null,
+            gallery.filter(({ isFeatured, isCoverProposal }) => !isFeatured && !isCoverProposal)
+                .length
+        ]
     ]);
     return listings.flatMap(({ id: listingId, photos }) =>
         [...photos]

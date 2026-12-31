@@ -2,8 +2,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Route as edit } from '@/routes/_authed/platform/critical/announcements/$id_.edit';
-import { Route as create } from '@/routes/_authed/platform/critical/announcements/new';
+import { Route as edit } from '@/routes/_authed/comunicacion/avisos/$id_.edit';
+import { Route as create } from '@/routes/_authed/comunicacion/avisos/new';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const mocks = vi.hoisted(() => ({

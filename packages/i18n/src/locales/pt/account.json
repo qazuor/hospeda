@@ -1019,6 +1019,46 @@
                 "doneCredit": "Seu serviço termina em {{date}}."
             },
             "planChange": {
+                "units": {
+                    "fits_one": "Atende o que você cadastrou: {{noun}}",
+                    "fits_other": "Atende o que você cadastrou: {{units}}",
+                    "notEnough": "Não é suficiente: você cadastrou {{units}}",
+                    "feminine": {
+                        "stays_one": "1 vai ficar publicada.",
+                        "stays_other": "{{count}} vão ficar publicadas.",
+                        "stored_one": "A outra fica guardada e volta se você mudar para um plano maior.",
+                        "stored_other": "As outras {{count}} ficam guardadas e voltam se você mudar para um plano maior.",
+                        "alsoStored_one": "Mais 1 fica guardada e volta se você mudar para um plano maior.",
+                        "alsoStored_other": "Mais {{count}} ficam guardadas e voltam se você mudar para um plano maior."
+                    },
+                    "masculine": {
+                        "stays_one": "1 vai ficar publicado.",
+                        "stays_other": "{{count}} vão ficar publicados.",
+                        "stored_one": "O outro fica guardado e volta se você mudar para um plano maior.",
+                        "stored_other": "Os outros {{count}} ficam guardados e voltam se você mudar para um plano maior.",
+                        "alsoStored_one": "Mais 1 fica guardado e volta se você mudar para um plano maior.",
+                        "alsoStored_other": "Mais {{count}} ficam guardados e voltam se você mudar para um plano maior."
+                    },
+                    "upTo": "Com este plano você pode publicar até {{count}} ao mesmo tempo.",
+                    "notCovered_one": "Este plano não inclui {{units}}: seu anúncio não vai aparecer.",
+                    "notCovered_other": "Este plano não inclui {{units}}: esses anúncios não vão aparecer.",
+                    "perKind": "{{units}}: {{detail}}",
+                    "prompt": {
+                        "titleOne": "Escolha o plano de {{name}}",
+                        "titleMany": "Escolha o plano para seus anúncios",
+                        "loaded": "Você cadastrou {{units}}.",
+                        "endsToday": "Seu teste termina hoje.",
+                        "endsIn_one": "Seu teste termina amanhã.",
+                        "endsIn_other": "Seu teste termina em {{count}} dias.",
+                        "ended": "Seu teste terminou.",
+                        "hides_one": "Se você não escolher um plano, o anúncio deixa de aparecer. Nada é apagado.",
+                        "hides_other": "Se você não escolher um plano, os anúncios deixam de aparecer. Nada é apagado.",
+                        "notShown_one": "Se você não escolher um plano, o anúncio não vai poder aparecer depois do teste. Nada é apagado.",
+                        "notShown_other": "Se você não escolher um plano, os anúncios não vão poder aparecer depois do teste. Nada é apagado.",
+                        "hidden_one": "Sem um plano, o anúncio não aparece.",
+                        "hidden_other": "Sem um plano, os anúncios não aparecem."
+                    }
+                },
                 "scheduledTo": "Você passa para {{plan}} ({{amount}} {{cycle}}) em {{date}}.",
                 "undo": {
                     "open": "Cancelar a mudança programada",
@@ -1098,7 +1138,10 @@
                     "providerNotApplied": "O Mercado Pago não conseguiu aplicar a mudança. Seu plano atual continua ativo. Tente novamente mais tarde.",
                     "payerEmail": "Falta o e-mail com que você entra no Mercado Pago. Informe-o e tente novamente.",
                     "other": "Esta mudança não está disponível agora. Verifique sua assinatura e tente novamente."
-                }
+                },
+                "checkoutClosed": "O Mercado Pago não conseguiu concluir o pagamento, então encerramos essa tentativa. Nada foi cobrado de você. Você pode tentar de novo com outro cartão.",
+                "declined": "Não foi possível concluir a mudança para o plano {{plan}}: o Mercado Pago não conseguiu concluir o pagamento. Nada foi cobrado de você e seu plano atual continua igual. Você pode tentar de novo com outro cartão.",
+                "declinedSuspended": "Não foi possível concluir a mudança para o plano {{plan}}: o Mercado Pago não conseguiu concluir o pagamento. Nada foi cobrado de você e sua assinatura continua suspensa. Você pode tentar de novo com outro cartão."
             },
             "graceChangePlan": {
                 "CARD": "Você não pode mudar de plano enquanto tiver um pagamento pendente. Regularize sua assinatura trocando o cartão usado no Mercado Pago (a cobrança será tentada novamente na hora); quando a assinatura estiver em dia, você poderá fazer alterações no seu plano.",
@@ -1149,7 +1192,10 @@
                     "emailInvalid": "Digite um e-mail válido.",
                     "retry": "Tentar de novo",
                     "retrying": "Abrindo o Mercado Pago…"
-                }
+                },
+                "checking": "Abrindo o Mercado Pago…",
+                "closed": "O Mercado Pago não conseguiu concluir o pagamento, então encerramos essa tentativa. Nada foi cobrado de você. Você pode tentar de novo com outro cartão.",
+                "changed": "Esta tentativa de pagamento já mudou. Estamos atualizando a página para mostrar como ficou."
             },
             "status": {
                 "ACTIVE": "Ativa",
@@ -3154,7 +3200,7 @@
             "title_one": "Convide um colega e ganhe um mês grátis",
             "title_other": "Convide um colega e ganhe {{count}} meses grátis",
             "description": "Compartilhe o seu link: para cada colega que virar cliente, você soma tempo grátis na sua assinatura.",
-            "descriptionAfterPayment": "Seu pagamento já foi creditado. Se a Hospeda é útil para você, compartilhe o seu link com um colega e ganhe tempo grátis.",
+            "descriptionAfterPayment": "Se a Hospeda é útil para você, compartilhe o seu link com um colega e ganhe tempo grátis.",
             "cta": "Ver o meu link"
         },
         "empty": {

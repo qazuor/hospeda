@@ -82,6 +82,7 @@ export async function loadAccommodationCards(
             and(
                 inArray(accommodationMedia.accommodationId, [...input.ids]),
                 eq(accommodationMedia.isFeatured, true),
+                eq(accommodationMedia.moderationState, 'APPROVED'),
                 isNull(accommodationMedia.deletedAt)
             )
         )

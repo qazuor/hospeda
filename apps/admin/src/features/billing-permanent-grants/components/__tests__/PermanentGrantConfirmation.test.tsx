@@ -1,14 +1,11 @@
-import en from '@repo/i18n/locales/en/admin-billing.json';
 import es from '@repo/i18n/locales/es/admin-billing.json';
-import pt from '@repo/i18n/locales/pt/admin-billing.json';
 import { type PermanentGrantPreviewResponse, VerticalEnum } from '@repo/schemas';
 import { render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PermanentGrantConfirmation } from '../PermanentGrantConfirmation';
 
-let currentLocale: 'es' | 'en' | 'pt' = 'es';
 function translate(key: string, params?: Record<string, unknown>) {
-    let node: unknown = { es, en, pt }[currentLocale];
+    let node: unknown = es;
     for (const part of key.replace('admin-billing.', '').split('.'))
         node =
             typeof node === 'object' && node ? (node as Record<string, unknown>)[part] : undefined;
@@ -22,11 +19,8 @@ function translate(key: string, params?: Record<string, unknown>) {
     );
 }
 vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({ t: translate, locale: currentLocale })
+    useTranslations: () => ({ t: translate, locale: 'es' })
 }));
-beforeEach(() => {
-    currentLocale = 'es';
-});
 
 const empty: PermanentGrantPreviewResponse = {
     stoppedCharges: [],
@@ -155,14 +149,8 @@ describe('AC:B13a:6 — grant and anchor confirmations (support for TEST:B13a:5)
         confirm.mockRestore();
     });
 
-    it('all three locales render without a sure question', () => {
-        for (const locale of ['es', 'en', 'pt'] as const) {
-            currentLocale = locale;
-            const { unmount } = renderPreview(empty);
-            expect(document.body.textContent).not.toMatch(
-                /¿estás seguro\?|are you sure\?|tem certeza\?/i
-            );
-            unmount();
-        }
+    it('renders without a redundant confirmation question', () => {
+        renderPreview(empty);
+        expect(document.body.textContent).not.toMatch(/¿estás seguro\?/i);
     });
 });

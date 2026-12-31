@@ -23,6 +23,8 @@ import { resolveI18nText } from '@/utils/i18n-text';
 import { adminLogger } from '@/utils/logger';
 
 /** Maximum number of pages fetched as a defensive hard-cap (100 items/page = 2000 items). */
+import { loadCatalogPages } from './load-catalog-pages';
+
 const MAX_PAGES = 20;
 
 /** Admin endpoint for the POI category catalog. */
@@ -80,19 +82,10 @@ const fetchPoiCategoryPage = async (page: number) => {
  */
 export const loadAllPoiCategories = async (): Promise<SelectOption[]> => {
     try {
-        const allItems: PoiCategoryAdmin[] = [];
-
-        const firstResponse = await fetchPoiCategoryPage(1);
-        const firstPage = firstResponse.data?.data;
-        allItems.push(...(firstPage?.items ?? []));
-
-        const totalPages = Math.min(firstPage?.pagination?.totalPages ?? 1, MAX_PAGES);
-
-        for (let page = 2; page <= totalPages; page++) {
-            const response = await fetchPoiCategoryPage(page);
-            const items = response.data?.data?.items ?? [];
-            allItems.push(...items);
-        }
+        const allItems = await loadCatalogPages({
+            fetchPage: fetchPoiCategoryPage,
+            maxPages: MAX_PAGES
+        });
 
         return allItems.map(toSelectOption);
     } catch (error) {

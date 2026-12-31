@@ -140,6 +140,40 @@ describe('the units of a listing', () => {
         await db.delete(amenities).where(eq(amenities.id, amenityId));
     });
 
+    it('tells the first visible photo of each group and what each one still needs (HOS-4025)', async () => {
+        const db = getServiceTestDb();
+        const complete = await createGroup('Para 4', 1);
+        await createGroup('Para 2', 1);
+        await db
+            .update(accommodationUnitGroups)
+            .set({ capacity: 4, bedrooms: 0, bathrooms: 1 })
+            .where(eq(accommodationUnitGroups.id, complete.group.id));
+        const photo = {
+            accommodationId: ids.accommodationId,
+            moderationState: 'APPROVED' as const,
+            state: 'visible' as const
+        };
+        const ofGroup = { ...photo, unitGroupId: complete.group.id };
+        await db.insert(accommodationMedia).values([
+            { ...photo, url: 'https://example.com/listing.jpg', sortOrder: 0 },
+            { ...ofGroup, url: 'https://example.com/second.jpg', sortOrder: 2 },
+            { ...ofGroup, url: 'https://example.com/first.jpg', sortOrder: 1 },
+            {
+                ...ofGroup,
+                url: 'https://example.com/archived.jpg',
+                sortOrder: 0,
+                state: 'archived' as const
+            }
+        ]);
+
+        const { data } = await list();
+
+        expect(data?.groups.map(({ coverUrl, missing }) => ({ coverUrl, missing }))).toEqual([
+            { coverUrl: 'https://example.com/first.jpg', missing: [] },
+            { coverUrl: null, missing: ['capacity', 'bedrooms', 'bathrooms', 'photo'] }
+        ]);
+    });
+
     it('counts what the owner publishes, among all their complexes and this one', async () => {
         const mine = await createGroup('Para 4', 3);
         await setListing(other.accommodationId, {

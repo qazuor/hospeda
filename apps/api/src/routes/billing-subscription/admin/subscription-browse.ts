@@ -68,6 +68,7 @@ export const adminSubscriptionOverviewRoute = createAdminRoute({
     tags: ['Billing subscriptions'],
     requiredPermissions: [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT],
     requestParams: AdminSubscriptionDetailParamsSchema.shape,
+    rejectUnknownQuery: true,
     responseSchema: AdminSubscriptionDetailHttpSchema,
     handler: async (ctx, params) => {
         const actor = getActorFromContext(ctx);
@@ -85,6 +86,9 @@ export const adminSubscriptionOverviewRoute = createAdminRoute({
         return {
             ...detail,
             nextChargeAt: toIso(detail.nextChargeAt),
+            lastCharge: detail.lastCharge
+                ? { ...detail.lastCharge, at: detail.lastCharge.at.toISOString() }
+                : null,
             createdAt: detail.createdAt.toISOString(),
             serviceEndsAt: toIso(detail.serviceEndsAt),
             planVersion: detail.planVersion

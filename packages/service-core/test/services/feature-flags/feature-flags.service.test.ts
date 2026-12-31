@@ -1,5 +1,5 @@
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it, type vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     clearFeatureFlagCache,
     FeatureFlagService
@@ -8,8 +8,16 @@ import type { Actor } from '../../../src/types';
 import type { StandardModelMock } from '../../utils/modelMockFactory';
 import { createModelMock } from '../../utils/modelMockFactory';
 
+/** The transaction every write must go through. */
+const transaction = vi.hoisted(() => ({ tx: { name: 'tx' } }));
+
+vi.mock('../../../src/utils/transaction', () => ({
+    withServiceTransaction: (fn: (ctx: { tx: unknown; hookState: object }) => Promise<unknown>) =>
+        fn({ tx: transaction.tx, hookState: {} })
+}));
+
 type FeatureFlagModelMock = StandardModelMock & {
-    findActiveFlags: ReturnType<typeof vi.fn>;
+    findAllForEvaluation: ReturnType<typeof vi.fn>;
     findByKey: ReturnType<typeof vi.fn>;
     createAuditLog: ReturnType<typeof vi.fn>;
     findAuditLogByFlagId: ReturnType<typeof vi.fn>;
@@ -61,7 +69,7 @@ describe('FeatureFlagService', () => {
 
     beforeEach(() => {
         mockModel = createModelMock([
-            'findActiveFlags',
+            'findAllForEvaluation',
             'findByKey',
             'findAll',
             'create',
@@ -72,130 +80,7 @@ describe('FeatureFlagService', () => {
             'findAuditLogByFlagId'
         ]) as FeatureFlagModelMock;
         service = new FeatureFlagService(mockModel as never);
-    });
-
-    describe('getAllFlags()', () => {
-        it('returns a key-value map of active flags', async () => {
-            mockModel.findActiveFlags.mockResolvedValue([
-                { ...mockFlag, key: 'flag-a', enabled: true },
-                { ...mockFlag, key: 'flag-b', enabled: true }
-            ]);
-
-            const result = await service.getAllFlags();
-
-            expect(result).toEqual({ 'flag-a': true, 'flag-b': true });
-        });
-
-        it('returns empty object when no active flags exist', async () => {
-            mockModel.findActiveFlags.mockResolvedValue([]);
-
-            const result = await service.getAllFlags();
-
-            expect(result).toEqual({});
-        });
-    });
-
-    describe('evaluateFlag()', () => {
-        it('returns false when flag does not exist', async () => {
-            mockModel.findByKey.mockResolvedValue(null);
-
-            const result = await service.evaluateFlag('nonexistent');
-
-            expect(result).toBe(false);
-        });
-
-        it('returns false when flag is not active (kill-switched)', async () => {
-            mockModel.findByKey.mockResolvedValue({ ...mockFlag, isActive: false, enabled: true });
-
-            const result = await service.evaluateFlag('kill-switched-flag');
-
-            expect(result).toBe(false);
-        });
-
-        it('returns flag.enabled when no context matches', async () => {
-            mockModel.findByKey.mockResolvedValue({ ...mockFlag, enabled: true });
-
-            const result = await service.evaluateFlag('some-flag');
-
-            expect(result).toBe(true);
-        });
-
-        it('returns true when user is in forceOnUserIds', async () => {
-            const userId = '00000000-0000-4000-8000-000000000999';
-            mockModel.findByKey.mockResolvedValue({
-                ...mockFlag,
-                enabled: false,
-                isActive: true,
-                forceOnUserIds: [userId],
-                forceOffUserIds: []
-            });
-
-            const result = await service.evaluateFlag('dark-launch', { userId });
-
-            expect(result).toBe(true);
-        });
-
-        it('returns false when user is in forceOffUserIds (even if enabled)', async () => {
-            const userId = '00000000-0000-4000-8000-000000000999';
-            mockModel.findByKey.mockResolvedValue({
-                ...mockFlag,
-                enabled: true,
-                isActive: true,
-                forceOnUserIds: [],
-                forceOffUserIds: [userId]
-            });
-
-            const result = await service.evaluateFlag('flag', { userId });
-
-            expect(result).toBe(false);
-        });
-
-        it('returns true when user role is in enabledForRoles', async () => {
-            mockModel.findByKey.mockResolvedValue({
-                ...mockFlag,
-                enabled: false,
-                isActive: true,
-                enabledForRoles: [RoleEnum.SUPER_ADMIN],
-                forceOnUserIds: [],
-                forceOffUserIds: []
-            });
-
-            const result = await service.evaluateFlag('admin-only', {
-                roles: [RoleEnum.SUPER_ADMIN]
-            });
-
-            expect(result).toBe(true);
-        });
-
-        it('forceOnUserIds takes precedence over forceOffUserIds', async () => {
-            const userId = '00000000-0000-4000-8000-000000000999';
-            mockModel.findByKey.mockResolvedValue({
-                ...mockFlag,
-                enabled: false,
-                isActive: true,
-                forceOnUserIds: [userId],
-                forceOffUserIds: [userId]
-            });
-
-            const result = await service.evaluateFlag('conflicting', { userId });
-
-            expect(result).toBe(true);
-        });
-
-        it('returns default enabled value when no overrides match', async () => {
-            mockModel.findByKey.mockResolvedValue({
-                ...mockFlag,
-                enabled: true,
-                isActive: true,
-                forceOnUserIds: [],
-                forceOffUserIds: [],
-                enabledForRoles: []
-            });
-
-            const result = await service.evaluateFlag('default-on');
-
-            expect(result).toBe(true);
-        });
+        clearFeatureFlagCache();
     });
 
     describe('adminList()', () => {
@@ -285,26 +170,50 @@ describe('FeatureFlagService', () => {
             const result = await service.createFlag(actor, createInput);
 
             expect(result).toEqual(mockFlag);
-            expect(mockModel.create).toHaveBeenCalledWith({
-                ...createInput,
-                createdById: actor.id
-            });
-            expect(mockModel.createAuditLog).toHaveBeenCalledWith({
-                flagId: mockFlag.id,
-                action: 'created',
-                newValue: {
-                    key: mockFlag.key,
-                    enabled: mockFlag.enabled,
-                    isActive: mockFlag.isActive
+            expect(mockModel.create).toHaveBeenCalledWith(
+                { ...createInput, createdById: actor.id },
+                transaction.tx
+            );
+            expect(mockModel.createAuditLog).toHaveBeenCalledWith(
+                {
+                    flagId: mockFlag.id,
+                    action: 'created',
+                    changedFields: Object.keys(createInput),
+                    performedById: actor.id
                 },
-                performedById: actor.id
-            });
+                transaction.tx
+            );
         });
 
-        it('throws VALIDATION_ERROR when key already exists', async () => {
+        it('throws ALREADY_EXISTS when key already exists', async () => {
             mockModel.findByKey.mockResolvedValue(mockFlag);
 
-            await expect(service.createFlag(actor, createInput)).rejects.toThrow(/already exists/);
+            await expect(service.createFlag(actor, createInput)).rejects.toMatchObject({
+                code: 'ALREADY_EXISTS'
+            });
+            expect(mockModel.create).not.toHaveBeenCalled();
+        });
+
+        it('throws ALREADY_EXISTS when a concurrent create took the key first', async () => {
+            mockModel.findByKey.mockResolvedValue(null);
+            // Drizzle wraps the driver error: the SQLSTATE is on its cause.
+            mockModel.create.mockRejectedValue(
+                new Error('Failed query', {
+                    cause: Object.assign(new Error('duplicate key'), { code: '23505' })
+                })
+            );
+
+            await expect(service.createFlag(actor, createInput)).rejects.toMatchObject({
+                code: 'ALREADY_EXISTS'
+            });
+            expect(mockModel.createAuditLog).not.toHaveBeenCalled();
+        });
+
+        it('lets any other database error through', async () => {
+            mockModel.findByKey.mockResolvedValue(null);
+            mockModel.create.mockRejectedValue(new Error('connection lost'));
+
+            await expect(service.createFlag(actor, createInput)).rejects.toThrow('connection lost');
         });
 
         it('throws FORBIDDEN for unauthorized actor', async () => {
@@ -323,28 +232,54 @@ describe('FeatureFlagService', () => {
             mockModel.update.mockResolvedValue(updatedFlag);
             mockModel.createAuditLog.mockResolvedValue(mockAuditLogEntry);
 
-            const result = await service.updateFlag(actor, mockFlag.id, updateInput);
+            // `enabled` travels with the value it already had: it did not change.
+            const result = await service.updateFlag(actor, mockFlag.id, {
+                ...updateInput,
+                enabled: mockFlag.enabled,
+                reason: 'Clearer text'
+            });
 
             expect(result).toEqual(updatedFlag);
-            expect(mockModel.update).toHaveBeenCalledWith(mockFlag.id, {
-                ...updateInput,
-                updatedById: actor.id
-            });
-            expect(mockModel.createAuditLog).toHaveBeenCalledWith({
-                flagId: mockFlag.id,
-                action: 'updated',
-                previousValue: {
-                    key: mockFlag.key,
-                    enabled: mockFlag.enabled,
-                    isActive: mockFlag.isActive
+            expect(mockModel.update).toHaveBeenCalledWith(
+                mockFlag.id,
+                { ...updateInput, enabled: mockFlag.enabled, updatedById: actor.id },
+                transaction.tx
+            );
+            expect(mockModel.createAuditLog).toHaveBeenCalledWith(
+                {
+                    flagId: mockFlag.id,
+                    action: 'updated',
+                    changedFields: ['description'],
+                    reason: 'Clearer text',
+                    performedById: actor.id
                 },
-                newValue: {
-                    key: updatedFlag.key,
-                    enabled: updatedFlag.enabled,
-                    isActive: updatedFlag.isActive
-                },
-                performedById: actor.id
-            });
+                transaction.tx
+            );
+        });
+
+        it('names the segmentation fields without the users or the roles in them', async () => {
+            const targeted = '00000000-0000-4000-8000-000000000777';
+            const change = { forceOnUserIds: [targeted], enabledForRoles: [RoleEnum.EDITOR] };
+            mockModel.findById.mockResolvedValue(mockFlag);
+            mockModel.update.mockResolvedValue({ ...mockFlag, ...change });
+
+            await service.updateFlag(actor, mockFlag.id, change);
+
+            const entry = mockModel.createAuditLog.mock.calls[0]?.[0];
+            expect(new Set(entry.changedFields)).toEqual(
+                new Set(['forceOnUserIds', 'enabledForRoles'])
+            );
+            expect(JSON.stringify(entry)).not.toContain(targeted);
+            expect(JSON.stringify(entry)).not.toContain(RoleEnum.EDITOR);
+        });
+
+        it('refuses a key change and writes nothing', async () => {
+            mockModel.findById.mockResolvedValue(mockFlag);
+
+            await expect(
+                service.updateFlag(actor, mockFlag.id, { key: 'renamed' } as never)
+            ).rejects.toThrow();
+            expect(mockModel.update).not.toHaveBeenCalled();
         });
 
         it('throws NOT_FOUND when flag does not exist', async () => {
@@ -372,19 +307,21 @@ describe('FeatureFlagService', () => {
             const result = await service.toggleFlag(actor, mockFlag.id, true);
 
             expect(result).toEqual(toggledFlag);
-            expect(mockModel.toggleActive).toHaveBeenCalledWith(mockFlag.id, {
-                isActive: true,
-                reason: undefined,
-                performedById: actor.id
-            });
-            expect(mockModel.createAuditLog).toHaveBeenCalledWith({
-                flagId: mockFlag.id,
-                action: 'activated',
-                previousValue: { isActive: false },
-                newValue: { isActive: true },
-                reason: undefined,
-                performedById: actor.id
-            });
+            expect(mockModel.toggleActive).toHaveBeenCalledWith(
+                mockFlag.id,
+                { isActive: true, reason: undefined, performedById: actor.id },
+                transaction.tx
+            );
+            expect(mockModel.createAuditLog).toHaveBeenCalledWith(
+                {
+                    flagId: mockFlag.id,
+                    action: 'activated',
+                    changedFields: ['isActive'],
+                    reason: undefined,
+                    performedById: actor.id
+                },
+                transaction.tx
+            );
         });
 
         it('deactivates flag with reason and writes audit log', async () => {
@@ -401,19 +338,25 @@ describe('FeatureFlagService', () => {
             );
 
             expect(result).toEqual(toggledFlag);
-            expect(mockModel.toggleActive).toHaveBeenCalledWith(mockFlag.id, {
-                isActive: false,
-                reason: 'Kill switch: bug in production',
-                performedById: actor.id
-            });
-            expect(mockModel.createAuditLog).toHaveBeenCalledWith({
-                flagId: mockFlag.id,
-                action: 'deactivated',
-                previousValue: { isActive: true },
-                newValue: { isActive: false },
-                reason: 'Kill switch: bug in production',
-                performedById: actor.id
-            });
+            expect(mockModel.toggleActive).toHaveBeenCalledWith(
+                mockFlag.id,
+                {
+                    isActive: false,
+                    reason: 'Kill switch: bug in production',
+                    performedById: actor.id
+                },
+                transaction.tx
+            );
+            expect(mockModel.createAuditLog).toHaveBeenCalledWith(
+                {
+                    flagId: mockFlag.id,
+                    action: 'deactivated',
+                    changedFields: ['isActive'],
+                    reason: 'Kill switch: bug in production',
+                    performedById: actor.id
+                },
+                transaction.tx
+            );
         });
 
         it('throws NOT_FOUND when flag does not exist', async () => {
@@ -434,12 +377,11 @@ describe('FeatureFlagService', () => {
     describe('deleteFlag()', () => {
         it('invalidates a live flag evaluated during deletion', async () => {
             const flag = { ...mockFlag, key: 'delete-during-read' };
-            clearFeatureFlagCache(flag.key);
             mockModel.findById.mockResolvedValue(flag);
-            mockModel.findByKey.mockResolvedValue(flag);
+            mockModel.findAllForEvaluation.mockResolvedValue([flag]);
             mockModel.softDelete.mockImplementation(async () => {
                 expect(await service.evaluateFlag(flag.key)).toBe(true);
-                mockModel.findByKey.mockResolvedValue(null);
+                mockModel.findAllForEvaluation.mockResolvedValue([]);
             });
 
             await service.deleteFlag(actor, flag.id);
@@ -449,12 +391,11 @@ describe('FeatureFlagService', () => {
 
         it('forgets the cached flag when the delete was saved but its reply was lost', async () => {
             const flag = { ...mockFlag, key: 'delete-reply-lost' };
-            clearFeatureFlagCache(flag.key);
             mockModel.findById.mockResolvedValue(flag);
-            mockModel.findByKey.mockResolvedValue(flag);
+            mockModel.findAllForEvaluation.mockResolvedValue([flag]);
             expect(await service.evaluateFlag(flag.key)).toBe(true);
             mockModel.softDelete.mockImplementationOnce(async () => {
-                mockModel.findByKey.mockResolvedValue(null);
+                mockModel.findAllForEvaluation.mockResolvedValue([]);
                 throw new Error('connection lost');
             });
 
@@ -465,29 +406,38 @@ describe('FeatureFlagService', () => {
 
         it('does not cache a pre-delete read that resolves after deletion', async () => {
             const flag = { ...mockFlag, key: 'delete-before-read-resolves' };
-            clearFeatureFlagCache(flag.key);
-            let resolveRead: (value: typeof flag) => void = () => {};
-            const promise = new Promise<typeof flag>((resolve) => {
+            let resolveRead: (value: (typeof flag)[]) => void = () => {};
+            const promise = new Promise<(typeof flag)[]>((resolve) => {
                 resolveRead = resolve;
             });
             mockModel.findById.mockResolvedValue(flag);
-            mockModel.findByKey.mockReturnValueOnce(promise).mockResolvedValue(null);
+            mockModel.findAllForEvaluation.mockReturnValueOnce(promise).mockResolvedValue([]);
 
             const inFlight = service.evaluateFlag(flag.key);
             await service.deleteFlag(actor, flag.id);
-            resolveRead(flag);
+            resolveRead([flag]);
             await inFlight;
 
             expect(await service.evaluateFlag(flag.key)).toBe(false);
         });
 
-        it('deletes flag when it exists', async () => {
+        it('deletes the flag and writes audit log', async () => {
             mockModel.findById.mockResolvedValue(mockFlag);
             mockModel.softDelete.mockResolvedValue(undefined);
 
-            await service.deleteFlag(actor, mockFlag.id);
+            await service.deleteFlag(actor, mockFlag.id, 'Retired');
 
-            expect(mockModel.softDelete).toHaveBeenCalledWith(mockFlag.id);
+            expect(mockModel.softDelete).toHaveBeenCalledWith(mockFlag.id, transaction.tx);
+            expect(mockModel.createAuditLog).toHaveBeenCalledWith(
+                {
+                    flagId: mockFlag.id,
+                    action: 'deleted',
+                    changedFields: [],
+                    reason: 'Retired',
+                    performedById: actor.id
+                },
+                transaction.tx
+            );
         });
 
         it('throws NOT_FOUND when flag does not exist', async () => {
@@ -504,12 +454,32 @@ describe('FeatureFlagService', () => {
     });
 
     describe('getAuditLog()', () => {
-        it('returns audit log entries for authorized actor', async () => {
+        it('returns the names of the changed fields', async () => {
+            mockModel.findAuditLogByFlagId.mockResolvedValue([
+                { ...mockAuditLogEntry, newValue: { changedFields: ['description'] } }
+            ]);
+
+            const [entry] = await service.getAuditLog(actor, mockFlag.id);
+
+            expect(entry?.changedFields).toEqual(['description']);
+        });
+
+        it('returns the entries without the values they stored', async () => {
             mockModel.findAuditLogByFlagId.mockResolvedValue([mockAuditLogEntry]);
 
             const result = await service.getAuditLog(actor, mockFlag.id);
 
-            expect(result).toEqual([mockAuditLogEntry]);
+            // Exact: a stored value must not travel under any name.
+            expect(result).toStrictEqual([
+                {
+                    id: mockAuditLogEntry.id,
+                    action: 'created',
+                    changedFields: [],
+                    reason: null,
+                    performedById: mockAuditLogEntry.performedById,
+                    createdAt: mockAuditLogEntry.createdAt
+                }
+            ]);
             expect(mockModel.findAuditLogByFlagId).toHaveBeenCalledWith(mockFlag.id);
         });
 

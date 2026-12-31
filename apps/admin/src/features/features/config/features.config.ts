@@ -34,7 +34,7 @@ export const featuresConfig: EntityConfig<Feature> = {
 
     // Routes
     basePath: ADMIN_ROUTES.features.list,
-    detailPath: '/content/accommodation-features/[id]',
+    detailPath: '/catalogo/caracteristicas/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<Feature>, but FeatureListItemSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.

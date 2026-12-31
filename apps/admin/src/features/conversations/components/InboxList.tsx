@@ -5,7 +5,7 @@
  * Columns: guest identity, accommodation name, status badge,
  * unread count, last activity timestamp.
  * Default sort: lastActivityAt DESC.
- * Row click navigates to /conversations/$id.
+ * Row click navigates to /pendientes/consultas/$id.
  * Pagination via page/pageSize URL search params.
  */
 
@@ -62,7 +62,7 @@ export function InboxList({
 }: InboxListProps) {
     const { t } = useTranslations();
     const navigate = useNavigate();
-    const columns = createConversationColumns();
+    const columns = createConversationColumns({ t });
 
     const [sorting, setSorting] = useState<SortingState>([{ id: 'lastActivityAt', desc: true }]);
 

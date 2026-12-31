@@ -8,6 +8,7 @@
  * @module features/content/components/TranslationSection
  */
 
+import { PermissionEnum } from '@repo/schemas';
 import { useCallback, useMemo } from 'react';
 import {
     SectionAccordion,
@@ -15,6 +16,7 @@ import {
 } from '@/components/entity-form/accordion/SectionAccordion';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTranslations } from '@/hooks/use-translations';
+import { useHasPermission } from '@/hooks/use-user-permissions';
 import { fetchApi } from '@/lib/api/client';
 import { TranslationStatus } from './TranslationStatus';
 import {
@@ -33,6 +35,11 @@ export interface TranslationSectionProps {
     entity: Record<string, unknown>;
 }
 
+/** What the panel reads of the translate answer. Both counts are by field and language. */
+interface TranslateOutcome {
+    readonly data: { readonly succeededCount: number; readonly failedCount: number };
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -40,6 +47,8 @@ export interface TranslationSectionProps {
 export function TranslationSection({ entityType, entityId, entity }: TranslationSectionProps) {
     const { t } = useTranslations();
     const { addToast } = useToast();
+    // What the translate API asks for: without it the section only shows the state.
+    const canTranslate = useHasPermission(PermissionEnum.AI_TRANSLATION_MANAGE);
 
     // Derive translation states from entity data
     const fieldStates = useMemo(
@@ -52,13 +61,35 @@ export function TranslationSection({ entityType, entityId, entity }: Translation
             try {
                 // fetchApi targets the API server (admin and API are separate
                 // origins) and throws on a non-2xx response.
-                await fetchApi({
+                const { data: answer } = await fetchApi<TranslateOutcome>({
                     path: '/api/v1/admin/ai/translate',
                     method: 'POST',
                     // The admin edit form works in Spanish; the backend fills the
                     // missing en/pt locales from it.
                     body: { entityType, entityId, sourceLocale: 'es' }
                 });
+                const { succeededCount, failedCount } = answer.data;
+
+                // A total failure answers 500, so here at least one part was saved. No reload:
+                // it would take the warning off the screen before it can be read.
+                if (failedCount > 0) {
+                    addToast({
+                        title: t('admin-common.aiTranslate.partialTitle'),
+                        message: t('admin-common.aiTranslate.partialMessage', {
+                            succeeded: succeededCount,
+                            failed: failedCount
+                        }),
+                        variant: 'warning'
+                    });
+                    return;
+                }
+                if (succeededCount === 0) {
+                    addToast({
+                        message: t('admin-common.aiTranslate.nothingToTranslate'),
+                        variant: 'info'
+                    });
+                    return;
+                }
 
                 addToast({
                     title: t('admin-common.aiTranslate.batchComplete'),
@@ -132,6 +163,7 @@ export function TranslationSection({ entityType, entityId, entity }: Translation
                     onTranslateNow={handleTranslateNow}
                     onOverrideSaved={handleOverrideSaved}
                     variant="section"
+                    readOnly={!canTranslate}
                 />
             </SectionAccordionItem>
         </SectionAccordion>

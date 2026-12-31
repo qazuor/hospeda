@@ -38,6 +38,11 @@ export interface CompletenessMeterProps {
     readonly missing: readonly CompletenessItem[];
     /** Locale for the copy. */
     readonly locale: SupportedLocale;
+    /**
+     * What is being counted, already translated, when it is not the sections of a listing. The
+     * line that says the listing is complete is then left out.
+     */
+    readonly copy?: { readonly title: string; readonly summary: string };
     /** Extra class from the caller (layout only). */
     readonly className?: string;
     /** Optional help anchor rendered as `data-help`. */
@@ -55,6 +60,7 @@ export function CompletenessMeter({
     total,
     missing,
     locale,
+    copy,
     className,
     helpId
 }: CompletenessMeterProps) {
@@ -62,18 +68,20 @@ export function CompletenessMeter({
     // One segment per section: no inline width, so no `style=""` attribute is
     // needed (attributes are governed by `style-src-attr`).
     const filled = total <= 0 ? 1 : Math.min(Math.max(done, 0), total);
-    const summary = t('account.ui.completeness.summary', undefined, { done, total });
+    const title = copy?.title ?? t('account.ui.completeness.title');
+    const summary =
+        copy?.summary ?? t('account.ui.completeness.summary', undefined, { done, total });
     const complete = missing.length === 0;
 
     return (
         <section
             {...helpAttr({ helpId })}
-            aria-label={t('account.ui.completeness.title')}
+            aria-label={title}
             className={cx(styles.root, className)}
             data-complete={complete ? 'true' : 'false'}
         >
             <div className={styles.head}>
-                <p className={styles.title}>{t('account.ui.completeness.title')}</p>
+                <p className={styles.title}>{title}</p>
                 <p className={styles.summary}>{summary}</p>
             </div>
             <div
@@ -83,7 +91,7 @@ export function CompletenessMeter({
                 aria-valuemax={total}
                 aria-valuenow={Math.min(Math.max(done, 0), total)}
                 aria-valuetext={summary}
-                aria-label={t('account.ui.completeness.title')}
+                aria-label={title}
             >
                 {Array.from({ length: Math.max(total, 1) }, (_, index) => (
                     <span
@@ -95,7 +103,9 @@ export function CompletenessMeter({
                 ))}
             </div>
             {complete ? (
-                <p className={styles.note}>{t('account.ui.completeness.complete')}</p>
+                copy === undefined && (
+                    <p className={styles.note}>{t('account.ui.completeness.complete')}</p>
+                )
             ) : (
                 <div className={styles.missing}>
                     <p className={styles.note}>{t('account.ui.completeness.missingTitle')}</p>

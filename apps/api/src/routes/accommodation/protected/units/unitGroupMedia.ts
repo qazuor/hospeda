@@ -4,6 +4,7 @@
  */
 import {
     LimitKeyEnum,
+    type OwnerUnitGroupPhoto,
     OwnerUnitGroupPhotoSchema,
     UnitGroupHttpParamsSchema,
     type UnitGroupPhotoHttpBody,
@@ -12,12 +13,61 @@ import {
     UnitGroupPhotoOrderHttpSchema,
     VerticalEnum
 } from '@repo/schemas';
+import type { Actor } from '@repo/service-core';
 import { getActorFromContext } from '../../../../utils/actor';
 import { readListingPhotoCap } from '../../../../utils/listing-access/photo-allowance';
 import { unitGroupPhotoLimit } from '../../../../utils/listing-access/photo-limit';
 import { resolveOwnedUploadMedia } from '../../../../utils/media/owned-upload-media';
 import { createProtectedRoute } from '../../../../utils/route-factory';
-import { unitGroupMediaService, unitResult } from './unit-routes.shared';
+import {
+    type RunContentCall,
+    runDirectly,
+    unitGroupMediaService,
+    unitResult
+} from './unit-routes.shared';
+
+/**
+ * Registers an image already uploaded to the listing as the last photo of a group. The cap the
+ * service judges under its lock is the one of the OWNER of the listing, whoever adds the photo.
+ *
+ * @param input.actor - Who adds it
+ * @param input.accommodationId - The complex or hotel
+ * @param input.groupId - The group, which has to be of that listing
+ * @param input.photo - The image and its texts
+ * @param input.runContentCall - How the write runs; as is by default
+ * @returns The photo
+ * @throws {ServiceError} An image of somewhere else (400), or the refusal of the service
+ */
+export async function addOwnerUnitGroupPhoto({
+    actor,
+    accommodationId,
+    groupId,
+    photo,
+    runContentCall = runDirectly
+}: {
+    readonly actor: Actor;
+    readonly accommodationId: string;
+    readonly groupId: string;
+    readonly photo: UnitGroupPhotoHttpBody;
+    readonly runContentCall?: RunContentCall;
+}): Promise<OwnerUnitGroupPhoto> {
+    // HOS-2597: only an image uploaded to this listing, and never a state the caller chose.
+    const media = resolveOwnedUploadMedia({
+        entityType: 'accommodation',
+        entityId: accommodationId,
+        media: photo
+    });
+    const maxPhotos = await readListingPhotoCap({
+        vertical: VerticalEnum.ACCOMMODATION,
+        listingId: accommodationId,
+        key: LimitKeyEnum.MAX_PHOTOS_PER_UNIT
+    });
+    return unitResult(
+        await runContentCall(() =>
+            unitGroupMediaService.add({ actor, accommodationId, groupId, media, maxPhotos })
+        )
+    );
+}
 
 /** POST /:id/unit-groups/:groupId/media: registers an uploaded image as the group's last photo. */
 export const protectedAddUnitGroupPhotoRoute = createProtectedRoute({
@@ -37,29 +87,13 @@ export const protectedAddUnitGroupPhotoRoute = createProtectedRoute({
     requestParams: UnitGroupHttpParamsSchema.shape,
     requestBody: UnitGroupPhotoHttpBodySchema,
     responseSchema: OwnerUnitGroupPhotoSchema,
-    handler: async (ctx, params, body) => {
-        const accommodationId = params.id as string;
-        // HOS-2597: only an image uploaded to this listing, and never a state the caller chose.
-        const media = resolveOwnedUploadMedia({
-            entityType: 'accommodation',
-            entityId: accommodationId,
-            media: body as UnitGroupPhotoHttpBody
-        });
-        const maxPhotos = await readListingPhotoCap({
-            vertical: VerticalEnum.ACCOMMODATION,
-            listingId: accommodationId,
-            key: LimitKeyEnum.MAX_PHOTOS_PER_UNIT
-        });
-        return unitResult(
-            await unitGroupMediaService.add({
-                actor: getActorFromContext(ctx),
-                accommodationId,
-                groupId: params.groupId as string,
-                media,
-                maxPhotos
-            })
-        );
-    }
+    handler: async (ctx, params, body) =>
+        addOwnerUnitGroupPhoto({
+            actor: getActorFromContext(ctx),
+            accommodationId: params.id as string,
+            groupId: params.groupId as string,
+            photo: body as UnitGroupPhotoHttpBody
+        })
 });
 
 /** PUT /:id/unit-groups/:groupId/media/order: orders the photos of a group. */

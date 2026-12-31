@@ -20,7 +20,10 @@ export function buildAlertDigestLink(input: {
     readonly locale: string;
     readonly path: string;
 }): string {
-    const base = input.siteUrl.replace(/\/+$/, '');
-    const path = input.path.replace(/^\/+/, '');
-    return `${base}/${input.locale}/${path}`;
+    // Walked by hand: `/\/+$/` is quadratic on a long run of slashes.
+    let end = input.siteUrl.length;
+    while (input.siteUrl[end - 1] === '/') end -= 1;
+    let start = 0;
+    while (input.path[start] === '/') start += 1;
+    return `${input.siteUrl.slice(0, end)}/${input.locale}/${input.path.slice(start)}`;
 }

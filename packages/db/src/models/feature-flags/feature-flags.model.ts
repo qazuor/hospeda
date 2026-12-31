@@ -53,11 +53,11 @@ export interface ToggleFlagInput {
     performedById: string;
 }
 
+/** One history entry. It takes the names of the fields that changed, never their values. */
 export interface CreateAuditLogInput {
     flagId: string;
     action: string;
-    previousValue?: Record<string, unknown>;
-    newValue?: Record<string, unknown>;
+    changedFields: readonly string[];
     reason?: string;
     performedById: string;
 }
@@ -216,19 +216,19 @@ export class FeatureFlagModel {
         await db.delete(featureFlags).where(eq(featureFlags.id, id));
     }
 
-    async findActiveFlags(tx?: DrizzleClient): Promise<SelectFeatureFlag[]> {
+    /**
+     * Every flag that is not deleted, cut and disabled ones included: a flag
+     * that is off for everybody may still be forced on for one user or role.
+     *
+     * @param tx - Optional transaction client.
+     * @returns The rows, in no particular order.
+     */
+    async findAllForEvaluation(tx?: DrizzleClient): Promise<SelectFeatureFlag[]> {
         const db = this.getClient(tx);
         return db
             .select(getTableColumns(featureFlags))
             .from(featureFlags)
-            .where(
-                and(
-                    eq(featureFlags.isActive, true),
-                    eq(featureFlags.enabled, true),
-                    isNull(featureFlags.deletedAt)
-                )
-            )
-            .orderBy(desc(featureFlags.createdAt));
+            .where(isNull(featureFlags.deletedAt));
     }
 
     async createAuditLog(
@@ -241,8 +241,8 @@ export class FeatureFlagModel {
             .values({
                 flagId: input.flagId,
                 action: input.action,
-                previousValue: input.previousValue ?? null,
-                newValue: input.newValue ?? null,
+                previousValue: null,
+                newValue: { changedFields: [...input.changedFields] },
                 reason: input.reason ?? null,
                 performedById: input.performedById
             })

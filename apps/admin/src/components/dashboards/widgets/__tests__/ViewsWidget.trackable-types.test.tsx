@@ -1,8 +1,7 @@
 /**
  * HOS-1188 regressions for the ADMIN summary variant of `ViewsWidget`, run with
  * the REAL `@repo/i18n` translations (no mocked `t`) so the labels and the
- * "unique/total" suffixes are proven to come from the shared keys and to follow
- * the active locale, not from copy hard-coded in Spanish.
+ * "unique/total" suffixes are proven to come from the shared keys.
  */
 
 import { LocaleProvider, useTranslations } from '@repo/i18n';
@@ -38,17 +37,17 @@ vi.mock('@/lib/api/client', () => ({
 const adminWidget: Widget = {
     id: 'admin-card-views',
     type: 'views',
-    label: { es: 'Vistas de plataforma', en: 'Platform views', pt: 'Visualizações' },
+    label: 'Vistas de plataforma',
     scope: 'all',
     onMissing: 'hide',
     config: { source: 'admin.views.summary', accent: 'sky' }
 };
 
-function renderWidget({ locale }: { readonly locale: 'es' | 'en' | 'pt' }) {
+function renderWidget() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const tree: ReactNode = (
         <QueryClientProvider client={client}>
-            <LocaleProvider locale={locale}>
+            <LocaleProvider locale="es">
                 <ViewsWidget widget={adminWidget} />
             </LocaleProvider>
         </QueryClientProvider>
@@ -70,42 +69,16 @@ const SUMMARY_ROWS = {
 };
 
 const EXPECTED = {
-    es: {
-        labels: [
-            'Alojamientos',
-            'Publicaciones',
-            'Eventos',
-            'Comer y salir',
-            'Experiencias',
-            'Partners'
-        ],
-        unique: '12 únicos',
-        total: '34 totales'
-    },
-    en: {
-        labels: [
-            'Accommodations',
-            'Posts',
-            'Events',
-            'Food & nightlife',
-            'Experiences',
-            'Partners'
-        ],
-        unique: '12 unique',
-        total: '34 total'
-    },
-    pt: {
-        labels: [
-            'Hospedagens',
-            'Publicações',
-            'Eventos',
-            'Comer e sair',
-            'Experiências',
-            'Partners'
-        ],
-        unique: '12 únicos',
-        total: '34 totais'
-    }
+    labels: [
+        'Alojamientos',
+        'Publicaciones',
+        'Eventos',
+        'Comer y salir',
+        'Experiencias',
+        'Partners'
+    ],
+    unique: '12 únicos',
+    total: '34 totales'
 } as const;
 
 describe('ViewsWidget admin summary shows every trackable type, localized (HOS-1188)', () => {
@@ -121,16 +94,12 @@ describe('ViewsWidget admin summary shows every trackable type, localized (HOS-1
         });
     });
 
-    it.each([
-        'es',
-        'en',
-        'pt'
-    ] as const)('should render one row per type with %s labels and suffixes', async (locale) => {
+    it('should render one row per type with its label and suffixes', async () => {
         // Arrange
         mockFetchApi.mockResolvedValueOnce(SUMMARY_ROWS);
 
         // Act
-        renderWidget({ locale });
+        renderWidget();
 
         // Assert
         await waitFor(() => {
@@ -139,16 +108,12 @@ describe('ViewsWidget admin summary shows every trackable type, localized (HOS-1
         const rows = screen.getAllByTestId('views-admin-row');
         expect(rows).toHaveLength(TRACKABLE_ENTITY_TYPES.length);
         const rowText = rows.map((row) => row.textContent ?? '');
-        EXPECTED[locale].labels.forEach((label, i) => {
+        EXPECTED.labels.forEach((label, i) => {
             expect(rowText[i]).toContain(label);
         });
         const venueRow = rows[3] as HTMLElement;
-        expect(within(venueRow).getByTestId('views-unique').textContent).toBe(
-            EXPECTED[locale].unique
-        );
-        expect(within(venueRow).getByTestId('views-total').textContent).toBe(
-            EXPECTED[locale].total
-        );
+        expect(within(venueRow).getByTestId('views-unique').textContent).toBe(EXPECTED.unique);
+        expect(within(venueRow).getByTestId('views-total').textContent).toBe(EXPECTED.total);
         expect(rowText.join(' ')).not.toContain('MISSING');
     });
 });

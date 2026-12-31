@@ -112,7 +112,7 @@ export const eventsConfig: EntityConfig<Event> = {
         ]
     },
     basePath: ADMIN_ROUTES.events.list,
-    detailPath: '/events/[id]',
+    detailPath: '/contenido/eventos/[id]',
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<Event>, but EventListItemSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.
     listItemSchema: EventListItemSchema as unknown as z.ZodSchema<Event>,

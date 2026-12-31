@@ -1,7 +1,7 @@
 import type { PermissionEnum } from '@repo/schemas';
-import type { ReactFormApi } from '@tanstack/react-form';
 import * as React from 'react';
 import type { ZodSchema } from 'zod';
+import type { AnyEntityForm } from '@/lib/forms';
 import type { AutosaveStrategyEnum, FormModeEnum } from '../enums/form-config.enums';
 import type { EntityConfig } from '../types/entity-config.types';
 
@@ -76,7 +76,7 @@ export interface EntityFormActions {
  */
 export interface EntityFormContextValue extends EntityFormState, EntityFormActions {
     /** TanStack Form instance */
-    form: ReactFormApi<Record<string, unknown>>;
+    form: AnyEntityForm;
 }
 
 /**

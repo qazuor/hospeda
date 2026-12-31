@@ -143,11 +143,81 @@ export const MIN_BASE_PATH_ADDRESSES = 20;
  * too.
  */
 export const RETIRED_PREFIXES: readonly string[] = [
+    '/billing/subscriptions',
+    '/content/host-trade-categories',
+    '/platform/host-trades',
+    '/billing/sponsorships',
+    '/sponsors',
+    '/billing/reconciliation',
+    '/billing/reconciliation/refunds',
+    '/billing/addon-catalog',
+    '/billing/deadlines',
+    '/billing/plan-catalog',
+    '/billing/plan-migration',
+    '/billing/settings',
+    '/billing/exchange-rates',
+    '/billing/owner-promotions',
+    '/billing/permanent-grants',
+    '/billing/promo-codes',
+    '/billing/referrals',
+    '/platform/integrations',
+    '/platform/ops/audit-logs',
+    '/platform/ops/cloudinary',
+    '/platform/ops/cron',
+    '/platform/ops/logs',
+    '/platform/ops/mcp-activity',
+    '/platform/ops/security-logs',
+    '/account/security',
+    '/account/notifications',
+    '/account/preferences',
+    '/account/profile',
+    '/account/tags',
+    '/conversations',
+    '/access/permissions',
+    '/access/roles',
+    '/content/moderation-terms',
+    '/content/moderation-thresholds',
+    '/analytics/business',
+    '/analytics/debug',
+    '/analytics/usage',
+    '/analytics/views',
+    '/platform/public-stats',
+    '/platform/cache/revalidation',
+    '/platform/configuration/seo',
+    '/platform/critical',
+    '/platform/feature-flags',
+    '/newsletter/campaigns',
+    '/newsletter/schedules',
+    '/newsletter/subscribers',
+    '/direct-emails',
+    '/platform/emails',
+    '/ai/conversations',
+    '/ai/credentials',
+    '/ai/playground',
+    '/ai/prompts',
+    '/ai/settings',
+    '/ai/usage',
+    '/ai/whatsapp-spend',
+    '/posts',
+    '/comments',
+    '/platform/qr-codes',
+    '/platform/tags/internal',
+    '/platform/tags/system',
+    '/tags/post-tags',
+    '/tags/user-moderation',
+    '/events',
+    '/experiences',
+    '/content/points-of-interest',
+    '/content/destination-attractions',
+    '/content/accommodation-features',
+    '/content/accommodation-amenities',
+    '/destinations',
+    '/venues',
     '/destinations/$id/accommodations',
     '/destinations/$id/events',
     '/destinations/$id/attractions',
     '/account/data',
-    '/access/users/$id/activity'
+    '/access/users'
 ];
 
 /** One violation, with the file and the address that names the defect (AC-F6-2.4). */
@@ -171,7 +241,7 @@ export interface ScannedFile {
     readonly content: string;
 }
 
-/** One route address pattern the panel serves: `/billing/subscriptions/:param`. */
+/** One route address pattern the panel serves: `/clientes/suscripciones/:param`. */
 export type RoutePattern = string;
 
 /** Segments of a panel address: a literal segment or `:param`. */

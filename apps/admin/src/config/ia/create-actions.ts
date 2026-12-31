@@ -48,9 +48,27 @@ export const createActions: Record<string, CreateAction> = {
         permissions: ['ACCOMMODATION_CREATE']
     },
 
+    /** Create a new Comer y salir listing. Gated by VENUE_CREATE. */
+    newVenue: {
+        id: 'newVenue',
+        label: 'Nueva ficha de Comer y salir',
+        route: ADMIN_ROUTES.venues.create,
+        icon: 'OffersIcon',
+        permissions: ['VENUE_CREATE']
+    },
+
+    /** Create a new experience. Gated by EXPERIENCE_CREATE. */
+    newExperience: {
+        id: 'newExperience',
+        label: 'Nueva experiencia',
+        route: ADMIN_ROUTES.experiences.create,
+        icon: 'OffersIcon',
+        permissions: ['EXPERIENCE_CREATE']
+    },
+
     /**
      * Create a new destination. Gated by DESTINATION_CREATE.
-     * Real route: apps/admin/src/routes/_authed/destinations/new.tsx
+     * Real route: apps/admin/src/routes/_authed/catalogo/destinos/new.tsx
      */
     newDestination: {
         id: 'newDestination',
@@ -62,7 +80,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new attraction. Gated by ATTRACTION_CREATE.
-     * Real route: apps/admin/src/routes/_authed/content/destination-attractions/new.tsx
+     * Real route: apps/admin/src/routes/_authed/catalogo/atracciones/new.tsx
      */
     newAttraction: {
         id: 'newAttraction',
@@ -74,7 +92,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new point of interest. Gated by POINT_OF_INTEREST_CREATE.
-     * Real route: apps/admin/src/routes/_authed/content/points-of-interest/new.tsx
+     * Real route: apps/admin/src/routes/_authed/catalogo/puntos-de-interes/new.tsx
      */
     newPointOfInterest: {
         id: 'newPointOfInterest',
@@ -86,7 +104,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new amenity. Gated by AMENITY_CREATE.
-     * Real route: apps/admin/src/routes/_authed/content/accommodation-amenities/new.tsx
+     * Real route: apps/admin/src/routes/_authed/catalogo/amenidades/new.tsx
      */
     newAmenity: {
         id: 'newAmenity',
@@ -98,7 +116,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new feature. Gated by FEATURE_CREATE.
-     * Real route: apps/admin/src/routes/_authed/content/accommodation-features/new.tsx
+     * Real route: apps/admin/src/routes/_authed/catalogo/caracteristicas/new.tsx
      */
     newFeature: {
         id: 'newFeature',
@@ -108,11 +126,11 @@ export const createActions: Record<string, CreateAction> = {
         permissions: ['FEATURE_CREATE']
     },
 
-    // ── Editorial ───────────────────────────────────────────────────────────
+    // ── Contenido ───────────────────────────────────────────────────────────
 
     /**
      * Create a new blog post. Gated by POST_CREATE.
-     * Real route: apps/admin/src/routes/_authed/posts/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/blog/new.tsx
      */
     newPost: {
         id: 'newPost',
@@ -124,7 +142,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new event. Gated by EVENT_CREATE.
-     * Real route: apps/admin/src/routes/_authed/events/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/eventos/new.tsx
      */
     newEvent: {
         id: 'newEvent',
@@ -136,11 +154,12 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new event location. Gated by EVENT_LOCATION_CREATE.
-     * Real route: apps/admin/src/routes/_authed/events/locations/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/lugares/new.tsx
      */
     newEventLocation: {
         id: 'newEventLocation',
-        label: 'Nueva locación',
+        label: 'Nuevo lugar',
+        aliases: ['Nueva locación'],
         route: ADMIN_ROUTES.eventLocations.create,
         icon: 'EventLocationIcon',
         permissions: ['EVENT_LOCATION_CREATE']
@@ -148,7 +167,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new event organizer. Gated by EVENT_ORGANIZER_CREATE.
-     * Real route: apps/admin/src/routes/_authed/events/organizers/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/organizadores/new.tsx
      */
     newEventOrganizer: {
         id: 'newEventOrganizer',
@@ -160,7 +179,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new newsletter campaign. Gated by NEWSLETTER_CAMPAIGN_WRITE.
-     * Real route: apps/admin/src/routes/_authed/newsletter/campaigns/new.tsx
+     * Real route: apps/admin/src/routes/_authed/comunicacion/newsletter/campanas/new.tsx
      */
     newCampaign: {
         id: 'newCampaign',
@@ -181,7 +200,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Compose a new direct email. Gated by DIRECT_EMAIL_SEND (HOS-2685).
-     * Real route: apps/admin/src/routes/_authed/direct-emails/new.tsx
+     * Real route: apps/admin/src/routes/_authed/comunicacion/correos/new.tsx
      */
     newDirectEmail: {
         id: 'newDirectEmail',
@@ -193,39 +212,42 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new post tag. Gated by POST_TAG_CREATE.
-     * Real route: apps/admin/src/routes/_authed/tags/post-tags/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/etiquetas/blog/new.tsx
      */
     newPostTag: {
         id: 'newPostTag',
-        label: 'Nuevo post tag',
+        label: 'Nueva etiqueta del blog',
+        aliases: ['Nuevo post tag'],
         route: ADMIN_ROUTES.postTags.create,
         icon: 'TagIcon',
         permissions: ['POST_TAG_CREATE']
     },
 
-    // ── Comunidad ───────────────────────────────────────────────────────────
+    // ── Clientes y cobros: personas ───────────────────────────────────────────────────────────
 
     /**
      * Create a new user. Gated by USER_CREATE.
-     * Real route: apps/admin/src/routes/_authed/access/users/new.tsx
+     * Real route: apps/admin/src/routes/_authed/clientes/usuarios/new.tsx
      */
     newUser: {
         id: 'newUser',
         label: 'Nuevo usuario',
+        aliases: ['Invitar usuario'],
         route: ADMIN_ROUTES.users.create,
         icon: 'UsersManagementIcon',
         permissions: ['USER_CREATE']
     },
 
-    // ── Comercial ───────────────────────────────────────────────────────────
+    // ── Clientes y cobros: aliados y beneficios ───────────────────────────────────────────────────────────
 
     /**
      * Create a new sponsor (entity). Gated by POST_SPONSOR_CREATE.
-     * Real route: apps/admin/src/routes/_authed/sponsors/new.tsx
+     * Real route: apps/admin/src/routes/_authed/clientes/patrocinadores/new.tsx
      */
     newSponsor: {
         id: 'newSponsor',
-        label: 'Nuevo sponsor',
+        label: 'Nuevo patrocinador',
+        aliases: ['Nuevo sponsor'],
         route: ADMIN_ROUTES.sponsors.create,
         icon: 'PostSponsorIcon',
         permissions: ['POST_SPONSOR_CREATE']
@@ -236,7 +258,8 @@ export const createActions: Record<string, CreateAction> = {
      */
     newPartner: {
         id: 'newPartner',
-        label: 'Nuevo partner',
+        label: 'Nuevo aliado',
+        aliases: ['Nuevo partner'],
         route: ADMIN_ROUTES.partners.create,
         icon: 'UsersManagementIcon',
         permissions: ['PARTNER_MANAGE']
@@ -244,7 +267,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Promo-code administration. Gated by BILLING_MANAGE_PROMO_CODES (action 21).
-     * Real route: apps/admin/src/routes/_authed/billing/promo-codes.tsx
+     * Real route: apps/admin/src/routes/_authed/clientes/codigos-promocionales.tsx
      * (no dedicated /new route — the action opens the list, where codes are
      * created and closed). The label names the list honestly (HOS-4208):
      * calling it "Nuevo ..." promised a create form that does not exist.
@@ -261,11 +284,12 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new system tag. Gated by TAG_SYSTEM_CREATE.
-     * Real route: apps/admin/src/routes/_authed/tags/system/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/etiquetas/sistema/new.tsx
      */
     newSystemTag: {
         id: 'newSystemTag',
-        label: 'Nuevo tag de sistema',
+        label: 'Nueva etiqueta del sistema',
+        aliases: ['Nuevo tag de sistema'],
         route: ADMIN_ROUTES.systemTags.create,
         icon: 'TagIcon',
         permissions: ['TAG_SYSTEM_CREATE']
@@ -273,11 +297,12 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new internal tag. Gated by TAG_INTERNAL_CREATE.
-     * Real route: apps/admin/src/routes/_authed/tags/internal/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/etiquetas/internas/new.tsx
      */
     newInternalTag: {
         id: 'newInternalTag',
-        label: 'Nuevo tag interno',
+        label: 'Nueva etiqueta interna',
+        aliases: ['Nuevo tag interno'],
         route: ADMIN_ROUTES.internalTags.create,
         icon: 'TagIcon',
         permissions: ['TAG_INTERNAL_CREATE']

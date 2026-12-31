@@ -26,8 +26,14 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import { setFieldErrors } from '../../../../../test/helpers/captured-form';
 import type { PartnerFormProps } from '../PartnerForm';
 import { PartnerForm } from '../PartnerForm';
+
+vi.mock('@tanstack/react-form', async (importActual) => {
+    const { captureForms } = await import('../../../../../test/helpers/captured-form');
+    return captureForms({ library: await importActual() });
+});
 
 const NGO_TYPE_ID = 'f2336000-0000-4000-8000-000000000020';
 const MEDIA_TYPE_ID = 'f2336000-0000-4000-8000-000000000040';
@@ -146,7 +152,10 @@ describe('PartnerForm — direct creation claim email', () => {
         });
         fireEvent.click(submitButton());
         await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-        expect(onSubmit.mock.calls[0]?.[0]).toHaveProperty('claimEmail', 'partner@example.test');
+        expect(onSubmit.mock.calls[0]?.[0]).toStrictEqual({
+            ...prodPartner(),
+            claimEmail: 'partner@example.test'
+        });
     });
 
     it('keeps the claim email control out of forms without the prop', () => {
@@ -284,5 +293,20 @@ describe('PartnerForm — unsaved changes (HOS-3930)', () => {
 
         fireEvent.change(name, { target: { value: 'Fundación Entre Ríos Sustentable' } });
         expect(guard.isDirty?.()).toBe(false);
+    });
+});
+
+describe('PartnerForm — field errors are read as text (HOS-4278)', () => {
+    it('shows the message of a Zod issue next to a plain text one', () => {
+        renderForm();
+
+        setFieldErrors({
+            field: 'name',
+            onChange: { message: 'El nombre es muy corto' },
+            onBlur: 'Falta el nombre'
+        });
+
+        expect(screen.getByText('El nombre es muy corto, Falta el nombre')).toBeInTheDocument();
+        expect(document.body).not.toHaveTextContent('[object Object]');
     });
 });

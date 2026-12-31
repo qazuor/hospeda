@@ -4,10 +4,36 @@
  * The common areas of an owned complex or hotel. READ_OWN, so an owner without a plan reads them
  * too; another owner's listing is a 404.
  */
-import { AccommodationIdSchema, OwnerCommonAreasSchema, VerticalEnum } from '@repo/schemas';
+import {
+    AccommodationIdSchema,
+    type OwnerCommonAreas,
+    OwnerCommonAreasSchema,
+    VerticalEnum
+} from '@repo/schemas';
+import type { Actor } from '@repo/service-core';
 import { getActorFromContext } from '../../../../utils/actor';
 import { createProtectedRoute } from '../../../../utils/route-factory';
 import { commonAreaService, toOwnerCommonArea, unitResult } from './unit-routes.shared';
+
+/**
+ * Reads the common areas of a complex or hotel, each with the ids of its visible photos.
+ *
+ * @param input.actor - Who asks
+ * @param input.accommodationId - The complex or hotel
+ * @throws {ServiceError} The refusal of the read
+ */
+export async function readOwnerCommonAreas(input: {
+    readonly actor: Actor;
+    readonly accommodationId: string;
+}): Promise<OwnerCommonAreas> {
+    const { commonAreas } = unitResult(await commonAreaService.list(input));
+    return {
+        commonAreas: commonAreas.map(({ area, mediaIds }) => ({
+            ...toOwnerCommonArea(area),
+            mediaIds: [...mediaIds]
+        }))
+    };
+}
 
 /** Reads the common areas of an owned complex or hotel. */
 export const protectedGetCommonAreasRoute = createProtectedRoute({
@@ -21,18 +47,9 @@ export const protectedGetCommonAreasRoute = createProtectedRoute({
     tags: ['Accommodations'],
     requestParams: { id: AccommodationIdSchema },
     responseSchema: OwnerCommonAreasSchema,
-    handler: async (ctx, params) => {
-        const { commonAreas } = unitResult(
-            await commonAreaService.list({
-                actor: getActorFromContext(ctx),
-                accommodationId: params.id as string
-            })
-        );
-        return {
-            commonAreas: commonAreas.map(({ area, mediaIds }) => ({
-                ...toOwnerCommonArea(area),
-                mediaIds: [...mediaIds]
-            }))
-        };
-    }
+    handler: async (ctx, params) =>
+        readOwnerCommonAreas({
+            actor: getActorFromContext(ctx),
+            accommodationId: params.id as string
+        })
 });

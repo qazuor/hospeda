@@ -28,6 +28,7 @@ import { adminReorderAccommodationFaqsRoute } from './reorderFaqs';
 import { adminReorderMediaRoute } from './reorderMedia';
 import { adminRestoreMediaRoute } from './restoreMedia';
 import { adminSetFeaturedMediaRoute } from './setFeaturedMedia';
+import { adminAccommodationUnitRoutes } from './units/index';
 import { adminUpdateAccommodationRoute } from './update';
 import { adminUpdateFaqRoute } from './updateFaq';
 import { adminUpdateMediaRoute } from './updateMedia';
@@ -104,6 +105,9 @@ app.route('/', adminPurgeOnRequestAccommodationRoute);
 
 // GET /:id/occupancy - Occupancy calendar (staff, ACCOMMODATION_OCCUPANCY_VIEW) - HOS-43
 app.route('/', adminGetOccupancyRoute);
+
+// /:id/units, /:id/unit-groups, /:id/unit-noun, /:id/common-areas - units of a complex or hotel (HOS-4051)
+app.route('/', adminAccommodationUnitRoutes);
 
 // PATCH /:id/faqs/reorder - Reorder FAQs for an accommodation
 // Registered before /:id/faqs routes to prevent "reorder" matching as a faqId param

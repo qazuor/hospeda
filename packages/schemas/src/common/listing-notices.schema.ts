@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { UNIT_NOUNS } from '../enums/accommodation-unit.enum.js';
 import { PublicationStatusEnum } from '../enums/publication-status.enum.js';
 import { TrialStatusEnum } from '../enums/trial-status.enum.js';
 
@@ -107,6 +108,26 @@ export type ListingNotice = z.infer<typeof ListingNoticeSchema>;
 /** The closed list of notice kinds. */
 export type ListingNoticeKind = ListingNotice['kind'];
 
+/**
+ * The units of a complex or hotel (HOS-55), so the owner can compare plans with what they
+ * loaded. A purged listing has none left and a common one never carries them.
+ */
+export const ListingNoticesUnitsSchema = z.object({
+    family: z.enum(['COMPLEX', 'HOTEL']),
+    /** The word the owner uses for them. */
+    unitNoun: z.enum(UNIT_NOUNS),
+    /** Every unit that was not deleted: drafts and out of service included. */
+    loaded: z.number().int().nonnegative(),
+    /**
+     * How many of them take part when the plan's cap is applied: the ones that were published
+     * at some point, in a listing that is shown or can come back on its own.
+     */
+    underCap: z.number().int().nonnegative()
+});
+
+/** See {@link ListingNoticesUnitsSchema}. */
+export type ListingNoticesUnits = z.infer<typeof ListingNoticesUnitsSchema>;
+
 /** One listing of the owner with its notices. */
 export const ListingNoticesItemSchema = z.object({
     listingId: z.string().uuid(),
@@ -121,7 +142,8 @@ export const ListingNoticesItemSchema = z.object({
     recurringListingAddonItems: z.array(
         z.object({ addonVersionId: z.string().uuid(), name: z.string() })
     ),
-    notices: z.array(ListingNoticeSchema)
+    notices: z.array(ListingNoticeSchema),
+    units: ListingNoticesUnitsSchema.optional()
 });
 
 /** One listing with its notices. */

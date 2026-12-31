@@ -24,6 +24,15 @@ export interface GeocodingSuggestion {
     readonly postcode?: string;
 }
 
+/** The last finished search: the text it answers, its suggestions, its error. */
+interface SearchAnswer {
+    readonly key: string;
+    readonly suggestions: readonly GeocodingSuggestion[];
+    readonly error: string | null;
+}
+
+const EMPTY_SUGGESTIONS: readonly GeocodingSuggestion[] = [];
+
 const AUTOCOMPLETE_DEBOUNCE_MS = 300;
 const MIN_QUERY_LENGTH = 3;
 
@@ -33,7 +42,12 @@ const MIN_QUERY_LENGTH = 3;
  *
  * @param query - The search string (debounced internally)
  * @param locale - Optional locale for results
- * @returns suggestions, loading state, and error
+ * @returns suggestions, loading state, error, and `searchedQuery`: the trimmed
+ *   query the current `suggestions` answer. It is `null` while no search has
+ *   finished for the text, so a caller can say "nothing found" only once a
+ *   search for exactly that text came back empty (HOS-2203). A failed request
+ *   sets `error` and leaves `searchedQuery` null: "the search is down" is never
+ *   reported as "nothing found".
  */
 export function useGeocodingSearch({
     query,
@@ -45,12 +59,15 @@ export function useGeocodingSearch({
     readonly suggestions: readonly GeocodingSuggestion[];
     readonly isLoading: boolean;
     readonly error: string | null;
+    readonly searchedQuery: string | null;
 } {
-    const [suggestions, setSuggestions] = useState<readonly GeocodingSuggestion[]>([]);
+    const [answer, setAnswer] = useState<SearchAnswer | null>(null);
     const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
     const abortRef = useRef<AbortController | null>(null);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const trimmed = query.trim();
+    const currentKey = `${locale}|${trimmed}`;
 
     useEffect(() => {
         // Clean up on unmount
@@ -61,25 +78,24 @@ export function useGeocodingSearch({
     }, []);
 
     useEffect(() => {
-        const trimmed = query.trim();
-        if (trimmed.length < MIN_QUERY_LENGTH) {
-            setSuggestions([]);
-            setIsLoading(false);
-            return;
-        }
-
-        // Debounce
+        // A new text invalidates whatever is in flight right away, so a late
+        // answer for older text can never repopulate the list or the error.
+        abortRef.current?.abort();
+        abortRef.current = null;
         if (debounceRef.current) clearTimeout(debounceRef.current);
+        setIsLoading(false);
+
+        const text = query.trim();
+        if (text.length < MIN_QUERY_LENGTH) return;
+        const key = `${locale}|${text}`;
+
         debounceRef.current = setTimeout(async () => {
-            abortRef.current?.abort();
             const controller = new AbortController();
             abortRef.current = controller;
-
             setIsLoading(true);
-            setError(null);
 
             try {
-                const params = new URLSearchParams({ q: trimmed, locale });
+                const params = new URLSearchParams({ q: text, locale });
                 const res = await fetch(
                     `${getApiUrl()}/api/v1/protected/geocoding/autocomplete?${params.toString()}`,
                     {
@@ -94,15 +110,21 @@ export function useGeocodingSearch({
                     data?: { suggestions?: GeocodingSuggestion[] };
                     suggestions?: GeocodingSuggestion[];
                 };
-                const items = data.data?.suggestions ?? data.suggestions ?? [];
+                const items = data.data?.suggestions ?? data.suggestions;
+                if (!Array.isArray(items)) {
+                    throw new Error('Geocoding response without suggestions');
+                }
                 if (!controller.signal.aborted) {
-                    setSuggestions(items);
+                    setAnswer({ key, suggestions: items, error: null });
                 }
             } catch (err) {
                 if (err instanceof DOMException && err.name === 'AbortError') return;
                 if (!controller.signal.aborted) {
-                    setError(err instanceof Error ? err.message : 'Geocoding failed');
-                    setSuggestions([]);
+                    setAnswer({
+                        key,
+                        suggestions: [],
+                        error: err instanceof Error ? err.message : 'Geocoding failed'
+                    });
                 }
             } finally {
                 if (!controller.signal.aborted) {
@@ -116,7 +138,14 @@ export function useGeocodingSearch({
         };
     }, [query, locale]);
 
-    return { suggestions, isLoading, error };
+    // Only an answer for exactly the current text and locale is ever exposed.
+    const current = answer !== null && answer.key === currentKey ? answer : null;
+    return {
+        suggestions: current?.suggestions ?? EMPTY_SUGGESTIONS,
+        isLoading,
+        error: current?.error ?? null,
+        searchedQuery: current !== null && current.error === null ? trimmed : null
+    };
 }
 
 /**
@@ -145,7 +174,13 @@ export function useGeocodingReverse({
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const abortRef = useRef<AbortController | null>(null);
-    const lastKeyRef = useRef<string>('');
+
+    // The effect is keyed on the rounded coordinates, so a sub-metre move
+    // neither cancels the pending lookup nor starts a duplicate one.
+    const key =
+        enabled && lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng)
+            ? `${lat.toFixed(5)},${lng.toFixed(5)}`
+            : null;
 
     useEffect(() => {
         return () => {
@@ -154,22 +189,14 @@ export function useGeocodingReverse({
     }, []);
 
     useEffect(() => {
-        if (
-            !enabled ||
-            lat == null ||
-            lng == null ||
-            !Number.isFinite(lat) ||
-            !Number.isFinite(lng)
-        ) {
+        if (key === null) {
             setSuggestion(null);
+            setError(null);
+            setIsLoading(false);
             return;
         }
+        const [latText, lngText] = key.split(',');
 
-        const key = `${lat.toFixed(5)},${lng.toFixed(5)}`;
-        if (key === lastKeyRef.current) return;
-        lastKeyRef.current = key;
-
-        abortRef.current?.abort();
         const controller = new AbortController();
         abortRef.current = controller;
 
@@ -178,7 +205,7 @@ export function useGeocodingReverse({
 
         (async () => {
             try {
-                const params = new URLSearchParams({ lat: String(lat), lng: String(lng) });
+                const params = new URLSearchParams({ lat: latText ?? '', lng: lngText ?? '' });
                 const res = await fetch(
                     `${getApiUrl()}/api/v1/protected/geocoding/reverse?${params.toString()}`,
                     {
@@ -213,7 +240,7 @@ export function useGeocodingReverse({
         return () => {
             controller.abort();
         };
-    }, [lat, lng, enabled]);
+    }, [key]);
 
     return { suggestion, isLoading, error };
 }

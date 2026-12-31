@@ -4,7 +4,7 @@
 
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ReviewQueueSection } from '@/routes/_authed/platform/host-trades/moderation/-components/ReviewQueueSection';
+import { ReviewQueueSection } from '@/routes/_authed/clientes/oficios/moderacion/-components/ReviewQueueSection';
 import { renderWithProviders } from '../../helpers/render-with-providers';
 
 const { fetchApi } = vi.hoisted(() => ({ fetchApi: vi.fn() }));

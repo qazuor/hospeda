@@ -11,6 +11,7 @@ import type {
 } from '@repo/db';
 import {
     type OwnerCommonArea,
+    type OwnerListedUnitGroup,
     type OwnerUnit,
     type OwnerUnitGroup,
     type OwnerUnitGroupWithUnits,
@@ -23,6 +24,7 @@ import {
     AccommodationUnitGroupService,
     AccommodationUnitReadService,
     AccommodationUnitService,
+    type OwnedUnitGroup,
     type ServiceOutput,
     UnitDeletionService,
     UnitOccupancyService
@@ -68,6 +70,15 @@ export function unitResult<T>(result: ServiceOutput<T>): T {
     if (error) throw new ServiceError(error.code, error.message, error.details, error.reason);
     return result.data;
 }
+
+/**
+ * How an operation runs its service call. The admin routes pass the one that opens the support
+ * authorization, around the write alone; the owner's routes pass none.
+ */
+export type RunContentCall = <T>(run: () => Promise<T>) => Promise<T>;
+
+/** Runs the call as is: what the routes of the owner do. */
+export const runDirectly: RunContentCall = (run) => run();
 
 /** Answers a unit: only what its owner uses. */
 export function toOwnerUnit({
@@ -118,6 +129,15 @@ export function toOwnerUnitGroupWithUnits({
     readonly units: readonly SelectAccommodationUnit[];
 }): OwnerUnitGroupWithUnits {
     return { ...toOwnerUnitGroup(group), units: units.map(toOwnerUnit) };
+}
+
+/** Answers a group as the list tells it: with its units, its cover and what it still needs. */
+export function toOwnerListedUnitGroup({
+    coverUrl,
+    missing,
+    ...group
+}: OwnedUnitGroup): OwnerListedUnitGroup {
+    return { ...toOwnerUnitGroupWithUnits(group), coverUrl, missing: [...missing] };
 }
 
 /** Answers a common area: only what its owner uses. */

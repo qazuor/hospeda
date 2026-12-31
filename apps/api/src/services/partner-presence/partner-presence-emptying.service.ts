@@ -12,6 +12,7 @@ import type { Partner } from '@repo/schemas';
 import { ServiceErrorCode } from '@repo/schemas';
 import {
     type Actor,
+    deleteUnusedMediaFile,
     getRevalidationService,
     isSystemActor,
     ServiceError
@@ -69,7 +70,8 @@ function hasPresenceContent(row: Partner): boolean {
 /**
  * Empties ACC:25 presence content with remote deletion before the database transaction. This
  * ordering leaves the database intact when remote deletion fails; if the transaction later fails,
- * retry is safe because remote deletion is idempotent. It never touches billing, applications, or
+ * retry is safe because remote deletion is idempotent. A logo URL is free text, so a file another
+ * row still shows is kept. It never touches billing, applications, or
  * the moderation bit.
  */
 export async function emptyPartnerPresence(
@@ -106,6 +108,7 @@ export async function emptyPartnerPresence(
     }
 
     const initialPlan = assetPlan(initial, deps.cloudName);
+    let remoteAssetsDeleted = 0;
     if (initialPlan.publicIds.length > 0) {
         const mediaProvider = deps.mediaProvider;
         if (mediaProvider === null) {
@@ -118,7 +121,12 @@ export async function emptyPartnerPresence(
         }
         for (const publicId of initialPlan.publicIds) {
             try {
-                await mediaProvider.delete({ publicId });
+                const { deleted } = await deleteUnusedMediaFile({
+                    provider: mediaProvider,
+                    publicId,
+                    excludeRowId: input.partnerId
+                });
+                if (deleted) remoteAssetsDeleted += 1;
             } catch (error) {
                 apiLogger.error(
                     { partnerId: input.partnerId, error },
@@ -165,8 +173,8 @@ export async function emptyPartnerPresence(
         const changes: Array<{ field: string; new?: number }> = clearedFields.map((field) => ({
             field
         }));
-        if (initialPlan.publicIds.length > 0)
-            changes.push({ field: 'remote_assets', new: initialPlan.publicIds.length });
+        if (remoteAssetsDeleted > 0)
+            changes.push({ field: 'remote_assets', new: remoteAssetsDeleted });
         await partnerModel.emptyPresenceContent({ tx, partnerId: locked.id });
         await domainEventModel.insert({
             tx,
@@ -199,7 +207,7 @@ export async function emptyPartnerPresence(
     return {
         id: partner.row.id,
         clearedFields: partner.clearedFields,
-        remoteAssetsDeleted: initialPlan.publicIds.length,
+        remoteAssetsDeleted,
         remoteAssetsSkipped: initialPlan.skipped
     };
 }

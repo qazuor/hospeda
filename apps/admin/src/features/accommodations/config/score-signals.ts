@@ -1,3 +1,4 @@
+import type { AccommodationFamily } from '@repo/schemas';
 import type { SignalConfig } from '@/components/quality-score/types';
 
 /**
@@ -34,6 +35,27 @@ function readPath(source: Record<string, unknown>, path: string): unknown {
     return current;
 }
 
+/** Price set. Only a common listing has a price of its own. */
+const PRICE_SIGNAL: SignalConfig<Record<string, unknown>> = {
+    id: 'price',
+    labelKey: 'admin-entities.qualityScore.signals.price.label',
+    weight: 14,
+    sectionId: 'basic-info',
+    check: (entity) => {
+        const price = readPath(entity, 'price.price');
+        return typeof price === 'number' && price > 0 ? { status: 'done' } : { status: 'pending' };
+    }
+};
+
+/** A complex or hotel with at least one complete group: the rule of the publish gate. */
+const READY_UNIT_SIGNAL: SignalConfig<Record<string, unknown>> = {
+    id: 'ready-unit',
+    labelKey: 'admin-entities.qualityScore.signals.readyUnit.label',
+    weight: PRICE_SIGNAL.weight,
+    sectionId: 'basic-info',
+    check: (entity) => (entity.hasReadyUnit === true ? { status: 'done' } : { status: 'pending' })
+};
+
 /**
  * Quality signals for accommodation (spec §4.9).
  *
@@ -42,11 +64,17 @@ function readPath(source: Record<string, unknown>, path: string): unknown {
  * helper) so this config stays pure and trivially testable. When more
  * premium signals come online (virtual tour, calendar sync, etc.) extend
  * the input object rather than reaching into a hook from here.
+ *
+ * In a complex or hotel (HOS-55) the price comes from its units, so it does not score: having a
+ * unit that could be published takes its place and its weight.
  */
 export function createAccommodationSignals({
-    hasVideoGalleryFeature
+    hasVideoGalleryFeature,
+    family = 'SINGLE'
 }: {
     readonly hasVideoGalleryFeature: boolean;
+    /** The category of the listing. Absent means a common one. */
+    readonly family?: AccommodationFamily;
 }): readonly SignalConfig<Record<string, unknown>>[] {
     return [
         // ----------------------------------------------------------------
@@ -230,20 +258,9 @@ export function createAccommodationSignals({
             }
         },
         // ----------------------------------------------------------------
-        // Price set (mandatory to drive conversion)
+        // Price set (mandatory to drive conversion), or a unit ready to publish
         // ----------------------------------------------------------------
-        {
-            id: 'price',
-            labelKey: 'admin-entities.qualityScore.signals.price.label',
-            weight: 14,
-            sectionId: 'basic-info',
-            check: (entity) => {
-                const price = readPath(entity, 'price.price');
-                return typeof price === 'number' && price > 0
-                    ? { status: 'done' }
-                    : { status: 'pending' };
-            }
-        },
+        family === 'SINGLE' ? PRICE_SIGNAL : READY_UNIT_SIGNAL,
         // ----------------------------------------------------------------
         // Premium — video gallery (gated by EntitlementKey.CAN_EMBED_VIDEO).
         // When the feature is unlocked the signal flips to a regular

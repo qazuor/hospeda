@@ -18,9 +18,11 @@ import { ServiceError, VenueReviewService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { notifyListingReviewPublished } from '../../../../lib/listing-review-notifications';
+import { setAuditChangedFields } from '../../../../middlewares/admin-mutation-audit';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
+import { REVIEW_MODERATION_FIELDS } from '../../../moderation/review-audit-fields';
 
 const venueReviewService = new VenueReviewService({ logger: apiLogger });
 
@@ -54,6 +56,7 @@ export const adminModerateVenueReviewRoute = createAdminRoute({
         id: z.string().uuid({ message: 'zodError.common.id.invalidUuid' })
     },
     requestBody: ReviewModerateInputSchema,
+    audit: { effectiveFields: REVIEW_MODERATION_FIELDS },
     responseSchema: VenueReviewSchema,
     handler: async (
         ctx: Context,
@@ -84,6 +87,7 @@ export const adminModerateVenueReviewRoute = createAdminRoute({
             reviewId: result.data.review.id
         });
 
+        if (result.data.transitioned) setAuditChangedFields(ctx, REVIEW_MODERATION_FIELDS);
         return result.data.review;
     }
 });

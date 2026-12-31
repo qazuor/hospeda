@@ -10,7 +10,11 @@
  * All fields are `readonly` to prevent accidental mutation of shared data.
  */
 
-import type { ExperiencePromoBadge, VenuePromoBadge } from '@repo/schemas';
+import type {
+    AccommodationPublicUnitFields,
+    ExperiencePromoBadge,
+    VenuePromoBadge
+} from '@repo/schemas';
 import type { ListingPolicyValues } from '../lib/listing/listing-policies';
 import type { MediaAttribution } from '../lib/media';
 import type { I18nTextLike } from '../lib/resolve-i18n-text';
@@ -818,6 +822,11 @@ export interface AccommodationDetailData {
     readonly amenities: readonly DetailAmenity[];
     readonly features: readonly DetailFeature[];
     readonly faqs: readonly DetailFaq[];
+    /**
+     * HOS-55: the units and common areas of a complex or hotel, as the API answers them. Absent
+     * for a common listing.
+     */
+    readonly units?: AccommodationPublicUnitFields;
 }
 
 // ---------------------------------------------------------------------------
@@ -1706,6 +1715,8 @@ export interface ExperienceDetailData extends ExperienceCardData {
      * English and Portuguese fichas.
      */
     readonly durationMinutes: number | null;
+    /** Yearly season the experience operates in, `MM-DD` bounds (HOS-1040). */
+    readonly season: { readonly start: string; readonly end: string } | null;
     /**
      * What the traveller has to bring (HOS-1046). `[]` when nothing was
      * declared — never `null`, so the view has ONE empty value to test.

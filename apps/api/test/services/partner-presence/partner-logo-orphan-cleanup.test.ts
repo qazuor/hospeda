@@ -3,7 +3,8 @@
  * only when they are this partner's own uploaded logos, and never fail the
  * request.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { mediaUsageModel } from '@repo/db';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deletePartnerLogoOrphans } from '../../../src/services/partner-presence/partner-logo-orphan-cleanup';
 
 const CLOUD = 'hospeda-test';
@@ -11,9 +12,13 @@ const PARTNER = 'p-1';
 const url = (path: string) => `https://res.cloudinary.com/${CLOUD}/image/upload/v1/${path}.png`;
 
 describe('deletePartnerLogoOrphans', () => {
+    beforeEach(() => {
+        vi.spyOn(mediaUsageModel, 'isFileInUse').mockResolvedValue(false);
+    });
+
     it('deletes this partner logo assets and nothing else', async () => {
         // Arrange
-        const remove = vi.fn().mockResolvedValue(undefined);
+        const remove = vi.fn().mockResolvedValue({ wasPresent: true });
 
         // Act
         const result = await deletePartnerLogoOrphans({

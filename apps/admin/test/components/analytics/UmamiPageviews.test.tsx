@@ -101,6 +101,27 @@ describe('UmamiPageviews', () => {
         ]);
     });
 
+    it.each([
+        ['/billing/proposals?page=1&q=ana%40example.test', '/billing/proposals?page=1&q=[oculto]'],
+        ['/clientes/usuarios?search=Ana&status=x', '/clientes/usuarios?search=[oculto]&status=x'],
+        [
+            '/pendientes/consultas?guestEmail=ana%40example.test',
+            '/pendientes/consultas?guestEmail=[oculto]'
+        ]
+    ])('hides what was searched in %s, as page and as referrer', (path, clean) => {
+        // Arrange
+        resolve({ path, title: 'Lista' });
+        const { rerender } = render(<UmamiPageviews />);
+
+        // Act
+        resolve({ path: '/dashboard', title: 'Panel' });
+        rerender(<UmamiPageviews />);
+
+        // Assert
+        expect(mockTrackPageview.mock.calls[0]?.[0].url).toBe(`${ORIGIN}${clean}`);
+        expect(mockTrackPageview.mock.calls[1]?.[0].referrer).toBe(clean);
+    });
+
     it('does not count the same location twice on a re-render', () => {
         // Arrange
         resolve({ path: '/dashboard', title: 'Panel' });

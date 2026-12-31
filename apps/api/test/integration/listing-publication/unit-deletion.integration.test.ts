@@ -33,6 +33,7 @@ vi.mock('../../../src/services/media', async (importOriginal) => ({
     getMediaProvider: () => ({
         delete: async ({ publicId }: { readonly publicId: string }) => {
             storage.deleted.push(publicId);
+            return { wasPresent: true };
         }
     })
 }));

@@ -236,17 +236,23 @@ export function mediaRowToItem(row: ListingPhotoRow): AccommodationMediaItem {
 
 /**
  * Split a full list of visible media rows (as returned by `listMedia` or
- * echoed back by `reorderMedia`) into the featured slot and the ordered
- * gallery array.
+ * echoed back by `reorderMedia`) into the featured slot, its proposal and
+ * the ordered gallery array.
  */
 export function splitMediaRows(rows: readonly ListingPhotoRow[]): {
     readonly featured: AccommodationMediaItem | null;
+    readonly proposal: ListingPhotoRow | null;
     readonly gallery: readonly AccommodationMediaItem[];
 } {
     const featuredRow = rows.find((r) => r.isFeatured) ?? null;
-    const galleryRows = rows.filter((r) => !r.isFeatured);
+    const proposal =
+        rows.find((r) => r.isCoverProposal && r.moderationState === 'PENDING') ??
+        rows.find((r) => r.isCoverProposal && r.moderationState === 'REJECTED') ??
+        null;
+    const galleryRows = rows.filter((r) => !r.isFeatured && !r.isCoverProposal);
     return {
         featured: featuredRow ? mediaRowToItem(featuredRow) : null,
+        proposal,
         gallery: galleryRows.map(mediaRowToItem)
     };
 }

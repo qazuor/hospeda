@@ -28,6 +28,7 @@ export const AuditEventType = {
     AUTH_LOGIN_SUCCESS: 'auth.login.success',
     AUTH_LOCKOUT: 'auth.lockout',
     AUTH_PASSWORD_CHANGED: 'auth.password.changed',
+    AUTH_OTHER_SESSIONS_REVOKED: 'auth.other_sessions.revoked',
     ACCESS_DENIED: 'access.denied',
     BILLING_MUTATION: 'billing.mutation',
     BILLING_READ: 'billing.read',
@@ -36,8 +37,8 @@ export const AuditEventType = {
     USER_ADMIN_MUTATION: 'user.admin.mutation',
     /**
      * Generic audit event for HTTP mutation requests (POST, PUT, PATCH, DELETE).
-     * Emitted by the audit middleware for any state-changing route that is not
-     * already covered by a more specific audit event type.
+     * Emitted by the integrations for a state-changing route that is not already
+     * covered by a more specific audit event type.
      */
     ROUTE_MUTATION: 'route.mutation',
     /**

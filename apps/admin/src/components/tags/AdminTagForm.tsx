@@ -13,8 +13,6 @@ import {
     SelectValue
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/hooks/use-toast';
-import { useTranslations } from '@/hooks/use-translations';
 import { PostTagColorBadge } from './PostTagColorBadge';
 
 /** Color options for the color select. */
@@ -110,19 +108,18 @@ const TAG_TYPE_LABELS: Readonly<Record<AdminTagType, string>> = {
  * @see D-002, D-012
  */
 export function AdminTagForm(props: AdminTagFormProps) {
-    const { addToast } = useToast();
-    const { t } = useTranslations();
     const isCreate = props.mode === 'create';
     const typeLabel = TAG_TYPE_LABELS[props.tagType];
 
-    const form = useForm<FormValues>({
-        defaultValues: {
-            name: props.defaultValues?.name ?? '',
-            color: props.defaultValues?.color ?? '',
-            icon: props.defaultValues?.icon ?? '',
-            description: props.defaultValues?.description ?? '',
-            lifecycleState: props.defaultValues?.lifecycleState ?? LifecycleStatusEnum.ACTIVE
-        },
+    const defaultValues: FormValues = {
+        name: props.defaultValues?.name ?? '',
+        color: props.defaultValues?.color ?? '',
+        icon: props.defaultValues?.icon ?? '',
+        description: props.defaultValues?.description ?? '',
+        lifecycleState: props.defaultValues?.lifecycleState ?? LifecycleStatusEnum.ACTIVE
+    };
+    const form = useForm({
+        defaultValues,
         onSubmit: async ({ value }) => {
             // Both create and edit payloads share the same optional fields shape.
             // We validate using TagUpdateInputSchema (partial, no type/ownerId refinements).
@@ -136,12 +133,14 @@ export function AdminTagForm(props: AdminTagFormProps) {
             };
             const parsed = TagUpdateInputSchema.safeParse(payload);
             if (!parsed.success) return;
-            if (isCreate) {
-                await (props as AdminTagFormCreateProps).onSubmit(
-                    parsed.data as Omit<TagCreateInput, 'type' | 'ownerId'>
-                );
-            } else {
-                await (props as AdminTagFormEditProps).onSubmit(parsed.data);
+            try {
+                if (props.mode === 'create') {
+                    await props.onSubmit(parsed.data as Omit<TagCreateInput, 'type' | 'ownerId'>);
+                } else {
+                    await props.onSubmit(parsed.data);
+                }
+            } catch {
+                // The page shows the failure in its banner; the draft stays here.
             }
         }
     });
@@ -153,12 +152,7 @@ export function AdminTagForm(props: AdminTagFormProps) {
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                void form.handleSubmit().catch(() => {
-                    addToast({
-                        message: t('admin-common.errorBoundary.generic.description'),
-                        variant: 'error'
-                    });
-                });
+                void form.handleSubmit();
             }}
             className="space-y-6"
             noValidate

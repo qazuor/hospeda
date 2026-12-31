@@ -31,19 +31,18 @@ describe('superAdminRole', () => {
         expect(result.enabled).toBe(true);
     });
 
-    it('should have all 8 sections in mainMenu', () => {
+    it('should have all seven sections in mainMenu', () => {
         // Arrange
         const result = RoleConfigSchema.parse(superAdminRole);
         // Assert
         expect(result.mainMenu).toEqual([
-            'inicio',
+            'pendientes',
+            'clientes',
             'catalogo',
-            'editorial',
-            'marketing',
-            'comunidad',
-            'comercial',
-            'plataforma',
-            'analisis'
+            'contenido',
+            'comunicacion',
+            'ia',
+            'plataforma'
         ]);
     });
 
@@ -63,19 +62,11 @@ describe('superAdminRole', () => {
         expect(result.topbar?.accountInMenu).toBe(false);
     });
 
-    it('should have mobile with bottomNav = all 7 sections and fab=null', () => {
+    it('should have mobile with bottomNav shortcuts and fab=null', () => {
         // Arrange
         const result = RoleConfigSchema.parse(superAdminRole);
         // Assert
-        expect(result.mobile?.bottomNav).toEqual([
-            'inicio',
-            'catalogo',
-            'editorial',
-            'comunidad',
-            'comercial',
-            'plataforma',
-            'analisis'
-        ]);
+        expect(result.mobile?.bottomNav).toEqual(['pendientes', 'clientes', 'catalogo']);
         expect(result.mobile?.fab).toBeNull();
     });
 
@@ -104,19 +95,18 @@ describe('adminRole', () => {
         expect(result.enabled).toBe(true);
     });
 
-    it('should have all 8 sections in mainMenu', () => {
+    it('should have all seven sections in mainMenu', () => {
         // Arrange
         const result = RoleConfigSchema.parse(adminRole);
         // Assert
         expect(result.mainMenu).toEqual([
-            'inicio',
+            'pendientes',
+            'clientes',
             'catalogo',
-            'editorial',
-            'marketing',
-            'comunidad',
-            'comercial',
-            'plataforma',
-            'analisis'
+            'contenido',
+            'comunicacion',
+            'ia',
+            'plataforma'
         ]);
     });
 
@@ -138,19 +128,11 @@ describe('adminRole', () => {
         expect(result.topbar?.accountInMenu).toBe(false);
     });
 
-    it('should have mobile with bottomNav = all 7 sections and fab=null', () => {
+    it('should have mobile with bottomNav shortcuts and fab=null', () => {
         // Arrange
         const result = RoleConfigSchema.parse(adminRole);
         // Assert
-        expect(result.mobile?.bottomNav).toEqual([
-            'inicio',
-            'catalogo',
-            'editorial',
-            'comunidad',
-            'comercial',
-            'plataforma',
-            'analisis'
-        ]);
+        expect(result.mobile?.bottomNav).toEqual(['pendientes', 'clientes', 'catalogo']);
         expect(result.mobile?.fab).toBeNull();
     });
 });
@@ -164,7 +146,7 @@ describe('RoleConfigSchema superRefine — enabled role missing dashboard', () =
         // Arrange — construct an inline invalid object
         const invalidRole = {
             enabled: true,
-            label: { es: 'Test', en: 'Test', pt: 'Test' },
+            label: 'Test',
             mainMenu: ['inicio'],
             // dashboard intentionally omitted
             topbar: { showSearch: false, showQuickCreate: null, accountInMenu: false },

@@ -170,6 +170,8 @@ export const UserAdminSchema = UserProtectedSchema.extend({
     // Admin fields
     notes: z.string().optional(),
     internalTags: z.array(z.string()).default([]),
+    banned: z.boolean().optional(),
+    banExpires: z.date().nullish(),
 
     // Internal test account (HOS-3026). Written only by the dedicated admin route
     // (`PUT /api/v1/admin/users/{id}/internal-account`), never by a generic update.

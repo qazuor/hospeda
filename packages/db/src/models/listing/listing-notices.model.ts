@@ -1,4 +1,4 @@
-import type { AccommodationFamily } from '@repo/schemas';
+import type { AccommodationFamily, UnitNoun } from '@repo/schemas';
 import { PublicationStatusEnum } from '@repo/schemas';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
@@ -9,7 +9,11 @@ import {
 import { fixRequests } from '../../schemas/listing/fix_request.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import type { OpenListingFixRequest } from './listing-moderation.model.ts';
-import { type ListingVertical, listingFamily } from './listing-publication.model.ts';
+import {
+    type ListingVertical,
+    listingFamily,
+    listingUnitNoun
+} from './listing-publication.model.ts';
 
 const TABLES: Record<ListingVertical, string> = {
     accommodation: 'accommodations',
@@ -67,6 +71,8 @@ export interface ListingNoticeRow {
      * so every pre-existing row shape keeps compiling; the read always sets it.
      */
     readonly lastBusinessLinesChange?: ListingBusinessLinesChangeFact | null;
+    /** The owner's word for the units of a complex or hotel (HOS-55). `null` in a common one. */
+    readonly unitNoun?: UnitNoun | null;
 }
 
 /** A listing row as the notices query reads it. */
@@ -77,6 +83,8 @@ export interface ListingNoticeListing {
     readonly family: AccommodationFamily;
     readonly publicationStatus: PublicationStatusEnum;
     readonly deletionAnnouncedAt: Date | null;
+    /** The owner's word for the units of a complex or hotel (HOS-55). `null` in a common one. */
+    readonly unitNoun?: UnitNoun | null;
 }
 
 /** A `listing.status_changed` row as the notices query reads it. */
@@ -262,7 +270,8 @@ export function assembleListingNoticeRows(input: {
                       ownerReportedFixedAt: fix.ownerReportedFixedAt
                   }
                 : null,
-            lastBusinessLinesChange: latestChange(changesByListing.get(listing.id) ?? [])
+            lastBusinessLinesChange: latestChange(changesByListing.get(listing.id) ?? []),
+            unitNoun: listing.unitNoun ?? null
         };
     });
 }
@@ -293,10 +302,12 @@ export const listingNoticesModel = {
             id: string;
             name: string;
             family: string;
+            unitNoun: string | null;
             publicationStatus: string;
             deletionAnnouncedAt: string | Date | null;
         }>`
             SELECT id, name, ${listingFamily(args.vertical)} AS family,
+                   ${listingUnitNoun(args.vertical)} AS "unitNoun",
                    publication_status AS "publicationStatus",
                    deletion_announced_at AS "deletionAnnouncedAt"
             FROM ${sql.identifier(TABLES[args.vertical])}
@@ -306,6 +317,7 @@ export const listingNoticesModel = {
             id: String(row.id),
             name: String(row.name),
             family: row.family as AccommodationFamily,
+            unitNoun: row.unitNoun as UnitNoun | null,
             publicationStatus: row.publicationStatus as PublicationStatusEnum,
             deletionAnnouncedAt:
                 row.deletionAnnouncedAt === null || row.deletionAnnouncedAt === undefined

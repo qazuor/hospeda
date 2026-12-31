@@ -38,6 +38,12 @@
  * a visibly broken image the user can clear by deleting again. That is preferred
  * over a silent, invisible, permanently-billed orphan.
  *
+ * ## A shared file outlives the row
+ *
+ * Several rows can point at one file, and others point at it by URL only. The
+ * binary is deleted with its LAST use: when `mediaUsageModel` finds another one,
+ * the step answers `'kept-in-use'` and the caller drops its row as usual.
+ *
  * This also matches the transaction convention documented in this package's
  * CLAUDE.md: external API calls stay OUTSIDE the transaction callback, because
  * they cannot be rolled back.
@@ -45,6 +51,7 @@
  * @module services/media/delete-media-asset
  */
 
+import { type DrizzleClient, mediaUsageModel } from '@repo/db';
 import { extractPublicId } from '@repo/media';
 import type { ImageProvider } from '@repo/media/server';
 import { ServiceErrorCode } from '@repo/schemas';
@@ -59,6 +66,8 @@ import { ServiceError } from '../../types';
  * type keeps one implementation serving all three tables.
  */
 export interface DeletableMediaRow {
+    /** Id of the row being removed, which must not count as a use of its own file. */
+    readonly id: string;
     /** Absolute asset URL. Required on every media row. */
     readonly url: string;
     /** Cloudinary public id, when the row recorded one. */
@@ -69,6 +78,8 @@ export interface DeletableMediaRow {
 export type DeleteMediaAssetOutcome =
     /** The binary was deleted, or was already gone (both are success). */
     | 'deleted'
+    /** Something else still shows the file, so it stays. */
+    | 'kept-in-use'
     /** No provider configured — nothing was attempted. */
     | 'skipped-no-provider'
     /** The row carries no resolvable Cloudinary public id (e.g. an external URL). */
@@ -90,10 +101,64 @@ interface MinimalLogger {
  * @param row - The media row being removed.
  * @returns The public id, or `null` when none can be resolved.
  */
-export function resolveDeletablePublicId(row: DeletableMediaRow): string | null {
+export function resolveDeletablePublicId(row: Omit<DeletableMediaRow, 'id'>): string | null {
     const stored = row.publicId?.trim();
     if (stored) return stored;
     return extractPublicId(row.url);
+}
+
+/**
+ * Delete a file from storage unless something still shows it. The single door to
+ * `provider.delete` for every photo that more than one row may share.
+ *
+ * @param params.provider - Image provider that stores the file.
+ * @param params.publicId - Provider public id of the file.
+ * @param params.excludeRowId - Row about to be removed, when it still exists.
+ * @param params.tx - Transaction to look for other uses in.
+ * @returns `deleted: false` when the file is still in use and was kept.
+ * @throws Whatever the usage read or the provider throws; the file is never
+ *   deleted when its uses could not be read.
+ */
+export async function deleteUnusedMediaFile(params: {
+    readonly provider: Pick<ImageProvider, 'delete'>;
+    readonly publicId: string;
+    readonly excludeRowId?: string;
+    readonly tx?: DrizzleClient;
+}): Promise<
+    { readonly deleted: false } | { readonly deleted: true; readonly wasPresent: boolean }
+> {
+    const { provider, publicId, excludeRowId, tx } = params;
+    if (await mediaUsageModel.isFileInUse({ publicId, excludeRowId, tx })) {
+        return { deleted: false };
+    }
+    // `wasPresent: false` means the asset was already gone, which satisfies the
+    // goal just as well as deleting it now.
+    const { wasPresent } = await provider.delete({ publicId });
+    return { deleted: true, wasPresent };
+}
+
+/**
+ * Delete the whole storage folder of a hard-deleted entity, unless a file in it is
+ * still shown elsewhere. The provider can only delete a folder at once, so one
+ * shared file keeps all of them: orphans are preferred to a broken photo.
+ *
+ * @param params.provider - Image provider that stores the files.
+ * @param params.prefix - Folder of the entity, with its trailing slash.
+ * @param params.logger - Logger told about a folder that was kept.
+ * @param params.tx - Transaction the entity was deleted in.
+ */
+export async function deleteUnusedMediaFolder(params: {
+    readonly provider: Pick<ImageProvider, 'deleteByPrefix'>;
+    readonly prefix: string;
+    readonly logger: MinimalLogger;
+    readonly tx?: DrizzleClient;
+}): Promise<void> {
+    const { provider, prefix, logger, tx } = params;
+    if (await mediaUsageModel.isFolderInUse({ prefix, tx })) {
+        logger.warn({ prefix }, '[media] Keeping Cloudinary folder: a file in it is still in use');
+        return;
+    }
+    await provider.deleteByPrefix({ prefix });
 }
 
 /**
@@ -116,6 +181,7 @@ export function resolveDeletablePublicId(row: DeletableMediaRow): string | null 
  * @param params.provider - Image provider, or `null` when not configured.
  * @param params.row - The media row about to be removed.
  * @param params.logger - Optional logger for skip diagnostics.
+ * @param params.tx - Transaction the removal runs in, when the caller has one.
  * @returns The outcome, for callers that want to log or assert on it.
  * @throws {ServiceError} `INTERNAL_ERROR` when the provider itself fails — the
  *   caller MUST let this propagate so the DB row survives and the user can retry.
@@ -124,8 +190,9 @@ export async function deleteMediaAssetOrThrow(params: {
     readonly provider: ImageProvider | null;
     readonly row: DeletableMediaRow;
     readonly logger?: MinimalLogger;
+    readonly tx?: DrizzleClient;
 }): Promise<DeleteMediaAssetOutcome> {
-    const { provider, row, logger } = params;
+    const { provider, row, logger, tx } = params;
 
     if (!provider) {
         logger?.warn(
@@ -145,10 +212,13 @@ export async function deleteMediaAssetOrThrow(params: {
     }
 
     try {
-        // `wasPresent: false` means the asset was already gone, which satisfies
-        // the goal just as well as deleting it now.
-        await provider.delete({ publicId });
-        return 'deleted';
+        const { deleted } = await deleteUnusedMediaFile({
+            provider,
+            publicId,
+            excludeRowId: row.id,
+            tx
+        });
+        return deleted ? 'deleted' : 'kept-in-use';
     } catch (err) {
         throw new ServiceError(
             ServiceErrorCode.INTERNAL_ERROR,

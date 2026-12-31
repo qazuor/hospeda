@@ -120,6 +120,7 @@ describe('listPendingListingPhotos (HOS-4146)', () => {
             expect(result.items[0]).toEqual({
                 id: first,
                 vertical: 'experience',
+                isCoverProposal: false,
                 url: `https://example.com/${first}.jpg`,
                 caption: 'A caption',
                 alt: 'An alt',

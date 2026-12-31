@@ -83,8 +83,7 @@ export interface CreatedUnitDraft {
 /**
  * Where the owner goes to load the units of a new draft.
  *
- * The unit list (`editar/unidades/`) does not exist yet, so this opens the
- * listing's editor. The leaf that adds that page changes the path here.
+ * It opens the unit list of the listing's editor.
  *
  * @param input.locale - Active UI locale
  * @param input.accommodationId - The draft
@@ -97,5 +96,5 @@ export function buildUnitsEditorUrl({
     readonly locale: SupportedLocale;
     readonly accommodationId: string;
 }): string {
-    return buildUrl({ locale, path: `mi-cuenta/propiedades/${accommodationId}/editar` });
+    return buildUrl({ locale, path: `mi-cuenta/propiedades/${accommodationId}/editar/unidades` });
 }

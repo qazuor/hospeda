@@ -48,13 +48,13 @@ const ROUTES = [
     },
     {
         vertical: 'venue',
-        path: '../src/routes/_authed/venues/$id.tsx',
+        path: '../src/routes/_authed/catalogo/comer-y-salir/$id.tsx',
         blockStatus: 'publicationStatus={venue?.publicationStatus}',
         fileStatus: null
     },
     {
         vertical: 'experience',
-        path: '../src/routes/_authed/experiences/$id.tsx',
+        path: '../src/routes/_authed/catalogo/experiencias/$id.tsx',
         blockStatus: 'publicationStatus={experience?.publicationStatus}',
         fileStatus: null
     }

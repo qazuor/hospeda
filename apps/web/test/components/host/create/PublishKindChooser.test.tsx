@@ -308,10 +308,9 @@ describe('a complex (AC-1.2)', () => {
         expect(title).toHaveFocus();
         expect(screen.getByText('Cargás tus unidades')).toBeInTheDocument();
         expect(await screen.findByText(/arrancan tus 30 días gratis/)).toBeInTheDocument();
-        // `editar/unidades/` does not exist yet: the link opens the editor, not a 404.
         expect(screen.getByRole('link', { name: 'Cargar los bungalows' })).toHaveAttribute(
             'href',
-            `/es/mi-cuenta/propiedades/${DRAFT_ID}/editar/`
+            `/es/mi-cuenta/propiedades/${DRAFT_ID}/editar/unidades/`
         );
     });
 

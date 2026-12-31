@@ -383,6 +383,11 @@ describe('TEST:B4:12 (AC:B4:12) retiring every plan of a vertical: S1 rejects an
             const [option] = await getDb()
                 .insert(billingOptions)
                 .values({ planVersionId, cycle: 'monthly', amount: 180000, currency: 'ARS' })
+                // The retired version keeps the monthly price it had (HOS-4516).
+                .onConflictDoUpdate({
+                    target: [billingOptions.planVersionId, billingOptions.cycle],
+                    set: { amount: 180000 }
+                })
                 .returning({ id: billingOptions.id });
             if (!option) throw new Error('No option');
             const response = await subscriber.app.request(S1_PATH, {

@@ -121,6 +121,7 @@
         "listingDeleted": "Deleted listing",
         "status": "Status",
         "title": "Inbox",
+        "unread": "Unread",
         "unreadCount": "{count} unread",
         "loadError": {
             "title": "We couldn't load your inquiries",

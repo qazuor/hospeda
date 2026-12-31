@@ -34,7 +34,7 @@ export interface UnitPlanDefinition {
 /**
  * The six complex and hotel plans (HOS-55, U10.1), the single place their values are written.
  *
- * Data-migration 0264 creates them on every database, fresh ones included (`contentOnly`). They
+ * Data-migration 0266 creates them on every database, fresh ones included (`contentOnly`). They
  * start hidden (`sellable = false`) and without a price: the owner publishes a sellable version
  * and loads its prices from the admin.
  */

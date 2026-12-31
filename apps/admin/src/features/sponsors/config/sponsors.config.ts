@@ -39,7 +39,7 @@ export const sponsorsConfig: EntityConfig<Sponsor> = {
 
     // Routes
     basePath: ADMIN_ROUTES.sponsors.list,
-    detailPath: '/sponsors/[id]',
+    detailPath: '/clientes/patrocinadores/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<Sponsor>, but SponsorListItemSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.

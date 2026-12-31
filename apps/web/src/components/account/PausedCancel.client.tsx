@@ -4,6 +4,7 @@ import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-
 import { formatSelfCancelDate, parseCancellationPreview } from '@/lib/billing/self-cancel';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './PlanChangeOffer.module.css';
+import { SubscriptionActionOffer } from './SubscriptionActionOffer';
 import { Alert, Button } from './ui';
 
 type PausedPreview = Extract<
@@ -68,20 +69,14 @@ export function PausedCancel({
         }
     }
     return (
-        <section
-            className={styles.root}
-            data-testid="paused-cancel"
-            data-expanded={state === 'idle' ? undefined : 'true'}
+        <SubscriptionActionOffer
+            testId="paused-cancel"
+            label={t('account.subscription.cancel.open')}
+            variant="danger-ghost"
+            open={state !== 'idle'}
+            canStart={state === 'idle' || state === 'error'}
+            onStart={() => void open()}
         >
-            {state === 'idle' && (
-                <Button
-                    variant="danger-ghost"
-                    size="md"
-                    onClick={() => void open()}
-                >
-                    {t('account.subscription.cancel.open')}
-                </Button>
-            )}
             {(state === 'loading' || state === 'pending') && (
                 <p aria-live="polite">{t('account.subscription.cancel.pending')}</p>
             )}
@@ -137,6 +132,6 @@ export function PausedCancel({
                         : t('account.subscription.mine.pausedCancel.doneToday')}
                 </p>
             )}
-        </section>
+        </SubscriptionActionOffer>
     );
 }

@@ -39,7 +39,7 @@ covers:
   - "page:mi-cuenta/suscripcion"
 entryFor:
   - "page:mi-cuenta/complementos"
-reviewedAt: "2026-12-29"
+reviewedAt: "2026-12-30"
 ---
 
 ## Qué podés hacer

@@ -32,6 +32,7 @@ import {
 } from './permanent-grant-inputs.js';
 import type { PermanentGrantPorts } from './permanent-grant-ports.js';
 import { readOpenCourtesies, readPermanentGrantEffects } from './permanent-grant-preview-read.js';
+import { findAddonsOrphanedByRevocation } from './permanent-grant-revoke-orphans.js';
 import { runS13InTransaction } from './permanent-grant-s13.js';
 import { runS20InTransaction } from './permanent-grant-s20.js';
 
@@ -270,11 +271,17 @@ export async function previewPermanentGrantAnchor(
     throw new Error('Permanent grant anchor preview unexpectedly committed');
 }
 
-/** Revocation preview: only live instances titled by this grant's anchors are listed. */
-export async function previewPermanentGrantRevocation(input: {
-    readonly actor: Actor;
-    readonly permanentGrantId: string;
-}): Promise<{
+/**
+ * Revocation preview: the live addons the act cancels, both the ones this grant's anchors titled
+ * and the ones the beneficiary pays that no plan would hold any more (HOS-4522).
+ */
+export async function previewPermanentGrantRevocation(
+    input: {
+        readonly actor: Actor;
+        readonly permanentGrantId: string;
+    },
+    ports: Pick<PermanentGrantPorts, 'orphanhood'>
+): Promise<{
     readonly permanentGrantId: string;
     readonly verticalsLosingService: readonly string[];
     readonly addonsTurnedOff: readonly {
@@ -316,19 +323,36 @@ export async function previewPermanentGrantRevocation(input: {
         .from(permanentGrantVerticals)
         .where(eq(permanentGrantVerticals.permanentGrantId, grant.id));
     const anchorIds = anchors.map(({ id }) => id);
-    const instances = anchorIds.length
+    const titled = anchorIds.length
+        ? await db
+              .select({ id: addonInstances.id })
+              .from(addonInstances)
+              .where(
+                  and(
+                      inArray(addonInstances.titleAnchorId, anchorIds),
+                      // Same live-state predicate as permanent-grant-revoke.ts.
+                      inArray(addonInstances.status, ['PENDING_AUTHORIZATION', 'ACTIVE'])
+                  )
+              )
+        : [];
+    const titledIds = titled.map(({ id }) => id);
+    const orphanIds = await findAddonsOrphanedByRevocation(
+        {
+            tx: db,
+            beneficiaryUserId: grant.beneficiaryUserId,
+            verticals: anchors.map(({ vertical }) => vertical),
+            excludeInstanceIds: titledIds
+        },
+        ports.orphanhood
+    );
+    const endingIds = [...titledIds, ...orphanIds];
+    const instances = endingIds.length
         ? await db
               .select({ addonInstanceId: addonInstances.id, addonName: addons.name })
               .from(addonInstances)
               .innerJoin(addonProducts, eq(addonProducts.id, addonInstances.productId))
               .innerJoin(addons, eq(addons.id, addonProducts.addonId))
-              .where(
-                  and(
-                      inArray(addonInstances.titleAnchorId, anchorIds),
-                      // Same live-state predicate as permanent-grant-revoke.ts:158-159.
-                      inArray(addonInstances.status, ['PENDING_AUTHORIZATION', 'ACTIVE'])
-                  )
-              )
+              .where(inArray(addonInstances.id, endingIds))
               .orderBy(addonInstances.id)
         : [];
     return {

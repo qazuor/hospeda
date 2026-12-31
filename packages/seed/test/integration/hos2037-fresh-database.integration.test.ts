@@ -180,7 +180,7 @@ describe('HOS-2037 fresh database (migrate, seed, data-migrate)', () => {
         // data-migrations add, so a lost or altered pre-existing row fails the equality:
         // - 0187 (HOS-2282): venue Pro and Premium (asserted per version above);
         // - 0223 (HOS-2705): venue Basico and the three experience plans.
-        // The six plans 0264 (HOS-55) creates copy the grants of the common plan of their tier,
+        // The six plans 0266 (HOS-55) creates copy the grants of the common plan of their tier,
         // which `hos55-unit-plans-hidden.integration.test.ts` checks, so they are left out.
         const unitPlanSlugs = UNIT_PLANS.map(({ slug }) => slug);
         const after = (await promotionCatalogRows(scratch)).filter(

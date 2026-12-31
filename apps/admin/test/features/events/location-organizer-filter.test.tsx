@@ -41,15 +41,15 @@ vi.mock('@/components/entity-pages/EntityViewContent', () => ({
 }));
 
 import { fetchApi } from '@/lib/api/client';
-import { Route as EventsIndex } from '@/routes/_authed/events/index';
+import { Route as EventsIndex } from '@/routes/_authed/contenido/eventos/index';
 import {
     Route as EventLocationDetail,
     EventLocationRelatedLists
-} from '@/routes/_authed/events/locations/$id';
+} from '@/routes/_authed/contenido/lugares/$id';
 import {
     Route as EventOrganizerDetail,
     EventOrganizerRelatedLists
-} from '@/routes/_authed/events/organizers/$id';
+} from '@/routes/_authed/contenido/organizadores/$id';
 
 const LOCATION_A = '1b6f1d0e-53a1-4f0e-9b57-6a1c2d3e4f50';
 const LOCATION_B = '2b6f1d0e-53a1-4f0e-9b57-6a1c2d3e4f50';
@@ -74,7 +74,9 @@ async function renderRelatedLists(id: string, kind: 'location' | 'organizer'): P
             <EventOrganizerRelatedLists id={id} />
         );
     const root = createRootRoute({ component: () => link });
-    const stubs = ['/events'].map((path) => createRoute({ getParentRoute: () => root, path }));
+    const stubs = ['/contenido/eventos'].map((path) =>
+        createRoute({ getParentRoute: () => root, path })
+    );
     const router = createRouter({
         routeTree: root.addChildren(stubs),
         history: createMemoryHistory({ initialEntries: ['/'] })
@@ -96,7 +98,7 @@ describe('the event location and organizer records link their events (HOS-4174)'
             .map((link) => link.getAttribute('href'))
             .filter((href): href is string => href !== null);
         expect(links).toEqual([
-            `/events?${kind === 'location' ? 'locationId' : 'organizerId'}=${id}`
+            `/contenido/eventos?${kind === 'location' ? 'locationId' : 'organizerId'}=${id}`
         ]);
     });
 });
@@ -170,7 +172,7 @@ describe('the events list honours the locationId and organizerId deep links (HOS
             data: { success: true, data: { items: [oneEvent], pagination } },
             status: 200
         } as never);
-        mountListRoute(`/events?${filterKey}=${id}`, EventsIndex);
+        mountListRoute(`/contenido/eventos?${filterKey}=${id}`, EventsIndex);
 
         const requested = await requestedPaths();
         expect(requested.every((path) => path.includes(`${filterKey}=${id}`))).toBe(true);
@@ -189,7 +191,7 @@ describe('the events list honours the locationId and organizerId deep links (HOS
             data: { success: true, data: { items: [oneEvent], pagination } },
             status: 200
         } as never);
-        mountListRoute(`/events?${filterKey}=${id}`, EventsIndex);
+        mountListRoute(`/contenido/eventos?${filterKey}=${id}`, EventsIndex);
 
         await waitFor(() => expect(vi.mocked(fetchApi)).toHaveBeenCalled());
         const remove = await chipRemove(filterKey, id);

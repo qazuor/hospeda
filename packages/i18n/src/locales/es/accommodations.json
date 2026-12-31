@@ -1236,5 +1236,99 @@
     "serp": {
         "description": "{{name}}: alojamiento en el Litoral entrerriano. Mirá fotos, servicios y precios, y contactá directo al anfitrión.",
         "descriptionAt": "{{name}}: alojamiento en {{place}}. Mirá fotos, servicios y precios, y contactá directo al anfitrión."
+    },
+    "units": {
+        "title": {
+            "feminine": "Elegí tu {{noun}}",
+            "masculine": "Elegí tu {{noun}}"
+        },
+        "titleBeds": "Elegí tu cama",
+        "titleBedsAndUnits": "Elegí tu cama o {{noun}}",
+        "forGuests": "{{units}} para {{capacity}}",
+        "samePlace": {
+            "feminine": "{{units}}, todas en el mismo predio.",
+            "masculine": "{{units}}, todos en el mismo predio."
+        },
+        "beds_one": "{{count}} cama",
+        "beds_other": "{{count}} camas",
+        "inDorms_one": "{{beds}} en un dormi",
+        "inDorms_other": "{{beds}} en dormis",
+        "privateUnits": {
+            "feminine_one": "{{count}} {{noun}} privada",
+            "feminine_other": "{{count}} {{noun}} privadas",
+            "masculine_one": "{{count}} {{noun}} privado",
+            "masculine_other": "{{count}} {{noun}} privados"
+        },
+        "card": {
+            "identical_one": "Hay {{count}}",
+            "identical_other": "Hay {{count}} iguales",
+            "studio": "monoambiente",
+            "bedrooms_one": "{{count}} dormitorio",
+            "bedrooms_other": "{{count}} dormitorios",
+            "guests_one": "Hasta {{count}} persona",
+            "guests_other": "Hasta {{count}} personas",
+            "wholeUnit": {
+                "feminine": "{{noun}} completa",
+                "masculine": "{{noun}} completo"
+            },
+            "dorm": "Dormi",
+            "dormBeds_one": "Dormi de {{count}} cama",
+            "dormBeds_other": "Dormi de {{count}} camas",
+            "soldByBed": "Se vende por cama",
+            "soldByBedCount_one": "{{count}} cama, se vende por cama",
+            "soldByBedCount_other": "{{count}} camas, se vende por cama",
+            "guestPerBed": "1 persona por cama",
+            "bathrooms_one": "{{count}} baño",
+            "bathrooms_other": "{{count}} baños",
+            "privateBathroom": "Baño privado",
+            "sharedBathroom": "Baño compartido",
+            "dormBathroom": "Baño en el dormi",
+            "area": "{{count}} m²",
+            "perNight": "por noche",
+            "perBedAndNight": "por cama y por noche",
+            "consultAbout": "Consultar por {{name}}",
+            "amenities": "Comodidades de {{name}}",
+            "photoAlt": "Foto de {{name}}"
+        },
+        "bed": {
+            "SINGLE": {
+                "full_one": "{{count}} cama simple",
+                "full_other": "{{count}} camas simples",
+                "short_one": "{{count}} simple",
+                "short_other": "{{count}} simples"
+            },
+            "DOUBLE": {
+                "full_one": "{{count}} cama doble",
+                "full_other": "{{count}} camas dobles",
+                "short_one": "{{count}} doble",
+                "short_other": "{{count}} dobles"
+            },
+            "QUEEN": {
+                "full_one": "{{count}} cama queen",
+                "full_other": "{{count}} camas queen",
+                "short_one": "{{count}} queen",
+                "short_other": "{{count}} queen"
+            },
+            "KING": {
+                "full_one": "{{count}} cama king",
+                "full_other": "{{count}} camas king",
+                "short_one": "{{count}} king",
+                "short_other": "{{count}} king"
+            },
+            "BUNK": {
+                "full_one": "{{count}} cucheta",
+                "full_other": "{{count}} cuchetas"
+            },
+            "SOFA_BED": {
+                "full_one": "{{count}} sofá cama",
+                "full_other": "{{count}} sofás cama"
+            }
+        },
+        "commonAreas": {
+            "title": "Áreas comunes",
+            "included": "Incluida",
+            "paidExtra": "Con costo",
+            "schedule": "Horario:"
+        }
     }
 }

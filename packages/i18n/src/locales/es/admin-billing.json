@@ -1,6 +1,21 @@
 {
+    "insights": {
+        "moneyTitle": "Qué paga",
+        "unknown": "Sin datos",
+        "listPrice": "Precio de lista",
+        "nextCharge": "Próximo cobro",
+        "lastCharge": "Último cobro",
+        "paymentsAndRefunds": "Ver cobros y devoluciones",
+        "noCharge": "No se cobra",
+        "promos": "Promos vigentes",
+        "noPromos": "No hay promos vigentes",
+        "percentOff": "{{amount}}% menos",
+        "fixedOff": "{{amount}} menos",
+        "noPromoLimit": "Sin límite de cobros",
+        "chargesLeft_one": "Le queda {{count}} cobro",
+        "chargesLeft_other": "Le quedan {{count}} cobros"
+    },
     "planCatalogEditor": {
-        "title": "Planes y claves",
         "intro": "Cada cambio publica una versión nueva e inmutable del plan. Sólo SUPER_ADMIN.",
         "vertical": "Vertical",
         "loading": "Leyendo el catálogo…",
@@ -52,6 +67,9 @@
             "entitlementsLegend": "Entitlements",
             "limitsLegend": "Limits",
             "cyclesLegend": "Ciclos que ofrece",
+            "cyclePrice": "Precio {cycle} en centavos ARS",
+            "cyclePriceMissing": "Falta el precio",
+            "cyclePriceHelp": "El precio se publica junto con la versión y rige sólo para las altas nuevas.",
             "addEntitlement": "Agregar entitlement",
             "addLimit": "Agregar limit",
             "key": "Clave",
@@ -78,6 +96,8 @@
             },
             "reach_one": "Alcanza a {{count}} cliente anclado.",
             "reach_other": "Alcanza a {{count}} clientes anclados.",
+            "pricesTitle": "Precios",
+            "noPrice": "Sin precio",
             "noChanges": "No cambia ninguna clave.",
             "confirm": "Publicar la versión",
             "back": "Volver al formulario"
@@ -99,6 +119,7 @@
         "errors": {
             "load": "No se pudo leer el catálogo. Recargá la página.",
             "invalid": "Revisá el formulario: {message}",
+            "missingPrice": "Un plan a la venta necesita al menos un ciclo, con su precio.",
             "emptyRequiredNumber": "Los valores numéricos requeridos no pueden estar vacíos.",
             "rejected": "La API rechazó la publicación: {message}",
             "forbidden": "Sólo SUPER_ADMIN puede publicar versiones de plan.",
@@ -106,6 +127,7 @@
         },
         "cyclePrice": {
             "action": "Cambiar precio del ciclo",
+            "actionMissing": "Cargar precio",
             "title": "Cambiar precio del ciclo",
             "cycle": "Ciclo",
             "amount": "Nuevo precio en centavos ARS",
@@ -251,6 +273,8 @@
         "loading": "Cargando tareas programadas...",
         "errorLoading": "Error al cargar tareas programadas",
         "noJobs": "No hay tareas programadas registradas",
+        "noFailedJobs": "Ninguna tarea con fallas",
+        "showAll": "Ver todas las tareas",
         "stats": {
             "totalJobs": "Total de tareas",
             "activeJobs": "Tareas activas",
@@ -644,7 +668,6 @@
         "statusDeleted": "Eliminado"
     },
     "settings": {
-        "title": "Configuración de Facturación",
         "description": "Configura parámetros y opciones del sistema de facturación",
         "saveChanges": "Guardar cambios",
         "noteLabel": "Nota:",
@@ -1081,7 +1104,9 @@
         }
     },
     "ownerPromotions": {
-        "title": "Promociones de Propietarios",
+        "ownerDeleted": "Usuario eliminado",
+        "ownerUnnamed": "Usuario sin nombre",
+        "entityDeleted": "Ficha eliminada",
         "description": "Gestiona promociones especiales ofrecidas por propietarios de alojamientos",
         "confirmDelete": "¿Estás seguro de eliminar la promoción",
         "columns": {
@@ -2299,7 +2324,6 @@
         "howToWrite": "Escribí el importe con coma para los centavos, por ejemplo 1.234,56."
     },
     "proposedRefunds": {
-        "title": "Devoluciones propuestas",
         "description": "Devoluciones que el sistema propuso desde una marca de conciliación y esperan que una persona las confirme o las rechace.",
         "loading": "Cargando devoluciones propuestas...",
         "error": "No se pudieron cargar las devoluciones propuestas.",
@@ -2593,7 +2617,6 @@
         "copied": "Enlace copiado."
     },
     "permanentGrants": {
-        "title": "Grants permanentes",
         "beneficiary": "ID del beneficiario",
         "search": "Buscar",
         "invalidUserId": "Ingresá un UUID válido.",

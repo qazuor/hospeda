@@ -1,5 +1,5 @@
 /**
- * HOS-55 (U2.6) against a real migrated PostgreSQL database: what 0263 adds, that a second run
+ * HOS-55 (U2.6) against a real migrated PostgreSQL database: what 0265 adds, that a second run
  * changes nothing, that a flag already switched on stays on, and that a fresh database and a
  * migrated one end with the same grants and the same flag. Every case is rolled back.
  */
@@ -9,8 +9,8 @@ import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { up } from '../../src/data-migrations/0263-hos55-convert-permission-and-flag.js';
-import { seedFeatureFlags } from '../../src/required/featureFlags.seed.js';
+import { up } from '../../src/data-migrations/0265-hos55-convert-permission-and-flag.js';
+import { ensureFeatureFlags } from '../../src/required/featureFlags.seed.js';
 import { ROLE_PERMISSIONS } from '../../src/required/rolePermissions.seed.js';
 
 const FLAG_KEY = 'accommodation-families';
@@ -62,7 +62,7 @@ async function state(tx: DrizzleClient) {
     };
 }
 
-describe('0263 on a real database (HOS-4017)', () => {
+describe('0265 on a real database (HOS-4017)', () => {
     it('adds exactly two grants and the flag off, and nothing the second time', async () => {
         await rolledBack(async (tx) => {
             const first = await migrate(tx);
@@ -104,7 +104,7 @@ describe('0263 on a real database (HOS-4017)', () => {
         const states: Array<Awaited<ReturnType<typeof state>>> = [];
         await rolledBack(async (tx) => {
             await tx.insert(rolePermission).values(baseline({ withConvert: true }));
-            await seedFeatureFlags({ db: tx });
+            await ensureFeatureFlags({ db: tx });
             states.push(await state(tx));
         });
         await rolledBack(async (tx) => {

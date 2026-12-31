@@ -1,6 +1,4 @@
-import en from '@repo/i18n/locales/en/admin-billing.json';
 import es from '@repo/i18n/locales/es/admin-billing.json';
-import pt from '@repo/i18n/locales/pt/admin-billing.json';
 import { PermissionEnum, type ProviderWatchShapeReview } from '@repo/schemas';
 import { useState } from 'react';
 import {
@@ -20,8 +18,6 @@ import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { useAcceptProviderWatchShape, useProviderWatchShapes } from '../hooks';
 
-const COPY_BY_LOCALE = { es, en, pt };
-
 /**
  * Lets the owner review what changed in the shape of the provider's responses and accept it
  * (HOS-1512). The baseline advances ONLY here: until a shape is accepted, its change keeps
@@ -34,8 +30,7 @@ export function ProviderWatchShapesCard() {
     const shapes = useProviderWatchShapes({ enabled: canManage });
     const accept = useAcceptProviderWatchShape();
     const [target, setTarget] = useState<ProviderWatchShapeReview | null>(null);
-    const selectedLocale = locale === 'en' || locale === 'pt' ? locale : 'es';
-    const copy = COPY_BY_LOCALE[selectedLocale].settings.providerWatchShapes;
+    const copy = es.settings.providerWatchShapes;
     const translate = (
         key: keyof typeof es.settings.providerWatchShapes,
         values: Readonly<Record<string, string>> = {}

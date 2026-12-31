@@ -20,6 +20,7 @@
  * Paths are relative to the app root, exactly as vitest's `include` expects.
  */
 export const DOM_TEST_FILES: readonly string[] = [
+    'src/features/content/components/__tests__/TranslationSection.api.test.ts',
     'src/components/entity-list/filters/__tests__/useFilterState-range.test.ts',
     'src/components/entity-list/filters/__tests__/useFilterState.test.ts',
     'src/components/newsletter/RichTextEditor.v3-roundtrip.test.ts',
@@ -56,7 +57,6 @@ export const DOM_TEST_FILES: readonly string[] = [
     'test/components/entity-list/createEntityApi.test.ts',
     'test/hooks/use-current-role-config.test.ts',
     'test/hooks/use-current-section.test.ts',
-    'test/hooks/use-localized-label.test.ts',
     'test/hooks/use-platform-setting.test.ts',
     'test/hooks/use-tours.test.ts',
     'test/hooks/use-visible-sidebar-items.test.ts',

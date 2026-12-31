@@ -4,4 +4,3 @@
 export * from './post-consolidated.config';
 export * from './posts.columns';
 export * from './posts.config';
-export * from './sections';

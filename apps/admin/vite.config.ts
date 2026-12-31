@@ -200,12 +200,6 @@ export default defineConfig({
                         'import.meta.env.VITE_BETTER_AUTH_URL': JSON.stringify(
                             process.env.VITE_BETTER_AUTH_URL || ''
                         ),
-                        'import.meta.env.VITE_SUPPORTED_LOCALES': JSON.stringify(
-                            process.env.VITE_SUPPORTED_LOCALES || 'es,en,pt'
-                        ),
-                        'import.meta.env.VITE_DEFAULT_LOCALE': JSON.stringify(
-                            process.env.VITE_DEFAULT_LOCALE || 'es'
-                        ),
                         'import.meta.env.VITE_SENTRY_RELEASE': JSON.stringify(
                             process.env.HOSPEDA_GIT_SHA || process.env.VITE_SENTRY_RELEASE || ''
                         )

@@ -403,8 +403,9 @@ const coverageStepCoverage: ApiStaticRule = {
         // HOS-4088: accommodation protected/units/calendarConnectIcal.ts and calendarSync.ts (both EDIT).
         // HOS-4475: accommodation protected/units/deleteUnits.ts (EDIT).
         // HOS-4054: accommodation admin/conversions.ts and protected/units/conversion.ts (both exempt).
-        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 185)
-            violations.push('the frozen inventory must hold 185 routes');
+        // HOS-4051: accommodation admin/units/{commonAreas,unitGroups,unitMedia,unitOccupancy,units}.ts (all EDIT).
+        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 190)
+            violations.push('the frozen inventory must hold 190 routes');
         if (
             ACCESS_OPERATION.exec(tree.read(`${ROUTES}/accommodation/admin/addFaq.ts`))?.[1] !==
             'EDIT'

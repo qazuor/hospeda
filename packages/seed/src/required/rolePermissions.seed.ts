@@ -422,6 +422,8 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
 
         // AI (SPEC-173): credential vault + settings management — SUPER_ADMIN-only.
         PermissionEnum.AI_SETTINGS_MANAGE,
+        // HOS-4519: translate records with AI. ADMIN holds it too; live envs get it from 0262.
+        PermissionEnum.AI_TRANSLATION_MANAGE,
         // HOS-2075: read the listing AI chat conversations (anonymised, redacted) — SUPER_ADMIN-only.
         PermissionEnum.AI_CONVERSATION_VIEW_ANY,
         // HOS-2349 (D-15): the admin log of every assistant (MCP) tool call — SUPER_ADMIN-only,

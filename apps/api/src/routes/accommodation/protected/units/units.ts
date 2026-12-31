@@ -3,6 +3,7 @@
  * listing. None publishes or hides a unit by itself; ending a repair may show the listing again.
  */
 import {
+    type OwnerUnit,
     OwnerUnitSchema,
     OwnerUnitsAddedSchema,
     type UnitAddHttpBody,
@@ -13,10 +14,48 @@ import {
     UnitUpdateSchema,
     VerticalEnum
 } from '@repo/schemas';
+import type { Actor } from '@repo/service-core';
 import { getActorFromContext } from '../../../../utils/actor';
 import { recalculateAfterRepair } from '../../../../utils/listing-publication/repair-recalculation';
 import { createProtectedRoute } from '../../../../utils/route-factory';
-import { toOwnerUnit, unitResult, unitService } from './unit-routes.shared';
+import {
+    type RunContentCall,
+    runDirectly,
+    toOwnerUnit,
+    unitResult,
+    unitService
+} from './unit-routes.shared';
+
+/**
+ * Edits a unit and, when that ends its repair, shows the listing again if it was hidden for it.
+ *
+ * @param input.actor - Who edits
+ * @param input.accommodationId - The complex or hotel
+ * @param input.unitId - The unit, which has to be of that listing
+ * @param input.data - The fields to change
+ * @param input.runContentCall - How the write runs; as is by default
+ * @returns The unit as it is answered
+ * @throws {ServiceError} The refusal of the service
+ */
+export async function patchOwnerUnit({
+    actor,
+    accommodationId,
+    unitId,
+    data,
+    runContentCall = runDirectly
+}: {
+    readonly actor: Actor;
+    readonly accommodationId: string;
+    readonly unitId: string;
+    readonly data: UnitUpdateInput;
+    readonly runContentCall?: RunContentCall;
+}): Promise<OwnerUnit> {
+    const unit = unitResult(
+        await runContentCall(() => unitService.patch({ actor, accommodationId, unitId, data }))
+    );
+    if (unit.repairEnded) await recalculateAfterRepair({ accommodationId });
+    return toOwnerUnit(unit);
+}
 
 /** POST /:id/unit-groups/:groupId/units: adds units like the ones of the group. */
 export const protectedAddUnitsRoute = createProtectedRoute({
@@ -57,18 +96,11 @@ export const protectedPatchUnitRoute = createProtectedRoute({
     requestParams: UnitHttpParamsSchema.shape,
     requestBody: UnitUpdateSchema,
     responseSchema: OwnerUnitSchema,
-    handler: async (ctx, params, body) => {
-        const accommodationId = params.id as string;
-        const data = body as UnitUpdateInput;
-        const unit = unitResult(
-            await unitService.patch({
-                actor: getActorFromContext(ctx),
-                accommodationId,
-                unitId: params.unitId as string,
-                data
-            })
-        );
-        if (unit.repairEnded) await recalculateAfterRepair({ accommodationId });
-        return toOwnerUnit(unit);
-    }
+    handler: async (ctx, params, body) =>
+        patchOwnerUnit({
+            actor: getActorFromContext(ctx),
+            accommodationId: params.id as string,
+            unitId: params.unitId as string,
+            data: body as UnitUpdateInput
+        })
 });

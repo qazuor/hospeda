@@ -2,15 +2,15 @@
  * Mount test for admin route modules that no dedicated route test covers.
  *
  * Replaces the mount-only smoke files (access, account, content, destinations,
- * events, platform, posts, sponsors, system). Each module is rendered once. A
+ * events, platform, posts, clientes, system). Each module is rendered once. A
  * module with a marker must show that page-specific heading; a module with a
  * `null` marker is an entity view/edit page that renders nothing until its API
  * query resolves, so the only claim made for it is that it mounts without
  * throwing.
  *
  * Modules already imported by a dedicated route test are not listed here:
- * destinations/$id_.edit, events/$id_.edit, events/organizers/$id_.edit,
- * platform/critical/index, posts/$id_.edit and sponsors/$id_.edit.
+ * catalogo/destinos/$id_.edit, contenido/eventos/$id_.edit, contenido/organizadores/$id_.edit,
+ * plataforma/ajustes-criticos/index, contenido/blog/$id_.edit and clientes/patrocinadores/$id_.edit.
  */
 
 import { cleanup } from '@testing-library/react';
@@ -53,6 +53,7 @@ vi.mock('@tanstack/react-router', () => ({
         (_path: string) =>
         (routeOptions: { component: React.ComponentType; [key: string]: unknown }) => ({
             options: routeOptions,
+            useNavigate: vi.fn(() => vi.fn()),
             useSearch: vi.fn(() => ({ page: 1, pageSize: 20 })),
             useParams: vi.fn(() => ({ id: 'mount-test-001' })),
             useLoaderData: vi.fn(() => null)
@@ -65,53 +66,53 @@ const routeLoaders = import.meta.glob<RouteModule>('../src/routes/_authed/**/*.t
 
 /** [route module under routes/_authed, page-specific heading text or null]. */
 const MODULES: ReadonlyArray<readonly [string, string | null]> = [
-    ['access/permissions', 'admin-pages.titles.accessPermissions'],
-    ['access/roles', 'admin-pages.titles.accessRoles'],
-    ['access/users/$id', null],
-    ['access/users/$id_.edit', null],
-    ['access/users/$id_.permissions', null],
-    ['access/users/index', 'admin-entities.list.title'],
-    ['access/users/new', 'admin-entities.list.new'],
-    ['account/preferences', 'ui.pages.mySettings'],
-    ['account/profile', 'ui.pages.myProfile'],
-    ['account/security/change-password', null],
-    ['content/accommodation-amenities/$id', null],
-    ['content/accommodation-amenities/$id_.edit', null],
-    ['content/accommodation-amenities/index', 'admin-entities.list.title'],
-    ['content/accommodation-amenities/new', 'Nueva Amenidad'],
-    ['content/accommodation-features/$id', null],
-    ['content/accommodation-features/$id_.edit', null],
-    ['content/accommodation-features/index', 'admin-entities.list.title'],
-    ['content/accommodation-features/new', 'Nueva Característica'],
-    ['content/destination-attractions/$id', null],
-    ['content/destination-attractions/$id_.edit', null],
-    ['content/destination-attractions/index', 'admin-entities.list.title'],
-    ['content/destination-attractions/new', 'Nueva Atracción'],
-    ['destinations/$id', null],
-    ['destinations/index', 'admin-entities.list.title'],
-    ['destinations/new', 'admin-entities.list.new'],
-    ['events/$id', null],
-    ['events/index', 'admin-entities.list.title'],
-    ['events/locations/$id', null],
-    ['events/locations/$id_.edit', null],
-    ['events/locations/index', 'admin-entities.list.title'],
-    ['events/locations/new', 'Nueva Ubicación'],
-    ['events/new', 'admin-entities.list.new'],
-    ['events/organizers/$id', null],
-    ['events/organizers/$id_.contact', 'admin-pages.titles.eventOrganizers'],
-    ['events/organizers/index', 'admin-entities.list.title'],
-    ['events/organizers/new', 'admin-entities.list.new'],
-    ['platform/configuration/seo', 'admin-pages.titles.settingsSeo'],
-    ['posts/$id', null],
-    ['posts/$id_.seo', 'admin-pages.titles.postsView'],
-    ['posts/$id_.sponsorship', 'admin-pages.titles.postsView'],
-    ['posts/index', 'admin-entities.list.title'],
-    ['posts/new', 'Nueva Publicación'],
-    ['sponsors/$id', null],
-    ['sponsors/index', 'admin-entities.list.title'],
-    ['sponsors/new', 'admin-entities.list.new'],
-    ['notifications', 'admin-pages.notifications.title'],
-    ['platform/cache/revalidation/index', 'revalidation.title']
+    ['pendientes/fotos/index', 'admin-pages.photoQueue.title'],
+    ['plataforma/permisos', 'admin-pages.titles.accessPermissions'],
+    ['plataforma/roles', 'admin-pages.titles.accessRoles'],
+    ['clientes/usuarios/$id', null],
+    ['clientes/usuarios/$id_.edit', null],
+    ['clientes/usuarios/$id_.permissions', null],
+    ['clientes/usuarios/index', 'admin-entities.list.title'],
+    ['clientes/usuarios/new', 'admin-entities.list.new'],
+    ['cuenta/preferencias', 'ui.pages.mySettings'],
+    ['cuenta/perfil', 'ui.pages.myProfile'],
+    ['cuenta/seguridad/cambiar-clave', null],
+    ['catalogo/amenidades/$id', null],
+    ['catalogo/amenidades/$id_.edit', null],
+    ['catalogo/amenidades/index', 'admin-entities.list.title'],
+    ['catalogo/amenidades/new', 'Nueva Amenidad'],
+    ['catalogo/caracteristicas/$id', null],
+    ['catalogo/caracteristicas/$id_.edit', null],
+    ['catalogo/caracteristicas/index', 'admin-entities.list.title'],
+    ['catalogo/caracteristicas/new', 'Nueva Característica'],
+    ['catalogo/atracciones/$id', null],
+    ['catalogo/atracciones/$id_.edit', null],
+    ['catalogo/atracciones/index', 'admin-entities.list.title'],
+    ['catalogo/atracciones/new', 'Nueva Atracción'],
+    ['catalogo/destinos/$id', null],
+    ['catalogo/destinos/index', 'admin-entities.list.title'],
+    ['catalogo/destinos/new', 'admin-entities.list.new'],
+    ['contenido/eventos/$id', null],
+    ['contenido/eventos/index', 'admin-entities.list.title'],
+    ['contenido/lugares/$id', null],
+    ['contenido/lugares/$id_.edit', null],
+    ['contenido/lugares/index', 'admin-entities.list.title'],
+    ['contenido/lugares/new', 'Nueva Ubicación'],
+    ['contenido/eventos/new', 'admin-entities.list.new'],
+    ['contenido/organizadores/$id', null],
+    ['contenido/organizadores/$id_.contact', 'admin-pages.titles.eventOrganizers'],
+    ['contenido/organizadores/index', 'admin-entities.list.title'],
+    ['contenido/organizadores/new', 'admin-entities.list.new'],
+    ['plataforma/seo', 'admin-pages.titles.settingsSeo'],
+    ['contenido/blog/$id', null],
+    ['contenido/blog/$id_.seo', 'admin-pages.titles.postsView'],
+    ['contenido/blog/$id_.sponsorship', 'admin-pages.titles.postsView'],
+    ['contenido/blog/index', 'admin-entities.list.title'],
+    ['contenido/blog/new', 'Nueva Publicación'],
+    ['clientes/patrocinadores/$id', null],
+    ['clientes/patrocinadores/index', 'admin-entities.list.title'],
+    ['clientes/patrocinadores/new', 'admin-entities.list.new'],
+    ['plataforma/cache/index', 'revalidation.title']
 ];
 
 describe('admin route modules mount', () => {

@@ -7,14 +7,12 @@ vi.mock('@/features/ai-conversations/hooks', () => ({
 }));
 vi.mock('@tanstack/react-router', () => ({
     Link: ({ children, params }: { children: React.ReactNode; params: { id: string } }) => (
-        <a href={`/ai/conversations/${params.id}`}>{children}</a>
+        <a href={`/ia/conversaciones/${params.id}`}>{children}</a>
     )
 }));
 
 import { useAiConversationQuery, useAiConversationsQuery } from '@/features/ai-conversations/hooks';
-import enAdmin from '../../../../../../../packages/i18n/src/locales/en/admin-pages.json';
 import esAdmin from '../../../../../../../packages/i18n/src/locales/es/admin-pages.json';
-import ptAdmin from '../../../../../../../packages/i18n/src/locales/pt/admin-pages.json';
 import { AiConversationsTable } from '../AiConversationsTable';
 import { AiConversationTranscript } from '../AiConversationTranscript';
 
@@ -59,7 +57,7 @@ describe('AiConversationsTable', () => {
 
         // Assert
         const link = screen.getByText('Do you allow pets?');
-        expect(link.closest('a')?.getAttribute('href')).toBe(`/ai/conversations/${ID}`);
+        expect(link.closest('a')?.getAttribute('href')).toBe(`/ia/conversaciones/${ID}`);
         expect(screen.getByText('4')).toBeTruthy();
         expect(screen.queryByText(/user|email/i)).toBeNull();
     });
@@ -130,27 +128,11 @@ describe('AiConversationTranscript', () => {
 });
 
 describe('conversation vertical labels (HOS-2319)', () => {
-    const locales = [
-        {
-            locale: 'es',
-            messages: esAdmin,
-            venue: 'Comer y salir',
-            staleSubtitle: /alojamiento\./i
-        },
-        {
-            locale: 'en',
-            messages: enAdmin,
-            venue: 'Food & nightlife',
-            staleSubtitle: /accommodation\./i
-        },
-        { locale: 'pt', messages: ptAdmin, venue: 'Comer e sair', staleSubtitle: /anúncio\./i }
-    ] as const;
-
-    it.each(locales)('labels the venue vertical as the catalog does in $locale', (row) => {
-        expect(row.messages.ai.conversations.verticals.venue).toBe(row.venue);
+    it('labels the venue vertical as the catalog does', () => {
+        expect(esAdmin.ai.conversations.verticals.venue).toBe('Comer y salir');
     });
 
-    it.each(locales)('keeps the subtitle vertical-neutral in $locale', (row) => {
-        expect(row.messages.ai.conversations.subtitle).not.toMatch(row.staleSubtitle);
+    it('keeps the subtitle vertical-neutral', () => {
+        expect(esAdmin.ai.conversations.subtitle).not.toMatch(/alojamiento\./i);
     });
 });

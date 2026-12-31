@@ -44,6 +44,7 @@ const mockTourState = {
 };
 
 const mockStartTour = vi.fn();
+const mockCanReportProblem = vi.fn();
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -61,6 +62,10 @@ vi.mock('@/hooks/use-auth-context', () => ({
         isLoading: false,
         isAuthenticated: true
     })
+}));
+
+vi.mock('@/hooks/useCanReportProblem', () => ({
+    useCanReportProblem: (input: unknown) => mockCanReportProblem(input)
 }));
 
 vi.mock('@/lib/auth-client', () => ({
@@ -171,6 +176,7 @@ async function openMenu(): Promise<void> {
 describe('HeaderUser — tour entry points', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockCanReportProblem.mockReturnValue(true);
         mockTourState.welcomeTourId = 'host.welcome';
         mockTourState.contextualTourId = 'host.misAlojamientos';
     });
@@ -210,6 +216,18 @@ describe('HeaderUser — tour entry points', () => {
             await user.click(btn);
 
             expect(dispatchedEvents).toContain('feedback:open');
+        });
+
+        it('is not rendered while reports are off, and the rest of the menu is', async () => {
+            mockCanReportProblem.mockReturnValue(false);
+            render(<HeaderUser />);
+            await openMenu();
+
+            expect(
+                screen.queryByRole('button', { name: 'Reportar un problema' })
+            ).not.toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
+            expect(mockCanReportProblem).toHaveBeenCalledWith({ hasSession: true });
         });
 
         it('closes the dropdown after clicking "Reportar un problema"', async () => {

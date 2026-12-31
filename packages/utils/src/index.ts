@@ -10,6 +10,7 @@ export * from './calendar-date';
 export * from './combine-unit-groups';
 export * from './currency';
 export * from './date';
+export * from './fit-for-plan';
 export * from './local-day';
 export * from './location-key';
 export * from './markdown-helpers';

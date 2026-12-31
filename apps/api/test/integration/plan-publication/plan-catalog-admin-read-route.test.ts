@@ -4,6 +4,7 @@ import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
 import {
+    FIXTURE_PRICE,
     insertPlan,
     insertVersion,
     otherAdmin,
@@ -104,7 +105,11 @@ describe('TEST:1704:4 admin plan catalog read route', () => {
                     inheritsTouristVip: false,
                     entitlements: [{ key: 'view_basic_stats', planQuota: null, trialQuota: null }],
                     limits: [{ key: 'max_photos_per_accommodation', value: 21 }],
-                    cycles: ['annual', 'monthly']
+                    cycles: ['annual', 'monthly'],
+                    prices: [
+                        { cycle: 'annual', amount: FIXTURE_PRICE },
+                        { cycle: 'monthly', amount: FIXTURE_PRICE }
+                    ]
                 }
             },
             {
@@ -182,7 +187,12 @@ describe('TEST:1704:4 admin plan catalog read route', () => {
             inheritsTouristVip: false,
             entitlements: [{ key: 'view_basic_stats', planQuota: null, trialQuota: null }],
             limits: [{ key: 'max_photos_per_accommodation', value: 22 }],
-            cycles: []
+            // The annual price is inherited from the previous version (HOS-4516).
+            cycles: ['annual', 'monthly'],
+            prices: [
+                { cycle: 'annual', amount: FIXTURE_PRICE },
+                { cycle: 'monthly', amount: FIXTURE_PRICE }
+            ]
         });
     });
 });

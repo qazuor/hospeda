@@ -33,6 +33,8 @@ interface Props {
 	 * to publish again, anybody else is not (HOS-2610 F-40). Defaults to `owner`.
 	 */
 	readonly audience?: 'owner' | 'tourist';
+	/** Verticals whose plan is already offered by another block of the page (HOS-55). */
+	readonly planOfferedElsewhere?: readonly string[];
 	/** Someone acts inside a client's account: purchases are refused, so no plan link. */
 	readonly readOnly?: boolean;
 }
@@ -60,7 +62,7 @@ const ORIGIN_KEYS = [
 	['uncovered', 'account.subscription.trialSummary.origins.uncovered']
 ] as const;
 
-const { locale, entries, liveSubscriptionVerticals, audience = 'owner', readOnly = false } = Astro.props;
+const { locale, entries, liveSubscriptionVerticals, audience = 'owner', planOfferedElsewhere = [], readOnly = false } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
 const endedPlanMessageKey =
 	audience === 'tourist'
@@ -82,7 +84,7 @@ type SummaryCardView = {
 	};
 };
 
-const views = entries.flatMap<SummaryCardView>(({ vertical, summary }) => {
+const summaryViews = entries.flatMap<SummaryCardView>(({ vertical, summary }) => {
 	const state = resolveTrialSummaryView({
 		summary,
 		hasLiveSubscription: liveSubscriptionVerticals.includes(vertical)
@@ -146,6 +148,9 @@ const views = entries.flatMap<SummaryCardView>(({ vertical, summary }) => {
 		})
 	}];
 });
+const views = summaryViews.map((view) =>
+	planOfferedElsewhere.includes(view.vertical) ? { ...view, plan: undefined } : view
+);
 ---
 
 {

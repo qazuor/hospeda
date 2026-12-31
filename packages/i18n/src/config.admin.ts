@@ -43,26 +43,6 @@ export const adminNamespaces = [
 export type AdminNamespace = (typeof adminNamespaces)[number];
 
 // ---------------------------------------------------------------------------
-// English — admin namespaces only
-// ---------------------------------------------------------------------------
-import adminAiEn from './locales/en/admin-ai.json';
-import adminAuthEn from './locales/en/admin-auth.json';
-import adminBillingEn from './locales/en/admin-billing.json';
-import adminCommonEn from './locales/en/admin-common.json';
-import adminDashboardEn from './locales/en/admin-dashboard.json';
-import adminDirectEmailEn from './locales/en/admin-direct-email.json';
-import adminEntitiesEn from './locales/en/admin-entities.json';
-import adminFiltersEn from './locales/en/admin-filters.json';
-import adminIntegrationsEn from './locales/en/admin-integrations.json';
-import adminMenuEn from './locales/en/admin-menu.json';
-import adminNavEn from './locales/en/admin-nav.json';
-import adminNewsletterEn from './locales/en/admin-newsletter.json';
-import adminPagesEn from './locales/en/admin-pages.json';
-import adminQrCodesEn from './locales/en/admin-qr-codes.json';
-import adminTablesEn from './locales/en/admin-tables.json';
-import adminTabsEn from './locales/en/admin-tabs.json';
-import adminWhatsNewEn from './locales/en/admin-whats-new.json';
-// ---------------------------------------------------------------------------
 // Spanish — admin namespaces only
 // ---------------------------------------------------------------------------
 import adminAiEs from './locales/es/admin-ai.json';
@@ -82,27 +62,6 @@ import adminQrCodesEs from './locales/es/admin-qr-codes.json';
 import adminTablesEs from './locales/es/admin-tables.json';
 import adminTabsEs from './locales/es/admin-tabs.json';
 import adminWhatsNewEs from './locales/es/admin-whats-new.json';
-
-// ---------------------------------------------------------------------------
-// Portuguese — admin namespaces only
-// ---------------------------------------------------------------------------
-import adminAiPt from './locales/pt/admin-ai.json';
-import adminAuthPt from './locales/pt/admin-auth.json';
-import adminBillingPt from './locales/pt/admin-billing.json';
-import adminCommonPt from './locales/pt/admin-common.json';
-import adminDashboardPt from './locales/pt/admin-dashboard.json';
-import adminDirectEmailPt from './locales/pt/admin-direct-email.json';
-import adminEntitiesPt from './locales/pt/admin-entities.json';
-import adminFiltersPt from './locales/pt/admin-filters.json';
-import adminIntegrationsPt from './locales/pt/admin-integrations.json';
-import adminMenuPt from './locales/pt/admin-menu.json';
-import adminNavPt from './locales/pt/admin-nav.json';
-import adminNewsletterPt from './locales/pt/admin-newsletter.json';
-import adminPagesPt from './locales/pt/admin-pages.json';
-import adminQrCodesPt from './locales/pt/admin-qr-codes.json';
-import adminTablesPt from './locales/pt/admin-tables.json';
-import adminTabsPt from './locales/pt/admin-tabs.json';
-import adminWhatsNewPt from './locales/pt/admin-whats-new.json';
 
 // ---------------------------------------------------------------------------
 // Raw admin translations (admin-* namespaces only)
@@ -128,44 +87,8 @@ const rawAdminTranslations = {
         'admin-tabs': adminTabsEs,
         'admin-whats-new': adminWhatsNewEs
     },
-    en: {
-        'admin-ai': adminAiEn,
-        'admin-auth': adminAuthEn,
-        'admin-billing': adminBillingEn,
-        'admin-newsletter': adminNewsletterEn,
-        'admin-nav': adminNavEn,
-        'admin-dashboard': adminDashboardEn,
-        'admin-direct-email': adminDirectEmailEn,
-        'admin-menu': adminMenuEn,
-        'admin-pages': adminPagesEn,
-        'admin-qr-codes': adminQrCodesEn,
-        'admin-tables': adminTablesEn,
-        'admin-common': adminCommonEn,
-        'admin-entities': adminEntitiesEn,
-        'admin-filters': adminFiltersEn,
-        'admin-integrations': adminIntegrationsEn,
-        'admin-tabs': adminTabsEn,
-        'admin-whats-new': adminWhatsNewEn
-    },
-    pt: {
-        'admin-ai': adminAiPt,
-        'admin-auth': adminAuthPt,
-        'admin-billing': adminBillingPt,
-        'admin-newsletter': adminNewsletterPt,
-        'admin-nav': adminNavPt,
-        'admin-dashboard': adminDashboardPt,
-        'admin-direct-email': adminDirectEmailPt,
-        'admin-menu': adminMenuPt,
-        'admin-pages': adminPagesPt,
-        'admin-qr-codes': adminQrCodesPt,
-        'admin-tables': adminTablesPt,
-        'admin-common': adminCommonPt,
-        'admin-entities': adminEntitiesPt,
-        'admin-filters': adminFiltersPt,
-        'admin-integrations': adminIntegrationsPt,
-        'admin-tabs': adminTabsPt,
-        'admin-whats-new': adminWhatsNewPt
-    }
+    en: {},
+    pt: {}
 } as const;
 
 // Flatten all admin translations for easier access

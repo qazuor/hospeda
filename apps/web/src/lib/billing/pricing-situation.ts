@@ -11,6 +11,7 @@ import type { PricingAudience } from '@/lib/billing-i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import { buildSignupCheckoutHref } from './signup-checkout';
+import { readUnitUsage, type UnitUsage } from './unit-usage';
 
 /** Backend situation vertical associated with each pricing audience. */
 export const PRICING_VERTICAL_BY_AUDIENCE: Record<
@@ -257,7 +258,7 @@ export function loadPricingSituation({
 /** Clear memoized reads between isolated tests. */
 export function resetPricingSituationCacheForTests(): void {
     situationPromises.clear();
-    billingUnpublishedPromises.clear();
+    listingNoticesPromises.clear();
 }
 
 /**
@@ -277,27 +278,58 @@ export function hasBillingUnpublishedListing({
     );
 }
 
-const billingUnpublishedPromises = new Map<PricingSituationVertical, Promise<boolean>>();
-/** Load, once per vertical for all cards on the page, whether the host owns a billing-unpublished listing. */
-export function loadBillingUnpublishedListing({
+const listingNoticesPromises = new Map<
+    PricingSituationVertical,
+    Promise<ApiResult<ListingNoticesResponse> | null>
+>();
+
+/** Read the host's listings once per vertical for all cards on the page; `null` when it failed. */
+function loadListingNotices({
+    vertical
+}: {
+    readonly vertical: PricingSituationVertical;
+}): Promise<ApiResult<ListingNoticesResponse> | null> {
+    const slug = PUBLISH_SLUG_BY_PRICING_VERTICAL[vertical];
+    if (!slug) return Promise.resolve(null);
+    let pending = listingNoticesPromises.get(vertical);
+    if (!pending) {
+        pending = Promise.resolve()
+            .then(() => publishApi.listingNotices({ vertical: slug, cookieHeader: undefined }))
+            .catch(() => {
+                // A rejected read is not cached: the next card retries.
+                listingNoticesPromises.delete(vertical);
+                return null;
+            });
+        listingNoticesPromises.set(vertical, pending);
+    }
+    return pending;
+}
+
+/** Whether the host owns a billing-unpublished listing. */
+export async function loadBillingUnpublishedListing({
     vertical
 }: {
     readonly vertical: PricingSituationVertical;
 }): Promise<boolean> {
-    let pending = billingUnpublishedPromises.get(vertical);
-    if (!pending) {
-        const slug = PUBLISH_SLUG_BY_PRICING_VERTICAL[vertical];
-        pending = slug
-            ? publishApi
-                  .listingNotices({ vertical: slug, cookieHeader: undefined })
-                  .then((result) => hasBillingUnpublishedListing({ result }))
-                  .catch(() => {
-                      // A rejected read is not cached: the next card retries.
-                      billingUnpublishedPromises.delete(vertical);
-                      return false;
-                  })
-            : Promise.resolve(false);
-        billingUnpublishedPromises.set(vertical, pending);
-    }
-    return pending;
+    const result = await loadListingNotices({ vertical });
+    return result !== null && hasBillingUnpublishedListing({ result });
+}
+
+/**
+ * What the owner loaded in their complexes and hotels (HOS-55), only where the card offers to
+ * choose its plan. `null` when there is nothing to say: the card then shows no label.
+ *
+ * @param input.vertical - The vertical of the pricing page
+ * @param input.situation - The situation already read; an anonymous visitor never gets here
+ */
+export async function loadPricingUnitUsage({
+    vertical,
+    situation
+}: {
+    readonly vertical: PricingSituationVertical;
+    readonly situation: ApiResult<PricingSituationResponse>;
+}): Promise<UnitUsage | null> {
+    if (vertical !== 'accommodation' || !situation.ok) return null;
+    if (!['CHECKOUT', 'TRIAL', 'SUBSCRIBED'].includes(situation.data.situation)) return null;
+    return readUnitUsage({ result: (await loadListingNotices({ vertical })) ?? undefined });
 }

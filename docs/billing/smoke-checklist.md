@@ -199,7 +199,7 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 
 ### S7 — Promo redemption: Mercado Pago amount-change email (CT-3)
 
-- **Preconditions:** A «N cobros» code created from the editor at `/billing/promo-codes`; a card subscription in the Mercado Pago sandbox.
+- **Preconditions:** A «N cobros» code created from the editor at `/clientes/codigos-promocionales`; a card subscription in the Mercado Pago sandbox.
 - **Steps:** Redeem the code in My Subscription and reread the Mercado Pago preapproval.
 - **Expected:** The 7-bis notice appears on screen, `transaction_amount` is mutated, and Mercado Pago's “El vendedor Hospeda cambió el monto” email reaches the payer (not us).
 - **Evidence:** Screenshot of the notice, the preapproval, and the email.
@@ -417,7 +417,7 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 - **Preconditions:** A monthly `ACTIVE` card principal in staging with a sandbox preapproval; a test customer and a `SUPER_ADMIN`.
 - **Steps:**
   1. Grant one month of temporary courtesy through the service or console until HOS-1592 supplies its route. Read the sandbox preapproval as `paused`, check whether Mercado Pago sent its pause email, and confirm the row is `PAUSED · COURTESY`.
-     From HOS-1592, perform this grant in `/billing/subscriptions/<id>/courtesy`:
+     From HOS-1592, perform this grant in `/clientes/suscripciones/<id>/courtesy`:
      confirm the end date in the panel and an `ACC_1` / `GRANT_COURTESY` audit entry with the grant id.
      Grant another two months and confirm the panel says they are added, the new end date is stored, and MP receives no second pause request.
      On an annual subscription, confirm the panel says unavailable and offers permanent courtesy and a renewal promo.
@@ -472,7 +472,8 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
   2. From the purchase screen, choose a compatible addon under the grant; inspect the `ACTIVE` instance and its `title_anchor_id`, then revoke the grant.
   3. Open a paid `LISTING` boost summary for a draft listing and a published listing. Read the notice before confirming either.
   4. Buy the recurring addon from the screen and follow checkout back to `/es/mi-cuenta/complementos/?compra=…`; observe processing until `ACTIVE`.
-- **Expected:** The new checkout uses the new price while the old instance keeps its version; the unpermitted admin gets 403. The grant choice is `ACTIVE` without a sandbox preapproval or order and becomes `CANCELLED` without a provider call when revoked. The draft summary warns that the boost is charged while hidden, and the published summary has no warning. The recurring checkout returns to the localized purchase screen and reaches `ACTIVE`. One-time offers do not appear on the web purchase screen.
+  5. (HOS-4522) On an account with a paid recurring addon and no plan other than a live grant signed with `includesAddons: false`, open the revocation in the admin and read the preview, then revoke. Creating the grant while the paid plan is still live keeps the addon; cancelling the plan first ends it.
+- **Expected:** The new checkout uses the new price while the old instance keeps its version; the unpermitted admin gets 403. The grant choice is `ACTIVE` without a sandbox preapproval or order and becomes `CANCELLED` without a provider call when revoked. The draft summary warns that the boost is charged while hidden, and the published summary has no warning. The recurring checkout returns to the localized purchase screen and reaches `ACTIVE`. One-time offers do not appear on the web purchase screen. In step 5 the preview names the paid addon, and the revocation leaves its instance and complement `CANCELLED`, its sandbox preapproval cancelled, one `billing.addon-cancelled` email, and a `COMPLEMENTO_CON_PERIODO_COBRADO_POR_REVOCACION` mark when the charged period is still open. Nothing is refunded.
 - **Evidence:** Admin API responses, read-only addon product and instance rows, grant anchor, sandbox preapprovals and orders, purchase screen captures, checkout return URL and purchase status reads.
 - **Covers:** AC:B10:8, AC:B10:11, AC:B10:12, AC:B10:13; TEST:B10:9, TEST:B10:13, TEST:B10:14, TEST:B10:15.
 - **Nota:** pago único: ver HOS-2179.
@@ -482,6 +483,7 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
   - Step 2, the free addon under an `includesAddons` grant, without a provider, cancelled on revoke: `hueco`.
   - Step 3, the draft and published summaries: `e2e: billing/billing-23-addon-hidden-listing-notice.spec.ts:${status} RECURRING: summary and correct pre-confirmation notice (PR)`.
   - Step 4, the redirect from the real checkout: `sólo MP real`. The screen at `?compra=…` waits until `ACTIVE`, and one-time offers are absent: `hueco`.
+  - Step 5, the paid addon previewed and cancelled on revoke: `hueco` in e2e; the integration test `permanent-grant-revoke-orphans.test.ts` covers it against the fake provider.
 
 ### S21 — B10 addon exit and end-to-end rehearsal (HOS-1596)
 
@@ -562,6 +564,102 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 | Date | Executor | PR | Result | Notes |
 | --- | --- | --- | --- | --- |
 | | | | | |
+
+### S25 — A plan change whose card Mercado Pago rejects (HOS-4525)
+
+- **Preconditions:** An `ACTIVE` card subscription on `staging` (MP sandbox) and a rejected test card
+  (holder `OTHE`).
+- **Steps:**
+  1. Start a plan change and pay with the rejected card, then go back to «Mi suscripción».
+  2. Press «Terminar el pago en Mercado Pago».
+  3. Repeat step 1 with a new plan change and, without pressing anything, wait for the next
+     `billing-creations-sweep` run (minute 1 + 5n).
+  4. Start the plan change once more and pay with an approved card.
+- **Expected:** In steps 2 and 3 the pending row becomes `CHARGE_DECLINED`, the current subscription
+  stays `ACTIVE`, and its card says the change could not be completed and offers «Cambiar de plan».
+  Step 2 never opens the Mercado Pago page. Exactly one `billing.attempt-not-completed` mail exists
+  per rejected attempt, and no `payment` row. Step 4 completes the change.
+- **Evidence:** Read-only `GET /preapproval/{id}` (`cancelled`); the `subscription`, `payment` and
+  `email_outbox` rows; the job's `cron_runs` row (`details.providerCancelled.closed`); screenshots.
+- **Covers:** HOS-4525 (`TRANS:B:S41`).
+- **Coverage:**
+  - Mercado Pago cancelling the preapproval after rejecting the card validation: `sólo MP real`.
+
+### S26 — A rejected first payment keeps the referee discount for another vertical (HOS-4534)
+
+- **Preconditions:** On `staging` (MP sandbox), the referral program enabled with a referee code
+  valid for every vertical; a new account signed up through a referral link, with no subscription
+  and a draft listing in two verticals; a rejected test card (holder `OTHE`).
+- **Steps:**
+  1. Subscribe to a monthly plan of the first vertical and pay with the rejected card.
+  2. Wait until the subscription is `CHARGE_DECLINED` and its `provider_link.cancelled_seen_at` is
+     set.
+  3. Subscribe to a monthly plan of the second vertical and stop at the Mercado Pago page.
+- **Expected:** The Mercado Pago page of step 3 shows the discounted amount. The single
+  `promo_redemption` row of the account now points at the second subscription.
+- **Evidence:** The `subscription`, `provider_link` and `promo_redemption` rows after steps 2 and 3;
+  a screenshot of the Mercado Pago page.
+- **Covers:** HOS-4534.
+- **Coverage:**
+  - The carry and its two refusals (not seen cancelled, covered period): integration
+    `checkout-promos-review.test.ts`, block M2.
+
+### S27 — An addon kept by an open plan checkout ends with it (HOS-4523)
+
+- **Preconditions:** On `staging` (MP sandbox), an account with a paid recurring addon and no plan
+  other than a live grant signed with `includesAddons: false`, as in the HOS-4522 step above.
+- **Steps:**
+  1. Subscribe to a plan of a vertical the addon covers and stop at the Mercado Pago page.
+  2. Revoke the grant in the admin.
+  3. Cancel the pending subscription from «Mi suscripción».
+  4. Wait for the next `subscription-window-expiry` run (every 15 minutes).
+- **Expected:** After step 2 the addon is still `ACTIVE`. After step 4 the addon and its
+  subscription are `CANCELLED`, its preapproval is cancelled in Mercado Pago, the account received
+  one addon-cancelled mail and there is no refund.
+- **Evidence:** The `addon_instance`, `subscription` and `refund` rows after steps 2 and 4; the
+  preapproval read at the provider.
+- **Covers:** HOS-4523.
+- **Coverage:**
+  - The preapproval of the addon ending at Mercado Pago: `sólo MP real`.
+
+### S28 — A paid addon activates without its authorization notice (HOS-4526)
+
+- **Preconditions:** On `staging` (MP sandbox), an account with a paid plan and no recurring addon.
+- **Steps:**
+  1. Buy a recurring addon with an approved card and wait for the first charge to be credited.
+  2. Check in `provider_notification` whether the `subscription_preapproval` notice arrived before
+     the next `subscription-window-expiry` run (every 15 minutes).
+  3. Read `details.creditedAddons` of that job's `cron_runs` row.
+- **Expected:** The addon and its subscription are `ACTIVE` once, however they were activated, and
+  `creditedAddons.failed` is 0. If the notice was late or missing, `creditedAddons.activated`
+  counts the addon.
+- **Evidence:** The `addon_instance`, `subscription`, `payment` and `provider_notification` rows;
+  the `cron_runs` row.
+- **Covers:** HOS-4526.
+- **Coverage:**
+  - The recovery with the notice missing: integration `addon-credited-pending-recovery.test.ts`. On
+    staging the notice normally arrives, so the step may only show that nothing breaks.
+
+### S29 — A plan version is published with its prices (HOS-4516)
+
+- **Preconditions:** On `staging`, a super admin, a plan on sale with a monthly and an annual price,
+  and an account subscribed to it.
+- **Steps:**
+  1. In the admin plan catalog, open the publish form of that plan and read the price of each cycle.
+  2. Change only the monthly price, ask for the review and publish.
+  3. Open the public plans page and start a purchase of that plan, without paying.
+  4. In the form, check a cycle without a price and ask for the review.
+  5. Publish the plan again with its original monthly price.
+- **Expected:** The form starts from the current prices. The review shows the previous and the new
+  price. The plan never leaves the public page, and the page and the checkout show the new monthly
+  price and the same annual one. Step 4 is rejected before the review. The existing subscription keeps
+  its plan version and its amount.
+- **Evidence:** The `billing_option` rows of both versions; the `billing_option.price_set` event; the
+  `subscription` row before and after; the public page.
+- **Covers:** HOS-4516.
+- **Coverage:**
+  - The rules and the saved rows: integration `plan-publication.prices.test.ts`.
+  - The public page and the checkout after a real publication: this step.
 
 ## Part 2 — Production (cutover step 5c)
 
@@ -674,7 +772,7 @@ This part is TEST:B13a:15 and TEST:U1:20.
 
 - **Preconditions:** The owner's internal production account has an `ACTIVE` monthly card subscription and an approved amount.
 - **Steps:** Grant one month of temporary courtesy through the service or console until HOS-1592 supplies its route; read the Mercado Pago preapproval as `paused` and check its provider email. Confirm revocation through the admin route; read the preapproval as `authorized`, compare its `next_payment_date` with the date in our `billing.courtesy-revoked` email, and check the provider resume email.
-  From HOS-1592, perform the grant and revocation in `/billing/subscriptions/<id>/courtesy` with the internal monthly account: verify the grant end date and audit entry, the loss/no-refund/`ACTIVE`/predicted-date confirmation, the confirmed result date, and both provider emails.
+  From HOS-1592, perform the grant and revocation in `/clientes/suscripciones/<id>/courtesy` with the internal monthly account: verify the grant end date and audit entry, the loss/no-refund/`ACTIVE`/predicted-date confirmation, the confirmed result date, and both provider emails.
 - **Expected:** The subscription moves `PAUSED · COURTESY` → `ACTIVE`; the next charge dates agree, and both provider emails are observed.
 - **Evidence:** Read-only subscription, pause, grant and outbox rows; read-only provider preapproval reads; both provider emails and our notice.
 - **Covers:** AC:B9b:11, AC:B9b:13, AC:B9b:14; TEST:B9b:11, TEST:B9b:13, TEST:B9b:14, TEST:B9b:15.

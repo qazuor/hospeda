@@ -113,6 +113,28 @@ describe('TEST:V8a:7 listing notices contract (HOS-1492, H2)', () => {
         expect(result.success).toBe(true);
     });
 
+    it('accepts the units of a complex or hotel, and only of those families (HOS-55)', () => {
+        const parse = (family: string) =>
+            ListingNoticesResponseSchema.safeParse({
+                trialRunning: false,
+                items: [
+                    {
+                        listingId: LISTING_ID,
+                        name: 'Cabañas del Río',
+                        publicationStatus: 'PUBLISHED',
+                        recurringListingAddons: 0,
+                        recurringListingAddonItems: [],
+                        notices: [],
+                        units: { family, unitNoun: 'CABIN', loaded: 6, underCap: 4 }
+                    }
+                ]
+            }).success;
+
+        expect(parse('COMPLEX')).toBe(true);
+        expect(parse('HOTEL')).toBe(true);
+        expect(parse('SINGLE')).toBe(false);
+    });
+
     it('requires a listing name', () => {
         const result = ListingNoticesResponseSchema.safeParse({
             trialRunning: false,

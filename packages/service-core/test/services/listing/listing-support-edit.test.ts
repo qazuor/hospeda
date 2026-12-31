@@ -172,6 +172,29 @@ describe('assertSupportEditContentOnly', () => {
         expect(result).toEqual({ rejectedFields: [] });
     });
 
+    it('accepts the primary and the additional destinations (HOS-3244)', async () => {
+        for (const data of [
+            { destinationId: LISTING_ID },
+            { additionalDestinationIds: [LISTING_ID] },
+            { destinationId: LISTING_ID, additionalDestinationIds: [] }
+        ]) {
+            expect(
+                await inScope(OWNER_ID, async () => assertSupportEditContentOnly({ data }))
+            ).toEqual({ rejectedFields: [] });
+        }
+    });
+
+    it('refuses slug even next to a destination, and names only slug', async () => {
+        await expect(
+            inScope(OWNER_ID, async () =>
+                assertSupportEditContentOnly({ data: { destinationId: LISTING_ID, slug: 'otro' } })
+            )
+        ).rejects.toMatchObject({
+            code: 'FORBIDDEN',
+            message: 'Action 15 edits content only; not allowed: slug'
+        });
+    });
+
     it('rejects a non-content field inside an action-15 scope', async () => {
         await expect(
             inScope(OWNER_ID, async () =>

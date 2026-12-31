@@ -41,7 +41,10 @@ describe('P-131 ScheduledChangeUndo', () => {
         expect(screen.getByTestId('scheduled-change-undo')).toHaveTextContent(
             'Seguís con Premium ($ 65.000 por mes) y no pasás a Básico.'
         );
+        const trigger = screen.getByRole('button', { name: 'Cancelar el cambio programado' });
+        expect(trigger).toBeDisabled();
         fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+        expect(trigger).toBeEnabled();
         expect(mocks.requestPlanChange).not.toHaveBeenCalled();
     });
 

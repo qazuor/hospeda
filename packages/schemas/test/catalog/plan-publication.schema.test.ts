@@ -159,3 +159,32 @@ it('accepts a publication change whose from/to keys are omitted (zod 4.3.6 parit
     const result = PlanPublicationChangeSchema.safeParse({ key: 'rank', kind: 'setting' });
     expect(result.success).toBe(true);
 });
+
+describe('HOS-4516 the prices of a version being published', () => {
+    const parse = (prices: unknown) =>
+        PreviewPlanVersionRequestSchema.safeParse({ ...content, prices }).success;
+
+    it('accepts one positive integer price per cycle, or none', () => {
+        expect(parse(undefined)).toBe(true);
+        expect(
+            parse([
+                { cycle: 'monthly', amount: 3_500_000 },
+                { cycle: 'annual', amount: 35_000_000 }
+            ])
+        ).toBe(true);
+    });
+
+    it.each([
+        [[{ cycle: 'monthly', amount: 0 }]],
+        [[{ cycle: 'monthly', amount: 10.5 }]],
+        [[{ cycle: 'weekly', amount: 1000 }]],
+        [
+            [
+                { cycle: 'monthly', amount: 1000 },
+                { cycle: 'monthly', amount: 2000 }
+            ]
+        ]
+    ])('rejects %j', (prices) => {
+        expect(parse(prices)).toBe(false);
+    });
+});

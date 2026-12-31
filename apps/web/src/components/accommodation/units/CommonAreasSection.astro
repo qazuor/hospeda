@@ -1,0 +1,47 @@
+---
+/**
+ * @file CommonAreasSection.astro
+ * @description The spaces the guests of a complex or hotel share, each once, with its hours and
+ * whether it costs extra (HOS-55). The owner's texts are plain text, never set as HTML.
+ */
+import { ClockIcon } from '@repo/icons';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import type { CommonAreaView } from '@/lib/units/unit-group-view';
+import UnitCover from './UnitCover.astro';
+import styles from './Units.module.css';
+
+interface Props {
+    readonly areas: readonly CommonAreaView[];
+    readonly locale: SupportedLocale;
+}
+
+const { areas, locale } = Astro.props;
+if (areas.length === 0) return;
+
+const { t } = createTranslations(locale);
+---
+
+<section class={styles.section} aria-labelledby="common-areas-title" data-common-areas>
+    <h2 id="common-areas-title" class={styles.title}>{t('accommodations.units.commonAreas.title')}</h2>
+    <ul class={styles.areas}>
+        {areas.map((area) => (
+            <li class={styles.area} data-common-area>
+                {area.cover && <UnitCover cover={area.cover} locale={locale} />}
+                <div class={styles.body}>
+                    <h3 class={styles.name} lang={area.name.lang}>{area.name.text}</h3>
+                    {area.schedule && (
+                        <p class={styles.schedule}>
+                            <ClockIcon size={18} aria-hidden="true" />
+                            <span>{t('accommodations.units.commonAreas.schedule')}{' '}<span lang={area.schedule.lang}>{area.schedule.text}</span></span>
+                        </p>
+                    )}
+                    <p class={styles.kind}>{area.costLabel}</p>
+                    {area.description && (
+                        <p class={styles.description} lang={area.description.lang}>{area.description.text}</p>
+                    )}
+                </div>
+            </li>
+        ))}
+    </ul>
+</section>

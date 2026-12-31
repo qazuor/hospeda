@@ -116,6 +116,7 @@ vi.mock('@repo/db', async (importOriginal) => {
         AccommodationMediaModel: vi.fn(function () {
             return mediaModelFake;
         }),
+        lockListingCover: vi.fn(),
         withTransaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn({ __tx: true }))
     };
 });

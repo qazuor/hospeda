@@ -190,6 +190,13 @@
             "subject": "subscription"
         },
         {
+            "file": "packages/service-core/src/services/billing/addon/cancel-addons-after-closed-checkout.service.ts",
+            "symbol": "findClosedCheckoutsWithLiveAddons",
+            "row": 6,
+            "why": "HOS-4523: el pase sobre las compras de plan cerradas deja afuera los pares (user, vertical) donde ya hay una principal en alguna de las seis filas vivas; ya no hay nada que cancelar ahí.",
+            "subject": "subscription"
+        },
+        {
             "file": "packages/service-core/src/services/billing/addon/addon-instance-a5.ts",
             "symbol": "applyA5",
             "row": 18,
@@ -272,6 +279,13 @@
             "row": 19,
             "subject": "addon_instance",
             "why": "AC:B9a:7 (HOS-1634): revocar lee las instancias vivas tituladas por sus anclas."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/addons-without-plan.ts",
+            "symbol": "findAddonsWithoutPlan",
+            "row": 18,
+            "subject": "addon_instance",
+            "why": "HOS-4522 y HOS-4523: los complementos que una revocación o una compra de plan cerrada dejan sin plan son las instancias del desde de A5 (PENDING_AUTHORIZATION y ACTIVE) del dueño; A5 decide y escribe."
         },
         {
             "file": "packages/service-core/src/services/billing/grant/permanent-grant-preview.ts",
@@ -414,6 +428,12 @@
             "symbol": "lostPaymentsQuery",
             "row": null,
             "why": "AC-F7a (HOS-3711): the money reads take liftedAt of an already lifted lost-chargeback mark as the date the money was lost; read only, it never treats the mark as open."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/insights/list-unpaid.service.ts",
+            "symbol": "readUnpaidPage",
+            "row": null,
+            "why": "AC-F7a-8.1 (HOS-3737): the unpaid list names CHARGEBACK as the cause when the subscription has an already lifted CONTRACARGO mark with outcome UPHELD; read only, it never treats the mark as open."
         },
         {
             "file": "packages/service-core/src/services/billing/reconciliation/open-reconciliation-mark.service.ts",

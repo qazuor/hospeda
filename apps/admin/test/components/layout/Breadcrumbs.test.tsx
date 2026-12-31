@@ -62,57 +62,61 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
     });
 
     it('a menu page shows the name the menu uses, and its section prefix the section', () => {
-        pathnameHolder.current = '/billing/promo-codes';
+        pathnameHolder.current = '/clientes/codigos-promocionales';
         render(<Breadcrumbs />);
         expect(screen.getByText('Inicio')).toBeInTheDocument();
-        // `/billing` serves no page: it reads as the section of the screen.
-        expect(screen.getAllByText('Comercial').length).toBeGreaterThan(0);
+        // `/clientes` serves no page: it reads as the section of the screen.
+        expect(screen.getAllByText('Clientes y cobros').length).toBeGreaterThan(0);
         expect(screen.getByText('Códigos promocionales')).toBeInTheDocument();
     });
 
     it('a sidebar link reads as its own name even where the section lands on it (H2)', () => {
-        pathnameHolder.current = '/access/users';
+        pathnameHolder.current = '/clientes/usuarios';
         render(<Breadcrumbs />);
         expect(screen.getByText('Inicio')).toBeInTheDocument();
-        // `/access` serves no page: the section of the current screen.
-        expect(screen.getByText('Comunidad')).toBeInTheDocument();
-        // The menu link wins for its own route: the menu says «Todos los
-        // usuarios», so the crumb does too — not the section's name again.
-        expect(screen.getByText('Todos los usuarios')).toBeInTheDocument();
-        expect(screen.getAllByText('Comunidad')).toHaveLength(1);
+        // `/clientes` serves no page: the section of the current screen.
+        expect(screen.getByText('Clientes y cobros')).toBeInTheDocument();
+        // The menu link wins for its own route: the menu says «Usuarios», so the crumb does too — not the section's name again.
+        expect(screen.getByText('Usuarios')).toBeInTheDocument();
+        expect(screen.getAllByText('Clientes y cobros')).toHaveLength(1);
     });
 
     it('a first segment shared by several sections reads as the section of the screen (H2)', () => {
-        pathnameHolder.current = '/platform/ops/logs';
+        pathnameHolder.current = '/platform/location-duplicates';
         render(<Breadcrumbs />);
         expect(screen.getByText('Inicio')).toBeInTheDocument();
-        // `/platform` also hosts a Catálogo link: it follows the screen.
-        expect(screen.getByText('Plataforma')).toBeInTheDocument();
-        expect(screen.queryByText('Catálogo')).not.toBeInTheDocument();
-        expect(screen.getByText('Operaciones del sistema')).toBeInTheDocument();
-        expect(screen.getByText('Logs de aplicación')).toBeInTheDocument();
+        // `/platform` also hosts links of «Clientes y cobros»: it follows the screen.
+        expect(screen.getByText('Pendientes')).toBeInTheDocument();
+        expect(screen.queryByText('Clientes y cobros')).not.toBeInTheDocument();
     });
 
-    it('the platform configuration page reads section, group and link names (H2)', () => {
-        pathnameHolder.current = '/platform/configuration/seo';
+    it('the logs page reads its section and link names at the new address (HOS-4234)', () => {
+        pathnameHolder.current = '/plataforma/logs';
+        render(<Breadcrumbs />);
+        expect(screen.getByText('Plataforma')).toBeInTheDocument();
+        expect(screen.getByText('Logs')).toBeInTheDocument();
+    });
+
+    it('the SEO page reads its section and link names at the new address (H2)', () => {
+        pathnameHolder.current = '/plataforma/seo';
         render(<Breadcrumbs />);
         expect(screen.getByText('Plataforma')).toBeInTheDocument();
         expect(screen.queryByText('Catálogo')).not.toBeInTheDocument();
-        expect(screen.getByText('Configuración general')).toBeInTheDocument();
-        expect(screen.getByText('SEO defaults')).toBeInTheDocument();
+        expect(screen.queryByText('Configuración')).not.toBeInTheDocument();
+        expect(screen.getByText('SEO')).toBeInTheDocument();
     });
 
     it('a detail id shows the generic detail label without entity context', () => {
-        pathnameHolder.current = '/access/users/00000000-0000-4000-8000-000000000001';
+        pathnameHolder.current = '/clientes/usuarios/00000000-0000-4000-8000-000000000001';
         render(<Breadcrumbs />);
-        // `/access` reads as the section; `/access/users` as the menu link.
-        expect(screen.getAllByText('Comunidad')).toHaveLength(1);
-        expect(screen.getByText('Todos los usuarios')).toBeInTheDocument();
+        // `/clientes` reads as the section; `/clientes/usuarios` as the menu link.
+        expect(screen.getAllByText('Clientes y cobros')).toHaveLength(1);
+        expect(screen.getByText('Usuarios')).toBeInTheDocument();
         expect(screen.getByText('Detalle')).toBeInTheDocument();
     });
 
     it('the entity name replaces the id when the page hands it over', () => {
-        pathnameHolder.current = `/access/users/${UUID}`;
+        pathnameHolder.current = `/clientes/usuarios/${UUID}`;
         render(<Breadcrumbs entityContext={{ name: 'Juan Pérez', type: 'user' }} />);
         expect(screen.getByText('Juan Pérez')).toBeInTheDocument();
         expect(screen.queryByText('Detalle')).not.toBeInTheDocument();
@@ -123,17 +127,17 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         render(<Breadcrumbs />);
         // `/accommodations` is a sidebar link's own route: the menu name wins
         // over the section that lands there.
-        expect(screen.getByText('Listado')).toBeInTheDocument();
+        expect(screen.getByText('Alojamientos')).toBeInTheDocument();
         expect(screen.getByText('Detalle')).toBeInTheDocument();
         expect(screen.getByText('Galería')).toBeInTheDocument();
     });
 
     it('no real screen falls back to the raw segment', () => {
         const cases: readonly string[] = [
-            '/account/security/change-password',
-            '/ai/usage',
-            '/events/organizers/00000000-0000-4000-8000-000000000001/contact',
-            '/billing/reconciliation/00000000-0000-4000-8000-000000000001/events'
+            '/cuenta/seguridad/cambiar-clave',
+            '/ia/gasto-whatsapp',
+            '/contenido/organizadores/00000000-0000-4000-8000-000000000001/contact',
+            '/clientes/conciliacion/00000000-0000-4000-8000-000000000001/events'
         ];
         for (const pathname of cases) {
             pathnameHolder.current = pathname;

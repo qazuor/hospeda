@@ -1236,5 +1236,99 @@
     "serp": {
         "description": "{{name}}: accommodation in the Entre Ríos Litoral. See photos, amenities and prices, and contact the host directly.",
         "descriptionAt": "{{name}}: accommodation in {{place}}. See photos, amenities and prices, and contact the host directly."
+    },
+    "units": {
+        "title": {
+            "feminine": "Choose your {{noun}}",
+            "masculine": "Choose your {{noun}}"
+        },
+        "titleBeds": "Choose your bed",
+        "titleBedsAndUnits": "Choose your bed or {{noun}}",
+        "forGuests": "{{units}} for {{capacity}}",
+        "samePlace": {
+            "feminine": "{{units}}, all on the same grounds.",
+            "masculine": "{{units}}, all on the same grounds."
+        },
+        "beds_one": "{{count}} bed",
+        "beds_other": "{{count}} beds",
+        "inDorms_one": "{{beds}} in a dorm",
+        "inDorms_other": "{{beds}} in dorms",
+        "privateUnits": {
+            "feminine_one": "{{count}} private {{noun}}",
+            "feminine_other": "{{count}} private {{noun}}",
+            "masculine_one": "{{count}} private {{noun}}",
+            "masculine_other": "{{count}} private {{noun}}"
+        },
+        "card": {
+            "identical_one": "There is {{count}}",
+            "identical_other": "There are {{count}} alike",
+            "studio": "studio",
+            "bedrooms_one": "{{count}} bedroom",
+            "bedrooms_other": "{{count}} bedrooms",
+            "guests_one": "Up to {{count}} person",
+            "guests_other": "Up to {{count}} people",
+            "wholeUnit": {
+                "feminine": "Entire {{noun}}",
+                "masculine": "Entire {{noun}}"
+            },
+            "dorm": "Dorm",
+            "dormBeds_one": "{{count}}-bed dorm",
+            "dormBeds_other": "{{count}}-bed dorm",
+            "soldByBed": "Sold by the bed",
+            "soldByBedCount_one": "{{count}} bed, sold by the bed",
+            "soldByBedCount_other": "{{count}} beds, sold by the bed",
+            "guestPerBed": "1 person per bed",
+            "bathrooms_one": "{{count}} bathroom",
+            "bathrooms_other": "{{count}} bathrooms",
+            "privateBathroom": "Private bathroom",
+            "sharedBathroom": "Shared bathroom",
+            "dormBathroom": "Bathroom in the dorm",
+            "area": "{{count}} m²",
+            "perNight": "per night",
+            "perBedAndNight": "per bed, per night",
+            "consultAbout": "Inquire about {{name}}",
+            "amenities": "Amenities of {{name}}",
+            "photoAlt": "Photo of {{name}}"
+        },
+        "bed": {
+            "SINGLE": {
+                "full_one": "{{count}} single bed",
+                "full_other": "{{count}} single beds",
+                "short_one": "{{count}} single",
+                "short_other": "{{count}} singles"
+            },
+            "DOUBLE": {
+                "full_one": "{{count}} double bed",
+                "full_other": "{{count}} double beds",
+                "short_one": "{{count}} double",
+                "short_other": "{{count}} doubles"
+            },
+            "QUEEN": {
+                "full_one": "{{count}} queen bed",
+                "full_other": "{{count}} queen beds",
+                "short_one": "{{count}} queen",
+                "short_other": "{{count}} queens"
+            },
+            "KING": {
+                "full_one": "{{count}} king bed",
+                "full_other": "{{count}} king beds",
+                "short_one": "{{count}} king",
+                "short_other": "{{count}} kings"
+            },
+            "BUNK": {
+                "full_one": "{{count}} bunk bed",
+                "full_other": "{{count}} bunk beds"
+            },
+            "SOFA_BED": {
+                "full_one": "{{count}} sofa bed",
+                "full_other": "{{count}} sofa beds"
+            }
+        },
+        "commonAreas": {
+            "title": "Common areas",
+            "included": "Included",
+            "paidExtra": "Extra cost",
+            "schedule": "Hours:"
+        }
     }
 }

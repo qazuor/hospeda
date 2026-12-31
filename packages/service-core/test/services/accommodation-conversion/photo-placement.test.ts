@@ -9,7 +9,7 @@ import {
     type ConversionPhotoCaps,
     placeConversionPhotos
 } from '../../../src/services/accommodation-conversion/photo-placement';
-import { countingIds, listing, photo, sourceOf, uuid } from './conversion.fixtures';
+import { complex, countingIds, listing, photo, sourceOf, uuid } from './conversion.fixtures';
 
 const source = sourceOf([
     listing(1),
@@ -90,6 +90,28 @@ describe('caps', () => {
             '301 archived',
             '302 archived'
         ]);
+    });
+
+    it('nor the photo a complex sent to replace its cover', () => {
+        const proposal = photo(uuid(104), { sortOrder: 8, isCoverProposal: true });
+        const own = complex();
+        const into = sourceOf([complex({ photos: [...own.photos, proposal] }), listing(2)]);
+        const plan = buildConversionProposal({
+            source: into,
+            family: 'COMPLEX',
+            newId: countingIds()
+        });
+        const general = {
+            ...plan,
+            photos: plan.photos.map(({ photoId }) => ({ destination: 'GENERAL' as const, photoId }))
+        };
+        const placed = placeConversionPhotos({
+            source: into,
+            plan: general,
+            caps: { gallery: 2, unitGroup: 1 }
+        });
+        // One place is taken by the photo 102; the cover and the proposal take none.
+        expect(placed.map(({ isArchived }) => isArchived)).toEqual([false, true]);
     });
 
     it('the cover never is archived, though it is the last one', () => {

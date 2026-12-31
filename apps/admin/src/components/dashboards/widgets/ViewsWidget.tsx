@@ -15,7 +15,6 @@
 import type { TrackableEntityType } from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { resolveLabel } from '@/config/ia/primitives';
 import type { Widget } from '@/config/ia/schema';
 import { useDashboardResolver } from '@/contexts/dashboard-resolver-context';
 import { useTranslations } from '@/hooks/use-translations';
@@ -41,7 +40,7 @@ import {
  */
 export interface AdminViewKpi {
     readonly key: string;
-    readonly label: { readonly es: string; readonly en: string; readonly pt: string };
+    readonly label: string;
     readonly value: number;
     readonly accent: string;
     readonly icon: string;
@@ -204,7 +203,7 @@ export function ViewsWidget({ widget }: ViewsWidgetProps) {
         staleTime: 60_000
     });
 
-    const displayLabel = resolveLabel({ label: widget.label });
+    const displayLabel = widget.label;
 
     const windowToggle = (
         <WindowToggle

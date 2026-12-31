@@ -19,7 +19,7 @@ import {
 } from '../../src/features/tags/user-moderation/config/user-moderation-tags.config';
 
 const routeSrc = readFileSync(
-    resolve(__dirname, '../../src/routes/_authed/tags/user-moderation/index.tsx'),
+    resolve(__dirname, '../../src/routes/_authed/contenido/etiquetas/usuarios/index.tsx'),
     'utf8'
 );
 
@@ -47,8 +47,8 @@ describe('T-015 — userModerationTagsConfig shape', () => {
             expect(userModerationTagsConfig.name).toBe('user-moderation-tags');
         });
 
-        it('basePath is "/tags/user-moderation"', () => {
-            expect(userModerationTagsConfig.basePath).toBe('/tags/user-moderation');
+        it('basePath is "/contenido/etiquetas/usuarios"', () => {
+            expect(userModerationTagsConfig.basePath).toBe('/contenido/etiquetas/usuarios');
         });
 
         it('entityKey is "tag"', () => {

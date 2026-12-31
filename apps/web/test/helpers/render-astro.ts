@@ -45,16 +45,25 @@ async function loadAstroVite(): Promise<ViteModule> {
     return import(pathToFileURL(vitePath).href);
 }
 
+/** What the server knows of a request when it renders a page. */
+export interface AstroPageContext {
+    readonly params: Record<string, string>;
+    readonly locals: Record<string, unknown>;
+    readonly url: string;
+}
+
 /** A running renderer. Close it in `afterAll`. */
 export interface AstroRenderer {
     /**
      * @param input.component - Path from the app root, e.g. `/src/components/X.astro`.
      * @param input.props - Its props.
+     * @param input.page - Only for a page: its route params, its `locals` and its address.
      * @returns The HTML the server would send for it.
      */
     readonly render: (input: {
         readonly component: string;
         readonly props: Record<string, unknown>;
+        readonly page?: AstroPageContext;
     }) => Promise<string>;
     readonly close: () => Promise<void>;
 }
@@ -116,9 +125,17 @@ export async function createAstroRenderer(): Promise<AstroRenderer> {
         entrypoint: '@astrojs/react/client.js'
     });
     return {
-        render: async ({ component, props }) => {
+        render: async ({ component, props, page }) => {
             const loaded = await server.ssrLoadModule(component);
-            return container.renderToString(loaded.default as never, { props });
+            return container.renderToString(loaded.default as never, {
+                props,
+                ...(page && {
+                    params: page.params,
+                    locals: page.locals as never,
+                    request: new Request(page.url),
+                    partial: false
+                })
+            });
         },
         close: () => server.close()
     };

@@ -168,6 +168,7 @@ import {
     newsletterProtectedRoutes,
     newsletterPublicRoutes
 } from './newsletter';
+import { adminOutgoingMailRoutes } from './outgoing-mail/index.js';
 import {
     adminOwnerPromotionRoutes,
     protectedOwnerPromotionRoutes,
@@ -199,6 +200,7 @@ import {
 } from './partners';
 import { adminEmptyPartnerPresenceRoute } from './partners/admin/empty-presence';
 import { adminModeratePartnerPresenceRoute } from './partners/admin/presence-moderation';
+import { adminPendingWorkRoutes } from './pending-work/admin';
 import { adminPlanCatalogRoutes } from './plan-catalog/admin/index.js';
 import { publicPlanCatalogRoutes } from './plan-catalog/public/index.js';
 import { adminPlatformSettingsRoutes } from './platform-settings/admin/index.js';
@@ -833,6 +835,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Admin webhooks and auth monitoring
         app.route('/api/v1/admin/webhooks', adminWebhookRouter);
         app.route('/api/v1/admin/auth', adminAuthRoutes);
+        app.route('/api/v1/admin/pending-work', adminPendingWorkRoutes);
 
         // Moderation aggregation — pending count across content entities (SPEC-155 T-010)
         app.route('/api/v1/admin/moderation', adminModerationRoutes);
@@ -865,6 +868,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/billing/referrals', adminBillingReferralRoutes);
         app.route('/api/v1/admin/billing-prices', adminBillingPriceRoutes);
         app.route('/api/v1/admin/billing-insights', adminBillingInsightsRoutes);
+        app.route('/api/v1/admin/outgoing-mail', adminOutgoingMailRoutes);
         app.route('/api/v1/admin/plan-migrations', adminPlanMigrationRoutes);
         app.route('/api/v1/admin/billing-addon-products', adminBillingAddonProductRoutes);
         app.route('/api/v1/admin/addon-catalog', adminAddonCatalogRoutes);

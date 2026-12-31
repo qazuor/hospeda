@@ -79,7 +79,7 @@ El admin arma, sobre una propuesta inicial:
 - Comodidades: cada una queda "de todos" o "de la unidad". Propuesta: las que están en todas las fichas son de todos.
 - Fotos: cada una queda general o de un grupo. Propuesta: las de los orígenes van a su grupo; las de la destino quedan generales. **Cada foto se mueve, no se copia**: dos filas con el mismo archivo harían que borrar una rompa la otra. Para publicar, el grupo de la destino necesita al menos una; la previa lo pide.
 
-- Portada: **una sola**, elegida entre las fotos generales. Propuesta: la de la destino. Las portadas de los orígenes pasan a ser fotos comunes y cuentan en el tope de su nuevo lugar.
+- Portada: **una sola**, elegida entre las fotos generales y ya aprobada por moderación; si no, el plan se rechaza. Se vuelve a comprobar al aplicar. Propuesta: la de la destino, si está aprobada. También puede no haber ninguna. Las portadas de los orígenes pasan a ser fotos comunes y cuentan en el tope de su nuevo lugar.
 
 Precio: `price.price` está en unidades enteras de la moneda, con decimales; pasa a `price_minor` multiplicando por 100 y redondeando a entero. Si la ficha no tiene precio, el grupo queda incompleto y esa unidad en borrador.
 
@@ -153,7 +153,7 @@ La página ya consulta ese historial cuando no encuentra un slug y responde 301,
 
 `POST /api/v1/admin/accommodations/conversions/:conversionId/apply`, permiso `ACCOMMODATION_CONVERT`.
 
-Una transacción con el lock de publicación del dueño y las filas de las fichas tomadas por orden de id:
+Una transacción con el lock de publicación del dueño, el de la portada de cada ficha y las filas de las fichas, tomados por orden de id:
 
 1. Relee estado y huella. No aceptada: 409 `CONVERSION_NOT_ACCEPTED`. Cambió: 409 `CONVERSION_STALE` y vuelve a `PREPARED`. Ya aplicada: 409 `CONVERSION_ALREADY_APPLIED`. Vuelve a comprobar los impedimentos, con la dirección y la moneda.
 2. Si alguna ficha está publicada, el tope de la categoría debe ser al menos 1. Si no, 409 `CONVERSION_PLAN_REQUIRED`.

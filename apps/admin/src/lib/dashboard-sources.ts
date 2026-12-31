@@ -40,6 +40,8 @@
  * @see SPEC-155 T-017 (skeleton), T-018..T-021 (per-role registration)
  */
 
+import type { QueryFunctionContext } from '@tanstack/react-query';
+import type { KpiGridItem } from '@/components/dashboards/widgets/KpiWidget';
 import type { WidgetScope } from '@/config/ia/schema';
 import { fetchApi } from '@/lib/api/client';
 
@@ -129,7 +131,7 @@ export interface DashboardQueryOptions {
      * Async function that fetches and returns the widget data.
      * Must be stable (no inline closures that change identity on every render).
      */
-    readonly queryFn: () => Promise<unknown>;
+    readonly queryFn: (context?: QueryFunctionContext) => Promise<unknown>;
     /** Stale time in milliseconds. Defaults to {@link DASHBOARD_STALE_TIME_MS}. */
     readonly staleTime: number;
     /** Allow resolvers to include additional TanStack Query options. */
@@ -412,7 +414,7 @@ async function fetchEntityCount(endpoint: string, countQuery = ''): Promise<numb
  */
 registerDataSource('admin.entities.counts', (ctx) => ({
     queryKey: buildDashboardQueryKey('admin.entities.counts', ctx),
-    queryFn: async () => {
+    queryFn: async (context) => {
         // Content entities — `path` = API count endpoint; `href` = admin list
         // route (frontend); `accent` = per-tile palette; `icon` = dashboard
         // icon name (resolved by `resolveDashboardIcon`).
@@ -425,34 +427,34 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                 href: '/accommodations',
                 accent: 'river',
                 icon: 'buildings',
-                label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Hospedagens' }
+                label: 'Alojamientos'
             },
             {
                 name: 'destinations',
                 path: '/admin/destinations',
                 countQuery: '',
-                href: '/destinations',
+                href: '/catalogo/destinos',
                 accent: 'forest',
                 icon: 'compass',
-                label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' }
+                label: 'Destinos'
             },
             {
                 name: 'events',
                 path: '/admin/events',
                 countQuery: '',
-                href: '/events',
+                href: '/contenido/eventos',
                 accent: 'accent',
                 icon: 'calendar',
-                label: { es: 'Eventos', en: 'Events', pt: 'Eventos' }
+                label: 'Eventos'
             },
             {
                 name: 'posts',
                 path: '/admin/posts',
                 countQuery: '',
-                href: '/posts',
+                href: '/contenido/blog',
                 accent: 'terracotta',
                 icon: 'article',
-                label: { es: 'Posts', en: 'Posts', pt: 'Posts' }
+                label: 'Publicaciones'
             }
         ] as const;
 
@@ -464,7 +466,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                     count: await fetchEntityCount(e.path, e.countQuery)
                 }))
             ),
-            fetchApi<UsersStatsApiResponse>({ path: '/api/v1/admin/users/stats' })
+            readDashboardUsersStats({ ctx, context })
         ]);
 
         const byRole = (usersStatsResult.data.data?.byRole ?? {}) as Record<string, number>;
@@ -482,21 +484,21 @@ registerDataSource('admin.entities.counts', (ctx) => ({
             })),
             {
                 key: 'tourists',
-                label: { es: 'Turistas', en: 'Tourists', pt: 'Turistas' },
+                label: 'Turistas',
                 value: tourists,
-                href: '/access/users',
+                href: '/clientes/usuarios',
                 accent: 'sky',
                 icon: 'user'
             },
             {
                 key: 'owners',
-                label: { es: 'Owners', en: 'Owners', pt: 'Owners' },
+                label: 'Anfitriones',
                 value: owners,
-                href: '/access/users',
+                href: '/clientes/usuarios',
                 accent: 'purple',
                 icon: 'users'
             }
-        ];
+        ] satisfies readonly KpiGridItem[];
 
         const total = kpis.reduce((sum, k) => sum + k.value, 0);
 
@@ -518,6 +520,28 @@ interface UsersStatsApiResponse {
         readonly byRole?: Record<string, number>;
         readonly recentSignups?: number;
     };
+}
+
+function readDashboardUsersStats({
+    ctx,
+    context
+}: {
+    readonly ctx: ResolverContext;
+    readonly context?: QueryFunctionContext;
+}) {
+    const queryFn = () => fetchApi<UsersStatsApiResponse>({ path: '/api/v1/admin/users/stats' });
+    return context
+        ? context.client.fetchQuery({
+              queryFn,
+              queryKey: [
+                  DASHBOARD_QUERY_KEY_ROOT,
+                  'admin.users.stats.raw',
+                  joinRolesForKey(ctx.roles),
+                  ctx.userId
+              ],
+              staleTime: DASHBOARD_STALE_TIME_MS
+          })
+        : queryFn();
 }
 
 /**
@@ -546,10 +570,8 @@ const ROLE_LABELS_ES: Readonly<Record<string, string>> = {
 
 registerDataSource('admin.users.stats', (ctx) => ({
     queryKey: buildDashboardQueryKey('admin.users.stats', ctx),
-    queryFn: async () => {
-        const result = await fetchApi<UsersStatsApiResponse>({
-            path: '/api/v1/admin/users/stats'
-        });
+    queryFn: async (context) => {
+        const result = await readDashboardUsersStats({ ctx, context });
         const data = result.data.data;
         if (!data) return null;
 

@@ -3,7 +3,8 @@
  * @description The test files of this app's `static` vitest project (HOS-2799 T-7.6).
  *
  * The `static` project runs tests that read source files and assert a rule, in `node`,
- * with NO setupFiles: they skip `test/setup.ts` (env bootstrap, global mocks, hooks).
+ * and skip `test/setup.ts` (env bootstrap, global mocks, hooks). Their only setup file
+ * is the Mercado Pago network block (`test/helpers/block-mercadopago.setup.ts`).
  *
  * `vitest.config.ts` resolves the exact file list with `resolveStaticTestFiles`
  * (`vitest.shared.config.ts`). The `unit` project excludes that list, so a file runs in
