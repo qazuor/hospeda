@@ -56,16 +56,19 @@ function visibleText({ html, keepRaw = false }: { html: string; keepRaw?: boolea
     const withoutRaw = keepRaw
         ? html
         : html.replace(/<(\w+)\b[^>]*\bdata-raw-value="true"[^>]*>[\s\S]*?<\/\1>/g, ' ');
-    return withoutRaw
-        .replace(/<head[\s\S]*?<\/head>/g, ' ')
-        .replace(/<!--[\s\S]*?-->/g, ' ')
-        .replace(/<style[\s\S]*?<\/style>/g, ' ')
-        .replace(/<[^>]+>/g, ' ')
-        .replace(/&amp;/g, '&')
-        .replace(/&#x27;|&#39;/g, "'")
-        .replace(/&quot;/g, '"')
-        .replace(/\s+/g, ' ')
-        .trim();
+    return (
+        withoutRaw
+            .replace(/<head[\s\S]*?<\/head>/g, ' ')
+            .replace(/<!--[\s\S]*?-->/g, ' ')
+            .replace(/<style[\s\S]*?<\/style>/g, ' ')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/&#x27;|&#39;/g, "'")
+            .replace(/&quot;/g, '"')
+            // Last, so an escaped entity is not unescaped twice.
+            .replace(/&amp;/g, '&')
+            .replace(/\s+/g, ' ')
+            .trim()
+    );
 }
 
 /** Every `<a>` of the HTML, with its href, its text and whether it is a `Button`. */
