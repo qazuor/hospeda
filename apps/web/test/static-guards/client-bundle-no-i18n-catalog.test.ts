@@ -7,15 +7,16 @@
  * imports the catalogues is enough to add the texts of the three languages (about 2.5 MB) to a
  * script every page loads, and nothing looks broken: it happened with the list of locales.
  *
- * It bundles every `*.client.tsx` island for production, in memory, and looks at which catalogue
- * files survive. It does NOT see `<script>` blocks of `.astro` files, nor an island whose file
- * has another name.
+ * It bundles for production, in memory, every island (each `*.client.tsx` and each component a
+ * page hydrates with `client:*`) and every module a `<script>` of an `.astro` file imports, and
+ * looks at which catalogue files survive. It does NOT see `sentry.client.config.ts`.
  */
-import { readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { collectIslandUsages, resolveSpecifier, WEB_SRC, walk } from '../helpers/i18n-client-graph';
 
 const WEB = resolve(import.meta.dirname, '../..');
 const PACKAGES = resolve(WEB, '../../packages');
@@ -90,16 +91,37 @@ async function bundledModules(code: string): Promise<readonly string[]> {
     );
 }
 
-const islands = readdirSync(resolve(WEB, 'src'), { recursive: true, encoding: 'utf8' })
-    .filter((file) => file.endsWith('.client.tsx'))
-    .map((file) => resolve(WEB, 'src', file))
+const sources = walk(WEB_SRC);
+
+/** Modules imported by the `<script>` blocks Astro bundles (`is:inline` ones import nothing). */
+function scriptModules(): readonly string[] {
+    return sources
+        .filter((file) => file.endsWith('.astro'))
+        .flatMap((file) =>
+            [...readFileSync(file, 'utf8').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
+                .flatMap(([, body = '']) => [
+                    ...body.matchAll(
+                        /\bimport\s*\(?\s*(?:[\w\s{},*$]+?\sfrom\s*)?['"]([^'"]+)['"]/g
+                    )
+                ])
+                .flatMap(([, specifier = '']) => resolveSpecifier(specifier, file) ?? [])
+        );
+}
+
+const named = sources.filter((file) => file.endsWith('.client.tsx'));
+const hydrated = collectIslandUsages().flatMap(({ module }) => module ?? []);
+const scripts = scriptModules();
+const entries = [...new Set([...named, ...hydrated, ...scripts])]
+    .filter((file) => /\.tsx?$/.test(file))
     .sort();
 
-describe('browser bundle of the islands', () => {
+describe('browser bundle of the web', () => {
     it('carries no i18n catalogue', async () => {
-        expect(islands.length).toBeGreaterThan(100);
+        expect(named.length).toBeGreaterThan(100);
+        expect(hydrated.some((file) => !file.endsWith('.client.tsx'))).toBe(true);
+        expect(scripts.length).toBeGreaterThan(10);
         const modules = await bundledModules(
-            islands
+            entries
                 .map(
                     (file, i) =>
                         `import * as m${i} from ${JSON.stringify(file)};\nconsole.log(m${i});`
@@ -107,7 +129,7 @@ describe('browser bundle of the islands', () => {
                 .join('\n')
         );
 
-        expect(modules).toEqual(expect.arrayContaining(islands.slice(0, 1)));
+        expect(modules).toEqual(expect.arrayContaining(named.slice(0, 1)));
         expect(modules.filter((id) => CATALOG.test(id))).toEqual([]);
     }, 60_000);
 

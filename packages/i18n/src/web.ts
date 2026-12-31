@@ -53,7 +53,7 @@ export type {
     ResolveDisplayLocaleResult
 } from './locale-resolution';
 // Single product-wide locale-precedence resolver (HOS-605 / HOS-609 / HOS-617).
-// Depends only on config.shared (no admin dependency) — safe for the web bundle.
+// Depends only on locale-config (no catalogue) — safe for the web bundle.
 export { matchAcceptLanguage, resolveDisplayLocale } from './locale-resolution';
 // Canonical missing-translation predicate — the ONE place that decides whether a
 // `t()` lookup found its key. Works identically in dev and production builds
