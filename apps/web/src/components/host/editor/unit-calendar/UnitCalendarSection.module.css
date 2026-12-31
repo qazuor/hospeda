@@ -119,8 +119,12 @@
     font-weight: 600;
 }
 
+/* Both are set inline for each one; these values only say what they are. */
 .bar,
 .more {
+    --span: 1;
+    --row: 0;
+
     position: absolute;
     z-index: 2;
     inset-block-start: calc(var(--head) + var(--row) * (var(--bar-height) + var(--bar-gap)));
