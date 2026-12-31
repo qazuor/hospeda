@@ -704,9 +704,11 @@ no `unitId` is its own and the answer is 404. The other way round, a complex or 
 
 **Coming back from Google (HOS-4098).** `GET /api/v1/protected/accommodations/calendar-sync/google/callback` serves a
 common listing and a unit; which one is in the one-time `state`, on the server. It always answers a 302 to the web with
-`calendarSync` and `accommodationId`, plus `unitId` for a unit. A unit adds two results to `connected` and `error`:
-`unit-gone` (it was deleted, or the listing deleted or handed to another owner) and `duplicate` (the first calendar it
-would sync already feeds another unit or listing of the owner). A refusal saves nothing and leaves a connection the unit
+`calendarSync` and `accommodationId`, plus `unitId` for a unit. A unit adds three results to `connected` and `error`:
+`choose-calendar` (the account is connected, but its main calendar already feeds another unit or listing of the owner:
+nothing is read until they choose one with the `PUT` above, and the status says `needsCalendarSelection: true`),
+`unit-gone` (it was deleted, or the listing deleted or handed to another owner) and `duplicate` (the same clash when the
+unit already reads a calendar). A refusal, that is `unit-gone` or `duplicate`, saves nothing and leaves a connection the unit
 already had as it was; the new permission is revoked at Google unless an active connection uses, or may use, that
 account. The iCal address of a Google calendar and the same calendar connected by permission count as one.
 
