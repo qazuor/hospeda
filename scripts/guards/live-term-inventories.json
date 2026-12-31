@@ -78,11 +78,11 @@
             "why": "HOS-3383 (AC-8.18): after another path abandoned the payer being closed, a newer live payer of the same version refuses the act; it only reads."
         },
         {
-            "file": "packages/service-core/src/services/billing/agreement/withdraw-agreement.service.ts",
-            "symbol": "readLivePayer",
+            "file": "packages/service-core/src/services/billing/agreement/read-offered-version.ts",
+            "symbol": "readLiveVersionPayer",
             "row": null,
             "subject": "subscription",
-            "why": "HOS-3385 (AC-8.6): finds the live payer of the version being withdrawn, before the locks and again under them; it only reads."
+            "why": "HOS-3385 (AC-8.6): finds the live payer of the offered version being withdrawn or replaced (HOS-3391, HOS-3410), before the locks and again under them; it only reads."
         },
         {
             "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
