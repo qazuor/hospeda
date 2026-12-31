@@ -509,7 +509,7 @@ TanStack Start enables SSR by default.
 
 **SSR Process**:
 
-1. User requests `/admin/dashboard`
+1. User requests `/pendientes`
 2. Vercel Function executes `.output/server/index.mjs`
 3. Server renders React components to HTML
 4. HTML sent to client with hydration data
@@ -711,8 +711,8 @@ Vercel automatically deploys when code is pushed to GitHub.
 Triggered when code is pushed to `main` branch:
 
 ```bash
-git add apps/admin/src/routes/dashboard.tsx
-git commit -m "feat(admin): update dashboard layout"
+git add apps/admin/src/routes/_authed/pendientes/index.tsx
+git commit -m "feat(admin): update the pending work page"
 git push origin main
 ```
 
@@ -1264,7 +1264,7 @@ Configure in Better Auth Dashboard:
 
 1. Go to Paths
 2. Set Sign-in URL: `https://admin.hospeda.com/sign-in`
-3. Set After sign-in: `https://admin.hospeda.com/dashboard`
+3. Set After sign-in: `https://admin.hospeda.com/pendientes`
 
 ### Deployment Errors
 

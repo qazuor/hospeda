@@ -1,7 +1,6 @@
 {
     "$comment": "Admin API calls that take the answer without a schema, per file (HOS-4314). \"files\" only shrinks: pnpm check:admin-fetch-schema --update. \"raw\" is for adminFetch calls whose answer is not JSON, each with its reason.",
     "files": {
-        "apps/admin/src/components/dashboards/widgets/ViewsWidget.tsx": 1,
         "apps/admin/src/components/entity-form/fields/ImageSearchModal.tsx": 2,
         "apps/admin/src/components/entity-form/fields/entity-selects/utils/amenity-api.utils.ts": 1,
         "apps/admin/src/components/entity-form/fields/entity-selects/utils/create-select-utils.ts": 4,
@@ -148,9 +147,6 @@
         "apps/admin/src/hooks/use-views-batch.ts": 1,
         "apps/admin/src/hooks/use-whats-new.ts": 2,
         "apps/admin/src/lib/auth-session.ts": 1,
-        "apps/admin/src/lib/dashboard-sources.ts": 2,
-        "apps/admin/src/lib/dashboard-sources/admin.ts": 10,
-        "apps/admin/src/lib/dashboard-sources/whats-new.ts": 1,
         "apps/admin/src/lib/factories/createEntityHooks.ts": 7,
         "apps/admin/src/lib/revalidation-http-adapter/index.ts": 1,
         "apps/admin/src/routes/_authed/clientes/resumen.tsx": 1,

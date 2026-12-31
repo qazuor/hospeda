@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CronJobContext } from '../../src/cron/types.js';
 
-const { mockRun, mockClock } = vi.hoisted(() => ({
+const { mockRun, mockClock, mockProvider } = vi.hoisted(() => ({
     mockRun: vi.fn(),
+    mockProvider: { name: 'provider' },
     mockClock: { now: vi.fn(() => new Date('2031-12-04T13:00:00.000Z')) }
 }));
 
@@ -11,6 +12,9 @@ vi.mock('@repo/service-core', async (importOriginal) => ({
     runAgreementConsistencyCheck: mockRun
 }));
 vi.mock('../../src/utils/clock.js', () => ({ getClock: () => ({ clock: mockClock }) }));
+vi.mock('../../src/utils/payment-provider.js', () => ({
+    getPaymentProvider: () => mockProvider
+}));
 
 import { billingAgreementConsistencyCheckJob } from '../../src/cron/jobs/billing-agreement-consistency-check.job.js';
 import { cronJobs } from '../../src/cron/registry.js';
@@ -33,6 +37,7 @@ function summary(overrides: Record<string, unknown> = {}) {
         orphanedChildren: { subscriptionIds: ['child-b', 'child-c'], failedPayerIds: [] },
         addonOnChild: { subscriptionIds: [], failedPayerIds: [] },
         duplicatedTouristVip: { subscriptionIds: [], failedPayerIds: [] },
+        staleApplyingVersions: { subscriptionIds: [], failedPayerIds: [] },
         ...overrides
     };
 }
@@ -43,11 +48,11 @@ beforeEach(() => {
 });
 
 describe('HOS-3601 billing-agreement-consistency-check cron', () => {
-    it('registers an enabled non-exclusive hourly job on minute 38', () => {
+    it('registers an enabled exclusive hourly job on minute 38', () => {
         expect(billingAgreementConsistencyCheckJob).toMatchObject({
             name: 'billing-agreement-consistency-check',
             schedule: '38 * * * *',
-            exclusive: false,
+            exclusive: true,
             enabled: true,
             timeoutMs: 120_000
         });
@@ -67,11 +72,13 @@ describe('HOS-3601 billing-agreement-consistency-check cron', () => {
     });
 
     it('wires the production listing reader and the one coverage-notice registry', async () => {
-        await billingAgreementConsistencyCheckJob.handler(context());
+        const signal = new AbortController().signal;
+        await billingAgreementConsistencyCheckJob.handler({ ...context(), signal });
 
         expect(mockRun).toHaveBeenCalledTimes(1);
         const [input, ports] = mockRun.mock.calls[0] ?? [];
-        expect(input).toEqual({ now: mockClock.now(), dryRun: false });
+        expect(input).toEqual({ now: mockClock.now(), dryRun: false, signal });
+        expect(ports.providerReads).toEqual({ provider: mockProvider, clock: mockClock });
         expect(ports.listingsInVertical).toBe(readListingsInVertical);
         expect(ports.coverageNotices).toBe(getCoverageNotices());
     });
@@ -79,7 +86,7 @@ describe('HOS-3601 billing-agreement-consistency-check cron', () => {
     it('passes dryRun through and reports nothing acted on', async () => {
         const result = await billingAgreementConsistencyCheckJob.handler(context(true));
         expect(mockRun).toHaveBeenCalledWith(
-            { now: mockClock.now(), dryRun: true },
+            { now: mockClock.now(), dryRun: true, signal: undefined },
             expect.objectContaining({ listingsInVertical: expect.any(Function) })
         );
         expect(result).toMatchObject({
@@ -94,23 +101,25 @@ describe('HOS-3601 billing-agreement-consistency-check cron', () => {
         mockRun.mockResolvedValueOnce(
             summary({
                 addonOnChild: { subscriptionIds: ['child-d'], failedPayerIds: [] },
-                duplicatedTouristVip: { subscriptionIds: ['principal-e'], failedPayerIds: [] }
+                duplicatedTouristVip: { subscriptionIds: ['principal-e'], failedPayerIds: [] },
+                staleApplyingVersions: { subscriptionIds: ['payer-f'], failedPayerIds: [] }
             })
         );
         const result = await billingAgreementConsistencyCheckJob.handler(context());
         expect(mockRun).toHaveBeenCalledWith(
-            { now: mockClock.now(), dryRun: false },
+            { now: mockClock.now(), dryRun: false, signal: undefined },
             expect.objectContaining({ listingsInVertical: expect.any(Function) })
         );
         expect(result).toMatchObject({
             success: true,
-            processed: 5,
+            processed: 6,
             errors: 0,
             details: {
                 misalignedChildren: ['child-a'],
                 orphanedChildren: ['child-b', 'child-c'],
                 addonOnChild: ['child-d'],
                 duplicatedTouristVip: ['principal-e'],
+                staleApplyingVersions: ['payer-f'],
                 failedPayerIds: []
             }
         });
@@ -162,6 +171,19 @@ describe('HOS-3601 billing-agreement-consistency-check cron', () => {
         );
         const result = await billingAgreementConsistencyCheckJob.handler(context());
         expect(result).toMatchObject({ success: false, errors: 2 });
+    });
+
+    it('counts a failed stale decrease in errors', async () => {
+        mockRun.mockResolvedValueOnce(
+            summary({
+                staleApplyingVersions: {
+                    subscriptionIds: [],
+                    failedPayerIds: ['00000000-0000-4000-8000-0000000000dd']
+                }
+            })
+        );
+        const result = await billingAgreementConsistencyCheckJob.handler(context());
+        expect(result).toMatchObject({ success: false, errors: 1 });
     });
 
     it('reports a run-level failure', async () => {

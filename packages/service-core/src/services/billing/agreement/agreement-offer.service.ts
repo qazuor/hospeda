@@ -1,11 +1,5 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import {
-    accountAccessGrantModel,
-    agreementModel,
-    type DrizzleClient,
-    getDb,
-    subscriptionModel
-} from '@repo/db';
+import { agreementModel, type DrizzleClient, getDb } from '@repo/db';
 import {
     type AgreementCreateRequest,
     AgreementCreateRequestSchema,
@@ -17,24 +11,19 @@ import type { Actor } from '../../../types';
 import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { isSystemActor } from '../../../utils/system-actor';
-import { isAccountUsable } from '../../accountAccess/account-access.policy';
 import { closeDeclinedAttempts } from '../subscription/close-declined-attempts';
 import type { StartSubscriptionPorts } from '../subscription/start-subscription.service';
 import {
-    agreementAlreadyLive,
     agreementAlreadyOffered,
     agreementCustomerExists,
-    agreementCustomerUnavailable,
-    agreementPreviousNotEnded,
     agreementStaffForbidden
 } from './agreement-errors.ts';
+import { assertAgreementOfferable, assertNoUnclosedAttempt } from './assert-agreement-offerable.ts';
 import { assertNotOwnAgreement } from './assert-agreement-staff-access.ts';
 import { issueManualAgreementPayer } from './issue-manual-agreement-payer.ts';
 import { lockCustomerRow } from './lock-customer-row.ts';
 import { mapAgreementQueryError } from './map-agreement-query-error';
-import { openAgreementRefusals } from './open-agreement-refusals.ts';
 import { readCustomerOpenAgreements } from './read-customer-open-agreements.ts';
-import { assertAgreementTermsValid, validateAgreementTerms } from './validate-agreement-terms.ts';
 
 /** The administrative action that offers an agreement (D46); its route audits under this id. */
 export const AGREEMENT_OFFER_ACTION = 'ACC_28' as const;
@@ -81,55 +70,6 @@ function assertOfferPermitted(actor: Actor | undefined): asserts actor is Actor 
         })
     )
         throw agreementStaffForbidden();
-}
-
-/**
- * Reads the account AFTER its lock, so a ban or a closure that committed while the offer waited
- * is seen here (AC-18.6, AC-18.9).
- */
-async function assertCustomerAvailable(input: {
-    readonly tx: DrizzleClient;
-    readonly userId: string;
-    readonly now: Date;
-}): Promise<void> {
-    const account = await accountAccessGrantModel.findAccountById({ id: input.userId }, input.tx);
-    if (!account) throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Customer not found');
-    if (!isAccountUsable({ account, now: input.now })) throw agreementCustomerUnavailable();
-}
-
-/** Refuses a second agreement (AC-1.4, D34) with the first reason the preview lists. */
-async function assertNoAgreementInTheWay(input: {
-    readonly tx: DrizzleClient;
-    readonly customerUserId: string;
-    readonly paymentMethod: 'CARD' | 'MANUAL';
-}): Promise<void> {
-    const open = await readCustomerOpenAgreements(input);
-    const [refusal] = openAgreementRefusals({ open, paymentMethod: input.paymentMethod });
-    if (!refusal) return;
-    if (refusal.code === 'AGREEMENT_PREVIOUS_NOT_ENDED')
-        throw agreementPreviousNotEnded(refusal.params);
-    if (refusal.code === 'AGREEMENT_ALREADY_OFFERED') throw agreementAlreadyOffered(refusal.params);
-    throw agreementAlreadyLive(refusal.params);
-}
-
-/**
- * Re-reads the declined attempts under the offer's lock: one that appeared after the provider was
- * asked may still charge, so the offer waits (as the card authorize does).
- */
-async function assertNoUnclosedAttempt(input: {
-    readonly tx: DrizzleClient;
-    readonly userId: string;
-    readonly verticals: readonly string[];
-    readonly confirmedDeclinedIds: readonly string[];
-}): Promise<void> {
-    const declined = await subscriptionModel.findDeclinedWithProviderLinks(input);
-    if (declined.some(({ subscription }) => !input.confirmedDeclinedIds.includes(subscription.id)))
-        throw new ServiceError(
-            ServiceErrorCode.ALREADY_EXISTS,
-            'Previous attempt is closing; try again in a few minutes',
-            undefined,
-            'PREVIOUS_ATTEMPT_CLOSING'
-        );
 }
 
 /**
@@ -242,15 +182,7 @@ export async function createAgreementOffer(
                           createCustomerAccount: ports.createCustomerAccount
                       })
                     : customer.userId;
-            await assertCustomerAvailable({ tx, userId: customerUserId, now });
-            await assertNoAgreementInTheWay({
-                tx,
-                customerUserId,
-                paymentMethod: terms.paymentMethod
-            });
-            assertAgreementTermsValid(
-                await validateAgreementTerms({ tx, customerUserId, terms, at: 'OFFER' })
-            );
+            await assertAgreementOfferable({ tx, customerUserId, terms, now });
             if (manual)
                 await assertNoUnclosedAttempt({
                     tx,

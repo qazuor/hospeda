@@ -101,7 +101,7 @@ export interface ExecuteBanUserInput {
  * reason `CANNOT_BAN_LAST_SUPER_ADMIN`, decided inside the transaction (HOS-4437).
  *
  * @param params - {@link ExecuteBanUserInput}
- * @returns The ban state, how many session rows were deleted and which columns changed.
+ * @returns The ban state, how many valid sessions were closed and which columns changed.
  * @throws ServiceError NOT_FOUND, VALIDATION_ERROR (`CANNOT_BAN_SELF`, `CANNOT_BAN_LAST_SUPER_ADMIN`) or
  *   FORBIDDEN (`TARGET_REQUIRES_USER_BLOCK_PRIVILEGED`). Any
  *   revocation failure propagates, rolling the transaction back.

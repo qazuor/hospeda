@@ -122,6 +122,16 @@ describe('POST /protected/auth/change-password: the other sessions (HOS-4419)', 
 
     it('changed on the web: keeps that session and closes the other web one and the panel one', async () => {
         const [current] = await sessionRowsOf({ userId });
+        // An expired row is removed with the others and must not be counted (HOS-4422).
+        await testDb
+            .getDb()
+            .insert(sessions)
+            .values({
+                id: randomUUID(),
+                token: randomUUID(),
+                userId,
+                expiresAt: new Date(Date.now() - 60_000)
+            });
         const bystander = await harness.createVerifiedUser({ label: 'bystander' });
         const bystanderJar = await openSession({ surface: 'web', email: bystander.email });
 

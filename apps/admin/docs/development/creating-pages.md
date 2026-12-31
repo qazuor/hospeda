@@ -15,8 +15,8 @@ src/routes/
 ├── __root.tsx                          # Root layout (QueryClient, Toast)
 ├── _authed.tsx                         # Auth layout (beforeLoad guard + AppLayout)
 ├── _authed/
-│   ├── dashboard.tsx                   # /dashboard
-│   ├── dashboard.lazy.tsx              # Lazy-loaded dashboard component
+│   ├── pendientes/
+│   │   └── index.tsx                   # /pendientes (pending work, the panel home)
 │   ├── accommodations/
 │   │   ├── index.tsx                   # /accommodations (list)
 │   │   ├── $id.tsx                     # /accommodations/:id (view)
@@ -40,7 +40,7 @@ src/routes/
 │       └── destination-attractions/
 ├── auth/
 │   └── index.tsx                       # /auth/signin (public)
-└── index.tsx                           # / (redirect to dashboard)
+└── index.tsx                           # / (redirect to /pendientes)
 ```
 
 ### Route Naming Conventions
@@ -545,7 +545,7 @@ export const Route = createFileRoute('/_authed/my-entities/')({
     beforeLoad: ({ context }) => {
         const authState = context as AuthState;
         if (!authState.permissions.includes(PermissionEnum.MY_ENTITY_VIEW_ALL)) {
-            throw redirect({ to: '/dashboard' });
+            throw redirect({ to: '/pendientes' });
         }
     },
     component: MyEntitiesPage

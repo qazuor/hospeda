@@ -41,6 +41,7 @@ import { EmailPreviewFrame } from './EmailPreviewFrame';
 import { RecipientsInput } from './RecipientsInput';
 import { pickSuppressed } from './recipient-utils';
 import { SendResultsDialog } from './SendResultsDialog';
+import { useComposeSizeReport } from './use-compose-size-report';
 import { useSuppressedRecipients } from './use-suppressed-recipients';
 
 const TEMPLATE_PAGE_SIZE = 100;
@@ -75,6 +76,7 @@ export function ComposeForm() {
     const sendMutation = useSendDirectEmail();
     const testSendMutation = useTestSendDirectEmail();
     const { suppressed, checkFailed } = useSuppressedRecipients({ recipients });
+    useComposeSizeReport({ subject, bodyJson, recipients });
 
     const hasSuppressed = pickSuppressed({ recipients, suppressed }).length > 0;
     const templates = templatesQuery.data?.items ?? [];

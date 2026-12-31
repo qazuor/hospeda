@@ -48,7 +48,7 @@ vi.mock('@tanstack/react-router', () => ({
     useRouter: () => ({
         subscribe: vi.fn(() => vi.fn())
     }),
-    useLocation: () => ({ pathname: '/dashboard' })
+    useLocation: () => ({ pathname: '/pendientes' })
 }));
 
 // ── Translations mock ─────────────────────────────────────────────────────────
@@ -193,13 +193,13 @@ describe('Header', () => {
             expect(screen.getByTestId('auth-header')).toBeInTheDocument();
         });
 
-        it('should render logo/brand link to /dashboard', () => {
+        it('should render logo/brand link to /pendientes', () => {
             renderHeader();
 
             const logoLink = screen.getByRole('link', {
                 name: /hospeda admin/i
             });
-            expect(logoLink).toHaveAttribute('href', '/dashboard');
+            expect(logoLink).toHaveAttribute('href', '/pendientes');
             expect(screen.getByText('Hospeda')).toBeVisible();
             expect(screen.getByText('admin-nav.topbar.admin')).toHaveClass('text-muted-foreground');
             expect(logoLink.querySelectorAll('img')).toHaveLength(1);

@@ -9,10 +9,13 @@ import type {
 import { ServiceErrorCode } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../../types';
 import { isAccountUsable } from '../../accountAccess/account-access.policy';
+import { agreementVersionNotOffered } from './agreement-errors';
 import { assertNotOwnAgreement } from './assert-agreement-staff-access';
+import { readAgreementForVersionAct } from './assert-agreement-version-actor';
 import { findAgreementCustomer } from './find-agreement-customer';
 import { openAgreementRefusals } from './open-agreement-refusals';
 import { readCustomerOpenAgreements } from './read-customer-open-agreements';
+import { readOfferedVersion } from './read-offered-version';
 import { type AgreementValidationResult, validateAgreementTerms } from './validate-agreement-terms';
 
 /** One problem the preview lists, keyed by the closed agreement reason vocabulary. */
@@ -153,4 +156,31 @@ export async function previewAgreementOffer(input: {
             paymentMethod: row.paymentMethod
         }))
     };
+}
+
+/**
+ * The preview of a new version of a pending offer (`POST /:id/versions/preview`, AC-8.15): the
+ * same checks the replacement runs, listed instead of thrown. It writes nothing.
+ *
+ * @throws {ServiceError} 403, 404, or 409 `AGREEMENT_VERSION_NOT_OFFERED` when the agreement has
+ *   no offered version
+ */
+export async function previewAgreementVersion(input: {
+    readonly actor: Actor;
+    readonly agreementId: string;
+    readonly terms: AgreementVersionTerms;
+    readonly now?: Date;
+}): Promise<AdminAgreementPreviewResponse> {
+    const { actor, agreementId, now } = input;
+    const db = getDb();
+    const { agreement, terms } = await readAgreementForVersionAct({ ...input, db });
+    const { offered } = await readOfferedVersion({ tx: db, agreementId });
+    if (!offered) throw agreementVersionNotOffered();
+    return previewAgreementOffer({
+        actor,
+        terms,
+        customer: { kind: 'EXISTING', userId: agreement.customerUserId },
+        now,
+        replacingVersionId: offered.id
+    });
 }

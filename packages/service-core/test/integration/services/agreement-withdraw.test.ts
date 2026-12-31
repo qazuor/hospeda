@@ -292,7 +292,7 @@ describe('what a withdrawal never touches', () => {
         expect(read).not.toHaveBeenCalled();
     });
 
-    it('a MANUAL offer with a payer, which is refused until A4b.22', async () => {
+    it('withdraws a MANUAL offer with a payer, no INTERNAL_ERROR (HOS-3410)', async () => {
         const manual = await getServiceTestDb().transaction((tx) =>
             seedAgreement({ tx, paymentMethod: 'MANUAL', state: 'PENDING' })
         );
@@ -302,12 +302,12 @@ describe('what a withdrawal never touches', () => {
         });
         await expect(
             withdrawAgreement({ actor: await staffActor(), agreementId: manual.agreementId }, ports)
-        ).rejects.toMatchObject({ code: 'INTERNAL_ERROR' });
+        ).resolves.toMatchObject({ agreementId: manual.agreementId });
         expect(await statusesOf(manual)).toEqual([
-            'PENDING_AUTHORIZATION',
-            'PENDING_AUTHORIZATION',
-            'OFFERED',
-            'OFFERED'
+            'ABANDONED',
+            'ABANDONED',
+            'WITHDRAWN',
+            'WITHDRAWN'
         ]);
         await getServiceTestDb()
             .update(db.subscriptions)

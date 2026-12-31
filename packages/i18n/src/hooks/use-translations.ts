@@ -24,7 +24,7 @@ import { useProvidedLocale } from './locale-context';
  * const { t } = useTranslations();
  *
  * return (
- *   <button>{t('admin-dashboard.actions.create')}</button>
+ *   <button>{t('admin-common.aria.create')}</button>
  * );
  * ```
  */

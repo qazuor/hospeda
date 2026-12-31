@@ -7,7 +7,7 @@ const editTitle = 'admin-common.entityPage.editTitle';
 /** Where the panel gate (`ACCESS_PANEL_ADMIN`) and the route `beforeLoad` checks send the reader. */
 const forbidden = '/auth/forbidden';
 /** Where `RoutePermissionGuard` sends the reader. */
-const dashboard = '/dashboard';
+const dashboard = '/pendientes';
 
 interface Screen {
     /** Old address as segments: a negative fixture, not a link. */

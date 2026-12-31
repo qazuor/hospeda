@@ -104,3 +104,52 @@ const SEGMENT_TEXTS: Readonly<Record<DirectEmailSegmentKey, Omit<DirectEmailSegm
 /** The groups, in the order the panel lists them. */
 export const DIRECT_EMAIL_SEGMENTS: readonly DirectEmailSegment[] =
     DirectEmailSegmentKeySchema.options.map((key) => ({ key, ...SEGMENT_TEXTS[key] }));
+
+/**
+ * Why a person of a group is left out, in the order the rules are checked. Each person is
+ * counted once, under the first reason that applies.
+ */
+export const DirectEmailExclusionReasonSchema = z.enum([
+    'deleted',
+    'banned',
+    'internal',
+    'unverified',
+    'opted_out',
+    'bounced',
+    'recently_mailed',
+    'duplicate_address'
+]);
+
+/** Reason a person of a group is left out. */
+export type DirectEmailExclusionReason = z.infer<typeof DirectEmailExclusionReasonSchema>;
+
+/** Most people a preview shows. */
+export const DIRECT_EMAIL_AUDIENCE_SAMPLE_SIZE = 10;
+
+/** Response of `GET /admin/direct-emails/segments`. */
+export const DirectEmailSegmentListSchema = z.object({
+    segments: z.array(DirectEmailSegmentSchema)
+});
+
+/** TypeScript type inferred from {@link DirectEmailSegmentListSchema}. */
+export type DirectEmailSegmentList = z.infer<typeof DirectEmailSegmentListSchema>;
+
+/**
+ * Response of `GET /admin/direct-emails/segments/{key}/audience`: who a group send would reach
+ * right now. It never carries the whole list, only a sample.
+ */
+export const DirectEmailAudiencePreviewSchema = z.object({
+    /** People the send would reach. */
+    recipientCount: z.number().int().min(0),
+    /** Up to 10 of them. The same ones on every load while they stay in the group. */
+    sample: z
+        .array(z.object({ name: z.string().nullable(), email: z.string() }))
+        .max(DIRECT_EMAIL_AUDIENCE_SAMPLE_SIZE),
+    /** People left out, by reason. Every reason is present, with 0 when it left out nobody. */
+    excluded: z.record(DirectEmailExclusionReasonSchema, z.number().int().min(0)),
+    /** Changes when anybody enters or leaves, even if the count stays the same. */
+    audienceRevision: z.string().regex(/^[0-9a-f]{64}$/)
+});
+
+/** TypeScript type inferred from {@link DirectEmailAudiencePreviewSchema}. */
+export type DirectEmailAudiencePreview = z.infer<typeof DirectEmailAudiencePreviewSchema>;

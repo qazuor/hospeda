@@ -1,6 +1,6 @@
 import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
-import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
+import { settingsRouteComponent } from '@/components/layout/settings-route-component';
 import { ProposalSettingsPage } from '@/features/billing-proposals/components/ProposalSettingsPage';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
@@ -8,13 +8,8 @@ import { requireAdminPermission } from '@/lib/admin-api-access';
 export const Route = createFileRoute('/_authed/clientes/propuestas/ajustes')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE),
-    component: SettingsRoute
+    component: settingsRouteComponent({
+        titleKey: 'admin-commercial-proposals.settings.title',
+        Page: ProposalSettingsPage
+    })
 });
-
-function SettingsRoute() {
-    return (
-        <SidebarPageLayout titleKey="admin-commercial-proposals.settings.title">
-            <ProposalSettingsPage />
-        </SidebarPageLayout>
-    );
-}

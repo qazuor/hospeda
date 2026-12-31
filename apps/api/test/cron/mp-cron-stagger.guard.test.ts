@@ -24,12 +24,7 @@ const MP_CALLING_JOBS_INDIRECT: readonly string[] = [
  * and HOS-1573 (`subscription-pause-end`) landed exclusive on
  * epic/HOS-1352-post-mvp.
  */
-const PENDING_MP_CRON_SCHEDULES: readonly MpCronSchedule[] = [
-    // HOS-3601: the agreement consistency check reads the provider from Phase 4; until then it is
-    // non-exclusive and minute 38 is reserved under a placeholder name (a pending entry whose name
-    // is a registered job is dropped, so the job's own name would reserve nothing).
-    { name: 'billing-agreement-consistency-check-provider', schedule: '38 * * * *' }
-];
+const PENDING_MP_CRON_SCHEDULES: readonly MpCronSchedule[] = [];
 /** Fixture for the pending-reservation semantics, independent of the live list. */
 const PENDING_FIXTURE: readonly MpCronSchedule[] = [
     { name: 'billing-deferred-cancellation-retry', schedule: '4-59/5 * * * *' },

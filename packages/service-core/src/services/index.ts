@@ -112,12 +112,21 @@ export {
     mapAddonVersionPublicationWriteError
 } from './billing/addon-catalog/addon-version-publication-authorization.js';
 export * from './billing/addon-catalog/admin-addon-catalog.read.js';
+export {
+    type AbandonAgreementVersionResult,
+    abandonAgreementVersion
+} from './billing/agreement/abandon-agreement-version.service.ts';
 export type { AgreementResponsePorts } from './billing/agreement/agreement-customer-response';
 export { readAgreementPublicationBlock } from './billing/agreement/agreement-publication-policy';
 export { AgreementVersionRaceError } from './billing/agreement/agreement-version-race-error.ts';
+export {
+    type ApplyAgreementVersionResult,
+    applyAgreementVersion
+} from './billing/agreement/apply-agreement-version.service.ts';
 export { failAgreementVersionInTx } from './billing/agreement/fail-agreement-version.ts';
 export {
     AGREEMENT_LINK_NO_LONGER_VALID,
+    type AgreementAmountConfirmation,
     type AgreementAmountPurpose,
     type AgreementAmountResult,
     type AgreementAmountVersion,
@@ -126,6 +135,8 @@ export {
     type AgreementConsistencyCheckPorts,
     type AgreementConsistencyCheckResult,
     type AgreementCreateKey,
+    type AgreementDecreasePorts,
+    type AgreementDecreaseResult,
     type AgreementLinkTarget,
     type AgreementListingReader,
     type AgreementOfferPorts,
@@ -133,6 +144,7 @@ export {
     type AgreementPayerRow,
     type AgreementProviderLink,
     type AgreementRefusalReason,
+    type AgreementReplacementResult,
     type AgreementScopeLock,
     type AgreementStaffSubject,
     type AgreementSubscriptionState,
@@ -161,6 +173,9 @@ export {
     childDisagrees,
     childStepFor,
     closeOfferedCardPayerInTx,
+    closeOfferedManualPayerInTx,
+    closeOfferedPayerInTx,
+    confirmAgreementAmount,
     consumeAgreementLink,
     createAgreementOffer,
     emitAgreementCoverageChanges,
@@ -182,20 +197,26 @@ export {
     type OfferedCardPayerClosure,
     type OfferedCardPayerClosurePlan,
     type OfferedCardPayerClosurePorts,
+    type OfferedPayerClosurePlan,
     type PayerPropagationResult,
     type PayerStatusMapping,
     type PayerTransition,
     type PropagatePayerTransitionInput,
     permanentGrantVerticalInAgreement,
     prepareOfferedCardPayerClosure,
+    prepareOfferedPayerClosure,
     previewAgreementOffer,
+    previewAgreementVersion,
     propagatePayerTransition,
+    publishAgreementDecrease,
+    publishAgreementVersion,
     type ResolvedAgreementLink,
     readAgreementLinkFacts,
     readAgreementNoticeSubject,
     readAgreementReceiptLinesAt,
     readCustomerOpenAgreements,
     readOwnAgreements,
+    replaceAgreementOffer,
     requiresPayerEmail,
     resolveAgreementLink,
     resolveAgreementPayerReuse,

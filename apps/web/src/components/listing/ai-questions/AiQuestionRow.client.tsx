@@ -11,7 +11,7 @@
  * @module components/listing/ai-questions/AiQuestionRow
  */
 
-import { localizeRedactionTokens } from '@repo/i18n/web';
+import { replaceRedactionTokens } from '@repo/i18n/web';
 import type { AiListingQuestion } from '@repo/schemas';
 import type { JSX } from 'react';
 import { Button } from '@/components/account/ui/Button';
@@ -24,14 +24,13 @@ import { stripMarkdownPlain } from '@/lib/render-plain';
 import styles from './AiQuestionsPanel.module.css';
 
 /** Stored `[REDACTED_*]` markers are technical: show a label in the page language (HOS-2320). */
-function visibleText({
-    text,
-    locale
-}: {
-    readonly text: string;
-    readonly locale: SupportedLocale;
-}): string {
-    return localizeRedactionTokens({ text, locale }).text;
+function visibleText({ text, t }: { readonly text: string; readonly t: TranslationFn }): string {
+    const labels = {
+        'common.redactedContact.email': t('common.redactedContact.email', '[email oculto]'),
+        'common.redactedContact.phone': t('common.redactedContact.phone', '[teléfono oculto]'),
+        'common.redactedContact.card': t('common.redactedContact.card', '[tarjeta oculta]')
+    };
+    return replaceRedactionTokens({ text, labelOf: (key) => labels[key] }).text;
 }
 
 /** The asked-at date of a question. */
@@ -80,8 +79,8 @@ export function AiQuestionRow({
     faqUrl,
     onDismiss
 }: AiQuestionRowProps): JSX.Element {
-    const question = visibleText({ text: item.question, locale });
-    const answer = visibleText({ text: item.answer, locale });
+    const question = visibleText({ text: item.question, t });
+    const answer = visibleText({ text: item.answer, t });
     return (
         <li className={onDismiss ? `${styles.row} ${styles.rowUnanswered}` : styles.row}>
             <p className={styles.question}>{question}</p>
@@ -164,8 +163,8 @@ export function AiDismissedQuestionRow({
 }: AiDismissedQuestionRowProps): JSX.Element {
     return (
         <li className={styles.row}>
-            <p className={styles.question}>{visibleText({ text: item.question, locale })}</p>
-            <p className={styles.answer}>{visibleText({ text: item.answer, locale })}</p>
+            <p className={styles.question}>{visibleText({ text: item.question, t })}</p>
+            <p className={styles.answer}>{visibleText({ text: item.answer, t })}</p>
             <div className={styles.meta}>
                 <AskedAt
                     askedAt={item.askedAt}

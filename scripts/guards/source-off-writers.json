@@ -8,6 +8,14 @@
         "reason": "AV4 moves the payer's immutable version anchor after a price decrease; status, lines and coverage remain unchanged."
     },
     {
+        "file": "packages/service-core/src/services/billing/agreement/publish-manual-agreement-decrease.ts",
+        "symbol": "replaceActiveVersion",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "AV9 moves the MANUAL payer's version anchor to the lower price; status, lines and coverage remain unchanged."
+    },
+    {
         "file": "packages/service-core/src/services/billing/agreement/propagate-payer-transition.ts",
         "symbol": "propagatePayerTransition",
         "table": "subscriptions",

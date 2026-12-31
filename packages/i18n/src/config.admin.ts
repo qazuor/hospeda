@@ -21,7 +21,6 @@ export const adminNamespaces = [
     'admin-billing',
     'admin-newsletter',
     'admin-nav',
-    'admin-dashboard',
     'admin-menu',
     'admin-pages',
     // Redirectable QR codes manager (HOS-981). Admin-only: 3.3 KB per locale of
@@ -52,7 +51,6 @@ import adminAuthEs from './locales/es/admin-auth.json';
 import adminBillingEs from './locales/es/admin-billing.json';
 import adminCommercialProposalsEs from './locales/es/admin-commercial-proposals.json';
 import adminCommonEs from './locales/es/admin-common.json';
-import adminDashboardEs from './locales/es/admin-dashboard.json';
 import adminDirectEmailEs from './locales/es/admin-direct-email.json';
 import adminEntitiesEs from './locales/es/admin-entities.json';
 import adminFiltersEs from './locales/es/admin-filters.json';
@@ -77,7 +75,6 @@ const rawAdminTranslations = {
         'admin-billing': adminBillingEs,
         'admin-newsletter': adminNewsletterEs,
         'admin-nav': adminNavEs,
-        'admin-dashboard': adminDashboardEs,
         'admin-direct-email': adminDirectEmailEs,
         'admin-commercial-proposals': adminCommercialProposalsEs,
         'admin-menu': adminMenuEs,

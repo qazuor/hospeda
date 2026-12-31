@@ -1,3 +1,4 @@
+export * from './directEmailAudience.model.ts';
 export * from './directEmailMessage.model.ts';
 export * from './directEmailRecipient.model.ts';
 export * from './directEmailSegment.model.ts';

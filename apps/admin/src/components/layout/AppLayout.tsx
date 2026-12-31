@@ -14,10 +14,8 @@ import type { ReactNode } from 'react';
 import { BottomNav } from '@/components/layout/mobile-nav/BottomNav';
 import { TourAutoTrigger } from '@/components/tour/TourAutoTrigger';
 import { WhatsNewAutoTrigger } from '@/components/whats-new/WhatsNewAutoTrigger';
-import { WhatsNewDashboardController } from '@/components/whats-new/WhatsNewDashboardController';
 import { SidebarProvider } from '@/contexts/sidebar-context';
 import { TourProvider } from '@/contexts/tour-context';
-import { WidgetActionHandlersProvider } from '@/contexts/widget-action-handlers-context';
 import { WhatsAppSpendBanner } from '@/features/whatsapp-spend';
 import { useWelcomeTourPending } from '@/hooks/use-tours';
 import { Header } from './header';
@@ -70,7 +68,7 @@ function AppLayoutInner({ children }: AppLayoutProps) {
             {/*
              * Tour auto-trigger (SPEC-174 T-013).
              * Headless — renders null. Evaluates decideAutoTrigger on each route
-             * change and fires startTour or navigates to /dashboard (D13 redirect).
+             * change and fires startTour or navigates to /pendientes (D13 redirect).
              * Mounted inside TourProvider so useTour() is available.
              */}
             <TourAutoTrigger />
@@ -82,8 +80,8 @@ function AppLayoutInner({ children }: AppLayoutProps) {
              * so `useWhatsNew()` always has an authenticated user.
              *
              * D12 seam (SPEC-174 T-013): pass `suppressed={welcomeTourPending}` so
-             * two auto-opening modals never stack on a new user's first dashboard
-             * load. `welcomeTourPending` becomes false once the welcome tour is seen
+             * two auto-opening modals never stack on a new user's first load
+             * of the panel. `welcomeTourPending` becomes false once the welcome tour is seen
              * (or when no welcome tour exists for the role), restoring normal
              * What's New behavior.
              */}
@@ -106,23 +104,14 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     return (
         <SidebarProvider>
             {/*
-             * WidgetActionHandlersProvider enables dashboard widgets to fire named
-             * actions (e.g. 'whats-new-panel') without holding function references
-             * in their serializable config. WhatsNewDashboardController registers
-             * its handlers on mount (SPEC-175 T-017).
-             *
              * TourProvider (SPEC-174 T-010) is mounted here, inside the auth/query/i18n
              * providers (guaranteed by being inside the _authed route tree) but above the
              * page content so useTour() is available everywhere in the admin shell.
              * TourAutoTrigger (T-013) is mounted inside AppLayoutInner.
              */}
-            <WidgetActionHandlersProvider>
-                <TourProvider>
-                    <AppLayoutInner>{children}</AppLayoutInner>
-                    {/* Registers 'whats-new-panel' + 'whats-new-entry' action handlers. */}
-                    <WhatsNewDashboardController />
-                </TourProvider>
-            </WidgetActionHandlersProvider>
+            <TourProvider>
+                <AppLayoutInner>{children}</AppLayoutInner>
+            </TourProvider>
         </SidebarProvider>
     );
 };

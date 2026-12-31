@@ -58,8 +58,7 @@ describe('validatedConfig integration proof (T-019)', () => {
         const { validatedConfig } = await import('@/config/ia/validate');
         expect(validatedConfig).toHaveProperty('sections');
         expect(validatedConfig).toHaveProperty('sidebars');
-        expect(validatedConfig).toHaveProperty('dashboards');
-        expect(Object.keys(validatedConfig)).toHaveLength(6);
+        expect(Object.keys(validatedConfig)).toHaveLength(5);
         expect(validatedConfig).not.toHaveProperty('tabs');
         expect(validatedConfig).toHaveProperty('createActions');
         expect(validatedConfig).toHaveProperty('roles');
@@ -85,9 +84,6 @@ describe('validate.ts error formatting', () => {
                 }
             },
             sidebars: {},
-            dashboards: {
-                dash: { widgets: [{ id: 'w', type: 'kpi', label: 'W' }] }
-            },
             createActions: {},
             roles: {},
             tours: {} // SPEC-174 T-006: tours field now required
@@ -132,9 +128,6 @@ describe('validate.ts error formatting', () => {
                 }
             },
             sidebars: {},
-            dashboards: {
-                d: { widgets: [{ id: 'w', type: 'kpi', label: 'W' }] }
-            },
             createActions: {},
             roles: {},
             tours: {} // SPEC-174 T-006: tours field now required
