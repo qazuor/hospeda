@@ -2,7 +2,7 @@
  * HOS-3825 (AC-F7b-16.5, 16.6, 16.9): the transitions of a group send, against real PostgreSQL.
  * The calls that overlap run on their own connections of the pool.
  */
-import { asc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { setDb } from '../../src/client.ts';
 import {
@@ -14,9 +14,14 @@ import {
     directEmailGroupAttempts,
     directEmailRecipients
 } from '../../src/schemas/direct-email/direct_email_recipient.dbschema.ts';
-import { users } from '../../src/schemas/user/user.dbschema.ts';
-import type { DrizzleClient } from '../../src/types.ts';
-import { closeTestPool, getTestDb, getTestPool, testData } from './helpers.ts';
+import {
+    attemptsOf,
+    createGroupSend as groupSend,
+    messageOf,
+    overlapping,
+    recipientStatuses as statuses
+} from './direct-email-group.fixtures.ts';
+import { closeTestPool, getTestDb } from './helpers.ts';
 
 const NOW = new Date('2026-12-20T12:00:00.000Z');
 const at = (ms: number) => new Date(NOW.getTime() + ms);
@@ -33,40 +38,6 @@ afterAll(async () => {
     await closeTestPool();
 });
 
-async function groupSend(input: {
-    readonly people: number;
-    readonly status?: 'queued' | 'done';
-}): Promise<string> {
-    const user = testData.user();
-    await db.insert(users).values(user);
-    const [message] = await db
-        .insert(directEmailMessages)
-        .values({
-            subject: 'HOS-3825',
-            bodyJson: {},
-            sentBy: user.id,
-            fromEmail: 'from@example.test',
-            replyToEmail: 'reply@example.test',
-            idempotencyKey: crypto.randomUUID(),
-            segmentKey: 'venue_published',
-            groupStatus: input.status ?? 'queued',
-            audienceTotal: input.people
-        })
-        .returning({ id: directEmailMessages.id });
-    if (!message) throw new Error('No message');
-    if (input.people > 0) {
-        await db.insert(directEmailRecipients).values(
-            Array.from({ length: input.people }, (_, i) => ({
-                messageId: message.id,
-                email: `p${i}@example.test`,
-                optOutToken: crypto.randomUUID(),
-                status: 'pending' as const
-            }))
-        );
-    }
-    return message.id;
-}
-
 const acquire = (owner: string, now = NOW) => model.acquire({ owner, leaseMs: LEASE_MS, now });
 
 /** A send taken by run `a`. */
@@ -81,24 +52,6 @@ async function claimed(messageId: string, now = NOW) {
     if (result.status !== 'claimed') throw new Error(`Not claimed: ${result.status}`);
     return result;
 }
-
-const statuses = async (messageId: string) =>
-    (
-        await db
-            .select({ status: directEmailRecipients.status })
-            .from(directEmailRecipients)
-            .where(eq(directEmailRecipients.messageId, messageId))
-            .orderBy(asc(directEmailRecipients.status))
-    ).map(({ status }) => status);
-
-const messageOf = async (id: string) =>
-    (await db.select().from(directEmailMessages).where(eq(directEmailMessages.id, id)))[0];
-
-const attemptsOf = (messageId: string) =>
-    db
-        .select()
-        .from(directEmailGroupAttempts)
-        .where(eq(directEmailGroupAttempts.messageId, messageId));
 
 async function recordAttempts(messageId: string, amount: number, at: Date): Promise<void> {
     const [recipient] = await db
@@ -115,41 +68,6 @@ async function recordAttempts(messageId: string, amount: number, at: Date): Prom
             outcome: 'accepted' as const
         }))
     );
-}
-
-/** Waits until `amount` connections of this database wait for a lock. */
-async function waitForBlocked(amount: number): Promise<void> {
-    for (let i = 0; i < 200; i++) {
-        const { rows } = await getTestPool().query<{ blocked: number }>(
-            `SELECT count(*)::int AS blocked FROM pg_stat_activity
-             WHERE datname = current_database() AND wait_event_type = 'Lock'`
-        );
-        if ((rows[0]?.blocked ?? 0) >= amount) return;
-        await new Promise((resolve) => setTimeout(resolve, 25));
-    }
-    throw new Error('Nobody waited for the lock');
-}
-
-/** Starts `work` while another connection holds the row of the message, then lets it go. */
-async function overlapping<T extends readonly unknown[]>(
-    messageId: string,
-    start: () => { readonly [K in keyof T]: Promise<T[K]> },
-    meanwhile: (tx: DrizzleClient) => Promise<unknown> = async () => undefined
-): Promise<T> {
-    let pending: Promise<T> | undefined;
-    await db.transaction(async (tx) => {
-        await tx
-            .select()
-            .from(directEmailMessages)
-            .where(eq(directEmailMessages.id, messageId))
-            .for('update');
-        const started = start();
-        pending = Promise.all(started) as unknown as Promise<T>;
-        pending.catch(() => undefined);
-        await waitForBlocked(started.length);
-        await meanwhile(tx as DrizzleClient);
-    });
-    return pending as Promise<T>;
 }
 
 describe('acquire', () => {
