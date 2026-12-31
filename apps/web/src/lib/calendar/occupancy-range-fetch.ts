@@ -42,13 +42,16 @@ function shift(date: Date, days: number): Date {
  * @param params.last - Last grid day (inclusive).
  * @param params.list - Injected `[from, to)` list call (`to` exclusive).
  * @param params.isCancelled - Polled before each request; true aborts the chain.
+ * @param params.isContinued - Whether a stay of the grid may go on past an edge day. By default,
+ *   when anything occupies that day.
  * @returns Every row fetched, or `null` when any call failed or the fetch was cancelled.
  */
 export async function fetchOccupancyWithContinuation({
     first,
     last,
     list,
-    isCancelled = () => false
+    isCancelled = () => false,
+    isContinued = ({ rows, edgeKey }) => rows.some((row) => row.date === edgeKey)
 }: {
     readonly first: Date;
     readonly last: Date;
@@ -59,6 +62,14 @@ export async function fetchOccupancyWithContinuation({
      * month's continuation requests running.
      */
     readonly isCancelled?: () => boolean;
+    /**
+     * With many units somebody is almost always there on the edge day, so a listing
+     * with units narrows this to the stays the grid shows (HOS-4104).
+     */
+    readonly isContinued?: (params: {
+        readonly rows: readonly AccommodationOccupancy[];
+        readonly edgeKey: DateKey;
+    }) => boolean;
 }): Promise<readonly AccommodationOccupancy[] | null> {
     if (isCancelled()) return null;
     const base = await list({
@@ -73,7 +84,7 @@ export async function fetchOccupancyWithContinuation({
     let cursor = last;
     for (
         let step = 0;
-        step < MAX_CONTINUATION_STEPS && all.some((r) => r.date === edgeKey);
+        step < MAX_CONTINUATION_STEPS && isContinued({ rows: all, edgeKey });
         step++
     ) {
         if (isCancelled()) return null;
@@ -93,7 +104,7 @@ export async function fetchOccupancyWithContinuation({
     cursor = first;
     for (
         let step = 0;
-        step < MAX_CONTINUATION_STEPS && all.some((r) => r.date === edgeKey);
+        step < MAX_CONTINUATION_STEPS && isContinued({ rows: all, edgeKey });
         step++
     ) {
         if (isCancelled()) return null;
