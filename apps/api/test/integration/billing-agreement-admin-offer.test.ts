@@ -295,6 +295,32 @@ describe('admin agreement offers', () => {
             ).status
         ).toBe(404);
     });
+    it('warns in the eligibility read about a title the customer already has', async () => {
+        const request = await fixture();
+        if (request.customer.kind !== 'EXISTING') throw new Error('Expected existing customer');
+        const plan = await seedCoveragePlanVersion(getDb(), VerticalEnum.VENUE);
+        await seedCoverageSubscription(getDb(), {
+            userId: request.customer.userId,
+            vertical: VerticalEnum.VENUE,
+            ...plan,
+            status: 'ACTIVE'
+        });
+
+        const response = await app.request(
+            `${base}/customers/${request.customer.userId}/eligibility`,
+            { headers: headers() }
+        );
+
+        expect((await response.json()).data).toMatchObject({
+            blocking: [],
+            warnings: [
+                {
+                    reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
+                    row: { kind: 'SUBSCRIPTION', vertical: 'venue' }
+                }
+            ]
+        });
+    });
     it('creates one new account across concurrent offers, without logging its email', async () => {
         const request = {
             ...(await fixture()),
