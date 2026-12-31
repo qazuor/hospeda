@@ -752,3 +752,57 @@ describe('AccommodationCalendarSyncModel event scope (HOS-4604)', () => {
         });
     });
 });
+
+describe('AccommodationCalendarSyncModel name and error kind (HOS-4604)', () => {
+    const provider = OccupancySourceEnum.GOOGLE_CALENDAR;
+    const tokens = { accessTokenCiphertext: 'c', accessTokenIv: 'i', accessTokenAuthTag: 't' };
+
+    it('persists the kind, fills only a blank name and drops it with the calendar', async () => {
+        await withTestTransaction(async (tx) => {
+            const { owner, accommodation } = await seedAccommodation(tx, 'name-kind');
+            const model = new AccommodationCalendarSyncModel();
+            const key = { accommodationId: accommodation.id, provider };
+            const connect = (externalCalendarId: string) =>
+                model.upsertConnection(
+                    { ...key, externalCalendarId, createdById: owner.id, ...tokens },
+                    tx
+                );
+            const sync = (fallbackCalendarName: string) =>
+                model.updateSyncState(
+                    {
+                        ...key,
+                        lastSyncAt: new Date(),
+                        lastSyncStatus: CalendarSyncStatusEnum.ERROR,
+                        lastErrorKind: 'terminal',
+                        fallbackCalendarName
+                    },
+                    tx
+                );
+            await connect('cal-a');
+
+            const filled = await sync('Title');
+            expect(filled?.externalCalendarName).toBe('Title');
+            expect(filled?.lastErrorKind).toBe('terminal');
+            expect((await sync('Other'))?.externalCalendarName).toBe('Title');
+
+            expect((await connect('cal-a')).externalCalendarName).toBe('Title');
+            expect((await connect('cal-b')).externalCalendarName).toBeNull();
+
+            const picked = await model.updateExternalCalendarId(
+                { ...key, externalCalendarId: 'cal-c', externalCalendarName: 'My override' },
+                tx
+            );
+            expect(picked?.externalCalendarName).toBe('My override');
+            expect((await sync('Title'))?.externalCalendarName).toBe('My override');
+            const moved = await model.updateExternalCalendarId(
+                { ...key, externalCalendarId: 'cal-d' },
+                tx
+            );
+            expect(moved?.externalCalendarName).toBeNull();
+
+            await connect('primary');
+            await sync('first@account');
+            expect((await connect('primary')).externalCalendarName).toBeNull();
+        });
+    });
+});

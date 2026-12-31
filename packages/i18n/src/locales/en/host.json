@@ -722,8 +722,9 @@
                     "scopeTitle": "Which events block days",
                     "scopeAll": "All events",
                     "scopeBusyOnly": "Only the ones marked Busy",
-                    "scopeHint": "With \"All events\", informational all-day events, such as a reminder, also block days. Birthdays never do.",
-                    "noReservationsBusyOnly": "Events marked \"Free\" are not loaded."
+                    "scopeHint": "All-day events and events that end on another day block. \"All events\" also counts all-day reminders and birthdays you added by hand. The ones Google creates on its own never block.",
+                    "noReservationsBusyOnly": "Events marked \"Free\" are not loaded.",
+                    "storedMissing": "The calendar in use no longer appears in your account. Choose which one to use."
                 },
                 "statusReconnect": "Reconnection needed"
             },

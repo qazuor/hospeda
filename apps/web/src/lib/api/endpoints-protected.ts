@@ -5529,6 +5529,7 @@ export const accommodationCalendarSyncApi = {
         ApiResult<{
             readonly calendars: readonly GoogleCalendarOption[];
             readonly selectedCalendarId: string | null;
+            readonly storedCalendarMissing?: boolean;
         }>
     > {
         return apiClient.getProtected({

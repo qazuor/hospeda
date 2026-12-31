@@ -36,7 +36,12 @@ export const GoogleCalendarListResponseSchema = z.object({
      * `primary` alias is mapped to the primary calendar's id). `null` when
      * the account has no calendar to preselect.
      */
-    selectedCalendarId: z.string().nullable()
+    selectedCalendarId: z.string().nullable(),
+    /**
+     * `true` when a calendar is stored but the account no longer lists it
+     * (HOS-4604), so the host has to choose one explicitly.
+     */
+    storedCalendarMissing: z.boolean()
 });
 
 /** TypeScript type for {@link GoogleCalendarListResponseSchema}. */

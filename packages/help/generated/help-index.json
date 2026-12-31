@@ -1,5 +1,5 @@
 {
-  "contentHash": "4e8a013b986da2fa8fd4f3a9448a941adc013eb82910ac699d04098578474d6a",
+  "contentHash": "6fa33d07294e3e0846460c10a8b04fdfda583047a6093416d3308217f2c2d40f",
   "locales": {
     "es": [
       {
@@ -498,7 +498,7 @@
         "reviewedAt": "2026-12-31",
         "sections": {
           "canDo": "Bloquear y liberar fechas, y conectar calendarios externos, desde {{link:section:accommodation:calendario|Calendario}}.",
-          "expect": "- Las fechas bloqueadas no aparecen disponibles en las búsquedas.\n- Con «Todos los eventos», también bloquean los eventos informativos de día completo de Google (por ejemplo, un recordatorio). Los cumpleaños no bloquean nunca.\n- Un calendario conectado muestra su estado y se puede sincronizar a mano o desconectar.\n- El calendario y la sincronización dependen de tu plan: compará {{link:plans:accommodation|los planes para alojamientos}}.",
+          "expect": "- Las fechas bloqueadas no aparecen disponibles en las búsquedas.\n- De Google sólo bloquean los eventos de día completo o que pasan de un día a otro. Uno que empieza y termina el mismo día no bloquea.\n- Con «Todos los eventos» también cuentan los recordatorios o cumpleaños de día completo que cargaste a mano.\n- Lo que Google crea solo (cumpleaños de tus contactos, reservas detectadas en Gmail, tiempo de concentración, ubicación de trabajo) nunca bloquea.\n- Un calendario conectado muestra su estado y se puede sincronizar a mano o desconectar.\n- El calendario y la sincronización dependen de tu plan: compará {{link:plans:accommodation|los planes para alojamientos}}.",
           "howTo": {
             "after": "",
             "steps": [
@@ -513,7 +513,7 @@
             ]
           },
           "notExpect": "- Editar desde Hospeda los bloqueos que llegan de un calendario conectado.\n- Que desconectar un calendario borre lo que ya se sincronizó.",
-          "troubleshooting": "### El editor dice que mi plan no incluye el calendario {#sin-plan}\n\nMirá {{article:change-plan|cómo cambiar tu plan}}.\n\n### Una reserva de Google no bloquea días {#disponible}\n\nSi elegiste «Sólo los marcados como Ocupado», los eventos marcados como «Disponible» no se cargan. Marcá el evento como «Ocupado» en Google o elegí «Todos los eventos».\n\n### Google Calendar pide reconectar {#reconectar}\n\nSi se perdió el acceso a tu Google Calendar, tocá «Reconectar» y aprobá el acceso otra vez.\n\n### Un día sincronizado no se puede liberar {#sincronizado}\n\nCambiá el evento en el calendario de origen o desconectalo."
+          "troubleshooting": "### El editor dice que mi plan no incluye el calendario {#sin-plan}\n\nMirá {{article:change-plan|cómo cambiar tu plan}}.\n\n### Una reserva de Google no bloquea días {#disponible}\n\nRevisá que el evento sea de día completo o que termine otro día. Además, si elegiste «Sólo los marcados como Ocupado», los eventos marcados como «Disponible» no se cargan. Marcá el evento como «Ocupado» en Google o elegí «Todos los eventos».\n\n### Google Calendar pide reconectar {#reconectar}\n\nSi se perdió el acceso a tu Google Calendar, tocá «Reconectar» y aprobá el acceso otra vez.\n\n### Un día sincronizado no se puede liberar {#sincronizado}\n\nCambiá el evento en el calendario de origen o desconectalo."
         },
         "summary": "Cómo bloquear fechas de tu alojamiento y sincronizarlo con Google, Airbnb, Booking.com u otro calendario.",
         "title": "Bloquear fechas y conectar un calendario externo",

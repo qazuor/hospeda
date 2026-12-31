@@ -327,7 +327,7 @@ describe('event scope, unknown name and lost access (HOS-4604)', () => {
         expect(await screen.findByText('Todos los eventos')).toBeInTheDocument();
         await openPicker();
         expect(await screen.findByLabelText('Todos los eventos')).toBeChecked();
-        expect(screen.getByText(/Los cumpleaños nunca bloquean/)).toBeInTheDocument();
+        expect(screen.getByText(/nunca bloquea/)).toBeInTheDocument();
         await userEvent.click(screen.getByLabelText('Sólo los marcados como Ocupado'));
         await userEvent.click(screen.getByRole('button', { name: 'Guardar y sincronizar' }));
 
@@ -397,5 +397,68 @@ describe('event scope, unknown name and lost access (HOS-4604)', () => {
 
         expect(await screen.findByText('La última sincronización falló')).toBeInTheDocument();
         expect(screen.queryByText(/Se perdió el acceso/)).not.toBeInTheDocument();
+    });
+});
+
+describe('stored calendar gone, copy and radio groups (HOS-4604)', () => {
+    const openPicker = async () => {
+        mockStatus.mockResolvedValue(statusWith(googleConnection()));
+        render(
+            <CalendarSyncPanel
+                locale="es"
+                accommodationId={ACC_ID}
+            />
+        );
+        await userEvent.click(
+            await screen.findByRole('button', { name: 'Cambiar calendario o eventos' })
+        );
+    };
+    const save = () => screen.getByRole('button', { name: 'Guardar y sincronizar' });
+
+    it('preselects nothing and waits for a choice when the stored calendar is gone', async () => {
+        mockCalendars.mockResolvedValue({
+            ok: true,
+            data: { calendars: CALENDARS, selectedCalendarId: null, storedCalendarMissing: true }
+        });
+        await openPicker();
+
+        expect(await screen.findByText(/ya no aparece en tu cuenta/)).toBeInTheDocument();
+        expect(screen.getByLabelText(/Host/)).not.toBeChecked();
+        expect(screen.getByLabelText(/Reservas/)).not.toBeChecked();
+        await userEvent.click(screen.getByLabelText('Sólo los marcados como Ocupado'));
+        expect(save()).toBeDisabled();
+        await userEvent.click(screen.getByLabelText(/Reservas/));
+        expect(save()).toBeEnabled();
+    });
+
+    it('preselects the primary when no calendar was ever stored', async () => {
+        mockCalendars.mockResolvedValue({
+            ok: true,
+            data: { calendars: CALENDARS, selectedCalendarId: null, storedCalendarMissing: false }
+        });
+        await openPicker();
+
+        expect(await screen.findByLabelText(/Host/)).toBeChecked();
+        expect(screen.queryByText(/ya no aparece en tu cuenta/)).not.toBeInTheDocument();
+    });
+
+    it('keeps the two radio groups as siblings, both disabled while saving', async () => {
+        mockSelect.mockReturnValue(new Promise(() => {}));
+        await openPicker();
+        const calendars = await screen.findByRole('group', {
+            name: 'Elegí qué calendario sincronizar'
+        });
+        const scope = screen.getByRole('group', { name: 'Qué eventos bloquean días' });
+        expect(calendars).not.toContainElement(scope);
+        await userEvent.click(save());
+
+        expect(calendars).toBeDisabled();
+        expect(scope).toBeDisabled();
+    });
+
+    it('says that only all-day or overnight events block', async () => {
+        await openPicker();
+
+        expect(await screen.findByText(/día completo o que terminan otro día/)).toBeInTheDocument();
     });
 });

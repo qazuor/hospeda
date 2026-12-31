@@ -190,7 +190,10 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                         lastSyncStatus: 'PENDING',
                         lastErrorMessage: null,
                         lastErrorKind: null,
-                        externalCalendarName: null,
+                        // HOS-4604: the name survives only a reconnect to the same
+                        // calendar. `primary` is an alias that another account
+                        // also has, so it never keeps one.
+                        externalCalendarName: sql`CASE WHEN ${accommodationCalendarSync.externalCalendarId} = ${sharedColumns.externalCalendarId} AND ${accommodationCalendarSync.externalCalendarId} <> 'primary' THEN ${accommodationCalendarSync.externalCalendarName} ELSE NULL END`,
                         isActive: true,
                         updatedAt: now
                     }
@@ -245,7 +248,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             lastSyncStatus,
             lastErrorMessage,
             lastErrorKind,
-            externalCalendarName
+            fallbackCalendarName
         } = params;
         const db = this.getClient(tx);
         const logContext = { accommodationId, provider, lastSyncStatus };
@@ -259,7 +262,13 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                     lastSyncStatus,
                     ...(lastErrorMessage === undefined ? {} : { lastErrorMessage }),
                     ...(lastErrorKind === undefined ? {} : { lastErrorKind }),
-                    ...(externalCalendarName === undefined ? {} : { externalCalendarName }),
+                    // HOS-4604: the stored name is the one the host sees (their own
+                    // override), so the calendar's own title only fills a blank.
+                    ...(fallbackCalendarName === undefined
+                        ? {}
+                        : {
+                              externalCalendarName: sql`COALESCE(${accommodationCalendarSync.externalCalendarName}, ${fallbackCalendarName})`
+                          }),
                     updatedAt: new Date()
                 })
                 .where(
@@ -887,8 +896,8 @@ export interface UpdateSyncStateInput {
     readonly lastErrorMessage?: string | null;
     /** Kind of the failure; `null` clears it (HOS-4604). */
     readonly lastErrorKind?: AccommodationCalendarSync['lastErrorKind'];
-    /** Last known calendar name; omit to keep the stored one (HOS-4604). */
-    readonly externalCalendarName?: string | null;
+    /** Calendar name to store only when none is stored yet (HOS-4604). */
+    readonly fallbackCalendarName?: string;
 }
 
 /** Input shape for {@link AccommodationCalendarSyncModel.updateTokens}. */

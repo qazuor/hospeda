@@ -722,8 +722,9 @@
                     "scopeTitle": "Quais eventos bloqueiam dias",
                     "scopeAll": "Todos os eventos",
                     "scopeBusyOnly": "Somente os marcados como Ocupado",
-                    "scopeHint": "Com «Todos os eventos», eventos informativos de dia inteiro, como um lembrete, também bloqueiam dias. Aniversários nunca bloqueiam.",
-                    "noReservationsBusyOnly": "Os eventos marcados como «Disponível» não são carregados."
+                    "scopeHint": "Bloqueiam os eventos de dia inteiro ou que terminam em outro dia. Com «Todos os eventos» também contam os lembretes e aniversários de dia inteiro que você adicionou à mão. Os que o Google cria sozinho nunca bloqueiam.",
+                    "noReservationsBusyOnly": "Os eventos marcados como «Disponível» não são carregados.",
+                    "storedMissing": "O calendário que estava em uso não aparece mais na sua conta. Escolha qual usar."
                 },
                 "statusReconnect": "É preciso reconectar"
             },

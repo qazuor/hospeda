@@ -527,7 +527,7 @@ describe('google-calendar-sync.service', () => {
 
             expect(mockUpdateSyncState).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    externalCalendarName: 'Reservas',
+                    fallbackCalendarName: 'Reservas',
                     lastErrorKind: null
                 })
             );
@@ -537,7 +537,9 @@ describe('google-calendar-sync.service', () => {
             ['rateLimitExceeded', 'transient'],
             ['userRateLimitExceeded', 'transient'],
             ['quotaExceeded', 'transient'],
-            ['forbidden', 'terminal']
+            ['forbidden', 'terminal'],
+            ['insufficientPermissions', 'terminal'],
+            ['accessNotConfigured', 'api']
         ])('classifies a 403 with reason %s as %s', async (reason, kind) => {
             mockGetGoogleCredential.mockResolvedValue(buildCredential());
             mockListEvents.mockRejectedValue(
@@ -552,6 +554,26 @@ describe('google-calendar-sync.service', () => {
             expect(mockUpdateSyncState).toHaveBeenCalledWith(
                 expect.objectContaining({ lastErrorKind: kind })
             );
+        });
+    });
+
+    describe('403 caused by our configuration (HOS-4604)', () => {
+        it.each([
+            ['SERVICE_DISABLED', 'api'],
+            ['BILLING_DISABLED', 'api'],
+            ['CONSUMER_SUSPENDED', 'api'],
+            ['ACCESS_TOKEN_SCOPE_INSUFFICIENT', 'terminal']
+        ])('classifies an error detail %s as %s', async (reason, kind) => {
+            mockGetGoogleCredential.mockResolvedValue(buildCredential());
+            mockListEvents.mockRejectedValue(
+                new GoogleCalendarApiError('events.list failed with status 403', 403, {
+                    error: { status: 'PERMISSION_DENIED', details: [{ reason }] }
+                })
+            );
+
+            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+
+            expect(result).toMatchObject({ status: 'error', kind });
         });
     });
 

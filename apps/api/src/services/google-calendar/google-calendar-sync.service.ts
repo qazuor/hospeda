@@ -57,9 +57,10 @@
  * `lastErrorMessage`, `lastSyncAt`) and returns a discriminated
  * {@link CalendarSyncResult}. That keeps the cron loop (Layer 4) simple: it
  * calls this per active connection and moves on. A `401`/`403` from the Calendar
- * API means the host revoked the grant at Google — classified `terminal` and
- * recorded as ERROR so the host UI can prompt a reconnect. The exception is a
- * `403` carrying a rate or quota reason, which is `transient` (HOS-4604).
+ * API usually means the host revoked the grant at Google — classified `terminal`
+ * and recorded as ERROR so the host UI can prompt a reconnect. A `403` caused by
+ * a usage limit or by our own configuration is not (HOS-4604, see
+ * `google-calendar-failure-kind.ts`).
  *
  * ## Which events count (HOS-4604)
  *
@@ -85,10 +86,10 @@ import {
 import {
     GoogleCalendarApiError,
     type GoogleCalendarEvent,
-    isGoogleRateLimitError,
     listEvents
 } from './google-calendar-client.js';
 import { getGoogleCredential } from './google-calendar-credential.repository.js';
+import { classifyCalendarApiFailure } from './google-calendar-failure-kind.js';
 import { classifyOccupancyEvent } from './google-calendar-occupancy-filter.js';
 import { GoogleTokenRefreshError } from './google-token.errors.js';
 import { getValidGoogleToken } from './google-token.service.js';
@@ -360,15 +361,7 @@ export const syncAccommodationCalendar = async (params: {
         fetched = await fetchAllPages({ accessToken, calendarId, timeMin, timeMax });
     } catch (error) {
         if (error instanceof GoogleCalendarApiError) {
-            // 401/403 => the grant was revoked at Google; the host must
-            // reconnect. A rate-limit 403 is not that (HOS-4604). Anything
-            // else is a retryable API failure.
-            const isLostAccess = error.status === 401 || error.status === 403;
-            const kind = isGoogleRateLimitError({ error })
-                ? 'transient'
-                : isLostAccess
-                  ? 'terminal'
-                  : 'api';
+            const kind = classifyCalendarApiFailure({ error });
             return recordFailure(accommodationId, kind, error.message);
         }
         return recordFailure(
@@ -483,10 +476,8 @@ export const syncAccommodationCalendar = async (params: {
         lastErrorKind: null,
         ...(fetched.calendarName === undefined
             ? {}
-            : // Truncated by code point to the column's `varchar(255)`.
-              {
-                  externalCalendarName: Array.from(fetched.calendarName).slice(0, 255).join('')
-              })
+            : // Only fills an empty name. Cut by code point to `varchar(255)`.
+              { fallbackCalendarName: Array.from(fetched.calendarName).slice(0, 255).join('') })
     });
 
     return {

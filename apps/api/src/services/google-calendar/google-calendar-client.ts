@@ -183,45 +183,6 @@ export class GoogleCalendarApiError extends Error {
 }
 
 /**
- * `error.errors[].reason` values Google sends with a 403 when the caller hit a
- * usage limit, as opposed to having lost access to the calendar.
- *
- * @see https://developers.google.com/workspace/calendar/api/guides/errors
- */
-const RATE_LIMIT_REASONS: ReadonlySet<string> = new Set([
-    'rateLimitExceeded',
-    'userRateLimitExceeded',
-    'quotaExceeded',
-    'dailyLimitExceeded'
-]);
-
-/**
- * Tells whether a Calendar API failure is a rate or quota limit (HOS-4604).
- *
- * @param input.error - The API error, with the parsed body Google returned.
- * @returns `true` for a 429, or a 403 whose reason is a usage limit.
- */
-export const isGoogleRateLimitError = (input: { error: GoogleCalendarApiError }): boolean => {
-    const { status, body } = input.error;
-    if (status === 429) {
-        return true;
-    }
-    if (status !== 403) {
-        return false;
-    }
-    const detail = body?.error as { errors?: unknown; status?: unknown } | undefined;
-    if (detail?.status === 'RESOURCE_EXHAUSTED') {
-        return true;
-    }
-    return (
-        Array.isArray(detail?.errors) &&
-        detail.errors.some((entry) =>
-            RATE_LIMIT_REASONS.has((entry as { reason?: string } | null)?.reason ?? '')
-        )
-    );
-};
-
-/**
  * Attempts to parse a fetch `Response` body as JSON, returning `undefined` on
  * empty/invalid bodies.
  *
@@ -426,7 +387,9 @@ export const listCalendars = async (input: {
     let pageToken: string | undefined;
 
     do {
-        const query = new URLSearchParams({ maxResults: '250' });
+        // HOS-4604: hidden calendars are still readable, and leaving them out
+        // would make the stored one look gone.
+        const query = new URLSearchParams({ maxResults: '250', showHidden: 'true' });
         if (pageToken !== undefined) {
             query.set('pageToken', pageToken);
         }

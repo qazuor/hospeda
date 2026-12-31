@@ -61,7 +61,9 @@ Bloquear y liberar fechas, y conectar calendarios externos, desde {{link:section
 ## Qué esperar
 
 - Las fechas bloqueadas no aparecen disponibles en las búsquedas.
-- Con «Todos los eventos», también bloquean los eventos informativos de día completo de Google (por ejemplo, un recordatorio). Los cumpleaños no bloquean nunca.
+- De Google sólo bloquean los eventos de día completo o que pasan de un día a otro. Uno que empieza y termina el mismo día no bloquea.
+- Con «Todos los eventos» también cuentan los recordatorios o cumpleaños de día completo que cargaste a mano.
+- Lo que Google crea solo (cumpleaños de tus contactos, reservas detectadas en Gmail, tiempo de concentración, ubicación de trabajo) nunca bloquea.
 - Un calendario conectado muestra su estado y se puede sincronizar a mano o desconectar.
 - El calendario y la sincronización dependen de tu plan: compará {{link:plans:accommodation|los planes para alojamientos}}.
 
@@ -78,7 +80,7 @@ Mirá {{article:change-plan|cómo cambiar tu plan}}.
 
 ### Una reserva de Google no bloquea días {#disponible}
 
-Si elegiste «Sólo los marcados como Ocupado», los eventos marcados como «Disponible» no se cargan. Marcá el evento como «Ocupado» en Google o elegí «Todos los eventos».
+Revisá que el evento sea de día completo o que termine otro día. Además, si elegiste «Sólo los marcados como Ocupado», los eventos marcados como «Disponible» no se cargan. Marcá el evento como «Ocupado» en Google o elegí «Todos los eventos».
 
 ### Google Calendar pide reconectar {#reconectar}
 

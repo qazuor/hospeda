@@ -29,7 +29,7 @@
     color: var(--core-foreground);
 }
 
-.scope {
+.group {
     display: flex;
     flex-direction: column;
     gap: var(--space-1, 0.35rem);

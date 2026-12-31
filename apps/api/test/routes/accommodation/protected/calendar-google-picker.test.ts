@@ -206,7 +206,8 @@ describe('GET /:id/calendar-sync/google/calendars', () => {
         mockList.mockResolvedValue({
             status: 'ok',
             calendars: CALENDARS,
-            selectedCalendarId: 'host@gmail.com'
+            selectedCalendarId: 'host@gmail.com',
+            storedCalendarMissing: false
         });
         const app = buildApp(ownerActor, [protectedCalendarGoogleCalendarsRoute]);
         const res = await app.request(url('google/calendars'));
@@ -325,7 +326,10 @@ describe('GET /:id/calendar-sync/status (Google extras)', () => {
                           externalCalendarId: 'reservas@group.calendar.google.com',
                           lastSyncAt: new Date('2026-12-16T12:00:00Z'),
                           lastSyncStatus: 'OK',
-                          lastErrorMessage: null
+                          lastErrorMessage: null,
+                          externalCalendarName: 'Stored name',
+                          eventScope: 'BUSY_ONLY',
+                          lastErrorKind: 'terminal'
                       }
                     : provider === 'AIRBNB'
                       ? {
@@ -361,5 +365,14 @@ describe('GET /:id/calendar-sync/status (Google extras)', () => {
         });
         expect(airbnb.noOccupancyFound).toBeUndefined();
         expect(mockDescribe).toHaveBeenCalledTimes(1);
+        expect(mockDescribe).toHaveBeenCalledWith({
+            accommodationId: ACCOMMODATION_ID,
+            lastSyncStatus: 'OK',
+            lastSyncAt: new Date('2026-12-16T12:00:00Z'),
+            externalCalendarId: 'reservas@group.calendar.google.com',
+            storedCalendarName: 'Stored name',
+            eventScope: 'BUSY_ONLY',
+            lastErrorKind: 'terminal'
+        });
     });
 });

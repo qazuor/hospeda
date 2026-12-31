@@ -108,8 +108,23 @@ describe('listGoogleCalendars', () => {
         expect(result).toEqual({
             status: 'ok',
             calendars: CALENDARS,
-            selectedCalendarId: 'host@gmail.com'
+            selectedCalendarId: 'host@gmail.com',
+            storedCalendarMissing: false
         });
+    });
+
+    it('reports a stored calendar the account no longer lists (HOS-4604)', async () => {
+        mockGetGoogleCredential.mockResolvedValue(
+            credential({ externalCalendarId: 'gone@group.calendar.google.com' })
+        );
+        const result = await listGoogleCalendars({ accommodationId: ACC });
+        expect(result).toMatchObject({ selectedCalendarId: null, storedCalendarMissing: true });
+    });
+
+    it('reports nothing missing when no calendar was ever stored', async () => {
+        mockGetGoogleCredential.mockResolvedValue(credential({ externalCalendarId: null }));
+        const result = await listGoogleCalendars({ accommodationId: ACC });
+        expect(result).toMatchObject({ selectedCalendarId: null, storedCalendarMissing: false });
     });
 
     it('marks the stored non-primary calendar as selected', async () => {
@@ -219,7 +234,10 @@ describe('describeGoogleConnection', () => {
         accommodationId: ACC,
         lastSyncStatus: CalendarSyncStatusEnum.OK,
         lastSyncAt: new Date('2026-12-16T12:00:00Z'),
-        externalCalendarId: 'reservas@group.calendar.google.com'
+        externalCalendarId: 'reservas@group.calendar.google.com',
+        storedCalendarName: null,
+        eventScope: CalendarEventScopeEnum.ALL,
+        lastErrorKind: null
     };
 
     it('flags noOccupancyFound when an OK sync left no Google rows', async () => {
@@ -243,7 +261,7 @@ describe('describeGoogleConnection', () => {
         const result = await describeGoogleConnection({
             ...base,
             lastSyncStatus: CalendarSyncStatusEnum.ERROR,
-            lastErrorKind,
+            lastErrorKind: lastErrorKind as 'terminal' | 'transient' | null,
             eventScope: CalendarEventScopeEnum.BUSY_ONLY
         });
         expect(result.requiresReconnect).toBe(expected);
@@ -343,7 +361,10 @@ describe('describeGoogleConnection deadline (HOS-3112)', () => {
                 accommodationId: ACC,
                 lastSyncStatus: CalendarSyncStatusEnum.PENDING,
                 lastSyncAt: null,
-                externalCalendarId: 'reservas@group.calendar.google.com'
+                externalCalendarId: 'reservas@group.calendar.google.com',
+                storedCalendarName: null,
+                eventScope: CalendarEventScopeEnum.ALL,
+                lastErrorKind: null
             });
             await vi.advanceTimersByTimeAsync(3_100);
             await expect(pending).resolves.toEqual({

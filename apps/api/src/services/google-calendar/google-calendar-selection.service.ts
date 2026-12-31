@@ -21,7 +21,8 @@
 
 import { accommodationCalendarSyncModel, accommodationOccupancyModel } from '@repo/db';
 import {
-    CalendarEventScopeEnum,
+    type AccommodationCalendarSync,
+    type CalendarEventScopeEnum,
     type CalendarSyncResult,
     CalendarSyncStatusEnum,
     type GoogleCalendarOption,
@@ -76,6 +77,8 @@ export type ListGoogleCalendarsResult =
           readonly status: 'ok';
           readonly calendars: readonly GoogleCalendarOption[];
           readonly selectedCalendarId: string | null;
+          /** A calendar is stored but the account no longer lists it (HOS-4604). */
+          readonly storedCalendarMissing: boolean;
       }
     | GoogleSelectionFailure;
 
@@ -133,10 +136,13 @@ export const listGoogleCalendars = async (params: {
     try {
         const accessToken = await getValidGoogleToken({ accommodationId });
         const calendars = await listCalendars({ accessToken });
+        const selectedCalendarId = resolveSelectedId(credential.externalCalendarId, calendars);
         return {
             status: 'ok',
             calendars,
-            selectedCalendarId: resolveSelectedId(credential.externalCalendarId, calendars)
+            selectedCalendarId,
+            storedCalendarMissing:
+                credential.externalCalendarId !== null && selectedCalendarId === null
         };
     } catch (error) {
         return {
@@ -302,9 +308,9 @@ export const describeGoogleConnection = async (params: {
     lastSyncStatus: CalendarSyncStatusEnum;
     lastSyncAt: Date | null;
     externalCalendarId: string | null;
-    storedCalendarName?: string | null;
-    eventScope?: CalendarEventScopeEnum | null;
-    lastErrorKind?: string | null;
+    storedCalendarName: string | null;
+    eventScope: CalendarEventScopeEnum;
+    lastErrorKind: AccommodationCalendarSync['lastErrorKind'];
 }): Promise<GoogleConnectionDescription> => {
     const { accommodationId, lastSyncStatus, lastSyncAt, externalCalendarId } = params;
 
@@ -341,7 +347,7 @@ export const describeGoogleConnection = async (params: {
         externalCalendarName:
             toDisplayName(externalCalendarName) ?? toDisplayName(params.storedCalendarName),
         noOccupancyFound,
-        eventScope: params.eventScope ?? CalendarEventScopeEnum.ALL,
+        eventScope: params.eventScope,
         requiresReconnect:
             lastSyncStatus === CalendarSyncStatusEnum.ERROR && params.lastErrorKind === 'terminal'
     };

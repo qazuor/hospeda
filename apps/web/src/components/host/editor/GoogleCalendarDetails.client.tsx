@@ -120,60 +120,74 @@ export function GoogleCalendarDetails({
             )}
 
             {picker.isOpen && (
-                <fieldset
-                    className={styles.picker}
-                    disabled={picker.isSaving}
-                >
-                    <legend className={styles.legend}>
-                        {t(
-                            'host.properties.editor.calendarSync.picker.title',
-                            'Elegí qué calendario sincronizar'
-                        )}
-                    </legend>
-                    {picker.isLoading ? (
-                        <p className={styles.hint}>
-                            {t(
-                                'host.properties.editor.calendarSync.picker.loading',
-                                'Cargando tus calendarios...'
-                            )}
-                        </p>
-                    ) : (
-                        <ul className={styles.list}>
-                            {picker.calendars.map((calendar) => (
-                                <li key={calendar.id}>
-                                    <label className={styles.option}>
-                                        <input
-                                            type="radio"
-                                            name="google-calendar-choice"
-                                            value={calendar.id}
-                                            checked={picker.draftId === calendar.id}
-                                            onChange={() => picker.select(calendar.id)}
-                                        />
-                                        <span
-                                            className={styles.swatch}
-                                            style={
-                                                calendar.color
-                                                    ? { backgroundColor: calendar.color }
-                                                    : undefined
-                                            }
-                                            aria-hidden="true"
-                                        />
-                                        <span className={styles.name}>{calendar.name}</span>
-                                        {calendar.primary && (
-                                            <span className={styles.badge}>
-                                                {t(
-                                                    'host.properties.editor.calendarSync.picker.primaryBadge',
-                                                    'Principal'
-                                                )}
-                                            </span>
-                                        )}
-                                    </label>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
+                <div className={styles.picker}>
                     <fieldset
-                        className={styles.scope}
+                        className={styles.group}
+                        disabled={picker.isSaving}
+                    >
+                        <legend className={styles.legend}>
+                            {t(
+                                'host.properties.editor.calendarSync.picker.title',
+                                'Elegí qué calendario sincronizar'
+                            )}
+                        </legend>
+                        {picker.isStoredMissing && (
+                            <CalendarSyncMessage
+                                kind="warning"
+                                compact
+                            >
+                                {t(
+                                    'host.properties.editor.calendarSync.picker.storedMissing',
+                                    'El calendario que se estaba usando ya no aparece en tu cuenta. Elegí cuál usar.'
+                                )}
+                            </CalendarSyncMessage>
+                        )}
+                        {picker.isLoading ? (
+                            <p className={styles.hint}>
+                                {t(
+                                    'host.properties.editor.calendarSync.picker.loading',
+                                    'Cargando tus calendarios...'
+                                )}
+                            </p>
+                        ) : (
+                            <ul className={styles.list}>
+                                {picker.calendars.map((calendar) => (
+                                    <li key={calendar.id}>
+                                        <label className={styles.option}>
+                                            <input
+                                                type="radio"
+                                                name="google-calendar-choice"
+                                                value={calendar.id}
+                                                checked={picker.draftId === calendar.id}
+                                                onChange={() => picker.select(calendar.id)}
+                                            />
+                                            <span
+                                                className={styles.swatch}
+                                                style={
+                                                    calendar.color
+                                                        ? { backgroundColor: calendar.color }
+                                                        : undefined
+                                                }
+                                                aria-hidden="true"
+                                            />
+                                            <span className={styles.name}>{calendar.name}</span>
+                                            {calendar.primary && (
+                                                <span className={styles.badge}>
+                                                    {t(
+                                                        'host.properties.editor.calendarSync.picker.primaryBadge',
+                                                        'Principal'
+                                                    )}
+                                                </span>
+                                            )}
+                                        </label>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </fieldset>
+                    <fieldset
+                        className={styles.group}
+                        disabled={picker.isSaving}
                         aria-describedby="google-calendar-scope-hint"
                     >
                         <legend className={styles.legend}>{scopeLegend}</legend>
@@ -198,7 +212,7 @@ export function GoogleCalendarDetails({
                         >
                             {t(
                                 'host.properties.editor.calendarSync.picker.scopeHint',
-                                'Con «Todos los eventos» también bloquean los eventos informativos de día completo, por ejemplo un recordatorio. Los cumpleaños nunca bloquean.'
+                                'Bloquean los eventos de día completo o que terminan otro día. Con «Todos los eventos» también cuentan los recordatorios y cumpleaños de día completo que cargaste a mano. Los que Google crea solo nunca bloquean.'
                             )}
                         </p>
                     </fieldset>
@@ -215,7 +229,9 @@ export function GoogleCalendarDetails({
                             type="button"
                             className={styles.saveButton}
                             onClick={() => void picker.save()}
-                            disabled={picker.isLoading || picker.draftId === null}
+                            disabled={
+                                picker.isSaving || picker.isLoading || picker.draftId === null
+                            }
                         >
                             {picker.isSaving
                                 ? t(
@@ -236,7 +252,7 @@ export function GoogleCalendarDetails({
                             {t('host.properties.editor.calendarSync.picker.cancel', 'Cancelar')}
                         </button>
                     </div>
-                </fieldset>
+                </div>
             )}
         </div>
     );
