@@ -52,6 +52,11 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // HOS-4025 unit list buttons: both verbs are the same in Brazilian Portuguese.
     'Editar {{name}}': ['pt'],
     'Publicar {{name}}': ['pt'],
+    // HOS-4104 days of the calendar of a complex: same words in Brazilian Portuguese.
+    '{{count}} ocupada': ['pt'],
+    '{{count}} ocupadas': ['pt'],
+    '{{count}} ocupado': ['pt'],
+    '{{count}} ocupados': ['pt'],
     // HOS-4485 editor section of a complex: same word in Brazilian Portuguese.
     Unidades: ['pt'],
     // HOS-3217 public stats page and its admin screen: same spelling in Brazilian Portuguese.
