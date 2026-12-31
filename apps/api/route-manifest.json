@@ -1087,6 +1087,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/admin/direct-emails/:id/stop"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/admin/direct-emails/check-recipients"
         },
         {

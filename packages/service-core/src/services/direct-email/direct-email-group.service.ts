@@ -3,11 +3,16 @@
  *
  * DirectEmailGroupService: confirms a direct email to a group and leaves it in the queue
  * (HOS-3822), and reads how it goes (HOS-3835). It freezes the list the admin saw, one row per
- * person, and sends nothing: the cron that sends reads only what is stored here.
+ * person, and sends nothing: the cron that sends reads only what is stored here. It also stops
+ * a send for good (HOS-3831).
  */
 
 import { isDeepStrictEqual } from 'node:util';
-import { DirectEmailMessageModel, DirectEmailRecipientModel } from '@repo/db';
+import {
+    DirectEmailGroupSendModel,
+    DirectEmailMessageModel,
+    DirectEmailRecipientModel
+} from '@repo/db';
 import type {
     DirectEmailAudienceChangedDetails,
     DirectEmailGroupProgress,
@@ -36,6 +41,9 @@ import { generateDirectEmailOptOutToken } from './direct-email-token.helpers.js'
 /** Length of `direct_email_message.from_name`. */
 const FROM_NAME_MAX_LENGTH = 120;
 
+/** `stop_reason` of a send that an admin stopped. */
+export const DIRECT_EMAIL_GROUP_OPERATOR_REASON = 'operator';
+
 const GroupSendIdSchema = z.object({ id: z.string().uuid() });
 const ListGroupRecipientsSchema = DirectEmailGroupRecipientSearchSchema.extend(
     GroupSendIdSchema.shape
@@ -57,6 +65,7 @@ export interface DirectEmailGroupServiceOptions {
     readonly now?: () => Date;
     readonly messageModel?: DirectEmailMessageModel;
     readonly recipientModel?: DirectEmailRecipientModel;
+    readonly groupSendModel?: DirectEmailGroupSendModel;
 }
 
 /** Page of the people of a group send. */
@@ -80,7 +89,7 @@ function requireGroupSend<T>(found: T | null, id: string): T {
 }
 
 /**
- * Confirms group sends and reads their progress.
+ * Confirms group sends, reads their progress and stops them.
  *
  * @example
  * ```ts
@@ -99,6 +108,7 @@ export class DirectEmailGroupService extends BaseService {
     private readonly now: () => Date;
     private readonly messageModel: DirectEmailMessageModel;
     private readonly recipientModel: DirectEmailRecipientModel;
+    private readonly groupSendModel: DirectEmailGroupSendModel;
 
     constructor(config: ServiceConfig, options: DirectEmailGroupServiceOptions) {
         super(config, DirectEmailGroupService.ENTITY_NAME);
@@ -107,6 +117,7 @@ export class DirectEmailGroupService extends BaseService {
         this.now = options.now ?? (() => new Date());
         this.messageModel = options.messageModel ?? new DirectEmailMessageModel();
         this.recipientModel = options.recipientModel ?? new DirectEmailRecipientModel();
+        this.groupSendModel = options.groupSendModel ?? new DirectEmailGroupSendModel();
     }
 
     /**
@@ -289,6 +300,53 @@ export class DirectEmailGroupService extends BaseService {
                     await this.recipientModel.findGroupPage({ messageId: id, ...page, tx }),
                     id
                 )
+        });
+    }
+
+    /**
+     * Stops a group send for good: whoever was waiting gets nothing, and the email already on
+     * its way ends and keeps its result. Requires `DIRECT_EMAIL_SEND`.
+     *
+     * A message sent to typed addresses answers NOT_FOUND. One that already finished or stopped
+     * answers `DIRECT_EMAIL_GROUP_ALREADY_OVER`.
+     *
+     * @param actor - The admin actor
+     * @param input - Message id
+     * @param ctx - Optional service context
+     * @returns The new state of the send
+     */
+    public async stop(
+        actor: Actor,
+        input: z.input<typeof GroupSendIdSchema>,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ readonly groupStatus: 'stopped' }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'stop',
+            input: { actor, ...input },
+            schema: GroupSendIdSchema,
+            ctx,
+            authorize: ({ actor: caller }) => checkCanSendDirectEmail(caller),
+            execute: async ({ id }, _actor, { tx }) => {
+                const stopped = await this.groupSendModel.stop({
+                    messageId: id,
+                    reason: DIRECT_EMAIL_GROUP_OPERATOR_REASON,
+                    now: this.now(),
+                    tx
+                });
+                if (stopped) return { groupStatus: 'stopped' as const };
+                // Asked after the refusal, not before: a send that is over never goes back, so
+                // nothing can change between the two answers.
+                requireGroupSend(
+                    await this.recipientModel.findGroupProgress({ messageId: id, tx }),
+                    id
+                );
+                throw new ServiceError(
+                    ServiceErrorCode.ALREADY_EXISTS,
+                    'The group send already finished or was stopped.',
+                    undefined,
+                    'DIRECT_EMAIL_GROUP_ALREADY_OVER'
+                );
+            }
         });
     }
 

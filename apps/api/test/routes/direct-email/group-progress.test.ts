@@ -26,6 +26,7 @@ vi.mock('../../../src/routes/direct-email/_singletons', async (importOriginal) =
                 audienceService: { resolveAudience: vi.fn() },
                 resolveFromEmail: () => 'from@example.com',
                 messageModel: {} as never,
+                groupSendModel: {} as never,
                 recipientModel: {
                     findGroupProgress: mocks.findGroupProgress,
                     findGroupPage: mocks.findGroupPage
