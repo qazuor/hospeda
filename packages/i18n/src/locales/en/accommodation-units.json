@@ -38,6 +38,104 @@
             "BUNGALOW": "Bungalows",
             "HOUSE": "Houses",
             "ROOM": "Rooms"
+        },
+        "list": {
+            "title": {
+                "feminine": "Your {{nouns}}",
+                "masculine": "Your {{nouns}}"
+            },
+            "total": "You have {{count}} in total.",
+            "identicalHint": {
+                "feminine": "Identical ones are added just once.",
+                "masculine": "Identical ones are added just once."
+            },
+            "planned": {
+                "feminine": "You added {{loaded}} of the {{planned}} you told us about.",
+                "masculine": "You added {{loaded}} of the {{planned}} you told us about."
+            },
+            "add": "Add {{noun}}",
+            "empty": {
+                "feminine": "You haven't added any {{nouns}} yet.",
+                "masculine": "You haven't added any {{nouns}} yet."
+            },
+            "identical_one": "You have {{count}}",
+            "identical_other": "You have {{count}} alike",
+            "edit": "Edit",
+            "editNamed": "Edit {{name}}",
+            "publish": "Publish",
+            "publishNamed": "Publish {{name}}",
+            "published": "Done. It now shows on your listing.",
+            "publishError": "We couldn't publish. Try again.",
+            "moved": "{{name}} is now in place {{position}} of {{total}}.",
+            "orderError": "We couldn't save the order. Try again."
+        },
+        "usage": {
+            "title": "Use of your plan",
+            "capped": {
+                "feminine": "{{published}} of {{max}} published",
+                "masculine": "{{published}} of {{max}} published"
+            },
+            "open": {
+                "feminine": "{{published}} published",
+                "masculine": "{{published}} published"
+            },
+            "trial": {
+                "feminine": "During the trial you can publish them all.",
+                "masculine": "During the trial you can publish them all."
+            },
+            "scope": {
+                "COMPLEX": "It adds up what is published in all your complexes.",
+                "HOTEL": "It adds up what is published in all your hotels."
+            }
+        },
+        "status": {
+            "incomplete": "Incomplete",
+            "missingTitle": "Missing:",
+            "missing": {
+                "name": "Name",
+                "price": "Price",
+                "capacity": "Number of guests",
+                "bedrooms": "Bedrooms",
+                "bathrooms": "Bathrooms",
+                "photo": "Photos"
+            },
+            "draft": "Not published",
+            "withListing": "It is published when you publish the listing.",
+            "published": {
+                "feminine": "Published",
+                "masculine": "Published"
+            },
+            "partial": {
+                "feminine": "{{published}} of {{total}} published",
+                "masculine": "{{published}} of {{total}} published"
+            },
+            "stored": {
+                "feminine": "Stored by your plan",
+                "masculine": "Stored by your plan"
+            },
+            "storedSome": {
+                "feminine_one": "{{count}} stored by your plan",
+                "feminine_other": "{{count}} stored by your plan",
+                "masculine_one": "{{count}} stored by your plan",
+                "masculine_other": "{{count}} stored by your plan"
+            },
+            "storedHelp": "It stays here with its photos and calendar. It comes back if you upgrade your plan.",
+            "repair": "Under repair",
+            "repairSome": "{{count}} under repair",
+            "repairHelp": "It is not shown.",
+            "repairHelpUsesPlan": "It is not shown. It still takes a place in your plan."
+        },
+        "word": {
+            "title": {
+                "feminine": "What you call them",
+                "masculine": "What you call them"
+            },
+            "label": "The word you use",
+            "preview": "Your listing says: {{units}}",
+            "help": "That word appears on your listing, in the calendar and in the statistics.",
+            "save": "Save",
+            "saved": "Done. It now says {{nouns}}.",
+            "error": "We couldn't change the word. Try again."
         }
     },
     "create": {
