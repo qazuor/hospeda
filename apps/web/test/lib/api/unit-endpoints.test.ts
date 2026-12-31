@@ -58,6 +58,41 @@ it.each([
         '/units/visibility',
         { publish: ['a'], hide: [] },
         () => unitsApi.setVisibility({ accommodationId: 'acc-1', publish: ['a'] })
+    ],
+    [
+        'PATCH',
+        '/units/u',
+        { name: 'Coral' },
+        () =>
+            unitsApi.updateUnit({
+                accommodationId: 'acc-1',
+                unitId: 'u',
+                changes: { name: 'Coral' }
+            })
+    ],
+    [
+        'POST',
+        '/unit-groups/b/units',
+        { count: 1 },
+        () => unitsApi.addUnits({ accommodationId: 'acc-1', groupId: 'b', count: 1 })
+    ],
+    [
+        'DELETE',
+        '/units/u',
+        undefined,
+        () => unitsApi.deleteUnit({ accommodationId: 'acc-1', unitId: 'u' })
+    ],
+    [
+        'DELETE',
+        '/units/u?occupancyToken=t0',
+        undefined,
+        () => unitsApi.deleteUnit({ accommodationId: 'acc-1', unitId: 'u', occupancyToken: 't0' })
+    ],
+    [
+        'GET',
+        '/units/calendar-sync/status',
+        undefined,
+        () => unitsApi.listCalendars({ accommodationId: 'acc-1' })
     ]
 ] as const)('%s %s', async (method, path, body, call) => {
     expect(await call()).toMatchObject({ ok: true });
