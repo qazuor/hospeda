@@ -39,7 +39,8 @@ async function fixture() {
         .values({
             vertical: 'accommodation',
             slug: `hos4525-${randomUUID()}`,
-            name: 'HOS-4525 plan'
+            name: 'HOS-4525 plan',
+            family: 'SINGLE'
         })
         .returning();
     if (!plan) throw new Error('No plan');
