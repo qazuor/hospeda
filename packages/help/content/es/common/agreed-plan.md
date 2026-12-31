@@ -45,7 +45,7 @@ Consultar los planes, complementos, importe y forma de pago de tu acuerdo en {{l
 
 Cuando el acuerdo se activa, la tarjeta destaca una vez «Tu acuerdo está activo». Ahí ves lo que ya está publicado y un enlace para cargar o terminar lo que falte en cada categoría incluida.
 
-Si todavía no podés activar el acuerdo porque tenés otro plan vigente, la tarjeta lo avisa y te mandamos un correo cuando quede libre. Desde que termina ese plan hasta que activás el acuerdo no hay cobertura ni días de gracia. Mientras tanto no se muestra cómo pagar.
+Si todavía no podés activar el acuerdo porque tenés otro plan vigente, la tarjeta lo avisa y te mandamos un correo cuando quede libre. Mientras ese plan siga vigente no se muestra cómo pagar. Cuando termina, hasta que activás el acuerdo no tenés sus beneficios ni días de gracia.
 
 Si hay una cuota pendiente, la tarjeta indica hasta qué día podés pagar. Si el servicio está suspendido, vuelve cuando registramos el pago. Una cancelación programada muestra hasta cuándo sigue el servicio.
 
