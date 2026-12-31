@@ -419,6 +419,14 @@
         "paymentManual": "Forma de pagamento: transferência ou dinheiro.",
         "nextInstallment": "A próxima parcela abre em {{opensOn}} e pode ser paga até {{lastPayableDay}}."
     },
+    "agreementReady": {
+        "subject": "Você já pode ativar seu acordo",
+        "heading": "Você já pode ativar seu acordo",
+        "intro": "Nada mais impede a ativação do seu acordo {{tradeName}}.",
+        "noCharge": "Ainda não houve cobrança nem ativação: acesse Minha conta para fazer isso.",
+        "unclaimed": "Se você não encontrar esse link, fale conosco.",
+        "cta": "Ativar na Minha conta"
+    },
     "agreementLinkUsed": {
         "subject": "O link do seu acordo {{tradeName}} foi usado",
         "heading": "O link do seu acordo foi usado",

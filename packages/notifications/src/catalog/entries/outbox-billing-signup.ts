@@ -127,6 +127,55 @@ export const OUTBOX_BILLING_SIGNUP_ENTRIES: readonly EmailCatalogEntry[] = [
         ]
     }),
     defineOutboxEntry({
+        template: 'billing.agreement-ready',
+        name: 'Ya se puede activar el acuerdo',
+        domain: 'billing',
+        audience: 'user',
+        scenarios: [
+            {
+                id: 'es',
+                label: 'Listo para activar (español)',
+                input: {
+                    payload: {
+                        agreementId: SUBSCRIPTION_ID,
+                        versionId: SUBSCRIPTION_ID,
+                        tradeName: 'Costa del Río',
+                        locale: 'es',
+                        accountUnclaimed: false
+                    }
+                }
+            },
+            {
+                id: 'en',
+                locale: 'en',
+                label: 'Listo para activar (inglés)',
+                input: {
+                    payload: {
+                        agreementId: SUBSCRIPTION_ID,
+                        versionId: SUBSCRIPTION_ID,
+                        tradeName: 'Costa del Río',
+                        locale: 'en',
+                        accountUnclaimed: false
+                    }
+                }
+            },
+            {
+                id: 'pt',
+                locale: 'pt',
+                label: 'Listo para activar (portugués, cuenta sin reclamar)',
+                input: {
+                    payload: {
+                        agreementId: SUBSCRIPTION_ID,
+                        versionId: SUBSCRIPTION_ID,
+                        tradeName: 'Costa del Río',
+                        locale: 'pt',
+                        accountUnclaimed: true
+                    }
+                }
+            }
+        ]
+    }),
+    defineOutboxEntry({
         template: 'billing.signup-declined',
         name: 'Alta rechazada',
         domain: 'billing',

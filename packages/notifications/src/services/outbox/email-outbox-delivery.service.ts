@@ -56,7 +56,8 @@ const OUTBOX_LAST_ERROR_MARKERS = {
     ACCOUNT_DELETED: 'suppressed:account_deleted',
     OPT_OUT: 'suppressed:opt_out',
     DAILY_CAP: 'suppressed:daily_cap',
-    RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted'
+    RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted',
+    SUPERSEDED: 'suppressed:superseded'
 } as const;
 
 export { OUTBOX_LAST_ERROR_MARKERS };
@@ -129,6 +130,14 @@ export interface EmailOutboxDeliveryDeps {
     readonly isOptedOut: (input: {
         readonly userId: string;
         readonly template: string;
+    }) => Promise<boolean>;
+    /**
+     * Whether what the row announces stopped being true since it was enqueued. Asked right
+     * before sending; a superseded row is suppressed. Absent: nothing is ever superseded.
+     */
+    readonly isSuperseded?: (input: {
+        readonly row: EmailOutboxRow;
+        readonly now: Date;
     }) => Promise<boolean>;
     readonly render: OutboxMailRenderer;
     readonly transport: EmailTransport;
@@ -289,6 +298,9 @@ export async function processEmailOutboxBatch(
                     escalate: decision.escalate
                 });
                 outcome = 'suppressed';
+            } else if (await deps.isSuperseded?.({ row, now })) {
+                await suppressRow({ ctx, cause: 'superseded', escalate: false });
+                outcome = 'suppressed';
             } else {
                 const result = await sendRow({ ctx });
                 outcome = result.outcome;
@@ -349,7 +361,8 @@ const SUPPRESSION_MARKER = {
     account_deleted: OUTBOX_LAST_ERROR_MARKERS.ACCOUNT_DELETED,
     opt_out: OUTBOX_LAST_ERROR_MARKERS.OPT_OUT,
     daily_cap: OUTBOX_LAST_ERROR_MARKERS.DAILY_CAP,
-    recipient_not_allowlisted: OUTBOX_LAST_ERROR_MARKERS.RECIPIENT_NOT_ALLOWLISTED
+    recipient_not_allowlisted: OUTBOX_LAST_ERROR_MARKERS.RECIPIENT_NOT_ALLOWLISTED,
+    superseded: OUTBOX_LAST_ERROR_MARKERS.SUPERSEDED
 } as const;
 
 /** Fails a suppressed row without counting an attempt, records it, and escalates when asked. */

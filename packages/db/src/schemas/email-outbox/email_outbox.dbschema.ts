@@ -44,7 +44,8 @@ export const OUTBOX_LAST_ERROR_MARKERS = {
     ACCOUNT_DELETED: 'suppressed:account_deleted',
     OPT_OUT: 'suppressed:opt_out',
     DAILY_CAP: 'suppressed:daily_cap',
-    RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted'
+    RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted',
+    SUPERSEDED: 'suppressed:superseded'
 } as const;
 
 /** One known `last_error` marker of an `email_outbox` row. */

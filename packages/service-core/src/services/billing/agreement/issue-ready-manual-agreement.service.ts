@@ -18,6 +18,7 @@ import {
 import { isAccountUsable } from '../../accountAccess/account-access.policy';
 import { closeDeclinedAttempts } from '../subscription/close-declined-attempts';
 import type { StartSubscriptionPorts } from '../subscription/start-subscription.service';
+import { enqueueAgreementReady } from './agreement-ready-notice.ts';
 import {
     readAgreementActivationBlock,
     reevaluateAgreementResponseWindow
@@ -102,6 +103,8 @@ export async function issueReadyManualAgreement(
             lines: fresh.lines.map(({ vertical, planVersionId }) => ({ vertical, planVersionId })),
             now
         });
+        // Only an offer that waited for titles is issued here, so it is told (AC-21.4).
+        await enqueueAgreementReady({ tx, terms: fresh, now });
         return true;
     });
 }

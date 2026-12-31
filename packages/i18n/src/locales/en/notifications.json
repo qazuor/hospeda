@@ -419,6 +419,14 @@
         "paymentManual": "Payment method: bank transfer or cash.",
         "nextInstallment": "Your next installment opens on {{opensOn}} and can be paid through {{lastPayableDay}}."
     },
+    "agreementReady": {
+        "subject": "You can now activate your agreement",
+        "heading": "You can now activate your agreement",
+        "intro": "Nothing prevents activating your agreement {{tradeName}} anymore.",
+        "noCharge": "Nothing has been charged or activated yet: open My account to do it.",
+        "unclaimed": "If you cannot find that link, contact us.",
+        "cta": "Activate in My account"
+    },
     "agreementLinkUsed": {
         "subject": "The link of your {{tradeName}} agreement was used",
         "heading": "The link of your agreement was used",

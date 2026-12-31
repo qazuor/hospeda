@@ -32,6 +32,7 @@ import {
     PreferenceService,
     processEmailOutboxBatch
 } from '@repo/notifications';
+import { AGREEMENT_READY_TEMPLATE, isAgreementReadyNoticeCurrent } from '@repo/service-core';
 import { bouncedAddressLog } from '../../services/email-outbox/bounced-address-log.js';
 import {
     type BuildOutboxRendererRegistryInput,
@@ -148,6 +149,9 @@ function buildDefaultDeps(): EmailOutboxSenderDeps | null {
         outbox: emailOutboxModel,
         log: bouncedAddressLog,
         isOptedOut: createOutboxOptOutReader({ preferenceService }),
+        isSuperseded: async ({ row, now }) =>
+            row.template === AGREEMENT_READY_TEMPLATE &&
+            !(await isAgreementReadyNoticeCurrent({ payload: row.payload, now })),
         render: buildOutboxSenderRender({
             siteUrl: env.HOSPEDA_SITE_URL,
             apiUrl: env.HOSPEDA_API_URL,

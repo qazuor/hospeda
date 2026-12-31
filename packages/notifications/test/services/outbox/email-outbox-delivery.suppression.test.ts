@@ -44,6 +44,30 @@ describe('TEST:U2:7 suppression cuts before sending', () => {
         expect(result.suppressed).toBe(1);
     });
 
+    it('superseded: a mail that stopped being true is suppressed, not escalated', async () => {
+        // Arrange
+        const r = row();
+        h = harness([r]);
+        const deps = { ...h.deps, isSuperseded: vi.fn(async () => true) };
+
+        // Act
+        const result = await processEmailOutboxBatch({
+            deps,
+            owner: 'sender',
+            now: new Date('2026-12-26T12:00:00.000Z'),
+            leaseMs: 1,
+            batchSize: 1
+        });
+
+        // Assert
+        expect(h.send).not.toHaveBeenCalled();
+        expect(h.outbox.markFailed).toHaveBeenCalledWith(
+            expect.objectContaining({ marker: OUTBOX_LAST_ERROR_MARKERS.SUPERSEDED })
+        );
+        expect(h.escalations).toHaveLength(0);
+        expect(result.suppressed).toBe(1);
+    });
+
     it('deleted account: a mail enqueued before the deletion still goes out', async () => {
         // Arrange
         const r = row();

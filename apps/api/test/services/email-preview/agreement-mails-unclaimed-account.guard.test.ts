@@ -69,6 +69,12 @@ const AGREEMENT_MAILS: Readonly<Record<string, Readonly<Record<string, unknown>>
         ]
     },
     'billing.agreement-link-used': { ...base, agreement, authorizedOn: DAY },
+    'billing.agreement-ready': {
+        agreementId: '00000000-0000-4000-8000-000000004547',
+        versionId: '00000000-0000-4000-8000-000000004548',
+        locale: 'es',
+        tradeName: 'Costa del Río'
+    },
     'billing.agreement-price-decreased': {
         agreementId: '00000000-0000-4000-8000-000000003376',
         locale: 'es',
