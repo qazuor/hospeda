@@ -1324,6 +1324,12 @@
                 "full_other": "{{count}} sofa beds"
             }
         },
+        "listing": {
+            "complex": "Complex",
+            "badge": "{{kind}}, {{units}}",
+            "perBed": "per bed",
+            "combined": "Up to {{guests}} people combining {{nouns}}"
+        },
         "commonAreas": {
             "title": "Common areas",
             "included": "Included",
