@@ -99,6 +99,7 @@ function ClaimDone({
     const outcome = listings.length === 0 ? 'account' : pending ? 'someMissing' : 'published';
     const pendingProposal = view.pendingAgreementResponse;
     const held = new Set(view.listings.filter((item) => item.waitsForProposal).map(listingKey));
+    const manual = new Set(view.listings.filter((item) => item.needsPublishPress).map(listingKey));
     // Only what was announced to wait and did not get published.
     const waiting = new Set(
         listings
@@ -122,6 +123,9 @@ function ClaimDone({
             {pendingProposal && waiting.size === 0 && (
                 <p className={styles.text}>{t('account.claim.pendingProposal')}</p>
             )}
+            {listings.some((item) => item.state === 'PENDING' && manual.has(listingKey(item))) && (
+                <p className={styles.text}>{t('account.claim.needsPublishPress')}</p>
+            )}
             {listings.length > 0 && (
                 <ul className={styles.list}>
                     {listings.map(({ vertical, id, slug, name, state: listingState, reason }) => (
@@ -136,6 +140,12 @@ function ClaimDone({
                                         {t('account.claim.waitsForProposal')}
                                     </span>
                                 )}
+                                {listingState === 'PENDING' &&
+                                    manual.has(listingKey({ vertical, slug })) && (
+                                        <span className={styles.itemReason}>
+                                            {t('account.claim.publishYourself')}
+                                        </span>
+                                    )}
                                 {reason && (
                                     <span className={styles.itemReason}>
                                         {publishRefusalText({
@@ -248,7 +258,8 @@ export function AccountClaim({ locale }: AccountClaimProps) {
     const publishes = view.listings.length > 0;
     // The server says which drafts a pending proposal holds; promise only a whole publication.
     const waiting = view.listings.filter((item) => item.waitsForProposal).length;
-    const publishesNow = publishes && waiting === 0;
+    const manual = view.listings.filter((item) => item.needsPublishPress).length;
+    const publishesNow = publishes && waiting === 0 && manual === 0;
     const passwordI18n: PasswordFieldI18n = {
         showPassword: t('auth.signUp.showPassword'),
         hidePassword: t('auth.signUp.hidePassword'),
@@ -321,13 +332,15 @@ export function AccountClaim({ locale }: AccountClaimProps) {
                     {t(proposalTextKey({ waiting, total: view.listings.length }))}
                 </p>
             )}
-            {waiting > 0 && waiting < view.listings.length && (
+            {waiting > 0 && manual === 0 && waiting < view.listings.length && (
                 <p className={styles.text}>{t('account.claim.pendingProposalOthers')}</p>
             )}
+            {manual > 0 && <p className={styles.text}>{t('account.claim.needsPublishPress')}</p>}
             {publishes && (
                 <ul className={styles.list}>
                     {view.listings.map((item) => {
-                        const { vertical, slug, name, previewToken, waitsForProposal } = item;
+                        const { vertical, slug, name, previewToken } = item;
+                        const { waitsForProposal, needsPublishPress } = item;
                         return (
                             <li
                                 key={previewToken}
@@ -338,6 +351,11 @@ export function AccountClaim({ locale }: AccountClaimProps) {
                                     {waitsForProposal && waiting < view.listings.length && (
                                         <span className={styles.itemReason}>
                                             {t('account.claim.waitsForProposal')}
+                                        </span>
+                                    )}
+                                    {needsPublishPress && (
+                                        <span className={styles.itemReason}>
+                                            {t('account.claim.publishYourself')}
                                         </span>
                                     )}
                                 </span>

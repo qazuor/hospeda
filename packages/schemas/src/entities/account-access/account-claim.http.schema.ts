@@ -88,7 +88,9 @@ export const AccountClaimViewSchema = z.object({
             /** Opens the preview of this listing. It gives nothing else. */
             previewToken: z.string(),
             /** Claiming leaves this draft unpublished until the proposal is answered. */
-            waitsForProposal: z.boolean()
+            waitsForProposal: z.boolean(),
+            /** Claiming leaves this draft unpublished until the customer presses Publish. */
+            needsPublishPress: z.boolean()
         })
     ),
     /** Free trials that publishing starts, with the days of the catalog. */

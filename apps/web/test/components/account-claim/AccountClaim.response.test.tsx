@@ -26,7 +26,8 @@ const VIEW = {
             slug: 'cabanas-del-rio',
             name: 'Cabañas del Río',
             previewToken: 'b'.repeat(43),
-            waitsForProposal: true
+            waitsForProposal: true,
+            needsPublishPress: false
         }
     ],
     trials: [],
@@ -93,7 +94,8 @@ const SECOND = {
     slug: 'salon-azul',
     name: 'Salón Azul',
     previewToken: 'c'.repeat(43),
-    waitsForProposal: false
+    waitsForProposal: false,
+    needsPublishPress: false
 };
 const COVERED = { ...VIEW.listings[0], waitsForProposal: false };
 const WAITING_TEXT = /Tus borradores esperan/;
@@ -183,5 +185,50 @@ describe('claiming with a proposal when coverage publishes the drafts anyway', (
         expect(screen.queryByText(WAITING_TEXT)).not.toBeInTheDocument();
         expect(screen.queryByText('Espera tu respuesta')).not.toBeInTheDocument();
         expect(screen.getByText(/Tu ficha ya está publicada/)).toBeInTheDocument();
+    });
+});
+
+describe('claiming a draft whose proposal closed without covering it', () => {
+    const MANUAL_NOTE = /no se publican solas/;
+
+    it('promises no publication and says who publishes it, before and after', async () => {
+        api.view.mockResolvedValue({
+            ok: true,
+            data: {
+                ...VIEW,
+                pendingAgreementResponse: false,
+                listings: [{ ...COVERED, needsPublishPress: true }]
+            }
+        });
+        api.claim.mockResolvedValue({
+            ok: true,
+            data: {
+                listings: [settled(COVERED.name, COVERED.slug, 'accommodation', 'PENDING')],
+                signedIn: true
+            }
+        });
+        render(<AccountClaim locale="es" />);
+
+        expect(await screen.findByText(MANUAL_NOTE)).toBeInTheDocument();
+        expect(screen.getByText('La publicás vos')).toBeInTheDocument();
+        expect(screen.queryByText(/se publica en el momento/)).not.toBeInTheDocument();
+        await claimWith('Aceptar y activar mi cuenta');
+
+        expect(screen.getByText(MANUAL_NOTE)).toBeInTheDocument();
+        expect(screen.getByText('La publicás vos')).toBeInTheDocument();
+    });
+
+    it('does not promise the unmarked drafts when another one needs a press', async () => {
+        api.view.mockResolvedValue({
+            ok: true,
+            data: {
+                ...VIEW,
+                listings: [VIEW.listings[0], { ...SECOND, needsPublishPress: true }]
+            }
+        });
+        render(<AccountClaim locale="es" />);
+
+        expect(await screen.findByText(/Las fichas marcadas esperan/)).toBeInTheDocument();
+        expect(screen.queryByText(/Las demás se publican/)).not.toBeInTheDocument();
     });
 });

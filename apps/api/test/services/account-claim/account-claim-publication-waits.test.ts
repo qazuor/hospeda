@@ -17,6 +17,10 @@ vi.mock('@repo/db', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     accountClaimModel
 }));
+const persistClaimResumptions = vi.hoisted(() => vi.fn());
+vi.mock('../../../src/services/account-claim/account-claim-disposition', () => ({
+    persistClaimResumptions
+}));
 vi.mock('../../../src/services/listing-publication/listing-publication.service', () => ({
     ListingPublicationService: class {
         publish = publish;
@@ -37,6 +41,7 @@ beforeEach(() => {
         { id: 'listing-1', slug: 'salon', name: 'Salón', publicationStatus: 'DRAFT' }
     ]);
     accountClaimModel.listListings.mockResolvedValue([listing]);
+    persistClaimResumptions.mockResolvedValue(new Map());
 });
 
 describe('a claimed draft an agreement holds back', () => {

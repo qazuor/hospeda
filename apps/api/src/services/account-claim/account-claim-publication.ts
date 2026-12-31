@@ -5,7 +5,8 @@
  * It is idempotent. What an interruption leaves undone stays pending and is done the next
  * time the customer signs in. So does a listing whose vertical has an agreement that gives no
  * service yet: publishing it would start the free trial the claim page did not announce
- * (HOS-3373, AC-18.8).
+ * (HOS-3373, AC-18.8). A draft that had to wait for an agreement never starts a trial, and one
+ * that agreement did not end up covering waits for the customer's Publish press (HOS-4544).
  *
  * @module services/account-claim/account-claim-publication
  */
@@ -23,6 +24,7 @@ import { buildActorForUser } from '../../middlewares/actor';
 import { apiLogger } from '../../utils/logger';
 import { captureAccommodationPublished } from '../listing-publication/accommodation-published-analytics';
 import { ListingPublicationService } from '../listing-publication/listing-publication.service';
+import { persistClaimResumptions } from './account-claim-disposition';
 import { notifyClaimOperator } from './account-claim-notices';
 import { claimRefusalReason } from './claim-refusal-reason';
 
@@ -58,6 +60,7 @@ export async function publishClaimedListings(input: {
     const actor = await buildActorForUser({ user: await findActiveUserForActor({ userId }) });
     if (actor.id !== userId) return settled;
     const service = new ListingPublicationService();
+    const resumptions = await persistClaimResumptions({ userId, listings: pending });
 
     const publish = async ({
         id,
@@ -65,6 +68,12 @@ export async function publishClaimedListings(input: {
         listingId
     }: ClaimListing): Promise<Pick<SettledListing, 'state' | 'reason'>> => {
         let reason: string | null = null;
+        const waited = resumptions.get(id);
+        if (
+            waited?.resumeDisposition === 'EXPLICIT_PUBLICATION_REQUIRED' &&
+            (await statusOf(userId, listingId)) !== PublicationStatusEnum.PUBLISHED
+        )
+            return { state: 'PENDING', reason: null };
         try {
             const data = await service.publish({
                 actor,
@@ -73,7 +82,9 @@ export async function publishClaimedListings(input: {
                 // The claim preview uses this same live-child predicate. Re-read it inside
                 // PB1's lock, after coverage: ACTIVE -> SUSPENDED stays live, so it cannot
                 // turn missing coverage into an unannounced trial. Existing coverage wins.
+                // Consent to a trial is never inferred from the offer being gone.
                 trialStartBlocked: async () =>
+                    waited !== undefined ||
                     (await findLiveAgreementVerticals({ userId })).includes(vertical)
             });
             if (vertical === VerticalEnum.ACCOMMODATION) {

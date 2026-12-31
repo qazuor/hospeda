@@ -32,7 +32,8 @@ const VIEW = {
             slug: 'cabanas-del-rio',
             name: 'Cabañas del Río',
             previewToken: PREVIEW,
-            waitsForProposal: false
+            waitsForProposal: false,
+            needsPublishPress: false
         }
     ],
     trials: [{ vertical: 'accommodation', days: 17 }],

@@ -31,6 +31,7 @@ import { readCurrentTrialPlanDays } from '../../routes/plan-catalog/public/read-
 import { getListingPublicationPorts } from '../../utils/listing-publication/ports';
 import { apiLogger } from '../../utils/logger';
 import { fingerprintAddress } from '../email-outbox/bounced-address-log';
+import { readClaimResumptions } from './account-claim-disposition';
 import { notifyClaimOperator } from './account-claim-notices';
 import { publishClaimedListings } from './account-claim-publication';
 import { claimPreviewTokenOf, digestClaimToken } from './account-claim-token';
@@ -99,17 +100,21 @@ export async function viewClaim(input: {
     const waiting = pendingAgreementResponse
         ? await uncoveredVerticals({ userId, chosen })
         : new Set<string>();
-    const listings = chosen.flatMap(({ vertical, listingId }) => {
+    const resumptions = await readClaimResumptions({ tx: getDb(), userId, listings: chosen });
+    const listings = chosen.flatMap(({ id, vertical, listingId }) => {
         const listing = owned.get(listingId);
         if (!listing) return [];
         const { slug, name } = listing;
+        const needsPublishPress =
+            resumptions.get(id)?.resumeDisposition === 'EXPLICIT_PUBLICATION_REQUIRED';
         return [
             {
                 vertical,
                 slug,
                 name,
                 previewToken: claimPreviewTokenOf({ inviteId, listingId }),
-                waitsForProposal: waiting.has(vertical)
+                waitsForProposal: !needsPublishPress && waiting.has(vertical),
+                needsPublishPress
             }
         ];
     });

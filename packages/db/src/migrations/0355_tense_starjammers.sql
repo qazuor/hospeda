@@ -1,0 +1,4 @@
+ALTER TABLE "account_claim_listing" ADD COLUMN "waiting_agreement_id" uuid;--> statement-breakpoint
+ALTER TABLE "account_claim_listing" ADD COLUMN "resume_disposition" varchar(32);--> statement-breakpoint
+ALTER TABLE "account_claim_listing" ADD CONSTRAINT "account_claim_listing_waiting_agreement_id_agreement_id_fk" FOREIGN KEY ("waiting_agreement_id") REFERENCES "public"."agreement"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "account_claim_listing" ADD CONSTRAINT "account_claim_listing_disposition_check" CHECK ("account_claim_listing"."resume_disposition" IN ('WAITING_AGREEMENT', 'EXPLICIT_PUBLICATION_REQUIRED', 'AUTO'));
