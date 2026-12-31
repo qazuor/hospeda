@@ -52,15 +52,20 @@ export const createClimateConsolidatedSection = (): ConsolidatedSectionConfig =>
         {
             id: 'climate.bestSeason',
             type: FieldTypeEnum.SELECT,
-            required: true,
+            // Optional here: a destination may have no climate at all, and a native `required`
+            // blocked every save without saying which field (HOS-4607). The schema asks for it
+            // once there is any other climate data.
+            required: false,
             modes: ['view', 'edit'],
             label: 'Mejor estación para visitar',
-            description: 'Estación del año más recomendada para visitar el destino',
+            description:
+                'Estación del año más recomendada para visitar el destino. Hace falta sólo si cargás otro dato del clima',
             permissions: {
                 view: [PermissionEnum.DESTINATION_VIEW_ALL],
                 edit: [PermissionEnum.DESTINATION_UPDATE]
             },
             typeConfig: {
+                clearable: true,
                 options: [
                     { value: 'spring', label: 'Primavera' },
                     { value: 'summer', label: 'Verano' },
@@ -81,6 +86,7 @@ export const createClimateConsolidatedSection = (): ConsolidatedSectionConfig =>
                 edit: [PermissionEnum.DESTINATION_UPDATE]
             },
             typeConfig: {
+                clearable: true,
                 options: [...MONTH_OPTIONS]
             }
         },
@@ -96,6 +102,7 @@ export const createClimateConsolidatedSection = (): ConsolidatedSectionConfig =>
                 edit: [PermissionEnum.DESTINATION_UPDATE]
             },
             typeConfig: {
+                clearable: true,
                 options: [...MONTH_OPTIONS]
             }
         },

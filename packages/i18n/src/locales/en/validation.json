@@ -2151,16 +2151,22 @@
             "avgTempMaxC": {
                 "int": "Maximum temperature must be an integer",
                 "max": "Maximum temperature cannot exceed {{max}}°C",
-                "min": "Maximum temperature cannot be below {{min}}°C"
+                "min": "Maximum temperature cannot be below {{min}}°C",
+                "required": "Enter the maximum temperature"
             },
             "avgTempMinC": {
                 "int": "Minimum temperature must be an integer",
                 "max": "Minimum temperature cannot exceed {{max}}°C",
-                "min": "Minimum temperature cannot be below {{min}}°C"
+                "min": "Minimum temperature cannot be below {{min}}°C",
+                "required": "Enter the minimum temperature"
             },
             "bestMonths": {
                 "max": "Recommended months cannot exceed {{max}} characters",
-                "min": "Recommended months must be at least {{min}} characters"
+                "min": "Recommended months must be at least {{min}} characters",
+                "required": "Choose both the first and the last month"
+            },
+            "bestSeason": {
+                "required": "Choose the best season, or clear the other climate data"
             },
             "rainfallMm": {
                 "int": "Rainfall must be an integer",
