@@ -1,17 +1,7 @@
 import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger
-} from '@/components/ui/alert-dialog';
+import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -34,7 +24,6 @@ function ModerationTermViewPage() {
     const { id } = Route.useParams();
     const navigate = useNavigate();
     const { data: term, isLoading } = useModerationTermDetail(id);
-    const deleteMutation = useDeleteModerationTerm();
     const { t, locale } = useTranslations();
 
     if (isLoading) {
@@ -68,41 +57,18 @@ function ModerationTermViewPage() {
                             </Button>
                         </RoutePermissionGuard>
 
-                        <RoutePermissionGuard permissions={[PermissionEnum.MODERATION_TERM_DELETE]}>
-                            <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button
-                                        variant="destructive"
-                                        disabled={deleteMutation.isPending}
-                                    >
-                                        {t('admin-entities.actions.delete')}
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>
-                                            {t('admin-entities.actions.delete')}
-                                        </AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            {t('content-moderation.terms.messages.confirmDelete')}
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>
-                                            {t('admin-entities.actions.cancel')}
-                                        </AlertDialogCancel>
-                                        <AlertDialogAction
-                                            onClick={async () => {
-                                                await deleteMutation.mutateAsync(id);
-                                                navigate({ to: '/plataforma/moderacion/terminos' });
-                                            }}
-                                        >
-                                            {t('admin-entities.actions.delete')}
-                                        </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                        </RoutePermissionGuard>
+                        <DeleteRowButton
+                            entityId={id}
+                            entityName={term.term}
+                            entityLabel={t(
+                                'admin-entities.entities.contentModerationTerm.singular'
+                            )}
+                            permission={PermissionEnum.MODERATION_TERM_DELETE}
+                            useDeleteMutation={useDeleteModerationTerm}
+                            variant="full"
+                            entityGender="m"
+                            onDeleted={() => navigate({ to: '/plataforma/moderacion/terminos' })}
+                        />
                     </div>
                 </div>
 

@@ -7,6 +7,7 @@ import {
     photoQueueSearch,
     usePhotoReviewQueue
 } from '@/features/moderation-queue/hooks/usePhotoReviewQueue';
+import { useAuthContext } from '@/hooks/use-auth-context';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
@@ -19,6 +20,7 @@ export const Route = createFileRoute('/_authed/pendientes/fotos/')({
 
 function PhotoQueuePage() {
     const { t, tPlural } = useTranslations();
+    const { user } = useAuthContext();
     const { vertical, page } = Route.useSearch();
     const navigate = Route.useNavigate();
     const { query, decisions } = usePhotoReviewQueue({ vertical, page });
@@ -84,6 +86,11 @@ function PhotoQueuePage() {
                     rejectTitle: (item) => t('admin-pages.photoQueue.rejectTitle', { item })
                 }}
                 getItemLabel={(item) => item.listing.name}
+                approvalWarning={(item) =>
+                    user && item.uploadedBy?.id === user.id
+                        ? t('admin-pages.photoQueue.selfApprovalWarning')
+                        : undefined
+                }
                 renderItem={(item) => <PhotoReviewCard item={item} />}
                 onPageChange={(next) => void navigate({ search: { vertical, page: next } })}
                 onRetry={() => void query.refetch()}

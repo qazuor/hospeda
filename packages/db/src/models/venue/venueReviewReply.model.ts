@@ -1,6 +1,6 @@
 import type { VenueReviewReply } from '@repo/schemas';
 import { VerticalEnum } from '@repo/schemas';
-import { and, count, desc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { users } from '../../schemas/user/user.dbschema.ts';
 import { venues } from '../../schemas/venue/venue.dbschema.ts';
@@ -203,6 +203,7 @@ export class VenueReviewReplyModel extends BaseModelImpl<VenueReviewReply> {
             readonly moderationState?: VenueReviewReply['moderationState'];
             readonly page: number;
             readonly pageSize: number;
+            readonly oldestFirst?: boolean;
         },
         tx?: DrizzleClient
     ): Promise<{ items: ListingAdminReplyRow[]; total: number }> {
@@ -214,6 +215,7 @@ export class VenueReviewReplyModel extends BaseModelImpl<VenueReviewReply> {
         }
         const where = and(...conditions);
         try {
+            const order = input.oldestFirst ? asc : desc;
             const [rows, totals] = await Promise.all([
                 db
                     .select({
@@ -237,7 +239,7 @@ export class VenueReviewReplyModel extends BaseModelImpl<VenueReviewReply> {
                     .innerJoin(venueReviews, eq(venueReviews.id, venueReviewReplies.reviewId))
                     .leftJoin(users, eq(users.id, venueReviews.userId))
                     .where(where)
-                    .orderBy(desc(venueReviewReplies.createdAt), desc(venueReviewReplies.id))
+                    .orderBy(order(venueReviewReplies.createdAt), order(venueReviewReplies.id))
                     .limit(input.pageSize)
                     .offset((input.page - 1) * input.pageSize),
                 db

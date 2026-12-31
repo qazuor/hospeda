@@ -73,7 +73,7 @@ const NEWEST_FIRST = [NEWEST_ID, ...TIED_IDS, OLDEST_ID];
 
 interface ListBody {
     readonly data?: {
-        readonly items?: ReadonlyArray<{ readonly id: string }>;
+        readonly items?: ReadonlyArray<{ readonly id: string; readonly reviewerName?: string }>;
         readonly pagination?: { readonly total?: number };
     };
     readonly error?: { readonly code?: string };
@@ -131,6 +131,12 @@ describe.each(CASES)('$vertical admin review list order (HOS-4156)', ({ vertical
     });
     afterAll(async () => testDb.teardown());
 
+    it('includes the registered author name on the moderation list', async () => {
+        const result = await list('page=1&pageSize=1');
+        expect(result.status).toBe(200);
+        expect(result.items).toEqual([expect.objectContaining({ reviewerName: 'Matrix owner' })]);
+    });
+
     async function list(query: string) {
         const res = await app.request(`${base}?${query}`, {
             headers: actorHeaders({
@@ -143,6 +149,7 @@ describe.each(CASES)('$vertical admin review list order (HOS-4156)', ({ vertical
         return {
             status: res.status,
             ids: (body.data?.items ?? []).map((item) => item.id),
+            items: body.data?.items,
             total: body.data?.pagination?.total,
             code: body.error?.code
         };

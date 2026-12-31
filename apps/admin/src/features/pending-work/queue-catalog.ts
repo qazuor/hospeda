@@ -132,6 +132,54 @@ export const QUEUE_CATALOG = {
         urgency: 'rest',
         to: '/pendientes/videos',
         search: { vertical: 'all' }
+    },
+    destinationReviews: {
+        labelKey: 'admin-pages.pendingWork.queues.destinationReviews',
+        urgency: 'rest',
+        to: '/pendientes/resenas',
+        search: { tipo: 'destinos' }
+    },
+    accommodationReviews: {
+        labelKey: 'admin-pages.pendingWork.queues.accommodationReviews',
+        urgency: 'rest',
+        to: '/pendientes/resenas',
+        search: { tipo: 'alojamientos' }
+    },
+    venueReviews: {
+        labelKey: 'admin-pages.pendingWork.queues.venueReviews',
+        urgency: 'rest',
+        to: '/pendientes/resenas',
+        search: { tipo: 'locales' }
+    },
+    experienceReviews: {
+        labelKey: 'admin-pages.pendingWork.queues.experienceReviews',
+        urgency: 'rest',
+        to: '/pendientes/resenas',
+        search: { tipo: 'experiencias' }
+    },
+    accommodationReviewReplies: {
+        labelKey: 'admin-pages.pendingWork.queues.accommodationReviewReplies',
+        urgency: 'rest',
+        to: '/pendientes/resenas',
+        search: { tipo: 'alojamientos', vista: 'respuestas' }
+    },
+    venueReviewReplies: {
+        labelKey: 'admin-pages.pendingWork.queues.venueReviewReplies',
+        urgency: 'rest',
+        to: '/pendientes/resenas',
+        search: { tipo: 'locales', vista: 'respuestas' }
+    },
+    experienceReviewReplies: {
+        labelKey: 'admin-pages.pendingWork.queues.experienceReviewReplies',
+        urgency: 'rest',
+        to: '/pendientes/resenas',
+        search: { tipo: 'experiencias', vista: 'respuestas' }
+    },
+    hostTradeReviews: {
+        labelKey: 'admin-pages.pendingWork.queues.hostTradeReviews',
+        urgency: 'rest',
+        to: '/clientes/oficios/moderacion',
+        search: { estado: 'PENDING' }
     }
 } as const satisfies Record<
     PendingQueueKey,

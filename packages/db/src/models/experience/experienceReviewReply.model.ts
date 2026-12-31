@@ -1,6 +1,6 @@
 import type { ExperienceReviewReply } from '@repo/schemas';
 import { VerticalEnum } from '@repo/schemas';
-import { and, count, desc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { experienceReviews } from '../../schemas/experience/experience_review.dbschema.ts';
 import { experienceReviewReplies } from '../../schemas/experience/experience_review_reply.dbschema.ts';
@@ -203,6 +203,7 @@ export class ExperienceReviewReplyModel extends BaseModelImpl<ExperienceReviewRe
             readonly moderationState?: ExperienceReviewReply['moderationState'];
             readonly page: number;
             readonly pageSize: number;
+            readonly oldestFirst?: boolean;
         },
         tx?: DrizzleClient
     ): Promise<{ items: ListingAdminReplyRow[]; total: number }> {
@@ -214,6 +215,7 @@ export class ExperienceReviewReplyModel extends BaseModelImpl<ExperienceReviewRe
         }
         const where = and(...conditions);
         try {
+            const order = input.oldestFirst ? asc : desc;
             const [rows, totals] = await Promise.all([
                 db
                     .select({
@@ -241,8 +243,8 @@ export class ExperienceReviewReplyModel extends BaseModelImpl<ExperienceReviewRe
                     .leftJoin(users, eq(users.id, experienceReviews.userId))
                     .where(where)
                     .orderBy(
-                        desc(experienceReviewReplies.createdAt),
-                        desc(experienceReviewReplies.id)
+                        order(experienceReviewReplies.createdAt),
+                        order(experienceReviewReplies.id)
                     )
                     .limit(input.pageSize)
                     .offset((input.page - 1) * input.pageSize),

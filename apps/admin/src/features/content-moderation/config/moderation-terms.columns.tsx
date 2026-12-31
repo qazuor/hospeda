@@ -1,13 +1,49 @@
 import type { TranslationKey } from '@repo/i18n';
 import type { ContentModerationTerm } from '@repo/schemas';
 import { PermissionEnum } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
 import { createElement, Fragment } from 'react';
 import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
+import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type { ColumnConfig } from '@/components/entity-list/types';
 import { BadgeCell } from '@/components/table/cells';
-import { BadgeColor } from '@/components/table/DataTable';
-import { useRestoreModerationTerm } from '../hooks/useModerationTermQuery';
+import { BadgeColor, ColumnType } from '@/components/table/DataTable';
+import { useHasPermission } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
+import { useDeleteModerationTerm, useRestoreModerationTerm } from '../hooks/useModerationTermQuery';
+
+function LiveTermActions({
+    row,
+    t
+}: {
+    readonly row: ContentModerationTerm;
+    readonly t: (key: TranslationKey) => string;
+}) {
+    const canEdit = useHasPermission(PermissionEnum.MODERATION_TERM_UPDATE);
+    return (
+        <div className="flex items-center gap-2">
+            {canEdit ? (
+                <Link
+                    to="/plataforma/moderacion/terminos/$id/edit"
+                    params={{ id: row.id }}
+                    className="text-primary underline"
+                >
+                    {t('admin-entities.actions.edit')}
+                </Link>
+            ) : null}
+            <DeleteRowButton
+                entityId={row.id}
+                entityName={row.term}
+                entityLabel={t('admin-entities.entities.contentModerationTerm.singular')}
+                permission={PermissionEnum.MODERATION_TERM_DELETE}
+                useDeleteMutation={useDeleteModerationTerm}
+                variant="icon"
+                entityGender="m"
+            />
+        </div>
+    );
+}
 
 /** Enabled flag of a live term, with the same look the old badge column rendered. */
 const ENABLED_OPTIONS = [
@@ -27,6 +63,7 @@ export function createModerationTermColumns(
             id: 'term',
             accessorKey: 'term',
             header: t('content-moderation.terms.columns.term'),
+            linkHandler: (row) => ({ to: `${ADMIN_ROUTES.moderationTerms.list}/${row.id}` }),
             enableSorting: true
         },
         {
@@ -118,37 +155,41 @@ export function createModerationTermColumns(
             id: 'createdAt',
             accessorKey: 'createdAt',
             header: t('content-moderation.terms.columns.createdAt'),
+            columnType: ColumnType.DATE,
             enableSorting: true
         },
         {
-            // HOS-3814 — a deleted term offers Restore; adding Delete to this list is
-            // out of scope, so a live row shows nothing here. The confirmation warns
-            // that a restored term filters texts again immediately.
+            // Restoring a deleted term filters texts again immediately.
             id: 'actions',
             accessorKey: 'id',
             header: t('admin-entities.columns.actions'),
             enableSorting: false,
             columnType: 'widget' as never,
             widgetRenderer: (row) =>
-                row.deletedAt
-                    ? createElement(
-                          Fragment,
-                          null,
-                          createElement(RestoreRowButton, {
-                              entityId: row.id,
-                              entityName: row.term,
-                              entityLabel: t(
-                                  'admin-entities.entities.contentModerationTerm.singular'
-                              ),
-                              permission: PermissionEnum.MODERATION_TERM_RESTORE,
-                              useRestoreMutation: useRestoreModerationTerm,
-                              variant: 'icon',
-                              entityGender: 'm',
-                              confirmMessageNoteKey:
-                                  'admin-entities.confirmations.restore.noteModerationTerm'
-                          })
-                      )
-                    : null
+                row.deletedAt ? (
+                    createElement(
+                        Fragment,
+                        null,
+                        createElement(RestoreRowButton, {
+                            entityId: row.id,
+                            entityName: row.term,
+                            entityLabel: t(
+                                'admin-entities.entities.contentModerationTerm.singular'
+                            ),
+                            permission: PermissionEnum.MODERATION_TERM_RESTORE,
+                            useRestoreMutation: useRestoreModerationTerm,
+                            variant: 'icon',
+                            entityGender: 'm',
+                            confirmMessageNoteKey:
+                                'admin-entities.confirmations.restore.noteModerationTerm'
+                        })
+                    )
+                ) : (
+                    <LiveTermActions
+                        row={row}
+                        t={t}
+                    />
+                )
         }
     ];
 }

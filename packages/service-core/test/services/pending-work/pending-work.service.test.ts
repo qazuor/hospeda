@@ -51,9 +51,9 @@ it('starts independent reads in parallel and preserves registry order across fai
         logger: { warn }
     });
     const result = service.listForActor({ actor, now });
-    expect(slow).toHaveBeenCalledWith({ now });
-    expect(failed).toHaveBeenCalledWith({ now });
-    expect(healthy).toHaveBeenCalledWith({ now });
+    expect(slow).toHaveBeenCalledWith({ now, actor });
+    expect(failed).toHaveBeenCalledWith({ now, actor });
+    expect(healthy).toHaveBeenCalledWith({ now, actor });
     await vi.advanceTimersByTimeAsync(1500);
     expect(vi.getTimerCount()).toBe(0);
     await expect(result).resolves.toEqual({

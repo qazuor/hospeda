@@ -61,7 +61,7 @@ const row = decisionResult.extend({
     content: z.string().nullish(),
     averageRating: z.number(),
     createdAt: z.string(),
-    userId: z.uuid().nullish(),
+    reviewerName: z.string().nullish(),
     user: z.object({ displayName: z.string().nullish() }).nullish()
 });
 const lists = {
@@ -202,7 +202,7 @@ export function useReviewQueue({
                     title: item.title,
                     content: item.content,
                     rating: item.averageRating,
-                    authorName: item.user?.displayName ?? item.userId,
+                    authorName: item.reviewerName ?? item.user?.displayName,
                     createdAt: item.createdAt,
                     moderationState: item.moderationState,
                     target: { label, href: `${config.targetPath}/${id}` }
