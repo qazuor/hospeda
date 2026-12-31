@@ -375,9 +375,10 @@ describe('when the change is not offered (AC-14.13)', () => {
             reason: 'CHANGE_WINDOW_TOO_SHORT',
             availableFrom: nextChargeAt
         });
-        expect(await lateral.preview()).toMatchObject({
+        expect(await lateral.preview()).toEqual({
             outcome: 'UNAVAILABLE',
-            fromCommonPlan: true
+            fromCommonPlan: true,
+            availableFrom: nextChargeAt
         });
         expect(await lateral.successors()).toEqual([]);
         expect(await scheduledChangesOf(lateral.seeded.predecessor.id)).toEqual([]);

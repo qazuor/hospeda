@@ -65,6 +65,8 @@ export type PlanChangePreview =
           readonly outcome: 'UNAVAILABLE';
           /** As in `SUCCESSION`, when it was refused only for being near the next charge. */
           readonly fromCommonPlan?: true;
+          /** Sent with `fromCommonPlan`: from when the change is offered, as the act answers it. */
+          readonly availableFrom?: Date;
       };
 
 /** Read-only ports of the preview: no provider among them. */
@@ -193,7 +195,10 @@ export async function previewPlanChange(
             hasCreditedCharge
         }
     });
-    if (window.kind === 'NOT_OFFERED') return { ...UNAVAILABLE, ...fromCommonPlan };
+    if (window.kind === 'NOT_OFFERED')
+        return isFromCommonPlan
+            ? { ...UNAVAILABLE, fromCommonPlan: true, availableFrom: window.availableFrom }
+            : UNAVAILABLE;
     const { creditDays } = await readSuccessorCredit({
         subscriptionId: value.subscriptionId,
         now,

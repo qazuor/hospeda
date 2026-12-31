@@ -238,10 +238,24 @@ describe('previewPlanChange (P-133, P-134)', () => {
                 family: 'SINGLE'
             });
 
-            expect(await preview()).toMatchObject({
+            expect(await preview()).toEqual({
                 outcome: 'UNAVAILABLE',
-                fromCommonPlan: true
+                fromCommonPlan: true,
+                availableFrom: nextChargeAt
             });
+        });
+
+        it('answers as before to any other upgrade too close to the next charge', async () => {
+            const nextChargeAt = new Date(NOW.getTime() + 60_000);
+            changeDirection.mockResolvedValue({ direction: 'UP' });
+            mocks.origin.mockResolvedValue({
+                subscription: { ...subscription, nextChargeAt },
+                providerId: 'pre-1',
+                family: 'SINGLE'
+            });
+            mocks.target.mockResolvedValue({ ...target, family: 'SINGLE' });
+
+            expect(await preview()).toEqual({ outcome: 'UNAVAILABLE' });
         });
 
         it.each([

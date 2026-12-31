@@ -48,6 +48,7 @@ export const protectedPlanChangePreviewRoute = createProtectedRoute({
             return { ...preview, firstChargeAt: preview.firstChargeAt.toISOString() };
         if (preview.outcome === 'DOWNGRADE')
             return { ...preview, effectiveAt: preview.effectiveAt.toISOString() };
-        return preview;
+        const { availableFrom, ...rest } = preview;
+        return availableFrom ? { ...rest, availableFrom: availableFrom.toISOString() } : rest;
     }
 });

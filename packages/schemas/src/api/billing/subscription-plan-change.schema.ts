@@ -156,7 +156,12 @@ export const SubscriptionPlanChangePreviewResponseSchema = z.discriminatedUnion(
     }),
     z.strictObject({
         outcome: z.literal('UNAVAILABLE'),
-        fromCommonPlan: z.literal(true).optional()
+        fromCommonPlan: z.literal(true).optional(),
+        /**
+         * Sent with `fromCommonPlan`, which here means it is only too close to the next charge:
+         * from when the change is offered.
+         */
+        availableFrom: z.iso.datetime().optional()
     })
 ]);
 export type SubscriptionPlanChangePreviewResponse = z.infer<
