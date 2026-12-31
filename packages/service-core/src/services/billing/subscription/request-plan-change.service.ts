@@ -26,6 +26,7 @@ import {
     removeQueuedDowngrade,
     replaceQueuedDowngrade
 } from './request-plan-change-support.js';
+import { isCommonToUnitsChange, resolvePlanChangeTiming } from './resolve-plan-change-timing.js';
 import { restorePlanChangeAmount } from './restore-plan-change-amount.js';
 import { saveQueuedKeepSelection } from './save-queued-keep-selection.js';
 import { resolveScheduledChangeHold } from './scheduled-change-hold.js';
@@ -60,6 +61,8 @@ export type RequestPlanChangeResult =
           readonly checkoutUrl: string;
           readonly firstChargeAt: Date;
           readonly creditDays: number;
+          /** HOS-55: from a common plan to one for complexes or hotels; absent otherwise. */
+          readonly fromCommonPlan?: true;
       }
     | {
           readonly path: 'DOWNGRADE';
@@ -197,7 +200,9 @@ export async function requestPlanChange(
             billingOptionId: origin.subscription.billingOptionId
         })) !== BillingCycleSchema.parse(target.cycle);
 
-    if (direction === 'DOWN' && !crossesCycle) {
+    const families = { fromFamily: origin.family, toFamily: target.family };
+
+    if (resolvePlanChangeTiming({ direction, crossesCycle, ...families }) === 'PERIOD_END') {
         if (origin.subscription.status !== 'ACTIVE')
             return { path: 'REJECTED', reason: 'NOT_ACTIVE' };
         const existingQueue = queued;
@@ -394,6 +399,7 @@ export async function requestPlanChange(
         subscriptionId: successor.subscriptionId,
         checkoutUrl: successor.checkoutUrl,
         firstChargeAt: row.firstChargeAt,
-        creditDays
+        creditDays,
+        ...(isCommonToUnitsChange(families) ? { fromCommonPlan: true as const } : {})
     };
 }

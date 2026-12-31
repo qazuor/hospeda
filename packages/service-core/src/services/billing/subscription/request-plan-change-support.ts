@@ -8,6 +8,7 @@ import {
     getDb,
     lte,
     payments,
+    plans,
     planVersions,
     promoRedemptions,
     providerLinks,
@@ -43,15 +44,21 @@ import {
     type UnusedValue
 } from './successor-credit.js';
 
-/** Reads only the caller's subscription and its provider link. */
+/** Reads only the caller's subscription, its provider link and the family of its plan. */
 export async function readPlanChangeOrigin(input: {
     readonly subscriptionId: string;
     readonly userId: string;
 }) {
     const [row] = await getDb()
-        .select({ subscription: subscriptions, providerId: providerLinks.providerId })
+        .select({
+            subscription: subscriptions,
+            providerId: providerLinks.providerId,
+            family: plans.family
+        })
         .from(subscriptions)
         .leftJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
+        .leftJoin(planVersions, eq(planVersions.id, subscriptions.planVersionId))
+        .leftJoin(plans, eq(plans.id, planVersions.planId))
         .where(
             and(eq(subscriptions.id, input.subscriptionId), eq(subscriptions.userId, input.userId))
         )
@@ -86,7 +93,7 @@ export async function readPlanChangeOriginCycle(input: {
     return cycle.data;
 }
 
-/** Reads the destination's persisted list price and plan identity. */
+/** Reads the destination's persisted list price, plan identity and family. */
 export async function readPlanChangeTarget(input: { readonly billingOptionId: string }) {
     const [row] = await getDb()
         .select({
@@ -95,10 +102,12 @@ export async function readPlanChangeTarget(input: { readonly billingOptionId: st
             amount: billingOptions.amount,
             currency: billingOptions.currency,
             cycle: billingOptions.cycle,
-            vertical: planVersions.vertical
+            vertical: planVersions.vertical,
+            family: plans.family
         })
         .from(billingOptions)
         .innerJoin(planVersions, eq(planVersions.id, billingOptions.planVersionId))
+        .innerJoin(plans, eq(plans.id, planVersions.planId))
         .where(eq(billingOptions.id, input.billingOptionId))
         .limit(1);
     if (!row)

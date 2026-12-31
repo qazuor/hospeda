@@ -9,6 +9,7 @@ import {
     inArray,
     listingPublicationModel,
     payments,
+    plans,
     planVersionLimits,
     planVersions,
     promoCodes,
@@ -19,7 +20,12 @@ import {
     subscriptions,
     users
 } from '@repo/db';
-import { type BillingCycle, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
+import {
+    type AccommodationFamily,
+    type BillingCycle,
+    PublicationStatusEnum,
+    VerticalEnum
+} from '@repo/schemas';
 import { type LimitAfterPlanChange, PUBLICATION_LIMIT_KEYS } from '@repo/verticals';
 import { getServiceTestDb, getServiceTestPool, seedAccommodation } from '../helpers.js';
 import { seedCoveragePlanVersion } from './coverage-fixtures.js';
@@ -48,6 +54,9 @@ export async function seedPlanChangeTargetWithLimit(input: {
     /** Other limits of the version, such as the ones of units (HOS-55). */
     readonly otherLimits?: Readonly<Record<string, number>>;
     readonly amountMinor?: number;
+    /** Puts the version in a new plan of this family instead of the source's plan (HOS-55). */
+    readonly planFamily?: AccommodationFamily;
+    readonly cycle?: BillingCycle;
 }) {
     const source = await getServiceTestPool().query<{ plan_id: string; vertical: string }>(
         'SELECT plan_id, vertical FROM plan_version WHERE id = $1',
@@ -56,10 +65,21 @@ export async function seedPlanChangeTargetWithLimit(input: {
     const sourceRow = source.rows[0];
     if (!sourceRow) throw new Error('Plan-change source version missing');
     return getServiceTestDb().transaction(async (tx) => {
+        const [plan] = input.planFamily
+            ? await tx
+                  .insert(plans)
+                  .values({
+                      vertical: sourceRow.vertical,
+                      family: input.planFamily,
+                      slug: `plan-change-${crypto.randomUUID()}`,
+                      name: 'Plan change target'
+                  })
+                  .returning({ id: plans.id })
+            : [{ id: sourceRow.plan_id }];
         const [version] = await tx
             .insert(planVersions)
             .values({
-                planId: sourceRow.plan_id,
+                planId: plan?.id ?? '',
                 vertical: sourceRow.vertical,
                 rank: nextPlanVersionRank(),
                 sellable: false,
@@ -73,7 +93,7 @@ export async function seedPlanChangeTargetWithLimit(input: {
             .insert(billingOptions)
             .values({
                 planVersionId: version.id,
-                cycle: 'monthly',
+                cycle: input.cycle ?? 'monthly',
                 amount: input.amountMinor ?? 500000,
                 currency: 'ARS'
             })

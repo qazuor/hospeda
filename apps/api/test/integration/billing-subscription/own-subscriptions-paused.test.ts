@@ -59,14 +59,18 @@ afterAll(async () => {
 });
 
 describe('TEST:B8b:25 Mi Suscripción pause, promo and succession reads', () => {
-    it('lists PAUSED with its open pause and no invented next charge', async () => {
+    it.each([
+        ['CUSTOMER_REQUEST', {}],
+        // HOS-4115: a free plan also says from when it can be changed, at its next charge.
+        ['COURTESY', { planChangeFrom: '2026-11-15T12:00:00.000Z' }]
+    ] as const)('lists PAUSED by %s with its open pause and no invented next charge', async (reason, extra) => {
         const seeded = await seedSelfState('PAUSED');
         const expectedEndAt = new Date('2026-11-14T12:00:00.000Z');
         const [pause] = await getDb()
             .insert(subscriptionPauses)
             .values({
                 subscriptionId: seeded.subscriptionId,
-                reason: 'CUSTOMER_REQUEST',
+                reason,
                 startsAt: NOW,
                 expectedEndAt,
                 requestedMonths: 1
@@ -83,8 +87,12 @@ describe('TEST:B8b:25 Mi Suscripción pause, promo and succession reads', () => 
         const row = await listed(seeded.subscriptionId, seeded.ownerId);
         expect(row).toMatchObject({
             status: 'PAUSED',
-            pause: { reason: 'CUSTOMER_REQUEST', expectedEndAt: expectedEndAt.toISOString() },
             nextCharge: null
+        });
+        expect(row.pause).toEqual({
+            reason,
+            expectedEndAt: expectedEndAt.toISOString(),
+            ...extra
         });
     });
 

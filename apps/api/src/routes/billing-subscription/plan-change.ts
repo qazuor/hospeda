@@ -204,7 +204,8 @@ export const protectedPlanChangeRoute = createProtectedRoute({
                     subscriptionId: result.subscriptionId,
                     checkoutUrl: result.checkoutUrl,
                     firstChargeAt: result.firstChargeAt.toISOString(),
-                    creditDays: result.creditDays
+                    creditDays: result.creditDays,
+                    ...(result.fromCommonPlan ? { fromCommonPlan: true as const } : {})
                 };
             if (result.path === 'DOWNGRADE')
                 return {

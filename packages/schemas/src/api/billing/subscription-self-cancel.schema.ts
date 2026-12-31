@@ -91,7 +91,13 @@ export const OwnSubscriptionsResponseSchema = z.object({
             pause: z
                 .object({
                     reason: z.enum(['CUSTOMER_REQUEST', 'COURTESY']),
-                    expectedEndAt: z.string().datetime().nullable()
+                    expectedEndAt: z.string().datetime().nullable(),
+                    /**
+                     * HOS-4115: only for `COURTESY`, from when the owner can change plans by
+                     * themselves. Null when they never can (partner, manual payer) or when the end
+                     * is not known.
+                     */
+                    planChangeFrom: z.string().datetime().nullable().optional()
                 })
                 .nullable(),
             promo: z.object({ endsAt: z.string().datetime().nullable() }).nullable(),

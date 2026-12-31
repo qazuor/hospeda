@@ -5,6 +5,7 @@ import { RememberedPayerEmailNote } from '@/components/billing/RememberedPayerEm
 import { hasUnitsAtStake, useKeepUnits } from '@/lib/billing/keep-units';
 import type { PlanChangeOfferView } from '@/lib/billing/plan-change-cards';
 import {
+    type CommonPlanCheckout as CommonPlanCheckoutData,
     loadPlanChangeChoices,
     type PlanChangeChoice,
     parsePayerEmail,
@@ -15,6 +16,7 @@ import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import { buildUnitFitCopy } from '@/lib/billing/unit-fit';
 import { loadUnitUsage, type UnitUsage } from '@/lib/billing/unit-usage';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { CommonPlanCheckout } from './CommonPlanCheckout.client';
 import { KeepUnitsSelector } from './KeepUnitsSelector.client';
 import { PlanChangeCards } from './PlanChangeCards';
 import styles from './PlanChangeOffer.module.css';
@@ -29,6 +31,8 @@ export interface PlanChangeOfferProps {
     readonly locale: SupportedLocale;
     readonly promo?: boolean;
     readonly courtesyMonths?: number;
+    /** The part of them running now: a monthly plan keeps these, not a balance still deferred. */
+    readonly liveCourtesyMonths?: number;
 }
 
 /** The «Cambiar de plan» offer: a period selector, one card per plan, then the confirmation. */
@@ -37,12 +41,15 @@ export function PlanChangeOffer({
     vertical,
     locale,
     promo = false,
-    courtesyMonths = 0
+    courtesyMonths = 0,
+    liveCourtesyMonths = 0
 }: PlanChangeOfferProps) {
     const { t, tPlural } = createTranslations(locale);
     const [state, setState] = useState<
-        'closed' | 'loading' | 'choices' | 'confirm' | 'pending' | 'done' | 'error'
+        'closed' | 'loading' | 'choices' | 'confirm' | 'pending' | 'checkout' | 'done' | 'error'
     >('closed');
+    // HOS-55: what the owner sees before leaving to Mercado Pago from a common plan.
+    const [checkout, setCheckout] = useState<CommonPlanCheckoutData | null>(null);
     const [view, setView] = useState<PlanChangeOfferView | null>(null);
     const [cycle, setCycle] = useState<BillingCycle>('monthly');
     // HOS-55: what the owner loaded, and the family of plans on screen.
@@ -54,6 +61,8 @@ export function PlanChangeOffer({
     // HOS-55: which units stay published, and why the server refused a choice.
     const keep = useKeepUnits();
     const [refusal, setRefusal] = useState('');
+    // The server already knows it is too close to the next charge: there is nothing to confirm.
+    const [isTooLate, setIsTooLate] = useState(false);
     const plusWarningId = useId();
     const [payerEmail, setPayerEmail] = useState('');
     const [payerEmailError, setPayerEmailError] = useState(false);
@@ -106,6 +115,11 @@ export function PlanChangeOffer({
             window.location.assign(result.checkoutUrl);
             return;
         }
+        if (result.kind === 'commonPlanCheckout') {
+            setCheckout(result.checkout);
+            setState('checkout');
+            return;
+        }
         if (result.invalidSelection) {
             setRefusal(result.message);
             keep.reload();
@@ -129,11 +143,15 @@ export function PlanChangeOffer({
             ? (buildUnitFitCopy({ usage, limits: selectedPlan.limits, locale })?.details ?? [])
             : [];
     // With units, confirming waits for the list: the choice is made before asking.
+    const currentFamily = view?.plans.find((plan) => plan.isCurrentPlan)?.family;
+    const isTargetForUnits = selectedPlan !== undefined && selectedPlan.family !== 'SINGLE';
     const unitsAtStake = hasUnitsAtStake({
         isAccommodation: vertical === 'accommodation',
         usage,
-        currentFamily: view?.plans.find((plan) => plan.isCurrentPlan)?.family
+        currentFamily,
+        isTargetForUnits
     });
+    const isFromCommonPlan = currentFamily === 'SINGLE' && isTargetForUnits;
     const isWaitingForUnits = unitsAtStake && !keep.isRead;
     return (
         <SubscriptionActionOffer
@@ -190,8 +208,13 @@ export function PlanChangeOffer({
                             cycleLabel={t(SIGNUP_CYCLE_LABEL_KEY[selected.cycle])}
                             locale={locale}
                             keep={keep}
+                            isFromCommonPlan={isFromCommonPlan}
+                            keptCourtesyMonths={
+                                selected.cycle === 'monthly' ? liveCourtesyMonths : 0
+                            }
+                            onTooLate={setIsTooLate}
                         />
-                        {selected.action === 'changePeriod' && (
+                        {!isTooLate && selected.action === 'changePeriod' && (
                             <p data-testid="plan-change-period-notice">
                                 {t(
                                     'account.subscription.mine.planChange.confirmPeriodChange',
@@ -206,124 +229,132 @@ export function PlanChangeOffer({
                             </p>
                         )}
                     </Alert>
-                    {unitDetails.length > 0 && (
-                        <Alert
-                            tone="warning"
-                            locale={locale}
-                        >
-                            {unitDetails.map((detail) => (
-                                <p
-                                    key={detail}
-                                    data-testid="plan-change-units"
+                    {!isTooLate && (
+                        <>
+                            {unitDetails.length > 0 && (
+                                <Alert
+                                    tone="warning"
+                                    locale={locale}
                                 >
-                                    {detail}
+                                    {unitDetails.map((detail) => (
+                                        <p
+                                            key={detail}
+                                            data-testid="plan-change-units"
+                                        >
+                                            {detail}
+                                        </p>
+                                    ))}
+                                </Alert>
+                            )}
+                            {refusal && (
+                                <p
+                                    role="alert"
+                                    data-testid="plan-change-selection-refused"
+                                >
+                                    {refusal}
                                 </p>
-                            ))}
-                        </Alert>
-                    )}
-                    {refusal && (
-                        <p
-                            role="alert"
-                            data-testid="plan-change-selection-refused"
-                        >
-                            {refusal}
-                        </p>
-                    )}
-                    <KeepUnitsSelector
-                        keep={keep}
-                        locale={locale}
-                        isRequired={unitsAtStake}
-                    />
-                    {reductions.length > 0 && (
-                        <div data-testid="plan-change-reductions">
-                            <p>
-                                {t(
-                                    'account.subscription.mine.planChange.preview.reductionsHeading',
-                                    undefined,
-                                    { plan: selected.planName }
-                                )}
-                            </p>
-                            <ul className={styles.items}>
-                                {reductions.map((line) => (
-                                    <li key={line}>{line}</li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
-                    {usingRememberedEmail ? (
-                        <RememberedPayerEmailNote
-                            locale={locale}
-                            email={payerEmail}
-                            onChange={() => setUsingRememberedEmail(false)}
-                        />
-                    ) : (
-                        <Field
-                            label={t('account.subscription.mine.planChange.payerEmailLabel')}
-                            locale={locale}
-                            hint={t('account.subscription.mine.planChange.payerEmailHint')}
-                            error={
-                                payerEmailError ? (
-                                    <span data-testid="plan-change-payer-email-error">
-                                        {t(
-                                            'account.subscription.mine.planChange.payerEmailInvalid'
-                                        )}
-                                    </span>
-                                ) : undefined
-                            }
-                            className={styles.field}
-                            required
-                        >
-                            <TextInput
-                                type="email"
-                                name="payerEmail"
-                                autoComplete="email"
-                                value={payerEmail}
-                                aria-describedby={plusWarningId}
-                                data-testid="plan-change-payer-email"
-                                onChange={(event) => setPayerEmail(event.target.value)}
+                            )}
+                            <KeepUnitsSelector
+                                keep={keep}
+                                locale={locale}
+                                isRequired={unitsAtStake}
                             />
-                        </Field>
-                    )}
-                    {!usingRememberedEmail && (
-                        <PayerEmailPlusWarning
-                            id={plusWarningId}
-                            locale={locale}
-                            value={payerEmail}
-                            testId="plan-change-payer-email-plus-warning"
-                        />
-                    )}
-                    {promo && (
-                        <Alert
-                            tone="warning"
-                            locale={locale}
-                        >
-                            <p data-testid="plan-change-promo-warning">
-                                {t('account.subscription.mine.planChange.promoLost')}
-                            </p>
-                        </Alert>
-                    )}
-                    {selected.cycle !== 'monthly' && courtesyMonths > 0 && (
-                        <Alert
-                            tone="warning"
-                            locale={locale}
-                        >
-                            <p data-testid="plan-change-courtesy-warning">
-                                {tPlural(
-                                    'account.subscription.mine.planChange.courtesyLost',
-                                    courtesyMonths,
-                                    { count: courtesyMonths }
-                                )}
-                            </p>
-                        </Alert>
+                            {reductions.length > 0 && (
+                                <div data-testid="plan-change-reductions">
+                                    <p>
+                                        {t(
+                                            'account.subscription.mine.planChange.preview.reductionsHeading',
+                                            undefined,
+                                            { plan: selected.planName }
+                                        )}
+                                    </p>
+                                    <ul className={styles.items}>
+                                        {reductions.map((line) => (
+                                            <li key={line}>{line}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+                            {usingRememberedEmail ? (
+                                <RememberedPayerEmailNote
+                                    locale={locale}
+                                    email={payerEmail}
+                                    onChange={() => setUsingRememberedEmail(false)}
+                                />
+                            ) : (
+                                <Field
+                                    label={t(
+                                        'account.subscription.mine.planChange.payerEmailLabel'
+                                    )}
+                                    locale={locale}
+                                    hint={t('account.subscription.mine.planChange.payerEmailHint')}
+                                    error={
+                                        payerEmailError ? (
+                                            <span data-testid="plan-change-payer-email-error">
+                                                {t(
+                                                    'account.subscription.mine.planChange.payerEmailInvalid'
+                                                )}
+                                            </span>
+                                        ) : undefined
+                                    }
+                                    className={styles.field}
+                                    required
+                                >
+                                    <TextInput
+                                        type="email"
+                                        name="payerEmail"
+                                        autoComplete="email"
+                                        value={payerEmail}
+                                        aria-describedby={plusWarningId}
+                                        data-testid="plan-change-payer-email"
+                                        onChange={(event) => setPayerEmail(event.target.value)}
+                                    />
+                                </Field>
+                            )}
+                            {!usingRememberedEmail && (
+                                <PayerEmailPlusWarning
+                                    id={plusWarningId}
+                                    locale={locale}
+                                    value={payerEmail}
+                                    testId="plan-change-payer-email-plus-warning"
+                                />
+                            )}
+                            {promo && (
+                                <Alert
+                                    tone="warning"
+                                    locale={locale}
+                                >
+                                    <p data-testid="plan-change-promo-warning">
+                                        {t('account.subscription.mine.planChange.promoLost')}
+                                    </p>
+                                </Alert>
+                            )}
+                            {selected.cycle !== 'monthly' && courtesyMonths > 0 && (
+                                <Alert
+                                    tone="warning"
+                                    locale={locale}
+                                >
+                                    <p data-testid="plan-change-courtesy-warning">
+                                        {tPlural(
+                                            'account.subscription.mine.planChange.courtesyLost',
+                                            courtesyMonths,
+                                            { count: courtesyMonths }
+                                        )}
+                                    </p>
+                                </Alert>
+                            )}
+                        </>
                     )}
                     <div className={styles.actions}>
-                        <Button
-                            size="md"
-                            disabled={isWaitingForUnits}
-                            onClick={() => void submitSelectedPlanChange()}
-                        >
-                            {t('account.subscription.mine.planChange.confirm')}
-                        </Button>
+                        {!isTooLate && (
+                            <Button
+                                size="md"
+                                disabled={isWaitingForUnits}
+                                onClick={() => void submitSelectedPlanChange()}
+                            >
+                                {t('account.subscription.mine.planChange.confirm')}
+                            </Button>
+                        )}
                         <Button
                             variant="ghost"
                             size="md"
@@ -336,6 +367,12 @@ export function PlanChangeOffer({
             )}
             {state === 'pending' && (
                 <p aria-live="polite">{t('account.subscription.mine.planChange.pending')}</p>
+            )}
+            {state === 'checkout' && checkout && (
+                <CommonPlanCheckout
+                    checkout={checkout}
+                    locale={locale}
+                />
             )}
             {state === 'done' && (
                 <p

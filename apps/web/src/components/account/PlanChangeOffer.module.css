@@ -17,7 +17,9 @@
 }
 
 .root h4,
-.root p {
+.root p,
+.panel h4,
+.panel p {
     margin: 0;
 }
 

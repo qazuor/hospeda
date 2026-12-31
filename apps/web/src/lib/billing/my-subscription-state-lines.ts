@@ -11,6 +11,7 @@
  */
 import type { OwnSubscriptionsResponseSchema } from '@repo/schemas';
 import type { z } from 'zod';
+import { courtesyPlanChangeText } from '@/lib/billing/courtesy-plan-change';
 import { formatMinor } from '@/lib/billing/my-subscription-summary';
 import { getPlanDisplayName } from '@/lib/billing/plan-name';
 import { formatSelfCancelDate, resolveScheduledRenewal } from '@/lib/billing/self-cancel';
@@ -144,14 +145,26 @@ function pausedLine({ row, t, locale }: LineInput): readonly MySubscriptionState
         ? formatSelfCancelDate({ iso: row.pause.expectedEndAt, locale })
         : null;
     if (row.pause?.reason === 'COURTESY') {
-        return date
-            ? [
-                  {
-                      testId: 'my-subscription-paused',
-                      text: t('account.subscription.mine.courtesyUntil', undefined, { date })
-                  }
-              ]
-            : [];
+        const planChange = courtesyPlanChangeText({
+            vertical: row.vertical,
+            paymentMethod: row.paymentMethod,
+            planChangeFrom: row.pause.planChangeFrom,
+            locale,
+            t
+        });
+        return [
+            ...(date
+                ? [
+                      {
+                          testId: 'my-subscription-paused',
+                          text: t('account.subscription.mine.courtesyUntil', undefined, { date })
+                      }
+                  ]
+                : []),
+            ...(planChange
+                ? [{ testId: 'my-subscription-plan-change-courtesy', text: planChange }]
+                : [])
+        ];
     }
     const effect = resolveCoverageEffect({ vertical: row.vertical });
     return [

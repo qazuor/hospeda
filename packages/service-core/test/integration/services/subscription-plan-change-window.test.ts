@@ -5,6 +5,10 @@ import { requestPlanChange } from '../../../src/services/billing/subscription/re
 import { startSuccession } from '../../../src/services/billing/subscription/start-succession.service.js';
 import { resolveSuccessorWindow } from '../../../src/services/billing/subscription/successor-window.js';
 import {
+    computeTemporaryCourtesyWindow,
+    resolveCourtesyPlanChangeFrom
+} from '../../../src/services/billing/subscription/temporary-courtesy-window.js';
+import {
     closeServiceTestPool,
     getServiceTestDb,
     getServiceTestPool,
@@ -58,6 +62,41 @@ describe('TEST:B8b:18 plan change window', () => {
         expect(successors).toHaveLength(0);
         expect(predecessor?.succeededById).toBeNull();
         expect(authorize).toHaveBeenCalledTimes(0);
+    });
+
+    it.each([
+        1, 3
+    ])('HOS-4115: when %i gift months end, a checkout waits for the date told', async (months) => {
+        // Arrange: the subscription as it comes back from the gift, its next charge a day later.
+        const { endsAt } = computeTemporaryCourtesyWindow({ anchor: chargeAt, months });
+        const nextChargeAt = new Date(chargeAt);
+        nextChargeAt.setUTCMonth(nextChargeAt.getUTCMonth() + months);
+        const seeded = await seedPlanChange({ nextChargeAt, rankRelation: 'LOWER' });
+        await creditPredecessor(seeded.predecessor.id);
+        seeded.verticals.setChangeDirection({
+            fromPlanVersionId: seeded.planVersionId,
+            toPlanVersionId: seeded.targetPlanVersionId,
+            direction: 'UP'
+        });
+        const authorize = vi.spyOn(seeded.fake, 'authorize');
+
+        // Act: the hourly pass resumes it after the end, never before.
+        const result = await requestPlanChange(seeded.input, {
+            ...seeded.ports,
+            clock: { now: () => new Date(endsAt.getTime() + 60_000) }
+        });
+
+        // Assert
+        expect(result).toEqual({
+            path: 'REJECTED',
+            reason: 'CHANGE_WINDOW_TOO_SHORT',
+            availableFrom: resolveCourtesyPlanChangeFrom({
+                vertical: 'accommodation',
+                paymentMethod: 'CARD',
+                expectedEndAt: endsAt
+            })
+        });
+        expect(authorize).not.toHaveBeenCalled();
     });
 
     it('rejects a direct S1 call when the window became too short before insertion', async () => {
