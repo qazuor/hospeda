@@ -16,6 +16,7 @@ import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { agreementNotFound, agreementVersionNotOffered } from './agreement-errors';
 import {
     agreementOfferExpired,
+    isAgreementOfferExpired,
     reevaluateAgreementResponseWindow
 } from './agreement-response-window';
 import { lockAgreementScope } from './agreement-scope-lock';
@@ -127,7 +128,12 @@ export async function prepareAgreementResponse(input: {
             undefined,
             'AGREEMENT_RESPONSE_CLOSING'
         );
-    if (window === 'DUE') throw agreementOfferExpired();
+    // The publication block's predicate: a live checkout or installment defers the expiry.
+    if (
+        window === 'DUE' &&
+        (await isAgreementOfferExpired({ tx, versionId: terms.version.id, now }))
+    )
+        throw agreementOfferExpired();
 }
 
 /** Queue one staff notice with the response write; no customer text reaches logs or audit. */

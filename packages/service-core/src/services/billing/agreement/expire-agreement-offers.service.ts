@@ -25,10 +25,13 @@ import {
     readUnconfirmedAgreementPayers,
     recordAgreementExit
 } from './agreement-exit.ts';
-import { reevaluateAgreementResponseWindow } from './agreement-response-window.ts';
+import {
+    isAgreementOfferExpired,
+    reevaluateAgreementResponseWindow
+} from './agreement-response-window.ts';
 import { lockAgreementScope } from './agreement-scope-lock.ts';
 import { lockCustomerRow } from './lock-customer-row.ts';
-import { readLiveVersionPayer, readOfferedVersion } from './read-offered-version.ts';
+import { readOfferedVersion } from './read-offered-version.ts';
 import { closeOfferedAgreementInTx } from './withdraw-agreement.service.ts';
 
 const logger = createLogger('expire-agreement-offers');
@@ -70,7 +73,7 @@ async function expireOne(candidate: Candidate, ports: AgreementExitPorts): Promi
         if ((await reevaluateAgreementResponseWindow({ tx, terms, now })) !== 'DUE') return false;
         // A checkout or an installment inside its own window outlives the response deadline: the
         // window expiry (S3) closes it first.
-        if (await readLiveVersionPayer({ tx, versionId })) return false;
+        if (!(await isAgreementOfferExpired({ tx, versionId, now }))) return false;
         await closeOfferedAgreementInTx(
             { tx, scopeLock, versionId, closing: null, endReason: 'OFFER_EXPIRED', now },
             ports
