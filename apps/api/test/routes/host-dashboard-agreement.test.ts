@@ -101,7 +101,7 @@ describe('HOS-3460 host dashboard with an agreed plan', () => {
         planState.mockResolvedValue({
             subscriptions: [common('venue'), common('accommodation', 'CHARGE_DECLINED')]
         });
-        titles.mockResolvedValue({ titles: [agreed('accommodation')] });
+        titles.mockResolvedValue({ titles: [agreed('experience'), agreed('accommodation')] });
 
         expect((await read()).plan.name).toBe('Private accommodation');
     });
