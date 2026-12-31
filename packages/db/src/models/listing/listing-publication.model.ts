@@ -64,6 +64,11 @@ export function listingFamily(vertical: ListingVertical): SQL {
     return vertical === VerticalEnum.ACCOMMODATION ? sql.raw('family') : sql.raw("'SINGLE'::text");
 }
 
+/** The owner's word for the units, as SQL. Only `accommodations` has the column. */
+export function listingUnitNoun(vertical: ListingVertical): SQL {
+    return vertical === VerticalEnum.ACCOMMODATION ? sql.raw('unit_noun') : sql.raw('NULL::text');
+}
+
 function listingRow(row: Record<string, unknown>): PublicationListing {
     return {
         id: String(row.id),
