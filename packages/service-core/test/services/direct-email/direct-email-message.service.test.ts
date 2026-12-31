@@ -458,7 +458,11 @@ describe('DirectEmailMessageService.send idempotency and batch deadline (HOS-268
         // Arrange
         const { mailer } = buildMailer(async () => ({ success: true }));
         const { service, messageModel, recipientModel } = buildService({ mailer });
-        messageModel.findByIdempotencyKey.mockResolvedValue({ id: 'msg-old', sentBy: SENDER.id });
+        messageModel.findByIdempotencyKey.mockResolvedValue({
+            id: 'msg-old',
+            sentBy: SENDER.id,
+            commercialProposalVersionId: null
+        });
         recipientModel.findByMessageId.mockResolvedValue([
             {
                 email: 'a@example.com',
@@ -484,6 +488,7 @@ describe('DirectEmailMessageService.send idempotency and batch deadline (HOS-268
         messageModel.findByIdempotencyKey.mockResolvedValue({
             id: 'msg-group',
             sentBy: SENDER.id,
+            commercialProposalVersionId: null,
             segmentKey: 'venue_published',
             groupStatus: 'sending'
         });
