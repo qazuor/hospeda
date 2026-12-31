@@ -56,6 +56,25 @@ export function countShownUnits({
     return publicationStatus === 'PUBLISHED' ? units.filter(isOperative).length : 0;
 }
 
+/**
+ * Lists the units that must all be taken for a day of the calendar to be full (HOS-4104): the ones
+ * the public page offers, or, while the listing is not published, every one in service.
+ *
+ * @param input.units - The units
+ * @param input.publicationStatus - The status of the listing
+ */
+export function listRentableUnits<TUnit extends UnitFacts>({
+    units,
+    publicationStatus
+}: {
+    readonly units: readonly TUnit[];
+    readonly publicationStatus: string;
+}): readonly TUnit[] {
+    return units.filter(
+        publicationStatus === 'PUBLISHED' ? isOperative : ({ outOfService }) => !outOfService
+    );
+}
+
 /** How many units of one listing take a place in the plan, and how many of them are in repair. */
 export interface PlanUse {
     readonly total: number;
