@@ -7,7 +7,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { ApiError } from '@/lib/errors';
-import { plainText } from '../../../../../test/helpers/payment-entity-ref';
+import {
+    MANUAL_PAYMENT_ENTITY_REF,
+    PAYMENT_ENTITY_REF,
+    plainText,
+    VISIBLE_UUID
+} from '../../../../../test/helpers/payment-entity-ref';
 import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { LiftReconciliationMarkAction } from '../LiftReconciliationMarkAction';
 
@@ -51,7 +56,8 @@ const mark: Mark = {
             currency: 'ARS',
             status: 'SUCCEEDED',
             hungAt: '2026-10-17T12:00:00.000Z',
-            resolvedAt: null
+            resolvedAt: null,
+            ref: PAYMENT_ENTITY_REF
         },
         {
             source: 'MANUAL_PAYMENT' as const,
@@ -60,7 +66,8 @@ const mark: Mark = {
             currency: 'ARS',
             status: 'SETTLED',
             hungAt: '2026-10-16T12:00:00.000Z',
-            resolvedAt: '2026-10-18T12:00:00.000Z'
+            resolvedAt: '2026-10-18T12:00:00.000Z',
+            ref: MANUAL_PAYMENT_ENTITY_REF
         }
     ],
     paymentCount: 2,
@@ -152,8 +159,49 @@ describe('TEST:1697:13 AC:1697:5 lift action', () => {
         const checkboxes = screen.getAllByTestId('reconciliation-mark-lift-without-refund');
         expect(checkboxes).toHaveLength(1);
         expect(checkboxes[0]).not.toBeChecked();
-        expect(screen.getByText(new RegExp(paymentId))).toBeInTheDocument();
-        expect(screen.queryByText(new RegExp(resolvedId))).not.toBeInTheDocument();
+        const label = checkboxes[0]!.closest('label') as HTMLElement;
+        expect(plainText(label)).toBe(
+            '$ 12.500,00 del 03/12/2026 · Ana Pérez · ana@example.test · Profesional · tarjeta · Resolver sin devolver'
+        );
+        const dialog = screen.getByTestId('reconciliation-mark-lift-dialog');
+        expect(plainText(dialog)).not.toContain('pago manual');
+        expect(plainText(dialog)).not.toMatch(VISIBLE_UUID);
+    });
+
+    it('adds the known amount to a manual payment whose receipt kept none', () => {
+        state.permissions = [PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK];
+        renderAction({ payments: [{ ...mark.payments[1]!, resolvedAt: null }] });
+        fireEvent.click(screen.getByTestId('reconciliation-mark-lift'));
+        const label = screen
+            .getByTestId('reconciliation-mark-lift-without-refund')
+            .closest('label') as HTMLElement;
+        expect(plainText(label)).toBe(
+            'Pago del 20/11/2026 · Ana Pérez · ana@example.test · Profesional · pago manual · $ 80,00 · Resolver sin devolver'
+        );
+    });
+
+    it('says a payment that is gone no longer exists instead of showing its id', () => {
+        state.permissions = [PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK];
+        renderAction({
+            payments: [
+                {
+                    ...mark.payments[0]!,
+                    ref: {
+                        type: 'payment',
+                        id: paymentId,
+                        name: null,
+                        context: [],
+                        status: 'missing'
+                    }
+                }
+            ]
+        });
+        fireEvent.click(screen.getByTestId('reconciliation-mark-lift'));
+        const label = screen
+            .getByTestId('reconciliation-mark-lift-without-refund')
+            .closest('label') as HTMLElement;
+        expect(plainText(label)).toContain('Pago que ya no existe');
+        expect(plainText(label)).not.toMatch(VISIBLE_UUID);
     });
 
     it('confirms an empty resolution list against the version the person saw', async () => {

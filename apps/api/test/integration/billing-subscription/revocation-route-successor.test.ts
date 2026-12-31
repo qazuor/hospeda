@@ -88,7 +88,8 @@ describe('TEST:B5:12 AC:B5:22 the revocation of a successor living on credit, th
             amount: PREDECESSOR_AMOUNT,
             currency: 'ARS',
             chargedAt: CHARGED_AT.toISOString(),
-            ownerSubscriptionId: predecessorId
+            ownerSubscriptionId: predecessorId,
+            ref: expect.objectContaining({ type: 'payment', id: paymentId, status: 'ok' })
         });
         expect(acted.status).toBe(200);
         const body = SubscriptionRevocationResponseSchema.parse((await acted.json()).data);

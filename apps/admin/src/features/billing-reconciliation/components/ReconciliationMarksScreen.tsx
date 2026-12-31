@@ -169,6 +169,7 @@ function MarkArticle({
                         t
                     })}{' '}
                     · {formatDateWithTime({ date: payment.hungAt, locale })}
+                    <EntityRef entity={payment.ref} />
                 </div>
             ))}
             <p data-testid="reconciliation-mark-payment-count">

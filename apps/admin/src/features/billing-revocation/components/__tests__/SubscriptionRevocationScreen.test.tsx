@@ -24,6 +24,7 @@ import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import { PAYMENT_ENTITY_REF } from '../../../../../test/helpers/payment-entity-ref';
 import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { SubscriptionRevocationScreen } from '../SubscriptionRevocationScreen';
 
@@ -83,7 +84,8 @@ const READY: SubscriptionRevocationPreviewResponse = {
         amount: 1800000,
         currency: 'ARS',
         chargedAt: '2026-10-02T15:00:00.000Z',
-        ownerSubscriptionId: SUBSCRIPTION_ID
+        ownerSubscriptionId: SUBSCRIPTION_ID,
+        ref: PAYMENT_ENTITY_REF
     },
     windowEndsAt: '2026-10-12T03:00:00.000Z',
     effects: { cancelsAuthorization: true, endsServiceAt: 'NOW', requestsRefund: true }
@@ -360,7 +362,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
         // Assert
         const result = await screen.findByTestId('subscription-revocation-result');
         expect(result).toHaveTextContent('Suscripción revocada');
-        expect(result).toHaveTextContent('pedido dddddddd-dddd-4ddd-8ddd-dddddddddddd');
+        expect(result).toHaveTextContent('Se pidió la devolución de $ 18.000,00.');
         const cancelCall = screen.getByTestId('subscription-revocation-result-cancel-call');
         expect(cancelCall).toHaveAttribute('data-cancel-call', 'FAILED');
         expect(cancelCall).toHaveTextContent('igual quedó cancelada');

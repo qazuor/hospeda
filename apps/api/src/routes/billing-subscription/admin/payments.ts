@@ -26,7 +26,9 @@ export const adminSubscriptionPaymentsRoute = createAdminRoute({
         const actor = getActorFromContext(ctx);
         const found = await readSubscription(params.subscriptionId as string);
         if (!found) throw entityNotFoundError({ entityName: 'Subscription' });
-        const { items } = await readSubscriptionPayments({ subscriptionId: found.row.id });
+        const { subscription, items } = await readSubscriptionPayments({
+            subscriptionId: found.row.id
+        });
         auditLog({
             auditEvent: AuditEventType.BILLING_READ,
             actorId: actor.id,
@@ -34,6 +36,6 @@ export const adminSubscriptionPaymentsRoute = createAdminRoute({
             resourceId: found.row.id,
             metadata: { subjectId: found.subjectId }
         });
-        return { items };
+        return { subscription, items };
     }
 });

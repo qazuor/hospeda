@@ -8,6 +8,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import {
+    PAYMENT_ENTITY_REF,
+    plainText,
+    VISIBLE_UUID
+} from '../../../../../test/helpers/payment-entity-ref';
 import { RevocationOpenRefunds } from '../RevocationOpenRefunds';
 
 const state = vi.hoisted(() => ({
@@ -60,7 +65,7 @@ const baseItem: SubscriptionOpenRefund = {
     providerRejection: null,
     reason: 'REVOCATION',
     requestedAt: '2026-10-05T12:00:00.000Z',
-    payment: { source: 'PAYMENT', id: PAYMENT_ID },
+    payment: { source: 'PAYMENT', id: PAYMENT_ID, ref: PAYMENT_ENTITY_REF },
     providerRefundWindow: { open: true, closesAt: '2027-04-03T12:00:00.000Z' }
 };
 const listOf = (items: readonly SubscriptionOpenRefund[]) => ({
@@ -120,6 +125,10 @@ describe('HOS-2786 RevocationOpenRefunds confirm', () => {
         fireEvent.click(within(row).getByTestId('proposed-refund-confirm'));
         const dialog = await screen.findByTestId('proposed-refund-confirm-dialog');
         expect(dialog).toHaveTextContent(es.proposedRefunds.confirm.title);
+        expect(plainText(within(dialog).getByTestId('refund-payment-text'))).toContain(
+            'Ana Pérez · ana@example.test · Profesional'
+        );
+        expect(plainText(dialog)).not.toMatch(VISIBLE_UUID);
         fireEvent.click(within(dialog).getByTestId('proposed-refund-confirm-submit'));
 
         // Assert
@@ -172,7 +181,12 @@ describe('HOS-2786 RevocationOpenRefunds confirm', () => {
 
     it('does not offer confirm for a refund of a MANUAL payment, only the settle form (HOS-2893)', async () => {
         state.fetchApi.mockResolvedValue(
-            listOf([{ ...baseItem, payment: { source: 'MANUAL_PAYMENT', id: PAYMENT_ID } }])
+            listOf([
+                {
+                    ...baseItem,
+                    payment: { source: 'MANUAL_PAYMENT', id: PAYMENT_ID, ref: PAYMENT_ENTITY_REF }
+                }
+            ])
         );
         renderList();
         const row = await screen.findByTestId('subscription-revocation-open-refund');
