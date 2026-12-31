@@ -31,6 +31,7 @@ Cada fase tiene su spec, con historias, criterios de aceptación y diseño técn
 | [F6](fases/F6.md) | Menú, bandeja y direcciones | HOS-4173 | 93 | 1 |
 | [F7a](fases/F7a.md) | Suscriptores y cobros | HOS-3706 | 43 | 21 |
 | [F7b](fases/F7b.md) | Comunicaciones, auditoría y operación | HOS-3706 | 65 | 34 |
+| [F8](fases/F8.md) | Nombres en vez de UUID | HOS-4571 | 31 | 0 |
 
 Las hojas de V2 cuelgan de HOS-3622. La lista completa está en [subissues.md](subissues.md).
 

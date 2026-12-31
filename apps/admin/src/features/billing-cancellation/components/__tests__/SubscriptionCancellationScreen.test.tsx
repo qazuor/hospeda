@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { SubscriptionCancellationScreen } from '../SubscriptionCancellationScreen';
 
 function translateEs(key: string, params?: Readonly<Record<string, unknown>>): string {
@@ -41,6 +42,7 @@ const PREVIEWS: Record<
 > = {
     ACTIVE: {
         subscriptionId: ID,
+        subscription: SUBSCRIPTION_ENTITY_REF,
         vertical: 'accommodation',
         paymentMethod: 'CARD',
         origin: 'ACTIVE',
@@ -58,6 +60,7 @@ const PREVIEWS: Record<
     },
     GRACE_PERIOD: {
         subscriptionId: ID,
+        subscription: SUBSCRIPTION_ENTITY_REF,
         vertical: 'accommodation',
         paymentMethod: 'MANUAL',
         origin: 'GRACE_PERIOD',
@@ -66,6 +69,7 @@ const PREVIEWS: Record<
     },
     SUSPENDED: {
         subscriptionId: ID,
+        subscription: SUBSCRIPTION_ENTITY_REF,
         vertical: 'accommodation',
         paymentMethod: 'CARD',
         origin: 'SUSPENDED',
@@ -73,6 +77,7 @@ const PREVIEWS: Record<
     },
     PAUSED: {
         subscriptionId: ID,
+        subscription: SUBSCRIPTION_ENTITY_REF,
         vertical: 'accommodation',
         paymentMethod: 'CARD',
         origin: 'PAUSED',
@@ -83,6 +88,7 @@ const PREVIEWS: Record<
     },
     CANCEL_SCHEDULED: {
         subscriptionId: ID,
+        subscription: SUBSCRIPTION_ENTITY_REF,
         vertical: 'accommodation',
         paymentMethod: 'MANUAL',
         origin: 'CANCEL_SCHEDULED',
@@ -146,6 +152,19 @@ beforeEach(() => {
 });
 
 describe('TEST:1696:3 AC:1696:3 cancellation screen', () => {
+    it('names person, email, plan, vertical and cycle before the confirm button (HOS-4573)', () => {
+        renderScreen();
+
+        const subject = screen.getByTestId('subscription-cancellation-subject');
+        expect(subject).toHaveTextContent('Ana Pérez · Profesional');
+        expect(subject).toHaveTextContent('ana@example.test · Alojamiento · Mensual · Activa');
+        expect(
+            subject.compareDocumentPosition(
+                screen.getByTestId('subscription-cancellation-confirm')
+            ) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+    });
+
     it('requires BILLING_CANCEL_SUBSCRIPTION', () => {
         permissions.mockReturnValue([PermissionEnum.BILLING_SETTINGS_WRITE]);
         renderScreen();

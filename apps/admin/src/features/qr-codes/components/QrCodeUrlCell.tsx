@@ -1,6 +1,4 @@
-import { CopyIcon } from '@repo/icons';
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
+import { CopyValueButton } from '@/components/shared/CopyValueButton';
 import { useTranslations } from '@/hooks/use-translations';
 
 /**
@@ -22,44 +20,6 @@ export type QrCodeUrlCellProps = {
     readonly scanUrl: string;
 };
 
-/** Props for {@link CopyUrlButton}. */
-type CopyUrlButtonProps = {
-    readonly value: string;
-    readonly label: string;
-};
-
-/** An icon button that copies one URL and toasts the outcome. */
-function CopyUrlButton({ value, label }: CopyUrlButtonProps) {
-    const { t } = useTranslations();
-    const { addToast } = useToast();
-
-    const handleCopy = async () => {
-        try {
-            await navigator.clipboard.writeText(value);
-            addToast({ message: t('admin-qr-codes.urls.copied'), variant: 'success' });
-        } catch {
-            addToast({ message: t('admin-qr-codes.urls.copyFailed'), variant: 'error' });
-        }
-    };
-
-    return (
-        <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 shrink-0 p-0"
-            aria-label={label}
-            title={label}
-            onClick={handleCopy}
-        >
-            <CopyIcon
-                className="h-3.5 w-3.5"
-                aria-hidden="true"
-            />
-        </Button>
-    );
-}
-
 /**
  * Renders the destination and the scan URL of one row.
  *
@@ -73,17 +33,21 @@ export function QrCodeUrlCell({ targetUrl, scanUrl }: QrCodeUrlCellProps) {
         <div className="min-w-56 max-w-md space-y-1.5 text-sm">
             <div className="flex items-start gap-1">
                 <span className="break-all">{targetUrl}</span>
-                <CopyUrlButton
+                <CopyValueButton
                     value={targetUrl}
                     label={t('admin-qr-codes.urls.copyTarget')}
+                    copiedMessage={t('admin-qr-codes.urls.copied')}
+                    failedMessage={t('admin-qr-codes.urls.copyFailed')}
                 />
             </div>
             <div className="flex items-start gap-1 text-muted-foreground text-xs">
                 <span className="shrink-0 font-medium">{t('admin-qr-codes.urls.scanLabel')}</span>
                 <span className="break-all font-mono">{scanUrl}</span>
-                <CopyUrlButton
+                <CopyValueButton
                     value={scanUrl}
                     label={t('admin-qr-codes.urls.copyScan')}
+                    copiedMessage={t('admin-qr-codes.urls.copied')}
+                    failedMessage={t('admin-qr-codes.urls.copyFailed')}
                 />
             </div>
         </div>

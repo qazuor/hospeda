@@ -1,6 +1,6 @@
 import { LifecycleStatusEnum, OwnerPromotionDiscountTypeEnum } from '@repo/schemas';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import type { OwnerPromotion } from '@/features/owner-promotions/types';
@@ -86,7 +86,7 @@ it.each([
 it('shows that an owner-wide promotion covers all accommodations', async () => {
     const row = await mount({ entityId: null, entityName: null });
     expect(row.getByText('Todos los alojamientos del propietario')).toBeVisible();
-    expect(row.queryByText('Ficha eliminada')).not.toBeInTheDocument();
+    expect(row.queryByText('Alojamiento borrado')).not.toBeInTheDocument();
 });
 
 it('does not advertise sorting in the promotions table', async () => {
@@ -98,13 +98,13 @@ it('does not advertise sorting in the promotions table', async () => {
 
 it('shows a deleted listing without linking to it', async () => {
     const row = await mount({ entityName: null });
-    expect(row.getByText('Ficha eliminada')).toBeVisible();
+    expect(row.getByText('Alojamiento borrado')).toBeVisible();
     expect(row.getAllByRole('link')).toHaveLength(1);
 });
 
 it('links a living owner without a name', async () => {
     const row = await mount({ ownerExists: true, ownerName: null });
-    expect(row.getByRole('link', { name: 'Usuario sin nombre' })).toHaveAttribute(
+    expect(row.getByRole('link', { name: 'Persona sin nombre' })).toHaveAttribute(
         'href',
         '/clientes/usuarios/owner'
     );
@@ -112,6 +112,15 @@ it('links a living owner without a name', async () => {
 
 it('shows a deleted owner without linking to them', async () => {
     const row = await mount({ ownerExists: false, ownerName: null });
-    expect(row.getByText('Usuario eliminado')).toBeVisible();
+    expect(row.getByText('Cuenta borrada')).toBeVisible();
     expect(row.getAllByRole('link')).toHaveLength(1);
+});
+
+it('says whose promotion is about to be deleted', async () => {
+    const row = await mount({ ownerExists: true });
+    fireEvent.click(row.getByRole('button', { name: 'Eliminar' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Promo de prueba');
+    expect(dialog).toHaveTextContent('Es de: Ana');
+    expect(within(dialog).queryByRole('link')).not.toBeInTheDocument();
 });
