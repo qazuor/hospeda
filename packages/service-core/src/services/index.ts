@@ -215,6 +215,7 @@ export {
 export { lockCustomerRow } from './billing/agreement/lock-customer-row';
 export { promoteAgreementVersionInTx } from './billing/agreement/promote-agreement-version.ts';
 export { readAgreementOpenInstallment } from './billing/agreement/read-agreement-open-installment.ts';
+export { recordAgreementInterest } from './billing/agreement/record-agreement-interest.service';
 export { requestAgreementAdjustment } from './billing/agreement/request-agreement-adjustment.service';
 export {
     resolveAgreementPayer,

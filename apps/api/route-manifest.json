@@ -3579,7 +3579,15 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/billing/agreements/:agreementId/adjustment-requests"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/billing/agreements/:agreementId/authorize"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/billing/agreements/:agreementId/interest"
         },
         {
             "method": "GET",
