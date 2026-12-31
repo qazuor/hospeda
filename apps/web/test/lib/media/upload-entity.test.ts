@@ -116,6 +116,19 @@ describe('uploadEntityImage', () => {
                 role: body?.get('role')
             }).toEqual({ entityType: 'venue', entityId: 'venue-1', role: 'featured' });
         });
+
+        it('names the unit group only when the photo is for one (HOS-55)', () => {
+            void uploadEntityImage({
+                file: buildTestFile(),
+                entityId: 'acc-1',
+                unitGroupId: 'g-1'
+            });
+            void uploadEntityImage({ file: buildTestFile(), entityId: 'acc-1' });
+
+            const [ofGroup, ofListing] = MockXHR.instances.map(({ body }) => body);
+            expect(ofGroup?.get('unitGroupId')).toBe('g-1');
+            expect(ofListing?.has('unitGroupId')).toBe(false);
+        });
     });
 
     describe('timeout resiliency (BETA-134)', () => {

@@ -48,7 +48,7 @@ import {
     useSortable
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useId, useMemo } from 'react';
+import { type ReactNode, useId, useMemo } from 'react';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import type { AccommodationMediaItem } from '@/lib/api/types';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -71,7 +71,7 @@ export interface SortablePhotoGalleryProps {
     /** True while any op is in flight or hydration is pending. */
     readonly disabled: boolean;
     readonly onRemove: (item: AccommodationMediaItem) => void;
-    readonly onPromote: (item: AccommodationMediaItem) => void;
+    readonly onPromote?: (item: AccommodationMediaItem) => void;
     readonly onMoveUp: (item: AccommodationMediaItem) => void;
     readonly onMoveDown: (item: AccommodationMediaItem) => void;
     /** Called once per completed drop that changed the position. */
@@ -85,6 +85,8 @@ export interface SortablePhotoGalleryProps {
      * keyed like the sortable id. They are marked, never removed or disabled.
      */
     readonly overCapIds?: ReadonlySet<string>;
+    /** What the caller says about each photo, over it. */
+    readonly renderLabel?: (item: AccommodationMediaItem) => ReactNode;
 }
 
 /** Stable sortable id: the DB UUID, or the URL for an SSR placeholder without one. */
@@ -107,7 +109,8 @@ export function SortablePhotoGallery({
     onMoveDown,
     onReorder,
     onUpdateMetadata,
-    overCapIds
+    overCapIds,
+    renderLabel
 }: SortablePhotoGalleryProps) {
     const { t } = createTranslations(locale);
     // Read once here, not per cell: one media-query listener for the grid.
@@ -210,6 +213,7 @@ export function SortablePhotoGallery({
                         disabled={disabled}
                         onRemove={onRemove}
                         onPromote={onPromote}
+                        label={renderLabel?.(item)}
                         onMoveUp={onMoveUp}
                         onMoveDown={onMoveDown}
                         onUpdateMetadata={onUpdateMetadata}
@@ -232,7 +236,7 @@ interface SortablePhotoCellProps {
     readonly isLast: boolean;
     readonly disabled: boolean;
     readonly onRemove: (item: AccommodationMediaItem) => void;
-    readonly onPromote: (item: AccommodationMediaItem) => void;
+    readonly onPromote?: (item: AccommodationMediaItem) => void;
     readonly onMoveUp: (item: AccommodationMediaItem) => void;
     readonly onMoveDown: (item: AccommodationMediaItem) => void;
     readonly onUpdateMetadata: (
@@ -240,6 +244,7 @@ interface SortablePhotoCellProps {
         body: PhotoMetadataUpdateBody
     ) => Promise<boolean>;
     readonly isOverCap: boolean;
+    readonly label?: ReactNode;
 }
 
 /** One sortable gallery cell: binds `useSortable` and forwards the handle props. */

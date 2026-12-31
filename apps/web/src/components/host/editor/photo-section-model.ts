@@ -5,8 +5,7 @@
  * 500-line ceiling when the photo editor moved to the kit skin (HOS-2489).
  */
 
-import type { ListingPhotoAllowance } from '@repo/schemas';
-import type { ListingPhotoApi, ListingPhotoRow } from '@/lib/api/listing-photo-api';
+import type { ListingPhotoApi, ListingPhotoRow, PhotoAllowance } from '@/lib/api/listing-photo-api';
 import type { AccommodationMediaItem, ApiError } from '@/lib/api/types';
 import { translateApiError } from '@/lib/api-errors';
 import {
@@ -165,6 +164,22 @@ export function buildCapUpsell({
     });
 }
 
+/** How one file of a batch ended. */
+export interface UploadOutcome {
+    /** The name of the file, as the owner knows it. */
+    readonly name: string;
+    /** `null` when the photo is in the gallery. */
+    readonly error: unknown;
+}
+
+/** What a gallery that is not the one of the listing asks of its uploads (HOS-55). */
+export interface GalleryUploadOptions {
+    /** Tells the plan limit in full also when the upload itself is refused, before the photo is added. */
+    readonly explainsUploadLimit?: boolean;
+    /** Called when a batch ends, with every file in the order it was picked. */
+    readonly onBatchEnd?: (outcomes: readonly UploadOutcome[]) => void;
+}
+
 /** Params of `usePhotoSection`. */
 export interface UsePhotoSectionParams {
     readonly locale: SupportedLocale;
@@ -178,6 +193,10 @@ export interface UsePhotoSectionParams {
      * `useConfirm` dialog and passes its `confirm` here.
      */
     readonly confirmRemoval: () => Promise<boolean>;
+    /** `false` on a page whose save chip belongs to a save bar. */
+    readonly reportsToChip?: boolean;
+    /** Keep it stable between renders. */
+    readonly gallery?: GalleryUploadOptions;
 }
 
 /** Progress marker for a multi-file upload batch. */
@@ -188,6 +207,8 @@ export interface UploadBatchProgress {
 
 /** What `usePhotoSection` returns. */
 export interface UsePhotoSectionResult {
+    /** Reads the photos and the allowance again. What is on the screen stays if it fails. */
+    readonly reloadMedia: () => Promise<void>;
     readonly featuredItem: AccommodationMediaItem | null;
     readonly coverProposal: ListingPhotoRow | null;
     readonly galleryItems: readonly AccommodationMediaItem[];
@@ -204,7 +225,7 @@ export interface UsePhotoSectionResult {
     readonly isDragOverGallery: boolean;
     readonly isGalleryFull: boolean;
     /** The listing's photo allowance, `null` until the first read answers (HOS-2495). */
-    readonly allowance: ListingPhotoAllowance | null;
+    readonly allowance: PhotoAllowance | null;
     /** What the cap line says: loading / limited / unlimited / none / failed. */
     readonly capView: GalleryCapView;
     /** Ids (or URLs, for a placeholder) of the gallery tiles the public does not show. */
