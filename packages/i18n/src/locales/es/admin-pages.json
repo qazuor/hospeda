@@ -1354,7 +1354,8 @@
                 "capacity": "Máximo de huéspedes por unidad",
                 "bedrooms": "Máximo de dormitorios por unidad",
                 "bathrooms": "Máximo de baños por unidad",
-                "beds": "Máximo de camas por unidad"
+                "beds": "Máximo de camas por unidad",
+                "editUnits": "Ver y editar las unidades"
             },
             "basePricing": "Precios Base",
             "pricePerNight": "Precio por Noche",
@@ -1379,6 +1380,136 @@
                 "perStay": "Por Estadía",
                 "perNight": "Por Noche",
                 "perGuest": "Por Huésped"
+            }
+        },
+        "units": {
+            "title": "Unidades",
+            "summary": "{{groups}} en la ficha, con {{units}} en total.",
+            "groupCount_one": "{{count}} grupo",
+            "groupCount_other": "{{count}} grupos",
+            "empty": "Esta ficha todavía no tiene unidades cargadas.",
+            "notMultiple": "Esta ficha es un alojamiento común y no tiene unidades.",
+            "loadError": "No pudimos cargar las unidades.",
+            "readOnly": "Podés ver las unidades, pero no tenés permiso para cambiarlas.",
+            "stateBlocksEdit": "En el estado actual de la ficha no se pueden cambiar las unidades.",
+            "listingNotPublished": "La ficha no está publicada. Para publicar unidades, primero hay que publicar la ficha.",
+            "photosHint": "Las fotos y las comodidades de cada grupo todavía no se editan desde acá.",
+            "usage": {
+                "title": "Uso del plan del dueño",
+                "capped": "{{published}} de {{max}} publicadas",
+                "open": "{{published}} publicadas, sin tope",
+                "none": "{{published}} publicadas. El plan no incluye unidades, o no pudimos leer su tope.",
+                "scope": "Suma lo publicado en todas las fichas del dueño de esta misma categoría."
+            },
+            "reason": {
+                "label": "Motivo del cambio (opcional)",
+                "help": "Queda registrado con cada cambio que hagas en esta pestaña hasta que lo borres."
+            },
+            "status": {
+                "DRAFT": "Borrador",
+                "PUBLISHED": "Publicada",
+                "STORED": "Guardada por el plan",
+                "repair": "En arreglo"
+            },
+            "facts": {
+                "noPrice": "Sin precio",
+                "perNight": "{{price}} por noche",
+                "perBed": "{{price}} por cama y por noche",
+                "people_one": "{{count}} persona",
+                "people_other": "{{count}} personas",
+                "bedsForSale_one": "{{count}} cama en venta",
+                "bedsForSale_other": "{{count}} camas en venta",
+                "bedrooms_one": "{{count}} dormitorio",
+                "bedrooms_other": "{{count}} dormitorios",
+                "bathrooms_one": "{{count}} baño",
+                "bathrooms_other": "{{count}} baños",
+                "sharedBathroom": "Baño compartido",
+                "bed": "{{kind}}: {{count}}",
+                "area": "{{area}} m²",
+                "missing": "Falta: {{fields}}"
+            },
+            "actions": {
+                "addGroup": "Agregar grupo",
+                "editGroup": "Editar grupo",
+                "editGroupNamed": "Editar el grupo {{name}}",
+                "deleteGroup": "Eliminar grupo",
+                "deleteGroupNamed": "Eliminar el grupo {{name}}",
+                "addUnits": "Agregar unidades",
+                "addUnitsNamed": "Agregar unidades a {{name}}",
+                "publishAll": "Publicar todas",
+                "publishAllNamed": "Publicar todas las unidades de {{name}}",
+                "publish": "Publicar",
+                "publishNamed": "Publicar {{name}}",
+                "hide": "Ocultar",
+                "hideNamed": "Ocultar {{name}}",
+                "startRepair": "Poner en arreglo",
+                "startRepairNamed": "Poner en arreglo {{name}}",
+                "endRepair": "Terminar arreglo",
+                "endRepairNamed": "Terminar el arreglo de {{name}}",
+                "rename": "Renombrar",
+                "renameNamed": "Renombrar {{name}}",
+                "delete": "Eliminar",
+                "deleteNamed": "Eliminar {{name}}"
+            },
+            "done": {
+                "saved": "Guardamos los cambios.",
+                "created": "Creamos el grupo. Sus unidades quedaron en borrador.",
+                "added": "Agregamos las unidades en borrador.",
+                "published": "Publicamos las unidades.",
+                "hidden": "La unidad volvió a borrador.",
+                "repairStarted": "La unidad quedó en arreglo.",
+                "repairEnded": "La unidad volvió a estar en servicio.",
+                "deleted": "Eliminamos lo que elegiste."
+            },
+            "form": {
+                "createTitle": "Agregar grupo",
+                "editTitle": "Editar grupo",
+                "description": "Un grupo reúne unidades iguales: comparten nombre, precio, capacidad y fotos. Se puede guardar incompleto, pero para publicar hacen falta todos los datos y una foto.",
+                "saleMode": "Cómo se vende",
+                "unitCount": "Cantidad de unidades iguales",
+                "removeBed": "Quitar el tipo de cama {{number}}",
+                "save": "Guardar",
+                "saving": "Guardando...",
+                "cancel": "Cancelar",
+                "reload": "Cargar la última versión",
+                "reloadWarning": "Vas a perder lo que escribiste en este formulario."
+            },
+            "rename": {
+                "title": "Renombrar {{name}}",
+                "label": "Nombre",
+                "description": "El nombre de la unidad es interno: no se ve en la ficha pública."
+            },
+            "add": {
+                "title": "Agregar unidades a {{name}}",
+                "label": "Cuántas unidades (1 a 50)",
+                "description": "Se crean en borrador, con los mismos datos del grupo."
+            },
+            "delete": {
+                "unitTitle": "Eliminar {{name}}",
+                "groupTitle": "Eliminar el grupo {{name}}",
+                "unitDescription": "Si es la última unidad del grupo, también se elimina el grupo con sus fotos.",
+                "groupDescription": "Se eliminan el grupo, sus fotos y todas sus unidades.",
+                "occupancy": "Hay fechas futuras ocupadas. Si seguís, se liberan estas fechas:",
+                "changed": "Las fechas cambiaron mientras confirmabas. Revisalas de nuevo.",
+                "range": "{{name}}: entran el {{from}}, se van el {{to}} ({{source}})",
+                "more_one": "y {{count}} ocupación más",
+                "more_other": "y {{count}} ocupaciones más",
+                "confirm": "Eliminar",
+                "confirmOccupied": "Eliminar igual",
+                "deleting": "Eliminando..."
+            },
+            "errors": {
+                "unconfirmed": "No pudimos confirmar si el cambio se guardó. Mirá la lista antes de repetirlo.",
+                "limit": "El plan del dueño permite {{max}} unidades publicadas y ya usa {{current}}. No se cambió nada.",
+                "limitZero": "El plan del dueño no permite publicar unidades. No se cambió nada.",
+                "stale": "Alguien cambió este grupo mientras lo editabas. Cargá la última versión para seguir.",
+                "gone": "Este grupo ya no existe.",
+                "published": "El grupo tiene unidades publicadas y no puede quedar sin estos datos: {{fields}}.",
+                "requiredField": "Hace falta mientras haya unidades publicadas.",
+                "incomplete": "Para publicar falta completar: {{fields}}.",
+                "maxCount": "Se supera el máximo de {{max}} por ficha.",
+                "currency": "Los otros grupos de la ficha tienen el precio en {{currency}}.",
+                "fields": "Revisá los campos marcados."
             }
         },
         "amenities": {
