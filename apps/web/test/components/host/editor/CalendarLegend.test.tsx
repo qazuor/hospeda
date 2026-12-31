@@ -87,4 +87,20 @@ describe('CalendarLegend', () => {
         // Data-driven (HOS-175): absent sources stay absent.
         expect(screen.queryByText(/Booking/)).not.toBeInTheDocument();
     });
+
+    it('uses the words of a calendar with several units, and leaves out the departure', () => {
+        const { rerender } = renderLegend();
+        expect(screen.getByText('Salida')).toBeInTheDocument();
+        rerender(
+            <CalendarLegend
+                t={t}
+                presentSources={new Set()}
+                unitLabels={{ fullDay: 'Día completo', manual: 'Cargada por vos' }}
+            />
+        );
+        expect(screen.getByText('Día completo')).toBeInTheDocument();
+        expect(screen.getByText('Cargada por vos')).toBeInTheDocument();
+        expect(screen.queryByText('Bloqueado manualmente')).not.toBeInTheDocument();
+        expect(screen.queryByText('Salida')).not.toBeInTheDocument();
+    });
 });

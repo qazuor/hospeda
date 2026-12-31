@@ -373,6 +373,12 @@
     border: 1px solid var(--destructive);
 }
 
+/* The full day of a calendar with several units (HOS-4104): the paint of its cell. */
+.dotFullDay {
+    background-color: var(--destructive-a10);
+    border: 1px solid var(--destructive);
+}
+
 .dotOutside {
     background-color: var(--surface-warm);
     border: 1px dashed var(--core-muted-foreground);
