@@ -1,5 +1,5 @@
 import { type DrizzleClient, lockListingCover } from '@repo/db';
-import { ServiceErrorCode } from '@repo/schemas';
+import { ModerationStatusEnum, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../types';
 
 interface CoverCandidate {
@@ -8,6 +8,16 @@ interface CoverCandidate {
     readonly moderationState: string;
     readonly state: string;
 }
+
+/**
+ * Whether a photo was approved. Without it, it can be nobody's cover: neither chosen nor shown.
+ *
+ * @param photo - The photo row
+ */
+export const isApprovedPhoto = ({
+    moderationState
+}: Pick<CoverCandidate, 'moderationState'>): boolean =>
+    moderationState === ModerationStatusEnum.APPROVED;
 
 /** Locks the listing before reading the candidate, using the transaction that promotes it. */
 export async function validateCoverCandidate(input: {
@@ -34,7 +44,7 @@ export async function validateCoverCandidate(input: {
             'Cannot feature an archived photo — restore it to visible first'
         );
     }
-    if (photo.moderationState !== 'APPROVED') {
+    if (!isApprovedPhoto(photo)) {
         throw new ServiceError(
             ServiceErrorCode.VALIDATION_ERROR,
             'Only approved photos can be featured'
