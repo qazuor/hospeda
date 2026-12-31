@@ -44,7 +44,7 @@ afterAll(async () => {
  * A customer with an offer over venues and two drafts in verticals the offer does not cover.
  * The claim link and the drafts are stubbed; the agreement is read from the database.
  */
-async function invited() {
+async function invited(explicit = false) {
     const offer = await getDb().transaction((tx) => offered(tx));
     const drafts = (['accommodation', 'experience'] as const).map((vertical) => ({
         vertical,
@@ -52,7 +52,7 @@ async function invited() {
         listingId: crypto.randomUUID(),
         createdAt: new Date(now.getTime() - 86_400_000),
         waitingAgreementId: null,
-        resumeDisposition: null
+        resumeDisposition: explicit ? 'EXPLICIT_PUBLICATION_REQUIRED' : null
     }));
     vi.spyOn(accountClaimModel, 'findLiveInvite').mockResolvedValue({
         id: crypto.randomUUID(),
@@ -134,6 +134,19 @@ describe('the claim preview of a customer with a proposal', () => {
         expect(await waiting()).toEqual([
             ['accommodation', false],
             ['experience', true]
+        ]);
+    });
+
+    it('says a draft that needs Publish does not wait for a newer proposal', async () => {
+        await invited(true);
+
+        const view = await viewClaim({ token, now });
+
+        expect(
+            view.listings.map((item) => [item.needsPublishPress, item.waitsForProposal])
+        ).toEqual([
+            [true, false],
+            [true, false]
         ]);
     });
 
