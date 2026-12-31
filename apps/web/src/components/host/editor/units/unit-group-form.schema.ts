@@ -1,0 +1,293 @@
+/**
+ * @file unit-group-form.schema.ts
+ * @description What the form of a unit group holds, and how it becomes a request (HOS-55). The
+ * rules are the ones of the API: this only reads what was typed and hands it to its schemas.
+ */
+
+import {
+    type BED_KINDS,
+    type OwnerUnitGroup,
+    type UnitGroupCreateHttpBody,
+    UnitGroupCreateHttpBodySchema,
+    type UnitGroupPatchHttpBody,
+    UnitGroupPatchHttpBodySchema
+} from '@repo/schemas';
+import type { ZodIssueLike } from '@/lib/forms/field-errors';
+import type { SupportedLocale } from '@/lib/i18n';
+
+type BedKind = (typeof BED_KINDS)[number];
+
+/** A row of beds, as typed. */
+export interface UnitGroupBedValues {
+    /** Tells the rows apart on the screen. It is never sent. */
+    readonly key: string;
+    readonly kind: BedKind;
+    readonly count: string;
+}
+
+/**
+ * The form, as typed. The numbers are text: a number input drops what it cannot read, and the owner
+ * would save an empty price without knowing.
+ */
+export interface UnitGroupFormValues {
+    readonly name: string;
+    readonly description: string;
+    readonly saleMode: OwnerUnitGroup['saleMode'];
+    readonly bathroomKind: OwnerUnitGroup['bathroomKind'];
+    readonly price: string;
+    readonly capacity: string;
+    readonly bedrooms: string;
+    readonly bathrooms: string;
+    readonly areaM2: string;
+    readonly beds: readonly UnitGroupBedValues[];
+    /** Only sent when the group is created. */
+    readonly unitCount: string;
+}
+
+/** The data of a group that this form edits. `NaN` stands for text that is not a number. */
+export type UnitGroupFormData = Pick<
+    OwnerUnitGroup,
+    | 'name'
+    | 'description'
+    | 'saleMode'
+    | 'bathroomKind'
+    | 'price'
+    | 'capacity'
+    | 'bedrooms'
+    | 'bathrooms'
+    | 'areaM2'
+    | 'beds'
+>;
+
+/** A request ready to be sent, or what is wrong with the form. */
+export type UnitGroupRequest<T> =
+    | { readonly ok: true; readonly body: T }
+    | { readonly ok: false; readonly issues: readonly ZodIssueLike[] };
+
+/** The longest texts the API takes. */
+export const UNIT_GROUP_TEXT_LIMITS = {
+    name: UnitGroupCreateHttpBodySchema.shape.name.maxLength ?? undefined,
+    description: UnitGroupCreateHttpBodySchema.shape.description.unwrap().maxLength ?? undefined
+} as const;
+
+/** The form of a group nobody loaded yet. */
+export const NEW_UNIT_GROUP_VALUES: UnitGroupFormValues = {
+    name: '',
+    description: '',
+    saleMode: 'UNIT',
+    bathroomKind: 'PRIVATE',
+    price: '',
+    capacity: '',
+    bedrooms: '',
+    bathrooms: '',
+    areaM2: '',
+    beds: [],
+    unitCount: '1'
+};
+
+/**
+ * Reads a number the way it is written in each language: "15.000,50" in Spanish and Portuguese,
+ * "15,000.50" in English. Without thousands, both decimal marks are understood.
+ *
+ * @returns `null` for an empty text, `NaN` for one that is not a number
+ */
+export function parseNumber({
+    text,
+    locale
+}: {
+    readonly text: string;
+    readonly locale: SupportedLocale;
+}): number | null {
+    const compact = text.replace(/\s/g, '');
+    if (compact === '') return null;
+    const grouped =
+        locale === 'en' ? /^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/ : /^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/;
+    if (grouped.test(compact)) {
+        const thousands = locale === 'en' ? /,/g : /\./g;
+        return Number(compact.replace(thousands, '').replace(',', '.'));
+    }
+    return /^-?\d+([.,]\d+)?$/.test(compact) ? Number(compact.replace(',', '.')) : Number.NaN;
+}
+
+/** Writes a number so {@link parseNumber} reads the same one. */
+function formatNumber({
+    value,
+    locale
+}: {
+    readonly value: number | null;
+    readonly locale: SupportedLocale;
+}): string {
+    if (value === null) return '';
+    return locale === 'en' ? String(value) : String(value).replace('.', ',');
+}
+
+/**
+ * Fills the form with a saved group.
+ *
+ * @param input.group - The group, as the API answers it
+ * @param input.locale - Page locale
+ */
+export function toFormValues({
+    group,
+    locale
+}: {
+    readonly group: UnitGroupFormData;
+    readonly locale: SupportedLocale;
+}): UnitGroupFormValues {
+    const text = (value: number | null): string => formatNumber({ value, locale });
+    return {
+        ...NEW_UNIT_GROUP_VALUES,
+        name: group.name,
+        description: group.description ?? '',
+        saleMode: group.saleMode,
+        bathroomKind: group.bathroomKind,
+        price: text(group.price),
+        capacity: text(group.capacity),
+        bedrooms: text(group.bedrooms),
+        // The 0 of a shared bathroom is not something the owner typed: if it becomes private, the
+        // number has to be asked.
+        bathrooms: group.bathroomKind === 'SHARED' ? '' : text(group.bathrooms),
+        areaM2: text(group.areaM2),
+        beds: group.beds.map(({ kind, count }, index) => ({
+            key: `saved-${index}`,
+            kind,
+            count: String(count)
+        }))
+    };
+}
+
+/**
+ * Reads the form as the data of a group.
+ *
+ * @param input.values - The form
+ * @param input.locale - Page locale
+ */
+export function toGroupData({
+    values,
+    locale
+}: {
+    readonly values: UnitGroupFormValues;
+    readonly locale: SupportedLocale;
+}): UnitGroupFormData {
+    const number = (text: string): number | null => parseNumber({ text, locale });
+    return {
+        name: values.name.trim(),
+        description: values.description.trim() || null,
+        saleMode: values.saleMode,
+        bathroomKind: values.bathroomKind,
+        price: number(values.price),
+        capacity: number(values.capacity),
+        bedrooms: number(values.bedrooms),
+        bathrooms: values.bathroomKind === 'SHARED' ? 0 : number(values.bathrooms),
+        areaM2: number(values.areaM2),
+        beds: values.beds.map(({ kind, count }) => ({ kind, count: number(count) ?? Number.NaN }))
+    };
+}
+
+/** Whether two values of a field are the same. Beds are compared one by one, in order. */
+function isSame(a: unknown, b: unknown): boolean {
+    return Object.is(a, b) || JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** The fields of `data` that are different in `saved`. */
+export function changedFields({
+    data,
+    saved
+}: {
+    readonly data: UnitGroupFormData;
+    readonly saved: UnitGroupFormData;
+}): Partial<UnitGroupFormData> {
+    return Object.fromEntries(
+        Object.entries(data).filter(
+            ([field, value]) =>
+                // `JSON.stringify` writes `NaN` as `null`: unreadable text is always a change.
+                Number.isNaN(value) || !isSame(value, saved[field as keyof UnitGroupFormData])
+        )
+    );
+}
+
+/** Whether a group of the API holds everything that was sent. */
+export function holdsData({
+    group,
+    sent
+}: {
+    readonly group: UnitGroupFormData;
+    readonly sent: Partial<UnitGroupFormData>;
+}): boolean {
+    const held = { ...group, beds: group.beds.map(({ kind, count }) => ({ kind, count })) };
+    return Object.entries(sent).every(([field, value]) =>
+        isSame(value, held[field as keyof UnitGroupFormData])
+    );
+}
+
+/** Whether the form still says what was saved. */
+export function isSameForm({
+    values,
+    saved
+}: {
+    readonly values: UnitGroupFormValues;
+    readonly saved: UnitGroupFormValues;
+}): boolean {
+    const comparable = ({ beds, ...rest }: UnitGroupFormValues) => ({
+        ...rest,
+        beds: beds.map(({ kind, count }) => [kind, count])
+    });
+    return isSame(comparable(values), comparable(saved));
+}
+
+/**
+ * The request that creates the group. What was left empty is not sent.
+ *
+ * @param input.values - The form
+ * @param input.currency - The currency of the listing
+ * @param input.locale - Page locale
+ */
+export function buildCreateRequest({
+    values,
+    currency,
+    locale
+}: {
+    readonly values: UnitGroupFormValues;
+    readonly currency: OwnerUnitGroup['currency'];
+    readonly locale: SupportedLocale;
+}): UnitGroupRequest<UnitGroupCreateHttpBody> {
+    const filled = Object.fromEntries(
+        Object.entries(toGroupData({ values, locale })).filter(([, value]) => value !== null)
+    );
+    const result = UnitGroupCreateHttpBodySchema.safeParse({
+        ...filled,
+        currency,
+        unitCount: parseNumber({ text: values.unitCount, locale }) ?? Number.NaN
+    });
+    return result.success
+        ? { ok: true, body: result.data }
+        : { ok: false, issues: result.error.issues };
+}
+
+/**
+ * The request that edits the group: only what changed, `null` for what was emptied, over the
+ * version the owner was looking at. Without changes it holds the version alone.
+ *
+ * @param input.values - The form
+ * @param input.group - The group as it was read
+ * @param input.locale - Page locale
+ */
+export function buildUpdateRequest({
+    values,
+    group,
+    locale
+}: {
+    readonly values: UnitGroupFormValues;
+    readonly group: OwnerUnitGroup;
+    readonly locale: SupportedLocale;
+}): UnitGroupRequest<UnitGroupPatchHttpBody> {
+    // Both sides are read from a form, so nothing the owner did not touch counts as a change.
+    const saved = toGroupData({ values: toFormValues({ group, locale }), locale });
+    const result = UnitGroupPatchHttpBodySchema.safeParse({
+        ...changedFields({ data: toGroupData({ values, locale }), saved }),
+        version: group.version
+    });
+    return result.success
+        ? { ok: true, body: result.data }
+        : { ok: false, issues: result.error.issues };
+}

@@ -35,8 +35,6 @@ export interface UnitGroupRowProps {
     readonly publicationStatus: string;
     /** Whether the units in repair of this listing take a place in the plan. */
     readonly repairUsesPlan: boolean;
-    /** Whether the pages that add and edit a group exist. */
-    readonly hasGroupPages: boolean;
     readonly isFirst: boolean;
     readonly isLast: boolean;
     /** Another change is being saved. */
@@ -132,7 +130,6 @@ export function UnitGroupRow({
     words,
     publicationStatus,
     repairUsesPlan,
-    hasGroupPages,
     isFirst,
     isLast,
     isBusy,
@@ -186,28 +183,16 @@ export function UnitGroupRow({
         );
     };
 
-    const editLabel = t(`${ROOT}.list.edit`);
-    const editName = t(`${ROOT}.list.editNamed`, undefined, { name });
-    const editButton = hasGroupPages ? (
+    const editButton = (
         <LinkButton
             key="edit"
             variant="secondary"
             size="lg"
             href={buildUnitGroupUrl({ locale, accommodationId, groupId: group.id })}
-            aria-label={editName}
+            aria-label={t(`${ROOT}.list.editNamed`, undefined, { name })}
         >
-            {editLabel}
+            {t(`${ROOT}.list.edit`)}
         </LinkButton>
-    ) : (
-        <Button
-            key="edit"
-            variant="secondary"
-            size="lg"
-            aria-label={editName}
-            disabled
-        >
-            {editLabel}
-        </Button>
     );
 
     return (
@@ -258,28 +243,21 @@ export function UnitGroupRow({
                         <div className={styles.missing}>
                             <p className={styles.help}>{t(`${ROOT}.status.missingTitle`)}</p>
                             <ul className={styles.missingList}>
-                                {missing.map((field) => {
-                                    const label = t(`${ROOT}.status.missing.${field}`);
-                                    return (
-                                        <li key={field}>
-                                            {hasGroupPages ? (
-                                                <a
-                                                    className={styles.missingLink}
-                                                    href={buildUnitGroupUrl({
-                                                        locale,
-                                                        accommodationId,
-                                                        groupId: group.id,
-                                                        field
-                                                    })}
-                                                >
-                                                    {label}
-                                                </a>
-                                            ) : (
-                                                label
-                                            )}
-                                        </li>
-                                    );
-                                })}
+                                {missing.map((field) => (
+                                    <li key={field}>
+                                        <a
+                                            className={styles.missingLink}
+                                            href={buildUnitGroupUrl({
+                                                locale,
+                                                accommodationId,
+                                                groupId: group.id,
+                                                field
+                                            })}
+                                        >
+                                            {t(`${ROOT}.status.missing.${field}`)}
+                                        </a>
+                                    </li>
+                                ))}
                             </ul>
                         </div>
                     ) : null}
