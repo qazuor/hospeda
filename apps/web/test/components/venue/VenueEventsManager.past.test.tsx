@@ -181,7 +181,7 @@ describe('VenueEventsManager: past events (HOS-2254)', () => {
 
         const add = await screen.findByRole('button', { name: 'Agregar evento' });
 
-        expect(add).toBeEnabled();
+        await waitFor(() => expect(add).toBeEnabled());
     });
 });
 

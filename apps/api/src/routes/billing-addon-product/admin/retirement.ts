@@ -1,5 +1,6 @@
 import { PermissionEnum } from '@repo/schemas';
 import {
+    purgePricingPagesCache,
     readAddonProductRetirement,
     retireAddonProduct,
     unretireAddonProduct
@@ -77,6 +78,7 @@ function retirementRoute(input: { readonly method: 'post' | 'delete'; readonly r
                         retiredAt: state.retiredAt?.toISOString() ?? null
                     }
                 });
+                await purgePricingPagesCache({ triggeredBy: actor.id });
                 return answer(state);
             } catch (error) {
                 return answerAddonVersionPublicationRejection({ error, ctx });
