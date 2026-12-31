@@ -3,6 +3,7 @@
  * those of the card before units existed.
  */
 
+import { resolve } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { toAccommodationCardProps } from '@/lib/api/transforms';
@@ -10,6 +11,8 @@ import { type AstroRenderer, createAstroRenderer } from '../../../helpers/render
 import { COMMON_ITEM, complexItem, hostelItem } from '../../../helpers/unit-card-items';
 
 vi.setConfig({ testTimeout: 60_000 });
+
+const WEB_ROOT = resolve(import.meta.dirname, '../../../..');
 
 let renderer: AstroRenderer;
 beforeAll(async () => {
@@ -37,8 +40,11 @@ async function renderCard(input: Parameters<typeof toAccommodationCardProps>[0])
 describe('the card of a common listing', () => {
     it('keeps the props and the HTML it had', async () => {
         const { data, html } = await renderCard({ item: COMMON_ITEM });
-        // A style scope is a hash of the file path, and the hints get a random id.
+        // Style scopes, CSS module classes and script addresses carry the path of the checkout,
+        // which differs per machine, and the hints get a random id.
         const stable = html
+            .replaceAll(WEB_ROOT, '')
+            .replace(/(?<=[\s"])_([A-Za-z]+)_[\w-]{5}(?=[\s"])/g, '$1')
             .replace(/ data-astro-cid-\w+(="[^"]*")?/g, '')
             .replace(/ data-astro-source-(file|loc)="[^"]*"/g, '')
             .replace(/card-hint-[\w-]+/g, 'card-hint');
