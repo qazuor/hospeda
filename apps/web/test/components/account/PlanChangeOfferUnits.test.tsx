@@ -147,7 +147,10 @@ describe('PlanChangeOffer for complexes and hotels', () => {
         expect(screen.getByTestId('plan-change-units')).toHaveTextContent(
             'Van a quedar publicadas 2. Las otras 4 se guardan y vuelven si subís de plan.'
         );
-        expect(screen.getByRole('button', { name: 'Confirmar cambio' })).toBeEnabled();
+        // Confirming waits for the list of units to be read, never for more than that.
+        await vi.waitFor(() =>
+            expect(screen.getByRole('button', { name: 'Confirmar cambio' })).toBeEnabled()
+        );
     });
 
     it('says that a plan of common listings will not show the complex', async () => {

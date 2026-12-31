@@ -6292,15 +6292,18 @@ export const billingSubscriptionApi = {
     requestPlanChange({
         subscriptionId,
         billingOptionId,
-        payerEmail
+        payerEmail,
+        keepSelection
     }: {
         readonly subscriptionId: string;
         readonly billingOptionId: string;
         readonly payerEmail: string;
+        /** Units to keep, by limit key; `{}` clears the stored choice, absent keeps it. */
+        readonly keepSelection?: Readonly<Record<string, readonly string[]>>;
     }): Promise<ApiResult<z.infer<typeof SubscriptionPlanChangeResponseSchema>>> {
         return apiClient.postProtected({
             path: `${PROTECTED}/billing-subscription/${subscriptionId}/plan-change`,
-            body: { billingOptionId, payerEmail }
+            body: { billingOptionId, payerEmail, ...(keepSelection ? { keepSelection } : {}) }
         });
     },
     /** Read what a plan change would do (path, amount, date) without applying it. */

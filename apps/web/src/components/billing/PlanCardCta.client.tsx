@@ -1,11 +1,13 @@
 import type { PricingSituationVertical } from '@repo/schemas';
 import { useEffect, useId, useMemo, useState } from 'react';
+import { KeepUnitsSelector } from '@/components/account/KeepUnitsSelector.client';
 import { PlanChangePreview } from '@/components/account/PlanChangePreview.client';
 import { LinkButton } from '@/components/account/ui/LinkButton';
 import { StatusPill } from '@/components/account/ui/StatusPill';
 import { PayerEmailPlusWarning } from '@/components/billing/PayerEmailPlusWarning';
 import { RememberedPayerEmailNote } from '@/components/billing/RememberedPayerEmailNote';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
+import { useKeepUnits } from '@/lib/billing/keep-units';
 import { totalCourtesyMonths } from '@/lib/billing/my-subscription-notices';
 import {
     findActiveSubscriptionId,
@@ -59,6 +61,9 @@ export function PlanCardCta({
     const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
     const [changeMessage, setChangeMessage] = useState<string | null>(null);
     const [changePending, setChangePending] = useState(false);
+    // HOS-55: which units stay published, and why the server refused a choice.
+    const keep = useKeepUnits();
+    const [refusal, setRefusal] = useState('');
     const plusWarningId = useId();
     const [payerEmail, setPayerEmail] = useState('');
     const [payerEmailTouched, setPayerEmailTouched] = useState(false);
@@ -152,6 +157,7 @@ export function PlanCardCta({
             return;
         }
         setPayerEmailError(false);
+        setRefusal('');
         setChangePending(true);
         try {
             const subscriptionId = await findActiveSubscriptionId({ vertical });
@@ -163,10 +169,16 @@ export function PlanCardCta({
                 subscriptionId,
                 billingOptionId: selectedOptionId,
                 payerEmail: email,
+                keepSelection: keep.selection,
                 locale
             });
             if (outcome.kind === 'redirect') {
                 window.location.assign(outcome.checkoutUrl);
+                return;
+            }
+            if (outcome.invalidSelection) {
+                setRefusal(outcome.message);
+                keep.reload();
                 return;
             }
             setChangeMessage(outcome.message);
@@ -309,6 +321,8 @@ export function PlanCardCta({
                         data-billing-option-id={id}
                         data-cycle={id === billingOptions.monthly ? 'monthly' : 'annual'}
                         onClick={() => {
+                            if (id !== selectedOptionId) keep.reset();
+                            setRefusal('');
                             setSelectedOptionId(id);
                             void prefillPayerEmail();
                         }}
@@ -342,6 +356,12 @@ export function PlanCardCta({
                                 selectedOptionId === billingOptions.monthly ? 'monthly' : 'annual'
                             ]
                         )}
+                        locale={locale}
+                        keep={keep}
+                    />
+                    {refusal && <p role="alert">{refusal}</p>}
+                    <KeepUnitsSelector
+                        keep={keep}
                         locale={locale}
                     />
                     {view.kind === 'planChange' &&
@@ -416,7 +436,9 @@ export function PlanCardCta({
                     <button
                         type="button"
                         className={styles.primary}
-                        disabled={changePending}
+                        disabled={
+                            changePending || ((unitUsage?.families.length ?? 0) > 0 && !keep.isRead)
+                        }
                         onClick={() => void confirmPlanChange()}
                     >
                         {t('account.subscription.mine.planChange.confirm')}

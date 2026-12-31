@@ -1137,11 +1137,34 @@
                     "scheduledDue": "Your scheduled plan change is already under way. Once it finishes you can choose another one.",
                     "providerNotApplied": "Mercado Pago couldn't apply the change. Your current plan remains active. Please try again later.",
                     "payerEmail": "The email you use to log in to Mercado Pago is missing. Enter it and try again.",
-                    "other": "This change isn't available now. Check your subscription and try again."
+                    "other": "This change isn't available now. Check your subscription and try again.",
+                    "keepSelection": "The list changed while you were choosing. Check your choice and confirm again."
                 },
                 "checkoutClosed": "Mercado Pago could not complete the payment, so we closed that attempt. You were not charged. You can try again with another card.",
                 "declined": "The change to the {{plan}} plan could not be completed: Mercado Pago could not complete the payment. You were not charged and your current plan stays the same. You can try again with another card.",
-                "declinedSuspended": "The change to the {{plan}} plan could not be completed: Mercado Pago could not complete the payment. You were not charged and your subscription is still suspended. You can try again with another card."
+                "declinedSuspended": "The change to the {{plan}} plan could not be completed: Mercado Pago could not complete the payment. You were not charged and your subscription is still suspended. You can try again with another card.",
+                "keepUnits": {
+                    "title": "Choose which units stay published",
+                    "appliesOn": "This applies on {{date}}. Nothing changes until then, and you can change your choice.",
+                    "appliesOnAuthorization": "This applies when you authorize the payment in Mercado Pago. Nothing changes until then.",
+                    "counter": "You chose {{chosen}} of {{max}}",
+                    "feminine": {
+                        "atLimit": "You reached the maximum. To pick another one, clear one first.",
+                        "ifNone": "If you do not choose, the oldest ones stay.",
+                        "fill": "We fill the rest with the oldest ones."
+                    },
+                    "masculine": {
+                        "atLimit": "You reached the maximum. To pick another one, clear one first.",
+                        "ifNone": "If you do not choose, the oldest ones stay.",
+                        "fill": "We fill the rest with the oldest ones."
+                    },
+                    "open": "Change which ones stay",
+                    "save": "Save my choice",
+                    "saving": "Saving...",
+                    "saved": "We saved your choice.",
+                    "nothing": "There is nothing left to choose.",
+                    "error": "We could not load the list. Try again."
+                }
             },
             "graceChangePlan": {
                 "CARD": "You can't change plans while you have a payment pending. Get your subscription up to date by changing the card you pay with on Mercado Pago (the charge is retried right away); once your subscription is up to date, you'll be able to make changes to your plan.",

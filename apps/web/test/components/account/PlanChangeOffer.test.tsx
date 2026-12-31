@@ -437,7 +437,8 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
         );
         expect(JSON.parse(post?.[1]?.body as string)).toEqual({
             billingOptionId: lowerId,
-            payerEmail: 'declared@example.test'
+            payerEmail: 'declared@example.test',
+            keepSelection: {}
         });
     });
     it('redirects a succession to the checkout returned by the route', async () => {
@@ -641,7 +642,8 @@ describe('HOS-2218 PlanChangeOffer payer email', () => {
         const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
         expect(JSON.parse(post?.[1]?.body as string)).toEqual({
             billingOptionId: higherId,
-            payerEmail: 'edited@example.test'
+            payerEmail: 'edited@example.test',
+            keepSelection: {}
         });
     });
 

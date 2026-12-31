@@ -151,6 +151,11 @@ describe('MySubscriptions SSR block', () => {
             "row.status === 'ACTIVE' && row.paymentMethod === 'CARD' && row.scheduledChange?.undoable && row.scheduledChange.target && <ScheduledChangeUndo"
         );
     });
+    it('HOS-4122 offers to change the units kept only when the queued change leaves some over', () => {
+        expect(source).toContain(
+            "{row.status === 'ACTIVE' && row.scheduledChange?.billingOptionId && row.scheduledChange.surpluses && <ScheduledKeepUnits client:visible"
+        );
+    });
     it('HOS-2344 offers resume and cancel for an open successor checkout in any status', () => {
         expect(source).toContain(
             "import { PlanChangeCheckoutPending } from './PlanChangeCheckoutPending.client';"

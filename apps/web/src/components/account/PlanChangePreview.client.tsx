@@ -2,6 +2,7 @@ import type { SubscriptionPlanChangePreviewResponse } from '@repo/schemas';
 import { SubscriptionPlanChangePreviewResponseSchema } from '@repo/schemas';
 import { useEffect, useMemo, useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
+import type { KeepUnits } from '@/lib/billing/keep-units';
 import { formatPrice } from '@/lib/format-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { formatNoticeInstant } from '@/lib/listing/listing-notices';
@@ -16,9 +17,9 @@ export interface PlanChangePreviewProps {
     /** Localized billing cycle of the destination, e.g. «por mes». */
     readonly cycleLabel: string;
     readonly locale: SupportedLocale;
+    /** HOS-55: receives the units to choose between; the caller draws them. */
+    readonly keep?: Pick<KeepUnits, 'receive' | 'version'>;
 }
-
-const UNAVAILABLE: SubscriptionPlanChangePreviewResponse = { outcome: 'UNAVAILABLE' };
 
 /**
  * Says what confirming a plan change does: only the case that applies, with its amount and date,
@@ -30,22 +31,28 @@ export function PlanChangePreview({
     billingOptionId,
     planName,
     cycleLabel,
-    locale
+    locale,
+    keep
 }: PlanChangePreviewProps) {
     const { t, tPlural } = useMemo(() => createTranslations(locale), [locale]);
     const [preview, setPreview] = useState<SubscriptionPlanChangePreviewResponse | null>(null);
+    const receive = keep?.receive;
+    const version = keep?.version;
+    // biome-ignore lint/correctness/useExhaustiveDependencies: `version` asks for a new read
     useEffect(() => {
         let active = true;
         async function load() {
             setPreview(null);
-            const read = await readPreview({ subscriptionId, billingOptionId });
-            if (active) setPreview(read);
+            const read = await readPlanChangePreview({ subscriptionId, billingOptionId });
+            if (!active) return;
+            setPreview(read);
+            receive?.(toKeepUnitsList({ preview: read }));
         }
         void load();
         return () => {
             active = false;
         };
-    }, [subscriptionId, billingOptionId]);
+    }, [subscriptionId, billingOptionId, receive, version]);
 
     if (!preview)
         return (
@@ -99,8 +106,22 @@ export function PlanChangePreview({
     );
 }
 
+/** The units a preview asks the owner to choose between, with the date of the change. */
+export function toKeepUnitsList({
+    preview
+}: {
+    readonly preview: SubscriptionPlanChangePreviewResponse;
+}): Parameters<KeepUnits['receive']>[0] {
+    return {
+        choices: preview.outcome === 'UNAVAILABLE' ? [] : (preview.units ?? []),
+        effectiveAt: preview.outcome === 'DOWNGRADE' ? preview.effectiveAt : null
+    };
+}
+
+const UNAVAILABLE: SubscriptionPlanChangePreviewResponse = { outcome: 'UNAVAILABLE' };
+
 /** Reads the preview; any failure means «cannot be told in advance», never a blocked change. */
-async function readPreview({
+export async function readPlanChangePreview({
     subscriptionId,
     billingOptionId
 }: {

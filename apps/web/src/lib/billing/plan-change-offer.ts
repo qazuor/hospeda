@@ -17,6 +17,8 @@ import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { formatNoticeInstant } from '@/lib/listing/listing-notices';
 import { getIntlLocale } from '@/lib/pricing-plans';
 
+const KEEP_SELECTION_INVALID = 'KEEP_SELECTION_INVALID';
+
 /** One purchasable option rendered by the account offer: a plan at one billing period. */
 export type PlanChangeChoice = PlanChangeOption;
 
@@ -153,6 +155,8 @@ export type PlanChangeResult =
           readonly message: string;
           /** The change (or taking it back) was saved, so what the page shows is out of date. */
           readonly applied: boolean;
+          /** HOS-55: the choice of units no longer holds; read the list again. */
+          readonly invalidSelection?: true;
       };
 
 /** Submit a selected option and resolve the server's outcome without inferring direction. */
@@ -160,12 +164,18 @@ export async function submitPlanChange({
     subscriptionId,
     billingOptionId,
     payerEmail,
+    keepSelection,
     locale
 }: {
     readonly subscriptionId: string;
     readonly billingOptionId: string;
     /** The payer email declared in the form (HOS-2218). */
     readonly payerEmail: string;
+    /**
+     * HOS-55: the units to keep, sent on every attempt. `{}` means none was chosen and clears a
+     * stored choice.
+     */
+    readonly keepSelection: Readonly<Record<string, readonly string[]>>;
     readonly locale: SupportedLocale;
 }): Promise<PlanChangeResult> {
     const { t } = createTranslations(locale);
@@ -173,13 +183,17 @@ export async function submitPlanChange({
         const response = await billingSubscriptionApi.requestPlanChange({
             subscriptionId,
             billingOptionId,
-            payerEmail
+            payerEmail,
+            keepSelection
         });
         if (!response.ok)
             return {
                 kind: 'message',
                 message: planChangeErrorMessage({ result: response, locale }),
-                applied: false
+                applied: false,
+                ...(response.error.code === KEEP_SELECTION_INVALID
+                    ? { invalidSelection: true as const }
+                    : {})
             };
         const parsed = SubscriptionPlanChangeResponseSchema.safeParse(response.data);
         if (!parsed.success)
@@ -234,6 +248,8 @@ export function planChangeErrorMessage({
         return t('account.subscription.mine.planChange.reason.providerNotApplied');
     if (result.error.status !== 409 && result.error.status !== 422)
         return t('account.subscription.mine.planChange.error');
+    if (result.error.code === KEEP_SELECTION_INVALID)
+        return t('account.subscription.mine.planChange.reason.keepSelection');
     const details = result.error.details;
     const reason =
         details && typeof details === 'object' && 'reason' in details ? details.reason : null;

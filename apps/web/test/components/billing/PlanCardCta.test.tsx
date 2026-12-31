@@ -356,7 +356,8 @@ describe('PlanCardCta', () => {
         );
         expect(JSON.parse(init.body as string)).toEqual({
             billingOptionId: 'm2',
-            payerEmail: 'declared@example.test'
+            payerEmail: 'declared@example.test',
+            keepSelection: {}
         });
     });
     it('HOS-3021 warns about a `+` in the pricing payer email field', async () => {

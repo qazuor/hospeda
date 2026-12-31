@@ -2,6 +2,7 @@ import type { AccommodationFamily, BillingCycle, PricingSituationVertical } from
 import { useId, useState } from 'react';
 import { PayerEmailPlusWarning } from '@/components/billing/PayerEmailPlusWarning';
 import { RememberedPayerEmailNote } from '@/components/billing/RememberedPayerEmailNote';
+import { useKeepUnits } from '@/lib/billing/keep-units';
 import type { PlanChangeOfferView } from '@/lib/billing/plan-change-cards';
 import {
     loadPlanChangeChoices,
@@ -14,6 +15,7 @@ import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import { buildUnitFitCopy } from '@/lib/billing/unit-fit';
 import { loadUnitUsage, type UnitUsage } from '@/lib/billing/unit-usage';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { KeepUnitsSelector } from './KeepUnitsSelector.client';
 import { PlanChangeCards } from './PlanChangeCards';
 import styles from './PlanChangeOffer.module.css';
 import { PlanChangePreview } from './PlanChangePreview.client';
@@ -49,6 +51,9 @@ export function PlanChangeOffer({
     const [selected, setSelected] = useState<PlanChangeChoice | null>(null);
     const [message, setMessage] = useState('');
     const [applied, setApplied] = useState(false);
+    // HOS-55: which units stay published, and why the server refused a choice.
+    const keep = useKeepUnits();
+    const [refusal, setRefusal] = useState('');
     const plusWarningId = useId();
     const [payerEmail, setPayerEmail] = useState('');
     const [payerEmailError, setPayerEmailError] = useState(false);
@@ -86,15 +91,23 @@ export function PlanChangeOffer({
             return;
         }
         setPayerEmailError(false);
+        setRefusal('');
         setState('pending');
         const result = await submitPlanChange({
             subscriptionId,
             billingOptionId: selected.id,
             payerEmail: email,
+            keepSelection: keep.selection,
             locale
         });
         if (result.kind === 'redirect') {
             window.location.assign(result.checkoutUrl);
+            return;
+        }
+        if (result.invalidSelection) {
+            setRefusal(result.message);
+            keep.reload();
+            setState('confirm');
             return;
         }
         setMessage(result.message);
@@ -113,6 +126,8 @@ export function PlanChangeOffer({
         selectedPlan && !selectedPlan.isCurrentPlan
             ? (buildUnitFitCopy({ usage, limits: selectedPlan.limits, locale })?.details ?? [])
             : [];
+    // With units loaded, confirming waits for the list: the choice is made before asking.
+    const isWaitingForUnits = (usage?.families.length ?? 0) > 0 && !keep.isRead;
     return (
         <SubscriptionActionOffer
             testId="plan-change-offer"
@@ -137,6 +152,8 @@ export function PlanChangeOffer({
                         locale={locale}
                         onChoose={(choice) => {
                             setSelected(choice);
+                            keep.reset();
+                            setRefusal('');
                             setState('confirm');
                         }}
                     />
@@ -165,6 +182,7 @@ export function PlanChangeOffer({
                             planName={selected.planName}
                             cycleLabel={t(SIGNUP_CYCLE_LABEL_KEY[selected.cycle])}
                             locale={locale}
+                            keep={keep}
                         />
                         {selected.action === 'changePeriod' && (
                             <p data-testid="plan-change-period-notice">
@@ -196,6 +214,18 @@ export function PlanChangeOffer({
                             ))}
                         </Alert>
                     )}
+                    {refusal && (
+                        <p
+                            role="alert"
+                            data-testid="plan-change-selection-refused"
+                        >
+                            {refusal}
+                        </p>
+                    )}
+                    <KeepUnitsSelector
+                        keep={keep}
+                        locale={locale}
+                    />
                     {reductions.length > 0 && (
                         <div data-testid="plan-change-reductions">
                             <p>
@@ -281,6 +311,7 @@ export function PlanChangeOffer({
                     <div className={styles.actions}>
                         <Button
                             size="md"
+                            disabled={isWaitingForUnits}
                             onClick={() => void submitSelectedPlanChange()}
                         >
                             {t('account.subscription.mine.planChange.confirm')}
