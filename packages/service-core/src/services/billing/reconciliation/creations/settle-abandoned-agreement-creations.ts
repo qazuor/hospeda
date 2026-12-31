@@ -76,7 +76,7 @@ async function linkFound(input: {
         await recordProviderCancellationDecided({
             tx,
             subscriptionId,
-            transition: 'S3',
+            transition: 'S40',
             decidedAt: now,
             actor: { type: 'job' },
             correlationId: randomUUID(),
