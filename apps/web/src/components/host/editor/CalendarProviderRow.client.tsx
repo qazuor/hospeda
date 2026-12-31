@@ -282,20 +282,25 @@ export function CalendarProviderRow({
                                 aria-hidden="true"
                             />
                         )}
-                        {connection?.lastSyncStatus === 'ERROR'
+                        {connection?.requiresReconnect
                             ? t(
-                                  'host.properties.editor.calendarSync.statusError',
-                                  'La última sincronización falló'
+                                  'host.properties.editor.calendarSync.statusReconnect',
+                                  'Hay que reconectar'
                               )
-                            : connection?.lastSyncStatus === 'OK'
+                            : connection?.lastSyncStatus === 'ERROR'
                               ? t(
-                                    'host.properties.editor.calendarSync.statusOk',
-                                    'Conectado y sincronizado'
+                                    'host.properties.editor.calendarSync.statusError',
+                                    'La última sincronización falló'
                                 )
-                              : t(
-                                    'host.properties.editor.calendarSync.statusPending',
-                                    'Conectado, sincronización pendiente'
-                                )}
+                              : connection?.lastSyncStatus === 'OK'
+                                ? t(
+                                      'host.properties.editor.calendarSync.statusOk',
+                                      'Conectado y sincronizado'
+                                  )
+                                : t(
+                                      'host.properties.editor.calendarSync.statusPending',
+                                      'Conectado, sincronización pendiente'
+                                  )}
                     </span>
                 )}
             </div>
@@ -323,6 +328,7 @@ export function CalendarProviderRow({
                             connection={connection}
                             picker={googlePicker}
                             disabled={busy !== null}
+                            hasRowError={inlineError !== null}
                         />
                     )}
 

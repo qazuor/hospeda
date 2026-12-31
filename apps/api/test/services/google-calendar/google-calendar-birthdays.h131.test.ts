@@ -40,6 +40,7 @@
  * calls `new Date()` for "now".
  */
 
+import { CalendarEventScopeEnum } from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GoogleCredential } from '../../../src/services/google-calendar/google-calendar-credential.repository.js';
 import { classifyOccupancyEvent } from '../../../src/services/google-calendar/google-calendar-occupancy-filter.js';
@@ -103,6 +104,7 @@ const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredentia
     refreshToken: 'refresh',
     expiresAt: new Date(FROZEN_NOW.getTime() + 60 * 60 * 1000),
     externalCalendarId: 'primary',
+    eventScope: CalendarEventScopeEnum.ALL,
     syncToken: null,
     isActive: true,
     createdById: 'host-1',
@@ -170,57 +172,65 @@ afterEach(() => {
 
 describe('H-131 — a birthday is not a booking', () => {
     describe('the event filter', () => {
-        it('excludes a contact birthday', () => {
-            const result = classifyOccupancyEvent({
-                event: birthdayEvent({
-                    id: 'b1',
-                    date: '2026-09-12',
-                    summary: 'Delfina Asrilevich - Cumpleaños'
-                })
+        const { ALL, BUSY_ONLY } = CalendarEventScopeEnum;
+        const classify = (
+            event: Parameters<typeof classifyOccupancyEvent>[0]['event'],
+            eventScope = BUSY_ONLY
+        ) => classifyOccupancyEvent({ event, eventScope });
+
+        it.each([ALL, BUSY_ONLY])('excludes a contact birthday under %s (HOS-4604)', (scope) => {
+            const event = birthdayEvent({
+                id: 'b1',
+                date: '2026-09-12',
+                summary: 'Delfina Asrilevich - Cumpleaños'
             });
 
-            expect(result).toEqual({ include: false, reason: 'non-occupying-type' });
+            expect(classify(event, scope)).toEqual({
+                include: false,
+                reason: 'non-occupying-type'
+            });
         });
 
-        it('excludes any entry the owner marked as free on their own calendar', () => {
-            const result = classifyOccupancyEvent({
-                event: {
-                    id: 'x',
-                    eventType: 'default',
-                    transparency: 'transparent',
-                    start: { date: '2026-04-01' },
-                    end: { date: '2026-04-05' }
-                }
-            });
+        const freeEvent = {
+            id: 'x',
+            eventType: 'default',
+            transparency: 'transparent',
+            start: { date: '2026-04-01' },
+            end: { date: '2026-04-05' }
+        };
 
-            expect(result).toEqual({ include: false, reason: 'transparent' });
+        it('excludes an entry marked as free only when the host chose busy events', () => {
+            expect(classify(freeEvent, BUSY_ONLY)).toEqual({
+                include: false,
+                reason: 'transparent'
+            });
+        });
+
+        it('INCLUDES an entry marked as free when the host chose all events (HOS-4604)', () => {
+            expect(classify(freeEvent, ALL)).toEqual({ include: true });
         });
 
         it('excludes Google-synthesised working-location and focus-time entries', () => {
             for (const eventType of ['workingLocation', 'focusTime', 'fromGmail']) {
-                expect(classifyOccupancyEvent({ event: { id: 'x', eventType } }).include).toBe(
-                    false
-                );
+                expect(classify({ id: 'x', eventType }, ALL).include).toBe(false);
             }
         });
 
         it('INCLUDES a real booking', () => {
-            const result = classifyOccupancyEvent({
-                event: bookingEvent({ id: 'r1', start: '2026-04-01', end: '2026-04-05' })
-            });
+            const result = classify(
+                bookingEvent({ id: 'r1', start: '2026-04-01', end: '2026-04-05' })
+            );
 
             expect(result).toEqual({ include: true });
         });
 
         it('INCLUDES an out-of-office block — the host being away plausibly means unavailable', () => {
-            expect(
-                classifyOccupancyEvent({ event: { id: 'o1', eventType: 'outOfOffice' } }).include
-            ).toBe(true);
+            expect(classify({ id: 'o1', eventType: 'outOfOffice' }).include).toBe(true);
         });
 
         it('INCLUDES an entry from an older response that declares neither field', () => {
             // Absent eventType means 'default'; absent transparency means 'opaque'.
-            expect(classifyOccupancyEvent({ event: { id: 'legacy' } }).include).toBe(true);
+            expect(classify({ id: 'legacy' }).include).toBe(true);
         });
     });
 

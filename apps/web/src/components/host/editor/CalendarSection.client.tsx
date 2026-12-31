@@ -123,7 +123,8 @@ export function CalendarSection({ locale, accommodationId }: CalendarSectionProp
     const helpId = sectionHelpId({ vertical: 'accommodation', slug: 'calendario' });
 
     return (
-        <>
+        // HOS-4604: the two cards need air between them.
+        <div className={styles.stack}>
             <Section
                 title={t('host.properties.editor.calendar.title', 'Calendario de ocupación')}
                 description={t(
@@ -270,6 +271,6 @@ export function CalendarSection({ locale, accommodationId }: CalendarSectionProp
                     onSynced={month.reload}
                 />
             </Section>
-        </>
+        </div>
     );
 }
