@@ -226,9 +226,11 @@ export function CoordinatesField({
     const { onPinMoved, reset: resetPinSuggestion } = pinSuggestion;
     const handleMapMove = React.useCallback(
         (lat: number, lng: number) => {
+            // A disabled field never moves its pin, whatever the map reports (HOS-4569).
+            if (disabled) return;
             if (!isLatValid(lat) || !isLngValid(lng)) return;
             emit({ lat: formatCoord(lat), long: formatCoord(lng) });
-            if (!disabled && addressFields?.street) {
+            if (addressFields?.street) {
                 onPinMoved(Number(formatCoord(lat)), Number(formatCoord(lng)));
             }
         },
