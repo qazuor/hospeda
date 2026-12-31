@@ -1,4 +1,11 @@
 {
+    "agreementCustomerResponse": {
+        "adjustmentSubject": "Pedido de ajuste para {{tradeName}}",
+        "adjustmentBody": "El cliente pidió ajustar su propuesta. Las condiciones siguen sin cambios.",
+        "interestSubject": "Interés en la propuesta de {{tradeName}}",
+        "interestBody": "El cliente manifestó interés. No se autorizó ningún pago ni se modificaron sus planes.",
+        "action": "Abrir el panel"
+    },
     "partnerApplication": {
         "claimNotice": {
             "subject": "Reclamá el Partner {{partnerName}} en Hospeda",

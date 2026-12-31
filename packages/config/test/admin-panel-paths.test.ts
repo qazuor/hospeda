@@ -24,6 +24,7 @@ const PATHS: Readonly<Record<AdminPanelScreenName, string>> = {
     reconciliation: ADMIN_PANEL_PATHS.reconciliation.path(),
     reconciliationMark: ADMIN_PANEL_PATHS.reconciliationMark.path({ id: ID }),
     subscription: ADMIN_PANEL_PATHS.subscription.path({ id: ID }),
+    subscriptions: ADMIN_PANEL_PATHS.subscriptions.path(),
     whatsappSpend: ADMIN_PANEL_PATHS.whatsappSpend.path()
 };
 
@@ -57,6 +58,7 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
             reconciliation: '/clientes/conciliacion',
             reconciliationMark: `/clientes/conciliacion/${ID}/events`,
             subscription: `/clientes/suscripciones/${ID}`,
+            subscriptions: '/clientes/suscripciones',
             whatsappSpend: '/ia/gasto-whatsapp'
         });
     });
@@ -79,6 +81,7 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
             reconciliation: 'Clientes y cobros → Conciliación',
             reconciliationMark: 'Clientes y cobros → Conciliación',
             subscription: 'Clientes y cobros → Suscripciones',
+            subscriptions: 'Clientes y cobros → Suscripciones',
             whatsappSpend: 'IA → Gasto de WhatsApp'
         });
     });

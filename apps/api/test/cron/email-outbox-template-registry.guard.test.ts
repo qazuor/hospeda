@@ -152,6 +152,10 @@ const ENQUEUE_SITES: Readonly<
     'packages/service-core/src/services/billing/agreement/activate-agreement-payer.ts': [
         'billing.agreement-confirmed'
     ],
+    'packages/service-core/src/services/billing/agreement/agreement-customer-response.ts': [
+        'billing.agreement-adjustment-requested',
+        'billing.agreement-interest-recorded'
+    ],
     'packages/service-core/src/services/billing/agreement/agreement-link-used-notice.ts': [
         'billing.agreement-link-used'
     ],

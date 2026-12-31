@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AgreementConfirmed } from '../../templates/billing/agreement-confirmed.js';
 import { AgreementLinkUsed } from '../../templates/billing/agreement-link-used.js';
 import { AgreementPriceDecreased } from '../../templates/billing/agreement-price-decreased.js';
+import { renderAgreementCustomerResponse } from './agreement-customer-response-renderer.js';
 import {
     AgreementNoticeLocaleSchema,
     agreementNoticeAccountCopy,
@@ -178,8 +179,21 @@ function renderAgreementConfirmed(payload: unknown, siteUrl: string) {
 /** Creates the strict renderers of the mails that exist only for commercial agreements. */
 export function createBillingAgreementRenderers(input: {
     readonly siteUrl: string;
+    readonly adminUrl?: string;
 }): Readonly<Record<string, OutboxMailRenderer>> {
     return {
+        'billing.agreement-adjustment-requested': ({ row }) =>
+            renderAgreementCustomerResponse({
+                payload: row.payload,
+                kind: 'adjustment',
+                adminUrl: input.adminUrl
+            }),
+        'billing.agreement-interest-recorded': ({ row }) =>
+            renderAgreementCustomerResponse({
+                payload: row.payload,
+                kind: 'interest',
+                adminUrl: input.adminUrl
+            }),
         'billing.agreement-confirmed': ({ row }) =>
             renderAgreementConfirmed(row.payload, input.siteUrl),
         'billing.agreement-link-used': ({ row }) => renderAgreementLinkUsed(row.payload),

@@ -70,6 +70,10 @@ export const ADMIN_PANEL_PATHS = {
             `/clientes/suscripciones/${segment({ name: 'id', value: id })}`,
         menuPath: 'Clientes y cobros → Suscripciones'
     },
+    subscriptions: {
+        path: () => '/clientes/suscripciones',
+        menuPath: 'Clientes y cobros → Suscripciones'
+    },
     whatsappSpend: {
         path: () => '/ia/gasto-whatsapp',
         menuPath: 'IA → Gasto de WhatsApp'

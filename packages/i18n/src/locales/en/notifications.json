@@ -1,4 +1,11 @@
 {
+    "agreementCustomerResponse": {
+        "adjustmentSubject": "Adjustment requested for {{tradeName}}",
+        "adjustmentBody": "The customer requested an adjustment to their proposal. Its terms remain unchanged.",
+        "interestSubject": "Interest in the proposal for {{tradeName}}",
+        "interestBody": "The customer expressed interest. No payment was authorized and their plans remain unchanged.",
+        "action": "Open the panel"
+    },
     "partnerApplication": {
         "claimNotice": {
             "subject": "Claim the Partner {{partnerName}} on Hospeda",
