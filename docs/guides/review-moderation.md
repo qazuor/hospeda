@@ -253,10 +253,6 @@ The pending-count endpoint (`GET /api/v1/admin/moderation/reviews/pending-count`
 actor lacks `ACCOMMODATION_REVIEW_MODERATE`, that count is `0` (not an error).
 A 403 is returned only when the actor lacks **both** permissions.
 
-The general moderation aggregation endpoint (`GET /api/v1/admin/moderation/pending-count`)
-requires `ACCOMMODATION_MODERATION_CHANGE` (cross-entity permission, grants
-access to any ADMIN/SUPER_ADMIN actor who can change moderation state).
-
 ---
 
 ## Admin API Surface
@@ -283,29 +279,6 @@ Gate: base admin access (ADMIN or SUPER_ADMIN). Each service enforces its own
 per-type permission; a denied service contributes `0`.
 
 Source: `apps/api/src/routes/moderation/admin/reviews-pending-count.ts`
-
-### Pending count (all content entities)
-
-```
-GET /api/v1/admin/moderation/pending-count
-```
-
-Returns the count of PENDING items across destinations, posts and events.
-Accommodations are not counted: they have no moderation state (HOS-4157).
-Requires `ACCOMMODATION_MODERATION_CHANGE`.
-
-```json
-{
-  "total": 21,
-  "byEntity": {
-    "destinations": 15,
-    "posts": 5,
-    "events": 1
-  }
-}
-```
-
-Source: `apps/api/src/routes/moderation/admin/pending-count.ts`
 
 ### Moderate a review
 
@@ -443,12 +416,10 @@ The following items were explicitly out of scope in SPEC-166:
 | `packages/content-moderation/src/types.ts` | `ModerationResult`, `ModerateTextInput`, `ModerateText` types; `moderateTextInputSchema`. |
 | `packages/content-moderation/src/moderate-text.ts` | v1 stub engine implementation. |
 | `packages/service-core/src/services/moderation/review-moderation.helpers.ts` | `resolveInitialModerationState`, `MODERATION_PENDING_THRESHOLD`. |
-| `packages/service-core/src/services/moderation/moderation.aggregation.service.ts` | Cross-entity pending-count aggregation. |
 | `packages/service-core/src/services/accommodationReview/accommodationReview.service.ts` | `moderateReview`, `getPendingCount`, `_beforeCreate` (content-mod gate), `_executeSearch` (APPROVED filter). |
 | `packages/service-core/src/services/destinationReview/destinationReview.service.ts` | Same for destination reviews. |
 | `packages/schemas/src/enums/moderation-status.enum.ts` | `ModerationStatusEnum` (PENDING/APPROVED/REJECTED). |
-| `packages/schemas/src/common/moderation.schema.ts` | `ReviewModerateInputSchema`, `ReviewPendingCountSchema`, `ModerationPendingCountSchema`. |
+| `packages/schemas/src/common/moderation.schema.ts` | `ReviewModerateInputSchema`, `ReviewPendingCountSchema`. |
 | `apps/api/src/routes/moderation/admin/reviews-pending-count.ts` | `GET /admin/moderation/reviews/pending-count` — OR-permission gate. |
-| `apps/api/src/routes/moderation/admin/pending-count.ts` | `GET /admin/moderation/pending-count` — cross-entity count. |
 | `apps/api/src/routes/accommodation/reviews/admin/moderate.ts` | `POST /admin/accommodations/reviews/:id/moderate`. |
 | `apps/api/src/routes/destination/reviews/admin/moderate.ts` | `POST /admin/destinations/reviews/:id/moderate`. |

@@ -29,7 +29,7 @@ import { decideAutoTrigger } from '../decide-auto-trigger';
 // Constants
 // ---------------------------------------------------------------------------
 
-const DASHBOARD_ROUTE = '/dashboard';
+const DASHBOARD_ROUTE = '/pendientes';
 
 // ---------------------------------------------------------------------------
 // Tour fixtures

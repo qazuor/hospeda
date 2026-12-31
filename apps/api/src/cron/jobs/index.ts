@@ -38,6 +38,7 @@ export { cronRunPurgeJob } from './cron-run-purge.job.js';
 export { dbTimeoutsProbeBudgetJob } from './db-timeouts-probe-budget.job.js';
 export { dbTimeoutsProbeIdleJob } from './db-timeouts-probe-idle.job.js';
 export { destinationWeatherFetchJob } from './destination-weather-fetch.job.js';
+export { directEmailGroupSenderJob } from './direct-email-group-sender.job.js';
 export { emailOutboxSenderJob } from './email-outbox-sender.job.js';
 export { entityViewsPurgeJob } from './entity-views-purge.job.js';
 export { exchangeRateFetchJob } from './exchange-rate-fetch.job.js';

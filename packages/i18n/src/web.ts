@@ -26,15 +26,7 @@ export type { ApiErrorShape, SupportedLocale, TranslationFn } from './api-errors
 // imports it so the dictionary tree-shakes out of the client bundle (HOS-160).
 export { translateApiError, translateApiErrorWithT } from './api-errors';
 // Core configuration — shared (non-admin) only
-export {
-    defaultIntlLocale,
-    defaultLocale,
-    type Locale,
-    locales,
-    type WebNamespace as Namespace,
-    webNamespaces as namespaces,
-    webTrans as trans
-} from './config.shared';
+export { webTrans as trans } from './config.shared';
 export type { FormatCurrencyInput, FormatDateInput, FormatNumberInput } from './formatting';
 // Formatting utilities (no admin dependency)
 export {
@@ -44,6 +36,15 @@ export {
     resolveDefaultCurrency,
     toBcp47Locale
 } from './formatting';
+// Locales and namespaces come from the module without catalogues: browser code uses them.
+export {
+    defaultIntlLocale,
+    defaultLocale,
+    type Locale,
+    locales,
+    type WebNamespace as Namespace,
+    webNamespaces as namespaces
+} from './locale-config';
 export type {
     LocaleResolutionSource,
     MatchAcceptLanguageArgs,
@@ -52,7 +53,7 @@ export type {
     ResolveDisplayLocaleResult
 } from './locale-resolution';
 // Single product-wide locale-precedence resolver (HOS-605 / HOS-609 / HOS-617).
-// Depends only on config.shared (no admin dependency) — safe for the web bundle.
+// Depends only on locale-config (no catalogue) — safe for the web bundle.
 export { matchAcceptLanguage, resolveDisplayLocale } from './locale-resolution';
 // Canonical missing-translation predicate — the ONE place that decides whether a
 // `t()` lookup found its key. Works identically in dev and production builds
@@ -60,8 +61,9 @@ export { matchAcceptLanguage, resolveDisplayLocale } from './locale-resolution';
 export { isMissingTranslation, MISSING_TRANSLATION_MARKER } from './missing-translation';
 // Pluralization (no admin dependency — safe to share)
 export { pluralize } from './pluralization';
-// Render-time labels for the AI chat PII redaction markers (HOS-2320)
-export { localizeRedactionTokens } from './redaction-labels';
+// Swaps the AI chat PII redaction markers for labels (HOS-2320). The caller gives the labels:
+// `localizeRedactionTokens` reads the full catalogue, so it is only in the main entry.
+export { replaceRedactionTokens } from './redaction-tokens';
 export type { UnitNoun, UnitNounGender, UnitNounWord } from './unit-noun-label';
 // The owner's word for the units (HOS-55). Reads the full catalog: server code only.
 export { unitNounLabel, unitNounWord } from './unit-noun-label';

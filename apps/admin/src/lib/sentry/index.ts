@@ -10,6 +10,7 @@ export {
     initSentry,
     isSentryInitialized,
     Sentry,
+    setSentrySizes,
     setSentryTags,
     setSentryUser
 } from './sentry.config';

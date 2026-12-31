@@ -66,6 +66,14 @@
         "queues": {
             "photos": "Fotos para moderar",
             "videos": "Videos para moderar",
+            "destinationReviews": "Reseñas de destinos para moderar",
+            "accommodationReviews": "Reseñas de alojamientos para moderar",
+            "venueReviews": "Reseñas de locales para moderar",
+            "experienceReviews": "Reseñas de experiencias para moderar",
+            "accommodationReviewReplies": "Respuestas a reseñas de alojamientos para moderar",
+            "venueReviewReplies": "Respuestas a reseñas de locales para moderar",
+            "experienceReviewReplies": "Respuestas a reseñas de experiencias para moderar",
+            "hostTradeReviews": "Reseñas y respuestas de oficios para moderar",
             "destinationModeration": "Destinos para moderar",
             "postModeration": "Notas para moderar",
             "eventModeration": "Eventos para moderar",
@@ -1101,6 +1109,29 @@
                 "eventsError": "No pudimos cargar los eventos de este usuario.",
                 "postsError": "No pudimos cargar los posts de este usuario."
             },
+            "roleHistory": {
+                "title": "Historial de roles",
+                "empty": "No hay cambios de rol registrados",
+                "error": "No se pudo cargar el historial de roles.",
+                "system": "Sistema",
+                "granted": "{{actor}} le dio el rol {{role}}.",
+                "revoked": "{{actor}} le quitó el rol {{role}}.",
+                "reason": "Motivo: {{reason}}",
+                "previous": "Anterior",
+                "reasons": {
+                    "signup": "Registro de la cuenta",
+                    "accountProvisioned": "Un operador creó la cuenta para el cliente",
+                    "signupAsHost": "Registro como anfitrión",
+                    "adminUserCreated": "Cuenta creada desde el panel",
+                    "adminAssignRole": "Rol asignado desde el panel",
+                    "accommodationCreated": "Creó su alojamiento",
+                    "accommodationActivated": "Activó su alojamiento",
+                    "lastAccommodationArchived": "Se archivó su último alojamiento",
+                    "listingCreated": "Creó su publicación",
+                    "partnerClaimed": "Reclamó la titularidad del perfil de aliado",
+                    "seed": "Carga inicial de datos"
+                }
+            },
             "permissions": {
                 "currentRole": "Rol Actual",
                 "currentRoleDesc": "Rol asignado a este usuario",
@@ -1723,7 +1754,7 @@
             "newPassword": "Nueva Contraseña",
             "confirmPassword": "Confirmar Nueva Contraseña",
             "submit": "Cambiar Contraseña",
-            "success": "Contraseña cambiada exitosamente",
+            "success": "Contraseña cambiada exitosamente. También cerramos tus otras sesiones.",
             "error": {
                 "wrongCurrent": "La contraseña actual es incorrecta",
                 "mismatch": "Las contraseñas no coinciden",
@@ -1759,10 +1790,14 @@
             "subtitle": "Lo que podés gestionar hoy"
         },
         "revokeOthers": {
+            "sectionTitle": "Otras sesiones",
+            "subtitle": "Cerrá la sesión en todos los demás navegadores y dispositivos.",
             "title": "Cerrar las demás sesiones",
-            "description": "Vas a cerrar las demás sesiones de tu cuenta en el panel y en la web.",
+            "description": "Vas a tener que volver a ingresar en los otros dispositivos. Esta sesión sigue abierta.",
             "confirm": "Confirmar cierre",
-            "result": "Sesiones cerradas: {{count}}",
+            "result_one": "Cerramos {{count}} sesión.",
+            "result_other": "Cerramos {{count}} sesiones.",
+            "empty": "No había otras sesiones abiertas.",
             "error": "No se pudieron cerrar las sesiones. Intentá de nuevo."
         },
         "changePassword": {
@@ -2921,6 +2956,14 @@
             "revokeError": "No se pudo revocar el enlace."
         }
     },
+    "blogTagForm": {
+        "create": "Crear etiqueta del blog",
+        "edit": "Editar etiqueta del blog"
+    },
+    "aiMaxTokens": {
+        "chat": "Límite de salida por respuesta. Si queda vacío, se usa {{default}}. Los modelos de razonamiento pueden gastar todo el límite antes de responder. Aumentalo si las respuestas llegan vacías.",
+        "ignored": "Todavía no se aplica: esta función no usa los parámetros del modelo."
+    },
     "reviewQueue": {
         "view": "Vista",
         "reviews": "Reseñas",
@@ -2963,7 +3006,7 @@
         "unknown": "sin dato",
         "owner": "Dueño: {{name}}",
         "uploader": "La cargó: {{name}}",
-        "uploaderCannotApprove": "La cargaste vos: tiene que aprobarla otra persona",
+        "selfApprovalWarning": "La cargaste vos",
         "galleryLink": "Revisar fotos pendientes"
     },
     "videoQueue": {

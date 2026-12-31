@@ -662,6 +662,6 @@ function DashboardPage() {
 /**
  * Dashboard route with authentication
  */
-export const Route = createFileRoute('/_authed/dashboard')({
+export const Route = createFileRoute('/_authed/pendientes/')({
     component: DashboardPage
 });

@@ -122,6 +122,8 @@ describe('HOS-4525: an attempt the provider cancelled after rejecting the card',
         expect(mails).toHaveLength(1);
         expect(mails[0]?.payload).toMatchObject({
             subscriptionId: seed.successorId,
+            // The renderer rejects anything but a string or null, so the mail would never go out.
+            planName: 'Succession target plan',
             attempt: 'PLAN_CHANGE'
         });
         expect(
@@ -338,7 +340,10 @@ describe('HOS-4525: an attempt the provider cancelled after rejecting the card',
         );
 
         expect(result).toEqual({ outcome: 'CLOSED' });
-        expect((await mailsOf(choice.user.id))[0]?.payload).toMatchObject({ attempt: 'SIGNUP' });
+        expect((await mailsOf(choice.user.id))[0]?.payload).toMatchObject({
+            planName: expect.any(String),
+            attempt: 'SIGNUP'
+        });
         const next = await startSubscription(request, ports);
         expect(next.subscriptionId).not.toBe(started.subscriptionId);
     });

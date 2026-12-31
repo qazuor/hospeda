@@ -113,7 +113,7 @@ function App() {
   return (
     <Suspense fallback={<PageSkeleton />}>
       <Routes>
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/overview" element={<Dashboard />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/profile" element={<Profile />} />
       </Routes>
@@ -559,7 +559,7 @@ function AnimatedBox({ isOpen }: { isOpen: boolean }) {
 ```tsx
 // Next.js: prefetch on link hover
 import Link from "next/link";
-<Link href="/dashboard" prefetch>Dashboard</Link>
+<Link href="/overview" prefetch>Dashboard</Link>
 
 // React Query: prefetch on hover
 function ProductCard({ product }: { product: Product }) {

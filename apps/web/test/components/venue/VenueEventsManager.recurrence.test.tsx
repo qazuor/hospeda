@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VenueEventsManager } from '../../../src/components/venue/VenueEventsManager.client';
 
@@ -45,6 +45,13 @@ function load(input: { recurrenceAllowed: boolean; events?: Array<Record<string,
     );
 }
 
+/** The button is disabled while the agenda loads, and a click on it then does nothing. */
+async function clickAddEvent() {
+    const button = await screen.findByRole('button', { name: 'Agregar evento' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+}
+
 beforeEach(() => {
     vi.clearAllMocks();
 });
@@ -55,7 +62,7 @@ describe('VenueEventsManager recurrence gate', () => {
         load({ recurrenceAllowed: false });
 
         // Act
-        fireEvent.click(await screen.findByRole('button', { name: 'Agregar evento' }));
+        await clickAddEvent();
 
         // Assert
         expect(screen.getByLabelText('Un solo día')).toBeChecked();
@@ -70,7 +77,7 @@ describe('VenueEventsManager recurrence gate', () => {
         load({ recurrenceAllowed: true });
 
         // Act
-        fireEvent.click(await screen.findByRole('button', { name: 'Agregar evento' }));
+        await clickAddEvent();
 
         // Assert
         expect(screen.getByLabelText('Un solo día')).toBeChecked();
@@ -177,7 +184,7 @@ describe('VenueEventsManager recurrence gate', () => {
         } as never);
 
         // Act
-        fireEvent.click(await screen.findByRole('button', { name: 'Agregar evento' }));
+        await clickAddEvent();
         fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         // Assert

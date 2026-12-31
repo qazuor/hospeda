@@ -176,7 +176,6 @@ packages/i18n/src/locales/
     ├── accommodations.json
     ├── admin-auth.json
     ├── admin-common.json
-    ├── admin-dashboard.json
     ├── admin-menu.json
     ├── admin-nav.json
     ├── admin-pages.json

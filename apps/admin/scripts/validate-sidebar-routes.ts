@@ -107,7 +107,6 @@ async function collectRouteFiles(dir: string): Promise<string[]> {
  * | `foo/$id_.bar.baz.tsx`  | `/foo/$id/bar/baz`     |
  * | `foo/bar.tsx`           | `/foo/bar`             |
  * | `foo.lazy.tsx`          | — (deduplicated)       |
- * | `dashboard.lazy.tsx`    | — (deduplicated)       |
  *
  * The `$param_.rest` convention: a trailing underscore on a dynamic segment
  * (`$param_`) is a TanStack Router "split route" marker — it ejects `rest`

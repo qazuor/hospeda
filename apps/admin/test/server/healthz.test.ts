@@ -98,9 +98,9 @@ describe('healthcheckResponse (SPEC-209 AC-1.1 / T-005)', () => {
         expect(body).toEqual({ status: 'ok' });
     });
 
-    it('returns null for /dashboard — non-healthz paths fall through to SSR', () => {
+    it('returns null for /pendientes — non-healthz paths fall through to SSR', () => {
         // Arrange
-        const request = new Request('http://localhost/dashboard');
+        const request = new Request('http://localhost/pendientes');
 
         // Act
         const response = healthcheckResponse(request);
@@ -151,7 +151,7 @@ describe('default export request handler (HOS-33 T-003)', () => {
 
     it('is callable with a raw Request and delegates non-healthz paths to the TanStack Start handler', async () => {
         // Arrange
-        const request = new Request('http://localhost/dashboard');
+        const request = new Request('http://localhost/pendientes');
 
         // Act
         const response = await handler.fetch(request);
@@ -178,7 +178,7 @@ describe('missingAssetResponse (HOS-4536)', () => {
 
     it.each([
         '/',
-        '/dashboard',
+        '/pendientes',
         '/assets',
         '/plataforma/assets/x'
     ])('leaves %s to the panel', (path) => {

@@ -1,5 +1,5 @@
 import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VenueEventsManager } from '../../../src/components/venue/VenueEventsManager.client';
 
@@ -197,7 +197,9 @@ describe('VenueEventsManager active-event limit', () => {
         } as never);
 
         // Act
-        fireEvent.click(await screen.findByRole('button', { name: 'Agregar evento' }));
+        const addButton = await screen.findByRole('button', { name: 'Agregar evento' });
+        await waitFor(() => expect(addButton).toBeEnabled());
+        fireEvent.click(addButton);
         fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         // Assert
@@ -225,7 +227,9 @@ describe('VenueEventsManager active-event limit', () => {
         } as never);
 
         // Act
-        fireEvent.click(await screen.findByRole('button', { name: 'Agregar evento' }));
+        const addButton = await screen.findByRole('button', { name: 'Agregar evento' });
+        await waitFor(() => expect(addButton).toBeEnabled());
+        fireEvent.click(addButton);
         fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         // Assert

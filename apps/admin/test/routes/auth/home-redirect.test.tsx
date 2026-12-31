@@ -1,13 +1,14 @@
 /**
- * F6.3y (HOS-4206, AC-F6-3.8 preparation): the entry points that used to send
- * the operator to `/dashboard` by literal all take the panel home from one
+ * AC-F6-3.8 (F6.3y / HOS-4206, F6.3i / HOS-4193): every entry point that sends
+ * the operator to the panel home takes it from one
  * place — `ADMIN_HOME_PATH` (`lib/nav/admin-home-path.ts`).
  *
- * The value itself changes in F6.3i; this leaf only removes the literals, so
- * the expectations here read the constant instead of naming an address.
+ * The constant is pinned to `/pendientes` once; the other expectations read it
+ * instead of naming an address. `../panel-home.test.tsx` walks the same home
+ * over the real route tree, including the retired address.
  * Covered: the `/` entry, the OAuth callback landing, the login page (which
  * keeps honouring a valid `?redirect=` and discards an external one), and a
- * static check that no dashboard literal is left in the touched files.
+ * static check that no home literal is left in the touched files.
  */
 
 import { readFileSync } from 'node:fs';
@@ -96,7 +97,7 @@ describe('the admin entry points take the home from one place (HOS-4206)', () =>
         } catch (thrown) {
             expect((thrown as { readonly to?: string }).to).toBe(ADMIN_HOME_PATH);
         }
-        expect(ADMIN_HOME_PATH).toBe('/dashboard');
+        expect(ADMIN_HOME_PATH).toBe('/pendientes');
     });
 
     it('the OAuth callback lands on the panel home with a session', async () => {
@@ -181,7 +182,7 @@ describe('the admin entry points take the home from one place (HOS-4206)', () =>
         expect(capturedRedirect.current).toBe('/accommodations?tab=2');
         view.unmount();
 
-        routeSearch.current = { redirect: 'https://evil.com/dashboard' };
+        routeSearch.current = { redirect: 'https://evil.com/pendientes' };
         const second = render(<SignInPage />);
         await screen.findByText('sign-in-form');
         expect(capturedRedirect.current).toBe(ADMIN_HOME_PATH);
@@ -201,7 +202,7 @@ describe('the admin entry points take the home from one place (HOS-4206)', () =>
         for (const source of sources) {
             const content = readFileSync(resolve(import.meta.dirname, '../../../', source), 'utf8');
             expect(content, source).toMatch(/ADMIN_HOME_PATH/);
-            expect(content, source).not.toMatch(/(['"`])\/dashboard\1/);
+            expect(content, source).not.toMatch(/(['"`])\/(?:dashboard|pendientes)\1/);
         }
     });
 });

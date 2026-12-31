@@ -117,7 +117,6 @@ packages/i18n/src/locales/
 │   ├── error.json               # Error messages
 │   ├── fields.json              # Form field labels
 │   ├── admin-common.json        # Admin shared
-│   ├── admin-dashboard.json     # Admin dashboard
 │   └── ...                      # Other namespaces
 └── en/                          # English (future)
     └── (same structure)
@@ -149,7 +148,6 @@ export const locales = ['es'] as const;
 | Authentication | `auth-ui` | `auth-ui.login.title` |
 | Error messages | `error` | `error.notFound` |
 | Form fields | `fields` | `fields.email`, `fields.password` |
-| Admin dashboard | `admin-dashboard` | `admin-dashboard.stats.total` |
 
 #### 2. Edit Translation File
 
@@ -816,8 +814,7 @@ locales/es/
 ├── nav.json              # Navigation
 ├── home.json             # Homepage
 ├── accommodations.json   # Accommodations feature
-├── bookings.json         # Bookings feature
-└── admin-dashboard.json  # Admin dashboard
+└── bookings.json         # Bookings feature
 ```
 
 **Poor structure**:

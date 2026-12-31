@@ -123,6 +123,7 @@
         "apps/web/test/seo/hos-3088-serp-meta-copy.test.ts",
         "apps/web/test/static-guards/account-settings-single-source.test.ts",
         "apps/web/test/static-guards/account-subscription-stat-labels.test.ts",
+        "apps/web/test/static-guards/client-bundle-no-i18n-catalog.test.ts",
         "apps/web/test/static-guards/help-anchor-literals.test.ts",
         "apps/web/test/static-guards/internal-links-same-locale.guard.test.ts",
         "apps/web/test/static-guards/old-billing-client-removed.guard.test.ts",

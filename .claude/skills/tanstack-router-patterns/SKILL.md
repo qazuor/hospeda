@@ -248,7 +248,7 @@ function App() {
 }
 
 // Access in any route
-export const Route = createFileRoute("/dashboard")({
+export const Route = createFileRoute("/pendientes/")({
   beforeLoad: ({ context }) => {
     if (!context.auth.isAuthenticated) {
       throw redirect({ to: "/login" });
@@ -261,7 +261,7 @@ export const Route = createFileRoute("/dashboard")({
 ## Authenticated Routes
 
 ```typescript
-export const Route = createFileRoute("/dashboard")({
+export const Route = createFileRoute("/pendientes/")({
   beforeLoad: ({ context, location }) => {
     if (!context.auth.isAuthenticated) {
       throw redirect({

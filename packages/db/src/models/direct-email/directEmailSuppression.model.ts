@@ -5,6 +5,7 @@ import { BaseModelImpl } from '../../base/base.model.ts';
 import { directEmailSuppressions } from '../../schemas/direct-email/direct_email_suppression.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { safeIlike } from '../../utils/drizzle-helpers.ts';
+import { failIntegrationModel } from '../integration/integration-model-error.ts';
 
 /** Case-insensitive address, the expression the unique index is built on. */
 const lowerEmail = sql`lower(${directEmailSuppressions.email})`;
@@ -62,7 +63,7 @@ export class DirectEmailSuppressionModel extends BaseModelImpl<DirectEmailSuppre
 
     /**
      * Adds an address to the list unless it is already there (one row per address,
-     * the first reason wins).
+     * the first reason wins). A failure never carries the address: callers log its message.
      *
      * @param input - Address, reason and the admin who added it (or `null`)
      * @param tx - Optional transaction client
@@ -73,12 +74,23 @@ export class DirectEmailSuppressionModel extends BaseModelImpl<DirectEmailSuppre
         tx?: DrizzleClient
     ): Promise<{ suppression: DirectEmailSuppression; created: boolean }> {
         const db = this.getClient(tx);
-        const [inserted] = await db
-            .insert(directEmailSuppressions)
-            .values(input)
-            // No target: the unique index is on lower(email), an expression.
-            .onConflictDoNothing()
-            .returning();
+        let inserted: typeof directEmailSuppressions.$inferSelect | undefined;
+        try {
+            [inserted] = await db
+                .insert(directEmailSuppressions)
+                .values(input)
+                // No target: the unique index is on lower(email), an expression.
+                .onConflictDoNothing()
+                .returning();
+        } catch (error) {
+            return failIntegrationModel({
+                entity: this.entityName,
+                method: 'insertIfAbsent',
+                context: { reason: input.reason },
+                error,
+                redact: true
+            });
+        }
         if (inserted) {
             // DRIZZLE-LIMITATION: select() rows carry the unknown-typed jsonb / branded pgEnum columns; cast to the canonical schema type.
             return { suppression: inserted as unknown as DirectEmailSuppression, created: true };

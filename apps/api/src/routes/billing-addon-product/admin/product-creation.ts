@@ -1,5 +1,5 @@
 import { CreateAddonProductRequestSchema, PermissionEnum } from '@repo/schemas';
-import { createAddonProduct } from '@repo/service-core';
+import { createAddonProduct, purgePricingPagesCache } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { getActorFromContext } from '../../../utils/actor.js';
@@ -51,6 +51,7 @@ export const adminCreateAddonProductRoute = createAdminRoute({
                     price: product.price
                 }
             });
+            await purgePricingPagesCache({ triggeredBy: actor.id });
             return product;
         } catch (error) {
             return answerAddonVersionPublicationRejection({ error, ctx });

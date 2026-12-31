@@ -19,7 +19,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@repo/db', () => ({
-    sessions: { id: 'sessions.id', userId: 'sessions.user_id' },
+    sessions: {
+        id: 'sessions.id',
+        userId: 'sessions.user_id',
+        expiresAt: 'sessions.expires_at'
+    },
     eq: (column: unknown, value: unknown) => ({ column, value }),
     ne: (column: unknown, not: unknown) => ({ column, not }),
     and: (...all: unknown[]) => ({ all }),
@@ -36,10 +40,12 @@ const DELETED_USER_ID = '43a7b0fb-bde8-4109-a553-1134f2f917fd';
 /**
  * Builds a Drizzle-shaped delete chain that records what it was asked to remove.
  *
+ * @param removed - Expiry of each row the delete removes.
  * @returns The fake client plus the spies for `delete` and its `where` clause.
  */
-const createDeleteSpy = () => {
-    const whereSpy = vi.fn().mockResolvedValue([{ id: 'session-1' }]);
+const createDeleteSpy = (removed: readonly { readonly expiresAt: Date }[] = []) => {
+    const returningSpy = vi.fn().mockResolvedValue(removed);
+    const whereSpy = vi.fn().mockReturnValue({ returning: returningSpy });
     const deleteSpy = vi.fn().mockReturnValue({ where: whereSpy });
     return { client: { delete: deleteSpy }, deleteSpy, whereSpy };
 };
@@ -109,30 +115,26 @@ describe('revokeUserSessions', () => {
         expect(mockGetDb).not.toHaveBeenCalled();
     });
 
-    it('reports how many sessions it revoked', async () => {
-        const whereSpy = vi.fn().mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
-        mockGetDb.mockReturnValue({ delete: vi.fn().mockReturnValue({ where: whereSpy }) });
+    it('counts only the sessions that were still valid (HOS-4422)', async () => {
+        // Better Auth leaves expired rows behind: they are removed too, but nobody was
+        // signed in with them, so "Cerramos N sesiones" must not include them.
+        const now = Date.now();
+        const { client } = createDeleteSpy([
+            { expiresAt: new Date(now + 60_000) },
+            { expiresAt: new Date(now - 60_000) },
+            { expiresAt: new Date(now + 120_000) },
+            { expiresAt: new Date(now - 120_000) }
+        ]);
+        mockGetDb.mockReturnValue(client);
 
         const result = await revokeUserSessions({ userId: DELETED_USER_ID });
 
         expect(result.revokedCount).toBe(2);
     });
 
-    it('reads the count from rowCount, the shape node-postgres returns for a DELETE', async () => {
-        // HOS-2766: the ban route reports `revokedSessionCount`. A DELETE without
-        // RETURNING resolves to a QueryResult `{ rowCount }` on node-postgres,
-        // not an array, so reading only `.length` reported 0 for every real call.
-        const whereSpy = vi.fn().mockResolvedValue({ rowCount: 3, rows: [] });
-        mockGetDb.mockReturnValue({ delete: vi.fn().mockReturnValue({ where: whereSpy }) });
-
-        const result = await revokeUserSessions({ userId: DELETED_USER_ID });
-
-        expect(result.revokedCount).toBe(3);
-    });
-
-    it('reports 0 when the driver gives no count at all', async () => {
-        const whereSpy = vi.fn().mockResolvedValue({ rowCount: null, rows: [] });
-        mockGetDb.mockReturnValue({ delete: vi.fn().mockReturnValue({ where: whereSpy }) });
+    it('reports 0 when the account had no session', async () => {
+        const { client } = createDeleteSpy();
+        mockGetDb.mockReturnValue(client);
 
         const result = await revokeUserSessions({ userId: DELETED_USER_ID });
 

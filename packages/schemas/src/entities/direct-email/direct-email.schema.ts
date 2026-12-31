@@ -104,6 +104,12 @@ export const DirectEmailRecipientRowSchema = DirectEmailRecipientSchema.extend({
 /** TypeScript type inferred from {@link DirectEmailRecipientRowSchema}. */
 export type DirectEmailRecipientRow = z.infer<typeof DirectEmailRecipientRowSchema>;
 
+/** Progress of a group send. A stopped one never resumes. */
+export const DirectEmailGroupStatusSchema = z.enum(['queued', 'sending', 'done', 'stopped']);
+
+/** TypeScript type inferred from {@link DirectEmailGroupStatusSchema}. */
+export type DirectEmailGroupStatus = z.infer<typeof DirectEmailGroupStatusSchema>;
+
 /** A sent direct email (history row). */
 export const DirectEmailMessageSchema = z.object({
     id: z.string().uuid(),
@@ -115,6 +121,13 @@ export const DirectEmailMessageSchema = z.object({
     replyToEmail: z.string(),
     /** Client UUID of the compose session that sent it. */
     idempotencyKey: z.string().uuid(),
+    /**
+     * Group it was sent to; `null` when the addresses were typed by hand. A plain string, not
+     * the closed catalogue: the history must still open after a group is retired.
+     */
+    segmentKey: z.string().nullable().default(null),
+    /** Progress of the group send; `null` when the addresses were typed by hand. */
+    groupStatus: DirectEmailGroupStatusSchema.nullable().default(null),
     createdAt: z.coerce.date(),
     updatedAt: z.coerce.date()
 });
@@ -122,9 +135,13 @@ export const DirectEmailMessageSchema = z.object({
 /** TypeScript type inferred from {@link DirectEmailMessageSchema}. */
 export type DirectEmailMessage = z.infer<typeof DirectEmailMessageSchema>;
 
-/** A message with its recipients (detail page). */
+/**
+ * A message with its recipients (detail page). A group send answers an empty `recipients`
+ * and `recipientsPaged: true`: its recipients are read page by page.
+ */
 export const DirectEmailMessageDetailSchema = DirectEmailMessageSchema.extend({
-    recipients: z.array(DirectEmailRecipientSchema)
+    recipients: z.array(DirectEmailRecipientSchema),
+    recipientsPaged: z.literal(true).optional()
 });
 
 /** TypeScript type inferred from {@link DirectEmailMessageDetailSchema}. */

@@ -6,6 +6,9 @@
  * id and recipient. The outgoing-mail list reads the last one to name the mail's
  * state.
  *
+ * A notice can arrive before we save the id of a direct email, so once it is stored
+ * the direct email reader looks for its recipient again (HOS-3824).
+ *
  * Kept out of `brevo.ts` so that handler stays under the file-size limit.
  *
  * The provider's free-text reason can carry links, addresses or codes: it is
@@ -19,6 +22,7 @@ import {
 } from '@repo/db';
 import { z } from 'zod';
 import { apiLogger } from '../../utils/logger';
+import { recordDirectEmailEvent } from './brevo-direct-email';
 
 /** Brevo notice names that record a row, with `complained` stored as `spam`. */
 const EVENT_BY_BREVO_NAME: Readonly<Record<string, MailDeliveryEventKind>> = {
@@ -135,6 +139,11 @@ export type TransactionalDeliveryOutcome = 'recorded' | 'ignored' | 'invalid' | 
  * (HOS-3775). Idempotent: a redelivery of the same notice is a no-op. Opens and
  * clicks are not recorded here.
  *
+ * Once stored, now or by an earlier delivery, it is offered again to the direct
+ * emails: the id of a group email may have been saved after the caller asked. This
+ * must stay after the committed write. The group sender reads the stored notices
+ * after it saves an id, so one of the two always finds the other.
+ *
  * @param input.eventType - Brevo `event` field.
  * @param input.email - The address the notice is about.
  * @param input.messageId - Brevo `message-id` of the mail.
@@ -144,7 +153,8 @@ export type TransactionalDeliveryOutcome = 'recorded' | 'ignored' | 'invalid' | 
  *   `ignored` for events that are not notices of a mail (opens, clicks);
  *   `invalid` when fields fail validation (the caller logs and skips it, never
  *   503, or Brevo would redeliver a poison event forever); `write_failed` when
- *   the write threw (the caller answers 503 so Brevo redelivers).
+ *   the write, or the one on the direct email, threw (the caller answers 503 so
+ *   Brevo redelivers).
  */
 export async function recordTransactionalDelivery(input: {
     readonly eventType: string;
@@ -181,7 +191,6 @@ export async function recordTransactionalDelivery(input: {
             { inserted, event },
             'Brevo webhook: delivery notice recorded in mail_delivery_event'
         );
-        return 'recorded';
     } catch (err) {
         apiLogger.error(
             { error: err instanceof Error ? err.message : String(err), event },
@@ -189,4 +198,11 @@ export async function recordTransactionalDelivery(input: {
         );
         return 'write_failed';
     }
+    // Ignores by itself the kinds that do not move a direct email (`blocked`, `spam`, ...).
+    const directOutcome = await recordDirectEmailEvent({
+        eventType: input.eventType,
+        messageId: fields.data.messageId,
+        at: fields.data.at
+    });
+    return directOutcome === 'write_failed' ? 'write_failed' : 'recorded';
 }

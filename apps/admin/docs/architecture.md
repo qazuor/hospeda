@@ -107,7 +107,7 @@ src/routes/
 ├── users/
 │   └── ...                       # User management
 └── _authenticated/
-    └── dashboard.tsx             # Protected route (requires auth)
+    └── pendientes/index.tsx      # Protected route (requires auth)
 ```
 
 **Key Points**:
@@ -263,11 +263,11 @@ export const Route = createFileRoute('/accommodations/$id')({
 ### Protected Routes
 
 ```tsx
-// src/routes/_authenticated/dashboard.tsx
+// src/routes/_authenticated/pendientes/index.tsx
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useAuth } from '@repo/auth-ui';
 
-export const Route = createFileRoute('/_authenticated/dashboard')({
+export const Route = createFileRoute('/_authenticated/pendientes/')({
   beforeLoad: async ({ context }) => {
     const { userId } = context.auth;
 

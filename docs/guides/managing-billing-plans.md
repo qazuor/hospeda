@@ -46,7 +46,7 @@ Mounted at `/api/v1/admin/plan-catalog` (`apps/api/src/routes/plan-catalog/admin
 |---|---|---|
 | Create a plan | `POST /plans` | Body: `vertical`, `slug`, `name`, optional `description`, `pricingOrder`, `role`. `role` marks the three non-sellable plans each vertical declares (`trial`, `pre_trial`, `floor`) and is accepted only here. |
 | Preview a version | `POST /plans/{planId}/versions/preview` | Writes nothing. Returns the key-by-key diff against the current version and how many customers are anchored to it. |
-| Publish a version | `POST /plans/{planId}/versions` | Same body as the preview plus `confirmed: true`. Makes the new version the plan's `current` one, invalidates the effective-set cache, and writes an audit entry. |
+| Publish a version | `POST /plans/{planId}/versions` | Same body as the preview plus `confirmed: true`. Makes the new version the plan's `current` one, invalidates the effective-set cache, purges the public pages that show prices, and writes an audit entry. |
 
 The version body (`PlanVersionContentSchema` in
 `packages/schemas/src/catalog/plan-publication.schema.ts`) carries `rank`,

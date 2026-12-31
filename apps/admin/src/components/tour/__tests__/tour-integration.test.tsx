@@ -11,7 +11,7 @@
  *  1. Welcome auto-fires ONCE on dashboard when unseen: modal appears → Mostrame →
  *     driver receives steps; markSeen PATCH fired on finish.
  *  2. D13 redirect: unseen welcome on a non-dashboard route → router.navigate
- *     called toward /dashboard; no tour start pre-navigation.
+ *     called toward /pendientes; no tour start pre-navigation.
  *  3. D12 end-to-end: while welcome unseen, WhatsNewAutoTrigger is suppressed
  *     (no whats-new modal even with unseen highlights); after welcome marked seen
  *     (simulate settings update + query refresh), whats-new auto-modal is eligible.
@@ -187,7 +187,7 @@ vi.mock('@/config/ia/validate', () => ({
 // ---------------------------------------------------------------------------
 
 const routerState = {
-    pathname: '/dashboard',
+    pathname: '/pendientes',
     navigate: vi.fn()
 };
 
@@ -247,8 +247,8 @@ vi.mock('@/hooks/use-auth-context', () => ({
 // ---------------------------------------------------------------------------
 
 const currentSectionState = {
-    route: '/dashboard' as string | undefined,
-    defaultRoute: '/dashboard' as string | undefined
+    route: '/pendientes' as string | undefined,
+    defaultRoute: '/pendientes' as string | undefined
 };
 
 vi.mock('@/hooks/use-current-section', () => ({
@@ -462,12 +462,12 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
         capturedDriverSteps = [];
         triggerDriverDone = null;
         // Reset to dashboard by default
-        routerState.pathname = '/dashboard';
+        routerState.pathname = '/pendientes';
         routerState.navigate = vi.fn();
         authState.role = 'ADMIN';
         authState.userId = 'user_host_1';
-        currentSectionState.route = '/dashboard';
-        currentSectionState.defaultRoute = '/dashboard';
+        currentSectionState.route = '/pendientes';
+        currentSectionState.defaultRoute = '/pendientes';
     });
 
     // =========================================================================
@@ -591,7 +591,7 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
     // =========================================================================
 
     describe('2. D13 redirect — non-dashboard route, welcome unseen', () => {
-        it('router.navigate called toward /dashboard; startTour NOT called pre-redirect', async () => {
+        it('router.navigate called toward /pendientes; startTour NOT called pre-redirect', async () => {
             // Arrange — start on a non-dashboard route
             routerState.pathname = '/accommodations';
             currentSectionState.route = '/accommodations';
@@ -611,7 +611,7 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
 
             // Assert — navigate called
             await waitFor(() => {
-                expect(routerState.navigate).toHaveBeenCalledWith({ to: '/dashboard' });
+                expect(routerState.navigate).toHaveBeenCalledWith({ to: '/pendientes' });
             });
 
             // Assert — modal has NOT appeared (startTour not called pre-redirect)
@@ -650,7 +650,7 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
             });
 
             // No redirect
-            expect(routerState.navigate).not.toHaveBeenCalledWith({ to: '/dashboard' });
+            expect(routerState.navigate).not.toHaveBeenCalledWith({ to: '/pendientes' });
         });
     });
 
@@ -880,9 +880,9 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
             // Arrange — welcome already seen
             setupFetchMock({ initialUser: USER_WELCOME_SEEN });
 
-            routerState.pathname = '/dashboard';
-            currentSectionState.route = '/dashboard';
-            currentSectionState.defaultRoute = '/dashboard';
+            routerState.pathname = '/pendientes';
+            currentSectionState.route = '/pendientes';
+            currentSectionState.defaultRoute = '/pendientes';
 
             const { Wrapper } = createWrapper();
             const user = userEvent.setup({ delay: null });
@@ -954,9 +954,9 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
             // Arrange — on the dashboard (no contextual tour)
             setupFetchMock({ initialUser: USER_WELCOME_SEEN });
 
-            routerState.pathname = '/dashboard';
-            currentSectionState.route = '/dashboard';
-            currentSectionState.defaultRoute = '/dashboard';
+            routerState.pathname = '/pendientes';
+            currentSectionState.route = '/pendientes';
+            currentSectionState.defaultRoute = '/pendientes';
 
             const { Wrapper } = createWrapper();
             const user = userEvent.setup({ delay: null });
@@ -980,7 +980,7 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
                 ).toBeInTheDocument();
             });
 
-            // "Ver guía de esta página" should be absent (no contextual tour for /dashboard)
+            // "Ver guía de esta página" should be absent (no contextual tour for /pendientes)
             expect(
                 screen.queryByRole('button', {
                     name: /admin-common\.tour\.replayPage/i

@@ -51,9 +51,6 @@ export const ADMIN_ROUTES = {
     cronJobs: {
         list: '/plataforma/tareas'
     },
-    dashboard: {
-        list: '/dashboard'
-    },
     destinations: {
         list: '/catalogo/destinos',
         detail: '/catalogo/destinos/$id',

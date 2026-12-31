@@ -144,7 +144,7 @@ The admin has its own login page again: `apps/admin/src/routes/auth/signin.tsx`
 (D-1). It renders `SignInForm` from `@repo/auth-ui` against the admin auth
 client, with email and password only (D-2). Errors are mapped to translated
 messages by `apps/admin/src/lib/auth-signin-errors.ts`. `?redirect=` is
-honoured only for a relative admin path; anything else lands on `/dashboard`.
+honoured only for a relative admin path; anything else lands on `/pendientes`.
 
 "Forgot your password?" reuses the web flow (D-3): the link opens
 `{SITE_URL}/{locale}/auth/forgot-password/?callbackUrl={ADMIN_URL}/auth/signin`.

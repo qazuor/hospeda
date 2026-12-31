@@ -23,7 +23,9 @@ import { useTranslations } from '@/hooks/use-translations';
 import { cn } from '@/lib/utils';
 import { loadDestinationGeocodeContext } from './entity-selects/utils/destination-api.utils';
 import { geocodeForward, geocodeReverse } from './nominatim-geocoding';
+import { PinAddressSuggestionNotice } from './PinAddressSuggestionNotice';
 import { parseCoordinateText, useCoordinatesValue } from './use-coordinates-value';
+import { usePinAddressSuggestion } from './use-pin-address-suggestion';
 
 /**
  * The Leaflet view lives in its own module and is loaded via
@@ -186,13 +188,6 @@ export function CoordinatesField({
     const handleLngChange = (raw: string) => {
         emit({ lat: point?.lat ?? '', long: raw });
     };
-    const handleMapMove = React.useCallback(
-        (lat: number, lng: number) => {
-            if (!isLatValid(lat) || !isLngValid(lng)) return;
-            emit({ lat: formatCoord(lat), long: formatCoord(lng) });
-        },
-        [emit]
-    );
     const handleClear = () => {
         emit(null);
     };
@@ -221,6 +216,36 @@ export function CoordinatesField({
     ]
         .filter(Boolean)
         .join(', ');
+
+    const pinSuggestion = usePinAddressSuggestion({
+        lat: latNum,
+        lng: lngNum,
+        street: streetValue ?? '',
+        number: addressFields?.number ? (numberValue ?? '') : undefined
+    });
+    const { onPinMoved, reset: resetPinSuggestion } = pinSuggestion;
+    const handleMapMove = React.useCallback(
+        (lat: number, lng: number) => {
+            // A disabled field never moves its pin, whatever the map reports (HOS-4569).
+            if (disabled) return;
+            if (!isLatValid(lat) || !isLngValid(lng)) return;
+            emit({ lat: formatCoord(lat), long: formatCoord(lng) });
+            if (addressFields?.street) {
+                onPinMoved(Number(formatCoord(lat)), Number(formatCoord(lng)));
+            }
+        },
+        [emit, disabled, addressFields?.street, onPinMoved]
+    );
+    const applyPinSuggestion = () => {
+        const { suggestion } = pinSuggestion;
+        if (!suggestion || !addressFields?.street) return;
+        formContext.setFieldValue(addressFields.street, suggestion.street);
+        // Exactly what the notice showed: no number there empties the field.
+        if (addressFields.number) {
+            formContext.setFieldValue(addressFields.number, suggestion.number ?? '');
+        }
+        pinSuggestion.dismiss();
+    };
 
     const [geocoding, setGeocoding] = React.useState<null | 'forward' | 'reverse'>(null);
     const [geocodeMessage, setGeocodeMessage] = React.useState<{
@@ -278,6 +303,7 @@ export function CoordinatesField({
                 });
                 return;
             }
+            resetPinSuggestion();
             emit({ lat: formatCoord(result.lat), long: formatCoord(result.lng) });
             // If the user supplied a number but OSM had no exact match for it
             // on that road, Nominatim falls back to the street centreline and
@@ -320,7 +346,8 @@ export function CoordinatesField({
         destinationId,
         emit,
         t,
-        typeConfig?.geocodingCountryCodes
+        typeConfig?.geocodingCountryCodes,
+        resetPinSuggestion
     ]);
 
     // ------------------------------------------------------------------
@@ -404,7 +431,7 @@ export function CoordinatesField({
     }, [latNum, lngNum, addressFields?.street, addressFields?.number, streetValue, numberValue, t]);
 
     const applyReverseUpdates = React.useCallback(() => {
-        if (!reversePreview) return;
+        if (!reversePreview || disabled) return;
         for (const u of reversePreview.updates) {
             formContext.setFieldValue(u.fieldId, u.value);
         }
@@ -415,11 +442,21 @@ export function CoordinatesField({
             })
         });
         setReversePreview(null);
-    }, [reversePreview, formContext, t]);
+    }, [reversePreview, disabled, formContext, t]);
 
     const dismissReversePreview = React.useCallback(() => {
         setReversePreview(null);
     }, []);
+
+    // A field that turns disabled mid-flight (pages pass `isSaving`) must not
+    // be written by a lookup it started before: cancel it and drop its
+    // pending preview (HOS-4570).
+    React.useEffect(() => {
+        if (!disabled) return;
+        abortRef.current?.abort();
+        setGeocoding(null);
+        setReversePreview(null);
+    }, [disabled]);
 
     // SSR guard — Leaflet touches `window` during map init. Wait for client
     // mount before rendering the MapContainer; the lat/long inputs above can
@@ -551,6 +588,14 @@ export function CoordinatesField({
                             </div>
                         )}
                     </div>
+
+                    {!disabled && pinSuggestion.suggestion && (
+                        <PinAddressSuggestionNotice
+                            address={pinSuggestion.suggestion.label}
+                            onApply={applyPinSuggestion}
+                            onDismiss={pinSuggestion.dismiss}
+                        />
+                    )}
 
                     {/* Footer actions */}
                     {!disabled && (hasValidValue || hasAddressWiring) && (
