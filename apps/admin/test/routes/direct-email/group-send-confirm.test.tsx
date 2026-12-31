@@ -238,7 +238,7 @@ describe('what the confirmation asks (HOS-3832)', () => {
 
 describe('who can send, and to how many (HOS-3832)', () => {
     it.each([
-        [2001, /^El tope es de 2\.000 personas por envío\.$/],
+        [2001, /^El tope de personas por envío es de 2\.000\.$/],
         [0, /no hay a quién enviarle/]
     ])('keeps the button off for a group of %i people, and says why', async (people, text) => {
         audience = () => group(people);
@@ -253,7 +253,7 @@ describe('who can send, and to how many (HOS-3832)', () => {
         await renderForm();
 
         await waitFor(() => expect(sendButton()).toBeEnabled());
-        expect(screen.queryByText(/El tope es/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/El tope de personas/)).not.toBeInTheDocument();
     });
 
     it('keeps the button off without DIRECT_EMAIL_SEND', async () => {
@@ -449,7 +449,11 @@ describe('other failures (HOS-3832)', () => {
     it.each([
         [409, 'DIRECT_EMAIL_GROUP_IN_PROGRESS', 'ya hay otro envío a un grupo en curso'],
         [422, 'DIRECT_EMAIL_GROUP_EMPTY', 'ya no hay a quién escribirle'],
-        [422, 'DIRECT_EMAIL_GROUP_TOO_LARGE', 'pasó el tope de 2.000 personas por envío'],
+        [
+            422,
+            'DIRECT_EMAIL_GROUP_TOO_LARGE',
+            'pasó el tope de personas por envío, que es de 2.000'
+        ],
         [403, 'DIRECT_EMAIL_PERMISSION_DENIED', 'No tenés permiso'],
         [400, 'DIRECT_EMAIL_SENDER_EMAIL_MISSING', 'no tiene un email asociado'],
         [429, 'RATE_LIMIT_EXCEEDED', 'hubo muchos intentos seguidos'],
