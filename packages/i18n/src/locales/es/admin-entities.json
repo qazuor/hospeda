@@ -239,6 +239,7 @@
         "shortDescription": "Descripción Corta",
         "type": "Tipo",
         "category": "Categoría",
+        "units": "Unidades publicadas",
         "status": "Estado",
         "lifecycleState": "Estado de ciclo de vida",
         "visibility": "Visibilidad",
@@ -985,6 +986,9 @@
             "services": {
                 "label": "Servicios cargados",
                 "hint": "{current} de {target} marcados"
+            },
+            "readyUnit": {
+                "label": "Al menos una unidad completa"
             },
             "price": {
                 "label": "Precio cargado"

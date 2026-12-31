@@ -35,6 +35,12 @@
     "destination": {
         "label": "Destino"
     },
+    "accommodationFamily": {
+        "label": "Categoría",
+        "single": "Alojamiento",
+        "complex": "Complejo",
+        "hotel": "Hotel y hostel"
+    },
     "accommodationType": {
         "label": "Tipo",
         "apartment": "Departamento",

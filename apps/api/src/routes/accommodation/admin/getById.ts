@@ -13,6 +13,7 @@ import {
 import { AccommodationAdminSchema, AccommodationIdSchema } from '@repo/schemas';
 import { AccommodationService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
+import { readAdminDetailUnitFields } from '../../../utils/accommodation-unit-fields';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { createAdminRoute } from '../../../utils/route-factory';
@@ -150,13 +151,15 @@ export const adminGetAccommodationByIdRoute = createAdminRoute({
         // The service does not eager-load these (intentional — see comment in
         // getDefaultGetByIdRelations), so we fetch them here the same way the
         // public getBySlug route does.
-        const [amenitiesData, featuresData] = await Promise.all([
+        const [amenitiesData, featuresData, unitFields] = await Promise.all([
             fetchAdminAmenities(accommodation.id),
-            fetchAdminFeatures(accommodation.id)
+            fetchAdminFeatures(accommodation.id),
+            readAdminDetailUnitFields({ accommodation })
         ]);
 
         return {
             ...accommodation,
+            ...unitFields,
             amenities: amenitiesData.length > 0 ? amenitiesData : undefined,
             features: featuresData.length > 0 ? featuresData : undefined
         };

@@ -5,6 +5,7 @@ import { EntityType } from '@/components/table/DataTable';
 import { getPublicationStatusFilterOptions } from '@/features/listing/config/publication-status-options';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type Accommodation, AccommodationListItemSchema } from '../schemas/accommodations.schemas';
+import { getAccommodationFamilyFilterOptions } from './accommodation-family-options';
 import { createAccommodationsColumns } from './accommodations.columns';
 
 /**
@@ -51,6 +52,13 @@ export const accommodationsConfig: EntityConfig<Accommodation> = {
                     { value: 'MOTEL', labelKey: 'admin-filters.accommodationType.motel' },
                     { value: 'RESORT', labelKey: 'admin-filters.accommodationType.resort' }
                 ]
+            },
+            {
+                paramKey: 'family',
+                labelKey: 'admin-filters.accommodationFamily.label',
+                type: 'select',
+                order: 2,
+                options: [...getAccommodationFamilyFilterOptions()]
             },
             {
                 // The link from a user's page opens the list with it (HOS-4164).

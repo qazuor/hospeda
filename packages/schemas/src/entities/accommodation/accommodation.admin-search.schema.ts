@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
 import { createBooleanQueryParam } from '../../common/boolean-params.js';
+import { ACCOMMODATION_FAMILIES } from '../../enums/accommodation-family.enum.js';
 import { AccommodationTypeEnumSchema } from '../../enums/index.js';
 import { PublicationStatusEnum } from '../../enums/publication-status.enum.js';
 
@@ -40,6 +41,12 @@ export const AccommodationAdminSearchSchema = AdminSearchBaseSchema.extend({
 
     /** Filter by accommodation type */
     type: AccommodationTypeEnumSchema.optional().describe('Filter by accommodation type'),
+
+    /**
+     * Filter by category (HOS-55): the stored value, so a complex and a hotel are asked for
+     * apart. Not the `SINGLE` or `MULTI` of the public search. Absent means every category.
+     */
+    family: z.enum(ACCOMMODATION_FAMILIES).optional().describe('Filter by category'),
 
     /** Filter by destination UUID */
     destinationId: z

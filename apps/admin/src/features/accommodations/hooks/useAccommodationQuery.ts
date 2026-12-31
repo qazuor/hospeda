@@ -17,6 +17,25 @@ import {
  */
 
 /**
+ * HOS-55: only the detail says how many units a complex or hotel has and whether one is ready. The
+ * answer of an edit leaves both out, and an edit of the listing changes neither, so they stay.
+ */
+function keepUnitFacts({
+    cached,
+    updated
+}: {
+    readonly cached: AccommodationCore | undefined;
+    readonly updated: AccommodationCore;
+}): AccommodationCore {
+    if ((updated.family ?? 'SINGLE') === 'SINGLE') return updated;
+    return {
+        ...updated,
+        unitCount: updated.unitCount ?? cached?.unitCount,
+        hasReadyUnit: updated.hasReadyUnit ?? cached?.hasReadyUnit
+    };
+}
+
+/**
  * Hook for fetching a single accommodation by ID
  */
 export const useAccommodationQuery = (
@@ -274,7 +293,11 @@ export const useUpdateAccommodationMutation = (id: string) => {
         },
         onSuccess: (updatedAccommodation) => {
             // Update the cache with the accommodation data
-            queryClient.setQueryData(accommodationQueryKeys.detail(id), updatedAccommodation);
+            queryClient.setQueryData(
+                accommodationQueryKeys.detail(id),
+                (cached: AccommodationCore | undefined) =>
+                    keepUnitFacts({ cached, updated: updatedAccommodation })
+            );
 
             // Invalidate lists to reflect changes
             queryClient.invalidateQueries({ queryKey: invalidateAccommodationLists() });
@@ -313,7 +336,11 @@ export const useVerifyAccommodationMutation = (id: string) => {
         },
         onSuccess: (updatedAccommodation) => {
             // Update the cache with the accommodation data
-            queryClient.setQueryData(accommodationQueryKeys.detail(id), updatedAccommodation);
+            queryClient.setQueryData(
+                accommodationQueryKeys.detail(id),
+                (cached: AccommodationCore | undefined) =>
+                    keepUnitFacts({ cached, updated: updatedAccommodation })
+            );
 
             // Invalidate lists to reflect changes
             queryClient.invalidateQueries({ queryKey: invalidateAccommodationLists() });
