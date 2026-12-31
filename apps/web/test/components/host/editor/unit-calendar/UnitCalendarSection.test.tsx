@@ -203,7 +203,7 @@ describe('UnitCalendarSection', () => {
         const user = userEvent.setup({ delay: null });
         await renderCalendar({ onDayOpen, onBarOpen: vi.fn() });
         expect(bars()).toHaveLength(3);
-        const more = day('Ver las 6 ocupaciones del 10 de enero');
+        const more = day('Ver todas las ocupaciones del 10 de enero: 6');
         expect(more).toHaveTextContent('+3 más');
         await user.click(more);
         expect(onDayOpen).toHaveBeenCalledExactlyOnceWith(

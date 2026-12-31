@@ -360,7 +360,7 @@ describe('creating a group', () => {
             /Las demás cabañas de tu ficha tienen el precio en USD/
         ],
         ['UNIT_COUNT_EXCEEDED', { max: 300 }, /hasta 300 cabañas en total/],
-        ['UNIT_COUNT_EXCEEDED', { max: 50 }, /50 grupos de cabañas por ficha/],
+        ['UNIT_COUNT_EXCEEDED', { max: 50 }, /máximo de grupos de cabañas por ficha: 50/],
         ['BED_SALE_REQUIRES_HOTEL', undefined, /Solo un hotel o un hostel/]
     ])('explains %s %o and keeps what was typed', async (code, details, message) => {
         answers[CREATE] = fail(422, code, details);
