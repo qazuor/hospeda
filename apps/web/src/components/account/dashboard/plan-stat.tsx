@@ -87,12 +87,15 @@ export async function resolvePlanStat({
         ]);
         const subscriptions = mine?.ok ? mine.data.subscriptions : [];
         const grants = mine?.ok ? (mine.data.permanentGrants ?? []) : [];
+        // The server tells a declined signup here, never as a `subscriptions` row.
+        const declined = mine?.ok ? (mine.data.declinedSignups ?? []) : [];
         const agreed = agreements ?? [];
         const statsNamesNoPlan =
             stats.plan === null &&
             stats.activeSubscriptionsCount === 0 &&
             !stats.subscriptions?.length;
-        if (agreements === null && grants.length === 0 && statsNamesNoPlan) return null;
+        const unreadAndNoStatsPlan = agreements === null && statsNamesNoPlan;
+        if (unreadAndNoStatsPlan && grants.length === 0 && declined.length === 0) return null;
         if (showSubscriptionDates) {
             subscriptionDateStep = resolveHostPlanDateStep({
                 rows: [...subscriptions, ...agreed],
@@ -100,14 +103,23 @@ export async function resolvePlanStat({
                 now: Date.now()
             });
         }
-        if (grants.length > 0 || agreed.length > 0) {
+        // Unread agreements and only a decline: list it here, the stats fallback would say «free».
+        if (grants.length > 0 || agreed.length > 0 || (unreadAndNoStatsPlan && declined.length)) {
             // As the stats read does: a plan-change checkout is not a second subscription.
-            const held = subscriptions
-                .filter((row) => row.status !== 'PENDING_AUTHORIZATION' || !row.predecessorId)
-                .map((row) => ({
-                    ...row,
-                    state: resolveSubscriptionStatusText({ status: row.status, t })
-                }));
+            const held = [
+                ...subscriptions.filter(
+                    (row) => row.status !== 'PENDING_AUTHORIZATION' || !row.predecessorId
+                ),
+                ...declined.map(({ subscriptionId, vertical, plan }) => ({
+                    id: subscriptionId,
+                    vertical,
+                    plan,
+                    status: 'CHARGE_DECLINED' as const
+                }))
+            ].map((row) => ({
+                ...row,
+                state: resolveSubscriptionStatusText({ status: row.status, t })
+            }));
             const action = held.map((row) => row.state.action).find((text) => text !== null);
             return {
                 viewAll: grants.length + held.length + agreed.length > 1,

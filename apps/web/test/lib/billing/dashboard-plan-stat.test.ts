@@ -321,10 +321,11 @@ describe('HOS-3460 account plan card with an agreed plan', () => {
         {
             paymentMethod = 'CARD',
             nextChargeAt = null as string | null,
-            showSubscriptionDates = false
+            showSubscriptionDates = false,
+            declinedSignups = [] as readonly unknown[]
         } = {}
     ) {
-        listMine.mockResolvedValue({ ok: true, data: { subscriptions } });
+        listMine.mockResolvedValue({ ok: true, data: { subscriptions, declinedSignups } });
         agreementsMine.mockResolvedValue({
             ok: true,
             data: {
@@ -409,9 +410,90 @@ describe('HOS-3460 account plan card with an agreed plan', () => {
         ...extra
     });
 
+    const stat = (key: string) =>
+        renderToStaticMarkup(
+            createElement(Fragment, null, t(`account.pages.dashboard.stats.${key}` as never))
+        );
+    /** A declined signup as the server sends it: outside `subscriptions`. */
+    const declined = {
+        subscriptionId: 'declined-1',
+        vertical: 'accommodation',
+        plan: { slug: 'x', name: 'Posada' }
+    };
+    const grant = { vertical: 'venue', plan: { slug: 'g', name: 'Regalado' } };
+
+    function expectDeclined(html: string) {
+        expect(html).toContain(`Posada · ${stat('chargeDeclinedStatus')}`);
+        expect(html).toContain(stat('chargeDeclinedAction'));
+    }
+
+    it('lists a declined signup next to an agreement', async () => {
+        const { html, viewAll } = await card('ACTIVE', [], { declinedSignups: [declined] });
+
+        expectDeclined(html);
+        expect(viewAll).toBe(true);
+    });
+
+    async function withGrant({
+        agreements,
+        declinedSignups = []
+    }: {
+        readonly agreements: unknown;
+        readonly declinedSignups?: readonly unknown[];
+    }) {
+        listMine.mockResolvedValue({
+            ok: true,
+            data: { subscriptions: [], permanentGrants: [grant], declinedSignups }
+        });
+        agreementsMine.mockResolvedValue(agreements);
+        const result = await resolvePlanStat({
+            stats: { plan: null, activeSubscriptionsCount: 0, subscriptions: [] } as never,
+            planNames: {},
+            locale: 'es',
+            t
+        });
+        if (!result) throw new Error('expected a plan card');
+        const html = renderToStaticMarkup(createElement(Fragment, null, result.stat.value));
+        return { ...result, html };
+    }
+
+    it('lists a declined signup next to a permanent grant', async () => {
+        const { html, viewAll } = await withGrant({
+            agreements: { ok: true, data: { agreements: [] } },
+            declinedSignups: [declined]
+        });
+
+        expectDeclined(html);
+        expect(viewAll).toBe(true);
+    });
+
+    it('still shows a permanent grant when the agreements cannot be read', async () => {
+        const { html } = await withGrant({ agreements: { ok: false } });
+
+        expect(html).toContain('Regalado');
+    });
+
+    it('shows a declined signup, never «free», when the agreements cannot be read', async () => {
+        listMine.mockResolvedValue({
+            ok: true,
+            data: { subscriptions: [], declinedSignups: [declined] }
+        });
+        agreementsMine.mockResolvedValue({ ok: false });
+
+        const result = await resolvePlanStat({
+            stats: { plan: null, activeSubscriptionsCount: 0, subscriptions: [] } as never,
+            planNames: {},
+            locale: 'es',
+            t
+        });
+
+        expectDeclined(
+            renderToStaticMarkup(createElement(Fragment, null, result?.stat.value as never))
+        );
+    });
+
     it.each([
         ['SUSPENDED', 'suspendedStatus', null],
-        ['CHARGE_DECLINED', 'chargeDeclinedStatus', 'chargeDeclinedAction'],
         ['PENDING_AUTHORIZATION', 'pendingAuthorizationStatus', 'pendingAuthorizationAction']
     ])('keeps the %s state of a subscription next to it', async (status, label, action) => {
         const { html } = await card('ACTIVE', [held(status)]);
