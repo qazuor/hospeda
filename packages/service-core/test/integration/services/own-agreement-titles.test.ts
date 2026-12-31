@@ -87,6 +87,17 @@ describe('HOS-3460 readOwnAgreementTitles', () => {
         expect(titles[0]?.nextChargeAt).toEqual(dated ? at : null);
     });
 
+    it('answers nothing for an offer whose payer is still pending', async () => {
+        const f = await seedAgreement({
+            tx: getServiceTestDb(),
+            lines: [{ vertical: V.VENUE }],
+            state: 'PENDING',
+            paymentMethod: 'MANUAL'
+        });
+
+        expect(await readOwnAgreementTitles({ userId: f.userId })).toEqual({ titles: [] });
+    });
+
     it('answers nothing for an offer that was not activated', async () => {
         const { userId, actor } = await people();
         await offer(actor, offerRequest({ userId, lines: [await lineOf(V.VENUE)] }));
