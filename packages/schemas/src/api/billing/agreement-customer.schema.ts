@@ -31,96 +31,157 @@ export const AgreementAuthorizeBlockReasonSchema = z.enum([
     'NEW_PAID_SIGNUPS_FROZEN'
 ]);
 
+/** Where an offered agreement stands towards its customer's answer (A8). */
+export const AgreementResponseStateSchema = z.enum([
+    'READY',
+    'WAITING_FOR_TITLES',
+    'CLOSING',
+    'EXPIRED'
+]);
+
+/** A live title of the customer that holds the activation back. It carries no id. */
+const AgreementExistingTitleSchema = z.strictObject({
+    vertical: VerticalEnumSchema,
+    kind: z.enum(['SUBSCRIPTION', 'PERMANENT_GRANT']),
+    status: z.string(),
+    /** When its service already ends; null when unknown, never guessed. */
+    serviceEndsAt: z.string().datetime().nullable()
+});
+
+/** One adjustment the customer asked of the offered version. */
+const AgreementAdjustmentEntrySchema = z.strictObject({
+    requestId: z.string().uuid(),
+    message: z.string(),
+    createdAt: z.string().datetime()
+});
+
 export const AgreementsMineResponseSchema = z.strictObject({
-    /** At most two: one ACTIVE (its payer may be CANCEL_SCHEDULED) and one OFFERED (D14). ACTIVE first. */
-    agreements: z
-        .array(
-            z.strictObject({
-                agreementId: z.string().uuid(),
-                status: z.enum(['OFFERED', 'ACTIVE']),
-                tradeName: z.string(),
-                /** The ACTIVE version of an ACTIVE agreement (never an APPLYING one), the OFFERED one of an OFFERED agreement. */
-                version: z.strictObject({
-                    versionId: z.string().uuid(),
-                    paymentMethod: z.enum(['CARD', 'MANUAL']),
+    /**
+     * One ACTIVE (its payer may be CANCEL_SCHEDULED) and one OFFERED (D14), ACTIVE first, plus any
+     * withdrawn offer whose payment attempt is still being closed (`responseState: CLOSING`).
+     */
+    agreements: z.array(
+        z.strictObject({
+            agreementId: z.string().uuid(),
+            status: z.enum(['OFFERED', 'ACTIVE', 'WITHDRAWN']),
+            tradeName: z.string(),
+            /** The ACTIVE version of an ACTIVE agreement (never an APPLYING one), the OFFERED one of an OFFERED agreement. */
+            version: z.strictObject({
+                versionId: z.string().uuid(),
+                paymentMethod: z.enum(['CARD', 'MANUAL']),
+                amountMinor: z.number().int().positive(),
+                currency: z.literal('ARS'),
+                cycle: z.enum(['monthly', 'annual']),
+                lines: z.array(AgreementLineSummarySchema).min(1),
+                items: AgreementItemsSchema
+            }),
+            /** CARD and ACTIVE only: the DECREASE being applied (AC-3.16); `version` stays the ACTIVE one. null otherwise. */
+            pendingVersion: z
+                .strictObject({
                     amountMinor: z.number().int().positive(),
-                    currency: z.literal('ARS'),
-                    cycle: z.enum(['monthly', 'annual']),
-                    lines: z.array(AgreementLineSummarySchema).min(1),
-                    items: AgreementItemsSchema
-                }),
-                /** CARD and ACTIVE only: the DECREASE being applied (AC-3.16); `version` stays the ACTIVE one. null otherwise. */
-                pendingVersion: z
-                    .strictObject({
-                        amountMinor: z.number().int().positive(),
-                        status: z.literal('APPLYING')
+                    status: z.literal('APPLYING')
+                })
+                .nullable(),
+            /** The live payer of that version, or null when none (OFFERED: never pressed, or abandoned). */
+            payer: z
+                .strictObject({
+                    subscriptionId: z.string().uuid(),
+                    status: z.enum([
+                        'PENDING_AUTHORIZATION',
+                        'ACTIVE',
+                        'GRACE_PERIOD',
+                        'SUSPENDED',
+                        'CANCEL_SCHEDULED'
+                    ]),
+                    nextChargeAt: z.string().datetime().nullable(),
+                    graceEndsAt: z.string().datetime().nullable(),
+                    serviceEndsAt: z.string().datetime().nullable(),
+                    /** Masked declared payer email (e.g. j***@g***.com), null for MANUAL; protected only (AC-4.5). */
+                    declaredPayerEmailMasked: z.string().nullable(),
+                    /**
+                     * CARD: true while its checkout can be continued (PENDING_AUTHORIZATION, creation
+                     * applied, window open), so the card shows no email field (AC-3.18); false otherwise.
+                     */
+                    checkoutPending: z.boolean(),
+                    /**
+                     * CARD, PENDING_AUTHORIZATION only: why the provider refused the last creation
+                     * (`readCreationRejectionCause`), so a reload keeps the notice; null otherwise.
+                     */
+                    rejectionCause: SignupRejectionCauseSchema.nullable()
+                })
+                .nullable(),
+            /** MANUAL only: the open installment, the first one included (AC-12.14); null otherwise. */
+            openInstallment: z
+                .strictObject({
+                    amountMinor: z.number().int().positive(),
+                    periodStart: z.string().datetime(),
+                    /** Exclusive end, never printed: the offer window for the first, `suspendsAt` for the rest. */
+                    dueAt: z.string().datetime(),
+                    /** YYYY-MM-DD, the day before `dueAt`; the only date the screens print (the 10th when opened on the 1st). */
+                    lastPayableDay: z.string().date(),
+                    first: z.boolean()
+                })
+                .nullable(),
+            /**
+             * MANUAL with an open installment only: billing.manualPaymentInstructions, null when
+             * empty (default copy). Always null without an open installment: the client tells the
+             * two apart by `openInstallment` and then shows no payment instructions.
+             */
+            howToPay: z.string().nullable(),
+            /** null for ACTIVE and for MANUAL; for a CARD OFFERED, whether "Authorize" is enabled. */
+            authorize: z
+                .discriminatedUnion('allowed', [
+                    z.strictObject({ allowed: z.literal(true) }),
+                    z.strictObject({
+                        allowed: z.literal(false),
+                        reason: AgreementAuthorizeBlockReasonSchema,
+                        /** Only with AGREEMENT_PREVIOUS_NOT_ENDED. */
+                        previousAgreementId: z.string().uuid().optional(),
+                        /** Only with AGREEMENT_PREVIOUS_NOT_ENDED: the old payer's service_ends_at. */
+                        availableAfter: z.string().datetime().optional(),
+                        /** Only with the two VERTICAL_HAS_* reasons (the customer's own rows). */
+                        blockingVerticals: z.array(VerticalEnumSchema).optional()
                     })
-                    .nullable(),
-                /** The live payer of that version, or null when none (OFFERED: never pressed, or abandoned). */
-                payer: z
-                    .strictObject({
-                        subscriptionId: z.string().uuid(),
-                        status: z.enum([
-                            'PENDING_AUTHORIZATION',
-                            'ACTIVE',
-                            'GRACE_PERIOD',
-                            'SUSPENDED',
-                            'CANCEL_SCHEDULED'
-                        ]),
-                        nextChargeAt: z.string().datetime().nullable(),
-                        graceEndsAt: z.string().datetime().nullable(),
-                        serviceEndsAt: z.string().datetime().nullable(),
-                        /** Masked declared payer email (e.g. j***@g***.com), null for MANUAL; protected only (AC-4.5). */
-                        declaredPayerEmailMasked: z.string().nullable(),
-                        /**
-                         * CARD: true while its checkout can be continued (PENDING_AUTHORIZATION, creation
-                         * applied, window open), so the card shows no email field (AC-3.18); false otherwise.
-                         */
-                        checkoutPending: z.boolean(),
-                        /**
-                         * CARD, PENDING_AUTHORIZATION only: why the provider refused the last creation
-                         * (`readCreationRejectionCause`), so a reload keeps the notice; null otherwise.
-                         */
-                        rejectionCause: SignupRejectionCauseSchema.nullable()
-                    })
-                    .nullable(),
-                /** MANUAL only: the open installment, the first one included (AC-12.14); null otherwise. */
-                openInstallment: z
-                    .strictObject({
-                        amountMinor: z.number().int().positive(),
-                        periodStart: z.string().datetime(),
-                        /** Exclusive end, never printed: the offer window for the first, `suspendsAt` for the rest. */
-                        dueAt: z.string().datetime(),
-                        /** YYYY-MM-DD, the day before `dueAt`; the only date the screens print (the 10th when opened on the 1st). */
-                        lastPayableDay: z.string().date(),
-                        first: z.boolean()
-                    })
-                    .nullable(),
-                /**
-                 * MANUAL with an open installment only: billing.manualPaymentInstructions, null when
-                 * empty (default copy). Always null without an open installment: the client tells the
-                 * two apart by `openInstallment` and then shows no payment instructions.
-                 */
-                howToPay: z.string().nullable(),
-                /** null for ACTIVE and for MANUAL; for a CARD OFFERED, whether "Authorize" is enabled. */
-                authorize: z
-                    .discriminatedUnion('allowed', [
-                        z.strictObject({ allowed: z.literal(true) }),
-                        z.strictObject({
-                            allowed: z.literal(false),
-                            reason: AgreementAuthorizeBlockReasonSchema,
-                            /** Only with AGREEMENT_PREVIOUS_NOT_ENDED. */
-                            previousAgreementId: z.string().uuid().optional(),
-                            /** Only with AGREEMENT_PREVIOUS_NOT_ENDED: the old payer's service_ends_at. */
-                            availableAfter: z.string().datetime().optional(),
-                            /** Only with the two VERTICAL_HAS_* reasons (the customer's own rows). */
-                            blockingVerticals: z.array(VerticalEnumSchema).optional()
-                        })
-                    ])
-                    .nullable()
-            })
-        )
-        .max(2)
+                ])
+                .nullable(),
+            /** null for an ACTIVE agreement. */
+            responseState: AgreementResponseStateSchema.nullable(),
+            /** null while waiting for titles, and when no window was ever opened. */
+            responseExpiresAt: z.string().datetime().nullable(),
+            interestRecorded: z.boolean(),
+            /** History of the shown version only. */
+            adjustmentRequests: z.array(AgreementAdjustmentEntrySchema),
+            existingTitles: z.array(AgreementExistingTitleSchema),
+            /** False once closing or expired, and under read-only impersonation. */
+            canRespond: z.boolean(),
+            /** MANUAL only: the issued installment lapsed; unlike waiting, nothing reissues it. */
+            installmentLapsed: z.boolean()
+        })
+    )
+});
+
+/** Query of the continuation preview: the offered version being looked at. */
+export const AgreementContinuationPreviewQuerySchema = z.strictObject({
+    versionId: z.string().uuid()
+});
+
+/** What continuing without the agreement certainly means (AC-19.6). */
+export const AgreementContinuationConsequenceSchema = z.enum([
+    'SEPARATE_SUBSCRIPTIONS',
+    'PUBLIC_PRICES_APPLY',
+    'BILLING_DATES_MAY_DIFFER',
+    'BILLING_DATES_DIFFER'
+]);
+
+export const AgreementContinuationPreviewSchema = z.strictObject({
+    versionId: z.string().uuid(),
+    itemsForgone: z.strictObject({
+        lines: z.array(AgreementLineSummarySchema).min(1),
+        items: AgreementItemsSchema
+    }),
+    billingConsequences: z.array(AgreementContinuationConsequenceSchema),
+    /** No public quote exists yet (A8.26): no price claim can be made. */
+    comparison: z.null()
 });
 
 const AgreementLinkSummarySchema = z.strictObject({
@@ -183,6 +244,8 @@ export type AgreementLineSummary = z.infer<typeof AgreementLineSummarySchema>;
 export type AgreementItems = z.infer<typeof AgreementItemsSchema>;
 export type AgreementAuthorizeBlockReason = z.infer<typeof AgreementAuthorizeBlockReasonSchema>;
 export type AgreementsMineResponse = z.infer<typeof AgreementsMineResponseSchema>;
+export type AgreementResponseState = z.infer<typeof AgreementResponseStateSchema>;
+export type AgreementContinuationPreview = z.infer<typeof AgreementContinuationPreviewSchema>;
 export type AgreementLinkResolveResponse = z.infer<typeof AgreementLinkResolveResponseSchema>;
 export type AgreementLinkAuthorizeResponse = z.infer<typeof AgreementLinkAuthorizeResponseSchema>;
 export type AgreementAuthorizeResponse = z.infer<typeof AgreementAuthorizeResponseSchema>;

@@ -9,6 +9,7 @@ import { readCreationRejectionCause } from '../subscription/resolve-live-commitm
 import { evaluateAgreementAuthorize } from './evaluate-agreement-authorize';
 import { readAgreementHowToPay } from './read-agreement-how-to-pay';
 import { readAgreementOpenInstallment } from './read-agreement-open-installment';
+import { readAgreementResponse } from './read-agreement-response.service';
 import { isCheckoutPending, maskPayerEmail } from './resolve-agreement-payer-reuse';
 
 /**
@@ -19,6 +20,8 @@ import { isCheckoutPending, maskPayerEmail } from './resolve-agreement-payer-reu
 export async function readOwnAgreements(input: {
     readonly userId: string;
     readonly now: Date;
+    /** A read-only impersonation sees the state and no response controls. */
+    readonly impersonated?: boolean;
     readonly tx?: DrizzleClient;
 }): Promise<AgreementsMineResponse> {
     const tx = input.tx ?? getDb();
@@ -33,8 +36,9 @@ export async function readOwnAgreements(input: {
                 ? rows.pending.find(({ agreementId }) => agreementId === agreement.id)
                 : null;
         let authorize = null;
-        if (agreement.status === 'OFFERED' && version.paymentMethod === 'CARD') {
-            try {
+        let response: Awaited<ReturnType<typeof readAgreementResponse>>;
+        try {
+            if (agreement.status === 'OFFERED' && version.paymentMethod === 'CARD') {
                 const verdict = await evaluateAgreementAuthorize({
                     tx,
                     agreementId: agreement.id,
@@ -45,19 +49,27 @@ export async function readOwnAgreements(input: {
                     const { blocking: _, ...publicVerdict } = verdict;
                     authorize = publicVerdict;
                 }
-            } catch (error) {
-                // An offer can close between the batched list and the dry run. Omit only that
-                // stale entry; infrastructure failures and other domain refusals still propagate.
-                if (
-                    error instanceof ServiceError &&
-                    (error.code === ServiceErrorCode.NOT_FOUND ||
-                        (error.code === ServiceErrorCode.ALREADY_EXISTS &&
-                            (error.reason === 'AGREEMENT_NOT_LIVE' ||
-                                error.reason === 'AGREEMENT_VERSION_NOT_OFFERED')))
-                )
-                    continue;
-                throw error;
             }
+            response = await readAgreementResponse({
+                tx,
+                agreementId: agreement.id,
+                agreementStatus: agreement.status,
+                version,
+                now: input.now,
+                impersonated: input.impersonated ?? false
+            });
+        } catch (error) {
+            // An offer can close between the batched list and the dry run. Omit only that
+            // stale entry; infrastructure failures and other domain refusals still propagate.
+            if (
+                error instanceof ServiceError &&
+                (error.code === ServiceErrorCode.NOT_FOUND ||
+                    (error.code === ServiceErrorCode.ALREADY_EXISTS &&
+                        (error.reason === 'AGREEMENT_NOT_LIVE' ||
+                            error.reason === 'AGREEMENT_VERSION_NOT_OFFERED')))
+            )
+                continue;
+            throw error;
         }
         const openInstallment = await readAgreementOpenInstallment({ tx, payer });
         entries.push({
@@ -105,6 +117,7 @@ export async function readOwnAgreements(input: {
                   }
                 : null,
             authorize,
+            ...response,
             openInstallment,
             howToPay: openInstallment ? await readAgreementHowToPay({ tx }) : null
         });

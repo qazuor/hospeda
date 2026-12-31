@@ -116,6 +116,7 @@ export {
     type AbandonAgreementVersionResult,
     abandonAgreementVersion
 } from './billing/agreement/abandon-agreement-version.service.ts';
+export { readAgreementContinuationPreview } from './billing/agreement/agreement-continuation-preview.service';
 export type { AgreementResponsePorts } from './billing/agreement/agreement-customer-response';
 export type { AgreementExitStatus } from './billing/agreement/agreement-exit';
 export { readAgreementPublicationBlock } from './billing/agreement/agreement-publication-policy';

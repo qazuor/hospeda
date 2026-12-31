@@ -68,4 +68,18 @@ describe('resolveAgreedPlanView', () => {
         entry.version.paymentMethod = 'MANUAL';
         expect(resolveAgreedPlanView(entry)).toBe(status);
     });
+
+    it('tells a waiting manual offer apart from a lapsed installment, and shows a closing one', () => {
+        const manual = agreementEntry().version;
+        const version = { ...manual, paymentMethod: 'MANUAL' as const };
+        const waiting = agreementEntry({ version, responseState: 'WAITING_FOR_TITLES' });
+
+        expect(resolveAgreedPlanView(waiting)).toBe('WAITING_FOR_TITLES');
+        expect(resolveAgreedPlanView({ ...waiting, installmentLapsed: true })).toBe(
+            'MANUAL_OFFER_EXPIRED'
+        );
+        expect(
+            resolveAgreedPlanView(agreementEntry({ status: 'WITHDRAWN', responseState: 'CLOSING' }))
+        ).toBe('CLOSING');
+    });
 });

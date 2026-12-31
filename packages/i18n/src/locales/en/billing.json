@@ -1367,6 +1367,8 @@
             "GRACE_PERIOD": "You have a payment due",
             "SUSPENDED": "Your agreed plan is suspended",
             "CANCEL_SCHEDULED": "Your agreed plan has a scheduled end date",
+            "WAITING_FOR_TITLES": "You cannot activate this agreement yet",
+            "CLOSING": "We are closing the payment attempt. We will let you know when you can continue.",
             "PENDING_PRICE": "We are confirming your agreement's new price"
         },
         "link": {

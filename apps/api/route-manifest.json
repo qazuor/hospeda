@@ -3602,6 +3602,10 @@
             "path": "/api/v1/protected/billing/agreements/:agreementId/authorize"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/billing/agreements/:agreementId/continuation-preview"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/billing/agreements/:agreementId/continue-without"
         },

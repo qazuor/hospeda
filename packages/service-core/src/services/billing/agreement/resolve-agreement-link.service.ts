@@ -12,9 +12,11 @@ import {
     assertAgreementLinkAlive,
     readAgreementLinkFacts
 } from './agreement-link-resolution';
+import { readAgreementActivationBlock } from './agreement-response-window';
 import { evaluateAgreementAuthorize } from './evaluate-agreement-authorize';
 import { readAgreementHowToPay } from './read-agreement-how-to-pay';
 import { readAgreementOpenInstallment } from './read-agreement-open-installment';
+import { wasAgreementPayerIssued } from './read-agreement-response.service';
 
 const logger = createLogger('agreement-link-resolve');
 
@@ -42,7 +44,8 @@ export async function resolveAgreementLink(input: {
                 'Agreement link authorization blocked'
             );
     }
-    const state = decideAgreementLinkState({ facts, blocked });
+    const manualFacts = facts.paymentMethod === 'MANUAL' ? await readManualLinkFacts(target) : {};
+    const state = decideAgreementLinkState({ facts: { ...facts, ...manualFacts }, blocked });
     if (typeof state !== 'string')
         throw new ServiceError(
             ServiceErrorCode.GONE,
@@ -100,6 +103,17 @@ export async function resolveAgreementLink(input: {
         cycle: terms.version.cycle,
         linkExpiresAt: facts.link.expiresAt.toISOString()
     });
+}
+
+/** Whether a MANUAL offer is still waiting: never issued, or a title would refuse it today. */
+async function readManualLinkFacts(target: { readonly versionId: string }) {
+    const tx = getDb();
+    const neverIssued = !(await wasAgreementPayerIssued({ tx, versionId: target.versionId }));
+    const terms = await agreementModel.findVersionWithLines({ tx, versionId: target.versionId });
+    const activationBlocked = terms
+        ? (await readAgreementActivationBlock({ tx, terms })).blocked
+        : false;
+    return { neverIssued, activationBlocked };
 }
 
 /** A concurrently closed offer must still use the link's public 404/410 precedence. */
