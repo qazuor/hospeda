@@ -302,6 +302,9 @@
         "accept": "Ver em português",
         "dismiss": "Fechar o aviso de idioma"
     },
+    "feedback": {
+        "paused": "Os relatos estão pausados no momento."
+    },
     "preferenceErrors": {
         "languageNotSaved": "Não conseguimos salvar o idioma na sua conta. Tente novamente.",
         "themeNotSaved": "Não conseguimos salvar o tema na sua conta. Tente novamente."

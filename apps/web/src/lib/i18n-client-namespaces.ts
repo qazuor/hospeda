@@ -465,6 +465,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'ui.actions',
     'ui.errors',
     'ui.favorite',
+    // HOS-3700: the notice shown while problem reports are paused.
+    'ui.feedback',
     'ui.filter',
     'ui.listing',
     'ui.preferenceErrors',
