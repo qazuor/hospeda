@@ -1,0 +1,50 @@
+---
+/**
+ * @file acuerdo/index.astro
+ * @description The signed link of a commercial agreement (HOS-3464). The token travels only in
+ * the URL fragment (`#t=`), which the island removes before calling the API.
+ *
+ * Unlisted and private: `noindex,nofollow`, `Referrer-Policy: no-referrer`, no analytics, no
+ * recorder, out of the sitemap. Session-blind: copy only, no session, cookie or API read here.
+ *
+ * @route /{lang}/acuerdo/
+ * @rendering SSR + Cloudflare cache (static class)
+ */
+
+import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
+import SEOHead from '@/components/seo/SEOHead.astro';
+import { AgreementLinkPage } from '@/components/agreement-link/AgreementLinkPage.client';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { getSiteUrl } from '@/lib/env';
+import { CACHE_TAG_SITE_CONFIG } from '@repo/cache-tags';
+import { applyCacheHeaders } from '@/lib/cache/response-cache';
+
+const locale = Astro.locals.locale as SupportedLocale;
+const { t } = createTranslations(locale);
+
+applyCacheHeaders({
+	locals: Astro.locals,
+	headers: Astro.response.headers,
+	cacheable: true,
+	cacheClass: 'static',
+	tags: [CACHE_TAG_SITE_CONFIG]
+});
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+
+const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/acuerdo/`;
+---
+
+<StandaloneLayout locale={locale} analytics={false}>
+	<SEOHead
+		slot="head"
+		title={t('billing.agreements.summary.title')}
+		description={t('billing.agreements.link.valid')}
+		canonical={canonical}
+		locale={locale}
+		noindex
+		nofollow
+	/>
+	<meta slot="head" name="referrer" content="no-referrer" />
+	<AgreementLinkPage client:load locale={locale} />
+</StandaloneLayout>

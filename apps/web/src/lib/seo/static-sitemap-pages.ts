@@ -186,6 +186,9 @@ export const NON_SITEMAP_STATIC_PAGES: Readonly<Record<string, StaticSitemapExcl
     // HOS-3217: unlisted sales stats page. NOT in SITEMAP_EXCLUDED_PATHS on purpose: that
     // list also emits a robots.txt `Disallow`, and a crawler must be able to read the noindex.
     '/estadisticas/': 'noindex',
+    // HOS-3464 / HOS-3462: signed agreement link and the payment return page. Not in robots.txt,
+    // so a crawler can read the noindex.
+    '/acuerdo/': 'noindex',
     '/alojamientos/comparar/': 'noindex',
     '/comer-y-salir/comparar/': 'noindex',
     '/experiencias/comparar/': 'noindex',

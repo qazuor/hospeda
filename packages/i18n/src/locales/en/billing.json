@@ -1386,7 +1386,9 @@
             "valid": "This is your agreed plan with Hospeda",
             "manualPaymentDue": "Pay the first installment to activate your agreement",
             "noLongerValid": "This link is no longer available. Contact Hospeda.",
-            "blocked": "This agreement cannot be authorized right now. Contact Hospeda."
+            "blocked": "This agreement cannot be authorized right now. Contact Hospeda.",
+            "expires": "This link expires on {{date}}.",
+            "readFailed": "We could not load your agreement. Please try again in a few minutes."
         },
         "checkout": {
             "authorize": "Authorize",
