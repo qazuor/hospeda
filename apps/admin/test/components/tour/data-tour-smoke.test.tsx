@@ -73,7 +73,7 @@ vi.mock('@tanstack/react-router', () => ({
         </a>
     ),
     useNavigate: () => vi.fn(),
-    useLocation: () => ({ pathname: '/dashboard' }),
+    useLocation: () => ({ pathname: '/pendientes' }),
     useRouter: () => ({ subscribe: vi.fn(() => vi.fn()) })
 }));
 
@@ -118,8 +118,8 @@ vi.mock('@/config/ia/validate', () => ({
                 id: 'inicio',
                 label: 'Inicio',
                 icon: 'HomeIcon',
-                route: '/dashboard',
-                defaultRoute: '/dashboard',
+                route: '/pendientes',
+                defaultRoute: '/pendientes',
                 sidebar: null
             },
             catalogo: {
@@ -132,7 +132,6 @@ vi.mock('@/config/ia/validate', () => ({
             }
         },
         sidebars: {},
-        dashboards: {},
         createActions: {
             'create-accommodation': {
                 id: 'create-accommodation',
@@ -156,7 +155,6 @@ vi.mock('@/hooks/use-current-role-config', () => ({
         enabled: true,
         label: 'Admin',
         mainMenu: ['inicio', 'catalogo'],
-        dashboard: 'adminDashboard',
         topbar: { showSearch: true, showQuickCreate: 'all', accountInMenu: false },
         mobile: { bottomNav: ['inicio', 'catalogo'], fab: null },
         labelOverrides: {}

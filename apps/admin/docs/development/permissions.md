@@ -420,7 +420,7 @@ export function useRequireRole(requiredRole: Role) {
 
   useEffect(() => {
     if (!hasRole(requiredRole)) {
-      navigate({ to: '/dashboard' });
+      navigate({ to: '/pendientes' });
     }
   }, [hasRole, requiredRole, navigate]);
 
@@ -590,7 +590,7 @@ export function RoleGuard({ role, fallback = null, children }: RoleGuardProps) {
 export function Navigation() {
   return (
     <nav>
-      <Link to="/dashboard">Dashboard</Link>
+      <Link to="/pendientes">Pendientes</Link>
       <Link to="/accommodations">Accommodations</Link>
 
       <RoleGuard role="manager">
@@ -700,7 +700,7 @@ export const Route = createFileRoute('/_authed/_admin')({
 
     if (!authState.isAdmin) {
       throw redirect({
-        to: '/dashboard',
+        to: '/pendientes',
         search: {
           error: 'Insufficient permissions',
         },

@@ -2,7 +2,7 @@
  * useWhatsNew — single source of truth for all What's New surfaces.
  *
  * This hook is the **mandatory** data layer for every What's New UI surface in
- * the admin panel (modal, topbar badge, panel, dashboard card). Bypassing it
+ * the admin panel (modal, topbar badge, panel). Bypassing it
  * with an independent fetch is explicitly forbidden by SPEC-175 §7.1 / D10.
  *
  * Internals:
@@ -195,13 +195,8 @@ export function useWhatsNew(): UseWhatsNewReturn {
         },
 
         // On settle (success or error): invalidate so the server state is re-fetched.
-        // Also invalidate the dashboard source cache (`whats-new.recent`) so the
-        // dashboard card reflects the updated seen state (SPEC-175 T-016 note).
         onSettled: () => {
             queryClient.invalidateQueries({ queryKey });
-            // Prefix invalidation matches all ['dashboard', 'whats-new.recent', ...]
-            // query keys registered by the dashboard source (any role / scope).
-            queryClient.invalidateQueries({ queryKey: ['dashboard', 'whats-new.recent'] });
         }
     });
 

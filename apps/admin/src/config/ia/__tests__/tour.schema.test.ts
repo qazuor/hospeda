@@ -211,7 +211,7 @@ describe('TourSchema — welcome tours', () => {
     });
 
     it('rejects welcome tour WITH a route (must be absent)', () => {
-        const result = TourSchema.safeParse(makeWelcomeTour({ route: '/dashboard' }));
+        const result = TourSchema.safeParse(makeWelcomeTour({ route: '/pendientes' }));
         expect(result.success).toBe(false);
         if (!result.success) {
             const paths = result.error.issues.map((i) => i.path.join('.'));

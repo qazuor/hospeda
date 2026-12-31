@@ -93,7 +93,7 @@ Translation files are organized by namespace. Each JSON file in `locales/{locale
 
 **Auth namespace**: `auth-ui`
 
-**Admin namespaces**: `admin-auth`, `admin-billing`, `admin-common`, `admin-dashboard`, `admin-entities`, `admin-menu`, `admin-nav`, `admin-pages`, `admin-tables`, `admin-tabs`
+**Admin namespaces**: `admin-auth`, `admin-billing`, `admin-common`, `admin-entities`, `admin-menu`, `admin-nav`, `admin-pages`, `admin-tables`, `admin-tabs`
 
 ## Documentation Index
 

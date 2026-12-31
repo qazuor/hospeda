@@ -509,8 +509,8 @@ test.describe('Authentication', () => {
 
     await loginPage.login('test@example.com', 'password123');
 
-    // Verify redirected to dashboard
-    await expect(page).toHaveURL('/dashboard');
+    // Verify redirected to the pending work inbox
+    await expect(page).toHaveURL('/pendientes');
 
     // Verify user menu visible
     const userMenu = page.locator('[data-testid="user-menu"]');
@@ -577,7 +577,7 @@ export const test = base.extend<AuthFixture>({
     await loginPage.login('test@example.com', 'password123');
 
     // Wait for authentication
-    await page.waitForURL('/dashboard');
+    await page.waitForURL('/pendientes');
 
     // Use authenticated page
     await use(page);

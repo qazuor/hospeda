@@ -8,7 +8,7 @@
  * (D-3).
  *
  * - `?redirect=` (set by the `_authed` guard) is honoured only when it is a
- *   relative admin path; anything else lands on `/dashboard`.
+ *   relative admin path; anything else lands on `/pendientes`.
  * - Errors are mapped to translated messages by `resolveAdminSignInError`.
  * - An already signed-in admin never sees this page: the `/auth` layout
  *   (`routes/auth.tsx`) redirects every `/auth/*` but `forbidden` and

@@ -1206,7 +1206,7 @@ export class CacheWarmingManager {
       triggers: [
         {
           type: 'route-change',
-          condition: (ctx) => ctx.route === '/dashboard',
+          condition: (ctx) => ctx.route === '/pendientes',
         },
       ],
       priority: 10,

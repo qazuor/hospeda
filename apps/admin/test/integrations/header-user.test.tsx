@@ -50,7 +50,7 @@ vi.mock('@tanstack/react-router', () => ({
     useRouter: () => ({
         navigate: mockNavigate
     }),
-    useLocation: () => ({ pathname: '/dashboard' })
+    useLocation: () => ({ pathname: '/pendientes' })
 }));
 
 vi.mock('@/contexts/tour-context', () => ({

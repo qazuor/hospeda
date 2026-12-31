@@ -61,7 +61,7 @@ describe('cleanUmamiAddress', () => {
     });
 
     it.each([
-        ['/dashboard', '/dashboard'],
+        ['/pendientes', '/pendientes'],
         ['', ''],
         ['/list?', '/list?'],
         ['/list?ana%40example.test', '/list?[oculto]'],

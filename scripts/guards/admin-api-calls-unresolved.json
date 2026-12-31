@@ -854,14 +854,6 @@
         },
         {
             "kind": "query",
-            "file": "apps/admin/src/lib/dashboard-sources/whats-new.ts",
-            "method": "GET",
-            "route": "/api/v1/protected/whats-new",
-            "query": "locale",
-            "reason": "route has no documented query contract"
-        },
-        {
-            "kind": "query",
             "file": "apps/admin/src/lib/factories/createEntityHooks.ts",
             "method": "GET",
             "route": "searchParams",

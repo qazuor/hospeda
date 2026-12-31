@@ -412,7 +412,7 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
             'utf8'
         );
         const literals = adminRoutesLiterals(source);
-        expect(literals.get('dashboard.list')).toBe('/dashboard');
+        expect(literals.get('destinations.list')).toBe('/catalogo/destinos');
         expect(literals.get('subscriptions.list')).toBe('/clientes/suscripciones');
     });
 
