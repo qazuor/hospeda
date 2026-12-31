@@ -633,6 +633,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Send queued email_outbox rows: release expired 5-minute leases, apply the suppression hierarchy, send, and record each attempt in notification_log; escalate undeliverable transactional mail (HOS-1423).'
     },
     {
+        name: 'direct-email-group-sender',
+        displayName: 'Envío de correos a un grupo',
+        category: 'notifications',
+        schedule: '* * * * *',
+        description:
+            'Send the active group email, at most 50 people per minute counted in the database, and apply the delivery notices that arrived before their email was saved (HOS-3827).'
+    },
+    {
         name: 'integration-event-retention',
         displayName: 'Retención de eventos de integraciones',
         category: 'system',

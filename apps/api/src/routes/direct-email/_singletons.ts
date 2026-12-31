@@ -10,6 +10,7 @@
 import { ServiceErrorCode } from '@repo/schemas';
 import {
     DirectEmailAudienceService,
+    DirectEmailGroupSender,
     DirectEmailGroupService,
     DirectEmailMessageService,
     DirectEmailSuppressionService,
@@ -27,6 +28,7 @@ import { apiLogger } from '../../utils/logger';
 let cachedMessageService: DirectEmailMessageService | null = null;
 let cachedAudienceService: DirectEmailAudienceService | null = null;
 let cachedGroupService: DirectEmailGroupService | null = null;
+let cachedGroupSender: DirectEmailGroupSender | null = null;
 let cachedTemplateService: DirectEmailTemplateService | null = null;
 let cachedSuppressionService: DirectEmailSuppressionService | null = null;
 
@@ -90,6 +92,28 @@ export function getDirectEmailGroupService(): DirectEmailGroupService {
 }
 
 /**
+ * Process-wide {@link DirectEmailGroupSender}, the engine the cron runs. It keeps no state
+ * between runs, so a scheduled and a manual run can share it.
+ *
+ * @returns The sender, or `null` without an email key: every person would count as rejected
+ *   and the send would stop itself for good
+ */
+export function getDirectEmailGroupSender(): DirectEmailGroupSender | null {
+    if (!env.HOSPEDA_EMAIL_API_KEY) return null;
+    if (!cachedGroupSender) {
+        cachedGroupSender = new DirectEmailGroupSender(
+            { logger: apiLogger },
+            {
+                mailer: createDirectEmailMailer(),
+                siteUrl: siteUrl(),
+                messageService: getDirectEmailMessageService()
+            }
+        );
+    }
+    return cachedGroupSender;
+}
+
+/**
  * Process-wide {@link DirectEmailTemplateService}.
  *
  * @returns The service
@@ -146,6 +170,7 @@ export function _resetDirectEmailSingletons(): void {
     cachedMessageService = null;
     cachedAudienceService = null;
     cachedGroupService = null;
+    cachedGroupSender = null;
     cachedTemplateService = null;
     cachedSuppressionService = null;
 }
