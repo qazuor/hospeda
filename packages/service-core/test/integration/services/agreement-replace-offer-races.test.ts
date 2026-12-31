@@ -146,3 +146,28 @@ describe('a customer who authorizes while staff replaces the offer', () => {
         expect(rows.every((row) => row.agreementVersionId !== x.versionId)).toBe(true);
     });
 });
+
+describe('a database error while replacing', () => {
+    it.each([
+        ['the validation', 'lockAgreement'],
+        ['the write', 'insertVersion']
+    ] as const)('leaves %s without the query or its parameters', async (_name, method) => {
+        const x = await race({ amountMinor: 60_000 });
+        const item = 'Photo session';
+        vi.spyOn(db.agreementModel, method).mockRejectedValue(
+            Object.assign(new Error(`query failed, params: ${item}`), {
+                params: [item],
+                cause: { code: '23514' }
+            })
+        );
+
+        const error = await x.replace().catch((raw: unknown) => raw);
+
+        expect(error).toMatchObject({
+            code: 'INTERNAL_ERROR',
+            reason: 'AGREEMENT_ACCOUNT_WRITE_FAILED'
+        });
+        expect((error as Error).message).not.toContain(item);
+        expect(error).not.toHaveProperty('params');
+    });
+});

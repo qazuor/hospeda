@@ -96,9 +96,11 @@ export async function replaceAgreementOffer(
         terms
     };
     // Refusals come before the provider hears anything (AC-8.15).
-    await db.transaction(async (tx) => {
-        await lockAndValidate({ tx, replacement, now: ports.clock.now() });
-    });
+    await db
+        .transaction(async (tx) => {
+            await lockAndValidate({ tx, replacement, now: ports.clock.now() });
+        })
+        .catch((error: unknown) => mapAgreementQueryError(error));
     const payer = await readLiveVersionPayer({ tx: db, versionId: offered.id });
     // Before anything else reaches the provider: a payment in flight wins and refuses the act.
     const plan = payer ? await prepareOfferedPayerClosure({ payer, actor }, ports) : null;
