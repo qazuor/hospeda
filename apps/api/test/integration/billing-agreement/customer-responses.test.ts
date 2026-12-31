@@ -4,6 +4,8 @@ import {
     emailOutbox,
     eq,
     getDb,
+    idempotencyKeys,
+    subscriptions,
     userPermission,
     users
 } from '@repo/db';
@@ -115,6 +117,47 @@ describe('continue without an agreement HTTP contract', () => {
         const closed = await readResponse(await post(request));
         expect(closed.status).toBe(200);
         expect(closed.body.data).toEqual({ status: 'WITHDRAWN' });
+    });
+});
+
+describe('continue without an agreement while an attempt is unresolved', () => {
+    it('answers 202: it is not closed until nothing can charge', async () => {
+        const f = await getDb().transaction((tx) => offered(tx));
+        const [payer] = await getDb()
+            .insert(subscriptions)
+            .values({
+                userId: f.userId,
+                class: 'ACUERDO',
+                paymentMethod: 'CARD',
+                status: 'ABANDONED',
+                agreementVersionId: f.versionId
+            })
+            .returning();
+        await getDb()
+            .insert(idempotencyKeys)
+            .values({
+                key: crypto.randomUUID(),
+                subjectId: payer?.id ?? crypto.randomUUID(),
+                operation: 'PREAPPROVAL_CREATE'
+            });
+
+        const response = await readResponse(
+            await app.request(
+                `/api/v1/protected/billing/agreements/${f.agreementId}/continue-without`,
+                {
+                    method: 'POST',
+                    headers: actorHeaders({ id: f.userId }),
+                    body: JSON.stringify({
+                        versionId: f.versionId,
+                        requestId: crypto.randomUUID(),
+                        confirmed: true
+                    })
+                }
+            )
+        );
+
+        expect(response.status).toBe(202);
+        expect(response.body.data).toEqual({ status: 'CLOSING' });
     });
 });
 
