@@ -108,6 +108,10 @@ describe('AC-19.6 the continuation preview lists the offer and only certain cons
         await at(first, day(3));
         expect((await preview(o)).billingConsequences).toContain('BILLING_DATES_MAY_DIFFER');
 
+        // Two subscriptions charged the same day are not evidence of different dates.
+        await at(second, day(3));
+        expect((await preview(o)).billingConsequences).toContain('BILLING_DATES_MAY_DIFFER');
+
         await at(second, day(9));
         expect((await preview(o)).billingConsequences).toContain('BILLING_DATES_DIFFER');
     });
@@ -244,6 +248,16 @@ describe('the own read of an unanswered offer', () => {
             status: 'WITHDRAWN',
             responseState: 'CLOSING',
             canRespond: false
+        });
+    });
+
+    it('keeps a free MANUAL offer waiting until its installment is issued', async () => {
+        const o = await waiting(MANUAL);
+        await endTitle(o.titleId);
+
+        expect(await card(o)).toMatchObject({
+            responseState: 'WAITING_FOR_TITLES',
+            existingTitles: []
         });
     });
 
