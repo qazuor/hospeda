@@ -34,7 +34,11 @@ import {
     previewPath,
     seedActor
 } from '../billing-price/cycle-price-fixtures';
-import { BASE_CONTENT, publishUrl } from '../plan-publication/plan-publication.helpers';
+import {
+    BASE_CONTENT,
+    FIXTURE_PRICE,
+    publishUrl
+} from '../plan-publication/plan-publication.helpers';
 
 let app: ReturnType<typeof initApp>;
 let actorId: string;
@@ -266,7 +270,12 @@ describe('private plans never leak through API readers (HOS-3528)', () => {
         const response = await app.request(publishUrl({ planId: origin }), {
             method: 'POST',
             headers: actorHeaders(actorId),
-            body: JSON.stringify({ ...BASE_CONTENT, rank: 0, confirmed: true })
+            body: JSON.stringify({
+                ...BASE_CONTENT,
+                rank: 0,
+                prices: [{ cycle: 'monthly', amount: FIXTURE_PRICE }],
+                confirmed: true
+            })
         });
         const payload = await response.json();
         expect(response.status, JSON.stringify(payload)).toBe(201);
