@@ -178,6 +178,10 @@
     box-sizing: border-box;
 }
 
+.input[aria-invalid="true"] {
+    border-color: var(--status-danger-fg);
+}
+
 .input:focus-visible {
     outline: 2px solid var(--brand-primary);
     outline-offset: 2px;

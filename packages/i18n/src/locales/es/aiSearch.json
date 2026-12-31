@@ -112,7 +112,12 @@
         "loading": "Cargando el adelanto de resultados…",
         "empty": "No encontramos resultados con estos filtros. Podés reformular la búsqueda.",
         "error": "No pudimos cargar el adelanto. Podés abrir el listado completo.",
-        "seeAll": "Ver todos"
+        "seeAll": "Ver todos",
+        "clearAll": {
+            "accommodation": "Limpiar filtros y ver todos los alojamientos",
+            "venue": "Limpiar filtros y ver todos los locales",
+            "experience": "Limpiar filtros y ver todas las experiencias"
+        }
     },
     "listing": {
         "resultsHint": "Te llevamos al listado con estos filtros aplicados.",

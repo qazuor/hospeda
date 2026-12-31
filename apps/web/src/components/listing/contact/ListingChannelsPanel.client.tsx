@@ -109,6 +109,12 @@ export function ListingChannelsPanel({
 
     function label({ channel }: { readonly channel: ListingChannel }): string {
         if (channel.kind === 'phone') {
+            if (channel.phoneRole === 'main') {
+                return t('accommodations.detail.listingContact.channels.phoneMain');
+            }
+            if (channel.phoneRole === 'alternative') {
+                return t('accommodations.detail.listingContact.channels.phoneAlternative');
+            }
             return t('accommodations.detail.listingContact.panel.shortcuts.phone');
         }
         if (channel.kind === 'email') {

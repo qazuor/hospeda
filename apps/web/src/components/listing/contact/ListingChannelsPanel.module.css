@@ -56,6 +56,12 @@
     }
 }
 
+/* The number drops under its label instead of being cut off. */
+.channel[data-contact-channel="phone"] {
+    flex-wrap: wrap;
+    row-gap: 0;
+}
+
 .whatsapp {
     display: grid;
 }

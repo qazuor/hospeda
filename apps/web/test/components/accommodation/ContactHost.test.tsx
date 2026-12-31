@@ -291,6 +291,30 @@ describe('ContactHost', () => {
             expect(submitBtn).toBeDisabled();
         });
 
+        it('lists the missing fields only after a send attempt, without sending', () => {
+            const fetchMock = vi.fn();
+            vi.stubGlobal('fetch', fetchMock);
+            render(
+                <ContactHost
+                    accommodation={ACTIVE_ACCOMMODATION}
+                    locale={LOCALE}
+                />
+            );
+            const submitBtn = screen.getByRole('button');
+            expect(submitBtn).toBeEnabled();
+            expect(submitBtn).not.toHaveAccessibleDescription();
+
+            fireEvent.click(submitBtn);
+
+            expect(submitBtn).toHaveAccessibleDescription(/.+/);
+            expect(screen.getByLabelText(/name/i, { exact: false })).toHaveFocus();
+            expect(screen.getByLabelText(/name/i, { exact: false })).toHaveAttribute(
+                'aria-invalid',
+                'true'
+            );
+            expect(fetchMock).not.toHaveBeenCalled();
+        });
+
         it('enables submit button when all required fields filled and under limit', () => {
             render(
                 <ContactHost

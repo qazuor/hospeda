@@ -8,6 +8,7 @@ describe('SearchResultsPreview', () => {
         render(
             <SearchResultsPreview
                 locale="en"
+                vertical="venue"
                 href="/en/comer-y-salir/"
                 state={{
                     kind: 'ready',
@@ -58,6 +59,7 @@ describe('SearchResultsPreview', () => {
         const { rerender } = render(
             <SearchResultsPreview
                 locale="pt"
+                vertical="experience"
                 href={href}
                 state={{ kind: 'idle' }}
             />
@@ -68,6 +70,7 @@ describe('SearchResultsPreview', () => {
         rerender(
             <SearchResultsPreview
                 locale="pt"
+                vertical="experience"
                 href={href}
                 state={{ kind: 'loading' }}
             />
@@ -75,5 +78,22 @@ describe('SearchResultsPreview', () => {
 
         expect(screen.getByRole('status').textContent).toBe('Carregando a prévia dos resultados…');
         expect(document.activeElement).toBe(link);
+    });
+
+    it.each([
+        ['accommodation', '/es/alojamientos/', 'Limpiar filtros y ver todos los alojamientos'],
+        ['venue', '/es/comer-y-salir/', 'Limpiar filtros y ver todos los locales'],
+        ['experience', '/es/experiencias/', 'Limpiar filtros y ver todas las experiencias']
+    ] as const)('%s: an empty preview links to the unfiltered listing (P-402)', (vertical, path, label) => {
+        render(
+            <SearchResultsPreview
+                locale="es"
+                vertical={vertical}
+                href={`${path}?q=nada`}
+                state={{ kind: 'ready', items: [] }}
+            />
+        );
+
+        expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe(path);
     });
 });
