@@ -1,9 +1,10 @@
 /**
- * Staff ends an active CARD agreement, now or at the end of the paid period (HOS-3389, AC-8.8).
+ * Staff ends an active agreement, now or at the end of the paid period (HOS-3389, AC-8.8).
  * `SCHEDULED` is the existing S11; `IMMEDIATE` is S52: written first, the preapproval cancelled
  * after the commit, so a failed call leaves a dead payer with a pending cancellation (the sweep
- * retries it) and never a live payer without one. No refund is read or created (D14). MANUAL
- * agreements are not handled here (A4b.24): no mode is offered for them.
+ * retries it) and never a live payer without one. A MANUAL payer has nothing at the provider:
+ * its open installment is closed as `DECLARED_UNPAID` in the same transaction, with no decision
+ * and no call (HOS-3416, AC-12.34). No refund is read or created (D14).
  *
  * @module services/billing/agreement/end-agreement.service
  */
@@ -29,6 +30,7 @@ import {
     type CancelActiveSubscriptionResult,
     cancelActiveSubscription
 } from '../subscription/cancel-active-subscription.service.ts';
+import { closeAwaitingManualInstallmentsInTx } from '../subscription/manual-installment-close.ts';
 import { type AgreementEndMode, resolveAgreementEndModes } from './agreement-end-modes.ts';
 import {
     agreementEndModeNotAvailable,
@@ -77,14 +79,11 @@ async function readEndState(tx: DrizzleClient, agreementId: string) {
                 inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
             )
         );
-    // MANUAL belongs to A4b.24: its open installment is not closed here.
-    const allowedModes =
-        payer?.paymentMethod === 'MANUAL'
-            ? []
-            : resolveAgreementEndModes({
-                  agreementStatus: agreement.status,
-                  payerStatus: (payer?.status ?? null) as SubscriptionStatus | null
-              });
+    // One matrix for CARD and MANUAL.
+    const allowedModes = resolveAgreementEndModes({
+        agreementStatus: agreement.status,
+        payerStatus: (payer?.status ?? null) as SubscriptionStatus | null
+    });
     return { agreement, payer: payer ?? null, allowedModes };
 }
 
@@ -151,11 +150,16 @@ async function writeImmediateEnd(
             .update(subscriptions)
             .set({ status: 'CANCELLED', serviceEndsAt: now, updatedAt: now })
             .where(and(eq(subscriptions.id, payer.id), eq(subscriptions.status, payer.status)));
-        const [link] = await tx
-            .select()
-            .from(providerLinks)
-            .where(eq(providerLinks.subscriptionId, payer.id))
-            .limit(1);
+        // The installment sits after the payer and before the children in the lock order.
+        await closeAwaitingManualInstallmentsInTx({ tx, subscriptionId: payer.id, now });
+        const manual = payer.paymentMethod === 'MANUAL';
+        const [link] = manual
+            ? []
+            : await tx
+                  .select()
+                  .from(providerLinks)
+                  .where(eq(providerLinks.subscriptionId, payer.id))
+                  .limit(1);
         if (link)
             await recordProviderCancellationDecided({
                 subscriptionId: payer.id,
@@ -166,7 +170,8 @@ async function writeImmediateEnd(
                 changes: [{ field: 'status', old: payer.status, new: 'CANCELLED' }],
                 tx
             });
-        else logger.error({ subscriptionId: payer.id }, 'Card payer has no provider link');
+        else if (!manual)
+            logger.error({ subscriptionId: payer.id }, 'Card payer has no provider link');
         const agreement = await cancelAgreementPayerInTx({
             tx,
             payer,
