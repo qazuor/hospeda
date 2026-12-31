@@ -43,6 +43,7 @@ import {
     buildDirectEmailFromName,
     findReplay,
     recordRecipient,
+    requireDirectEmailSenderEmail,
     reserveRecipient,
     sendRecipientsInOrder
 } from './direct-email-send.helpers.js';
@@ -128,20 +129,6 @@ export class DirectEmailMessageService extends BaseService {
             );
         }
         return this.mailer;
-    }
-
-    /** The admin's own address, required as Reply-To. */
-    private requireSenderEmail(actor: Actor): string {
-        const email = actor.email?.trim().toLowerCase();
-        if (!email) {
-            throw new ServiceError(
-                ServiceErrorCode.VALIDATION_ERROR,
-                'The sending admin has no email on file.',
-                undefined,
-                'DIRECT_EMAIL_SENDER_EMAIL_MISSING'
-            );
-        }
-        return email;
     }
 
     /** Opt-out URL carrying `token`. */
@@ -238,7 +225,7 @@ export class DirectEmailMessageService extends BaseService {
             execute: async (validated, _actor, resolved) => {
                 checkCanSendDirectEmail(actor);
                 const mailer = this.requireMailer();
-                const senderEmail = this.requireSenderEmail(actor);
+                const senderEmail = requireDirectEmailSenderEmail(actor);
                 const to = validated.toEmail ?? senderEmail;
                 if (to !== senderEmail) {
                     const suppressed = await this.suppressionModel.findSuppressedEmails(
@@ -303,7 +290,7 @@ export class DirectEmailMessageService extends BaseService {
             execute: async (validated, _actor, resolved) => {
                 checkCanSendDirectEmail(actor);
                 const mailer = this.requireMailer();
-                const replyTo = this.requireSenderEmail(actor);
+                const replyTo = requireDirectEmailSenderEmail(actor);
 
                 const replayed = await this.replayFor(actor, validated.idempotencyKey, resolved.tx);
                 if (replayed) return replayed;

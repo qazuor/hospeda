@@ -1,12 +1,51 @@
 import type { DirectEmailMessage, DirectEmailMessageListItem } from '@repo/schemas';
+import { DirectEmailRecipientStatusEnum } from '@repo/schemas';
 import { count, desc, eq, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
+import { getDb } from '../../client.ts';
 import { directEmailMessages } from '../../schemas/direct-email/direct_email_message.dbschema.ts';
 import { directEmailRecipients } from '../../schemas/direct-email/direct_email_recipient.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { safeIlike } from '../../utils/drizzle-helpers.ts';
 import { DbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
+import { failIntegrationModel } from '../integration/integration-model-error.ts';
+
+/** Recipient rows written per statement when a group send is frozen. */
+const GROUP_RECIPIENT_BATCH_SIZE = 500;
+
+/** A group send as confirmed, ready to be frozen. */
+export interface CreateDirectEmailGroupSendInput {
+    readonly message: {
+        readonly subject: string;
+        readonly bodyJson: unknown;
+        readonly templateId: string | null;
+        readonly sentBy: string;
+        readonly fromEmail: string;
+        readonly fromName: string;
+        readonly replyToEmail: string;
+        readonly idempotencyKey: string;
+        readonly segmentKey: string;
+    };
+    /** Everybody the send reaches, each with their own opt-out token. */
+    readonly recipients: readonly {
+        readonly userId: string;
+        readonly email: string;
+        readonly optOutToken: string;
+    }[];
+    readonly tx?: DrizzleClient;
+}
+
+/** What tells whether a repeated idempotency key repeats the same group send. */
+export interface DirectEmailSendIdentity {
+    readonly id: string;
+    readonly sentBy: string;
+    readonly subject: string;
+    readonly bodyJson: unknown;
+    /** `null` when the addresses were typed by hand. */
+    readonly segmentKey: string | null;
+    readonly audienceTotal: number | null;
+}
 
 /** Input of {@link DirectEmailMessageModel.findPageWithRecipientCount}. */
 export interface DirectEmailMessagePageInput {
@@ -118,5 +157,81 @@ export class DirectEmailMessageModel extends BaseModelImpl<DirectEmailMessage> {
             .limit(1);
         // DRIZZLE-LIMITATION: jsonb column is `unknown`; cast back to the canonical schema type.
         return (rows[0] as unknown as DirectEmailMessage) ?? null;
+    }
+
+    /**
+     * Reads what a compose session already sent, to answer a repeated group send.
+     *
+     * @param input.idempotencyKey - Client UUID of the compose session
+     * @param input.tx - Optional transaction client
+     * @returns The send, or `null` when that key was never used
+     */
+    async findSendIdentity(input: {
+        readonly idempotencyKey: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<DirectEmailSendIdentity | null> {
+        const [row] = await this.getClient(input.tx)
+            .select({
+                id: directEmailMessages.id,
+                sentBy: directEmailMessages.sentBy,
+                subject: directEmailMessages.subject,
+                bodyJson: directEmailMessages.bodyJson,
+                segmentKey: directEmailMessages.segmentKey,
+                audienceTotal: directEmailMessages.audienceTotal
+            })
+            .from(directEmailMessages)
+            .where(eq(directEmailMessages.idempotencyKey, input.idempotencyKey))
+            .limit(1);
+        return row ?? null;
+    }
+
+    /**
+     * Freezes a group send (HOS-3822): the message in `queued` and one `pending` row per
+     * person, all or nothing. Inside a caller's transaction it uses a savepoint, so the caller
+     * can still read after a refused insert.
+     *
+     * @param input - The message, its recipients and an optional transaction
+     * @returns The id of the new message
+     * @throws {DbError} On any failure. Its `cause` keeps the SQLSTATE and the constraint, and
+     *   no address or token.
+     */
+    async createGroupSend(
+        input: CreateDirectEmailGroupSendInput
+    ): Promise<{ readonly id: string }> {
+        const { message, recipients } = input;
+        const logContext = { segmentKey: message.segmentKey, recipients: recipients.length };
+        try {
+            const id = await (input.tx ?? getDb()).transaction(async (tx) => {
+                const [row] = await tx
+                    .insert(directEmailMessages)
+                    .values({ ...message, groupStatus: 'queued', audienceTotal: recipients.length })
+                    .returning({ id: directEmailMessages.id });
+                if (!row) throw new Error('Group send insert returned no row');
+                for (let i = 0; i < recipients.length; i += GROUP_RECIPIENT_BATCH_SIZE) {
+                    await tx.insert(directEmailRecipients).values(
+                        recipients
+                            .slice(i, i + GROUP_RECIPIENT_BATCH_SIZE)
+                            .map(({ userId, email, optOutToken }) => ({
+                                messageId: row.id,
+                                userId,
+                                email,
+                                optOutToken,
+                                status: DirectEmailRecipientStatusEnum.PENDING
+                            }))
+                    );
+                }
+                return row.id;
+            });
+            logQuery(this.entityName, 'createGroupSend', logContext, { id });
+            return { id };
+        } catch (error) {
+            return failIntegrationModel({
+                entity: this.entityName,
+                method: 'createGroupSend',
+                context: logContext,
+                error,
+                redact: true
+            });
+        }
     }
 }
