@@ -272,9 +272,9 @@
                 "text": "Listo. Guardamos los textos de la foto."
             },
             "batch": {
-                "saved": "Se subieron: {{names}}.",
-                "failed": "No se subieron: {{names}}.",
-                "unconfirmed": "No sabemos si se subieron: {{names}}."
+                "saved": "Ya en el grupo: {{names}}.",
+                "failed": "Sin subir: {{names}}.",
+                "unconfirmed": "Sin confirmar: {{names}}."
             },
             "error": {
                 "load": "No pudimos cargar las fotos.",
@@ -285,13 +285,14 @@
                     "feminine": "Para seguir publicadas, tus {{nouns}} necesitan al menos una foto. Subí otra antes de borrar esta.",
                     "masculine": "Para seguir publicados, tus {{nouns}} necesitan al menos una foto. Subí otra antes de borrar esta."
                 }
-            }
+            },
+            "wait": "Estamos guardando tus fotos. Esperá a que termine y tocá Descartar otra vez."
         },
         "amenities": {
             "title": "Comodidades",
             "help": "Marcá solo lo propio. La pileta, el WiFi y lo que es de todos ya está en Servicios y comodidades.",
             "shared": "Ya está para todos",
-            "nowShared": "Estas ya están para todos: {{names}}. Si cambiás otra comodidad, dejan de figurar como propias y se siguen viendo en tu ficha.",
+            "nowShared": "Ya está para todos: {{names}}. Si cambiás otra comodidad, deja de figurar como propio y se sigue viendo en tu ficha.",
             "empty": "No pudimos cargar las comodidades. Actualizá la página para verlas."
         },
         "calendar": {

@@ -20,7 +20,8 @@ import {
     type UnitGroupFormProps
 } from '@/components/host/editor/units/UnitGroupForm.client';
 
-const { hardNavigate, queueToastForNextPage, uploadEntityImage } = vi.hoisted(() => ({
+const { addToast, hardNavigate, queueToastForNextPage, uploadEntityImage } = vi.hoisted(() => ({
+    addToast: vi.fn(),
     hardNavigate: vi.fn(),
     uploadEntityImage: vi.fn(),
     queueToastForNextPage: vi.fn()
@@ -31,7 +32,7 @@ vi.mock('@/lib/media/compress-image', () => ({
     compressImageForUpload: async ({ file }: { file: File }) => ({ file }),
     isCompressionUnavailable: () => false
 }));
-vi.mock('@/store/toast-store', () => ({ addToast: vi.fn(), queueToastForNextPage }));
+vi.mock('@/store/toast-store', () => ({ addToast, queueToastForNextPage }));
 
 const id = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const LISTING = id(900);
@@ -613,6 +614,45 @@ describe('editing a group', () => {
         expect(hardNavigate).not.toHaveBeenCalled();
         finish({ url: 'https://example.com/a.jpg', publicId: 'a', width: 1, height: 1 });
         await waitFor(() => expect(sent(PHOTOS.replace('GET', 'POST'))).toHaveLength(1));
+    });
+
+    it('does not cut an upload to discard an old version', async () => {
+        let finish: (image: unknown) => void = () => {};
+        uploadEntityImage.mockReturnValue(
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+        );
+        answers[UPDATE] = fail(409, 'STALE_VERSION', { currentVersion: 5 });
+        answers[PHOTOS.replace('GET', 'POST')] = fail(409, 'CONFLICT');
+        renderForm(editing);
+        await type(/Personas, máximo/, '5');
+        await save();
+        await screen.findByText(/Alguien cambió esta/);
+        const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+        await waitFor(() => expect(input).toBeEnabled());
+        await userEvent.upload(
+            input as HTMLInputElement,
+            new File(['x'], 'a.jpg', { type: 'image/jpeg' })
+        );
+        await waitFor(() => expect(uploadEntityImage).toHaveBeenCalled());
+        const discard = () => userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+
+        await discard();
+        expect(hardNavigate).not.toHaveBeenCalled();
+        expect(addToast).toHaveBeenCalledWith({
+            type: 'info',
+            message: expect.stringMatching(/^Estamos guardando tus fotos\./)
+        });
+        expect(field(/Personas, máximo/)).toHaveValue('5');
+
+        finish({ url: 'https://example.com/a.jpg', publicId: 'a', width: 1, height: 1 });
+        await waitFor(() => expect(input).toBeEnabled());
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'Agregar fotos' })).toBeEnabled()
+        );
+        await discard();
+        expect(hardNavigate).toHaveBeenCalledWith({ href: `${PAGES}/${id(1)}/`, replace: true });
     });
 
     it('opens at the photos when the list pointed to them', () => {

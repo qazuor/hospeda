@@ -23,6 +23,14 @@
     color: var(--core-foreground);
 }
 
+/* The pill of the kit is one line, which does not fit in a tile of a phone. Twice the class, so it
+   wins whatever order the styles load in. */
+.state.state {
+    border-radius: var(--radius-control);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .line {
     display: block;
     overflow-wrap: anywhere;

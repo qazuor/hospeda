@@ -174,7 +174,7 @@ describe('the amenities of a group (AC-3.7)', () => {
 });
 
 describe('one of the group that is of everyone now', () => {
-    const NOTICE = /^Estas ya están para todos: Parrilla\./;
+    const NOTICE = /^Ya está para todos: Parrilla\./;
 
     it('is not taken out in silence', () => {
         renderForm({ sharedAmenityIds: [WIFI, GRILL] });

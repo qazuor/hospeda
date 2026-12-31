@@ -32,7 +32,7 @@ import { type FieldErrors, zodIssuesToFieldErrors } from '@/lib/forms/field-erro
 import { allowConfirmedUnload } from '@/lib/forms/leave-confirmation';
 import { hardNavigate } from '@/lib/hard-navigate';
 import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
-import { queueToastForNextPage } from '@/store/toast-store';
+import { addToast, queueToastForNextPage } from '@/store/toast-store';
 import { describeUnitGroupError } from './unit-group-errors';
 import { buildUnitGroupUrl } from './unit-pages';
 import type { UnitWords } from './unit-words';
@@ -163,6 +163,11 @@ export function useUnitGroupForm({
 
     function discard(): void {
         if (group && isStale.current) {
+            if (isPhotoBusy.current) {
+                // Loading the page now would cut the upload. What was typed stays until then.
+                addToast({ type: 'info', message: t('accommodation-units.editor.photos.wait') });
+                return;
+            }
             // What this form has as saved is old: only the server knows the rest.
             load(buildUnitGroupUrl({ locale, accommodationId, groupId: group.id }));
             return;

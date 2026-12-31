@@ -93,8 +93,11 @@ function UnitGroupGallery({
             unitNoun,
             locale,
             events: {
-                onSaved: (change) =>
-                    addToast({ type: 'success', message: tell(`${ROOT}.done.${change}`) }),
+                onSaved: (change) => {
+                    // What the last batch said is about photos that may not be there now.
+                    setSummary(null);
+                    addToast({ type: 'success', message: tell(`${ROOT}.done.${change}`) });
+                },
                 onFailed: () => setFailures((count) => count + 1)
             }
         });
@@ -161,12 +164,22 @@ function UnitGroupGallery({
     const coverId = items.find((item) => isPubliclyListed(item) && !overCapIds.has(item.id))?.id;
     const renderLabel = (item: AccommodationMediaItem) => {
         if (item.id === coverId) {
-            return <StatusPill tone="info">{t(`${ROOT}.cover`)}</StatusPill>;
+            return (
+                <StatusPill
+                    tone="info"
+                    className={styles.state}
+                >
+                    {t(`${ROOT}.cover`)}
+                </StatusPill>
+            );
         }
         if (isPubliclyListed(item)) return null;
         const isRejected = item.moderationState === 'REJECTED';
         return (
-            <StatusPill tone={isRejected ? 'danger' : 'warning'}>
+            <StatusPill
+                tone={isRejected ? 'danger' : 'warning'}
+                className={styles.state}
+            >
                 {t(`${ROOT}.state.${isRejected ? 'REJECTED' : 'PENDING'}`)}
             </StatusPill>
         );

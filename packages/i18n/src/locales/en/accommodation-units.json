@@ -274,7 +274,7 @@
             "batch": {
                 "saved": "Uploaded: {{names}}.",
                 "failed": "Not uploaded: {{names}}.",
-                "unconfirmed": "We don't know if these were uploaded: {{names}}."
+                "unconfirmed": "Not confirmed: {{names}}."
             },
             "error": {
                 "load": "We couldn't load the photos.",
@@ -282,16 +282,17 @@
                 "unconfirmed": "We couldn't confirm whether the change was saved. Refresh the page to see how the photos ended up.",
                 "changed": "The photos changed in another tab. These are the current ones: put them in order again.",
                 "last": {
-                    "feminine": "Some published {{nouns}} need at least one photo. Upload another one before deleting this one.",
-                    "masculine": "Some published {{nouns}} need at least one photo. Upload another one before deleting this one."
+                    "feminine": "Your published {{nouns}} need at least one photo. Upload another one before deleting this one.",
+                    "masculine": "Your published {{nouns}} need at least one photo. Upload another one before deleting this one."
                 }
-            }
+            },
+            "wait": "We are saving your photos. Wait until it ends and select Discard again."
         },
         "amenities": {
             "title": "Amenities",
-            "help": "Select only what is private to it. The pool, the WiFi and everything shared is already in Amenities and features.",
+            "help": "Select only what belongs to it alone. The pool, the WiFi and everything shared is already in Amenities and features.",
             "shared": "Already there for everyone",
-            "nowShared": "These are already there for everyone: {{names}}. If you change another amenity, they stop being listed as private and are still shown on your listing.",
+            "nowShared": "Already there for everyone: {{names}}. If you change another amenity, this stops being listed as private and is still shown on your listing.",
             "empty": "We couldn't load the amenities. Refresh the page to see them."
         },
         "calendar": {

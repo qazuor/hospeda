@@ -138,6 +138,15 @@ const pick = async (...names: string[]) => {
     );
 };
 const images = () => screen.queryAllByRole('img').map((image) => image.getAttribute('alt'));
+const remove = async (position: number) => {
+    await waitFor(() => expect(images()).toHaveLength(rows.length));
+    const button = screen.getAllByRole('button', { name: 'Eliminar' })[position];
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button as HTMLElement);
+    await userEvent.click(
+        within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Eliminar' })
+    );
+};
 const toasts = () => addToast.mock.calls.map(([toast]) => toast.message);
 
 describe('the photos of a group', () => {
@@ -185,6 +194,15 @@ describe('the photos of a group', () => {
         expect(positionOf(second, 'Portada')).toBe(4);
         expect(positionOf(third, 'Portada')).toBe(2);
         expect(positionOf(third, 'Rechazada: no se ve')).toBe(4);
+        // Outside the frame of the image, which cuts what does not fit.
+        for (const [index, text] of [
+            [0, 'En revisión: todavía no se ve'],
+            [1, 'Portada'],
+            [2, 'Rechazada: no se ve']
+        ] as const) {
+            const frame = screen.getAllByRole('img')[index]?.parentElement;
+            expect(frame).not.toContainElement(screen.getByText(text));
+        }
     });
 
     it('never writes the number that means no limit', async () => {
@@ -281,8 +299,8 @@ describe('uploading', () => {
 
         await pick('uno.jpg', 'dos.jpg');
 
-        expect(await screen.findByText('Se subieron: uno.jpg.')).toBeInTheDocument();
-        expect(screen.getByText('No se subieron: dos.jpg.')).toBeInTheDocument();
+        expect(await screen.findByText('Ya en el grupo: uno.jpg.')).toBeInTheDocument();
+        expect(screen.getByText('Sin subir: dos.jpg.')).toBeInTheDocument();
         expect(toasts().join()).toMatch(/límite de fotos/);
         expect(toasts().join()).not.toMatch(/raw english/);
         // It reads again, so the photos and the count are the ones of now.
@@ -291,6 +309,22 @@ describe('uploading', () => {
             screen.getByText('Llegaste al tope de tu plan: 5. Para subir otra foto, borrá una.')
         ).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Agregar fotos' })).toBeNull();
+    });
+
+    it('stops telling about a batch when the photos change after it', async () => {
+        const add = answers[ADD] as () => Response;
+        answers[ADD] = () => (bodies(ADD).length === 1 ? add() : fail(409, 'CONFLICT')());
+        answers[`DELETE /media/${id(11)}`] = () => {
+            rows = rows.slice(1);
+            return ok({ success: true });
+        };
+        await renderPhotos();
+        await pick('uno.jpg', 'dos.jpg');
+        expect(await screen.findByText('Sin subir: dos.jpg.')).toBeInTheDocument();
+
+        await remove(0);
+
+        await waitFor(() => expect(screen.queryByText('Sin subir: dos.jpg.')).toBeNull());
     });
 
     it('explains the limit in full also when the upload itself is refused', async () => {
@@ -306,7 +340,7 @@ describe('uploading', () => {
 
         await pick('uno.jpg', 'dos.jpg');
 
-        expect(await screen.findByText('No se subieron: uno.jpg y dos.jpg.')).toBeInTheDocument();
+        expect(await screen.findByText('Sin subir: uno.jpg y dos.jpg.')).toBeInTheDocument();
         expect(uploadEntityImage).toHaveBeenCalledTimes(1);
         expect(bodies(ADD)).toEqual([]);
         await waitFor(() =>
@@ -340,24 +374,13 @@ describe('uploading', () => {
 
         await pick('uno.jpg', 'dos.jpg');
 
-        expect(
-            await screen.findByText('No sabemos si se subieron: uno.jpg y dos.jpg.')
-        ).toBeInTheDocument();
+        expect(await screen.findByText('Sin confirmar: uno.jpg y dos.jpg.')).toBeInTheDocument();
         expect(bodies(ADD)).toHaveLength(2);
         expect(toasts()[0]).toMatch(/^No pudimos confirmar si la foto se subió\./);
     });
 });
 
 describe('changing them', () => {
-    const remove = async (position: number) => {
-        await waitFor(() => expect(images()).toHaveLength(rows.length));
-        const button = screen.getAllByRole('button', { name: 'Eliminar' })[position];
-        await waitFor(() => expect(button).toBeEnabled());
-        await userEvent.click(button as HTMLElement);
-        await userEvent.click(
-            within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Eliminar' })
-        );
-    };
     const DELETE = `DELETE /media/${id(11)}`;
 
     it('makes the next one the cover when the first is deleted', async () => {
@@ -372,6 +395,29 @@ describe('changing them', () => {
         await waitFor(() => expect(toasts()).toEqual(['Listo. Borramos la foto.']));
         expect(images()).toEqual(['Foto de prueba 12', 'Foto de prueba 13']);
         expect(screen.getAllByText('Portada')).toHaveLength(1);
+        // The photo that took its place has the focus, not the top of the page.
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                screen.getAllByRole('button', { name: 'Eliminar' })[0]
+            )
+        );
+    });
+
+    it('leaves the focus on the button that adds photos after deleting the only one', async () => {
+        rows = [photo(11)];
+        answers[DELETE] = () => {
+            rows = [];
+            return ok({ success: true });
+        };
+        await renderPhotos();
+
+        await remove(0);
+
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                screen.getByRole('button', { name: 'Agregar fotos' })
+            )
+        );
     });
 
     it('explains why the last photo of a published group stays', async () => {
@@ -418,6 +464,12 @@ describe('changing them', () => {
         await waitFor(() => expect(toasts()).toEqual(['Listo. Guardamos el orden.']));
         expect(bodies(ORDER)).toEqual([{ mediaIds: NEW_ORDER }]);
         expect(images()).toEqual(['Foto de prueba 12', 'Foto de prueba 11', 'Foto de prueba 13']);
+        // The same photo keeps the focus, to go on moving it.
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                screen.getByRole('button', { name: /Mover foto 2 .*abajo/ })
+            )
+        );
     });
 
     it('shows the photos of now when they changed in another tab', async () => {

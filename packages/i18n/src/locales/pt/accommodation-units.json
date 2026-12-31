@@ -256,8 +256,8 @@
             "saveFirst": "Salve primeiro para adicionar fotos.",
             "needed": "Para publicar é necessária pelo menos uma foto.",
             "add": "Adicionar fotos",
-            "count_one": "{{used}} de até {{count}} foto",
-            "count_other": "{{used}} de até {{count}} fotos",
+            "count_one": "Fotos: {{used}} de {{count}}",
+            "count_other": "Fotos: {{used}} de {{count}}",
             "cover": "Capa",
             "state": {
                 "PENDING": "Em revisão: ainda não aparece",
@@ -272,9 +272,9 @@
                 "text": "Pronto. Salvamos os textos da foto."
             },
             "batch": {
-                "saved": "Foram enviadas: {{names}}.",
-                "failed": "Não foram enviadas: {{names}}.",
-                "unconfirmed": "Não sabemos se foram enviadas: {{names}}."
+                "saved": "Já no grupo: {{names}}.",
+                "failed": "Sem enviar: {{names}}.",
+                "unconfirmed": "Sem confirmar: {{names}}."
             },
             "error": {
                 "load": "Não foi possível carregar as fotos.",
@@ -285,13 +285,14 @@
                     "feminine": "Esta é a última foto e há {{nouns}} no ar. Envie outra antes de excluir esta.",
                     "masculine": "Esta é a última foto e há {{nouns}} no ar. Envie outra antes de excluir esta."
                 }
-            }
+            },
+            "wait": "Estamos salvando suas fotos. Espere terminar e toque em Descartar de novo."
         },
         "amenities": {
             "title": "Comodidades",
             "help": "Marque só o que é próprio. A piscina, o WiFi e o que é de todos já está em Comodidades e recursos.",
             "shared": "Já está para todos",
-            "nowShared": "Estas já estão para todos: {{names}}. Se você mudar outra comodidade, deixam de constar como próprias e continuam aparecendo no seu anúncio.",
+            "nowShared": "Já está para todos: {{names}}. Se você mudar outra comodidade, deixa de constar como próprio e continua aparecendo no seu anúncio.",
             "empty": "Não foi possível carregar as comodidades. Atualize a página para vê-las."
         },
         "calendar": {
