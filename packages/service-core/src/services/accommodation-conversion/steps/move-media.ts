@@ -13,6 +13,9 @@ import { placeConversionPhotos } from '../photo-placement';
  * Leaves the photos of some listings where the plan says. The database takes neither two covers,
  * nor an archived one, nor one in a group: every old cover goes first and the chosen one last.
  *
+ * A photo sent to replace the cover of its old listing becomes a common one, with its review still
+ * pending. The cover was chosen in the plan, and approving that photo later would replace it.
+ *
  * @param input.ctx - The context of the application
  * @param input.listingIds - The listings whose photos are placed
  */
@@ -45,9 +48,12 @@ export async function placePhotosOf({
         ({ listingId }) => listingIds.includes(listingId)
     );
     for (const { photo, listingId } of placements) {
-        if (photo.isFeatured && photo.id !== plan.coverPhotoId) {
-            await change({ id: photo.id, listingId }, { isFeatured: false });
-        }
+        const isOldCover = photo.isFeatured && photo.id !== plan.coverPhotoId;
+        if (!isOldCover && !photo.isCoverProposal) continue;
+        await change(
+            { id: photo.id, listingId },
+            { isCoverProposal: false, ...(isOldCover ? { isFeatured: false } : {}) }
+        );
     }
     let moved = 0;
     for (const { photo, listingId, isArchived, unitGroupId, sortOrder } of placements) {

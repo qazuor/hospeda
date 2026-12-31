@@ -192,12 +192,15 @@ export async function buildConversionSnapshot({
             return {
                 ...row,
                 firstPublishedAt: read?.firstPublishedAt?.toISOString() ?? null,
-                photos: (read?.photos ?? []).map(({ id, state, isFeatured, sortOrder }) => ({
-                    id,
-                    state,
-                    isFeatured,
-                    sortOrder
-                })),
+                photos: (read?.photos ?? []).map(
+                    ({ id, state, isFeatured, isCoverProposal, sortOrder }) => ({
+                        id,
+                        state,
+                        isFeatured,
+                        isCoverProposal,
+                        sortOrder
+                    })
+                ),
                 faqIds: (read?.faqs ?? []).map(({ id }) => id),
                 amenities: amenities
                     .filter(({ accommodationId }) => accommodationId === row.id)

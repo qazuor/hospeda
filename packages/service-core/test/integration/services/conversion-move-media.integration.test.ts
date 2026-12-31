@@ -2,7 +2,7 @@
  * HOS-55 U13.9 — merging listings brings their photos to one gallery with one cover (AC-18.20),
  * against PostgreSQL. Where each photo goes is in `photo-placement.test.ts`.
  */
-import { accommodationMedia, asc, inArray } from '@repo/db';
+import { accommodationMedia, asc, eq, inArray } from '@repo/db';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     AccommodationConversionService,
@@ -177,6 +177,57 @@ describe('three listings, each with its cover', () => {
         await world.apply();
         const covers = (await photosOf(world.listings)).filter(({ isFeatured }) => isFeatured);
         expect(covers.map(({ id }) => id)).toEqual([world.first[2]?.id]);
+    });
+});
+
+describe('photos sent to replace a cover, still without review', () => {
+    /** The first photo of each listing after its cover becomes a proposal. */
+    const propose = async (id: string) => {
+        const row = (await photosOf([id])).find(({ sortOrder }) => sortOrder === 1);
+        await getServiceTestDb()
+            .update(accommodationMedia)
+            .set({ isCoverProposal: true, moderationState: 'PENDING' })
+            .where(eq(accommodationMedia.id, row?.id ?? ''));
+        return row?.id ?? '';
+    };
+
+    it('become common photos that still wait for it, in the gallery or in a group', async () => {
+        const proposals: string[] = [];
+        const world = await arrange({
+            kind: 'MERGE',
+            origins: 2,
+            prepare: async (ids) => {
+                for (const id of ids.slice(1)) await morePhotos(id);
+                for (const id of ids) proposals.push(await propose(id));
+            },
+            choose: (plan) => {
+                const groupId = plan.groups[1]?.id;
+                return {
+                    ...plan,
+                    photos: plan.photos.map((place) =>
+                        place.photoId === proposals[1] && groupId
+                            ? { destination: 'GROUP', photoId: place.photoId, groupId }
+                            : place.photoId === proposals[2]
+                              ? { destination: 'GENERAL', photoId: place.photoId }
+                              : place
+                    )
+                };
+            }
+        });
+
+        await world.apply();
+
+        const after = await photosOf([world.targetId]);
+        const moved = after.filter(({ id }) => proposals.includes(id));
+        expect(moved).toHaveLength(3);
+        for (const row of moved) {
+            expect(row).toMatchObject({
+                isCoverProposal: false,
+                isFeatured: false,
+                moderationState: 'PENDING'
+            });
+        }
+        expect(after.filter(({ isFeatured }) => isFeatured)).toHaveLength(1);
     });
 });
 

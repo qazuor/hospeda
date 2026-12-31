@@ -45,6 +45,8 @@ export interface ConversionRow {
 export interface ConversionPhoto extends ConversionRow {
     readonly state: 'visible' | 'archived';
     readonly isFeatured: boolean;
+    /** The owner sent it to replace the cover, and it waits for a review. */
+    readonly isCoverProposal: boolean;
     /** Only an approved cover counts as one when the listing has to be shown again. */
     readonly isApproved: boolean;
     readonly sortOrder: number;
@@ -377,6 +379,7 @@ export async function readConversionSource({
                 updatedAt: photo.updatedAt,
                 state: photo.state,
                 isFeatured: photo.isFeatured,
+                isCoverProposal: photo.isCoverProposal,
                 isApproved: photo.moderationState === ModerationStatusEnum.APPROVED,
                 sortOrder: photo.sortOrder,
                 unitGroupId: readPhotoUnitGroupId({ photo })

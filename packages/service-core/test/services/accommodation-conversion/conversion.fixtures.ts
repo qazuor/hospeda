@@ -18,6 +18,7 @@ export const photo = (id: string, overrides: Partial<Photo> = {}): Photo => ({
     updatedAt: day(1),
     state: 'visible',
     isFeatured: false,
+    isCoverProposal: false,
     isApproved: true,
     sortOrder: 0,
     unitGroupId: null,
