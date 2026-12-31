@@ -640,10 +640,10 @@
     "selectors": [
         {
             "file": "packages/service-core/src/services/billing/agreement/agreement-ready-notice.ts",
-            "symbol": "hasEndedTitle",
+            "symbol": "readEndedTitleVerticals",
             "sites": 1,
             "decision": "PER_USER_VERTICAL_READ",
-            "reason": "AC-21.5: whether any plan of the customer in the offered verticals already ended; a previous agreement's child counts as one, and no payer has a vertical."
+            "reason": "AC-21.5: which offered verticals had a plan of the customer that already ended; a previous agreement's child counts as one, and no payer has a vertical."
         },
         {
             "file": "packages/service-core/src/services/billing/agreement/agreement-ready-notice.ts",
