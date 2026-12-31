@@ -81,6 +81,7 @@ const title =
 				family={family}
 				unitNoun={unitNoun}
 				group={view.kind === 'edit' ? view.group : null}
+				publicationStatus={data.accommodation.publicationStatus}
 				knownGroupIds={view.groups.map(({ id }) => id)}
 				currency={resolveUnitGroupCurrency({
 					view,

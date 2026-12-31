@@ -292,7 +292,8 @@
             "title": "Amenities",
             "help": "Select only what belongs to it alone. The pool, the WiFi and everything shared is already in Amenities and features.",
             "shared": "Already there for everyone",
-            "nowShared": "Already there for everyone: {{names}}. If you change another amenity, this stops being listed as private and is still shown on your listing.",
+            "nowShared_one": "Already there for everyone: {{names}}. If you change another amenity, this stops being listed as private and is still shown on your listing.",
+            "nowShared_other": "Already there for everyone: {{names}}. If you change another amenity, these stop being listed as private and are still shown on your listing.",
             "empty": "We couldn't load the amenities. Refresh the page to see them."
         },
         "calendar": {
@@ -391,6 +392,139 @@
                     "save": "We couldn't save. Try again.",
                     "unconfirmed": "We couldn't confirm whether it was saved. Check the calendar before you save again."
                 }
+            }
+        },
+        "units": {
+            "help": {
+                "feminine": "Name them so you can tell them apart in the calendar. Travellers don't see the names.",
+                "masculine": "Name them so you can tell them apart in the calendar. Travellers don't see the names."
+            },
+            "name": {
+                "feminine": "What you call it",
+                "masculine": "What you call it"
+            },
+            "saveName": "Save name",
+            "saveNameOf": "Save name of {{name}}",
+            "cancelNameOf": "Cancel the new name of {{name}}",
+            "nameSaved": "Done. We saved the name.",
+            "calendar": {
+                "connected": {
+                    "feminine": "Connected to {{sources}}",
+                    "masculine": "Connected to {{sources}}"
+                },
+                "connectedOther": {
+                    "feminine": "Connected to another calendar",
+                    "masculine": "Connected to another calendar"
+                },
+                "failed": "{{source}}: the last update failed",
+                "failedOther": "Another calendar: the last update failed",
+                "choose": "Google Calendar: you still need to choose the calendar",
+                "none": "No calendar connected"
+            },
+            "repair": "Under repair",
+            "repairOn": "Done. {{name}} is not shown while it is under repair.",
+            "repairOff": "Done. {{name}} is no longer under repair.",
+            "hide": "Hide",
+            "hideOf": "Hide {{name}}",
+            "shown": "Done. {{name}} now shows on your listing.",
+            "publishedInRepair": {
+                "feminine": "Done. {{name}} is published. It will show once it is no longer under repair.",
+                "masculine": "Done. {{name}} is published. It will show once it is no longer under repair."
+            },
+            "hidden": "Done. {{name}} no longer shows on your listing.",
+            "swapped": "Done. You published {{name}} and hid {{other}}.",
+            "add": {
+                "feminine": "Add another one like it",
+                "masculine": "Add another one like it"
+            },
+            "added": "Done. You added {{name}}. It is not published yet.",
+            "gone": "This group is no longer here. It was deleted from another tab.",
+            "refresh": "Refresh the list",
+            "wait": "There are unfinished changes in the list of {{nouns}}. Save them and select Discard again.",
+            "leaveUpload": "We are still saving your photos. If you leave now, they may be lost.",
+            "error": {
+                "emptyName": "Enter a name.",
+                "taken": {
+                    "feminine": "You already have another one with that name on this listing.",
+                    "masculine": "You already have another one with that name on this listing."
+                },
+                "save": "We couldn't save the change. Try again.",
+                "add": {
+                    "feminine": "We couldn't add it. Try again.",
+                    "masculine": "We couldn't add it. Try again."
+                },
+                "incomplete": "To publish, fill in and save: {{fields}}.",
+                "listing": "You need to publish the listing first.",
+                "unconfirmed": "We couldn't confirm whether it was done. Refresh the list before you go on.",
+                "unconfirmedAdd": {
+                    "feminine": "We couldn't confirm whether it was added. Refresh the list before adding another one.",
+                    "masculine": "We couldn't confirm whether it was added. Refresh the list before adding another one."
+                },
+                "refresh": "We couldn't refresh the list. Try again."
+            },
+            "limit": {
+                "title": "You reached your plan's limit",
+                "full": {
+                    "feminine_one": "Your plan includes just one published. Nothing is switched off: to add another one, hide one or change your plan.",
+                    "masculine_one": "Your plan includes just one published. Nothing is switched off: to add another one, hide one or change your plan.",
+                    "feminine_other": "You already published the {{count}} your plan includes. Nothing is switched off: to add another one, hide one or change your plan.",
+                    "masculine_other": "You already published the {{count}} your plan includes. Nothing is switched off: to add another one, hide one or change your plan."
+                },
+                "noPlanTitle": "You need a plan",
+                "noPlan": {
+                    "COMPLEX": "To publish a complex you need a plan for complexes.",
+                    "HOTEL": "To publish a hotel you need a plan for hotels."
+                },
+                "plans": "See plans",
+                "question": "Which one do you hide to publish {{name}}?",
+                "notEnough": "Hiding {{name}} is not enough: you already published more than your plan includes.",
+                "swap": "Hide and publish"
+            },
+            "last": {
+                "title": "Unpublish the listing?",
+                "hide": {
+                    "feminine": "It is the only one that shows. If you hide it, your listing is left empty. Do you want to unpublish the listing?",
+                    "masculine": "It is the only one that shows. If you hide it, your listing is left empty. Do you want to unpublish the listing?"
+                },
+                "repair": {
+                    "feminine": "It is the only one that shows. If you put it under repair, your listing is left empty. Do you want to unpublish the listing?",
+                    "masculine": "It is the only one that shows. If you put it under repair, your listing is left empty. Do you want to unpublish the listing?"
+                },
+                "delete": {
+                    "feminine": "It is the only one that shows. If you delete it, your listing is left empty. Unpublish the listing first and then delete it.",
+                    "masculine": "It is the only one that shows. If you delete it, your listing is left empty. Unpublish the listing first and then delete it."
+                },
+                "confirm": "Unpublish the listing",
+                "done": "Done. Your listing no longer shows on Hospeda."
+            },
+            "delete": {
+                "action": "Delete",
+                "actionOf": "Delete {{name}}",
+                "title": "Delete {{name}}?",
+                "help": {
+                    "feminine": "It is deleted with its calendar. The others don't change.",
+                    "masculine": "It is deleted with its calendar. The others don't change."
+                },
+                "lastOfGroup": {
+                    "feminine": "It is the last one in this group. If you delete it, the group is deleted too, with its details and photos.",
+                    "masculine": "It is the last one in this group. If you delete it, the group is deleted too, with its details and photos."
+                },
+                "photosBusy": "We are still saving your photos. Wait until it ends to delete the group.",
+                "dates": "{{name}} has taken dates:",
+                "changed": "The taken dates changed. Check them before you delete.",
+                "partial": "There are {{total}} in total. These are the first {{shown}}.",
+                "disconnects": {
+                    "feminine": "If you delete it, it is disconnected from {{sources}}. We don't cancel the bookings you have there.",
+                    "masculine": "If you delete it, it is disconnected from {{sources}}. We don't cancel the bookings you have there."
+                },
+                "reservations": "We don't cancel the bookings on those dates.",
+                "confirm": "Delete",
+                "confirmAnyway": "Delete anyway",
+                "done": "Done. We deleted {{name}}.",
+                "doneGroup": "Done. We deleted {{name}} and its group.",
+                "error": "We couldn't delete it. Try again.",
+                "unread": "We couldn't check the group, so we didn't delete anything. Try again.",
+                "unconfirmed": "We couldn't confirm whether it was deleted. Try again."
             }
         }
     },

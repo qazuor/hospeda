@@ -6,12 +6,14 @@
  * @module lib/api/unit-endpoints
  */
 import type {
+    OwnerUnit,
     OwnerUnitGroup,
     OwnerUnitGroupPhoto,
     OwnerUnitGroupPhotos,
     OwnerUnitGroupWithUnits,
     OwnerUnits,
     OwnerUnitVisibility,
+    UnitCalendarSyncStatusListResponse,
     UnitGroupCreateHttpBody,
     UnitGroupPatchHttpBody,
     UnitNoun
@@ -25,6 +27,17 @@ const VISIBILITY_TIMEOUT_MS = 30_000;
 /** The address of one listing in the protected API. */
 function listingPath({ accommodationId }: { readonly accommodationId: string }): string {
     return `/api/v1/protected/accommodations/${encodeURIComponent(accommodationId)}`;
+}
+
+/** The address of one unit. */
+function unitPath({
+    accommodationId,
+    unitId
+}: {
+    readonly accommodationId: string;
+    readonly unitId: string;
+}): string {
+    return `${listingPath({ accommodationId })}/units/${encodeURIComponent(unitId)}`;
 }
 
 /** The address of the photos of one group. */
@@ -224,6 +237,93 @@ export const unitsApi = {
             path: `${listingPath({ accommodationId })}/units/visibility`,
             body: { publish, hide },
             timeoutMs: VISIBILITY_TIMEOUT_MS
+        });
+    },
+
+    /**
+     * `PATCH /units/:unitId`: renames a unit, or puts it in repair or back in service.
+     *
+     * @param input.accommodationId - The complex or hotel
+     * @param input.unitId - The unit
+     * @param input.changes - Only what changes
+     */
+    updateUnit({
+        accommodationId,
+        unitId,
+        changes
+    }: {
+        readonly accommodationId: string;
+        readonly unitId: string;
+        readonly changes: { readonly name?: string; readonly outOfService?: boolean };
+    }): Promise<ApiResult<OwnerUnit>> {
+        return apiClient.patch({ path: unitPath({ accommodationId, unitId }), body: changes });
+    },
+
+    /**
+     * `POST /unit-groups/:groupId/units`: adds units equal to the ones of a group, as drafts.
+     * It has no idempotency key: sent twice it adds twice, so never send it again without reading
+     * the list first.
+     *
+     * @param input.accommodationId - The complex or hotel
+     * @param input.groupId - The group
+     * @param input.count - How many to add
+     * @returns Only the new units
+     */
+    addUnits({
+        accommodationId,
+        groupId,
+        count
+    }: {
+        readonly accommodationId: string;
+        readonly groupId: string;
+        readonly count: number;
+    }): Promise<ApiResult<{ readonly units: readonly OwnerUnit[] }>> {
+        return apiClient.postProtected({
+            path: `${listingPath({ accommodationId })}/unit-groups/${encodeURIComponent(groupId)}/units`,
+            body: { count }
+        });
+    },
+
+    /**
+     * `DELETE /units/:unitId`: deletes a unit, and its group with it when it is the last one.
+     *
+     * @param input.accommodationId - The complex or hotel
+     * @param input.unitId - The unit
+     * @param input.occupancyToken - Proof of the taken dates the owner has just seen
+     * @param input.keepGroup - The owner was not told that the group goes too: then the last one is
+     *   refused with `LAST_UNIT_OF_GROUP` and nothing is deleted
+     */
+    deleteUnit({
+        accommodationId,
+        unitId,
+        occupancyToken,
+        keepGroup
+    }: {
+        readonly accommodationId: string;
+        readonly unitId: string;
+        readonly occupancyToken?: string;
+        readonly keepGroup?: boolean;
+    }): Promise<ApiResult<{ readonly deleted: true }>> {
+        const query = new URLSearchParams({
+            ...(keepGroup ? { keepGroup: 'true' } : {}),
+            ...(occupancyToken ? { occupancyToken } : {})
+        }).toString();
+        const path = unitPath({ accommodationId, unitId });
+        return apiClient.delete({ path: query ? `${path}?${query}` : path });
+    },
+
+    /**
+     * `GET /units/calendar-sync/status`: the calendars each unit has, or had, connected.
+     *
+     * @param input.accommodationId - The complex or hotel
+     */
+    listCalendars({
+        accommodationId
+    }: {
+        readonly accommodationId: string;
+    }): Promise<ApiResult<UnitCalendarSyncStatusListResponse>> {
+        return apiClient.getProtected({
+            path: `${listingPath({ accommodationId })}/units/calendar-sync/status`
         });
     }
 };

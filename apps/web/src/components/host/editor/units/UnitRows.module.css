@@ -1,0 +1,142 @@
+/* UnitRows.module.css: the units of a group and the dialogs of their changes (HOS-55). */
+
+.card {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.help,
+.text {
+    margin: 0;
+    font: var(--app-ui);
+    color: var(--core-muted-foreground);
+}
+
+.text {
+    color: var(--core-foreground);
+    overflow-wrap: anywhere;
+}
+
+.strong {
+    margin: 0;
+    font: var(--app-control);
+    color: var(--core-foreground);
+}
+
+.error {
+    margin: 0;
+    font: var(--app-meta);
+    color: var(--status-danger-fg);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-block-start: 1px solid var(--border);
+}
+
+.row:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.name {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.nameField {
+    max-inline-size: 24rem;
+}
+
+.facts,
+.add {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+}
+
+.pills,
+.actions,
+.controls,
+.links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.pills:empty {
+    display: none;
+}
+
+.controls {
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+/* The switch takes 24px: the row around it gives the space of a finger. */
+.repair {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: 2.75rem;
+}
+
+.repairLabel {
+    font: var(--app-control);
+    color: var(--core-foreground);
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.body:empty {
+    display: none;
+}
+
+.dates {
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    font: var(--app-control);
+    color: var(--core-foreground);
+}
+
+.links {
+    gap: var(--space-4);
+}
+
+.link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+}
+
+.visuallyHidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}

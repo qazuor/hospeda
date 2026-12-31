@@ -46,7 +46,7 @@ export function UnitGroupAmenities({
     sharedAmenityIds,
     onChange
 }: UnitGroupAmenitiesProps) {
-    const { t } = createTranslations(locale);
+    const { t, tPlural } = createTranslations(locale);
     const shared = new Set(sharedAmenityIds);
     // They were of the group before being of everyone. Nobody chose to take them out.
     const nowShared = amenities.filter(({ id }) => shared.has(id) && amenityIds.includes(id));
@@ -65,7 +65,7 @@ export function UnitGroupAmenities({
                         tone="info"
                         locale={locale}
                     >
-                        {t(`${ROOT}.nowShared`, undefined, {
+                        {tPlural(`${ROOT}.nowShared`, nowShared.length, {
                             names: joinList({
                                 items: nowShared.map(({ slug }) =>
                                     translateAmenityName({ t, name: slug })

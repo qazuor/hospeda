@@ -292,7 +292,8 @@
             "title": "Comodidades",
             "help": "Marque só o que é próprio. A piscina, o WiFi e o que é de todos já está em Comodidades e recursos.",
             "shared": "Já está para todos",
-            "nowShared": "Já está para todos: {{names}}. Se você mudar outra comodidade, deixa de constar como próprio e continua aparecendo no seu anúncio.",
+            "nowShared_one": "Já está para todos: {{names}}. Se você mudar outra comodidade, deixa de constar como próprio e continua aparecendo no seu anúncio.",
+            "nowShared_other": "Já estão para todos: {{names}}. Se você mudar outra comodidade, deixam de constar como próprios e continuam aparecendo no seu anúncio.",
             "empty": "Não foi possível carregar as comodidades. Atualize a página para vê-las."
         },
         "calendar": {
@@ -391,6 +392,139 @@
                     "save": "Não foi possível salvar. Tente de novo.",
                     "unconfirmed": "Não foi possível confirmar se foi salvo. Veja o calendário antes de salvar outra vez."
                 }
+            }
+        },
+        "units": {
+            "help": {
+                "feminine": "Dê um nome para reconhecê-las no calendário. O turista não vê os nomes.",
+                "masculine": "Dê um nome para reconhecê-los no calendário. O turista não vê os nomes."
+            },
+            "name": {
+                "feminine": "Como você a chama",
+                "masculine": "Como você o chama"
+            },
+            "saveName": "Salvar nome",
+            "saveNameOf": "Salvar nome de {{name}}",
+            "cancelNameOf": "Cancelar o novo nome de {{name}}",
+            "nameSaved": "Pronto. Salvamos o nome.",
+            "calendar": {
+                "connected": {
+                    "feminine": "Conectada com {{sources}}",
+                    "masculine": "Conectado com {{sources}}"
+                },
+                "connectedOther": {
+                    "feminine": "Conectada com outro calendário",
+                    "masculine": "Conectado com outro calendário"
+                },
+                "failed": "{{source}}: a última atualização falhou",
+                "failedOther": "Outro calendário: a última atualização falhou",
+                "choose": "Google Calendar: falta escolher o calendário",
+                "none": "Sem calendário conectado"
+            },
+            "repair": "Em manutenção",
+            "repairOn": "Pronto. {{name}} não aparece enquanto estiver em manutenção.",
+            "repairOff": "Pronto. {{name}} não está mais em manutenção.",
+            "hide": "Esconder",
+            "hideOf": "Esconder {{name}}",
+            "shown": "Pronto. {{name}} já aparece no seu anúncio.",
+            "publishedInRepair": {
+                "feminine": "Pronto. {{name}} ficou publicada. Vai aparecer quando sair da manutenção.",
+                "masculine": "Pronto. {{name}} ficou publicado. Vai aparecer quando sair da manutenção."
+            },
+            "hidden": "Pronto. {{name}} não aparece mais no seu anúncio.",
+            "swapped": "Pronto. Você publicou {{name}} e escondeu {{other}}.",
+            "add": {
+                "feminine": "Adicionar outra igual",
+                "masculine": "Adicionar outro igual"
+            },
+            "added": "Pronto. Você adicionou {{name}}. Está sem publicar.",
+            "gone": "Este grupo não está mais aqui. Foi excluído em outra aba.",
+            "refresh": "Atualizar a lista",
+            "wait": "Há alterações sem terminar na lista de {{nouns}}. Salve e toque em Descartar de novo.",
+            "leaveUpload": "Ainda estamos salvando suas fotos. Se você sair agora, elas podem se perder.",
+            "error": {
+                "emptyName": "Escreva um nome.",
+                "taken": {
+                    "feminine": "Você já tem outra com esse nome neste anúncio.",
+                    "masculine": "Você já tem outro com esse nome neste anúncio."
+                },
+                "save": "Não foi possível salvar a alteração. Tente de novo.",
+                "add": {
+                    "feminine": "Não foi possível adicioná-la. Tente de novo.",
+                    "masculine": "Não foi possível adicioná-lo. Tente de novo."
+                },
+                "incomplete": "Para publicar, complete e salve: {{fields}}.",
+                "listing": "Primeiro você precisa publicar o anúncio.",
+                "unconfirmed": "Não foi possível confirmar se foi feito. Atualize a lista antes de continuar.",
+                "unconfirmedAdd": {
+                    "feminine": "Não foi possível confirmar se foi adicionada. Atualize a lista antes de adicionar outra.",
+                    "masculine": "Não foi possível confirmar se foi adicionado. Atualize a lista antes de adicionar outro."
+                },
+                "refresh": "Não foi possível atualizar a lista. Tente de novo."
+            },
+            "limit": {
+                "title": "Você chegou ao limite do seu plano",
+                "full": {
+                    "feminine_one": "Seu plano inclui uma só publicada. Nada é desligado: para somar outra, esconda uma ou mude de plano.",
+                    "feminine_other": "Você já publicou as {{count}} que seu plano inclui. Nada é desligado: para somar outra, esconda uma ou mude de plano.",
+                    "masculine_one": "Seu plano inclui um só publicado. Nada é desligado: para somar outro, esconda um ou mude de plano.",
+                    "masculine_other": "Você já publicou os {{count}} que seu plano inclui. Nada é desligado: para somar outro, esconda um ou mude de plano."
+                },
+                "noPlanTitle": "Falta um plano",
+                "noPlan": {
+                    "COMPLEX": "Para publicar um complexo você precisa de um plano de complexos.",
+                    "HOTEL": "Para publicar um hotel você precisa de um plano de hotéis."
+                },
+                "plans": "Ver planos",
+                "question": "Qual você esconde para publicar {{name}}?",
+                "notEnough": "Esconder {{name}} não basta: você já publicou mais do que seu plano inclui.",
+                "swap": "Esconder e publicar"
+            },
+            "last": {
+                "title": "Despublicar o anúncio?",
+                "hide": {
+                    "feminine": "É a única que aparece. Se você a esconder, seu anúncio fica vazio. Quer despublicar o anúncio?",
+                    "masculine": "É o único que aparece. Se você o esconder, seu anúncio fica vazio. Quer despublicar o anúncio?"
+                },
+                "repair": {
+                    "feminine": "É a única que aparece. Se você a colocar em manutenção, seu anúncio fica vazio. Quer despublicar o anúncio?",
+                    "masculine": "É o único que aparece. Se você o colocar em manutenção, seu anúncio fica vazio. Quer despublicar o anúncio?"
+                },
+                "delete": {
+                    "feminine": "É a única que aparece. Se você a excluir, seu anúncio fica vazio. Primeiro despublique o anúncio e depois exclua.",
+                    "masculine": "É o único que aparece. Se você o excluir, seu anúncio fica vazio. Primeiro despublique o anúncio e depois exclua."
+                },
+                "confirm": "Despublicar o anúncio",
+                "done": "Pronto. Seu anúncio não aparece mais no Hospeda."
+            },
+            "delete": {
+                "action": "Excluir",
+                "actionOf": "Excluir {{name}}",
+                "title": "Excluir {{name}}?",
+                "help": {
+                    "feminine": "É excluída com o calendário dela. As outras não mudam.",
+                    "masculine": "É excluído com o calendário dele. Os outros não mudam."
+                },
+                "lastOfGroup": {
+                    "feminine": "É a última deste grupo. Se você a excluir, o grupo também é excluído, com os dados e as fotos.",
+                    "masculine": "É o último deste grupo. Se você o excluir, o grupo também é excluído, com os dados e as fotos."
+                },
+                "photosBusy": "Ainda estamos salvando suas fotos. Espere terminar para excluir o grupo.",
+                "dates": "{{name}} tem datas ocupadas:",
+                "changed": "As datas ocupadas mudaram. Confira antes de excluir.",
+                "partial": "São {{total}} no total. Aqui estão as primeiras {{shown}}.",
+                "disconnects": {
+                    "feminine": "Se você a excluir, ela se desconecta de {{sources}}. Não cancelamos as reservas que você tem lá.",
+                    "masculine": "Se você o excluir, ele se desconecta de {{sources}}. Não cancelamos as reservas que você tem lá."
+                },
+                "reservations": "Não cancelamos as reservas dessas datas.",
+                "confirm": "Excluir",
+                "confirmAnyway": "Excluir mesmo assim",
+                "done": "Pronto. Excluímos {{name}}.",
+                "doneGroup": "Pronto. Excluímos {{name}} e o grupo.",
+                "error": "Não foi possível excluir. Tente de novo.",
+                "unread": "Não foi possível conferir o grupo, então não excluímos nada. Tente de novo.",
+                "unconfirmed": "Não foi possível confirmar se foi excluído. Tente de novo."
             }
         }
     },

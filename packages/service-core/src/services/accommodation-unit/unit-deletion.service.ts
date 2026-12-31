@@ -26,11 +26,16 @@ import {
     markUnitCalendarConnections,
     type SelectAccommodationUnit
 } from '@repo/db';
-import { PublicationStatusEnum, ServiceErrorCode, UnitOccupancyTokenSchema } from '@repo/schemas';
+import {
+    LAST_UNIT_OF_GROUP_REASON,
+    PublicationStatusEnum,
+    ServiceErrorCode,
+    UnitOccupancyTokenSchema
+} from '@repo/schemas';
 import { getLocalDateString } from '@repo/utils';
 import { z } from 'zod';
 import { BaseService } from '../../base/base.service';
-import type { Actor, ServiceConfig, ServiceOutput } from '../../types';
+import { type Actor, type ServiceConfig, ServiceError, type ServiceOutput } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { resolveDeletablePublicId } from '../media/delete-media-asset';
 import { recomputeUnitDerivedFields } from './recompute-unit-derived-fields';
@@ -72,6 +77,8 @@ interface DeletionTarget {
     readonly deletedId: string;
     readonly units: readonly SelectAccommodationUnit[];
     readonly occupancyToken?: string;
+    /** Refuse when nothing would be left of the group. */
+    readonly keepGroup?: boolean;
 }
 
 /**
@@ -96,17 +103,19 @@ export class UnitDeletionService extends BaseService {
      * @param input.accommodationId - The complex or hotel
      * @param input.unitId - The unit
      * @param input.occupancyToken - The one of the last refusal, to confirm
-     * @returns The result, or `NOT_FOUND`, `FAMILY_HAS_NO_UNITS`, `LAST_OPERATIVE_UNIT` or
+     * @param input.keepGroup - The owner was not told that the group goes too: refuse if it would
+     * @returns The result, or `NOT_FOUND`, `FAMILY_HAS_NO_UNITS`, `LAST_OPERATIVE_UNIT`,
+     *   `ALREADY_EXISTS` with the reason `LAST_UNIT_OF_GROUP` (only with `keepGroup`) or
      *   `UNIT_HAS_FUTURE_OCCUPANCY` with its public details
      */
     deleteUnit(
-        input: DeletionInput & { readonly unitId: string }
+        input: DeletionInput & { readonly unitId: string; readonly keepGroup?: boolean }
     ): Promise<ServiceOutput<UnitDeletionResult>> {
         return this.runWithLoggingAndValidation({
             methodName: 'deleteUnit',
             input,
-            schema: DeletionSchema.extend({ unitId: z.uuid() }),
-            execute: ({ accommodationId, unitId, occupancyToken }, actor) =>
+            schema: DeletionSchema.extend({ unitId: z.uuid(), keepGroup: z.boolean().optional() }),
+            execute: ({ accommodationId, unitId, occupancyToken, keepGroup }, actor) =>
                 runUnitChange(async (tx) => {
                     const listing = await lockUnitListing({ accommodationId, actor, tx });
                     const isTheUnit = and(
@@ -136,7 +145,8 @@ export class UnitDeletionService extends BaseService {
                         groupId,
                         deletedId: unitId,
                         units,
-                        occupancyToken
+                        occupancyToken,
+                        keepGroup
                     });
                 })
         });
@@ -185,9 +195,9 @@ export class UnitDeletionService extends BaseService {
         });
     }
 
-    /** Checks both rules, in this order, and deletes. */
+    /** Checks every rule, in this order, and deletes. */
     private async apply(target: DeletionTarget): Promise<UnitChange<UnitDeletionResult>> {
-        const { tx, actor, listing, groupId, units } = target;
+        const { tx, actor, listing, groupId, units, keepGroup } = target;
         const accommodationId = listing.id;
         const unitIds = units.map(({ id }) => id);
         const wasListingPublished = listing.publicationStatus === PublicationStatusEnum.PUBLISHED;
@@ -203,6 +213,17 @@ export class UnitDeletionService extends BaseService {
                 code: ServiceErrorCode.LAST_OPERATIVE_UNIT,
                 message: 'A published listing keeps at least one unit in service'
             });
+        }
+
+        // The listing is locked: no other change can add or delete a unit until this one ends.
+        const isGroupLeft = remaining.some(({ unitGroupId }) => unitGroupId === groupId);
+        if (keepGroup && !isGroupLeft) {
+            throw new ServiceError(
+                ServiceErrorCode.ALREADY_EXISTS,
+                'The unit is the last one of its group',
+                undefined,
+                LAST_UNIT_OF_GROUP_REASON
+            );
         }
 
         // Read once the rows are held: waiting for them may have crossed midnight.
@@ -233,7 +254,6 @@ export class UnitDeletionService extends BaseService {
                 updatedById: actor.id
             })
             .where(inArray(accommodationUnits.id, unitIds));
-        const isGroupLeft = remaining.some(({ unitGroupId }) => unitGroupId === groupId);
         const { hadPhotos } = isGroupLeft
             ? { hadPhotos: false }
             : await discardGroup({ tx, groupId, actorId: actor.id, at });

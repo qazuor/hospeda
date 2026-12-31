@@ -35,7 +35,7 @@ Columna "Gate": operación de `resolveListingAccess` sobre la ficha madre. No ha
 | `PUT /unit-groups/order` | `{ groupIds[] }`, todos los vivos | `{ groupIds }` | `EDIT` |
 | `POST /unit-groups/:groupId/units` | `{ count }` (1 a 50) | Unidades nuevas | `EDIT` |
 | `PATCH /units/:unitId` | `{ name?, outOfService? }` | Unidad | `EDIT` |
-| `DELETE /units/:unitId?occupancyToken=` | | `{ deleted }` | `EDIT` |
+| `DELETE /units/:unitId?occupancyToken=&keepGroup=` | | `{ deleted }` | `EDIT` |
 | `POST /units/visibility` | `{ publish: uuid[], hide: uuid[] }` | `{ groups[], usage }` | `EDIT` y tope de la categoría |
 | `GET, POST /common-areas` | Datos del área | Lista o área | `EDIT` al escribir |
 | `PATCH, DELETE /common-areas/:areaId` | | | `EDIT` |
@@ -131,6 +131,7 @@ Orden del contrato (`apps/api/docs/error-contract.md`): 401, 403 por permiso, 40
 | 409 | `PUBLISHED_UNIT_REQUIREMENT` | Quitar un dato obligatorio de un grupo publicado | `missing` |
 | 409 | `LISTING_NOT_PUBLISHED` | Publicar una unidad de una ficha que no está publicada | `status` |
 | 409 | `UNIT_HAS_FUTURE_OCCUPANCY` | Borrar unidad o grupo sin confirmar, o con un token viejo | `ranges` (hasta 20), `total`, `occupancyToken` |
+| 409 | `ALREADY_EXISTS`, motivo `LAST_UNIT_OF_GROUP` | Borrar la última unidad de un grupo con `keepGroup=true`: quien borra no avisó que se va también el grupo | |
 | 409 | `UNIT_DATES_TAKEN` | Bloquear a mano fechas ocupadas | `units` con fechas |
 | 409 | `CALENDAR_ALREADY_CONNECTED` | Mismo calendario en otra unidad | `unitName`, `listingName` |
 | 422 | `UNIT_INCOMPLETE` | Publicar una unidad sin sus datos | `units` con `missing` |
