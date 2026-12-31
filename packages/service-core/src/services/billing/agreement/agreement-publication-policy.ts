@@ -6,10 +6,9 @@ import {
     type DrizzleClient,
     eq,
     isNotNull,
-    isNull,
-    providerLinks,
-    subscriptions
+    isNull
 } from '@repo/db';
+import { readUnconfirmedAgreementPayers } from './agreement-exit.ts';
 
 /** Why an agreement offer blocks a new, uncovered publication or trial start. */
 export type AgreementPublicationBlock =
@@ -37,26 +36,26 @@ export async function readAgreementPublicationBlock(input: {
         .limit(1);
     if (offer) return 'AGREEMENT_RESPONSE_REQUIRED';
     // An unfinished exit blocks whatever the agreement's status already says (AC-19.8): the
-    // retry jobs open it by confirming the cancellation on the provider link.
-    const [closing] = await input.tx
-        .select({ id: agreements.id })
+    // retry jobs open it by confirming the cancellation on the provider link. The payers that
+    // keep it open are the ones the exit itself waits for, of every version of the agreement.
+    const unfinished = await input.tx
+        .selectDistinct({ agreementId: agreements.id })
         .from(agreementResponseStates)
         .innerJoin(
             agreementVersions,
             eq(agreementVersions.id, agreementResponseStates.agreementVersionId)
         )
         .innerJoin(agreements, eq(agreements.id, agreementVersions.agreementId))
-        .innerJoin(subscriptions, eq(subscriptions.agreementVersionId, agreementVersions.id))
-        .innerJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
         .where(
             and(
                 eq(agreements.customerUserId, input.userId),
                 isNotNull(agreementResponseStates.exitRequestedAt),
-                isNull(agreementResponseStates.exitCompletedAt),
-                eq(subscriptions.class, 'ACUERDO'),
-                isNull(providerLinks.cancelledSeenAt)
+                isNull(agreementResponseStates.exitCompletedAt)
             )
-        )
-        .limit(1);
-    return closing ? 'AGREEMENT_RESPONSE_CLOSING' : null;
+        );
+    for (const { agreementId } of unfinished) {
+        const payers = await readUnconfirmedAgreementPayers({ tx: input.tx, agreementId });
+        if (payers.length > 0) return 'AGREEMENT_RESPONSE_CLOSING';
+    }
+    return null;
 }

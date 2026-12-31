@@ -1,13 +1,15 @@
 /** HOS-4546 (A8.10: AC-19.7 to AC-19.9): the owner continues without their unanswered agreement. */
 import * as db from '@repo/db';
+import type { AgreementVersionTerms, VerticalEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { activateAgreementPayer } from '../../../src/services/billing/agreement/activate-agreement-payer.js';
 import { readAgreementPublicationBlock } from '../../../src/services/billing/agreement/agreement-publication-policy.js';
 import { continueWithoutAgreement } from '../../../src/services/billing/agreement/continue-without-agreement.service.js';
 import { lockCustomerRow } from '../../../src/services/billing/agreement/lock-customer-row.js';
+import { publishAgreementVersion } from '../../../src/services/billing/agreement/publish-agreement-version.service.js';
 import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
-import { decisionsOf, statusesOf } from './support/agreement-cancel-fixtures.js';
+import { decisionsOf, staffActor, statusesOf } from './support/agreement-cancel-fixtures.js';
 import {
     agreementClock,
     holdTransaction,
@@ -22,6 +24,8 @@ import {
     seedCreateKey,
     seedLink
 } from './support/agreement-link-fixtures.js';
+import { seedPrivatePlanVersion } from './support/agreement-offer-fixtures.js';
+import { termsOf } from './support/agreement-publish-fixtures.js';
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice.js';
 
 afterEach(async () => {
@@ -245,6 +249,35 @@ describe('AC-19.8 nothing that may still charge is reported closed', () => {
             (await o.f.provider.readAuthorization({ authorizationId: o.f.authorizationId }))
                 .snapshot.status
         ).toBe('cancelled');
+    });
+
+    it('stays blocked while the preapproval of a replaced version may still charge', async () => {
+        const o = await cardOffer();
+        o.cancel.mockRejectedValue(new Error('timeout'));
+        const db2 = getServiceTestDb();
+        const lines: AgreementVersionTerms['lines'] = [];
+        // In the order the stored terms read back.
+        for (const vertical of ['partner', 'venue'] as const)
+            lines.push({
+                vertical: vertical as VerticalEnum,
+                planVersionId: await seedPrivatePlanVersion(db2, { vertical })
+            });
+        const terms = await termsOf(o.f.versionId, { amountMinor: 900_000, lines });
+        const replaced = await publishAgreementVersion(
+            { actor: await staffActor(), agreementId: o.f.agreementId, terms },
+            o.ports
+        );
+
+        expect(await o.press({ request: { ...o.request, versionId: replaced.versionId } })).toEqual(
+            { status: 'CLOSING' }
+        );
+
+        expect(await blockOf(o.f.userId)).toBe('AGREEMENT_RESPONSE_CLOSING');
+        o.cancel.mockRestore();
+        expect(await o.press({ request: { ...o.request, versionId: replaced.versionId } })).toEqual(
+            { status: 'WITHDRAWN' }
+        );
+        expect(await blockOf(o.f.userId)).toBeNull();
     });
 
     it('opens publication when the billing retry confirms the cancellation', async () => {
