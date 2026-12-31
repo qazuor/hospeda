@@ -210,8 +210,8 @@ async function claimedDrafts() {
         .insert(accountClaimListings)
         .values(
             [
-                { vertical: 'accommodation' as const, listingId: accommodationId },
-                { vertical: 'venue' as const, listingId: venueId }
+                { vertical: VerticalEnum.ACCOMMODATION as const, listingId: accommodationId },
+                { vertical: VerticalEnum.VENUE as const, listingId: venueId }
             ].map((draft) => ({
                 ...draft,
                 userId: owner.id,
