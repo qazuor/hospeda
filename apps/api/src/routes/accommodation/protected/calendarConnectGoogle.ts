@@ -22,59 +22,16 @@
 import { AccommodationIdSchema, VerticalEnum } from '@repo/schemas';
 import { assertOccupancyManageAccess } from '@repo/service-core';
 import type { Context } from 'hono';
-import { setCookie } from 'hono/cookie';
-import { HTTPException } from 'hono/http-exception';
-import { z } from 'zod';
-
-import {
-    CALENDAR_OAUTH_STATE_COOKIE,
-    CALENDAR_OAUTH_STATE_COOKIE_MAX_AGE_S,
-    generateCalendarOAuthState
-} from '../../../services/google-calendar/calendar-oauth-state';
 import { getActorFromContext } from '../../../utils/actor';
-import { env } from '../../../utils/env';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import {
+    ConnectGoogleBodySchema,
+    ConnectGoogleResponseSchema,
+    SafeReturnToSchema,
+    startGoogleConnect
+} from './calendarGoogle.shared';
 
-/** Google's OAuth 2.0 authorization endpoint. */
-const GOOGLE_AUTHORIZATION_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
-
-/** Read-only Calendar scope — the ONLY scope this integration ever requests. */
-const CALENDAR_READONLY_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
-
-const ConnectGoogleResponseSchema = z.object({
-    authorizeUrl: z.string().url()
-});
-
-/**
- * Optional same-origin relative path to return the browser to after the OAuth
- * callback completes (e.g. the editor page). This is an EARLY sanity filter
- * only — the authoritative open-redirect guard lives in the callback's
- * `buildWebRedirect`, which resolves the value with `new URL()` and rejects it
- * unless the resulting origin equals the site origin. The string checks here
- * reject the obvious cases (protocol-relative `//`, a scheme, backslashes, and
- * ANY C0 control character — the WHATWG URL parser strips tab/LF/CR anywhere in
- * the string, so `/\t/evil.com` would otherwise resolve off-origin).
- */
-export const SafeReturnToSchema = z
-    .string()
-    .max(512)
-    .refine(
-        (value) =>
-            value.startsWith('/') &&
-            !value.startsWith('//') &&
-            !value.includes('://') &&
-            !value.includes('\\') &&
-            // Reject ANY C0 control char (charCode < 0x20): the WHATWG URL parser
-            // strips tab/LF/CR anywhere in the string, so a value like `/<TAB>/evil.com`
-            // would otherwise resolve off-origin. Checked by code, not a literal-control
-            // regex, so no control byte lives in this source file.
-            ![...value].some((ch) => ch.charCodeAt(0) < 0x20),
-        { message: 'returnTo must be a same-origin relative path' }
-    );
-
-const ConnectGoogleBodySchema = z.object({
-    returnTo: SafeReturnToSchema.optional()
-});
+export { SafeReturnToSchema };
 
 /**
  * POST /api/v1/protected/accommodations/:id/calendar-sync/connect-google
@@ -118,47 +75,17 @@ export const protectedCalendarConnectGoogleRoute = createProtectedRoute({
         const accommodationId = params.id as string;
         const returnTo = (body as { returnTo?: string }).returnTo;
 
-        // Ownership + MANAGE (throws ServiceError NOT_FOUND / FORBIDDEN).
-        await assertOccupancyManageAccess({ actor, accommodationId });
+        // Ownership + MANAGE (throws ServiceError NOT_FOUND / FORBIDDEN). A multi-unit listing
+        // answers UNIT_REQUIRED: each unit connects its own account (HOS-4098).
+        await assertOccupancyManageAccess({ actor, accommodationId, withoutUnit: true });
 
-        if (!env.HOSPEDA_GOOGLE_CALENDAR_CLIENT_ID || !env.HOSPEDA_GOOGLE_CALENDAR_REDIRECT_URI) {
-            throw new HTTPException(503, {
-                message: 'Google Calendar sync is not configured'
-            });
-        }
-
-        const state = generateCalendarOAuthState({
-            accommodationId,
-            userId: actor.id,
-            ...(returnTo === undefined ? {} : { returnTo })
+        return startGoogleConnect({
+            ctx,
+            request: {
+                accommodationId,
+                userId: actor.id,
+                ...(returnTo === undefined ? {} : { returnTo })
+            }
         });
-
-        // Double-submit CSRF cookie: the public callback re-checks that the
-        // browser completing the flow presents this same state via cookie, so
-        // an attacker cannot hand a victim a callback URL carrying the
-        // attacker's own state (login-CSRF / calendar hijack). SameSite=Lax so
-        // the cookie still rides Google's top-level redirect back to the
-        // callback; HttpOnly so page scripts can't read it; Secure in prod.
-        setCookie(ctx, CALENDAR_OAUTH_STATE_COOKIE, state, {
-            httpOnly: true,
-            sameSite: 'Lax',
-            secure: env.NODE_ENV === 'production',
-            path: '/',
-            maxAge: CALENDAR_OAUTH_STATE_COOKIE_MAX_AGE_S
-        });
-
-        const authorizeUrl = new URL(GOOGLE_AUTHORIZATION_URL);
-        authorizeUrl.searchParams.set('client_id', env.HOSPEDA_GOOGLE_CALENDAR_CLIENT_ID);
-        authorizeUrl.searchParams.set('redirect_uri', env.HOSPEDA_GOOGLE_CALENDAR_REDIRECT_URI);
-        authorizeUrl.searchParams.set('response_type', 'code');
-        authorizeUrl.searchParams.set('scope', CALENDAR_READONLY_SCOPE);
-        // access_type=offline + prompt=consent are REQUIRED for Google to return
-        // a refresh_token (without it there is no way to refresh the access token
-        // and the connection dies at the first expiry).
-        authorizeUrl.searchParams.set('access_type', 'offline');
-        authorizeUrl.searchParams.set('prompt', 'consent');
-        authorizeUrl.searchParams.set('state', state);
-
-        return { authorizeUrl: authorizeUrl.toString() };
     }
 });

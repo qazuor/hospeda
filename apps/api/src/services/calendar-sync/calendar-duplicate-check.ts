@@ -17,6 +17,7 @@ import {
     fillFeedDigest,
     findConnectedFeed,
     getDb,
+    holdListingOfOwner,
     lockCalendarFeedsOfOwner,
     lockCalendarScope,
     shareListingForCalendarWrite,
@@ -51,18 +52,23 @@ export const isDigestClash = (error: unknown): boolean => {
  *
  * @param input.scope - The connection being saved. Reconnecting it is always allowed.
  * @param input.feedDigest - The digest of its calendar.
+ * @param input.expectedOwnerId - When given, the listing must still be of that owner, and it
+ *   cannot change hands until the save commits (HOS-4098).
  * @param input.save - Writes the connection with the given transaction.
  * @returns Whatever `save` returns.
  * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED` (409) with `unitName` and `listingName`,
- *   or `NOT_FOUND` when the listing does not exist, is deleted or the unit is not a live one of it.
+ *   or `NOT_FOUND` when the listing does not exist, is deleted or is no longer of the expected
+ *   owner, or the unit is not a live one of it.
  */
 export async function saveUnlessConnected<T>({
     scope,
     feedDigest,
+    expectedOwnerId,
     save
 }: {
     readonly scope: ConnectionScope;
     readonly feedDigest: string;
+    readonly expectedOwnerId?: string;
     readonly save: (tx: DrizzleClient) => Promise<T>;
 }): Promise<T> {
     let ownerId: string | null = null;
@@ -78,10 +84,10 @@ export async function saveUnlessConnected<T>({
                 throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
             }
             // Behind the lock: a merge that this waited for deleted the listing (HOS-55).
-            const isLive = await shareListingForCalendarWrite({
-                tx,
-                accommodationId: scope.accommodationId
-            });
+            const { accommodationId } = scope;
+            const isLive = await (expectedOwnerId === undefined
+                ? shareListingForCalendarWrite({ tx, accommodationId })
+                : holdListingOfOwner({ tx, accommodationId, ownerId: expectedOwnerId }));
             if (!isLive) {
                 throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
             }

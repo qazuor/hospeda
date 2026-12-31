@@ -41,6 +41,13 @@ export const CALENDAR_OAUTH_STATE_COOKIE = 'gcal_oauth_state';
 /** Cookie lifetime in seconds — matches the state TTL. */
 export const CALENDAR_OAUTH_STATE_COOKIE_MAX_AGE_S = STATE_TTL_MS / 1000;
 
+/** The unit a connect flow is for, in a complex or hotel (HOS-4098). */
+export interface CalendarOAuthUnit {
+    readonly unitId: string;
+    /** Who owned the listing when it was asked: the callback requires that they still do. */
+    readonly ownerId: string;
+}
+
 /** A pending (not-yet-consumed) calendar OAuth state entry. */
 interface PendingCalendarOAuthState {
     /** The accommodation the connect flow is attaching a calendar to. */
@@ -53,6 +60,8 @@ interface PendingCalendarOAuthState {
      * Optional — the callback falls back to the site root when absent.
      */
     readonly returnTo?: string;
+    /** The unit to connect. Absent for a common listing. */
+    readonly unit?: CalendarOAuthUnit;
     /** Epoch ms the state was generated at. */
     readonly createdAt: number;
 }
@@ -62,6 +71,7 @@ export interface ConsumedCalendarOAuthState {
     readonly accommodationId: string;
     readonly userId: string;
     readonly returnTo?: string;
+    readonly unit?: CalendarOAuthUnit;
 }
 
 /**
@@ -89,12 +99,15 @@ const sweepExpiredStates = (): void => {
  *
  * @param params.accommodationId - The accommodation being connected.
  * @param params.userId - The user initiating the flow.
+ * @param params.returnTo - Where to send the browser afterwards.
+ * @param params.unit - The unit being connected, in a complex or hotel. It never leaves the server.
  * @returns A 64-character hex `state` value to pass to Google.
  */
 export const generateCalendarOAuthState = (params: {
     accommodationId: string;
     userId: string;
     returnTo?: string;
+    unit?: CalendarOAuthUnit;
 }): string => {
     sweepExpiredStates();
     const token = randomBytes(32).toString('hex');
@@ -102,6 +115,7 @@ export const generateCalendarOAuthState = (params: {
         accommodationId: params.accommodationId,
         userId: params.userId,
         ...(params.returnTo === undefined ? {} : { returnTo: params.returnTo }),
+        ...(params.unit === undefined ? {} : { unit: params.unit }),
         createdAt: Date.now()
     });
     return token;
@@ -112,7 +126,7 @@ export const generateCalendarOAuthState = (params: {
  * state can never be replayed). Also sweeps expired entries as a side effect.
  *
  * @param token - The `state` query param received on the callback.
- * @returns The bound `{ accommodationId, userId }` when the state is known and
+ * @returns The bound listing, user and unit when the state is known and
  * not expired (consuming it), or `null` otherwise.
  */
 export const validateAndConsumeCalendarOAuthState = (
@@ -127,6 +141,7 @@ export const validateAndConsumeCalendarOAuthState = (
     return {
         accommodationId: entry.accommodationId,
         userId: entry.userId,
-        ...(entry.returnTo === undefined ? {} : { returnTo: entry.returnTo })
+        ...(entry.returnTo === undefined ? {} : { returnTo: entry.returnTo }),
+        ...(entry.unit === undefined ? {} : { unit: entry.unit })
     };
 };

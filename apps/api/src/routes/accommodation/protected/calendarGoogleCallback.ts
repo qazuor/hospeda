@@ -23,6 +23,12 @@
  * the flow, without needing a fresh session. The state itself stays one-time,
  * unguessable, 5-minute, and server-bound.
  *
+ * ## A unit of a complex or hotel (HOS-4098)
+ *
+ * The `state` may also name a unit. Then `connectGoogleToUnit` checks the unit and the owner again
+ * while it saves, and the redirect carries the `unitId` and two more results: `unit-gone` and
+ * `duplicate`. The flow of a common listing does not change.
+ *
  * On success the tokens are exchanged and persisted (encrypted) via
  * `saveGoogleConnection`; on any failure NO partial credential is stored. The
  * handler always ends in a 302 back to the web app with a result flag — the
@@ -47,10 +53,16 @@ import {
 import { resolveReconnectCalendarId } from '../../../services/google-calendar/google-calendar-selection.service';
 import { syncAccommodationCalendar } from '../../../services/google-calendar/google-calendar-sync.service';
 import { exchangeAuthorizationCode } from '../../../services/google-calendar/google-oauth-client';
+import {
+    connectGoogleToUnit,
+    type GoogleUnitConnectionResult
+} from '../../../services/google-calendar/google-unit-connection.service';
+import { getActorFromContext, isGuestActor } from '../../../utils/actor';
 import { env } from '../../../utils/env';
 import { hideQueryValues } from '../../../utils/hide-query-values';
 import { apiLogger } from '../../../utils/logger';
 import { createPublicRoute } from '../../../utils/route-factory';
+import type { CalendarOwnerScope } from './calendarSync.shared';
 
 /** Longest the callback waits for the first sync before redirecting anyway. */
 const FIRST_SYNC_DEADLINE_MS = 20_000;
@@ -70,11 +82,13 @@ const CallbackDocsSchema = z.object({
  * origin. This defeats every WHATWG-parser quirk that string denylisting misses
  * (leading `/\`, embedded tab/LF/CR, etc.) — those all resolve to a different
  * origin and are dropped. The web editor (Layer 5) reads the `calendarSync` +
- * `accommodationId` query flags to show a success/error toast.
+ * `accommodationId` query flags to show a success/error toast, and `unitId`, when
+ * there is one, to open the panel of that unit. Never a name nor a message.
  */
 export const buildWebRedirect = (params: {
-    result: 'connected' | 'error';
+    result: GoogleUnitConnectionResult;
     accommodationId?: string;
+    unitId?: string;
     returnTo?: string;
 }): string => {
     const base = env.HOSPEDA_SITE_URL ?? '';
@@ -92,14 +106,44 @@ export const buildWebRedirect = (params: {
     if (params.accommodationId !== undefined) {
         target.searchParams.set('accommodationId', params.accommodationId);
     }
+    if (params.unitId !== undefined) {
+        target.searchParams.set('unitId', params.unitId);
+    }
     return target.toString();
+};
+
+/**
+ * Runs the first sync of a connection that has just been saved (HOS-3113), so the host does not
+ * have to press "Sync now". A failure here only leaves the sync-state ERROR (shown in the panel),
+ * never fails the connect.
+ *
+ * Bounded: the browser is waiting on this redirect, so a slow Google must not hold it (Cloudflare
+ * 524). On timeout the sync keeps running and the host sees its result in the panel.
+ */
+const runFirstSync = async (scope: CalendarOwnerScope): Promise<void> => {
+    try {
+        await Promise.race([
+            syncAccommodationCalendar(scope),
+            new Promise<void>((resolve) => setTimeout(resolve, FIRST_SYNC_DEADLINE_MS).unref())
+        ]);
+    } catch (error) {
+        apiLogger.warn(
+            {
+                accommodationId: scope.accommodationId,
+                ...(scope.unitId === null ? {} : { unitId: scope.unitId }),
+                error: hideQueryValues({ error }).message
+            },
+            'calendarGoogleCallback: first sync threw unexpectedly (connection still saved)'
+        );
+    }
 };
 
 /**
  * GET /api/v1/protected/accommodations/calendar-sync/google/callback
  *
  * Completes the Google Calendar OAuth flow and 302-redirects back to the web
- * editor with a `calendarSync=connected|error` flag. Public (skipAuth) — the
+ * editor with a `calendarSync` flag (`connected` or `error`; for a unit also `unit-gone`
+ * or `duplicate`). Public (skipAuth) — the
  * one-time CSRF state + the double-submit cookie are the credentials.
  */
 export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
@@ -147,6 +191,7 @@ export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
                     ...(consumed?.accommodationId === undefined
                         ? {}
                         : { accommodationId: consumed.accommodationId }),
+                    ...(consumed?.unit === undefined ? {} : { unitId: consumed.unit.unitId }),
                     ...(consumed?.returnTo === undefined ? {} : { returnTo: consumed.returnTo })
                 }),
                 302
@@ -165,6 +210,41 @@ export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
             !env.HOSPEDA_GOOGLE_CALENDAR_REDIRECT_URI
         ) {
             throw new HTTPException(503, { message: 'Google Calendar sync is not configured' });
+        }
+
+        if (consumed.unit !== undefined) {
+            const { accommodationId, userId, returnTo } = consumed;
+            const { unitId, ownerId } = consumed.unit;
+            // A lapsed session is fine, the cookie proves the browser; somebody else's is not.
+            const actor = getActorFromContext(ctx);
+            let result: GoogleUnitConnectionResult = 'error';
+            if (isGuestActor(actor) || actor.id === userId) {
+                try {
+                    const tokens = await exchangeAuthorizationCode({
+                        code,
+                        redirectUri: env.HOSPEDA_GOOGLE_CALENDAR_REDIRECT_URI
+                    });
+                    result = await connectGoogleToUnit({
+                        accommodationId,
+                        unitId,
+                        ownerId,
+                        createdById: userId,
+                        tokens
+                    });
+                } catch {
+                    // The exchange failed: nothing was issued nor saved.
+                }
+            }
+            if (result === 'connected') await runFirstSync({ accommodationId, unitId });
+            return ctx.redirect(
+                buildWebRedirect({
+                    result,
+                    accommodationId,
+                    unitId,
+                    ...(returnTo === undefined ? {} : { returnTo })
+                }),
+                302
+            );
         }
 
         try {
@@ -214,29 +294,7 @@ export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
             );
         }
 
-        // HOS-3113: the first sync runs on connect, so the host does not have to
-        // press "Sync now". The connection is already saved: a failure here only
-        // leaves the sync-state ERROR (shown in the panel), never fails the connect.
-        // Bounded: the browser is waiting on this redirect, so a slow Google must
-        // not hold it (Cloudflare 524). On timeout the sync keeps running and the
-        // host sees its result in the panel; the connect still redirects as done.
-        try {
-            await Promise.race([
-                syncAccommodationCalendar({
-                    accommodationId: consumed.accommodationId,
-                    unitId: null
-                }),
-                new Promise<void>((resolve) => setTimeout(resolve, FIRST_SYNC_DEADLINE_MS).unref())
-            ]);
-        } catch (error) {
-            apiLogger.warn(
-                {
-                    accommodationId: consumed.accommodationId,
-                    error: hideQueryValues({ error }).message
-                },
-                'calendarGoogleCallback: first sync threw unexpectedly (connection still saved)'
-            );
-        }
+        await runFirstSync({ accommodationId: consumed.accommodationId, unitId: null });
 
         return ctx.redirect(
             buildWebRedirect({

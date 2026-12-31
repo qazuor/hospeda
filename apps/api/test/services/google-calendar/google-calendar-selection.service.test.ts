@@ -118,7 +118,7 @@ describe('listGoogleCalendars', () => {
     it('returns the account calendars and resolves the legacy "primary" alias to its real id', async () => {
         // Arrange: stored id is the legacy alias.
         // Act
-        const result = await listGoogleCalendars({ accommodationId: ACC });
+        const result = await listGoogleCalendars({ accommodationId: ACC, unitId: null });
         // Assert
         expect(result).toEqual({
             status: 'ok',
@@ -131,7 +131,7 @@ describe('listGoogleCalendars', () => {
         mockGetGoogleCredential.mockResolvedValue(
             credential({ externalCalendarId: 'reservas@group.calendar.google.com' })
         );
-        const result = await listGoogleCalendars({ accommodationId: ACC });
+        const result = await listGoogleCalendars({ accommodationId: ACC, unitId: null });
         expect(result).toMatchObject({
             status: 'ok',
             selectedCalendarId: 'reservas@group.calendar.google.com'
@@ -140,14 +140,14 @@ describe('listGoogleCalendars', () => {
 
     it('reports not_connected without calling Google when there is no active connection', async () => {
         mockGetGoogleCredential.mockResolvedValue(credential({ isActive: false }));
-        const result = await listGoogleCalendars({ accommodationId: ACC });
+        const result = await listGoogleCalendars({ accommodationId: ACC, unitId: null });
         expect(result).toEqual({ status: 'not_connected' });
         expect(mockListCalendars).not.toHaveBeenCalled();
     });
 
     it('reports upstream_error when Google fails', async () => {
         mockListCalendars.mockRejectedValue(new Error('boom'));
-        const result = await listGoogleCalendars({ accommodationId: ACC });
+        const result = await listGoogleCalendars({ accommodationId: ACC, unitId: null });
         expect(result).toEqual({ status: 'upstream_error', message: 'boom' });
     });
 });

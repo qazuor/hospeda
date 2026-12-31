@@ -15,14 +15,13 @@ import {
     AccommodationIdSchema,
     type GoogleCalendarListResponse,
     GoogleCalendarListResponseSchema,
-    ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
-import { assertOccupancyManageAccess, ServiceError } from '@repo/service-core';
+import { assertOccupancyManageAccess } from '@repo/service-core';
 import type { Context } from 'hono';
-import { listGoogleCalendars } from '../../../services/google-calendar/google-calendar-selection.service';
 import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import { readGoogleCalendars } from './calendarGoogle.shared';
 
 /**
  * GET /api/v1/protected/accommodations/:id/calendar-sync/google/calendars
@@ -56,24 +55,9 @@ export const protectedCalendarGoogleCalendarsRoute = createProtectedRoute({
         const actor = getActorFromContext(ctx);
         const accommodationId = params.id as string;
 
-        await assertOccupancyManageAccess({ actor, accommodationId });
+        // A multi-unit listing answers UNIT_REQUIRED: each unit has its own (HOS-4098).
+        await assertOccupancyManageAccess({ actor, accommodationId, withoutUnit: true });
 
-        const result = await listGoogleCalendars({ accommodationId });
-        if (result.status === 'not_connected') {
-            throw new ServiceError(
-                ServiceErrorCode.NOT_FOUND,
-                'There is no active Google Calendar connection for this accommodation.'
-            );
-        }
-        if (result.status === 'upstream_error') {
-            throw new ServiceError(
-                ServiceErrorCode.SERVICE_UNAVAILABLE,
-                'We could not read your Google calendars. Try again in a moment.'
-            );
-        }
-        return {
-            calendars: [...result.calendars],
-            selectedCalendarId: result.selectedCalendarId
-        };
+        return readGoogleCalendars({ accommodationId, unitId: null });
     }
 });

@@ -112,6 +112,8 @@ export interface SaveGoogleConnectionInput {
     readonly unitId: string | null;
     /** The Google calendar id to sync (e.g. `'primary'`). */
     readonly externalCalendarId?: string | null;
+    /** Digest of that calendar, when its real id is known. Omitted, the next sync fills it in. */
+    readonly feedDigest?: string;
     /** The plaintext access token to encrypt and persist. MUST NOT be logged. */
     readonly accessToken: string;
     /** The plaintext refresh token to encrypt and persist, if Google issued one. MUST NOT be logged. */
@@ -273,6 +275,7 @@ export async function saveRefreshedGoogleTokens(
  * authorization-code exchange.
  *
  * @param input - The connection details + tokens to persist.
+ * @param tx - The caller's transaction, if any.
  *
  * @example
  * ```ts
@@ -288,11 +291,15 @@ export async function saveRefreshedGoogleTokens(
  * });
  * ```
  */
-export async function saveGoogleConnection(input: SaveGoogleConnectionInput): Promise<void> {
+export async function saveGoogleConnection(
+    input: SaveGoogleConnectionInput,
+    tx?: DrizzleClient
+): Promise<void> {
     const {
         accommodationId,
         unitId,
         externalCalendarId,
+        feedDigest,
         accessToken,
         refreshToken,
         tokenScope,
@@ -314,11 +321,12 @@ export async function saveGoogleConnection(input: SaveGoogleConnectionInput): Pr
                   };
               })();
 
-    await accommodationCalendarSyncModel.upsertConnection({
+    const connection = {
         accommodationId,
         unitId,
         provider: GOOGLE_PROVIDER,
         externalCalendarId: externalCalendarId ?? null,
+        ...(feedDigest === undefined ? {} : { feedDigest }),
         accessTokenCiphertext: accessTokenEncrypted.ciphertext,
         accessTokenIv: accessTokenEncrypted.iv,
         accessTokenAuthTag: accessTokenEncrypted.authTag,
@@ -326,5 +334,6 @@ export async function saveGoogleConnection(input: SaveGoogleConnectionInput): Pr
         tokenScope: tokenScope ?? null,
         tokenExpiresAt: tokenExpiresAt ?? null,
         createdById
-    });
+    };
+    await accommodationCalendarSyncModel.upsertConnection(connection, tx);
 }

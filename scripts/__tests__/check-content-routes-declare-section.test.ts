@@ -119,16 +119,16 @@ describe('TEST:3.4:3 — GUARD:G-FAC-06 content routes declare their section', (
     describe('accommodation calendar writes (HOS-1809)', () => {
         const OCCUPANCY = 'apps/api/src/routes/accommodation/protected/addOccupancy.ts';
         const SYNC = 'apps/api/src/routes/accommodation/protected/calendarSync.ts';
-        it('inventories the ten calendar write routes under the calendar section', () => {
+        it('inventories the eleven calendar write routes under the calendar section', () => {
             const calendar = Object.entries(INVENTORY).filter(([file]) =>
                 file.startsWith('apps/api/src/routes/accommodation/protected/')
             );
-            expect(calendar).toHaveLength(10);
+            expect(calendar).toHaveLength(11);
             for (const [file, entry] of calendar)
                 expect(entry).toMatchObject({
                     section: 'calendar',
-                    // The five external-sync routes gate on the trait key alone.
-                    intent: /calendar(?:Sync|Connect)/.test(file) ? 'read' : 'write'
+                    // The six external-sync routes gate on the trait key alone.
+                    intent: /calendar(?:Sync|Connect|Google)/.test(file) ? 'read' : 'write'
                 });
         });
         it('fails when an occupancy route goes back to a literal capability instead of its section', () => {
@@ -155,7 +155,7 @@ describe('TEST:3.4:3 — GUARD:G-FAC-06 content routes declare their section', (
             mutate(r, SYNC, "sectionTraits: ['externalSync'],", '');
             expect(run({ root: r, minRoutes: 1 }).output).toContain('must declare sectionTraits');
         });
-        it('inventories the externalSync trait on exactly the five sync routes, two of them of a unit', () => {
+        it('inventories the externalSync trait on exactly the six sync routes, three of them of a unit', () => {
             const withTrait = Object.entries(INVENTORY)
                 .filter(([, entry]) =>
                     (entry as { traits?: string[] }).traits?.includes('externalSync')
@@ -166,6 +166,7 @@ describe('TEST:3.4:3 — GUARD:G-FAC-06 content routes declare their section', (
                 'calendarConnectIcal.ts',
                 'calendarSync.ts',
                 'units/calendarConnectIcal.ts',
+                'units/calendarGoogle.ts',
                 'units/calendarSync.ts'
             ]);
         });
