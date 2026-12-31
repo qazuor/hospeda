@@ -400,7 +400,9 @@ describe('the photo endpoints of the listing, on a photo of a group', () => {
         await fill(groupId, 3);
         await listings.archiveMedia(owner, await target('g0'));
 
-        await listings.restoreMedia(owner, await target('g0'));
+        await listings.restoreMedia(owner, await target('g0'), undefined, {
+            maxUnitPhotos: 5
+        });
 
         expect((await gallery(groupId)).map(([name]) => name)).toEqual(['g1', 'g2', 'g0']);
         expect((await gallery(groupId)).at(-1)?.[1]).toBe(3);

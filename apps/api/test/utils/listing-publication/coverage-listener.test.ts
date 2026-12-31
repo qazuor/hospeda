@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     subscribe: vi.fn(),
     recalculate: vi.fn(),
     ports: vi.fn(),
+    surplus: vi.fn(),
     error: vi.fn()
 }));
 
@@ -27,6 +28,9 @@ vi.mock('../../../src/utils/listing-publication/ports', () => ({
 }));
 vi.mock('../../../../../packages/verticals/src/publication/coverage-recalculation', () => ({
     recalculateCoverage: mocks.recalculate
+}));
+vi.mock('../../../src/utils/listing-publication/unit-photo-surplus-step', () => ({
+    archiveOwnerUnitPhotoSurplus: mocks.surplus
 }));
 vi.mock('../../../src/utils/logger', () => ({ apiLogger: { error: mocks.error } }));
 
@@ -64,6 +68,23 @@ describe('listing coverage listener', () => {
                 vertical: VerticalEnum.ACCOMMODATION
             })
         );
+        stop();
+    });
+
+    it('archives surplus unit photos for accommodation only, whatever the recalculation does', async () => {
+        const stop = subscribeListingCoverageRecalculation();
+        mocks.recalculate.mockRejectedValueOnce(new Error('recalculation down'));
+        mocks.surplus.mockRejectedValueOnce(new Error('surplus down'));
+
+        mocks.listener?.({ userId: 'u1', vertical: VerticalEnum.ACCOMMODATION });
+        mocks.listener?.({ userId: 'u2', vertical: VerticalEnum.VENUE });
+
+        await vi.waitFor(() => expect(mocks.error).toHaveBeenCalledTimes(2));
+        expect(mocks.surplus).toHaveBeenCalledExactlyOnceWith({ userId: 'u1' });
+        expect(mocks.error.mock.calls.map(([, message]) => message)).toEqual([
+            'Coverage change reconciliation failed',
+            'Unit photo surplus archiving failed'
+        ]);
         stop();
     });
 });

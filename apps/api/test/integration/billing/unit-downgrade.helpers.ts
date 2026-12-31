@@ -27,7 +27,11 @@ export type Limits = Partial<Record<LimitKeyEnum, number>>;
 /** A complex plan version with these limits, and its price. */
 export async function seedPlan(
     limits: Limits,
-    { cycle = 'monthly', sellable = false }: { cycle?: BillingCycle; sellable?: boolean } = {}
+    {
+        cycle = 'monthly',
+        sellable = false,
+        entitlements = []
+    }: { cycle?: BillingCycle; sellable?: boolean; entitlements?: readonly string[] } = {}
 ) {
     return getDb().transaction(async (tx) => {
         const [plan] = await tx
@@ -53,9 +57,12 @@ export async function seedPlan(
             })
             .returning({ id: planVersions.id });
         if (!version) throw new Error('Plan version insert failed');
-        await tx
-            .insert(planVersionEntitlements)
-            .values({ planVersionId: version.id, key: 'publish_accommodations' });
+        await tx.insert(planVersionEntitlements).values(
+            ['publish_accommodations', ...entitlements].map((key) => ({
+                planVersionId: version.id,
+                key
+            }))
+        );
         await tx.insert(planVersionLimits).values(
             Object.entries(limits).map(([key, value]) => ({
                 planVersionId: version.id,

@@ -235,12 +235,18 @@ export class AccommodationUnitReadService extends BaseService {
         readonly actor: Actor;
         readonly accommodationId: string;
         readonly groupId: string;
+        /** Which photos: the visible ones by default, or the archived ones. */
+        readonly state?: 'visible' | 'archived';
     }): Promise<ServiceOutput<OwnerUnitGroupPhotos['media']>> {
         return this.runWithLoggingAndValidation({
             methodName: 'listGroupPhotos',
             input,
-            schema: z.object({ accommodationId: z.uuid(), groupId: z.uuid() }),
-            execute: ({ accommodationId, groupId }, actor) =>
+            schema: z.object({
+                accommodationId: z.uuid(),
+                groupId: z.uuid(),
+                state: z.enum(['visible', 'archived']).optional()
+            }),
+            execute: ({ accommodationId, groupId, state = 'visible' }, actor) =>
                 withTransaction(async (tx) => {
                     await readUnitListing({ accommodationId, actor, tx });
                     const groups = await accommodationUnitGroupModel.findByAccommodation({
@@ -252,7 +258,7 @@ export class AccommodationUnitReadService extends BaseService {
                     const { items } = await accommodationMediaModel.findByAccommodation({
                         accommodationId,
                         owner: { unitGroupId: groupId },
-                        state: 'visible',
+                        state,
                         pageSize: MAX_PHOTOS_READ,
                         tx
                     });

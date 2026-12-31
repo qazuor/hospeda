@@ -136,7 +136,9 @@ beforeEach(() => {
     count.mockResolvedValue({ items: [], total: 0 });
     add.mockResolvedValue({ data: { media: media as never } });
     reorder.mockResolvedValue({ data: { mediaIds: [PHOTO] } });
-    list.mockResolvedValue({ data: [media as never] });
+    list.mockImplementation(async ({ state: photoState }) => ({
+        data: photoState === 'archived' ? [] : [media as never]
+    }));
 });
 
 describe('GET /:id/unit-groups/:groupId/media', () => {
@@ -146,7 +148,10 @@ describe('GET /:id/unit-groups/:groupId/media', () => {
     };
 
     it('answers the photos with their state, and the maximum that refuses an upload', async () => {
-        list.mockResolvedValue({ data: [{ ...media, moderationState: 'PENDING' } as never] });
+        list.mockImplementation(async ({ state: photoState }) => ({
+            data:
+                photoState === 'archived' ? [] : [{ ...media, moderationState: 'PENDING' } as never]
+        }));
 
         expect(await read()).toMatchObject({
             status: 200,
@@ -157,10 +162,27 @@ describe('GET /:id/unit-groups/:groupId/media', () => {
                 }
             }
         });
-        expect(list).toHaveBeenCalledExactlyOnceWith({
+        const input = {
             actor: expect.objectContaining({ id: OWNER }),
             accommodationId: LISTING,
             groupId: GROUP
+        };
+        expect(list.mock.calls).toEqual([[input], [{ ...input, state: 'archived' }]]);
+    });
+
+    it('adds the archived photos apart, and no field when there are none', async () => {
+        expect((await read()).body.data).not.toHaveProperty('archivedMedia');
+
+        list.mockImplementation(async ({ state: photoState }) => ({
+            data:
+                photoState === 'archived'
+                    ? [{ ...media, state: 'archived', archivedAt: now } as never]
+                    : []
+        }));
+
+        expect((await read()).body.data).toMatchObject({
+            media: [],
+            archivedMedia: [{ id: PHOTO, state: 'archived' }]
         });
     });
 
@@ -346,5 +368,48 @@ describe('the cover of the listing', () => {
 
         expect(response.status).toBe(422);
         expect(await errorOf(response)).toMatchObject({ code: 'UNIT_PHOTO_CANNOT_BE_COVER' });
+    });
+});
+
+describe('POST /:id/unit-groups/:groupId/media/:mediaId/restore', () => {
+    const restore = vi.spyOn(AccommodationService.prototype, 'restoreMedia');
+    const send = () => request('POST', `${photosPath}/${PHOTO}/restore`);
+
+    beforeEach(() => {
+        restore.mockResolvedValue({ data: { media: media as never } });
+    });
+
+    it('asks for the photo of that group, with the cap an upload is judged with', async () => {
+        const response = await send();
+
+        expect(response.status).toBe(201);
+        expect(await response.json()).toMatchObject({
+            data: { media: { id: PHOTO, unitGroupId: GROUP } }
+        });
+        expect(restore).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ id: OWNER }),
+            { accommodationId: LISTING, mediaId: PHOTO },
+            undefined,
+            { maxUnitPhotos: 5, unitGroupId: GROUP }
+        );
+    });
+
+    it('answers a full group with 403 LIMIT_REACHED and its details', async () => {
+        const details = { limitKey: 'max_photos_per_unit', currentCount: 5, maxAllowed: 5 };
+        restore.mockResolvedValue({
+            error: new ServiceError('LIMIT_REACHED' as never, 'Limit reached', details)
+        });
+
+        const response = await send();
+
+        expect(response.status).toBe(403);
+        expect(await errorOf(response)).toMatchObject({ code: 'LIMIT_REACHED', details });
+    });
+
+    it('answers 404 to the listing of somebody else, before the service', async () => {
+        state.owner = SUPPORT;
+
+        expect((await send()).status).toBe(404);
+        expect(restore).not.toHaveBeenCalled();
     });
 });

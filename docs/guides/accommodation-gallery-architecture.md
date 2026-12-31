@@ -86,7 +86,12 @@ Base path: `/api/v1/protected/accommodations/{id}/media`
 | `PATCH` | `/api/v1/protected/accommodations/{id}/media/reorder` | `EDIT_ACCOMMODATION_INFO` entitlement | Update sort order |
 | `PUT` | `/api/v1/protected/accommodations/{id}/media/{mediaId}/featured` | `EDIT_ACCOMMODATION_INFO` entitlement | Set or unset featured photo |
 
-The archive and restore operations are **admin-only** (moderation actions).
+The archive and restore operations are **admin-only** (moderation actions), with one exception: the
+photos of a unit group of a complex or hotel (HOS-55). A plan with fewer photos per unit archives
+the surplus of each group, and the owner restores the ones they choose with
+`POST /api/v1/protected/accommodations/{id}/unit-groups/{groupId}/media/{mediaId}/restore`, while
+the group has room under `max_photos_per_unit`. The admin restore holds that photo to the same cap;
+the general gallery has none on restore.
 
 ---
 
