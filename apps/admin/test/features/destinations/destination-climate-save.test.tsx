@@ -183,4 +183,20 @@ describe('saving a destination (HOS-4607)', () => {
             })
         );
     });
+
+    it('leaves the destination without climate when every stored value is erased', async () => {
+        const { mutateAsync } = renderPage({ climate: stored });
+
+        await change({
+            'climate.bestSeason': '',
+            'climate.bestMonths.from': '',
+            'climate.bestMonths.to': '',
+            'climate.seasons.spring.avgTempMinC': '',
+            'climate.seasons.spring.avgTempMaxC': '',
+            'climate.seasons.spring.rainfallMm': ''
+        });
+        await save();
+
+        await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ climate: null }));
+    });
 });
