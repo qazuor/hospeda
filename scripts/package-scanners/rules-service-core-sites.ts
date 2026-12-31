@@ -81,6 +81,8 @@ const CANCEL_EXEMPT: Readonly<Record<string, string>> = {
         'S23/S24 record their decision in cancel-direct-subscription.service.ts, inside their transaction; this file only performs the call after the commit (HOS-3573 split)',
     'agreement/authorize-agreement.service.ts':
         'S39 of a replaced agreement attempt records its decision in claim-agreement-authorization.ts, inside the claim transaction; this file only performs the call after the commit (HOS-3357)',
+    'agreement/agreement-exit.ts':
+        'every payer it cancels was ended by an act that recorded its decision in its own transaction (S39, S40, S3, S16); this file only performs or retries the call after the commit (HOS-4546)',
     'subscription/service-end-s12-chargeback.ts':
         'S12 by chargeback only leaves CANCEL_SCHEDULED: S11 already recorded the decision on an agreement payer, and this call only repeats it when its first attempt did not land (HOS-3567)',
     'reconciliation/cancel-our-authorization.ts': 'the helper itself; its callers register',

@@ -1241,6 +1241,14 @@
             "reason": "The payer is ACUERDO without a vertical, so never a closed plan checkout. A live PRINCIPAL agreement child holds its vertical and prevents cleanup of existing addons, just as the shared trial-lapse/grant-revocation cover does. No agreement row is written here."
         },
         {
+            "file": "packages/service-core/src/services/billing/agreement/agreement-exit.ts",
+            "symbol": "readUnconfirmedAgreementPayers",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Only the payer holds a preapproval, so only payers can still charge after a closure; the children never have a provider link.",
+            "evidence": [{ "code": "eq(subscriptions.class, 'ACUERDO')" }]
+        },
+        {
             "file": "packages/service-core/src/services/billing/agreement/close-offered-card-payer.ts",
             "symbol": "hasLivePayer",
             "sites": 1,
