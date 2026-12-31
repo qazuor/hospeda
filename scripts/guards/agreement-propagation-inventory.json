@@ -15,6 +15,13 @@
     ],
     "writers": [
         {
+            "file": "packages/service-core/src/services/billing/agreement/end-agreement.service.ts",
+            "symbol": "writeImmediateEnd",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S52 cancels the ACUERDO payer and follows with cancelAgreementPayerInTx in the same transaction (HOS-3389)."
+        },
+        {
             "file": "packages/service-core/src/services/billing/agreement/close-provider-cancelled-agreement-attempt.ts",
             "symbol": "closeProviderCancelledAgreementAttempt",
             "sites": 1,
@@ -631,6 +638,54 @@
         }
     ],
     "selectors": [
+        {
+            "file": "packages/service-core/src/services/billing/agreement/agreement-ready-notice.ts",
+            "symbol": "hasOpenFirstInstallment",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Finds the open MANUAL payer of the offered version before mailing.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/end-agreement.service.ts",
+            "symbol": "readEndState",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Finds the live payer that decides the allowed end modes.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/end-agreement.service.ts",
+            "symbol": "writeImmediateEnd",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Locks the payer rows of the agreement before the re-read.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/read-agreement-response.service.ts",
+            "symbol": "wasAgreementPayerIssued",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Tells whether a payer was ever issued for the version.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
         {
             "file": "packages/service-core/src/services/billing/reconciliation/creations/provider-cancelled-attempts-pass.ts",
             "symbol": "closeProviderCancelledAttempts",
