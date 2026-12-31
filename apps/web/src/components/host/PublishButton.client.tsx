@@ -35,33 +35,21 @@ import {
     DUPLICATE_LOCATION_REASON,
     parsePublishRequirementsReason
 } from '@repo/schemas';
-import { type JSX, useEffect, useState } from 'react';
+import { type JSX, useState } from 'react';
 import { Button } from '@/components/account/ui/Button';
 import { LinkButton } from '@/components/account/ui/LinkButton';
 import { PaidSignupsPausedNotice } from '@/components/billing/PaidSignupsPausedNotice';
 import { LocationExceptionRequestForm } from '@/components/listing/LocationExceptionRequestForm.client';
-import type { PublishVerticalSlug } from '@/lib/api/endpoints-protected';
-import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
-import {
-    CAP_ADDON_CTA_KEY,
-    type CapAddonOffer,
-    capAddonHref,
-    findCapAddonOffer
-} from '@/lib/billing/addon-cap-offer';
-import { getAddonName } from '@/lib/billing/addon-purchase';
-import { formatPrice } from '@/lib/format-utils';
-import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
 import { buildSubscribeToPublishCopy } from '@/lib/listing/listing-notices';
-import { announceListingQrPageOnce, type ListingQrNotice } from '@/lib/listing/listing-qr-page';
-import {
-    publishListing,
-    resolvePublishEditorPath,
-    resolvePublishPricingPath
-} from '@/lib/publish/publish-listing';
-import { joinPublishRequirementLabels } from '@/lib/publish/publish-refusal-text';
-import { NO_PLANS_AVAILABLE_MESSAGE, type PublishAffordance } from '@/lib/publish/subscribe-button';
+import { announceListingQrPageOnce } from '@/lib/listing/listing-qr-page';
+import { publishListing, resolvePublishPricingPath } from '@/lib/publish/publish-listing';
+import { NO_PLANS_AVAILABLE_MESSAGE } from '@/lib/publish/subscribe-button';
 import { buildUrl } from '@/lib/urls';
 import styles from './PublishButton.module.css';
+import { PublishLimitNotice, PublishMissingNotice } from './PublishButtonNotices';
+import type { PublishButtonProps } from './publish-button-props';
+import { PublishUnitsDialog } from './publish-units/PublishUnitsDialog.client';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -78,86 +66,6 @@ type PublishState =
     | 'noPlans'
     | 'limitReached'
     | 'missingRequirements';
-
-/**
- * Props for the PublishButton component.
- */
-export interface PublishButtonProps {
-    /** Listing identifier. */
-    readonly listingId: string;
-    /** Listing vertical. */
-    readonly vertical: PublishVerticalSlug;
-    /** Current locale, used to build the plans-page link on `subscription_required`. */
-    readonly locale: SupportedLocale;
-    /** Label for the main primary button (already-translated string). */
-    readonly label: string;
-    /** Bold headline shown in the confirmation step (already-translated). */
-    readonly confirmTitle: string;
-    /** Trial-explainer note shown under the headline (already-translated). */
-    readonly confirmNote: string;
-    /** Label for the "Yes, publish" confirm button (already-translated). */
-    readonly confirmYes: string;
-    /** Label for the "Cancel" button (already-translated). */
-    readonly confirmNo: string;
-    /** Error message shown on generic API failure (already-translated). */
-    readonly errorText: string;
-    /**
-     * Message for `403 subscription_required` (already-translated). Kept for
-     * the callers' contract; since HOS-1492 that branch shows the row 21
-     * "subscribe to publish" notice instead, the same as the `checkout`
-     * affordance.
-     */
-    readonly subscriptionRequiredMessage: string;
-    /** Label for the link to the plans page in that same case (already-translated). */
-    readonly subscriptionRequiredCta: string;
-    /**
-     * Message shown when publish fails because the listing is missing
-     * publish requirements. Takes a `{{fields}}` placeholder, which is filled
-     * with the fields the SERVER said were missing (already-translated).
-     *
-     * It used to be a fixed sentence naming capacity, guests and bathrooms for
-     * every 400 whatsoever, which in production told a host that guests and
-     * bedrooms were missing from a form showing 11 and 3 (H-94).
-     */
-    readonly missingRequirementsMessage: string;
-    /** Label for the link to the editor in that same case (already-translated). */
-    readonly missingRequirementsCta: string;
-    /**
-     * What the server would do if this owner published right now, resolved by
-     * `resolvePublishAffordance` from `subscribe-destination` (HOS-1668). When
-     * `canPublish` is false the button does not offer to publish at all (H-99):
-     * `checkout` offers the plan, `noPlans` the no-plans notice and `unknown`
-     * (a failed read) the check-failed status line.
-     *
-     * Do NOT re-derive any of this here (no destination, plan-list or trial-day
-     * comparisons). One side owns the rule, and it is the server.
-     */
-    readonly affordance: PublishAffordance;
-    /**
-     * Status line shown when the destination read failed (`affordance.kind ===
-     * 'unknown'`), already-translated. Never the API's own error message.
-     */
-    readonly checkFailedText: string;
-    /**
-     * The trial line for the confirm step (already-translated, with the day
-     * count interpolated). Rendered ONLY when `affordance.startsTrial` is true.
-     *
-     * It may say "sin tarjeta", because in that branch it is true: HOS-1012's
-     * trial is a local row with no MercadoPago preapproval, and signup collects
-     * no card. It must never appear in the `subscription_required` branch,
-     * where the trial is already spent and a free-run promise would be a lie.
-     */
-    readonly confirmTrialNote: string;
-    /** Label for the "choose a plan" action shown in place of Publish. */
-    readonly choosePlanLabel: string;
-    /**
-     * The one-time "your QR is ready" notice (HOS-2688), already translated.
-     * Pass it ONLY for a first publish (a draft's «Publicar», never «Publicar
-     * de nuevo»). On success it is queued as a toast for the page the reload
-     * lands on, once per listing (`announceListingQrPageOnce`).
-     */
-    readonly qrNotice?: ListingQrNotice;
-}
 
 // ---------------------------------------------------------------------------
 // Component
@@ -190,7 +98,8 @@ export function PublishButton({
     checkFailedText,
     confirmTrialNote,
     choosePlanLabel,
-    qrNotice
+    qrNotice,
+    unitListing
 }: PublishButtonProps): JSX.Element {
     const [state, setState] = useState<PublishState>('idle');
     const [apiError, setApiError] = useState<string | null>(null);
@@ -200,26 +109,7 @@ export function PublishButton({
     const [missingRequirements, setMissingRequirements] = useState<
         readonly AccommodationPublishRequirementId[]
     >([]);
-    /** HOS-2632: the catalog add-on that widens the cap, read once the cap is hit. */
-    const [capAddon, setCapAddon] = useState<CapAddonOffer | null>(null);
     const { t } = createTranslations(locale);
-    useEffect(() => {
-        if (state !== 'limitReached') return;
-        let alive = true;
-        void billingAddonApi
-            .offers()
-            .then((result) => {
-                if (alive && result.ok) {
-                    setCapAddon(findCapAddonOffer({ offers: result.data.items, vertical }));
-                }
-            })
-            .catch(() => {
-                // The plan change stays as the only way out.
-            });
-        return () => {
-            alive = false;
-        };
-    }, [state, vertical]);
     /**
      * Row 21 (AC:V8a:4, HOS-1492): "subscribe to publish". Only the copy; it
      * shows where the affordance (`checkout`) or the server
@@ -237,6 +127,29 @@ export function PublishButton({
     function handleCancel(): void {
         setState('idle');
         setApiError(null);
+    }
+
+    /** Tells that another listing has the address, and offers to ask for an exception. */
+    function showDuplicateLocation(): void {
+        setApiError(
+            t(
+                'listing.owner.locationDuplicate.blocked',
+                'Esta dirección ya tiene una ficha publicada tuya. Cada local físico va en una sola ficha: sumale el rubro que falta en vez de crear otra.'
+            )
+        );
+        // HOS-2192: offer "Pedir una excepción" (an experience has no address rule).
+        setDuplicateLocation(vertical !== 'experience');
+        setState('error');
+    }
+
+    /** The listing is live. */
+    function handlePublished(): void {
+        // HOS-2688: the first publish announces the listing's printable QR,
+        // once per listing. Queued, because the reload below unmounts this.
+        if (qrNotice) announceListingQrPageOnce({ listingId, notice: qrNotice });
+
+        // Reload so the card re-renders with the new ACTIVE status.
+        window.location.reload();
     }
 
     /** User clicked "Sí, publicar" → call the API. */
@@ -298,15 +211,7 @@ export function PublishButton({
             // address (409 `DUPLICATE_LOCATION`). Retrying cannot help: the owner
             // adds the missing category to the existing listing instead.
             if (result.error.status === 409 && result.error.reason === DUPLICATE_LOCATION_REASON) {
-                setApiError(
-                    t(
-                        'listing.owner.locationDuplicate.blocked',
-                        'Esta dirección ya tiene una ficha publicada tuya. Cada local físico va en una sola ficha: sumale el rubro que falta en vez de crear otra.'
-                    )
-                );
-                // HOS-2192: offer "Pedir una excepción" (an experience has no address rule).
-                setDuplicateLocation(vertical !== 'experience');
-                setState('error');
+                showDuplicateLocation();
                 return;
             }
             setApiError(errorText);
@@ -314,12 +219,7 @@ export function PublishButton({
             return;
         }
 
-        // HOS-2688: the first publish announces the listing's printable QR,
-        // once per listing. Queued, because the reload below unmounts this.
-        if (qrNotice) announceListingQrPageOnce({ listingId, notice: qrNotice });
-
-        // Reload so the card re-renders with the new ACTIVE status.
-        window.location.reload();
+        handlePublished();
     }
 
     // ── The server would refuse ───────────────────────────────────────────
@@ -393,10 +293,28 @@ export function PublishButton({
     }
 
     // ── Idle ──────────────────────────────────────────────────────────────
-    if (state === 'idle' || state === 'error') {
+    // The button of a complex or hotel stays behind its dialog, to take the focus back.
+    if (state === 'idle' || state === 'error' || (unitListing && state === 'confirming')) {
         return (
             <span style={{ display: 'contents' }}>
                 <Button onClick={handleRequestConfirm}>{label}</Button>
+                {unitListing && state === 'confirming' && (
+                    <PublishUnitsDialog
+                        locale={locale}
+                        accommodationId={listingId}
+                        unitListing={unitListing}
+                        startsTrial={affordance.startsTrial}
+                        title={confirmTitle}
+                        notes={
+                            affordance.startsTrial ? [confirmNote, confirmTrialNote] : [confirmNote]
+                        }
+                        confirmLabel={confirmYes}
+                        cancelLabel={confirmNo}
+                        onPublished={handlePublished}
+                        onClose={handleCancel}
+                        onDuplicateLocation={showDuplicateLocation}
+                    />
+                )}
                 {state === 'error' && apiError && (
                     <span
                         role="alert"
@@ -461,76 +379,24 @@ export function PublishButton({
     // ── Plan cap reached (HOS-1977 review) ───────────────────────────────
     if (state === 'limitReached') {
         return (
-            <span
-                role="alert"
-                className={styles.subscribeToPublish}
-                data-testid="publish-limit-reached"
-            >
-                <span>{t('publish.limitReached.body')}</span>
-                <LinkButton
-                    href={buildUrl({ locale, path: resolvePublishPricingPath({ vertical }) })}
-                >
-                    {t('publish.limitReached.cta')}
-                </LinkButton>
-                {capAddon && (
-                    <LinkButton
-                        variant="secondary"
-                        href={capAddonHref({ locale, vertical, slug: capAddon.slug })}
-                        data-testid="publish-limit-reached-addon"
-                    >
-                        {t(CAP_ADDON_CTA_KEY, undefined, {
-                            name: getAddonName({ offer: { ...capAddon, description: null }, t }),
-                            price: formatPrice({
-                                amount: capAddon.price / 100,
-                                currency: capAddon.currency,
-                                locale
-                            })
-                        })}
-                    </LinkButton>
-                )}
-            </span>
+            <PublishLimitNotice
+                locale={locale}
+                vertical={vertical}
+            />
         );
     }
 
     // ── Missing publish requirements (H-94) ──────────────────────────────
-    // Publish failed on completeness. The banner points at the editor and names
-    // the fields the SERVER reported, so the host is never sent to correct
-    // something that is already filled in.
     if (state === 'missingRequirements') {
-        const editUrl = buildUrl({
-            locale,
-            path: resolvePublishEditorPath({ vertical, id: listingId })
-        });
-        // Falls back to the generic sentence only when the server sent no
-        // recognisable reason — an old API build, say. It is vague, but it
-        // never claims a specific field is missing when it is not.
-        const fieldList = joinPublishRequirementLabels({ ids: missingRequirements, t });
-        const message =
-            fieldList.length > 0
-                ? missingRequirementsMessage.replace('{{fields}}', fieldList)
-                : missingRequirementsMessage.replace('{{fields}}', '').trim();
         return (
-            <span
-                role="alert"
-                style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '6px',
-                    alignItems: 'center',
-                    width: '100%'
-                }}
-            >
-                <span
-                    style={{
-                        fontSize: '0.8125rem',
-                        color: 'var(--core-foreground)',
-                        width: '100%'
-                    }}
-                >
-                    {message}
-                </span>
-                <LinkButton href={editUrl}>{missingRequirementsCta}</LinkButton>
-            </span>
+            <PublishMissingNotice
+                locale={locale}
+                vertical={vertical}
+                listingId={listingId}
+                missing={missingRequirements}
+                message={missingRequirementsMessage}
+                cta={missingRequirementsCta}
+            />
         );
     }
 

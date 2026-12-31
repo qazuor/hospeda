@@ -3701,7 +3701,10 @@ export const accommodationEditApi = {
      * update input accepts `publicationStatus` (HOS-1641).
      * Only the owner or a user with ACCOMMODATION_UPDATE_ANY can call this.
      *
-     * @param params - Accommodation ID to publish
+     * @param params.id - Accommodation ID to publish
+     * @param params.unitIds - The units of a complex or hotel that go out (HOS-55): every other
+     *   one stays unpublished. A common listing refuses it. After a 5xx or a network failure it
+     *   may have been published: read the listing again
      * @returns The updated accommodation record, or an `ApiError` with
      *   `status: 403` and `message: 'subscription_required'` when the owner
      *   already consumed their one-per-life trial and has no active plan.
@@ -3712,9 +3715,17 @@ export const accommodationEditApi = {
      * if (result.ok) console.log('Accommodation is now live');
      * ```
      */
-    publish({ id }: { readonly id: string }): Promise<ApiResult<Record<string, unknown>>> {
+    publish({
+        id,
+        unitIds
+    }: {
+        readonly id: string;
+        readonly unitIds?: readonly string[];
+    }): Promise<ApiResult<Record<string, unknown>>> {
         return apiClient.postProtected({
-            path: `${PROTECTED}/accommodations/${id}/publish`
+            path: `${PROTECTED}/accommodations/${id}/publish`,
+            // Publishing units recounts the plan under a lock: it gets more than the default 10s.
+            ...(unitIds ? { body: { unitIds }, timeoutMs: 30_000 } : {})
         });
     },
 

@@ -42,6 +42,12 @@ export function readPlanMaximum({ error }: { readonly error: ApiError }): number
     return typeof max === 'number' ? max : null;
 }
 
+/** How many units used the plan when a `LIMIT_REACHED` was answered. */
+export function readPlanUse({ error }: { readonly error: ApiError }): number {
+    const used = readDetail({ error, key: 'currentCount' });
+    return typeof used === 'number' ? used : 0;
+}
+
 /** The status of the listing, from a `LISTING_NOT_PUBLISHED`. */
 export function readListingStatus({ error }: { readonly error: ApiError }): string | null {
     if (readRefusalCode(error) !== 'LISTING_NOT_PUBLISHED') return null;
@@ -65,22 +71,36 @@ export function readFutureOccupancy({
     return details.success ? details.data : null;
 }
 
-/** The names of what a refused publication lacks. */
-function listMissing({
-    error,
-    t
+/** A unit that a refused publication names, with what it lacks. */
+export interface IncompleteUnit {
+    readonly id: string;
+    readonly missing: readonly string[];
+}
+
+/** The units a `UNIT_INCOMPLETE` names. Empty for another refusal. */
+export function readIncompleteUnits({
+    error
 }: {
     readonly error: ApiError;
+}): readonly IncompleteUnit[] {
+    if (readRefusalCode(error) !== 'UNIT_INCOMPLETE') return [];
+    const units = readDetail({ error, key: 'units' });
+    return (Array.isArray(units) ? units : []).flatMap((unit: Partial<IncompleteUnit> | null) =>
+        typeof unit?.id === 'string' && Array.isArray(unit.missing)
+            ? [{ id: unit.id, missing: unit.missing }]
+            : []
+    );
+}
+
+/** The names of what is missing to publish, in the order of the page. */
+export function nameMissingFields({
+    missing,
+    t
+}: {
+    readonly missing: readonly string[];
     readonly t: TranslationFn;
 }): readonly string[] {
-    const units = readDetail({ error, key: 'units' });
-    const missing = new Set(
-        (Array.isArray(units) ? units : []).flatMap(
-            (unit: { readonly missing?: unknown } | null) =>
-                Array.isArray(unit?.missing) ? unit.missing : []
-        )
-    );
-    return MISSING_FIELDS.filter((field) => missing.has(field)).map((field) =>
+    return MISSING_FIELDS.filter((field) => missing.includes(field)).map((field) =>
         t(`${ROOT}.status.missing.${field}`)
     );
 }
@@ -114,7 +134,8 @@ export function describeUnitRefusal({
         case 'UNIT_COUNT_EXCEEDED':
             return describeUnitGroupError({ error, words, t }).message;
         case 'UNIT_INCOMPLETE': {
-            const fields = listMissing({ error, t });
+            const missing = readIncompleteUnits({ error }).flatMap((unit) => unit.missing);
+            const fields = nameMissingFields({ missing, t });
             if (fields.length === 0) break;
             return t(`${ROOT}.units.error.incomplete`, undefined, {
                 fields: joinList({ items: fields, locale })
