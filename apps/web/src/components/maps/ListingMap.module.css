@@ -211,6 +211,23 @@
     color: var(--core-foreground);
 }
 
+/* HOS-55: "Desde $ 70.000 /noche". The labels are secondary and wrap before the CTA. */
+.popupPriceFrom {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.popupPriceFrom small {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--core-muted-foreground);
+}
+
+.popupUnitsBadge {
+    align-self: flex-start;
+    max-width: 100%;
+}
+
 .popupPriceConsult {
     min-width: 0;
     font-size: 0.6875rem;
@@ -441,9 +458,12 @@
 .floatingCard {
     position: absolute;
     z-index: 1000;
+    /* On a short map the card scrolls, so its price and link stay reachable. Keep the
+     * clearance equal to twice FLOATING_CARD_PADDING. */
+    max-block-size: calc(100% - 24px);
     border-radius: var(--radius-card, 14px);
     box-shadow: var(--shadow-card, 0 8px 30px rgb(0 0 0 / 0.18));
-    overflow: hidden;
+    overflow: hidden auto;
     background-color: var(--core-card);
 }
 

@@ -285,11 +285,13 @@ export function AccommodationsListingMap({
                                   format: 'webp'
                               })
                             : card.featuredImage.url,
-                        priceLabel:
-                            priceLabelById?.[card.id] ??
-                            (card.price?.amount != null && card.price?.currency
-                                ? `${card.price.amount} ${card.price.currency}`
-                                : undefined),
+                        // HOS-55: a complex or hotel brings its own "Desde", already formatted.
+                        priceLabel: card.units
+                            ? card.units.priceLabel
+                            : (priceLabelById?.[card.id] ??
+                              (card.price?.amount != null && card.price?.currency
+                                  ? `${card.price.amount} ${card.price.currency}`
+                                  : undefined)),
                         typeLabel: typeLabels?.[card.type] ?? card.type,
                         TypeIcon: getAccommodationTypeIcon({
                             type: card.type.toLowerCase()
@@ -303,10 +305,11 @@ export function AccommodationsListingMap({
                         newBg,
                         newText,
                         priceFromLabel,
-                        pricePerNightLabel,
+                        pricePerNightLabel: card.units?.priceUnitLabel ?? pricePerNightLabel,
                         priceConsultLabel,
                         ctaLabel,
                         noPriceCtaLabel,
+                        ...(card.units ? { units: card.units } : {}),
                         amenities,
                         extraAmenitiesCount,
                         amenitiesLabel,

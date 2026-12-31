@@ -134,6 +134,7 @@ describe('GET /public/accommodations with complexes (HOS-55)', () => {
             family: 'COMPLEX',
             unitNoun: 'CABIN',
             unitCount: 12,
+            fromPriceSaleMode: 'UNIT',
             matchedPlaces: 48
         });
         expect(items[0]?.unitGroupSummaries).toStrictEqual([
@@ -181,6 +182,7 @@ describe('GET /public/accommodations with complexes (HOS-55)', () => {
             'unitNoun',
             'unitCount',
             'unitGroupSummaries',
+            'fromPriceSaleMode',
             'matchedPlaces'
         ]) {
             expect(alone).not.toHaveProperty(field);

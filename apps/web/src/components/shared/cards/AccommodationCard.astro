@@ -61,9 +61,12 @@ const { t, tPlural } = createTranslations(locale);
 const baseDetailUrl = buildUrl({ locale, path: `/alojamientos/${data.slug}/` });
 const detailUrl = linkQuery ? `${baseDetailUrl}?${linkQuery}` : baseDetailUrl;
 
-const formattedPrice = data.price
+// HOS-55: only a complex or hotel has `units`, with its "Desde" price already formatted.
+const { units } = data;
+const listingPrice = data.price
 	? formatPrice({ amount: data.price.amount, currency: data.price.currency, locale })
 	: null;
+const formattedPrice = units ? units.priceLabel : listingPrice;
 
 /** Maximum number of amenity icons shown in the card row. */
 const MAX_AMENITIES = 4;
@@ -140,6 +143,8 @@ const compareUpgrades = staticCard ? undefined : (await readComparePlan()).upgra
 				</div>
 			)}
 
+			{units && <span class:list={['units-badge', 'acc-card__units-badge', { 'acc-card__units-badge--below-new': photoBadge === 'new' }]}>{units.badgeLabel}</span>}
+
 			<!-- Featured badge + promotion pills share ONE row on the photo, just
 			     above the wave. On the photo, not in the content column: in the
 			     column the pills pushed the name down on promo cards only, so
@@ -199,7 +204,22 @@ const compareUpgrades = staticCard ? undefined : (await readComparePlan()).upgra
 			<h3 class="acc-card__name">{data.name}</h3>
 
 			<!-- Description -->
-			<p class="acc-card__description">{data.summary}</p>
+			{/* A complex or hotel lists its first groups of units instead (HOS-55). */}
+			{units && units.groups.length > 0 ? (
+				<ul class="unit-rows">
+					{units.groups.map((group) => (
+						<li class="unit-rows__row">
+							<span class="unit-rows__name" title={group.name}>{group.name}</span>
+							{group.priceLabel && (
+								<span class="unit-rows__price">{group.priceLabel}{group.priceUnitLabel && <small> {group.priceUnitLabel}</small>}</span>
+							)}
+						</li>
+					))}
+				</ul>
+			) : (
+				<p class="acc-card__description">{data.summary}</p>
+			)}
+			{units?.combinedLabel && <p class="unit-rows__combined">{units.combinedLabel}</p>}
 
 			<!-- Amenities row: dynamic loop over actual amenities data -->
 			{visibleAmenities.length > 0 && (
@@ -230,7 +250,7 @@ const compareUpgrades = staticCard ? undefined : (await readComparePlan()).upgra
 			)}
 
 			<CardPriceFooter locale={locale} href={detailUrl} listingName={data.name} price={formattedPrice} cta={t('account.recommendations.viewDetails')}
-				prefix={t('home.accommodations.price.from')} unit={t('home.accommodations.price.perNight')}>
+				prefix={t('home.accommodations.price.from')} unit={units?.priceUnitLabel ?? t('home.accommodations.price.perNight')}>
 				<Fragment slot="meta">
 					{/* Each chip names what it is next to its icon; the hint explains it. */}
 					{data.isVerified && <CardTooltip class="acc-card__chip acc-card__chip--verified" description={t('home.accommodations.badge.verifiedHint')}><CheckCircleIcon size={14} aria-hidden="true" /><span>{t('home.accommodations.badge.verified')}</span></CardTooltip>}

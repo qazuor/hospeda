@@ -69,6 +69,7 @@ vi.mock('../../../../src/utils/route-factory', () => ({
 const SUMMARY = {
     unitCount: 12,
     unitGroupSummaries: [{ name: 'Cabaña para 4', price: 50_000, saleMode: 'UNIT' }],
+    fromPriceSaleMode: 'UNIT',
     matchedPlaces: 48
 };
 const COMMON = { id: 'common', ownerId: 'o', family: 'SINGLE', unitNoun: null };

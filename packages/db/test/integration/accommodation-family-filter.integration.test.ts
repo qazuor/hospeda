@@ -174,8 +174,37 @@ describe('findUnitSummariesForPage', () => {
                     { name: 'Dorm', price: 50_000, saleMode: 'BED' },
                     { name: 'Third', price: 50_000, saleMode: 'UNIT' }
                 ],
+                fromPriceSaleMode: 'UNIT',
                 matchedPlaces: 16
             });
+        });
+    });
+
+    it('says how the cheapest group is sold, also when the card does not show that group', async () => {
+        await withTestTransaction(async (tx) => {
+            const owner = await seedOwner({ db: tx });
+            const saleModeOf = async (groups: Parameters<typeof seedComplex>[0]['groups']) => {
+                const { id } = await seedComplex({ tx, owner, groups });
+                const page = await findUnitSummariesForPage({
+                    accommodationIds: [id],
+                    params: {},
+                    tx
+                });
+                return page.get(id)?.fromPriceSaleMode;
+            };
+            const dorm = { capacity: 6, saleMode: 'BED', sortOrder: 9 } as const;
+            const rooms = [1, 2, 3].map((sortOrder) => ({ capacity: 2, sortOrder }));
+
+            expect(await saleModeOf([...rooms, { ...dorm, priceMinor: 1_800_000 }])).toBe('BED');
+            // The same price: a whole unit is what "From" can promise.
+            expect(await saleModeOf([dorm, { capacity: 2, sortOrder: 10 }])).toBe('UNIT');
+            // A cheaper dorm that nobody can book does not set the price.
+            expect(
+                await saleModeOf([
+                    ...rooms,
+                    { ...dorm, priceMinor: 1_800_000, unit: { outOfService: true } }
+                ])
+            ).toBe('UNIT');
         });
     });
 

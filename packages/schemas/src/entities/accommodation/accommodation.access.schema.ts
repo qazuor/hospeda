@@ -507,6 +507,8 @@ export const AccommodationPublicListItemSchema = AccommodationPublicSchema.exten
     unitCount: z.number().int().optional(),
     /** Up to 3 groups with an operative unit, in the owner's order. */
     unitGroupSummaries: z.array(AccommodationUnitGroupSummarySchema).optional(),
+    /** How the group that sets the "From" price is sold; `null` when no group has a price. */
+    fromPriceSaleMode: z.enum(UNIT_SALE_MODES).nullish(),
     /** Places that the units passing the search add up to. */
     matchedPlaces: z.number().int().optional()
 });

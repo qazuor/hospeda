@@ -91,6 +91,31 @@ export interface CardPrice {
     readonly period: string;
 }
 
+/** One group of identical units on a card (HOS-55). */
+export interface CardUnitGroup {
+    readonly name: string;
+    /** Formatted price. Absent when the group has none. */
+    readonly priceLabel?: string;
+    /** "por cama", only when the group is sold by the bed. */
+    readonly priceUnitLabel?: string;
+}
+
+/** What a card says about the units of a complex or hotel, as text ready to draw (HOS-55). */
+export interface CardUnits {
+    /** "Complejo, 12 cabañas" or "Hotel, 20 habitaciones". */
+    readonly badgeLabel: string;
+    /** Up to 3 groups, in the owner's order. They replace the summary. */
+    readonly groups: readonly CardUnitGroup[];
+    /** Formatted "Desde" price. Absent when no group has a price. */
+    readonly priceLabel?: string;
+    /** "/noche", or "/noche por cama" when the cheapest group is sold by the bed. */
+    readonly priceUnitLabel: string;
+    /** "por cama", when the cheapest group is sold by the bed. For a price without "/noche". */
+    readonly bedLabel?: string;
+    /** "Hasta 48 personas combinando cabañas", when no unit fits the people searched for. */
+    readonly combinedLabel?: string;
+}
+
 /**
  * Simple city/state location for accommodation cards.
  *
@@ -231,6 +256,8 @@ export interface AccommodationCardData {
     readonly hasFreePromotion?: boolean;
     /** HOS-2589 D-6: at least one active «Solo VIP» promotion («VIP» badge). */
     readonly hasVipPromotion?: boolean;
+    /** HOS-55: only in a complex or hotel. A common listing does not have the key. */
+    readonly units?: CardUnits;
 }
 
 /**

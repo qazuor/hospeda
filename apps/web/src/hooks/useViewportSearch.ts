@@ -76,11 +76,14 @@ export function useViewportSearch({
                     });
                     if (ac.signal.aborted) return;
                     if (result.ok) {
+                        const minGuests = extraParams?.minGuests;
                         const next = result.data.items.map((item) =>
                             toAccommodationCardProps({
                                 // TYPE-WORKAROUND: toAccommodationCardProps expects an opaque record because it accepts shapes from multiple endpoints; the search endpoint payload is structurally compatible.
                                 item: item as unknown as Record<string, unknown>,
-                                locale
+                                locale,
+                                searchedGuests:
+                                    typeof minGuests === 'number' ? minGuests : undefined
                             })
                         );
                         setItems(next);

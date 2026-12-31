@@ -21,6 +21,7 @@
 
 import { lazy, Suspense } from 'react';
 import { Spinner } from '@/components/shared/feedback/Spinner';
+import type { CardUnits } from '@/data/types';
 import type { SupportedLocale } from '@/lib/i18n';
 import styles from './ListingMap.module.css';
 
@@ -50,6 +51,10 @@ export interface AccommodationListingItem {
     readonly name: string;
     readonly thumbnailUrl?: string;
     readonly priceLabel?: string;
+    /** HOS-55: only in a complex or hotel, whose price is always a "Desde". */
+    readonly units?: CardUnits;
+    /** "Desde", drawn next to the price when the listing has `units`. */
+    readonly priceFromLabel?: string;
     readonly typeLabel?: string;
     readonly cityName?: string;
     readonly summary?: string;

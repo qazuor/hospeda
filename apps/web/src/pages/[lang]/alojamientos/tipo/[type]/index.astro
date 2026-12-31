@@ -175,7 +175,7 @@ const totalPages = result.ok ? result.data.pagination.totalPages : 0;
 if (isPageOutOfRange({ page, totalPages: result.ok ? totalPages : null })) {
 	return new Response(null, { status: 404 });
 }
-const cards = items.map((item) => toAccommodationCardProps({ item: item as unknown as Record<string, unknown>, locale }));
+const cards = items.map((item) => toAccommodationCardProps({ item: item as unknown as Record<string, unknown>, locale, searchedGuests: parsedFilters.minGuests }));
 
 /**
  * `filterGroups` for FilterSidebar — the same config as `/alojamientos/`,

@@ -47,6 +47,8 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     'Cama queen': ['pt'],
     Camas: ['pt'],
     'Por cama': ['pt'],
+    // HOS-4039 price unit of a card: same phrase in Brazilian Portuguese.
+    'por cama': ['pt'],
     'Tipo de cama {{number}}': ['pt'],
     'Tipos de cama': ['pt'],
     // HOS-4025 unit list buttons: both verbs are the same in Brazilian Portuguese.
