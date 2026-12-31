@@ -16,8 +16,12 @@ import type { TiptapDocument } from '@repo/utils';
 /** Form fields that can carry a validation error. */
 export type ComposeField = 'subject' | 'bodyJson' | 'recipients' | 'form';
 
+/** Who the email goes to: addresses typed by hand, or a group. */
+export type ComposeMode = 'addresses' | 'group';
+
 /** Raw compose form values. */
 export interface ComposeValues {
+    readonly mode: ComposeMode;
     readonly subject: string;
     readonly bodyJson: TiptapDocument | null;
     readonly recipients: ReadonlyArray<string>;
@@ -62,6 +66,9 @@ function mapIssues({
 /**
  * Validates the compose values against `SendDirectEmailRequestSchema`.
  *
+ * The addresses typed before choosing a group stay in the form, so in group mode there is never
+ * a payload: it would go to those people. Every way of sending asks for the payload here.
+ *
  * @param input.values - Current form values.
  * @returns The typed payload, or the first error message per field.
  */
@@ -70,6 +77,9 @@ export function buildSendPayload({
 }: {
     readonly values: ComposeValues;
 }): BuildSendPayloadResult {
+    if (values.mode === 'group') {
+        return { success: false, errors: { form: 'admin-direct-email.group.unavailable' } };
+    }
     const parsed = SendDirectEmailRequestSchema.safeParse({
         subject: values.subject,
         bodyJson: values.bodyJson ?? EMPTY_DOC,
