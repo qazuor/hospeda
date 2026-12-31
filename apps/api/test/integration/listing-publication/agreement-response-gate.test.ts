@@ -40,6 +40,7 @@ const verticals = [
     VerticalEnum.VENUE,
     VerticalEnum.EXPERIENCE
 ] as const;
+type OfferStatus = 'OFFERED' | 'ACTIVE' | 'WITHDRAWN';
 const paths = { accommodation: 'accommodations', venue: 'venues', experience: 'experiences' };
 const hatFor = {
     accommodation: RoleEnum.HOST,
@@ -83,13 +84,22 @@ describe.each(verticals)('unanswered agreement publication: %s', (vertical) => {
                   });
         return { owner, listingId };
     }
-    async function offerTo(ownerId: string, tx = getDb()) {
+    async function offerTo(
+        ownerId: string,
+        tx = getDb(),
+        {
+            agreementStatus = 'OFFERED',
+            versionStatus = 'OFFERED'
+        }: { agreementStatus?: OfferStatus; versionStatus?: OfferStatus } = {}
+    ) {
         const [agreement] = await tx
             .insert(agreements)
             .values({
                 customerUserId: ownerId,
                 tradeName: 'Pending proposal',
-                status: 'OFFERED',
+                status: agreementStatus,
+                endedAt: agreementStatus === 'WITHDRAWN' ? MATRIX_NOW : null,
+                endReason: agreementStatus === 'WITHDRAWN' ? 'WITHDRAWN' : null,
                 createdBy: ownerId
             })
             .returning();
@@ -103,7 +113,9 @@ describe.each(verticals)('unanswered agreement publication: %s', (vertical) => {
             cycle: 'monthly',
             graceDays: 0,
             changeKind: 'INITIAL',
-            status: 'OFFERED',
+            status: versionStatus,
+            activatedAt: versionStatus === 'ACTIVE' ? MATRIX_NOW : null,
+            closedAt: versionStatus === 'WITHDRAWN' ? MATRIX_NOW : null,
             createdBy: ownerId
         });
     }
@@ -132,6 +144,21 @@ describe.each(verticals)('unanswered agreement publication: %s', (vertical) => {
         });
         expect(await status(listingId)).toBe(PublicationStatusEnum.DRAFT);
         expect(await getDb().select().from(trials).where(eq(trials.userId, owner.id))).toEqual([]);
+    });
+
+    // The two mixed rows are states no flow writes (both move in one transaction) but the
+    // database allows; each one holds exactly one of the two status filters of the gate.
+    it.each([
+        { agreementStatus: 'WITHDRAWN', versionStatus: 'WITHDRAWN' },
+        { agreementStatus: 'ACTIVE', versionStatus: 'ACTIVE' },
+        { agreementStatus: 'WITHDRAWN', versionStatus: 'OFFERED' },
+        { agreementStatus: 'OFFERED', versionStatus: 'WITHDRAWN' }
+    ] as const)('lets an uncovered listing publish once the offer is closed (agreement $agreementStatus, version $versionStatus)', async (statuses) => {
+        const { owner, listingId } = await fixture();
+        await offerTo(owner.id, getDb(), statuses);
+        const response = await publish(owner.id, listingId);
+        expect(response.status).toBe(201);
+        expect(await status(listingId)).toBe(PublicationStatusEnum.PUBLISHED);
     });
 
     it('preserves existing coverage and the publication quota', async () => {
