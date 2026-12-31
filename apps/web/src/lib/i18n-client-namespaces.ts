@@ -57,7 +57,7 @@
 export const CLIENT_I18N_KEY_PREFIXES = [
     // HOS-55 — the publish form of a complex or hotel.
     'accommodation-units.create',
-    // HOS-55 — the stay and unit section titles of the editor nav.
+    // HOS-55 — the stay and unit section titles of the editor nav, and the unit list.
     'accommodation-units.editor',
     // HOS-55 — the plan offers name the owner's units (`lib/billing/unit-fit.ts`).
     'accommodation-units.unit_noun',
@@ -71,6 +71,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'accommodations.featureCategories',
     'accommodations.featureNames',
     'accommodations.types',
+    // HOS-55 — the owner's unit list names beds, guests and prices like the public page.
+    'accommodations.units',
     'api.whatsapp',
     // HOS-354: bar, confirmations and accounts page of the access to another account.
     'account.actAs',
