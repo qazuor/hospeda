@@ -78,4 +78,37 @@ describe('agreement interest', () => {
             )
         ).rejects.toMatchObject({ code: 'ALREADY_EXISTS' });
     });
+
+    it.each([
+        'CARD',
+        'MANUAL'
+    ] as const)('refuses a withdrawn %s version without recording or notifying', async (paymentMethod) => {
+        const db = getServiceTestDb();
+        // Withdrawn agreement and version, both real rows of this customer.
+        const f = await db.transaction((tx) =>
+            seedAgreement({ tx, state: 'ABANDONED', paymentMethod })
+        );
+        const recipients = async () => [
+            { userId: f.userId, email: `${f.userId}@example.test`, locale: 'es' as const }
+        ];
+        await expect(
+            recordAgreementInterest(
+                {
+                    agreementId: f.agreementId,
+                    actor: { userId: f.userId, impersonated: false },
+                    request: { versionId: f.versionId, requestId: crypto.randomUUID() }
+                },
+                { now: () => agreementFixtureNow, recipients }
+            )
+        ).rejects.toMatchObject({ reason: 'AGREEMENT_VERSION_NOT_OFFERED' });
+        expect(
+            await db
+                .select()
+                .from(agreementResponseStates)
+                .where(eq(agreementResponseStates.agreementVersionId, f.versionId))
+        ).toEqual([]);
+        expect(
+            await db.select().from(emailOutbox).where(eq(emailOutbox.recipientUserId, f.userId))
+        ).toEqual([]);
+    });
 });

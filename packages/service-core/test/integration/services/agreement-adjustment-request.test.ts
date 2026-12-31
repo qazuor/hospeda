@@ -7,9 +7,12 @@ import { closeServiceTestPool, getServiceTestDb } from './helpers';
 afterAll(closeServiceTestPool);
 
 describe('agreement adjustment requests', () => {
-    async function fixture() {
+    async function fixture({
+        state = 'PENDING',
+        paymentMethod = 'CARD'
+    }: Pick<Parameters<typeof seedAgreement>[0], 'state' | 'paymentMethod'> = {}) {
         const db = getServiceTestDb();
-        const f = await db.transaction((tx) => seedAgreement({ tx, state: 'PENDING' }));
+        const f = await db.transaction((tx) => seedAgreement({ tx, state, paymentMethod }));
         const input = {
             agreementId: f.agreementId,
             actor: { userId: f.userId, impersonated: false },
@@ -83,6 +86,25 @@ describe('agreement adjustment requests', () => {
                 ports
             )
         ).rejects.toMatchObject({ code: 'ALREADY_EXISTS' });
+        expect(
+            await db.select().from(emailOutbox).where(eq(emailOutbox.recipientUserId, f.userId))
+        ).toEqual([]);
+    });
+
+    it.each([
+        'CARD',
+        'MANUAL'
+    ] as const)('refuses a withdrawn %s version without a row or a notice', async (paymentMethod) => {
+        const { db, f, input, ports } = await fixture({ paymentMethod, state: 'ABANDONED' });
+        await expect(requestAgreementAdjustment(input, ports)).rejects.toMatchObject({
+            reason: 'AGREEMENT_VERSION_NOT_OFFERED'
+        });
+        expect(
+            await db
+                .select()
+                .from(agreementAdjustmentRequests)
+                .where(eq(agreementAdjustmentRequests.versionId, f.versionId))
+        ).toEqual([]);
         expect(
             await db.select().from(emailOutbox).where(eq(emailOutbox.recipientUserId, f.userId))
         ).toEqual([]);
