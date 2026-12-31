@@ -30,6 +30,7 @@ import {
     MATRIX_NOW
 } from './publication-routes.helpers';
 import { deletePurgePreviewInstances, seedPurgePreviewAddon } from './purge-preview-fixtures';
+import { seedUnits } from './unit-publication.helpers';
 
 const { coverageOverrides } = vi.hoisted(() => ({
     coverageOverrides: new Map<string, unknown>()
@@ -383,6 +384,31 @@ describe.each(verticals)('HOS-1492 listing notices read — %s', (vertical) => {
         // Assert
         expect(running.data).toEqual({ trialRunning: true, items: [] });
         expect(none.data).toEqual({ trialRunning: false, items: [] });
+    });
+
+    it('counts the loaded units of a complex, and nothing for a common listing (HOS-55)', async () => {
+        // Arrange
+        const ownerId = await owner();
+        const { listingId } = await seedUnits({ ownerId, published: 4, drafts: 2, broken: 1 });
+        const common = await listing(
+            VerticalEnum.ACCOMMODATION,
+            ownerId,
+            PublicationStatusEnum.DRAFT
+        );
+
+        // Act
+        const { data } = await readNotices(VerticalEnum.ACCOMMODATION, ownerId);
+
+        // Assert
+        const item = (id: string) => data?.items.find((entry) => entry.listingId === id);
+        expect(item(listingId)?.units).toEqual({
+            family: 'COMPLEX',
+            unitNoun: 'CABIN',
+            loaded: 6,
+            underCap: 4
+        });
+        expect(item(common)).toBeDefined();
+        expect(item(common)).not.toHaveProperty('units');
     });
 
     it('rejects a guest with 401 and never shows another owner its listings', async () => {

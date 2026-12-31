@@ -9,10 +9,11 @@
  */
 
 import type { CoverageResponse } from '@repo/billing-verticals-contract';
-import type { ListingNoticeRow } from '@repo/db';
+import type { ListingNoticeRow, SelectAccommodationUnit } from '@repo/db';
 import {
     type ListingNotice,
     type ListingNoticesItem,
+    type ListingNoticesUnits,
     type ListingUnpublishedBecause,
     PublicationStatusEnum,
     TrialStatusEnum,
@@ -195,6 +196,45 @@ function businessLinesChangeNotice(input: {
     };
 }
 
+/** Whether the listing has units to count: a complex or hotel whose content still exists. */
+export function hasCountableUnits({ row }: { readonly row: ListingNoticeRow }): boolean {
+    return row.family !== 'SINGLE' && row.publicationStatus !== PublicationStatusEnum.PURGED;
+}
+
+/** Whether the coverage recalculation gives places to this listing's units (`recalculateCoverage`). */
+function takesPartInCap(row: ListingNoticeRow): boolean {
+    switch (row.publicationStatus) {
+        case PublicationStatusEnum.PUBLISHED:
+        case PublicationStatusEnum.UNPUBLISHED_BY_BILLING:
+            return true;
+        case PublicationStatusEnum.ARCHIVED:
+            return RETURNING_ARCHIVE_ORIGINS.has(
+                row.enteredCurrentStatus?.from ?? PublicationStatusEnum.DRAFT
+            );
+        default:
+            return false;
+    }
+}
+
+/** The units of one complex or hotel, counted as the plan's cap counts them (HOS-55). */
+function countUnits(input: {
+    readonly row: ListingNoticeRow;
+    readonly units: readonly ListingUnitFact[];
+}): ListingNoticesUnits | undefined {
+    const { row } = input;
+    if (row.family === 'SINGLE' || !row.unitNoun || !hasCountableUnits({ row })) return undefined;
+    const own = input.units.filter(({ accommodationId }) => accommodationId === row.id);
+    return {
+        family: row.family,
+        unitNoun: row.unitNoun,
+        loaded: own.length,
+        underCap: takesPartInCap(row) ? own.filter(({ status }) => status !== 'DRAFT').length : 0
+    };
+}
+
+/** What a unit needs to be counted. */
+export type ListingUnitFact = Pick<SelectAccommodationUnit, 'accommodationId' | 'status'>;
+
 /**
  * Builds the notices of every listing of the owner (H2).
  *
@@ -205,6 +245,7 @@ function businessLinesChangeNotice(input: {
  *   omit it to leave the «why unpublished» of a lift unresolved.
  * @param input.vertical - The listing vertical; without it (or for a vertical
  *   whose catalog has no business lines) no `BUSINESS_LINES_CHANGED` is built.
+ * @param input.units - The live units of the complexes and hotels (HOS-55).
  * @returns One item per listing, in the rows' order.
  */
 export function buildListingNoticeItems(input: {
@@ -214,6 +255,7 @@ export function buildListingNoticeItems(input: {
     readonly publishLimit?: number | null;
     readonly addonNames?: ReadonlyMap<string, string>;
     readonly vertical?: ListingNoticeVertical;
+    readonly units?: readonly ListingUnitFact[];
 }): readonly ListingNoticesItem[] {
     // HOS-55: the quota counts common listings only.
     const published = input.rows.filter(
@@ -273,13 +315,15 @@ export function buildListingNoticeItems(input: {
             readAddonNames: ({ addonVersionIds }) =>
                 input.addonNames ?? new Map(addonVersionIds.map((id) => [id, id]))
         }).items;
+        const units = countUnits({ row, units: input.units ?? [] });
         return {
             listingId: row.id,
             name: row.name,
             publicationStatus: row.publicationStatus,
             recurringListingAddons: recurringListingAddonItems.length,
             recurringListingAddonItems: [...recurringListingAddonItems],
-            notices
+            notices,
+            ...(units ? { units } : {})
         };
     });
 }

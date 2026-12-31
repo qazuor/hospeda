@@ -15,6 +15,7 @@
 
 import type { DrizzleClient } from '@repo/db';
 import {
+    accommodationUnitModel,
     domainEvent,
     getDb,
     listingModerationModel,
@@ -48,6 +49,7 @@ import {
     buildListingNoticeItems,
     buildTrialSummary,
     computeUncoveredDays,
+    hasCountableUnits,
     isTrialRunning,
     LIFT_NOTICE_WINDOW_DAYS,
     type TrialRowFacts
@@ -143,6 +145,12 @@ export async function listListingNotices(input: {
         coverage,
         listingIds: rows.map((row) => row.id)
     });
+    // One more query, and only for an owner with a complex or hotel (HOS-55).
+    const multiIds = rows.filter((row) => hasCountableUnits({ row })).map((row) => row.id);
+    const units =
+        multiIds.length > 0
+            ? await accommodationUnitModel.findByAccommodationIds({ accommodationIds: multiIds })
+            : [];
     return {
         trialRunning: isTrialRunning({ trial, now }).running,
         items: [
@@ -152,6 +160,7 @@ export async function listListingNotices(input: {
                 addonNames,
                 now,
                 vertical: input.vertical,
+                units,
                 ...(publishLimit === undefined ? {} : { publishLimit })
             })
         ]
