@@ -4,12 +4,9 @@ import {
     agreements,
     agreementVersions,
     type DrizzleClient,
-    domainEventModel,
-    eq,
-    reconciliationMarkModel,
-    SYSTEM_USER_ID
+    eq
 } from '@repo/db';
-import { liftReconciliationMark } from '../reconciliation/lift-reconciliation-mark.service';
+import { failAgreementVersionInTx } from './fail-agreement-version.ts';
 import type { PayerTransition } from './payer-transition.ts';
 
 type EndingTransition = Extract<PayerTransition, { kind: 'CANCELLED' | 'CHARGE_DECLINED' }>;
@@ -45,6 +42,17 @@ export async function endAgreementInPropagation(input: {
         !versions.some((version) => version.id === versionId && version.status === 'ACTIVE')
     )
         return;
+    // AV7 before AV8: the failure reads the agreement's versions while one is still ACTIVE.
+    const applying = versions.find((version) => version.status === 'APPLYING');
+    if (applying)
+        await failAgreementVersionInTx({
+            tx,
+            scopeLock: transition.scopeLock,
+            payerId: input.payerSubscriptionId,
+            versionId: applying.id,
+            actor: input.actorId ? { type: 'admin', id: input.actorId } : { type: 'job' },
+            now
+        });
     if (
         !(await agreementModel.transitionVersion({
             tx,
@@ -55,46 +63,6 @@ export async function endAgreementInPropagation(input: {
         }))
     )
         throw new Error('Agreement active version changed during AG4');
-    const applying = versions.find((version) => version.status === 'APPLYING');
-    if (applying) {
-        if (
-            !(await agreementModel.transitionVersion({
-                tx,
-                versionId: applying.id,
-                from: 'APPLYING',
-                to: 'FAILED',
-                now
-            }))
-        )
-            throw new Error('Agreement applying version changed during AG4');
-        await domainEventModel.insert({
-            tx,
-            eventType: 'agreement_version.failed',
-            entityType: 'agreement_version',
-            entityId: applying.id,
-            actorType: input.actorId ? 'admin' : 'job',
-            actorId: input.actorId ?? SYSTEM_USER_ID,
-            correlationId: crypto.randomUUID(),
-            occurredAt: now,
-            changes: [{ field: 'status', old: 'APPLYING', new: 'FAILED' }],
-            reason: 'AGREEMENT_ENDED'
-        });
-        const mark = await reconciliationMarkModel.findOpen({
-            tx,
-            subject: { kind: 'SUBSCRIPTION', subscriptionId: input.payerSubscriptionId },
-            reason: 'VERSION_DE_ACUERDO_SIN_APLICAR'
-        });
-        if (mark)
-            await liftReconciliationMark(
-                {
-                    tx,
-                    markId: mark.id,
-                    expectedVersion: mark.version,
-                    liftedBy: input.actorId ?? SYSTEM_USER_ID
-                },
-                { clock: { now: () => now } }
-            );
-    }
     if (
         !(await agreementModel.transitionAgreement({
             tx,
