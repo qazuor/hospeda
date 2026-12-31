@@ -185,7 +185,7 @@ export function UnitRow({ locale, unit, words, rows, connections }: UnitRowProps
                                     ? t(`${ROOT}.hideOf`, undefined, { name })
                                     : t(`${EDITOR}.list.publishNamed`, undefined, { name })
                             }
-                            {...guard('visibility')}
+                            {...guard('status')}
                             onClick={() =>
                                 void (isPublished ? rows.hide(unit) : rows.publish(unit))
                             }

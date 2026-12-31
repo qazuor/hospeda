@@ -256,7 +256,7 @@ export function useUnitRows({
 
     /** Publishes a unit. With `instead`, it hides that one in the same request. */
     function publish(unit: OwnerUnit, instead?: OwnerUnit): Promise<void> {
-        return run({ kind: 'visibility', unitId: unit.id }, async () => {
+        return run({ kind: 'status', unitId: unit.id }, async () => {
             const result = await unitsApi.setVisibility({
                 accommodationId,
                 publish: [unit.id],
@@ -307,7 +307,7 @@ export function useUnitRows({
     }
 
     function hide(unit: OwnerUnit): Promise<void> {
-        return run({ kind: 'visibility', unitId: unit.id }, async () => {
+        return run({ kind: 'status', unitId: unit.id }, async () => {
             const result = await unitsApi.setVisibility({ accommodationId, hide: [unit.id] });
             if (result.ok) {
                 show(result.data.groups);

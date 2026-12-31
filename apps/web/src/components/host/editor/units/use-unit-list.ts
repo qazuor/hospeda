@@ -14,7 +14,7 @@ import { mayHaveHappened } from './unit-write-outcome';
 
 /** What waits for an answer. */
 export interface PendingUnitChange {
-    readonly kind: 'name' | 'repair' | 'visibility' | 'add' | 'delete' | 'refresh';
+    readonly kind: 'name' | 'repair' | 'status' | 'add' | 'delete' | 'refresh';
     readonly unitId?: string;
 }
 

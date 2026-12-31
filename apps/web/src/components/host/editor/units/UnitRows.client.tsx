@@ -239,7 +239,7 @@ export function UnitRows({
                     family={family}
                     words={words}
                     limit={limit}
-                    isSaving={pending?.kind === 'visibility'}
+                    isSaving={pending?.kind === 'status'}
                     onSwap={(other) => void rows.publish(limit.unit, other)}
                     onCancel={rows.closeLimit}
                 />

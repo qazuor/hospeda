@@ -323,6 +323,13 @@
             "reason": "The path POST /units/visibility under test, not a listing column."
         },
         {
+            "file": "apps/web/test/components/host/editor/units/unit-rows-fixture.tsx",
+            "name": "visibility",
+            "count": 1,
+            "table": "accommodation_unit (status)",
+            "reason": "The path POST /units/visibility the card of the units calls (HOS-4027), not a listing column."
+        },
+        {
             "file": "apps/web/src/components/host/host-trades/merge-saved-reply.ts",
             "name": "moderationState",
             "count": 1,
