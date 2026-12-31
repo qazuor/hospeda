@@ -40,6 +40,16 @@ describe('agreement interest', () => {
             .where(eq(agreementResponseStates.agreementVersionId, f.versionId));
         expect(state?.interestedAt).toEqual(agreementFixtureNow);
         expect(state?.interestActorId).toBe(f.userId);
+        // A later press writes nothing: the first instant is the one that stays.
+        await recordAgreementInterest(input, {
+            ...ports,
+            now: () => new Date(agreementFixtureNow.getTime() + 60_000)
+        });
+        const [later] = await db
+            .select()
+            .from(agreementResponseStates)
+            .where(eq(agreementResponseStates.agreementVersionId, f.versionId));
+        expect(later?.interestedAt).toEqual(agreementFixtureNow);
         expect(
             await db.select().from(subscriptions).where(eq(subscriptions.userId, f.userId))
         ).toEqual(before);
