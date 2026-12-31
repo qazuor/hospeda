@@ -1,8 +1,9 @@
 /**
  * @file unit-endpoints.test.ts
- * @description The requests of the unit list of a complex or hotel (HOS-55, U7.5).
+ * @description The requests of the units of a complex or hotel (HOS-55).
  */
 
+import { UnitGroupCreateHttpBodySchema } from '@repo/schemas';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { unitsApi } from '@/lib/api/unit-endpoints';
 
@@ -10,6 +11,7 @@ const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
     Response.json({ success: true, data: {} })
 );
 const ROOT = '/api/v1/protected/accommodations/acc-1';
+const NEW_GROUP = UnitGroupCreateHttpBodySchema.parse({ name: 'Coral', unitCount: 6 });
 
 beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock);
@@ -33,6 +35,23 @@ it.each([
         '/unit-groups/order',
         { groupIds: ['b', 'a'] },
         () => unitsApi.reorderGroups({ accommodationId: 'acc-1', groupIds: ['b', 'a'] })
+    ],
+    [
+        'POST',
+        '/unit-groups',
+        NEW_GROUP,
+        () => unitsApi.createGroup({ accommodationId: 'acc-1', group: NEW_GROUP })
+    ],
+    [
+        'PATCH',
+        '/unit-groups/b',
+        { price: null, version: 3 },
+        () =>
+            unitsApi.updateGroup({
+                accommodationId: 'acc-1',
+                groupId: 'b',
+                changes: { price: null, version: 3 }
+            })
     ],
     [
         'POST',
