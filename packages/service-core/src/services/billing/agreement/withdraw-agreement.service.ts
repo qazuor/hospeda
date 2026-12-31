@@ -1,6 +1,5 @@
 import { agreementModel, getDb } from '@repo/db';
-import { ServiceErrorCode } from '@repo/schemas';
-import { type Actor, ServiceError } from '../../../types';
+import type { Actor } from '../../../types';
 import { agreementPayerAuthorizing, agreementVersionNotOffered } from './agreement-errors.ts';
 import { revokeAgreementLinks } from './agreement-link.service.ts';
 import { lockAgreementScope } from './agreement-scope-lock.ts';
@@ -8,43 +7,36 @@ import {
     assertAgreementStaffAccess,
     assertNotOwnAgreement
 } from './assert-agreement-staff-access.ts';
+import type { OfferedCardPayerClosurePorts } from './close-offered-card-payer.ts';
 import {
-    closeOfferedCardPayerInTx,
-    type OfferedCardPayerClosurePlan,
-    type OfferedCardPayerClosurePorts,
-    prepareOfferedCardPayerClosure
-} from './close-offered-card-payer.ts';
+    closeOfferedPayerInTx,
+    type OfferedPayerClosurePlan,
+    prepareOfferedPayerClosure
+} from './close-offered-manual-payer.ts';
 import { readLiveVersionPayer, readOfferedVersion } from './read-offered-version.ts';
 
 /** The unlocked half: who is asked to close what, read before any lock is taken. */
 async function prepareWithdrawal(
     input: { readonly actor: Actor; readonly agreementId: string },
     ports: OfferedCardPayerClosurePorts
-): Promise<{ readonly versionId: string; readonly plan: OfferedCardPayerClosurePlan | null }> {
+): Promise<{ readonly versionId: string; readonly plan: OfferedPayerClosurePlan | null }> {
     const { actor, agreementId } = input;
     const tx = getDb();
     const { customerUserId, offered } = await readOfferedVersion({ tx, agreementId });
     assertNotOwnAgreement({ actor, customerUserId });
     if (!offered) throw agreementVersionNotOffered();
     const payer = await readLiveVersionPayer({ tx, versionId: offered.id });
-    if (!payer) return { versionId: offered.id, plan: null };
-    // Its open installment and its children close with it, which arrives with HOS-2211 A4b.22.
-    if (payer.paymentMethod !== 'CARD')
-        throw new ServiceError(
-            ServiceErrorCode.INTERNAL_ERROR,
-            'Withdrawing a MANUAL agreement with a payer is not available yet'
-        );
     return {
         versionId: offered.id,
-        plan: await prepareOfferedCardPayerClosure({ payer, actor }, ports)
+        plan: payer ? await prepareOfferedPayerClosure({ payer, actor }, ports) : null
     };
 }
 
 /**
  * Staff withdraws an offer nobody accepted (HOS-3385, AC-8.5, AC-8.6): the offered version and
- * the agreement become `WITHDRAWN`, its links are revoked (`VERSION_CLOSED`) and a pending CARD
- * payer is abandoned with its children, drifted ones forced (AC-6.13). It sends no mail of its
- * own. An agreement that was ever active is never touched.
+ * the agreement become `WITHDRAWN`, its links are revoked (`VERSION_CLOSED`) and a pending payer
+ * is abandoned with its children, drifted ones forced (AC-6.13); a MANUAL one also closes its open
+ * installment and never reaches the provider (AC-12.32). It sends no mail of its own. An agreement that was ever active is never touched.
  *
  * The provider is read before the transaction and told to cancel after its commit, never while a
  * lock is held. The transaction locks the agreement, its versions, the payer, the children and the
@@ -57,7 +49,7 @@ async function prepareWithdrawal(
  * @returns The withdrawn agreement and version
  * @throws {ServiceError} 403 without the permission or on the actor's own agreement; 404 for an
  *   unknown agreement; 409 `AGREEMENT_VERSION_NOT_OFFERED`, `AGREEMENT_PAYER_AUTHORIZING` or
- *   `PREVIOUS_ATTEMPT_IN_PROGRESS`; `INTERNAL_ERROR` with a live MANUAL payer. Nothing is written
+ *   `PREVIOUS_ATTEMPT_IN_PROGRESS`. Nothing is written
  */
 export async function withdrawAgreement(
     input: { readonly actor: Actor; readonly agreementId: string },
@@ -79,7 +71,7 @@ export async function withdrawAgreement(
             throw agreementPayerAuthorizing();
         const now = ports.clock.now();
         const closed = plan
-            ? await closeOfferedCardPayerInTx({ tx, scopeLock, plan, actor, now }, ports)
+            ? await closeOfferedPayerInTx({ tx, scopeLock, plan, actor, now }, ports)
             : null;
         const versionWritten = await agreementModel.transitionVersion({
             tx,

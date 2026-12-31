@@ -1,16 +1,16 @@
 import { agreementModel, type DrizzleClient, getDb } from '@repo/db';
-import { type AgreementVersionTerms, ServiceErrorCode } from '@repo/schemas';
-import { type Actor, ServiceError } from '../../../types';
+import type { AgreementVersionTerms } from '@repo/schemas';
+import type { Actor } from '../../../types';
+import { closeDeclinedAttempts } from '../subscription/close-declined-attempts';
 import { agreementPayerAuthorizing, agreementVersionNotOffered } from './agreement-errors.ts';
 import { revokeAgreementLinks } from './agreement-link.service.ts';
 import { type AgreementScopeLock, lockAgreementScope } from './agreement-scope-lock.ts';
-import { assertAgreementOfferable } from './assert-agreement-offerable.ts';
+import { assertAgreementOfferable, assertNoUnclosedAttempt } from './assert-agreement-offerable.ts';
 import { readAgreementForVersionAct } from './assert-agreement-version-actor.ts';
-import {
-    closeOfferedCardPayerInTx,
-    type OfferedCardPayerClosurePorts,
-    prepareOfferedCardPayerClosure
-} from './close-offered-card-payer.ts';
+import type { OfferedCardPayerClosurePorts } from './close-offered-card-payer.ts';
+import { closeOfferedPayerInTx, prepareOfferedPayerClosure } from './close-offered-manual-payer.ts';
+import { issueManualAgreementPayer } from './issue-manual-agreement-payer.ts';
+import { lockCustomerRow } from './lock-customer-row.ts';
 import { mapAgreementQueryError } from './map-agreement-query-error';
 import { readLiveVersionPayer, readOfferedVersion } from './read-offered-version.ts';
 
@@ -62,8 +62,10 @@ async function lockAndValidate(input: {
  * offer (D50). Trade name and internal notes stay.
  *
  * The new terms are validated before the provider is asked anything, and again in the writing
- * transaction. A pending CARD payer and its children close first; the preapproval is cancelled
- * after the commit, never while a lock is held.
+ * transaction. The pending payer and its children close before the new rows, so the two never live
+ * together; a preapproval is cancelled after the commit, never while a lock is held. The payment
+ * method may change either way (D35): a MANUAL result issues its payer, children and first
+ * installment in the same act (D28).
  *
  * @param input.actor - The staff member; needs `BILLING_MANAGE_AGREEMENTS` and is never the customer
  * @param input.agreementId - The agreement
@@ -71,7 +73,8 @@ async function lockAndValidate(input: {
  * @param ports - Provider, clock and the after-commit sinks of the closure
  * @returns The new offered version
  * @throws {ServiceError} 403, 404; any refusal of the offer; 409 `AGREEMENT_VERSION_NOT_OFFERED`,
- *   `AGREEMENT_PAYER_AUTHORIZING` or `PREVIOUS_ATTEMPT_IN_PROGRESS`. Nothing is written
+ *   `AGREEMENT_PAYER_AUTHORIZING`, `PREVIOUS_ATTEMPT_IN_PROGRESS` or, towards MANUAL,
+ *   `PREVIOUS_ATTEMPT_CLOSING`. Nothing is written
  */
 export async function replaceAgreementOffer(
     input: {
@@ -97,22 +100,29 @@ export async function replaceAgreementOffer(
         await lockAndValidate({ tx, replacement, now: ports.clock.now() });
     });
     const payer = await readLiveVersionPayer({ tx: db, versionId: offered.id });
-    if (terms.paymentMethod === 'MANUAL' || (payer && payer.paymentMethod !== 'CARD'))
-        throw new ServiceError(
-            ServiceErrorCode.NOT_IMPLEMENTED,
-            'Replacing from or to a MANUAL offer is not available yet'
-        );
-    const plan = payer ? await prepareOfferedCardPayerClosure({ payer, actor }, ports) : null;
+    // Before anything else reaches the provider: a payment in flight wins and refuses the act.
+    const plan = payer ? await prepareOfferedPayerClosure({ payer, actor }, ports) : null;
+    const manual = terms.paymentMethod === 'MANUAL';
+    const userId = agreement.customerUserId;
+    const verticals = terms.lines.map(({ vertical }) => vertical);
+    // As the MANUAL offer does: declined card attempts close first, outside the transaction.
+    const confirmedDeclinedIds = manual
+        ? await closeDeclinedAttempts({ userId, verticals }, ports)
+        : [];
     const written = await db
         .transaction(async (tx) => {
+            // A MANUAL replacement creates children here: the customer's row comes first.
+            if (manual) await lockCustomerRow({ tx, userId });
             const now = ports.clock.now();
             const { scopeLock, versionNumber } = await lockAndValidate({ tx, replacement, now });
             // A payer the unlocked read did not see: the customer is at the checkout right now.
             if (!plan && (await readLiveVersionPayer({ tx, versionId: offered.id })))
                 throw agreementPayerAuthorizing();
+            if (manual)
+                await assertNoUnclosedAttempt({ tx, userId, verticals, confirmedDeclinedIds });
             // The old payer and children close before the new rows: the one-per-vertical index.
             const closure = plan
-                ? await closeOfferedCardPayerInTx({ tx, scopeLock, plan, actor, now }, ports)
+                ? await closeOfferedPayerInTx({ tx, scopeLock, plan, actor, now }, ports)
                 : null;
             const withdrawn = await agreementModel.transitionVersion({
                 tx,
@@ -138,6 +148,14 @@ export async function replaceAgreementOffer(
                 now,
                 terms
             });
+            if (manual)
+                await issueManualAgreementPayer({
+                    tx,
+                    agreement: { id: agreementId, customerUserId: userId },
+                    version: { id: versionId },
+                    lines: terms.lines,
+                    now
+                });
             return { versionId, closure };
         })
         .catch((error: unknown) => mapAgreementQueryError(error));

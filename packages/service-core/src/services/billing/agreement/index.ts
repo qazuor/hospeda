@@ -19,6 +19,7 @@ export * from './cancel-agreement-payer.ts';
 export * from './claim-agreement-authorization';
 export * from './classify-agreement-version-change.ts';
 export * from './close-offered-card-payer.ts';
+export * from './close-offered-manual-payer.ts';
 export * from './confirm-agreement-amount.ts';
 export * from './emit-agreement-coverage-changes.ts';
 export * from './evaluate-agreement-authorize.ts';
