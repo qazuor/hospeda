@@ -306,6 +306,9 @@ describe('TEST:B12:2 AC:B12:2 la acción 17 y su previsualización en el panel',
         await previewSelection();
         fireEvent.click(screen.getByTestId('plan-migration-confirm'));
         expect(await screen.findByTestId('plan-migration-result')).toHaveTextContent(
+            `Migración anunciada de ${preview.source.name} a ${preview.target.name}.`
+        );
+        expect(screen.getByTestId('plan-migration-result')).not.toHaveTextContent(
             result.planMigrationId
         );
         expect(screen.getByTestId('plan-migration-result')).toHaveTextContent(

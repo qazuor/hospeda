@@ -110,6 +110,15 @@ describe('TEST:B12:6 AC:B12:6 y el panel la lista sin plazo y con su antigüedad
             rows: ordered.map((row) => ({
                 id: row.id,
                 subscriptionId: row.subscriptionId,
+                subscription: {
+                    type: 'subscription',
+                    id: row.subscriptionId,
+                    name: expect.any(String),
+                    context: expect.arrayContaining([
+                        { kind: 'text', value: expect.stringContaining('@') }
+                    ]),
+                    status: 'ok'
+                },
                 ownerUserId: row.ownerUserId,
                 status: row.status,
                 outReason: null,
