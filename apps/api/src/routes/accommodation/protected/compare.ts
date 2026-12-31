@@ -31,8 +31,8 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  * Items that the actor cannot view (inactive, plan-restricted, suspended, etc.)
  * are silently excluded from the response rather than causing a 404/403.
  *
- * A complex or hotel also carries the unit fields of the public list (HOS-55); a common
- * listing answers what it always did.
+ * A complex or hotel also carries the unit fields of the public list (HOS-55), and a common
+ * listing compared with one adds its capacity. Common listings alone answer what they always did.
  *
  * Returns 200 OK (not 201) because this is a read operation, not a creation.
  */

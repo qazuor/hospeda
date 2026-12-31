@@ -55,7 +55,7 @@ export type AccommodationComparisonRequest = z.infer<typeof AccommodationCompari
 /**
  * One compared accommodation: the shared summary plus, only in a complex or hotel, what a
  * listing card says about its units (HOS-55), in the same fields as the public list. A common
- * listing carries none of them, so its item does not change.
+ * listing carries none of them: beside a complex it only adds its capacity.
  */
 export const AccommodationComparisonItemSchema = AccommodationSummarySchema.extend(
     AccommodationPublicListItemSchema.pick({
@@ -67,7 +67,10 @@ export const AccommodationComparisonItemSchema = AccommodationSummarySchema.exte
         matchedPlaces: true
     }).shape
 ).extend({
-    /** The largest unit of a complex or hotel, where the public list has it too. */
+    /**
+     * The largest unit of a complex or hotel, where the public list has it too. A common listing
+     * has its own capacity here, only when it is compared with one of them.
+     */
     extraInfo: z.object({ capacity: z.number().optional() }).optional()
 });
 export type AccommodationComparisonItem = z.infer<typeof AccommodationComparisonItemSchema>;

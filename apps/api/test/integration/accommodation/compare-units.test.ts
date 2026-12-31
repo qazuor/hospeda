@@ -1,7 +1,7 @@
 /**
  * HOS-55 (AC-11.10): the comparison with a complex, through the real route and database: the same
  * unit fields as the public list, nothing internal, one query more whatever the number of
- * complexes, and a common listing with the item it always had. Only the plan gate is replaced.
+ * complexes, and a common listing that only adds its capacity, and only beside a complex. Only the plan gate is replaced.
  */
 import { accommodations, accommodationUnitGroups, accommodationUnits, eq, getDb } from '@repo/db';
 import { RoleEnum } from '@repo/schemas';
@@ -156,11 +156,23 @@ describe('POST /protected/accommodations/compare with complexes (HOS-55)', () =>
         expect(text).not.toContain('plannedUnitCount');
     });
 
-    it('answers the same item of a common listing, beside a complex or not', async () => {
-        const alone = (await compare([common.id, other.id])).items[0];
-        const beside = (await compare([common.id, await seedComplex('Complex')])).items[0];
+    it('adds the capacity of a common listing beside a complex, and nothing without one', async () => {
+        await getDb()
+            .update(accommodations)
+            .set({ extraInfo: { capacity: 4, bedrooms: 2 } } as Partial<
+                typeof accommodations.$inferInsert
+            >)
+            .where(eq(accommodations.id, common.id));
+        await getDb()
+            .update(accommodations)
+            .set({ extraInfo: null })
+            .where(eq(accommodations.id, other.id));
+        const [alone, otherAlone] = (await compare([common.id, other.id])).items;
+        const complex = await seedComplex('Complex');
+        const [beside, otherBeside] = (await compare([common.id, other.id, complex])).items;
 
-        expect(beside).toStrictEqual(alone);
+        expect(beside).toStrictEqual({ ...alone, extraInfo: { capacity: 4 } });
+        expect(otherBeside).toStrictEqual(otherAlone);
         for (const field of [...UNIT_FIELDS, 'extraInfo']) expect(alone).not.toHaveProperty(field);
     });
 

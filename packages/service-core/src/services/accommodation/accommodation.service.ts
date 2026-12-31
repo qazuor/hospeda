@@ -2668,6 +2668,10 @@ export class AccommodationService extends BaseCrudService<
 
                 // Build an id-keyed map for O(n) reordering
                 const summaryMap = new Map<string, AccommodationComparisonItem>();
+                // Only what the actor sees counts: a hidden complex must not change the answer.
+                const besideComplex = projectedItems.some(
+                    (item) => readAccommodationFamily(item) !== 'SINGLE'
+                );
                 for (const item of projectedItems) {
                     const summary: AccommodationComparisonItem = {
                         id: item.id,
@@ -2690,7 +2694,7 @@ export class AccommodationService extends BaseCrudService<
                         ...(item.cityDestination !== undefined && {
                             cityDestination: item.cityDestination
                         }),
-                        ...readComparedUnitFields({ accommodation: item })
+                        ...readComparedUnitFields({ accommodation: item, besideComplex })
                     };
                     summaryMap.set(item.id, summary);
                 }

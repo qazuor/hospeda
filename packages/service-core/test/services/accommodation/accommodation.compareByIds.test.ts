@@ -166,29 +166,44 @@ describe('AccommodationService.compareByIds() (HOS-85)', () => {
         }
     });
 
-    it('says what a complex is and its largest unit, and adds nothing to a common listing (HOS-55)', async () => {
+    it('says what a complex is, and adds the capacity of a common listing only beside one (HOS-55)', async () => {
         const row = {
             destinationId: DESTINATION_ID,
             publicationStatus: PublicationStatusEnum.PUBLISHED,
             extraInfo: { capacity: 6, bedrooms: 3 }
         } as Partial<Accommodation>;
-        findByIdsMock.mockResolvedValue([
-            {
-                ...createMockAccommodation({ ...row, id: ACC_ID_1 }),
-                family: 'COMPLEX',
-                unitNoun: 'CABIN'
-            },
-            {
-                ...createMockAccommodation({ ...row, id: ACC_ID_2 }),
-                family: 'SINGLE',
-                unitNoun: null
-            }
-        ]);
+        const complexRow = {
+            ...createMockAccommodation({ ...row, id: ACC_ID_1 }),
+            family: 'COMPLEX',
+            unitNoun: 'CABIN'
+        };
+        const commonRow = {
+            ...createMockAccommodation({ ...row, id: ACC_ID_2 }),
+            family: 'SINGLE',
+            unitNoun: null
+        };
+        const compare = async (rows: readonly unknown[]) => {
+            findByIdsMock.mockResolvedValue(rows);
+            const input = { ids: [ACC_ID_1, ACC_ID_2] };
+            return (await service.compareByIds(createActor(), input)).data?.items ?? [];
+        };
         destinationFindByIdsMock.mockResolvedValue([]);
 
-        const result = await service.compareByIds(createActor(), { ids: [ACC_ID_1, ACC_ID_2] });
+        const [complex, besideComplex] = await compare([complexRow, commonRow]);
+        const [common] = await compare([{ ...commonRow, id: ACC_ID_1 }, commonRow]);
+        const [, withoutData] = await compare([complexRow, { ...commonRow, extraInfo: null }]);
+        // A complex the actor cannot see leaves no trace.
+        const [besideHidden] = await compare([
+            { ...complexRow, publicationStatus: PublicationStatusEnum.UNPUBLISHED },
+            commonRow
+        ]);
 
-        const [complex, common] = result.data?.items ?? [];
+        expect(besideComplex?.extraInfo).toStrictEqual({ capacity: 6 });
+        expect(besideComplex).not.toHaveProperty('family');
+        expect(withoutData?.id).toBe(ACC_ID_2);
+        expect(withoutData).not.toHaveProperty('extraInfo');
+        expect(besideHidden?.id).toBe(ACC_ID_2);
+        expect(besideHidden).not.toHaveProperty('extraInfo');
         expect(complex).toMatchObject({ family: 'COMPLEX', unitNoun: 'CABIN' });
         expect(complex?.extraInfo).toStrictEqual({ capacity: 6 });
         expect(Object.keys(common ?? {}).sort()).toEqual([
