@@ -9,6 +9,7 @@ import {
 import { AccommodationService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 
+import { buildUnitFields, readUnitSummaries } from '../../../utils/accommodation-unit-fields';
 import { getActorFromContext } from '../../../utils/actor';
 import { enforceUserGate } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
@@ -29,6 +30,9 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  *
  * Items that the actor cannot view (inactive, plan-restricted, suspended, etc.)
  * are silently excluded from the response rather than causing a 404/403.
+ *
+ * A complex or hotel also carries the unit fields of the public list (HOS-55); a common
+ * listing answers what it always did.
  *
  * Returns 200 OK (not 201) because this is a read operation, not a creation.
  */
@@ -65,6 +69,14 @@ export const compareAccommodationsRoute = createProtectedRoute({
             throw new ServiceError(result.error.code, result.error.message);
         }
 
-        return result.data;
+        // HOS-55: one query for the whole comparison, none when it has only common listings.
+        const listings = result.data?.items ?? [];
+        const summaries = await readUnitSummaries({ listings, params: {} });
+        return {
+            items: listings.map((listing) => ({
+                ...listing,
+                ...buildUnitFields({ listing, summary: summaries.get(listing.id) })
+            }))
+        };
     }
 });
