@@ -9,6 +9,8 @@
  * A thin adapter over existing reads, never raw tables:
  * - subscriptions: `readOwnPlanState` (service-core), the reader behind
  *   `GET /protected/billing-subscription/`;
+ * - agreed plans (HOS-3452): `readOwnAgreementTitles` (service-core), one title per
+ *   vertical of an activated agreement. Its children are not listed as subscriptions;
  * - trial: `readTrialSummary`, the service behind
  *   `GET /protected/publish/trial-summary/{vertical}`, plus `readOwnTrialPlan`
  *   for the trial plan's catalog row;
@@ -27,10 +29,12 @@
  *
  * One item per vertical, by this precedence (AC-C16):
  * 1. a live principal subscription, unless a courtesy is what pauses it;
- * 2. a permanent grant (it never ends, and it is the floor the effective set uses);
- * 3. a courtesy (it ends on a date);
- * 4. a running trial;
- * 5. a courtesy-paused subscription whose courtesy billing no longer reports
+ * 2. the line of an activated agreement, shown with the payer's state and never
+ *    offering a plan change;
+ * 3. a permanent grant (it never ends, and it is the floor the effective set uses);
+ * 4. a courtesy (it ends on a date);
+ * 5. a running trial;
+ * 6. a courtesy-paused subscription whose courtesy billing no longer reports
  *    (shown as the `PAUSED` subscription it is).
  *
  * Labels come from `@repo/i18n` in the caller's locale. Plan names come from
@@ -42,7 +46,11 @@ import type { Locale } from '@repo/i18n';
 import type { PortalDestination } from '@repo/portal-routes';
 import { buildPortalUrl, type PortalLocale } from '@repo/portal-routes';
 import { SETTLED_OWN_SUBSCRIPTION_STATUSES, TrialStatusEnum, VerticalEnum } from '@repo/schemas';
-import { readOwnPlanState } from '@repo/service-core';
+import {
+    type OwnAgreementTitle,
+    readOwnAgreementTitles,
+    readOwnPlanState
+} from '@repo/service-core';
 import { z } from 'zod';
 import {
     type OwnerAddonHolding,
@@ -151,7 +159,42 @@ type TitlePart = Pick<
     | 'graceEndsAt'
     | 'trialDaysLeft'
     | 'coverageEndsAt'
+    | 'agreedPlanLabel'
 >;
+
+/** The line of an activated agreement as a title: the private plan and the payer's state. */
+function agreementTitle(input: {
+    readonly title: OwnAgreementTitle;
+    readonly locale: Locale;
+}): TitlePart {
+    const { title, locale } = input;
+    return {
+        plan: planOf({
+            slug: title.planSlug,
+            name: title.planName,
+            version: title.planVersionId,
+            locale
+        }),
+        status: title.status,
+        trialState: null,
+        statusLabel: label({
+            key: `account.subscription.mine.status.${title.status}`,
+            locale,
+            fallback: title.status
+        }),
+        agreedPlanLabel: label({
+            key: 'billing.agreements.summary.title',
+            locale,
+            fallback: 'Agreed plan'
+        }),
+        nextChargeAt:
+            title.status === 'ACTIVE' ? (title.nextChargeAt?.toISOString() ?? null) : null,
+        serviceEndsAt: title.serviceEndsAt?.toISOString() ?? null,
+        graceEndsAt: title.graceEndsAt?.toISOString() ?? null,
+        trialDaysLeft: null,
+        coverageEndsAt: null
+    };
+}
 
 /** A running trial of the vertical as a title, or `null` when there is none. */
 async function readTrialTitle(input: {
@@ -281,8 +324,8 @@ async function readGrantedTitle(input: {
  * @param input.verticals - Only these verticals; all of them when omitted.
  * @param input.locale - Locale of labels and links (`es` when omitted).
  * @param input.now - The caller's clock instant.
- * @returns One item per vertical with a live subscription, a permanent grant,
- *   a courtesy or a running trial (precedence in the file header); with none,
+ * @returns One item per vertical with a live subscription, an agreed plan, a
+ *   permanent grant, a courtesy or a running trial (precedence in the file header); with none,
  *   an empty list and the plans pages (AC-C15).
  */
 export async function readMyPlan(input: {
@@ -298,9 +341,10 @@ export async function readMyPlan(input: {
         ? [input.vertical]
         : (input.verticals ?? MY_PLAN_VERTICALS);
 
-    const [planState, holdings] = await Promise.all([
+    const [planState, holdings, agreements] = await Promise.all([
         readOwnPlanState({ userId, now }),
-        readOwnerAddonHoldings({ userId })
+        readOwnerAddonHoldings({ userId }),
+        readOwnAgreementTitles({ userId })
     ]);
 
     const titles = await Promise.all(
@@ -339,6 +383,10 @@ export async function readMyPlan(input: {
             };
             if (subscription && !courtesyPaused) {
                 return subscriptionTitle();
+            }
+            const agreed = agreements.titles.find((title) => title.vertical === vertical);
+            if (agreed) {
+                return agreementTitle({ title: agreed, locale });
             }
             return (
                 (await readGrantedTitle({ userId, vertical, locale })) ??

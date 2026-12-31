@@ -61,7 +61,8 @@ export async function readOwnAgreementTitles(input: {
                 planName: line.planName,
                 planVersionId: line.planVersionId,
                 status,
-                nextChargeAt: payer.nextChargeAt,
+                // Only a card is charged on its own; a manual payer has no automatic date.
+                nextChargeAt: payer.paymentMethod === 'CARD' ? payer.nextChargeAt : null,
                 graceEndsAt: payer.graceEndsAt,
                 serviceEndsAt: payer.serviceEndsAt
             }));

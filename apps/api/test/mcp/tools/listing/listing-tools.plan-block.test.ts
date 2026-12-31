@@ -48,7 +48,8 @@ vi.mock('../../../../src/mcp/tools/listing/get-listing-stats.accommodation', () 
 }));
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
-    readOwnPlanState: (...args: unknown[]) => planMocks.readOwnPlanState(...args)
+    readOwnPlanState: (...args: unknown[]) => planMocks.readOwnPlanState(...args),
+    readOwnAgreementTitles: (...args: unknown[]) => planMocks.readOwnAgreementTitles(...args)
 }));
 vi.mock('../../../../src/services/billing-addon/owner-recurring-addons.service', () => ({
     readOwnerAddonHoldings: (...args: unknown[]) => planMocks.readOwnerAddonHoldings(...args)
