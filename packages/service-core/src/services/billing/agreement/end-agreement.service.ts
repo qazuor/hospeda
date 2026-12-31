@@ -152,14 +152,12 @@ async function writeImmediateEnd(
             .where(and(eq(subscriptions.id, payer.id), eq(subscriptions.status, payer.status)));
         // The installment sits after the payer and before the children in the lock order.
         await closeAwaitingManualInstallmentsInTx({ tx, subscriptionId: payer.id, now });
-        const manual = payer.paymentMethod === 'MANUAL';
-        const [link] = manual
-            ? []
-            : await tx
-                  .select()
-                  .from(providerLinks)
-                  .where(eq(providerLinks.subscriptionId, payer.id))
-                  .limit(1);
+        // A MANUAL payer has no link: no decision, and no provider call after the commit.
+        const [link] = await tx
+            .select()
+            .from(providerLinks)
+            .where(eq(providerLinks.subscriptionId, payer.id))
+            .limit(1);
         if (link)
             await recordProviderCancellationDecided({
                 subscriptionId: payer.id,
@@ -170,7 +168,7 @@ async function writeImmediateEnd(
                 changes: [{ field: 'status', old: payer.status, new: 'CANCELLED' }],
                 tx
             });
-        else if (!manual)
+        else if (payer.paymentMethod !== 'MANUAL')
             logger.error({ subscriptionId: payer.id }, 'Card payer has no provider link');
         const agreement = await cancelAgreementPayerInTx({
             tx,
