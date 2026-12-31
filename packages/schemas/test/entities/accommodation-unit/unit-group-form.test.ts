@@ -3,16 +3,23 @@
  * admin panel share it.
  */
 import { describe, expect, it } from 'vitest';
-import type { OwnerListedUnitGroup } from '../../../src/entities/accommodation-unit/index.js';
+import type {
+    OwnerListedUnitGroup,
+    OwnerUnitGroup
+} from '../../../src/entities/accommodation-unit/index.js';
 import {
     buildUnitGroupCreateRequest,
+    buildUnitGroupUpdateRequest,
     findCreatedUnitGroup,
     findFieldsToReview,
     findUnclearFormNumbers,
+    holdsUnitGroupData,
+    isSameUnitGroupForm,
     isUnclearFormNumber,
     NEW_UNIT_GROUP_VALUES,
     parseFormNumber,
     resolveUnitNoun,
+    toUnitGroupFormValues,
     UNIT_GROUP_TEXT_LIMITS
 } from '../../../src/entities/accommodation-unit/unit-group-form.js';
 import { PriceCurrencyEnum } from '../../../src/enums/index.js';
@@ -109,7 +116,7 @@ describe('findCreatedUnitGroup', () => {
         locale: 'es'
     });
     if (!request.ok) throw new Error('The form must be valid');
-    const { unitCount: _unitCount, amenityIds: _amenityIds, ...data } = request.body;
+    const { unitCount: _unitCount, ...data } = request.body;
     const made = { ...data, id: 'new', units: [{}, {}] } as unknown as OwnerListedUnitGroup;
     const find = (group: OwnerListedUnitGroup, knownGroupIds: readonly string[] = ['old']) =>
         findCreatedUnitGroup({ groups: [group], knownGroupIds, requests: [request.body] });
@@ -121,8 +128,71 @@ describe('findCreatedUnitGroup', () => {
     it.each([
         ['was there before', made, ['new']],
         ['has another name', { ...made, name: 'Other' }, []],
+        ['has other amenities', { ...made, amenityIds: ['wifi'] }, []],
         ['has another amount of units', { ...made, units: made.units.slice(1) }, []]
     ])('skips one that %s', (_name, group, known) => {
         expect(find(group, known)).toBeUndefined();
+    });
+});
+
+describe('the amenities of the group', () => {
+    const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    const [grill, tv, wifi] = [id(1), id(2), id(3)] as const;
+    const group: OwnerUnitGroup = {
+        id: id(9),
+        name: 'Coral',
+        description: null,
+        saleMode: 'UNIT',
+        bathroomKind: 'PRIVATE',
+        price: null,
+        currency: PriceCurrencyEnum.ARS,
+        capacity: null,
+        bedrooms: null,
+        bathrooms: null,
+        beds: [],
+        areaM2: null,
+        sortOrder: 0,
+        version: 4,
+        amenityIds: [grill, wifi]
+    };
+    const saved = toUnitGroupFormValues({ group, locale: 'es' });
+    const patch = (amenityIds: readonly string[], sharedAmenityIds: readonly string[] = []) => {
+        const request = buildUnitGroupUpdateRequest({
+            values: { ...saved, amenityIds },
+            group,
+            locale: 'es',
+            sharedAmenityIds
+        });
+        return request.ok ? request.body : request.issues;
+    };
+
+    it('are the same in any order', () => {
+        const values = { ...saved, amenityIds: [wifi, grill] };
+
+        expect(isSameUnitGroupForm({ values, saved })).toBe(true);
+        expect(patch(values.amenityIds)).toEqual({ version: 4 });
+        expect(holdsUnitGroupData({ group, sent: { amenityIds: [wifi, grill] } })).toBe(true);
+        expect(holdsUnitGroupData({ group, sent: { amenityIds: [grill] } })).toBe(false);
+    });
+
+    it('are sent whole when one changes, also when none is left', () => {
+        expect(patch([tv, wifi, grill])).toEqual({ version: 4, amenityIds: [grill, tv, wifi] });
+        expect(patch([])).toEqual({ version: 4, amenityIds: [] });
+    });
+
+    it('that became of the whole listing stay until another one changes', () => {
+        expect(patch([grill, wifi], [wifi])).toEqual({ version: 4 });
+        expect(patch([grill, wifi, tv], [wifi])).toEqual({ version: 4, amenityIds: [grill, tv] });
+    });
+
+    it('of the whole listing are never sent in a new group', () => {
+        const request = buildUnitGroupCreateRequest({
+            values: { ...NEW_UNIT_GROUP_VALUES, name: 'Loft', amenityIds: [wifi, tv] },
+            currency: PriceCurrencyEnum.ARS,
+            locale: 'es',
+            sharedAmenityIds: [wifi]
+        });
+
+        expect(request.ok && request.body.amenityIds).toEqual([tv]);
     });
 });

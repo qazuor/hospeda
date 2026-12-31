@@ -49,6 +49,8 @@ export interface UnitGroupFormValues {
     readonly bathrooms: string;
     readonly areaM2: string;
     readonly beds: readonly UnitGroupBedValues[];
+    /** The amenities each unit has for itself. Their order means nothing. */
+    readonly amenityIds: readonly string[];
     /** Only sent when the group is created. */
     readonly unitCount: string;
 }
@@ -66,6 +68,7 @@ export type UnitGroupFormData = Pick<
     | 'bathrooms'
     | 'areaM2'
     | 'beds'
+    | 'amenityIds'
 >;
 
 /** A request ready to be sent, or what is wrong with the form. */
@@ -91,6 +94,7 @@ export const NEW_UNIT_GROUP_VALUES: UnitGroupFormValues = {
     bathrooms: '',
     areaM2: '',
     beds: [],
+    amenityIds: [],
     unitCount: '1'
 };
 
@@ -199,8 +203,14 @@ export function toUnitGroupFormValues({
             key: `saved-${index}`,
             kind,
             count: String(count)
-        }))
+        })),
+        amenityIds: group.amenityIds
     };
+}
+
+/** The same set of ids always reads the same, whatever the order it was picked in. */
+function sortedSet(ids: readonly string[]): string[] {
+    return [...new Set(ids)].sort();
 }
 
 /**
@@ -227,7 +237,8 @@ export function toUnitGroupData({
         bedrooms: number(values.bedrooms),
         bathrooms: values.bathroomKind === 'SHARED' ? 0 : number(values.bathrooms),
         areaM2: number(values.areaM2),
-        beds: values.beds.map(({ kind, count }) => ({ kind, count: number(count) ?? Number.NaN }))
+        beds: values.beds.map(({ kind, count }) => ({ kind, count: number(count) ?? Number.NaN })),
+        amenityIds: sortedSet(values.amenityIds)
     };
 }
 
@@ -261,8 +272,13 @@ export function holdsUnitGroupData({
     readonly group: UnitGroupFormData;
     readonly sent: Partial<UnitGroupFormData>;
 }): boolean {
-    const held = { ...group, beds: group.beds.map(({ kind, count }) => ({ kind, count })) };
-    return Object.entries(sent).every(([field, value]) =>
+    const held = {
+        ...group,
+        beds: group.beds.map(({ kind, count }) => ({ kind, count })),
+        amenityIds: sortedSet(group.amenityIds)
+    };
+    const asked = sent.amenityIds ? { ...sent, amenityIds: sortedSet(sent.amenityIds) } : sent;
+    return Object.entries(asked).every(([field, value]) =>
         isSame(value, held[field as keyof UnitGroupFormData])
     );
 }
@@ -288,7 +304,7 @@ export function findCreatedUnitGroup({
         (candidate) =>
             !knownGroupIds.includes(candidate.id) &&
             requests.some(
-                ({ unitCount, amenityIds: _amenityIds, currency: _currency, ...sent }) =>
+                ({ unitCount, currency: _currency, ...sent }) =>
                     candidate.units.length === unitCount &&
                     holdsUnitGroupData({ group: candidate, sent })
             )
@@ -303,11 +319,23 @@ export function isSameUnitGroupForm({
     readonly values: UnitGroupFormValues;
     readonly saved: UnitGroupFormValues;
 }): boolean {
-    const comparable = ({ beds, ...rest }: UnitGroupFormValues) => ({
+    const comparable = ({ beds, amenityIds, ...rest }: UnitGroupFormValues) => ({
         ...rest,
+        amenityIds: sortedSet(amenityIds),
         beds: beds.map(({ kind, count }) => [kind, count])
     });
     return isSame(comparable(values), comparable(saved));
+}
+
+/** The amenities that are only of the group, without the ones of the whole listing. */
+function ownAmenityIds({
+    amenityIds,
+    sharedAmenityIds
+}: {
+    readonly amenityIds: readonly string[];
+    readonly sharedAmenityIds: readonly string[];
+}): string[] {
+    return sortedSet(amenityIds.filter((id) => !sharedAmenityIds.includes(id)));
 }
 
 /**
@@ -316,21 +344,25 @@ export function isSameUnitGroupForm({
  * @param input.values - The form
  * @param input.currency - The currency of the listing
  * @param input.locale - Page locale
+ * @param input.sharedAmenityIds - The amenities of the whole listing, which a group cannot repeat
  */
 export function buildUnitGroupCreateRequest({
     values,
     currency,
-    locale
+    locale,
+    sharedAmenityIds = []
 }: {
     readonly values: UnitGroupFormValues;
     readonly currency: OwnerUnitGroup['currency'];
     readonly locale: UnitGroupFormLocale;
+    readonly sharedAmenityIds?: readonly string[];
 }): UnitGroupRequest<UnitGroupCreateHttpBody> {
     const filled = Object.fromEntries(
         Object.entries(toUnitGroupData({ values, locale })).filter(([, value]) => value !== null)
     );
     const result = UnitGroupCreateHttpBodySchema.safeParse({
         ...filled,
+        amenityIds: ownAmenityIds({ amenityIds: values.amenityIds, sharedAmenityIds }),
         currency,
         unitCount: parseFormNumber({ text: values.unitCount, locale }) ?? Number.NaN
     });
@@ -346,20 +378,29 @@ export function buildUnitGroupCreateRequest({
  * @param input.values - The form
  * @param input.group - The group as it was read
  * @param input.locale - Page locale
+ * @param input.sharedAmenityIds - The amenities of the whole listing. One the group already had
+ *   stays with it until its owner changes another: the API takes the whole set, and refuses it
+ *   with a shared one inside
  */
 export function buildUnitGroupUpdateRequest({
     values,
     group,
-    locale
+    locale,
+    sharedAmenityIds = []
 }: {
     readonly values: UnitGroupFormValues;
     readonly group: OwnerUnitGroup;
     readonly locale: UnitGroupFormLocale;
+    readonly sharedAmenityIds?: readonly string[];
 }): UnitGroupRequest<UnitGroupPatchHttpBody> {
+    const read = (form: UnitGroupFormValues): UnitGroupFormData => ({
+        ...toUnitGroupData({ values: form, locale }),
+        amenityIds: ownAmenityIds({ amenityIds: form.amenityIds, sharedAmenityIds })
+    });
     // Both sides are read from a form, so nothing the owner did not touch counts as a change.
-    const saved = toUnitGroupData({ values: toUnitGroupFormValues({ group, locale }), locale });
+    const saved = read(toUnitGroupFormValues({ group, locale }));
     const result = UnitGroupPatchHttpBodySchema.safeParse({
-        ...changedUnitGroupFields({ data: toUnitGroupData({ values, locale }), saved }),
+        ...changedUnitGroupFields({ data: read(values), saved }),
         version: group.version
     });
     return result.success
