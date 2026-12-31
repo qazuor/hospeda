@@ -245,6 +245,42 @@
                 "unconfirmedEdit": "We couldn't confirm whether it was saved. Try saving again.",
                 "alreadySaved": "This had already been saved, without your latest changes. Find it on your list of {{nouns}} to correct it."
             }
+        },
+        "calendar": {
+            "title": {
+                "feminine": "Calendar of your {{nouns}}",
+                "masculine": "Calendar of your {{nouns}}"
+            },
+            "description": {
+                "feminine": "Each bar is one stay and tells you which {{noun}} it is. A day is fully colored when all of them are taken.",
+                "masculine": "Each bar is one stay and tells you which {{noun}} it is. A day is fully colored when all of them are taken."
+            },
+            "filter": {
+                "label": "What do you want to see",
+                "all": {
+                    "feminine": "All the {{nouns}}",
+                    "masculine": "All the {{nouns}}"
+                },
+                "group": {
+                    "feminine": "All in {{name}}",
+                    "masculine": "All in {{name}}"
+                }
+            },
+            "busy": {
+                "feminine_one": "{{count}} taken",
+                "feminine_other": "{{count}} taken",
+                "masculine_one": "{{count}} taken",
+                "masculine_other": "{{count}} taken"
+            },
+            "free_one": "{{count}} free",
+            "free_other": "{{count}} free",
+            "full": "Full",
+            "fullDay": "Full day",
+            "manual": "Added by you",
+            "bar": "{{name}}, {{source}}. Check-in {{from}}, check-out {{to}}.",
+            "more": "See the {{count}} stays on {{date}}",
+            "readOnly": "For now this calendar is only for viewing: tapping a day or a bar opens nothing.",
+            "loadError": "We couldn't load the calendar. Try again."
         }
     },
     "create": {

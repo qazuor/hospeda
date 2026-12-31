@@ -245,6 +245,42 @@
                 "unconfirmedEdit": "Não foi possível confirmar se foi salvo. Tente salvar de novo.",
                 "alreadySaved": "Isto já tinha sido salvo, sem suas últimas alterações. Procure na sua lista de {{nouns}} para corrigir."
             }
+        },
+        "calendar": {
+            "title": {
+                "feminine": "Calendário das suas {{nouns}}",
+                "masculine": "Calendário dos seus {{nouns}}"
+            },
+            "description": {
+                "feminine": "Cada barra é uma ocupação e diz qual {{noun}} é. Um dia fica todo pintado quando todas estão ocupadas.",
+                "masculine": "Cada barra é uma ocupação e diz qual {{noun}} é. Um dia fica todo pintado quando todos estão ocupados."
+            },
+            "filter": {
+                "label": "O que você quer ver",
+                "all": {
+                    "feminine": "Todas as {{nouns}}",
+                    "masculine": "Todos os {{nouns}}"
+                },
+                "group": {
+                    "feminine": "Todas de {{name}}",
+                    "masculine": "Todos de {{name}}"
+                }
+            },
+            "busy": {
+                "feminine_one": "{{count}} ocupada",
+                "feminine_other": "{{count}} ocupadas",
+                "masculine_one": "{{count}} ocupado",
+                "masculine_other": "{{count}} ocupados"
+            },
+            "free_one": "{{count}} livre",
+            "free_other": "{{count}} livres",
+            "full": "Lotado",
+            "fullDay": "Dia lotado",
+            "manual": "Adicionada por você",
+            "bar": "{{name}}, {{source}}. Entram em {{from}}, saem em {{to}}.",
+            "more": "Ver as {{count}} ocupações de {{date}}",
+            "readOnly": "Por enquanto este calendário é só para consulta: tocar em um dia ou em uma barra não abre nada.",
+            "loadError": "Não foi possível carregar o calendário. Tente de novo."
         }
     },
     "create": {
