@@ -211,6 +211,22 @@ describe('creating a group', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it.each([
+        [/Precio por noche/, '0', 'El precio debe ser mayor a 0'],
+        [/Precio por noche/, '-5', 'El precio debe ser mayor a 0'],
+        [/Precio por noche/, '10,999', 'El precio puede tener hasta 2 decimales'],
+        [/Personas, máximo/, '0', 'Tiene que entrar al menos 1 persona']
+    ])('does not send %s with "%s" (AC-2.5)', async (name, text, message) => {
+        renderForm();
+        await type(/^Nombre/, 'Loft');
+        await type(name, text);
+        await save();
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(field(name)).toHaveValue(text);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('finds the group after a lost answer instead of creating it again', async () => {
         answers[CREATE] = fail(503, 'SERVICE_UNAVAILABLE');
         const created = saved({
@@ -272,7 +288,7 @@ describe('creating a group', () => {
 });
 
 describe('selling by the bed', () => {
-    it('is only for a hotel, and changes what the price and the number mean', async () => {
+    it('is only for a hotel (AC-2.7), and changes what the price and the number mean', async () => {
         const { unmount } = renderForm();
         expect(screen.queryByText('¿Cómo la vendés?')).not.toBeInTheDocument();
         unmount();
@@ -375,7 +391,7 @@ describe('editing a group', () => {
         expect(field(/Precio por noche/)).toHaveFocus();
     });
 
-    it('has no bathrooms of its own when it is shared, and asks how many when it stops being (AC-2.7)', async () => {
+    it('has no bathrooms of its own when it is shared, and asks how many when it stops being (AC-3.10)', async () => {
         answers[UPDATE] = ok(saved({ bathroomKind: 'SHARED', bathrooms: 0, version: 4 }));
         renderForm(editing);
         await userEvent.click(screen.getByRole('radio', { name: 'Compartido' }));
