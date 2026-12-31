@@ -51,7 +51,7 @@ export type DowngradeSelection =
       };
 
 /** What the owner has published under the cap of one family of units, and that cap. */
-interface UnitCapFacts {
+export interface UnitCapFacts {
     readonly family: UnitFamily;
     readonly limitKey: (typeof UNIT_LIMIT_KEY_BY_FAMILY)[UnitFamily];
     readonly targetLimit: number;
@@ -142,7 +142,7 @@ export async function resolveDowngradeSelection(
 }
 
 /** Reads the published units of each family. A family without any does not read its cap. */
-async function readUnitCaps({
+export async function readUnitCaps({
     change,
     ports
 }: {

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { BillingCycleSchema } from '../../catalog/plan-publication.schema.js';
 import { CancellationReasonSchema } from '../../enums/cancellation-reason.schema.js';
+import { DowngradeSurplusEntrySchema } from './subscription-plan-change.schema.js';
 import { SignupRejectionCauseSchema } from './subscription-start.schema.js';
 
 /** Principal statuses with a self-service surface (cancel, pause, change plan). */
@@ -129,7 +130,13 @@ export const OwnSubscriptionsResponseSchema = z.object({
                     /** The plan, list price and cycle that start on that date. */
                     target: OwnSubscriptionPlanSchema.optional(),
                     /** The owner can still take it back: false for a plan migration or once its date arrived. */
-                    undoable: z.boolean().optional()
+                    undoable: z.boolean().optional(),
+                    /**
+                     * HOS-55: the queued option and what it leaves over in units, so the owner
+                     * can change which ones stay. Both sent only when there is something to choose.
+                     */
+                    billingOptionId: z.uuid().optional(),
+                    surpluses: z.array(DowngradeSurplusEntrySchema).optional()
                 })
                 .nullable()
                 .optional(),

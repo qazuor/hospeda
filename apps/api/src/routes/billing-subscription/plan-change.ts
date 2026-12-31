@@ -39,6 +39,7 @@ export const rejectionAnswer: Readonly<Record<Rejection, { status: 409 | 422; co
     MIGRATION_CHANGE_QUEUED: { status: 409, code: 'CONFLICT' },
     SCHEDULED_CHANGE_DUE: { status: 409, code: 'CONFLICT' },
     CHANGE_WINDOW_TOO_SHORT: { status: 409, code: 'CONFLICT' },
+    SCHEDULED_CHANGE_GONE: { status: 409, code: 'CONFLICT' },
     CYCLE_END_PENDING: { status: 409, code: 'CONFLICT' },
     NO_CHANGE: { status: 422, code: ServiceErrorCode.VALIDATION_ERROR },
     KEEP_SELECTION_INVALID: { status: 422, code: ServiceErrorCode.KEEP_SELECTION_INVALID }
@@ -161,7 +162,7 @@ export const protectedPlanChangeRoute = createProtectedRoute({
         const actor = getActorFromContext(ctx);
         const subscriptionId = params.subscriptionId as string;
         await owned(subscriptionId, actor.id);
-        const { billingOptionId, payerEmail, keepSelection } =
+        const { billingOptionId, payerEmail, keepSelection, expectQueuedChange } =
             SubscriptionPlanChangeRequestSchema.parse(body);
         try {
             const result = await requestPlanChange(
@@ -171,6 +172,7 @@ export const protectedPlanChangeRoute = createProtectedRoute({
                     billingOptionId,
                     payerEmail,
                     keepSelection,
+                    expectQueuedChange,
                     returnUrl: env.HOSPEDA_SITE_URL
                 },
                 await buildPlanChangePorts()

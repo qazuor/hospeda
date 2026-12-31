@@ -17,6 +17,8 @@ import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { formatNoticeInstant } from '@/lib/listing/listing-notices';
 import { getIntlLocale } from '@/lib/pricing-plans';
 
+const KEEP_SELECTION_INVALID = 'KEEP_SELECTION_INVALID';
+
 /** One purchasable option rendered by the account offer: a plan at one billing period. */
 export type PlanChangeChoice = PlanChangeOption;
 
@@ -153,6 +155,10 @@ export type PlanChangeResult =
           readonly message: string;
           /** The change (or taking it back) was saved, so what the page shows is out of date. */
           readonly applied: boolean;
+          /** HOS-55: the choice of units no longer holds; read the list again. */
+          readonly invalidSelection?: true;
+          /** The server refused it because what the page shows is no longer true (409). */
+          readonly conflict?: true;
       };
 
 /** Submit a selected option and resolve the server's outcome without inferring direction. */
@@ -160,12 +166,21 @@ export async function submitPlanChange({
     subscriptionId,
     billingOptionId,
     payerEmail,
+    keepSelection,
+    expectQueuedChange,
     locale
 }: {
     readonly subscriptionId: string;
     readonly billingOptionId: string;
     /** The payer email declared in the form (HOS-2218). */
     readonly payerEmail: string;
+    /**
+     * HOS-55: the units to keep, sent on every attempt. `{}` means none was chosen and clears a
+     * stored choice.
+     */
+    readonly keepSelection: Readonly<Record<string, readonly string[]>>;
+    /** Only save the choice on the downgrade queued for this date. */
+    readonly expectQueuedChange?: { readonly effectiveAt: string };
     readonly locale: SupportedLocale;
 }): Promise<PlanChangeResult> {
     const { t } = createTranslations(locale);
@@ -173,13 +188,19 @@ export async function submitPlanChange({
         const response = await billingSubscriptionApi.requestPlanChange({
             subscriptionId,
             billingOptionId,
-            payerEmail
+            payerEmail,
+            keepSelection,
+            expectQueuedChange
         });
         if (!response.ok)
             return {
                 kind: 'message',
                 message: planChangeErrorMessage({ result: response, locale }),
-                applied: false
+                applied: false,
+                ...(response.error.code === KEEP_SELECTION_INVALID
+                    ? { invalidSelection: true as const }
+                    : {}),
+                ...(response.error.status === 409 ? { conflict: true as const } : {})
             };
         const parsed = SubscriptionPlanChangeResponseSchema.safeParse(response.data);
         if (!parsed.success)
@@ -234,6 +255,8 @@ export function planChangeErrorMessage({
         return t('account.subscription.mine.planChange.reason.providerNotApplied');
     if (result.error.status !== 409 && result.error.status !== 422)
         return t('account.subscription.mine.planChange.error');
+    if (result.error.code === KEEP_SELECTION_INVALID)
+        return t('account.subscription.mine.planChange.reason.keepSelection');
     const details = result.error.details;
     const reason =
         details && typeof details === 'object' && 'reason' in details ? details.reason : null;
@@ -251,25 +274,28 @@ export function planChangeErrorMessage({
             });
     }
     const key =
-        reason === 'SUCCESSION_IN_PROGRESS'
-            ? 'succession'
-            : reason === 'LAST_CHARGE_NOT_ENTERED' || reason === 'PREAPPROVAL_NOT_AUTHORIZED'
-              ? 'lastCharge'
-              : reason === 'GRACE_PERIOD'
-                ? 'grace'
-                : reason === 'CYCLE_END_PENDING'
-                  ? 'cycleEndPending'
-                  : reason === 'CHANGE_WINDOW_TOO_SHORT' || reason === 'SUCCESSION_WINDOW_TOO_SHORT'
-                    ? 'window'
-                    : reason === 'NO_CHANGE'
-                      ? 'same'
-                      : reason === 'PAYER_EMAIL_UNDECLARED'
-                        ? 'payerEmail'
-                        : reason === 'SCHEDULED_CHANGE_EXISTS' ||
-                            reason === 'MIGRATION_CHANGE_QUEUED'
-                          ? 'scheduled'
-                          : reason === 'SCHEDULED_CHANGE_DUE'
-                            ? 'scheduledDue'
-                            : 'other';
+        reason === 'SCHEDULED_CHANGE_GONE'
+            ? 'scheduledGone'
+            : reason === 'SUCCESSION_IN_PROGRESS'
+              ? 'succession'
+              : reason === 'LAST_CHARGE_NOT_ENTERED' || reason === 'PREAPPROVAL_NOT_AUTHORIZED'
+                ? 'lastCharge'
+                : reason === 'GRACE_PERIOD'
+                  ? 'grace'
+                  : reason === 'CYCLE_END_PENDING'
+                    ? 'cycleEndPending'
+                    : reason === 'CHANGE_WINDOW_TOO_SHORT' ||
+                        reason === 'SUCCESSION_WINDOW_TOO_SHORT'
+                      ? 'window'
+                      : reason === 'NO_CHANGE'
+                        ? 'same'
+                        : reason === 'PAYER_EMAIL_UNDECLARED'
+                          ? 'payerEmail'
+                          : reason === 'SCHEDULED_CHANGE_EXISTS' ||
+                              reason === 'MIGRATION_CHANGE_QUEUED'
+                            ? 'scheduled'
+                            : reason === 'SCHEDULED_CHANGE_DUE'
+                              ? 'scheduledDue'
+                              : 'other';
     return t(`account.subscription.mine.planChange.reason.${key}`);
 }

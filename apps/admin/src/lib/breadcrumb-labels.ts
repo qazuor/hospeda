@@ -37,6 +37,7 @@ export const breadcrumbSegmentLabels: Readonly<Record<string, string>> = {
     faqs: 'admin-tabs.faqs',
     gallery: 'admin-menu.accommodations.gallery',
     occupancy: 'admin-tabs.occupancy',
+    units: 'admin-tabs.units',
     pricing: 'admin-menu.accommodations.pricing',
     reviews: 'admin-menu.accommodations.reviews',
     seo: 'admin-tabs.seo',

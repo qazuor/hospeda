@@ -295,6 +295,20 @@
             "reason": "The path POST /units/visibility of the panel (HOS-4051), not a listing column."
         },
         {
+            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationUnits.ts",
+            "name": "visibility",
+            "count": 2,
+            "table": "accommodation_unit (status)",
+            "reason": "The path POST /units/visibility the panel calls (HOS-4044), not a listing column."
+        },
+        {
+            "file": "apps/admin/test/features/accommodations/units/UnitGroupsPanel.test.tsx",
+            "name": "visibility",
+            "count": 1,
+            "table": "accommodation_unit (status)",
+            "reason": "The path POST /units/visibility under test, not a listing column."
+        },
+        {
             "file": "apps/api/test/routes/accommodation/admin/units.test.ts",
             "name": "visibility",
             "count": 2,

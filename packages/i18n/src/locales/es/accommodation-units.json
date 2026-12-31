@@ -240,7 +240,7 @@
                     "masculine": "Los demás {{nouns}} de tu ficha tienen el precio en {{currency}}. Actualizá la página para cargar este en la misma moneda."
                 },
                 "maxUnits": "Una ficha puede tener hasta {{max}} {{nouns}} en total.",
-                "maxGroups": "Llegaste al máximo de tu lista: {{max}} grupos de {{nouns}} por ficha.",
+                "maxGroups": "Llegaste al máximo de grupos de {{nouns}} por ficha: {{max}}.",
                 "bedSale": "Solo un hotel o un hostel puede vender por cama.",
                 "unconfirmedEdit": "No pudimos confirmar si se guardó. Probá guardar otra vez.",
                 "alreadySaved": "Esto ya se había guardado, sin tus últimos cambios. Buscalo en tu lista de {{nouns}} para corregirlo."
@@ -278,9 +278,71 @@
             "fullDay": "Día completo",
             "manual": "Cargada por vos",
             "bar": "{{name}}, {{source}}. Entran el {{from}}, se van el {{to}}.",
-            "more": "Ver las {{count}} ocupaciones del {{date}}",
-            "readOnly": "Por ahora este calendario es solo para mirar: tocar un día o una barra no abre nada.",
-            "loadError": "No pudimos cargar el calendario. Probá de nuevo."
+            "more": "Ver todas las ocupaciones del {{date}}: {{count}}",
+            "loadError": "No pudimos cargar el calendario. Probá de nuevo.",
+            "dorm": {
+                "fullCount": "Dormis completos: {{count}}",
+                "freeCount": "Dormis con lugar: {{count}}",
+                "free": "Con lugar",
+                "help": "Marcalo completo cuando no quede ninguna cama."
+            },
+            "day": {
+                "list": "Ocupaciones del {{date}}",
+                "none": "No hay nada marcado para este día.",
+                "markOther": {
+                    "feminine": "Marcar otra ocupada",
+                    "masculine": "Marcar otro ocupado"
+                },
+                "markOtherDorm": "Marcar otro completo"
+            },
+            "stay": {
+                "arrive": "Entran",
+                "leave": "Se van",
+                "note": "Nota",
+                "change": "Para cambiar las fechas o la nota, quitala y volvé a marcarla.",
+                "synced": "Para cambiarla, entrá a {{source}}. Acá se actualiza sola.",
+                "syncedOther": "Para cambiarla, entrá al calendario de donde vino. Acá se actualiza sola.",
+                "remove": "Quitar, quedó libre",
+                "removeDorm": "Quitar, hay lugar",
+                "removed": "Listo. {{name}} quedó libre {{dates}}.",
+                "removedDorm": "Listo. {{name}} tiene lugar {{dates}}.",
+                "stillTaken": "Listo. Quitamos lo que habías cargado, pero {{name}} todavía tiene fechas tomadas por {{source}}.",
+                "error": "No pudimos quitarla. Probá de nuevo.",
+                "unconfirmed": "No pudimos confirmar si se quitó. Mirá el calendario antes de probar otra vez."
+            },
+            "block": {
+                "title": {
+                    "feminine": "Marcar ocupada",
+                    "masculine": "Marcar ocupado"
+                },
+                "titleDorm": "Marcar completo",
+                "units": "¿Qué {{nouns}} querés marcar?",
+                "all": {
+                    "feminine": "Elegir todas",
+                    "masculine": "Elegir todos"
+                },
+                "leaveHint": "Ese día queda libre para otra entrada.",
+                "save": "Guardar",
+                "saved": "Listo. Fechas marcadas: {{dates}}.",
+                "dates": "del {{from}} al {{to}}",
+                "taken": {
+                    "feminine": "{{name}} ya está ocupada {{dates}}.",
+                    "masculine": "{{name}} ya está ocupado {{dates}}."
+                },
+                "takenDorm": "{{name}} ya está completo {{dates}}.",
+                "error": {
+                    "units": {
+                        "feminine": "Elegí al menos una.",
+                        "masculine": "Elegí al menos uno."
+                    },
+                    "date": "Elegí una fecha.",
+                    "past": "La entrada no puede ser antes de hoy.",
+                    "order": "La salida tiene que ser después de la entrada.",
+                    "fields": "Revisá los datos marcados.",
+                    "save": "No pudimos guardar. Probá de nuevo.",
+                    "unconfirmed": "No pudimos confirmar si se guardó. Mirá el calendario antes de guardar otra vez."
+                }
+            }
         }
     },
     "create": {

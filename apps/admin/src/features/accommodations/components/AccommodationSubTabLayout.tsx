@@ -1,10 +1,11 @@
 import { VerticalEnum } from '@repo/schemas';
 import type { ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
-import { accommodationTabs, PageTabs } from '@/components/layout/PageTabs';
+import { PageTabs } from '@/components/layout/PageTabs';
 import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { EffectiveSetSubjectProvider } from '@/features/billing/effective-set-subject';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
+import { getAccommodationTabs } from '../config/accommodation-tabs';
 import { useAccommodationQuery } from '../hooks/useAccommodationQuery';
 
 /**
@@ -56,7 +57,7 @@ export function AccommodationSubTabLayout({
             <h1 className="font-semibold text-2xl text-foreground">{displayName}</h1>
 
             <PageTabs
-                tabs={accommodationTabs}
+                tabs={getAccommodationTabs({ family: accommodation?.family })}
                 basePath={`${ADMIN_ROUTES.accommodations.list}/${accommodationId}`}
             />
 

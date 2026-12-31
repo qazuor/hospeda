@@ -8,6 +8,7 @@ import { getActorFromContext } from '../../utils/actor';
 import { getClock } from '../../utils/clock';
 import { createProtectedRoute } from '../../utils/route-factory';
 import { readOwnDeclinedSignups } from './read-own-declined-signups';
+import { readQueuedUnitChange } from './read-queued-unit-change';
 import { touristVipInheritance } from './tourist-vip-inheritance';
 
 /** List the authenticated owner's principal subscriptions and permanent grants. */
@@ -57,19 +58,22 @@ export const protectedReadOwnSubscriptionsRoute = createProtectedRoute({
             // follows the same rule the reader applies to `CHARGE_DECLINED` rows and carries
             // the retry (plan, billing option, declared email); a row here would repeat it
             // with no action. The list keeps the checkout waiting for authorization.
-            subscriptions: subscriptions
-                .filter((row) => row.status !== 'CHARGE_DECLINED')
-                .map(({ planVersionId: _planVersionId, ...row }) => ({
-                    ...row,
-                    serviceEndsAt: row.serviceEndsAt?.toISOString() ?? null,
-                    graceEndsAt: row.graceEndsAt?.toISOString() ?? null,
-                    createdAt: row.createdAt.toISOString(),
-                    plan: row.plan,
-                    nextCharge: row.nextCharge
-                        ? { ...row.nextCharge, at: row.nextCharge.at.toISOString() }
-                        : null,
-                    paidAfterCancellation: row.paidAfterCancellation
-                })),
+            subscriptions: await Promise.all(
+                subscriptions
+                    .filter((row) => row.status !== 'CHARGE_DECLINED')
+                    .map(async ({ planVersionId: _planVersionId, ...row }) => ({
+                        ...row,
+                        ...(await readQueuedUnitChange({ userId, row })),
+                        serviceEndsAt: row.serviceEndsAt?.toISOString() ?? null,
+                        graceEndsAt: row.graceEndsAt?.toISOString() ?? null,
+                        createdAt: row.createdAt.toISOString(),
+                        plan: row.plan,
+                        nextCharge: row.nextCharge
+                            ? { ...row.nextCharge, at: row.nextCharge.at.toISOString() }
+                            : null,
+                        paidAfterCancellation: row.paidAfterCancellation
+                    }))
+            ),
             deferredCourtesies,
             ...(endedSubscriptions.length > 0 && {
                 endedSubscriptions: endedSubscriptions.map((row) => ({

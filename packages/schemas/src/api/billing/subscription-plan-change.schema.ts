@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LimitKeyEnum } from '../../catalog/key-enums.js';
+import { UNIT_NOUNS } from '../../enums/accommodation-unit.enum.js';
 
 /** Parameters for the owner plan change route. */
 export const SubscriptionPlanChangeParamsSchema = z.strictObject({ subscriptionId: z.uuid() });
@@ -10,11 +11,19 @@ export const SubscriptionPlanChangeParamsSchema = z.strictObject({ subscriptionI
  * `payerEmail` is required, like the signup's (HOS-2218): the payer declares the
  * provider account email that will authorize a succession. It is not a confirmed
  * email and is never stored as one; the form prefills the one already declared.
+ *
+ * `keepSelection` absent does not always mean "keep what was stored": in a same-cycle downgrade it
+ * clears it, exactly like `{}`; only a change that goes through a new authorization keeps it.
+ *
+ * `expectQueuedChange` (HOS-55) turns the request into "save this choice on the downgrade that is
+ * already queued": the queued change must still target `billingOptionId` on that date, otherwise
+ * it answers 409 and nothing is written nor asked of the payment provider.
  */
 export const SubscriptionPlanChangeRequestSchema = z.strictObject({
     billingOptionId: z.uuid(),
     payerEmail: z.string().trim().email().max(255),
-    keepSelection: z.record(z.string(), z.array(z.string())).optional()
+    keepSelection: z.record(z.string(), z.array(z.string())).optional(),
+    expectQueuedChange: z.strictObject({ effectiveAt: z.iso.datetime() }).optional()
 });
 
 /**
@@ -72,6 +81,28 @@ export const SubscriptionPlanChangeResponseSchema = z.discriminatedUnion('outcom
     z.strictObject({ outcome: z.literal('REGRET'), amountMinor: z.number().int().nonnegative() })
 ]);
 
+/**
+ * The units of one family the owner can choose to keep published after a downgrade (HOS-55).
+ * Sent only for a limit that leaves something over and still covers at least one.
+ */
+export const PlanChangeUnitChoiceSchema = z.strictObject({
+    limitKey: z.enum([LimitKeyEnum.MAX_COMPLEX_UNITS, LimitKeyEnum.MAX_HOTEL_ROOMS]),
+    /** How many of them the owner holds after the change. */
+    targetLimit: z.number().int().positive(),
+    /** Every published unit of the family, in the order the server keeps them when not chosen. */
+    units: z.array(
+        z.strictObject({
+            id: z.uuid(),
+            name: z.string(),
+            listingName: z.string(),
+            unitNoun: z.enum(UNIT_NOUNS)
+        })
+    ),
+    /** The stored choice of a queued change that is still valid; empty when there is none. */
+    selected: z.array(z.uuid())
+});
+export type PlanChangeUnitChoice = z.infer<typeof PlanChangeUnitChoiceSchema>;
+
 /** The destination a plan change is previewed for. */
 export const SubscriptionPlanChangePreviewQuerySchema = z.strictObject({
     billingOptionId: z.uuid()
@@ -82,18 +113,23 @@ export const SubscriptionPlanChangePreviewQuerySchema = z.strictObject({
  * - `SUCCESSION`: it goes through a Mercado Pago authorization; the current plan stays until then.
  * - `DOWNGRADE`: nothing is paid now; the new plan starts on `effectiveAt`.
  * - `UNAVAILABLE`: it cannot be told in advance; the change itself answers why.
+ *
+ * `units` travels only when the owner has units to choose between, so a strict client that does
+ * not know the field still reads every other answer.
  */
 export const SubscriptionPlanChangePreviewResponseSchema = z.discriminatedUnion('outcome', [
     z.strictObject({
         outcome: z.literal('SUCCESSION'),
         amountMinor: z.number().int().nonnegative(),
-        firstChargeAt: z.iso.datetime()
+        firstChargeAt: z.iso.datetime(),
+        units: z.array(PlanChangeUnitChoiceSchema).optional()
     }),
     z.strictObject({
         outcome: z.literal('DOWNGRADE'),
         amountMinor: z.number().int().nonnegative(),
         effectiveAt: z.iso.datetime(),
-        listingsToUnpublish: z.number().int().nonnegative()
+        listingsToUnpublish: z.number().int().nonnegative(),
+        units: z.array(PlanChangeUnitChoiceSchema).optional()
     }),
     z.strictObject({ outcome: z.literal('UNAVAILABLE') })
 ]);
