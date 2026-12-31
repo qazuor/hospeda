@@ -17,6 +17,63 @@
         "body": "You have reached your plan's publishing limit. Unpublish another listing or upgrade your plan.",
         "cta": "Upgrade my plan"
     },
+    "units": {
+        "loadError": "We could not read the list. Try again.",
+        "legend": "Which {{nouns}} go live now?",
+        "all": {
+            "feminine_one": "It is the only one ready to publish.",
+            "feminine_other": "The selected ones go live. Clear the ones you do not want to publish.",
+            "masculine_one": "It is the only one ready to publish.",
+            "masculine_other": "The selected ones go live. Clear the ones you do not want to publish."
+        },
+        "previous": {
+            "feminine": "We selected the ones you had already published. You can change your choice.",
+            "masculine": "We selected the ones you had already published. You can change your choice."
+        },
+        "choose": {
+            "feminine_one": "Your plan lets you publish just one {{noun}}. Choose which one goes live now. The others stay unpublished.",
+            "feminine_other": "Your plan lets you publish {{count}} {{nouns}}. Choose which ones go live now. The others stay unpublished.",
+            "masculine_one": "Your plan lets you publish just one {{noun}}. Choose which one goes live now. The others stay unpublished.",
+            "masculine_other": "Your plan lets you publish {{count}} {{nouns}}. Choose which ones go live now. The others stay unpublished."
+        },
+        "chooseShared": {
+            "feminine_one": "Your plan lets you publish {{max}} in total and you already used {{used}}. There is room for one here: choose which one goes live now. The others stay unpublished.",
+            "feminine_other": "Your plan lets you publish {{max}} in total and you already used {{used}}. There is room for {{count}} here: choose which ones go live now. The others stay unpublished.",
+            "masculine_one": "Your plan lets you publish {{max}} in total and you already used {{used}}. There is room for one here: choose which one goes live now. The others stay unpublished.",
+            "masculine_other": "Your plan lets you publish {{max}} in total and you already used {{used}}. There is room for {{count}} here: choose which ones go live now. The others stay unpublished."
+        },
+        "pending": "To publish the rest, complete what is missing:",
+        "complete": "Complete the details",
+        "none": {
+            "title": "You cannot publish yet",
+            "feminine": "You need at least one {{noun}} with all its details and a photo.",
+            "masculine": "You need at least one {{noun}} with all its details and a photo."
+        },
+        "unconfirmed": {
+            "title": "We do not know if it was published",
+            "body": "We could not confirm whether your listing was published. Check before you try again.",
+            "check": "Check now",
+            "still": "We still could not confirm it. Try again in a moment."
+        },
+        "listingChanged": "Your listing changed since you opened this page. Refresh the page to see how it is.",
+        "notice": {
+            "changed": "The list or your plan changed while you were choosing, so we published nothing. Review your selection and publish again.",
+            "unread": "We could not check the list, so we published nothing. Try again.",
+            "overCap": "We published nothing, because they do not all fit in your plan. Review your selection and publish again.",
+            "incomplete": "We published nothing, because some details are missing. {{units}}.",
+            "missing": "{{names}}: {{fields}}",
+            "chooseOne": {
+                "feminine": "Choose at least one.",
+                "masculine": "Choose at least one."
+            },
+            "allInRepair": {
+                "feminine": "Choose at least one that is not under repair.",
+                "masculine": "Choose at least one that is not under repair."
+            },
+            "notPublished": "Your listing is still unpublished. Review your selection and try again.",
+            "error": "We published nothing. Try again."
+        }
+    },
     "capAddon": {
         "cta": "Extend with {{name}} ({{price}})"
     },

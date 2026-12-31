@@ -17,6 +17,63 @@
         "body": "Você atingiu o limite de publicações do seu plano. Despublique outro anúncio ou melhore seu plano.",
         "cta": "Melhorar meu plano"
     },
+    "units": {
+        "loadError": "Não conseguimos ler a lista. Tente de novo.",
+        "legend": "Quais {{nouns}} entram no ar agora?",
+        "all": {
+            "feminine_one": "É a única pronta para publicar.",
+            "feminine_other": "Entram no ar as que estiverem marcadas. Desmarque as que você não quer publicar.",
+            "masculine_one": "É o único pronto para publicar.",
+            "masculine_other": "Entram no ar os que estiverem marcados. Desmarque os que você não quer publicar."
+        },
+        "previous": {
+            "feminine": "Marcamos as que você já tinha publicado. Você pode mudar a escolha.",
+            "masculine": "Marcamos os que você já tinha publicado. Você pode mudar a escolha."
+        },
+        "choose": {
+            "feminine_one": "Seu plano publica uma só {{noun}}. Escolha qual entra no ar agora. As outras ficam sem publicar.",
+            "feminine_other": "Seu plano publica {{count}} {{nouns}}. Escolha quais entram no ar agora. As outras ficam sem publicar.",
+            "masculine_one": "Seu plano publica um só {{noun}}. Escolha qual entra no ar agora. Os outros ficam sem publicar.",
+            "masculine_other": "Seu plano publica {{count}} {{nouns}}. Escolha quais entram no ar agora. Os outros ficam sem publicar."
+        },
+        "chooseShared": {
+            "feminine_one": "Seu plano publica {{max}} no total e você já usou {{used}}. Aqui cabe uma só: escolha qual entra no ar agora. As outras ficam sem publicar.",
+            "feminine_other": "Seu plano publica {{max}} no total e você já usou {{used}}. Aqui cabem {{count}}: escolha quais entram no ar agora. As outras ficam sem publicar.",
+            "masculine_one": "Seu plano publica {{max}} no total e você já usou {{used}}. Aqui cabe um só: escolha qual entra no ar agora. Os outros ficam sem publicar.",
+            "masculine_other": "Seu plano publica {{max}} no total e você já usou {{used}}. Aqui cabem {{count}}: escolha quais entram no ar agora. Os outros ficam sem publicar."
+        },
+        "pending": "Para publicar o resto, complete o que falta:",
+        "complete": "Completar dados",
+        "none": {
+            "title": "Você ainda não pode publicar",
+            "feminine": "Você precisa de pelo menos uma {{noun}} com todos os dados e uma foto.",
+            "masculine": "Você precisa de pelo menos um {{noun}} com todos os dados e uma foto."
+        },
+        "unconfirmed": {
+            "title": "Não sabemos se foi publicado",
+            "body": "Não conseguimos confirmar se seu anúncio foi publicado. Verifique antes de tentar outra vez.",
+            "check": "Verificar agora",
+            "still": "Ainda não conseguimos confirmar. Tente de novo em um momento."
+        },
+        "listingChanged": "Seu anúncio mudou desde que você abriu esta página. Atualize a página para ver como está.",
+        "notice": {
+            "changed": "A lista ou seu plano mudaram enquanto você escolhia, então não publicamos nada. Revise o que está marcado e publique de novo.",
+            "unread": "Não conseguimos verificar a lista, então não publicamos nada. Tente de novo.",
+            "overCap": "Não publicamos nada, porque nem tudo cabe no seu plano. Revise o que está marcado e publique de novo.",
+            "incomplete": "Não publicamos nada, porque faltam dados. {{units}}.",
+            "missing": "{{names}}: {{fields}}",
+            "chooseOne": {
+                "feminine": "Escolha pelo menos uma.",
+                "masculine": "Escolha pelo menos um."
+            },
+            "allInRepair": {
+                "feminine": "Escolha pelo menos uma que não esteja em manutenção.",
+                "masculine": "Escolha pelo menos um que não esteja em manutenção."
+            },
+            "notPublished": "Seu anúncio continua sem publicar. Revise o que está marcado e tente de novo.",
+            "error": "Não publicamos nada. Tente de novo."
+        }
+    },
     "capAddon": {
         "cta": "Ampliar com {{name}} ({{price}})"
     },

@@ -17,6 +17,63 @@
         "body": "Ya alcanzaste el límite de publicaciones de tu plan. Despublicá otra ficha o mejorá tu plan.",
         "cta": "Mejorar mi plan"
     },
+    "units": {
+        "loadError": "No pudimos leer la lista. Probá de nuevo.",
+        "legend": "¿Qué {{nouns}} salen ahora?",
+        "all": {
+            "feminine_one": "Es la única lista para publicar.",
+            "feminine_other": "Salen las que estén marcadas. Desmarcá las que no quieras publicar.",
+            "masculine_one": "Es el único listo para publicar.",
+            "masculine_other": "Salen los que estén marcados. Desmarcá los que no quieras publicar."
+        },
+        "previous": {
+            "feminine": "Marcamos las que ya habías publicado. Podés cambiar la elección.",
+            "masculine": "Marcamos los que ya habías publicado. Podés cambiar la elección."
+        },
+        "choose": {
+            "feminine_one": "Tu plan publica una sola {{noun}}. Elegí cuál sale ahora. Las otras quedan sin publicar.",
+            "feminine_other": "Tu plan publica {{count}} {{nouns}}. Elegí cuáles salen ahora. Las otras quedan sin publicar.",
+            "masculine_one": "Tu plan publica un solo {{noun}}. Elegí cuál sale ahora. Los otros quedan sin publicar.",
+            "masculine_other": "Tu plan publica {{count}} {{nouns}}. Elegí cuáles salen ahora. Los otros quedan sin publicar."
+        },
+        "chooseShared": {
+            "feminine_one": "Tu plan publica {{max}} en total y ya usaste {{used}}. Acá entra una sola: elegí cuál sale ahora. Las otras quedan sin publicar.",
+            "feminine_other": "Tu plan publica {{max}} en total y ya usaste {{used}}. Acá entran {{count}}: elegí cuáles salen ahora. Las otras quedan sin publicar.",
+            "masculine_one": "Tu plan publica {{max}} en total y ya usaste {{used}}. Acá entra uno solo: elegí cuál sale ahora. Los otros quedan sin publicar.",
+            "masculine_other": "Tu plan publica {{max}} en total y ya usaste {{used}}. Acá entran {{count}}: elegí cuáles salen ahora. Los otros quedan sin publicar."
+        },
+        "pending": "Para publicar el resto, completá lo que falta:",
+        "complete": "Completar datos",
+        "none": {
+            "title": "Todavía no podés publicar",
+            "feminine": "Necesitás al menos una {{noun}} con todos sus datos y una foto.",
+            "masculine": "Necesitás al menos un {{noun}} con todos sus datos y una foto."
+        },
+        "unconfirmed": {
+            "title": "No sabemos si se publicó",
+            "body": "No pudimos confirmar si tu ficha se publicó. Revisalo antes de intentar otra vez.",
+            "check": "Revisar ahora",
+            "still": "Todavía no pudimos confirmarlo. Probá de nuevo en un momento."
+        },
+        "listingChanged": "Tu ficha cambió desde que abriste esta página. Actualizá la página para ver cómo está.",
+        "notice": {
+            "changed": "La lista o tu plan cambiaron mientras elegías, así que no publicamos nada. Revisá lo marcado y volvé a publicar.",
+            "unread": "No pudimos revisar la lista, así que no publicamos nada. Probá de nuevo.",
+            "overCap": "No publicamos nada, porque no entra todo en tu plan. Revisá lo marcado y volvé a publicar.",
+            "incomplete": "No publicamos nada, porque faltan datos. {{units}}.",
+            "missing": "{{names}}: {{fields}}",
+            "chooseOne": {
+                "feminine": "Elegí al menos una.",
+                "masculine": "Elegí al menos uno."
+            },
+            "allInRepair": {
+                "feminine": "Elegí al menos una que no esté en arreglo.",
+                "masculine": "Elegí al menos uno que no esté en arreglo."
+            },
+            "notPublished": "Tu ficha sigue sin publicar. Revisá lo marcado y probá de nuevo.",
+            "error": "No publicamos nada. Probá de nuevo."
+        }
+    },
     "capAddon": {
         "cta": "Ampliar con {{name}} ({{price}})"
     },

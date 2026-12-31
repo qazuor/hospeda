@@ -219,6 +219,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'publish.limitReached',
     // HOS-2632 — the same rejection also offers the catalog add-on that widens the cap.
     'publish.capAddon',
+    // HOS-55 — the dialog where the owner of a complex or hotel picks the units that go out.
+    'publish.units',
     'blog.categories',
     'comments.form',
     'comments.thread',
