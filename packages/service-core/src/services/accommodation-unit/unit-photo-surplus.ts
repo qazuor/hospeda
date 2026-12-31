@@ -1,10 +1,13 @@
 /**
  * What happens to the photos of the unit groups when the plan of the owner allows fewer per unit
- * (HOS-55, AC-16.10): the first ones of each group stay visible and the rest are archived. Nothing
- * is deleted, and the owner restores the ones they choose.
+ * (HOS-55, AC-16.10): some of each group stay visible and the rest are archived. Nothing is
+ * deleted, and the owner restores the ones they choose.
  *
  * It counts what the upload counts: every visible photo of the group, its cover included, whatever
- * its moderation state. It is safe to run again: with no surplus it writes nothing.
+ * its moderation state. The ones that stay are chosen approved first, then pending, then rejected,
+ * each by `sortOrder` and `id`, so that the public page never loses a photo the plan still allows.
+ * With every photo approved, those are the first ones. It is safe to run again: with no surplus it
+ * writes nothing.
  *
  * @module services/accommodation-unit/unit-photo-surplus
  */
@@ -20,7 +23,7 @@ import {
     inArray,
     isNull
 } from '@repo/db';
-import { type AccommodationMedia, isUnlimitedLimit } from '@repo/schemas';
+import { type AccommodationMedia, isUnlimitedLimit, ModerationStatusEnum } from '@repo/schemas';
 import { type LockedUnitListing, lockUnitGroup } from './unit-listing-lock';
 import { runUnitChange } from './unit-post-commit';
 
@@ -36,7 +39,14 @@ export interface UnitPhotoSurplusResult {
     readonly archived: number;
 }
 
-/** Every visible photo of a group, in the order it is shown: `sortOrder`, then `id`. */
+/** Which photos keep their place first: the lower, the sooner. */
+const KEEP_RANK: Readonly<Record<ModerationStatusEnum, number>> = {
+    [ModerationStatusEnum.APPROVED]: 0,
+    [ModerationStatusEnum.PENDING]: 1,
+    [ModerationStatusEnum.REJECTED]: 2
+};
+
+/** Every visible photo of a group, the ones that stay first. Their `sortOrder` is not touched. */
 async function readVisiblePhotos({
     accommodationId,
     unitGroupId,
@@ -59,7 +69,12 @@ async function readVisiblePhotos({
         photos.push(...items);
         if (items.length === 0 || photos.length >= total) break;
     }
-    return photos.sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
+    return photos.sort(
+        (a, b) =>
+            KEEP_RANK[a.moderationState] - KEEP_RANK[b.moderationState] ||
+            a.sortOrder - b.sortOrder ||
+            a.id.localeCompare(b.id)
+    );
 }
 
 /** Archives the surplus of every group of one listing, in one transaction. */
@@ -128,8 +143,8 @@ function archiveListingSurplus({
 }
 
 /**
- * Archives the photos of the unit groups of an owner that are over their plan, keeping the first
- * ones of each group. Each listing is its own transaction, with one event and one refresh.
+ * Archives the photos of the unit groups of an owner that are over their plan, keeping of each
+ * group the ones this module ranks first. Each listing is its own transaction, with one event and one refresh.
  *
  * It does not judge the coverage of the owner: without coverage, do not call it.
  *

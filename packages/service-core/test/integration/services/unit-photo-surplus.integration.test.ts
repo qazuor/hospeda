@@ -12,6 +12,7 @@ import {
     destinations,
     domainEvent,
     eq,
+    inArray,
     isNull,
     sql,
     users
@@ -90,9 +91,32 @@ async function seed(unitGroupId: string, count: number, prefix = 'g') {
                 accommodationId: ids.accommodationId,
                 unitGroupId,
                 url: url(`${prefix}${index}`),
+                moderationState: 'APPROVED' as const,
                 sortOrder: index
             }))
         );
+}
+
+async function moderate(moderationState: 'PENDING' | 'REJECTED', ...photoNames: string[]) {
+    await getServiceTestDb()
+        .update(accommodationMedia)
+        .set({ moderationState })
+        .where(inArray(accommodationMedia.url, photoNames.map(url)));
+}
+
+/** The visible photos of the group with the place each one holds. */
+async function places(): Promise<(readonly [string, number])[]> {
+    const rows = await getServiceTestDb()
+        .select()
+        .from(accommodationMedia)
+        .where(
+            and(
+                eq(accommodationMedia.unitGroupId, groupId),
+                eq(accommodationMedia.state, 'visible')
+            )
+        )
+        .orderBy(asc(accommodationMedia.sortOrder));
+    return rows.map((row) => [nameOf(row.url), row.sortOrder]);
 }
 
 const names = (from: number, to: number, prefix = 'g') =>
@@ -277,17 +301,44 @@ describe('archiveUnitPhotoSurplus', () => {
         expect(await gallery(null)).toEqual(GENERAL);
     });
 
-    it('counts every visible photo like the upload, so a rejected one keeps its place', async () => {
-        await seed(groupId, 3);
-        await getServiceTestDb()
-            .update(accommodationMedia)
-            .set({ moderationState: 'REJECTED' })
-            .where(eq(accommodationMedia.url, url('g0')));
+    it('keeps an approved photo over an earlier rejected one, and the rest where they were', async () => {
+        await seed(groupId, 6);
+        await moderate('REJECTED', 'g2');
 
-        await archive(2);
+        expect(await archive(5)).toEqual({ archived: 1 });
 
-        expect(await gallery(groupId)).toEqual(['g0', 'g1']);
+        expect(await places()).toEqual([
+            ['g0', 0],
+            ['g1', 1],
+            ['g3', 3],
+            ['g4', 4],
+            ['g5', 5]
+        ]);
         expect(await gallery(groupId, 'archived')).toEqual(['g2']);
+    });
+
+    it('keeps the only approved one, behind 5 rejected, and a second run changes nothing', async () => {
+        await seed(groupId, 6);
+        await moderate('REJECTED', ...names(0, 5));
+
+        expect(await archive(5)).toEqual({ archived: 1 });
+
+        expect(await gallery(groupId)).toEqual([...names(0, 4), 'g5']);
+        expect(await gallery(groupId, 'archived')).toEqual(['g4']);
+        expect(await archive(5)).toEqual({ archived: 0 });
+        expect(await gallery(groupId)).toEqual([...names(0, 4), 'g5']);
+    });
+
+    it('ranks approved, then pending, then rejected, counting all of them', async () => {
+        await seed(groupId, 6);
+        await moderate('REJECTED', 'g0', 'g1');
+        await moderate('PENDING', 'g2', 'g3');
+
+        await archive(3);
+
+        // g4 and g5 are the approved ones; g2 the first pending.
+        expect(await gallery(groupId)).toEqual(['g2', 'g4', 'g5']);
+        expect(await gallery(groupId, 'archived')).toEqual(['g0', 'g1', 'g3']);
     });
 
     it.each([
