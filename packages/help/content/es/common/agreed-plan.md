@@ -28,7 +28,7 @@ covers:
   - "file:apps/web/src/components/account/agreements/AgreedPlanCard.client.tsx"
 entryFor:
   - "section:suscripcion.plan-acordado"
-reviewedAt: "2026-12-31"
+reviewedAt: "2027-01-01"
 ---
 
 ## Qué podés hacer
@@ -38,15 +38,14 @@ Consultar los planes, complementos, importe y forma de pago de tu acuerdo en {{l
 ## Cómo se hace
 
 1. Buscá la tarjeta «Plan acordado» en la pestaña «Plan».
-2. Si tenés una propuesta sin responder, elegí cómo seguir:
-   - «Aceptar propuesta» abre el pago con tarjeta o las instrucciones para transferir.
-   - «Quiero ajustar algo» le manda tu pedido a nuestro equipo. La propuesta sigue disponible.
-   - «Seguir sin acuerdo» te muestra qué dejás de tener incluido y cómo se cobra cada servicio por separado. Recién se aplica cuando confirmás.
+2. Si tenés una propuesta sin responder, elegí «Aceptar propuesta», «Quiero ajustar algo» o «Seguir sin acuerdo».
 3. Si pagás con tarjeta, revisá el correo de tu cuenta de Mercado Pago y tocá «Autorizar». Si ya empezaste, usá «Continuar en Mercado Pago». «Usar otro email de Mercado Pago» abre un campo vacío para cambiarlo.
 4. Si pagás por transferencia, seguí las instrucciones de «Cómo pagar» y la fecha que muestra la cuota. Tu plan empieza cuando nuestro equipo registra el primer pago.
 5. Para dar de baja el acuerdo completo, tocá «Cancelar acuerdo» y leé la fecha de finalización antes de confirmar. Se cancelan todos los planes incluidos.
 
 ## Qué esperar
+
+«Aceptar propuesta» abre el pago con tarjeta o las instrucciones para transferir. «Quiero ajustar algo» le manda tu pedido a nuestro equipo y la propuesta sigue disponible. «Seguir sin acuerdo» te muestra qué dejás de tener incluido y cómo se cobra cada servicio por separado; se aplica recién cuando confirmás.
 
 Mientras no respondas la propuesta no podés publicar algo que todavía no tengas cubierto. Lo que ya publicaste y lo que ya pagás sigue igual.
 
