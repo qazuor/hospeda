@@ -1,6 +1,7 @@
 import { agreements, eq, getDb, subscriptions } from '@repo/db';
 import { PaymentProviderError } from '@repo/payments';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import * as audit from '../../../src/utils/audit-logger';
 import { adminAgreementHarness, adminTerms, adminVersions } from './admin-acts-fixtures';
 
 const h = adminAgreementHarness();
@@ -88,6 +89,53 @@ describe('admin agreement acts', () => {
             reason: 'AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED',
             details: { providerAmountMinor: 750000 }
         });
+    });
+    it('AC-8.17 resends over the third amount only when staff confirms that amount', async () => {
+        const f = await applying();
+        const read = h.provider.readAuthorization.bind(h.provider);
+        const send = vi.spyOn(h.provider, 'changeAmount');
+        // The provider holds a third amount until the decrease is sent again.
+        vi.spyOn(h.provider, 'readAuthorization').mockImplementation(async (input) => {
+            const result = await read(input);
+            if (send.mock.calls.length > 0) return result;
+            return {
+                ...result,
+                snapshot: { ...result.snapshot, amount: { amountMinor: 750000, currency: 'ARS' } }
+            };
+        });
+        const path = `${f.agreementId}/versions/${f.applyingId}/apply`;
+        const other = await h.post(path, { confirmResendOverAmountMinor: 740000 });
+        expect(other.status).toBe(409);
+        expect(send).not.toHaveBeenCalled();
+
+        const r = await h.post(path, { confirmResendOverAmountMinor: 750000 });
+
+        expect(r.status).toBe(200);
+        expect(r.json.data).toEqual({ versionId: f.applyingId, status: 'ACTIVE' });
+        expect(send).toHaveBeenCalledTimes(1);
+    });
+    it.each([
+        ['withdraw', h.offer, () => ['withdraw']],
+        ['end', h.active, () => ['end', { mode: 'IMMEDIATE' }]],
+        ['realign', h.active, () => ['realign-children']],
+        ['apply', applying, (id: string) => [`versions/${id}/apply`]],
+        ['abandon', applying, (id: string) => [`versions/${id}/abandon`]]
+    ] as const)('audits %s as ACC_28 with its author', async (act, seed, request) => {
+        const f = await seed();
+        const [path, body] = request('applyingId' in f ? f.applyingId : '');
+        const log = vi.spyOn(audit, 'auditLog');
+
+        expect((await h.post(`${f.agreementId}/${path}`, body)).status).toBe(200);
+
+        expect(log).toHaveBeenCalledWith(
+            expect.objectContaining({
+                auditEvent: audit.AuditEventType.BILLING_MUTATION,
+                actorId: h.staffId,
+                resourceType: 'agreement',
+                resourceId: f.agreementId,
+                metadata: { administrativeAction: 'ACC_28', act }
+            })
+        );
     });
     it('AC-8.17 returns 422 and failed version details after a definitive resend refusal', async () => {
         const f = await applying();

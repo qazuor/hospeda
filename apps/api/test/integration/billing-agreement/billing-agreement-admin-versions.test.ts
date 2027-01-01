@@ -1,6 +1,7 @@
 import { agreementVersions, eq, getDb, subscriptions } from '@repo/db';
 import { PaymentProviderError } from '@repo/payments';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import * as audit from '../../../src/utils/audit-logger';
 import { adminAgreementHarness, adminTerms, adminVersions } from './admin-acts-fixtures';
 
 const h = adminAgreementHarness();
@@ -30,8 +31,17 @@ describe('admin agreement versions', () => {
     });
     it('AC-8.4 replaces an offer with 201 INITIAL OFFERED', async () => {
         const f = await h.offer();
+        const log = vi.spyOn(audit, 'auditLog');
         const r = await h.post(`${f.agreementId}/versions`, await adminTerms(f.versionId));
         expect(r.status).toBe(201);
+        expect(log).toHaveBeenCalledWith(
+            expect.objectContaining({
+                auditEvent: audit.AuditEventType.BILLING_MUTATION,
+                actorId: h.staffId,
+                resourceId: f.agreementId,
+                metadata: { administrativeAction: 'ACC_28', versionId: r.json.data.versionId }
+            })
+        );
         expect(r.json.data).toEqual({
             versionId: expect.any(String),
             changeKind: 'INITIAL',
