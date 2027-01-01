@@ -7,6 +7,7 @@ import {
 } from '@/components/entity-form/enums/form-config.enums';
 import type { SelectOption } from '@/components/entity-form/types/field-config.types';
 import type { ConsolidatedSectionConfig } from '../../types/consolidated-config.types';
+import { getAccommodationFamilyFilterOptions } from '../accommodation-family-options';
 
 /**
  * Configuración consolidada para la sección Basic Info de accommodation
@@ -111,6 +112,25 @@ export const createBasicInfoConsolidatedSection = (
                     RichTextFeatureEnum.HEADING,
                     RichTextFeatureEnum.QUOTE
                 ]
+            }
+        },
+        // HOS-55: only read. The edit page tells it next to the class, with the word for the
+        // units, and never sends it: changing it is a conversion and the API refuses it.
+        {
+            id: 'family',
+            type: FieldTypeEnum.SELECT,
+            required: false,
+            modes: ['view'],
+            label: t('admin-pages.accommodations.family.label'),
+            permissions: {
+                view: [PermissionEnum.ACCOMMODATION_VIEW_ALL],
+                edit: [PermissionEnum.ACCOMMODATION_BASIC_INFO_EDIT]
+            },
+            typeConfig: {
+                options: getAccommodationFamilyFilterOptions().map(({ value, labelKey }) => ({
+                    value,
+                    label: t(labelKey)
+                }))
             }
         },
         {

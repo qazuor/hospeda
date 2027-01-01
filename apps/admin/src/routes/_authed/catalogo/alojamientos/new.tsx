@@ -1,15 +1,24 @@
 import {
     AccommodationCreateInputSchema,
+    type AccommodationFamily,
     AccommodationTypeEnum,
     PermissionEnum
 } from '@repo/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useCallback, useState } from 'react';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import type { EntityCreateConfig } from '@/components/entity-pages';
 import { EntityCreatePageBase } from '@/components/entity-pages';
 import { createAccommodationMinimalCreateConfig } from '@/features/accommodations/config/accommodation-minimal-create.config';
 import { useCreateAccommodationMutation } from '@/features/accommodations/hooks/useAccommodationQuery';
+import { useFamilyAvailability } from '@/features/accommodations/hooks/useFamilyAvailability';
+import {
+    readFormFamily,
+    reconcileFamilyValues,
+    toFamilyPayload
+} from '@/features/accommodations/utils/create-family';
 import { useTranslations } from '@/hooks/use-translations';
+import { readApiRefusal, translateAdminApiError } from '@/lib/errors';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { useAccommodationTypeOptions } from '@/lib/utils/enum-to-options.utils';
 
@@ -24,6 +33,40 @@ function AccommodationCreatePage() {
     const { t } = useTranslations();
     const createMutation = useCreateAccommodationMutation();
     const accommodationTypeOptions = useAccommodationTypeOptions(AccommodationTypeEnum);
+    // What the rest of the form depends on (HOS-55).
+    const [ownerId, setOwnerId] = useState<string>();
+    const [family, setFamily] = useState<AccommodationFamily>('SINGLE');
+    const { availability, askAgain } = useFamilyAvailability({ ownerId });
+
+    const followValues = useCallback((values: Readonly<Record<string, unknown>>) => {
+        setOwnerId(
+            typeof values.ownerId === 'string' && values.ownerId ? values.ownerId : undefined
+        );
+        setFamily(readFormFamily(values));
+    }, []);
+
+    /** Creates the listing. What the API refuses about a field is told next to that field. */
+    async function create(values: Record<string, unknown>): Promise<unknown> {
+        if (readFormFamily(values) !== 'SINGLE' && !values.unitNoun) {
+            const unitNoun = t('admin-pages.accommodations.family.nounRequired');
+            throw Object.assign(new Error('unitNoun'), { fieldErrors: { unitNoun } });
+        }
+        try {
+            return await createMutation.mutateAsync(values);
+        } catch (error) {
+            const code = readApiRefusal(error)?.code;
+            const fieldErrors =
+                code === 'FAMILY_NOT_AVAILABLE'
+                    ? { family: t('admin-pages.accommodations.family.notAvailable') }
+                    : code === 'TYPE_NOT_ALLOWED_FOR_FAMILY'
+                      ? { type: translateAdminApiError({ error: { code }, t }) }
+                      : null;
+            if (!fieldErrors) throw error;
+            // The function changed for this owner since it was asked.
+            askAgain();
+            throw Object.assign(new Error(code), { fieldErrors });
+        }
+    }
 
     const entityName = t('admin-entities.entities.accommodation.singular');
     const entityNamePlural = t('admin-entities.entities.accommodation.plural');
@@ -58,12 +101,22 @@ function AccommodationCreatePage() {
                 zodSchema={AccommodationCreateInputSchema}
                 createConsolidatedConfig={() =>
                     createAccommodationMinimalCreateConfig(t, accommodationTypeOptions, {
-                        includeOwner: true
+                        includeOwner: true,
+                        family,
+                        availability
                     })
                 }
-                createMutation={createMutation}
+                createMutation={{ mutateAsync: create, isPending: createMutation.isPending }}
+                toPayload={toFamilyPayload}
+                reconcileValues={(values) =>
+                    reconcileFamilyValues({
+                        values,
+                        availableOwnerId: availability === 'available' ? (ownerId ?? null) : null
+                    })
+                }
+                onValuesChange={followValues}
                 onNavigate={(path) => navigate({ to: path })}
-                configDeps={[t, accommodationTypeOptions]}
+                configDeps={[t, accommodationTypeOptions, family, availability]}
             />
         </RoutePermissionGuard>
     );

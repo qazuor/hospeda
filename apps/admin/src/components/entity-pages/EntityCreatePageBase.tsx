@@ -57,6 +57,13 @@ export interface EntityCreatePageBaseProps {
      * fields in the summary.
      */
     readonly toPayload?: (values: Record<string, unknown>) => Record<string, unknown>;
+    /**
+     * Drops the values that are not allowed any more, because of another value or of something the
+     * page learned. Runs on every render: it must return the same object when nothing changes.
+     */
+    readonly reconcileValues?: (values: Record<string, unknown>) => Record<string, unknown>;
+    /** Tells the values after each change, for a page whose fields depend on them. */
+    readonly onValuesChange?: (values: Readonly<Record<string, unknown>>) => void;
 }
 
 /**
@@ -88,7 +95,9 @@ export function EntityCreatePageBase({
     configDeps = [],
     formWrapper,
     zodSchema,
-    toPayload
+    toPayload,
+    reconcileValues,
+    onValuesChange
 }: EntityCreatePageBaseProps) {
     const { addToast } = useToast();
     const { t, tPlural } = useTranslations();
@@ -156,6 +165,9 @@ export function EntityCreatePageBase({
         )
     );
     const [values, setValues] = useState(initialValues);
+    const allowedValues = reconcileValues ? reconcileValues(values) : values;
+    if (allowedValues !== values) setValues(allowedValues);
+    useEffect(() => onValuesChange?.(values), [values, onValuesChange]);
     const isDirty = () =>
         !leavingAfterSave.current &&
         Object.entries(values).some(([id, value]) => {
