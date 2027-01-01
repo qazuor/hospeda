@@ -151,8 +151,9 @@ export type CalendarSyncStatusListResponse = z.infer<typeof CalendarSyncStatusLi
 
 /**
  * Response for `GET /{id}/units/calendar-sync/status`: every live unit in the owner's order, also
- * the ones without a calendar. The Google-only fields of a common listing are left out, because
- * this read never asks Google; neither the feed URL nor any credential has a field here.
+ * the ones without a calendar. This read never asks Google, so it leaves out the calendar and its
+ * name, and keeps what the connection itself stores (the event scope and whether it has to
+ * reconnect). Neither the feed URL nor any credential has a field here.
  */
 export const UnitCalendarSyncStatusListResponseSchema = z.object({
     units: z.array(

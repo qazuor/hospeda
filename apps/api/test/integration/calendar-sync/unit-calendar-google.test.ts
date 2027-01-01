@@ -97,6 +97,10 @@ const mainOf = (account: string) => `${account}@example.test`;
 /** The fake Google: the days each calendar has taken, what it was asked and what it refuses. */
 const google = {
     days: new Map<string, readonly number[]>(),
+    /** Days that the calendar marks as free ("Disponible"). */
+    free: new Map<string, readonly number[]>(),
+    /** The calendars whose events were read. */
+    read: [] as string[],
     exchanged: [] as string[],
     revoked: [] as string[],
     refusesToRevoke: false,
@@ -128,12 +132,20 @@ function googleAnswer(url: string, init?: RequestInit): Response {
     const main = { id: mainOf(account), summary: `Main of ${account}`, primary: true };
     if (url.includes('/events')) {
         const id = decodeURIComponent(url.split('/calendars/')[1]?.split('/events')[0] ?? '');
+        google.read.push(id);
+        const eventOn = (offset: number) => ({
+            id: `event-${offset}`,
+            start: { date: inDays(offset) },
+            end: { date: inDays(offset + 1) }
+        });
         return Response.json({
-            items: (google.days.get(id) ?? []).map((offset) => ({
-                id: `event-${offset}`,
-                start: { date: inDays(offset) },
-                end: { date: inDays(offset + 1) }
-            }))
+            items: [
+                ...(google.days.get(id) ?? []).map(eventOn),
+                ...(google.free.get(id) ?? []).map((offset) => ({
+                    ...eventOn(offset),
+                    transparency: 'transparent'
+                }))
+            ]
         });
     }
     if (url.includes('/calendarList/')) return Response.json(main);
@@ -169,6 +181,8 @@ beforeEach(async () => {
         [mainOf('two'), [6]],
         [SHARED, [7]]
     ]);
+    google.free = new Map();
+    google.read = [];
     google.exchanged = [];
     google.revoked = [];
     google.refusesToRevoke = false;
@@ -252,8 +266,8 @@ async function connected(unitId: string, account: string): Promise<void> {
     const response = await comeBack(await leaveFor(unitId), account);
     expect(landing(response)).toEqual(landingOf(unitId, 'connected'));
 }
-const choose = (unitId: string, calendarId: string) =>
-    call('PUT', `${googleOf(unitId)}/calendar`, { body: { calendarId } });
+const choose = (unitId: string, calendarId: string, eventScope?: 'ALL' | 'BUSY_ONLY') =>
+    call('PUT', `${googleOf(unitId)}/calendar`, { body: { calendarId, eventScope } });
 
 /** Connects by its iCal address the main calendar of an account. */
 const connectAddressOf = (unitId: string, account: string) =>
@@ -751,6 +765,63 @@ describe('choosing the calendar', () => {
         });
         expect(await connectionOf(complex.ceibo)).toEqual(before);
         expect(await daysOf(complex.ceibo)).toEqual(fromGoogle(6));
+    });
+
+    it('which events block nights is of one connection: unit, other unit and listing (HOS-4604)', async () => {
+        const listing = await seedCommonListing({ ownerId, name: 'La Casita' });
+        listings.push(listing);
+        for (const account of ['one', 'two', 'three']) google.free.set(mainOf(account), [8]);
+        await connected(complex.coral, 'one');
+        await connected(complex.ceibo, 'two');
+        const back = await comeBack(await leave('/calendar-sync/connect-google', listing), 'three');
+        expect(landing(back).calendarSync).toBe('connected');
+        const listingRow = async () =>
+            (
+                await getDb()
+                    .select()
+                    .from(accommodationCalendarSync)
+                    .where(eq(accommodationCalendarSync.accommodationId, listing))
+            )[0];
+        const scopeOf = async (unitId: string) => {
+            const { units } = (await (await call('GET', '/units/calendar-sync/status')).json())
+                .data;
+            return units.find((unit: { unitId: string }) => unit.unitId === unitId).connections[0];
+        };
+        const before = [await connectionOf(complex.ceibo), await listingRow()];
+        expect(await daysOf(complex.coral)).toEqual(fromGoogle(5, 8));
+        google.read = [];
+
+        // A unit: only its connection changes, and only its calendar is read again.
+        expect((await choose(complex.coral, mainOf('one'), 'BUSY_ONLY')).status).toBe(200);
+
+        expect(google.read).toEqual([mainOf('one')]);
+        expect(await daysOf(complex.coral)).toEqual(fromGoogle(5));
+        expect(await daysOf(complex.ceibo)).toEqual(fromGoogle(6, 8));
+        expect([await connectionOf(complex.ceibo), await listingRow()]).toEqual(before);
+        expect(await scopeOf(complex.coral)).toMatchObject({
+            eventScope: 'BUSY_ONLY',
+            requiresReconnect: false
+        });
+        expect(await scopeOf(complex.ceibo)).toMatchObject({ eventScope: 'ALL' });
+
+        // The listing: the same, the other way round.
+        const units = [await connectionOf(complex.coral), await connectionOf(complex.ceibo)];
+        google.read = [];
+        const chosen = await call('PUT', '/calendar-sync/google/calendar', {
+            listing,
+            body: { calendarId: mainOf('three'), eventScope: 'BUSY_ONLY' }
+        });
+
+        expect(chosen.status).toBe(200);
+        expect(google.read).toEqual([mainOf('three')]);
+        expect((await listingRow())?.eventScope).toBe('BUSY_ONLY');
+        expect([await connectionOf(complex.coral), await connectionOf(complex.ceibo)]).toEqual(
+            units
+        );
+
+        // Choosing again without saying it keeps the stored one.
+        expect((await choose(complex.coral, SHARED)).status).toBe(200);
+        expect((await connectionOf(complex.coral))?.eventScope).toBe('BUSY_ONLY');
     });
 
     it('replaces the nights of that unit, never the ones of another nor the ones by hand', async () => {

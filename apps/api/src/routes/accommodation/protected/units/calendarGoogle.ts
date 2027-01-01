@@ -118,7 +118,8 @@ export const protectedUnitCalendarGoogleSelectRoute = createProtectedRoute({
         'Selects one calendar of the connected account and syncs it. The nights of the previous ' +
         'one are replaced, in this unit only. A calendar that already feeds another unit of the ' +
         'owner answers 409 CALENDAR_ALREADY_CONNECTED with the unit and the listing, and the ' +
-        'previous one stays with its nights. 404 without an active connection; 400 when it is not ' +
+        'previous one stays with its nights. An optional eventScope (ALL or BUSY_ONLY) changes ' +
+        'which events block nights, in this unit only. 404 without an active connection; 400 when it is not ' +
         'a calendar of the account. Requires ACCOMMODATION_OCCUPANCY_MANAGE, ownership and a live ' +
         'CAN_SYNC_EXTERNAL_CALENDAR entitlement.',
     tags: ['Accommodations'],
@@ -132,9 +133,7 @@ export const protectedUnitCalendarGoogleSelectRoute = createProtectedRoute({
             accommodationId: scope.accommodationId
         });
         await requireLiveUnit(scope);
-        return chooseGoogleCalendar({
-            scope,
-            calendarId: (body as SelectGoogleCalendarBody).calendarId
-        });
+        const { calendarId, eventScope } = body as SelectGoogleCalendarBody;
+        return chooseGoogleCalendar({ scope, calendarId, eventScope });
     }
 });

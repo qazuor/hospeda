@@ -6,7 +6,12 @@
  * `accommodationCalendarSync.model.ts` because that file is already over the size limit;
  * the model delegates to them and keeps the logging and the error contract.
  */
-import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
+import {
+    type AccommodationCalendarSync,
+    type CalendarEventScopeEnum,
+    CalendarSyncStatusEnum,
+    OccupancySourceEnum
+} from '@repo/schemas';
 import { and, asc, eq, isNull, notInArray, or, type SQL, sql } from 'drizzle-orm';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
@@ -389,6 +394,10 @@ export type UnitCalendarHealth = Pick<
 > & {
     /** Present when the account is connected and the owner has not chosen its calendar (HOS-4098). */
     readonly needsCalendarSelection?: true;
+    /** Active Google only: which events of that calendar block days (HOS-4604). */
+    readonly eventScope?: CalendarEventScopeEnum;
+    /** Active Google only: access was lost and only a reconnect fixes it (HOS-4604). */
+    readonly requiresReconnect?: boolean;
 };
 
 /** The calendars of one unit. */
@@ -424,7 +433,9 @@ export async function findUnitCalendarConnections({
                 lastSyncAt: sync.lastSyncAt,
                 lastSyncStatus: sync.lastSyncStatus,
                 lastErrorMessage: sync.lastErrorMessage,
-                externalCalendarId: sync.externalCalendarId
+                externalCalendarId: sync.externalCalendarId,
+                eventScope: sync.eventScope,
+                lastErrorKind: sync.lastErrorKind
             }
         })
         .from(accommodationUnits)
@@ -449,14 +460,20 @@ export async function findUnitCalendarConnections({
         const connections = units.get(unitId) ?? [];
         if (connection !== null) {
             // The id of a Google calendar is an email address: only its absence gets out.
-            const { externalCalendarId, ...health } = connection;
-            const needsCalendarSelection =
-                health.isActive &&
-                health.provider === OccupancySourceEnum.GOOGLE_CALENDAR &&
-                externalCalendarId === null;
+            const { externalCalendarId, eventScope, lastErrorKind, ...health } = connection;
+            const isActiveGoogle =
+                health.isActive && health.provider === OccupancySourceEnum.GOOGLE_CALENDAR;
             connections.push({
                 ...health,
-                ...(needsCalendarSelection ? { needsCalendarSelection } : {})
+                ...(isActiveGoogle
+                    ? {
+                          eventScope,
+                          requiresReconnect:
+                              health.lastSyncStatus === CalendarSyncStatusEnum.ERROR &&
+                              lastErrorKind === 'terminal',
+                          ...(externalCalendarId === null ? { needsCalendarSelection: true } : {})
+                      }
+                    : {})
             } as UnitCalendarHealth);
         }
         units.set(unitId, connections);
