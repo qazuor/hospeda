@@ -324,6 +324,8 @@ describe('direct email audience against PostgreSQL', () => {
 
     it('previews the audience of the send, with the name of each person of the sample', async () => {
         await withServiceTestTransaction(async (tx) => {
+            // People other suites committed to this worker's database: out of the group, so out of the sample.
+            await tx.update(users).set({ banned: true });
             for (let i = 0; i < 11; i++) await member(tx);
             await member(tx, { displayName: null, firstName: 'Ana', lastName: 'Paz' });
             const audience = await service.resolveAudience({ segment: SEGMENT, now: NOW, tx });
