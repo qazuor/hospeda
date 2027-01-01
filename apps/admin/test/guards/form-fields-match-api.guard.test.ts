@@ -3,8 +3,8 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createModerationTermFormConfig } from '@/features/content-moderation/moderation-term-form.config';
-import { compareFormToSchema, type FormBodyContract } from '@/lib/forms/compare-form-to-schema';
-import { formRouteSchemas } from '@/lib/forms/form-route-schemas';
+import { compareFormToSchema, type FormBodyContract } from '../helpers/compare-form-to-schema';
+import { formRouteSchemas } from '../helpers/form-route-schemas';
 
 const { routes } = JSON.parse(
     readFileSync(new URL('../../../api/route-contracts.json', import.meta.url), 'utf8')

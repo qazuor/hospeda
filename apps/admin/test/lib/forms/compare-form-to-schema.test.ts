@@ -5,7 +5,7 @@ import {
     LayoutTypeEnum
 } from '@/components/entity-form/enums/form-config.enums';
 import type { ConsolidatedFieldConfig } from '@/features/accommodations/types/consolidated-config.types';
-import { compareFormToSchema } from '@/lib/forms/compare-form-to-schema';
+import { compareFormToSchema } from '../../helpers/compare-form-to-schema';
 
 const schema = z
     .object({
