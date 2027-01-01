@@ -58,7 +58,9 @@ test.describe('TEST:V7:18 AC:V7:17 admin confirms before the Partner billing set
             )
                 postObserved = true;
         });
-        await page.goto(`${ADMIN_URL}/partners/${partnerId}`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${ADMIN_URL}/clientes/aliados/${partnerId}`, {
+            waitUntil: 'domcontentloaded'
+        });
         const card = page.getByTestId('partner-billing-setup-card');
         await card.getByRole('button', { name: 'Configurar plan y pago' }).click();
         await page.getByLabel(/Silver/).click();
@@ -123,7 +125,9 @@ test.describe('TEST:V7:18 AC:V7:17 admin confirms before the Partner billing set
         await markAdminToursSeen({ userId: withoutPermission.id });
         await page.context().clearCookies();
         await useAdminSession({ page, user: withoutPermission, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/partners/${partnerId}`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${ADMIN_URL}/clientes/aliados/${partnerId}`, {
+            waitUntil: 'domcontentloaded'
+        });
         await expect(
             page.getByTestId('partner-billing-setup-card').getByRole('button')
         ).toHaveCount(0);

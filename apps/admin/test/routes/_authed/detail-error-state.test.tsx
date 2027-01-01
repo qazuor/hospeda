@@ -77,8 +77,8 @@ async function renderPage(load: () => Promise<{ readonly Route: unknown }>) {
 }
 
 describe.each([
-    ['partner', () => import('@/routes/_authed/partners/$id'), 'Editar'],
-    ['partner edit', () => import('@/routes/_authed/partners/$id_.edit'), 'Editar partner'],
+    ['partner', () => import('@/routes/_authed/clientes/aliados/$id'), 'Editar'],
+    ['partner edit', () => import('@/routes/_authed/clientes/aliados/$id_.edit'), 'Editar partner'],
     [
         'destination faqs',
         () => import('@/routes/_authed/catalogo/destinos/$id_.faqs'),

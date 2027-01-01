@@ -133,7 +133,72 @@ const sponsors: readonly Screen[] = [
     }
 ];
 
+const partners: readonly Screen[] = [
+    {
+        old: ['partners'],
+        route: '/aliados/',
+        itemId: 'partners',
+        title: listTitle,
+        permission: P.ACCESS_PANEL_ADMIN,
+        denied: forbidden,
+        query: '?q=sample',
+        search: { q: 'sample' },
+        filter: 'input[value="sample"]'
+    },
+    {
+        old: ['partners', example],
+        route: '/aliados/$id',
+        itemId: 'partners',
+        title: recordTitle,
+        permission: P.PARTNER_MANAGE,
+        denied: dashboard
+    },
+    {
+        old: ['partners', example, 'edit'],
+        route: '/aliados/$id_/edit',
+        itemId: 'partners',
+        title: 'Editar partner',
+        permission: P.PARTNER_MANAGE,
+        denied: dashboard
+    },
+    {
+        old: ['partners', 'new'],
+        route: '/aliados/new',
+        itemId: 'partners',
+        title: 'Nuevo aliado',
+        permission: P.PARTNER_MANAGE,
+        denied: dashboard
+    },
+    {
+        old: ['content', 'partner-types'],
+        route: '/aliados/tipos/',
+        itemId: 'partner-types',
+        title: 'Tipos de aliado',
+        permission: P.PARTNER_TYPE_VIEW,
+        denied: forbidden
+    },
+    {
+        old: ['platform', 'alliance-leads'],
+        route: '/aliados/contactos/',
+        itemId: 'alliance-leads',
+        title: 'Contactos de aliados',
+        permission: P.ALLIANCE_LEAD_VIEW_ALL,
+        denied: forbidden,
+        query: '?unresolved=true'
+    },
+    {
+        old: ['platform', 'partner-applications'],
+        route: '/aliados/postulaciones/',
+        itemId: 'partner-applications',
+        title: 'Postulaciones',
+        permission: P.PARTNER_RESOLVE_APPLICATION,
+        denied: forbidden,
+        filter: '[aria-selected="true"]'
+    }
+];
+
 const families = [
+    { sheet: 'F6.9f', screens: partners },
     { sheet: 'F6.9g', screens: hostTrades },
     { sheet: 'F6.9h', screens: sponsors }
 ] as const;

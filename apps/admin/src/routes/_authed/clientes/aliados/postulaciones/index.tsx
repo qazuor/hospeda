@@ -5,7 +5,7 @@ import { PartnerApplicationPanelScreen } from '@/features/partner-applications/c
 import { requireAdminPermission } from '@/lib/admin-api-access';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
-export const Route = createFileRoute('/_authed/platform/partner-applications/')({
+export const Route = createFileRoute('/_authed/clientes/aliados/postulaciones/')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.PARTNER_RESOLVE_APPLICATION),
     component: PartnerApplicationPanelPage
@@ -13,7 +13,7 @@ export const Route = createFileRoute('/_authed/platform/partner-applications/')(
 
 function PartnerApplicationPanelPage() {
     return (
-        <SidebarPageLayout title={menuTitle({ route: '/platform/partner-applications' })}>
+        <SidebarPageLayout title={menuTitle({ route: '/clientes/aliados/postulaciones' })}>
             <PartnerApplicationPanelScreen />
         </SidebarPageLayout>
     );

@@ -138,7 +138,7 @@ export function AllianceLeadInbox({
             {/* Page header */}
             <div className="flex items-center justify-between">
                 <h1 className="font-semibold text-2xl">
-                    {menuTitle({ route: '/platform/alliance-leads' })}
+                    {menuTitle({ route: '/clientes/aliados/contactos' })}
                 </h1>
             </div>
 

@@ -7,7 +7,7 @@ import { useCreatePartnerMutation } from '@/features/partners/hooks/usePartnerQu
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { createActionTitle } from '@/lib/nav/menu-labels';
 
-export const Route = createFileRoute('/_authed/partners/new')({
+export const Route = createFileRoute('/_authed/clientes/aliados/new')({
     component: PartnerCreatePage,
     errorComponent: createErrorComponent('Partner'),
     pendingComponent: createPendingComponent()
@@ -38,7 +38,7 @@ function PartnerCreatePage() {
                         const created = await createMutation.mutateAsync(
                             data as AdminCreatePartner
                         );
-                        navigate({ to: `/partners/${created.id}` });
+                        navigate({ to: `/clientes/aliados/${created.id}` });
                     }}
                 />
             </div>

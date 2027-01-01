@@ -9,7 +9,7 @@ import {
 } from '@/features/partners/hooks/usePartnerQuery';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/partners/$id_/edit')({
+export const Route = createFileRoute('/_authed/clientes/aliados/$id_/edit')({
     component: PartnerEditPage,
     loader: async ({ params }) => ({ partnerId: params.id }),
     errorComponent: createErrorComponent('Partner'),
@@ -51,7 +51,7 @@ function PartnerEditPage() {
                     submitLabel="Guardar cambios"
                     onSubmit={async (data) => {
                         await updateMutation.mutateAsync(data as never);
-                        navigate({ to: `/partners/${id}` });
+                        navigate({ to: `/clientes/aliados/${id}` });
                     }}
                 />
             </div>

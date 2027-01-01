@@ -20,7 +20,7 @@ const CONTENT_REVIEW_STATE_LABELS: Record<PartnerContentReviewStateEnum, string>
 
 const NEVER_SUBMITTED_LABEL = 'Sin contenido enviado';
 
-export const Route = createFileRoute('/_authed/partners/$id')({
+export const Route = createFileRoute('/_authed/clientes/aliados/$id')({
     component: PartnerViewPage,
     loader: async ({ params }) => ({ partnerId: params.id }),
     errorComponent: createErrorComponent('Partner'),
@@ -57,7 +57,7 @@ function PartnerViewPage() {
                         <p className="text-muted-foreground">{partner.slug}</p>
                     </div>
                     <Link
-                        to="/partners/$id/edit"
+                        to="/clientes/aliados/$id/edit"
                         params={{ id: partner.id }}
                         className="rounded-md border px-4 py-2"
                     >

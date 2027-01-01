@@ -1,7 +1,7 @@
 /**
  * Alliance Leads Inbox — route handler (HOS-277 §6.4).
  *
- * URL: /platform/alliance-leads
+ * URL: /clientes/aliados/contactos
  *
  * Auth guard: `_authed` wrapper + ALLIANCE_LEAD_VIEW_ALL permission check in
  * `beforeLoad`. Users without ALLIANCE_LEAD_VIEW_ALL are redirected to
@@ -16,7 +16,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 import { AllianceLeadInbox } from '@/features/alliance-leads/components/AllianceLeadInbox';
 import type { AuthState } from '@/lib/auth-session';
 
-export const Route = createFileRoute('/_authed/platform/alliance-leads/')({
+export const Route = createFileRoute('/_authed/clientes/aliados/contactos/')({
     validateSearch: (search: Record<string, unknown>) => ({
         unresolved: search.unresolved === true || search.unresolved === 'true' ? true : undefined,
         status:
