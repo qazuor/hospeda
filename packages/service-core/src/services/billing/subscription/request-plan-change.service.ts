@@ -217,7 +217,8 @@ export async function requestPlanChange(
                 vertical: targetVertical,
                 targetPlanVersionId: target.planVersionId,
                 effectiveAt: origin.subscription.nextChargeAt ?? ports.clock.now(),
-                selection: value.keepSelection ?? {}
+                selection: value.keepSelection ?? {},
+                isConfirmed: value.keepSelection !== undefined
             },
             ports
         );

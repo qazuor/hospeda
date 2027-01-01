@@ -13,7 +13,9 @@ export const SubscriptionPlanChangeParamsSchema = z.strictObject({ subscriptionI
  * email and is never stored as one; the form prefills the one already declared.
  *
  * `keepSelection` absent does not always mean "keep what was stored": in a same-cycle downgrade it
- * clears it, exactly like `{}`; only a change that goes through a new authorization keeps it.
+ * clears it, like `{}`; only a change that goes through a new authorization keeps it. The difference
+ * is that `{}` is an answer ("none in particular") and its owner is not reminded to choose units,
+ * while an absent one is a choice not made yet (HOS-4114).
  *
  * `expectQueuedChange` (HOS-55) turns the request into "save this choice on the downgrade that is
  * already queued": the queued change must still target `billingOptionId` on that date, otherwise

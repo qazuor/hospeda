@@ -40,7 +40,7 @@ export const subscriptionScheduledChanges = pgTable(
         planMigrationSubscriptionId: uuid('plan_migration_subscription_id').references(
             () => planMigrationSubscriptions.id
         ),
-        /** elección de qué conservar */
+        /** elección de qué conservar; una clave de unidades con lista vacía es "ninguna en particular" */
         keepSelection: jsonb('keep_selection').$type<KeepSelection>(),
         /** solicitado_en */
         requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().defaultNow(),
