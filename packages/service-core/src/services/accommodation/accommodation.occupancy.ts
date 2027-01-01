@@ -274,10 +274,14 @@ export interface GetAdminOccupancyForAccommodationInput {
  * middleware, in case this function is ever called from a context without
  * that middleware (e.g. a future cron/report).
  *
+ * A multi-unit listing needs a range of at most {@link MAX_MULTI_UNIT_RANGE_DAYS} days, as in
+ * {@link getOwnerOccupancyForAccommodation} (HOS-4048).
+ *
  * @param input - Actor, accommodation id, and optional half-open date range.
  * @returns The full row set for the accommodation.
  * @throws {ServiceError} `NOT_FOUND` when the accommodation does not exist or
  *   is soft-deleted. `FORBIDDEN` when the actor lacks `ACCOMMODATION_OCCUPANCY_VIEW`.
+ *   `VALIDATION_ERROR` when a multi-unit listing is read without a range or beyond its maximum.
  */
 export async function getAdminOccupancyForAccommodation(
     input: GetAdminOccupancyForAccommodationInput
@@ -289,7 +293,8 @@ export async function getAdminOccupancyForAccommodation(
             'Permission denied: ACCOMMODATION_OCCUPANCY_VIEW required'
         );
     }
-    await getAccommodationOrThrow(accommodationId);
+    const accommodation = await getAccommodationOrThrow(accommodationId);
+    if (hasUnits(accommodation)) assertBoundedRange({ from, to });
     return fetchOccupancyRows(accommodationId, from, to);
 }
 

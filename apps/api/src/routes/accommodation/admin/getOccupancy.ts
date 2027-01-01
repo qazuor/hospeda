@@ -29,7 +29,7 @@ const AdminOccupancyResponseSchema = z.object({
  * GET /api/v1/admin/accommodations/:id/occupancy
  *
  * Returns the full occupancy row set for any accommodation. Supports an
- * optional half-open `?from&to` range; omit both to fetch every row.
+ * optional half-open `?from&to` range; omit both to fetch every row. A complex or hotel needs it.
  */
 export const adminGetOccupancyRoute = createAdminRoute({
     method: 'get',
@@ -38,7 +38,8 @@ export const adminGetOccupancyRoute = createAdminRoute({
     description:
         'Returns the full occupancy row set for any accommodation. Requires ' +
         'ACCOMMODATION_OCCUPANCY_VIEW. Supports an optional half-open ?from&to range; ' +
-        'omit both to fetch every row.',
+        'omit both to fetch every row. A complex or hotel needs the range, of at most 62 days: ' +
+        'without it, it answers 400.',
     tags: ['Accommodations'],
     requiredPermissions: [PermissionEnum.ACCOMMODATION_OCCUPANCY_VIEW],
     requestParams: {
