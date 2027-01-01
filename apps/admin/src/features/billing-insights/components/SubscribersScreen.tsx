@@ -1,5 +1,7 @@
 import { BILLING_CYCLES, PermissionEnum, SUBSCRIBER_SITUATIONS, VerticalEnum } from '@repo/schemas';
 import { useState } from 'react';
+import { Filter } from '@/components/screen-shell/Filter';
+import { InsightPagination } from '@/components/screen-shell/InsightPagination';
 import { QueryState } from '@/components/screen-shell/QueryState';
 import { ScreenShell } from '@/components/screen-shell/ScreenShell';
 import { Button } from '@/components/ui-wrapped';
@@ -9,8 +11,6 @@ import {
     type SubscriberSearch,
     useSubscribers
 } from '../hooks/useSubscribers';
-import { Filter } from './Filter';
-import { InsightPagination } from './InsightPagination';
 import { useInsightVerticalLabel } from './insight-format';
 import { SubscriberSummaryCards } from './SubscriberSummaryCards';
 import { SubscriberCells } from './subscribers-columns';

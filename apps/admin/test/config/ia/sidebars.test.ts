@@ -129,6 +129,7 @@ describe('sidebars', () => {
                 'newsletter',
                 'direct-emails',
                 'announcements',
+                'outgoing-mail',
                 'email-previews'
             ]);
 

@@ -18,7 +18,7 @@ const SEGMENTS = `
     aliados alojamientos contactos direcciones-repetidas excepciones-de-ubicacion postulaciones tipos vinculos-whatsapp
     cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
     billing-insights categorias charges oficios patrocinadores patrocinios suscripciones usos
-    ajustes avisos bajas consumo conversaciones correos credenciales gasto-whatsapp ia plantillas vista-previa
+    ajustes avisos bajas consumo conversaciones correo-saliente correos credenciales gasto-whatsapp ia outgoing-mail plantillas vista-previa
     activate activity addon-catalog addons admin ai alliance alliance-leads amenidades amenities
     analytics ancestors anchors announcements api approve approve-and-provision-partner
     archive assign-owner attendees atracciones attractions audience-count audiences audit audit-log
