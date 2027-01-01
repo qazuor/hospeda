@@ -87,3 +87,15 @@ export const AccommodationOccupancySchema = z.object({
  * {@link AccommodationOccupancySchema}.
  */
 export type AccommodationOccupancy = z.infer<typeof AccommodationOccupancySchema>;
+
+/**
+ * Owner-tier occupancy row (HOS-4609). `isReleasable` is `true` for a synced
+ * row whose calendar is no longer connected, which the host may free by hand.
+ * The server computes it; it is not a column, and the public read omits it.
+ */
+export const OwnerAccommodationOccupancySchema = AccommodationOccupancySchema.extend({
+    isReleasable: z.boolean().optional()
+});
+
+/** TypeScript type inferred from {@link OwnerAccommodationOccupancySchema}. */
+export type OwnerAccommodationOccupancy = z.infer<typeof OwnerAccommodationOccupancySchema>;

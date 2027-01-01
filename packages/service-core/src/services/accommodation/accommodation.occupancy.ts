@@ -31,15 +31,19 @@
  * @module services/accommodation/accommodation-occupancy
  */
 
-import { AccommodationModel, accommodationOccupancyModel } from '@repo/db';
+import {
+    AccommodationModel,
+    accommodationCalendarSyncModel,
+    accommodationOccupancyModel
+} from '@repo/db';
 import type {
     Accommodation,
     AccommodationOccupancy,
     AccommodationOccupancyBatchInput,
     AccommodationOccupancyCreateInput,
-    OccupancySourceEnum
+    OwnerAccommodationOccupancy
 } from '@repo/schemas';
-import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
+import { OccupancySourceEnum, PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import type { Actor } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 import { entityNotFoundError } from '../../utils/not-found.js';
@@ -147,6 +151,28 @@ async function fetchOccupancyRows(
     return accommodationOccupancyModel.findByAccommodation({ accommodationId });
 }
 
+/**
+ * Flags each row with whether the host may free it by hand (HOS-4609): a sync
+ * row whose calendar is no longer connected (no active connection row for that
+ * provider). `MANUAL` rows are never flagged — they have their own edit flow.
+ * Owner tier only: connection state must not reach the public read.
+ */
+async function withReleasableFlag(
+    accommodationId: string,
+    rows: readonly AccommodationOccupancy[]
+): Promise<OwnerAccommodationOccupancy[]> {
+    const connections = await accommodationCalendarSyncModel.findAllByAccommodation({
+        accommodationId
+    });
+    const connected = new Set(
+        connections.filter((connection) => connection.isActive).map((c) => c.provider)
+    );
+    return rows.map((row) => ({
+        ...row,
+        isReleasable: row.source !== OccupancySourceEnum.MANUAL && !connected.has(row.source)
+    }));
+}
+
 // ---------------------------------------------------------------------------
 // Reads
 // ---------------------------------------------------------------------------
@@ -175,16 +201,17 @@ export interface GetOwnerOccupancyForAccommodationInput {
  *
  * @param input - Actor, accommodation id, and optional half-open date range.
  * @returns The full row set (with `note`/`createdById`/`source` intact — this
- *   is the owner-facing tier, not the public projection).
+ *   is the owner-facing tier, not the public projection), each row flagged with
+ *   `isReleasable`.
  * @throws {ServiceError} `NOT_FOUND` when missing, soft-deleted, or inaccessible without `ACCOMMODATION_VIEW_ALL`.
  */
 export async function getOwnerOccupancyForAccommodation(
     input: GetOwnerOccupancyForAccommodationInput
-): Promise<AccommodationOccupancy[]> {
+): Promise<OwnerAccommodationOccupancy[]> {
     const { actor, accommodationId, from, to } = input;
     const accommodation = await getAccommodationOrThrow(accommodationId);
     assertOwnerReadAccess(actor, accommodation);
-    return fetchOccupancyRows(accommodationId, from, to);
+    return withReleasableFlag(accommodationId, await fetchOccupancyRows(accommodationId, from, to));
 }
 
 /**
@@ -347,8 +374,9 @@ export interface BatchToggleOccupancyInput {
  *
  * - `isBlocked: true` — idempotently upserts `source=MANUAL` rows for every
  *   date (pre-existing rows of any source are left untouched, per US-3).
- * - `isBlocked: false` — deletes only the `MANUAL` rows for those dates;
- *   sync-sourced rows (Phase 2/3) are never removable through this endpoint.
+ * - `isBlocked: false` — deletes only the `MANUAL` rows for those dates. With
+ *   `input.sources` (HOS-4609) it deletes the named origins instead, a synced
+ *   one only when its calendar is no longer connected.
  *
  * Returns the POST-operation state for exactly the requested dates (whether
  * newly inserted, pre-existing, deleted, or an untouched sync row left behind
@@ -365,7 +393,7 @@ export interface BatchToggleOccupancyInput {
  */
 export async function batchToggleOccupancy(
     params: BatchToggleOccupancyInput
-): Promise<AccommodationOccupancy[]> {
+): Promise<OwnerAccommodationOccupancy[]> {
     const { actor, input } = params;
     const accommodation = await getAccommodationOrThrow(input.accommodationId);
     assertManageAccess(actor, accommodation);
@@ -378,17 +406,28 @@ export async function batchToggleOccupancy(
             note: input.note ?? null
         });
     } else {
-        await accommodationOccupancyModel.deleteManualByDates({
-            accommodationId: input.accommodationId,
-            dates: input.dates
-        });
+        if (input.sources === undefined) {
+            await accommodationOccupancyModel.deleteManualByDates({
+                accommodationId: input.accommodationId,
+                dates: input.dates
+            });
+        } else {
+            await accommodationOccupancyModel.deleteReleasableByDates({
+                accommodationId: input.accommodationId,
+                dates: input.dates,
+                sources: input.sources
+            });
+        }
     }
 
     const requestedDates = new Set(input.dates);
     const all = await accommodationOccupancyModel.findByAccommodation({
         accommodationId: input.accommodationId
     });
-    return all.filter((row) => requestedDates.has(row.date));
+    return withReleasableFlag(
+        input.accommodationId,
+        all.filter((row) => requestedDates.has(row.date))
+    );
 }
 
 /**
@@ -540,7 +579,7 @@ function daysBetweenInclusive(startDate: string, endDate: string): number {
  */
 export async function updateOccupancyEvent(
     params: UpdateOccupancyEventInput
-): Promise<AccommodationOccupancy[]> {
+): Promise<OwnerAccommodationOccupancy[]> {
     const { actor, accommodationId, oldStartDate, oldEndDate, newStartDate, newEndDate, note } =
         params;
     const accommodation = await getAccommodationOrThrow(accommodationId);
@@ -604,7 +643,10 @@ export async function updateOccupancyEvent(
 
     const unionDatesSet = new Set(unionDates);
     const all = await accommodationOccupancyModel.findByAccommodation({ accommodationId });
-    return all.filter((row) => unionDatesSet.has(row.date));
+    return withReleasableFlag(
+        accommodationId,
+        all.filter((row) => unionDatesSet.has(row.date))
+    );
 }
 
 /**

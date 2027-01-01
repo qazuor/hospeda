@@ -119,11 +119,11 @@ function mount({ path = SCREEN }: { readonly path?: string } = {}) {
         component: DetailRoute.options.component as RouteComponent,
         validateSearch: DetailRoute.options.validateSearch
     });
-    const historyRoute = createRoute({
+    const historyRoute = HistoryRoute.update({
         getParentRoute: () => authed,
         path: '/comunicacion/correos/',
-        component: HistoryRoute.options.component as RouteComponent
-    });
+        beforeLoad: () => {}
+    } as Parameters<typeof HistoryRoute.update>[0]);
     const router = createRouter({
         routeTree: root.addChildren([authed.addChildren([detailRoute, historyRoute])]),
         history: createMemoryHistory({ initialEntries: [path] })

@@ -602,6 +602,8 @@
                 "nextMonth": "Mes siguiente",
                 "statusFree": "Libre",
                 "statusSelected": "Seleccionado para bloquear",
+                "reconnectedError": "Ese calendario está conectado de nuevo, así que esos días no se liberaron.",
+                "statusSelectedRelease": "Seleccionado para liberar",
                 "statusOccupied": "Ocupado",
                 "statusCheckout": "Salida",
                 "today": "Hoy",
@@ -643,7 +645,9 @@
                     "datesLabel": "Fechas",
                     "dateRange": "{{from}} al {{to}}",
                     "untitled": "Sin título en el calendario de origen",
-                    "help": "Este bloqueo llegó desde un calendario que conectaste, así que no se edita desde acá: la próxima sincronización volvería a crearlo. Para liberar estos días, borrá o cambiá el evento en el calendario de origen, o desconectá ese calendario."
+                    "help": "Este bloqueo llegó desde un calendario que conectaste, así que no se edita desde acá: la próxima sincronización volvería a crearlo. Para liberar estos días, borrá o cambiá el evento en el calendario de origen, o desconectá ese calendario.",
+                    "helpDisconnected": "Este bloqueo llegó desde un calendario que ya no está conectado. Podés liberar estos días desde acá.",
+                    "releaseError": "No pudimos liberar estos días. Intentá de nuevo."
                 },
                 "legend": {
                     "title": "Referencias",

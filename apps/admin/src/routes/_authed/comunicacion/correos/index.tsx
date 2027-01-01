@@ -4,11 +4,12 @@
  * by subject. Permission: DIRECT_EMAIL_VIEW.
  */
 
-import { EmailIcon } from '@repo/icons';
-import { PermissionEnum } from '@repo/schemas';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { DirectEmailAdminSearchSchema, PermissionEnum } from '@repo/schemas';
+import { createFileRoute, Link, type SearchSchemaInput } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
+import { QueryState } from '@/components/screen-shell/QueryState';
+import { parseListSearch, useListSearch } from '@/components/screen-shell/useListSearch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useDirectEmails } from '@/hooks/direct-email';
@@ -19,38 +20,55 @@ import { requireDirectEmailPermission } from './-components/direct-email-route-g
 import { formatDateTime } from './-components/format-date';
 import { GroupSendSummary } from './-components/GroupSendSummary';
 
+const schema = DirectEmailAdminSearchSchema.extend({
+    search: DirectEmailAdminSearchSchema.shape.search.transform((value) => value || undefined)
+});
+const defaults = { page: 1, pageSize: 25, search: undefined };
+const SEARCH_DEBOUNCE_MS = 300;
+
 export const Route = createFileRoute('/_authed/comunicacion/correos/')({
+    validateSearch: (input: Record<string, unknown> & SearchSchemaInput) =>
+        parseListSearch({ schema, defaults, input }),
     beforeLoad: requireDirectEmailPermission({ permission: PermissionEnum.DIRECT_EMAIL_VIEW }),
     component: DirectEmailsListPage,
     errorComponent: createErrorComponent('DirectEmails'),
     pendingComponent: createPendingComponent()
 });
 
-const PAGE_SIZE = 25;
-const SEARCH_DEBOUNCE_MS = 300;
-
 function DirectEmailsListPage() {
     const { t, locale } = useTranslations();
     const canSend = useHasPermission(PermissionEnum.DIRECT_EMAIL_SEND);
-    const [page, setPage] = useState(1);
-    const [searchInput, setSearchInput] = useState('');
-    const [search, setSearch] = useState('');
-
+    const navigate = Route.useNavigate();
+    const { search, setSearch, clearFilters, hasActiveFilters } = useListSearch({
+        schema,
+        defaults,
+        search: Route.useSearch(),
+        navigate: (next) => void navigate({ search: next, resetScroll: false })
+    });
+    const [urlText, setUrlText] = useState(search.search);
+    const [searchInput, setSearchInput] = useState(urlText ?? '');
+    // The search this box sent and has not seen back yet. Its echo must not replace the text:
+    // the person may have kept typing, or the address may have lost a trailing space.
+    const [sent, setSent] = useState<{ readonly text: string | undefined } | null>(null);
+    if (urlText !== search.search) {
+        setUrlText(search.search);
+        setSent(null);
+        if (!sent || sent.text !== search.search) setSearchInput(search.search ?? '');
+    }
     useEffect(() => {
+        const subject = searchInput.trim() || undefined;
+        if (subject === search.search) return;
         const timer = setTimeout(() => {
-            setSearch(searchInput.trim());
-            setPage(1);
+            setSent({ text: subject });
+            setSearch({ search: subject });
         }, SEARCH_DEBOUNCE_MS);
         return () => clearTimeout(timer);
-    }, [searchInput]);
+    }, [search.search, searchInput, setSearch]);
 
-    const { data, isLoading, error } = useDirectEmails({
-        page,
-        pageSize: PAGE_SIZE,
-        search: search || undefined
-    });
-    const items = data?.items ?? [];
-    const pagination = data?.pagination;
+    const query = useDirectEmails(search);
+    const items = query.data?.items ?? [];
+    const pagination = query.data?.pagination;
+    const stale = query.isPlaceholderData;
 
     return (
         <SidebarPageLayout
@@ -89,6 +107,7 @@ function DirectEmailsListPage() {
                 </p>
                 <Input
                     type="search"
+                    maxLength={200}
                     value={searchInput}
                     onChange={(event) => setSearchInput(event.target.value)}
                     placeholder={t('admin-direct-email.list.searchPlaceholder')}
@@ -96,35 +115,18 @@ function DirectEmailsListPage() {
                     className="max-w-sm"
                 />
 
-                {isLoading && (
-                    <p className="text-muted-foreground text-sm">
-                        {t('admin-direct-email.list.loading')}
-                    </p>
-                )}
-                {error && (
-                    <p
-                        role="alert"
-                        className="text-destructive text-sm"
+                <QueryState
+                    query={{ ...query, isPending: query.isPending || (stale && !items.length) }}
+                    isEmpty={!items.length}
+                    emptyTitle={t('admin-direct-email.list.empty')}
+                    filteredEmptyTitle={t('admin-direct-email.list.emptySearch')}
+                    hasActiveFilters={hasActiveFilters}
+                    onClearFilters={clearFilters}
+                >
+                    <div
+                        className="overflow-x-auto rounded-lg border bg-card"
+                        aria-busy={stale}
                     >
-                        {t('admin-direct-email.list.loadError')}
-                    </p>
-                )}
-                {!isLoading && !error && items.length === 0 && (
-                    <div className="flex flex-col items-center gap-3 py-16 text-center text-muted-foreground">
-                        <EmailIcon
-                            className="h-10 w-10"
-                            aria-hidden="true"
-                        />
-                        <p>
-                            {search
-                                ? t('admin-direct-email.list.emptySearch')
-                                : t('admin-direct-email.list.empty')}
-                        </p>
-                    </div>
-                )}
-
-                {!isLoading && !error && items.length > 0 && (
-                    <div className="overflow-x-auto rounded-lg border bg-card">
                         <table
                             className="w-full text-sm"
                             aria-label={t('admin-direct-email.list.tableLabel')}
@@ -150,7 +152,11 @@ function DirectEmailsListPage() {
                                 {items.map((message) => (
                                     <tr
                                         key={message.id}
-                                        className="border-t hover:bg-muted/20"
+                                        className={
+                                            stale
+                                                ? 'border-t opacity-50'
+                                                : 'border-t hover:bg-muted/20'
+                                        }
                                     >
                                         <td className="px-4 py-3 font-medium">{message.subject}</td>
                                         <td className="px-4 py-3">
@@ -167,25 +173,35 @@ function DirectEmailsListPage() {
                                             {formatDateTime({ value: message.createdAt, locale })}
                                         </td>
                                         <td className="px-4 py-3 text-right">
-                                            <Button
-                                                asChild
-                                                variant="ghost"
-                                                size="sm"
-                                            >
-                                                <Link
-                                                    to="/comunicacion/correos/$messageId"
-                                                    params={{ messageId: message.id }}
+                                            {stale ? (
+                                                <Button
+                                                    disabled
+                                                    variant="ghost"
+                                                    size="sm"
                                                 >
                                                     {t('admin-direct-email.list.view')}
-                                                </Link>
-                                            </Button>
+                                                </Button>
+                                            ) : (
+                                                <Button
+                                                    asChild
+                                                    variant="ghost"
+                                                    size="sm"
+                                                >
+                                                    <Link
+                                                        to="/comunicacion/correos/$messageId"
+                                                        params={{ messageId: message.id }}
+                                                    >
+                                                        {t('admin-direct-email.list.view')}
+                                                    </Link>
+                                                </Button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
-                )}
+                </QueryState>
 
                 {pagination && pagination.totalPages > 1 && (
                     <div className="flex items-center justify-between text-sm">
@@ -200,16 +216,16 @@ function DirectEmailsListPage() {
                             <Button
                                 variant="outline"
                                 size="sm"
-                                disabled={pagination.page <= 1}
-                                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                                disabled={stale || search.page <= 1}
+                                onClick={() => setSearch({ page: search.page - 1 })}
                             >
                                 {t('admin-direct-email.list.previous')}
                             </Button>
                             <Button
                                 variant="outline"
                                 size="sm"
-                                disabled={pagination.page >= pagination.totalPages}
-                                onClick={() => setPage((current) => current + 1)}
+                                disabled={stale || search.page >= pagination.totalPages}
+                                onClick={() => setSearch({ page: search.page + 1 })}
                             >
                                 {t('admin-direct-email.list.next')}
                             </Button>

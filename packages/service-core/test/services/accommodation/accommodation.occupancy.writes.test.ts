@@ -31,14 +31,18 @@ const {
     mockFindByAccommodation,
     mockBatchUpsertManual,
     mockDeleteManualByDate,
-    mockDeleteManualByDates
+    mockDeleteManualByDates,
+    mockDeleteReleasableByDates,
+    mockFindConnections
 } = vi.hoisted(() => ({
     mockFindById: vi.fn(),
     mockFindByAccommodationAndRange: vi.fn(),
     mockFindByAccommodation: vi.fn(),
     mockBatchUpsertManual: vi.fn(),
     mockDeleteManualByDate: vi.fn(),
-    mockDeleteManualByDates: vi.fn()
+    mockDeleteManualByDates: vi.fn(),
+    mockDeleteReleasableByDates: vi.fn(),
+    mockFindConnections: vi.fn()
 }));
 
 vi.mock('@repo/db', () => ({
@@ -50,8 +54,10 @@ vi.mock('@repo/db', () => ({
         findByAccommodation: mockFindByAccommodation,
         batchUpsertManual: mockBatchUpsertManual,
         deleteManualByDate: mockDeleteManualByDate,
-        deleteManualByDates: mockDeleteManualByDates
+        deleteManualByDates: mockDeleteManualByDates,
+        deleteReleasableByDates: mockDeleteReleasableByDates
     },
+    accommodationCalendarSyncModel: { findAllByAccommodation: mockFindConnections },
     // `updateOccupancyEvent` wraps its delete + upsert in `withServiceTransaction`,
     // which calls `withTransaction` from `@repo/db` internally. The stub `tx`
     // object only needs an `.execute()` no-op (for the SET LOCAL statement_timeout
@@ -138,11 +144,13 @@ async function expectServiceError(
 }
 
 beforeEach(() => {
+    mockFindConnections.mockResolvedValue([]);
     vi.clearAllMocks();
     mockFindById.mockResolvedValue(ownedAccommodation);
     mockBatchUpsertManual.mockResolvedValue([makeRow()]);
     mockDeleteManualByDate.mockResolvedValue(1);
     mockDeleteManualByDates.mockResolvedValue(1);
+    mockDeleteReleasableByDates.mockResolvedValue(1);
     mockFindByAccommodation.mockResolvedValue([makeRow()]);
 });
 
@@ -727,5 +735,96 @@ describe('removeOccupancy', () => {
             date: '2026-07-10'
         });
         expect(result).toEqual({ deleted: true });
+    });
+});
+
+// ---------------------------------------------------------------------------
+// HOS-4609 — releasable flag and source narrowing
+// ---------------------------------------------------------------------------
+
+describe('releasable synced days (HOS-4609)', () => {
+    const batch = () =>
+        batchToggleOccupancy({
+            actor: ownerActor,
+            input: {
+                accommodationId: ACCOMMODATION_ID,
+                dates: ['2026-07-10'],
+                isBlocked: false,
+                sources: ['AIRBNB' as never]
+            }
+        });
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockFindById.mockResolvedValue(ownedAccommodation);
+        mockFindByAccommodation.mockResolvedValue([
+            makeRow({ id: 'a', source: 'MANUAL' }),
+            makeRow({ id: 'b', source: 'GOOGLE_CALENDAR' }),
+            makeRow({ id: 'c', source: 'AIRBNB' }),
+            makeRow({ id: 'd', source: 'BOOKING' }),
+            makeRow({ id: 'e', source: 'OTHER' })
+        ]);
+        // Google: active but failing. Airbnb: disconnected. Booking: active.
+        // Other: no connection row at all.
+        mockFindConnections.mockResolvedValue([
+            { provider: 'GOOGLE_CALENDAR', isActive: true, lastSyncStatus: 'ERROR' },
+            { provider: 'AIRBNB', isActive: false },
+            { provider: 'BOOKING', isActive: true }
+        ]);
+    });
+
+    it('flags only synced rows whose calendar is not connected', async () => {
+        const rows = await batch();
+
+        expect(rows.map((r) => [r.source, r.isReleasable])).toEqual([
+            ['MANUAL', false],
+            ['GOOGLE_CALENDAR', false],
+            ['AIRBNB', true],
+            ['BOOKING', false],
+            ['OTHER', true]
+        ]);
+    });
+
+    it('passes the named sources down to the releasable delete', async () => {
+        await batch();
+
+        expect(mockDeleteReleasableByDates).toHaveBeenCalledWith({
+            accommodationId: ACCOMMODATION_ID,
+            dates: ['2026-07-10'],
+            sources: ['AIRBNB']
+        });
+    });
+
+    it('without sources deletes only MANUAL rows, as an old web bundle expects', async () => {
+        await batchToggleOccupancy({
+            actor: ownerActor,
+            input: {
+                accommodationId: ACCOMMODATION_ID,
+                dates: ['2026-07-10'],
+                isBlocked: false
+            }
+        });
+
+        expect(mockDeleteManualByDates).toHaveBeenCalledWith({
+            accommodationId: ACCOMMODATION_ID,
+            dates: ['2026-07-10']
+        });
+        expect(mockDeleteReleasableByDates).not.toHaveBeenCalled();
+    });
+
+    it('deletes nothing on a listing the actor does not own', async () => {
+        await expectServiceError(
+            () =>
+                batchToggleOccupancy({
+                    actor: foreignHostActor,
+                    input: {
+                        accommodationId: ACCOMMODATION_ID,
+                        dates: ['2026-07-10'],
+                        isBlocked: false
+                    }
+                }),
+            ServiceErrorCode.FORBIDDEN
+        );
+        expect(mockDeleteReleasableByDates).not.toHaveBeenCalled();
     });
 });
