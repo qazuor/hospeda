@@ -34,12 +34,12 @@ function asText(value: string | undefined): string | undefined {
 
 function toSlide(link: HTMLAnchorElement): Slide {
     const { type, title, description } = link.dataset;
-    if (type === 'video') return { href: link.href, type: 'video' };
+    const texts = { title: asText(title), description: asText(description) };
+    if (type === 'video') return { href: link.href, type: 'video', ...texts };
     return {
         href: link.href,
         type: 'image',
-        title: asText(title),
-        description: asText(description),
+        ...texts,
         alt: link.querySelector('img')?.alt
     };
 }

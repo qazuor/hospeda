@@ -26,7 +26,7 @@ function page(): HTMLElement {
             ${cell('place', 'place-1')}
             ${cell('coral', 'coral-1', 'data-title="<img src=x>" data-description="a & b"')}
             ${cell('coral', 'coral-2')}
-            ${cell('place', 'video', 'data-type="video"')}
+            ${cell('place', 'video', 'data-type="video" data-title="Recorrido &lt;b&gt;" data-description="Por el parque"')}
         </div>
     </div>`;
     return document.querySelector('.fotos') as HTMLElement;
@@ -94,7 +94,9 @@ describe('initPhotoPageFilter', () => {
         await vi.waitFor(() => expect(viewer.openAt).toHaveBeenLastCalledWith(1));
         expect(viewer.setElements.mock.calls[1]?.[0][1]).toEqual({
             href: 'https://photos.example.com/video.jpg',
-            type: 'video'
+            type: 'video',
+            title: 'Recorrido &#60;b&#62;',
+            description: 'Por el parque'
         });
         expect(create).toHaveBeenCalledTimes(1);
     });
