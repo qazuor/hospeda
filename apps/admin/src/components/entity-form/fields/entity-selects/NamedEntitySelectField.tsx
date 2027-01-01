@@ -9,6 +9,11 @@ import { EntitySelectField } from '../EntitySelectField';
 import { createOptionsSelectUtils } from './utils/create-select-utils';
 
 const sources = {
+    event: createOptionsSelectUtils({
+        optionsEndpoint: '/api/v1/admin/events/options',
+        baseEndpoint: '/api/v1/admin/events',
+        entityName: 'events'
+    }),
     post: createOptionsSelectUtils({
         optionsEndpoint: '/api/v1/admin/posts/options',
         baseEndpoint: '/api/v1/admin/posts',
