@@ -189,7 +189,7 @@
             "monthly": "Mensual",
             "annual": "Anual",
             "grace": "Días de gracia",
-            "invalidGrace": "Ingresá entre 0 y {{max}} días de gracia.",
+            "invalidGrace": "Los días de gracia van de 0 a {{max}}.",
             "howToPay": "Cómo pagar",
             "emptyInstructions": "No hay instrucciones de pago configuradas. El equipo deberá enviarle los datos al cliente.",
             "partner": {
