@@ -28,4 +28,5 @@ const { cover, locale } = Astro.props;
         decoding="async"
     />
     {cover.attribution && <ImageAttribution attribution={cover.attribution} locale={locale} />}
+    <slot />
 </div>

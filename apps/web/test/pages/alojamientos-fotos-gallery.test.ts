@@ -250,9 +250,12 @@ describe('fotos.astro — ALL items rendered (no slice or cap)', () => {
     });
 
     it('does NOT impose a hard numeric cap on galleryItems in the template loop', () => {
-        // The loop is: galleryItems.map((item, i) => ...)
+        // The loop is: gridItems.map((item, i) => ...), and gridItems is galleryItems
+        // itself unless the units of a complex add their photos (HOS-55).
         // No max() or cap guard should precede or wrap it.
-        expect(fotosSrc).toMatch(/galleryItems\.map\s*\(/);
+        expect(fotosSrc).toMatch(/gridItems\.map\s*\(\(item, i\)/);
+        expect(fotosSrc).toMatch(/:\s*galleryItems;/);
+        expect(fotosSrc).not.toMatch(/gridItems\s*\.slice\s*\(/);
         expect(fotosSrc).not.toMatch(/galleryItems\.slice\s*\(0\s*,\s*\d+\)/);
     });
 

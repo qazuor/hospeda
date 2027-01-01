@@ -55,6 +55,8 @@ export interface UnitGroupCardView {
     readonly name: OwnerText;
     readonly description: OwnerText | null;
     readonly cover: UnitCoverView | null;
+    /** "See its photos", only for a group that has them. */
+    readonly photos: { readonly label: string; readonly ariaLabel: string } | null;
     /** "Dormi de 6 camas" or "Habitación completa", where both are on offer. */
     readonly kindLabel: string | null;
     /** "Hay 6 iguales, 2 dormitorios". */
@@ -105,7 +107,7 @@ export function capitalize(text: string): string {
  * An owner text in the page's language when it is translated, else in Spanish, the language it was
  * written in. It never shows a third language: the plain field is always there.
  */
-function resolveOwnerText({
+export function resolveOwnerText({
     text,
     i18n,
     locale
@@ -236,6 +238,7 @@ function buildCard({
         text: group.name
     };
     const { bedroomsLabel, ...sale } = describeSale({ group, context });
+    const cover = resolveCover({ photos: group.photos, name: name.text, t });
     return {
         id: group.id,
         saleMode: group.saleMode,
@@ -245,7 +248,13 @@ function buildCard({
             i18n: group.descriptionI18n,
             locale
         }),
-        cover: resolveCover({ photos: group.photos, name: name.text, t }),
+        cover,
+        photos: cover
+            ? {
+                  label: t(`${ROOT}.card.viewPhotos`),
+                  ariaLabel: t(`${ROOT}.card.viewPhotosOf`, undefined, { name: name.text })
+              }
+            : null,
         ...sale,
         countLabel: [
             tPlural(`${ROOT}.card.identical`, group.operativeCount),

@@ -73,7 +73,8 @@ describe('the units of a complex', () => {
         expect(texts(cards[0] as Element, '[data-unit-amenities] li')).toEqual([
             'Aire acondicionado'
         ]);
-        expect(units.querySelector('[hidden]')).toBeNull();
+        // Only "See its photos" waits: the gallery shows it once it can answer (HOS-55).
+        expect(units.querySelector('[hidden]:not([data-unit-photos])')).toBeNull();
     });
 
     it('says how many are left when one is being repaired (AC-8.2)', async () => {
