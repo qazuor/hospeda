@@ -135,6 +135,14 @@ export const EXPECTED_ROUTES: Readonly<Record<string, ExpectedRoute>> = {
         permission: 'BILLING_SUBSCRIPTION_INSPECT',
         renders: '<BusinessSummaryScreen'
     },
+    '_authed/plataforma/corridas.tsx': {
+        permission: 'SYSTEM_MAINTENANCE_MODE',
+        renders: '<ScreenShell'
+    },
+    '_authed/plataforma/calendarios.tsx': {
+        permission: 'ACCOMMODATION_UPDATE_ANY',
+        renders: '<ScreenShell'
+    },
     '_authed/comunicacion/correo-saliente.tsx': {
         permission: 'DIRECT_EMAIL_VIEW',
         renders: '<ScreenShell'

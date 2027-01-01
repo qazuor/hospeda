@@ -407,6 +407,19 @@ describe('the whole menu', () => {
         ]);
     });
 
+    it('puts Calendarios in Operación with the calendar API permission', () => {
+        expect(linksOf({ sectionId: 'plataforma' })).toContainEqual(
+            expect.objectContaining({
+                group: 'Operación',
+                link: expect.objectContaining({
+                    label: 'Calendarios',
+                    route: '/plataforma/calendarios',
+                    permissions: ['ACCOMMODATION_UPDATE_ANY']
+                })
+            })
+        );
+    });
+
     it('shows Errores under Operación', () => {
         expect(linksOf({ sectionId: 'plataforma' })).toContainEqual(
             expect.objectContaining({
@@ -414,6 +427,19 @@ describe('the whole menu', () => {
                 link: expect.objectContaining({ route: '/plataforma/errores', label: 'Errores' })
             })
         );
+    });
+
+    it('puts Corridas immediately after Tareas with the cron API permission', () => {
+        const links = linksOf({ sectionId: 'plataforma' }).filter(
+            ({ group }) => group === 'Operación'
+        );
+        const tasks = links.findIndex(({ link }) => link.route === '/plataforma/tareas');
+        expect(tasks).toBeGreaterThanOrEqual(0);
+        expect(links[tasks + 1]?.link).toMatchObject({
+            label: 'Corridas',
+            route: '/plataforma/corridas',
+            permissions: ['SYSTEM_MAINTENANCE_MODE']
+        });
     });
 
     it('gives emails the name each screen has in the menu', () => {

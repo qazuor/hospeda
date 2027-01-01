@@ -16,7 +16,7 @@ const SEGMENTS = `
     terminos umbrales uso vistas
     accesos-permanentes actividad-mcp ajustes-de-cobro arreglos auditoria cobros codigos-promocionales complementos conciliacion
     aliados alojamientos contactos direcciones-repetidas excepciones-de-ubicacion postulaciones tipos vinculos-whatsapp
-    cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
+    calendarios corridas cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
     billing-insights categorias charges conversion oficios pagos-manuales patrocinadores patrocinios pruebas suscripciones trials unpaid usos
     ajustes avisos bajas consumo conversaciones correo-saliente correos credenciales gasto-whatsapp ia outgoing-mail plantillas vista-previa
     activate activity addon-catalog addons admin ai alliance alliance-leads amenidades amenities

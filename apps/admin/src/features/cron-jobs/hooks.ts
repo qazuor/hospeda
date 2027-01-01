@@ -3,8 +3,9 @@
  *
  * TanStack Query hooks for cron job management (SPEC-161 enriched shape).
  */
-import type { CronRun } from '@repo/schemas';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { type CronRun, CronRunFilterSchema, CronRunSchema } from '@repo/schemas';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { z } from 'zod';
 import { fetchApi } from '@/lib/api/client';
 import { isApiError } from '@/lib/errors';
 import type {
@@ -13,6 +14,71 @@ import type {
     TriggerCronJobOutcome,
     TriggerCronJobResponse
 } from './types';
+
+/** History filters keep local calendar dates in the URL. */
+export const cronRunSearchSchema = CronRunFilterSchema.extend({
+    fromDate: z.iso.date().optional(),
+    toDate: z.iso.date().optional()
+});
+
+/** Defaults for history navigation and filter reset. */
+export const cronRunSearchDefaults = cronRunSearchSchema.parse({});
+
+const cronRunsPageSchema = z.object({
+    items: z.array(
+        CronRunSchema.extend({
+            startedAt: z.iso.datetime().nullable(),
+            finishedAt: z.iso.datetime(),
+            createdAt: z.iso.datetime(),
+            durationMs: CronRunSchema.shape.durationMs.nullable(),
+            processed: CronRunSchema.shape.processed.nullable()
+        })
+    ),
+    total: z.number().int().nonnegative(),
+    page: z.number().int().positive(),
+    pageSize: z.number().int().positive()
+});
+
+/** A serialized run read from the history endpoint. */
+export type CronRunRow = z.output<typeof cronRunsPageSchema>['items'][number];
+
+/** Adapts the flat run-history page to the panel's pagination model. */
+export function useCronRuns({ search }: { readonly search: z.output<typeof cronRunSearchSchema> }) {
+    return useQuery({
+        queryKey: ['cron-runs', 'list', search],
+        placeholderData: keepPreviousData,
+        queryFn: async ({ signal }) => {
+            const params = new URLSearchParams({
+                page: String(search.page),
+                pageSize: String(search.pageSize)
+            });
+            if (search.jobName) params.set('jobName', search.jobName);
+            if (search.status) params.set('status', search.status);
+            if (search.executionMode) params.set('executionMode', search.executionMode);
+            if (search.fromDate) params.set('fromDate', `${search.fromDate}T00:00:00.000-03:00`);
+            if (search.toDate) params.set('toDate', `${search.toDate}T23:59:59.999-03:00`);
+            const {
+                data: { items, total, page, pageSize }
+            } = await fetchApi({
+                path: `/api/v1/admin/cron/runs?${params}`,
+                signal,
+                schema: cronRunsPageSchema
+            });
+            const totalPages = Math.ceil(total / pageSize);
+            return {
+                items,
+                pagination: {
+                    total,
+                    page,
+                    pageSize,
+                    totalPages,
+                    hasNextPage: page < totalPages,
+                    hasPreviousPage: page > 1
+                }
+            };
+        }
+    });
+}
 
 /**
  * Query keys for cron job queries

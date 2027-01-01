@@ -22,7 +22,9 @@ import { Route as WhatsappSpendRoute } from '@/routes/_authed/ia/gasto-whatsapp'
 import { Route as AiPlaygroundRoute } from '@/routes/_authed/ia/playground';
 import { Route as AiPromptsRoute } from '@/routes/_authed/ia/prompts';
 import { Route as CriticalRoute } from '@/routes/_authed/plataforma/ajustes-criticos/index';
+import { Route as CalendarsRoute } from '@/routes/_authed/plataforma/calendarios';
 import { Route as CloudinaryRoute } from '@/routes/_authed/plataforma/cloudinary';
+import { Route as CronRunsRoute } from '@/routes/_authed/plataforma/corridas';
 import { Route as SentryIssuesRoute } from '@/routes/_authed/plataforma/errores';
 import { Route as FlagRoute } from '@/routes/_authed/plataforma/flags/$id';
 import { Route as FlagEditRoute } from '@/routes/_authed/plataforma/flags/$id_.edit';
@@ -73,6 +75,7 @@ const RESTRICTED = [
     '/plataforma/estadisticas-publicas',
     '/plataforma/estadisticas-publicas/enlaces',
     '/plataforma/tareas',
+    '/plataforma/corridas',
     '/plataforma/logs',
     '/plataforma/cloudinary',
     '/plataforma/errores',
@@ -191,10 +194,21 @@ describe('an address typed by hand (HOS-4497)', () => {
         ['/plataforma/cloudinary', CloudinaryRoute],
         ['/plataforma/errores', SentryIssuesRoute],
         ['/plataforma/tareas', CronRoute],
+        ['/plataforma/corridas', CronRunsRoute],
         ['/plataforma/logs', AppLogsRoute]
     ])('%s says «sin permiso» to an ADMIN and opens for SUPER_ADMIN', (_address, route) => {
         expect(sentTo(route, ADMIN)).toBe('/auth/forbidden');
         expect(sentTo(route, SUPER_ADMIN)).toBeNull();
+    });
+
+    it('opens Calendarios only with the accommodation update permission', () => {
+        expect(
+            sentTo(
+                CalendarsRoute,
+                ADMIN.filter((permission) => permission !== PermissionEnum.ACCOMMODATION_UPDATE_ANY)
+            )
+        ).toBe('/auth/forbidden');
+        expect(sentTo(CalendarsRoute, ADMIN)).toBeNull();
     });
 
     it.each([
