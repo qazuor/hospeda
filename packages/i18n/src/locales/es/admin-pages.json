@@ -50,6 +50,27 @@
         }
     },
     "outgoingMail": {
+        "pendingFilter": "Mails fallidos sin resolver de los últimos 7 días de la bandeja de Pendientes.",
+        "summary": {
+            "title": "Estado de Brevo",
+            "day": "Últimas 24 horas",
+            "week": "Últimos 7 días",
+            "loading": "Consultando el estado de Brevo…",
+            "ok": "Estamos recibiendo avisos de Brevo.",
+            "noNotices": "Mandamos mails pero Brevo no nos avisa si llegan. Revisar el webhook en Brevo.",
+            "unknown": "Sin datos de entrega todavía."
+        },
+        "resend": {
+            "action": "Reenviar",
+            "confirm": "Se va a mandar otra vez a {{recipient}} con los mismos datos. Si el mail tiene fechas o importes, pueden estar viejos.",
+            "cancel": "Cancelar",
+            "submit": "Confirmar reenvío",
+            "queued": "Reenvío en cola",
+            "view": "Ver el mail nuevo",
+            "bounced": "La dirección rebotó de forma definitiva. Verificá si la persona tiene otra dirección.",
+            "closed": "La cuenta de la persona está cerrada. No se puede reenviar el mail.",
+            "error": "No se pudo reenviar el mail. Volvé a intentar."
+        },
         "title": "Correo saliente",
         "apply": "Buscar",
         "noData": "Sin datos",
@@ -128,7 +149,7 @@
             "description": "Historial de envío y entrega",
             "notFound": "No encontramos ese mail",
             "stillQueued": "Este mail sigue en la cola. Esperá a que termine el envío antes de reenviarlo.",
-            "notInQueue": "Este mail se envió fuera de la cola y no se puede reenviar desde acá.",
+            "notInQueue": "No se guardaron los datos de este mail. La persona debe volver a solicitarlo desde donde inició el trámite.",
             "notResendable": "No se puede reenviar este mail.",
             "preview": "Ver la vista previa de correos con datos de ejemplo"
         }
@@ -223,6 +244,7 @@
             "partnerContent": "Contenido de aliados para revisar",
             "conversations": "Consultas sin responder",
             "failedJobs": "Tareas con fallas",
+            "outgoingMailFailed": "Mails fallidos sin resolver",
             "fixRequests": "Arreglos informados",
             "locationDuplicates": "Direcciones repetidas",
             "accommodationLocationExceptions": "Pedidos de excepción de alojamientos",
@@ -1118,6 +1140,7 @@
                 "failed": "No pudimos desbloquear la cuenta. Probá de nuevo."
             },
             "relatedLinks": {
+                "outgoingMail": "Ver correos",
                 "title": "Ver también",
                 "accommodations": "Alojamientos",
                 "venues": "Locales",
