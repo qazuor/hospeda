@@ -112,7 +112,12 @@ describe('BlockDialog', () => {
         render(<BlockDialog conversationId="conv-001" />);
         fireEvent.click(screen.getByRole('button', { name: /conversations.actions.block/i }));
 
-        expect(screen.getByText('conversations.errors.blockFailed')).toBeInTheDocument();
+        fireEvent.click(
+            within(screen.getByRole('alertdialog')).getByRole('button', {
+                name: /conversations.actions.block/i
+            })
+        );
+        expect(await screen.findByText('conversations.errors.blockFailed')).toBeInTheDocument();
         expect(screen.queryByText(/Permission denied/)).not.toBeInTheDocument();
     });
 

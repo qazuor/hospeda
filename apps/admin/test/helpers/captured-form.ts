@@ -32,7 +32,16 @@ export function captureForms({ library }: { readonly library: FormLibrary }): Fo
         captured = form as unknown as CapturedForm;
         return form;
     };
-    return { ...library, useForm };
+    const createFormHook: FormLibrary['createFormHook'] = (options) => {
+        const hook = library.createFormHook(options);
+        const useAppForm: typeof hook.useAppForm = (formOptions) => {
+            const form = hook.useAppForm(formOptions);
+            captured = form as unknown as CapturedForm;
+            return form;
+        };
+        return { ...hook, useAppForm };
+    };
+    return { ...library, useForm, createFormHook };
 }
 
 /**

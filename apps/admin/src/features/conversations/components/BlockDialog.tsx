@@ -9,12 +9,10 @@
  */
 
 import type { TranslationKey } from '@repo/i18n';
-import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { z } from 'zod';
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -25,9 +23,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { translateRefusalReason } from '@/lib/errors';
-import { fieldErrorText } from '@/lib/forms';
+import { FieldNotice, fieldErrorText, SubmitNotice, useAppForm } from '@/lib/forms';
 import { useUpdateStatusMutation } from '../hooks/useUpdateStatusMutation';
 
 /** Props for BlockDialog */
@@ -50,32 +49,43 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
     const [open, setOpen] = useState(false);
     const mutation = useUpdateStatusMutation({ errorNotice: 'silent' });
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting, clearNotice } = useAppForm({
+        schema: z
+            .object({ blockReason: blockReasonValidator })
+            .transform(({ blockReason }) => ({ blockReason: blockReason.trim() || undefined })),
         defaultValues: { blockReason: '' },
-        onSubmit: async ({ value }) => {
-            try {
-                await mutation.mutateAsync({
-                    conversationId,
-                    status: 'BLOCKED',
-                    blockReason: value.blockReason.trim() || undefined
-                });
-            } catch {
-                // The dialog stays open and shows `mutation.error`.
-                return;
-            }
-            form.reset();
+        onSave: async ({ blockReason }) => {
+            await mutation.mutateAsync({
+                conversationId,
+                status: 'BLOCKED',
+                blockReason
+            });
             setOpen(false);
             onSuccess?.();
+        },
+        onSaveError: ({ error }) =>
+            translateRefusalReason({ error, t, fallback: t('conversations.errors.blockFailed') })
+    });
+    const pending = isSubmitting || mutation.isPending;
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => form.state.isDirty,
+        onOpenChange: (next) => {
+            if (!next) {
+                form.reset();
+                clearNotice();
+            }
+            setOpen(next);
         }
     });
+    const changeOpen = (next: boolean) => {
+        if (!pending) handleOpenChange(next);
+    };
 
     return (
         <AlertDialog
             open={open}
-            onOpenChange={(next) => {
-                // Closed mid-request, a later failure would have nowhere to show.
-                if (!mutation.isPending) setOpen(next);
-            }}
+            onOpenChange={changeOpen}
         >
             <AlertDialogTrigger asChild>
                 <Button
@@ -95,10 +105,7 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
                 </AlertDialogHeader>
 
                 <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        form.handleSubmit();
-                    }}
+                    {...formProps}
                     className="flex flex-col gap-2"
                 >
                     <form.Field
@@ -114,66 +121,64 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
                             const errorKey = fieldErrorText({ errors: field.state.meta.errors });
                             return (
                                 <div className="flex flex-col gap-1">
-                                    <Textarea
-                                        id={field.name}
+                                    <FieldNotice
                                         name={field.name}
-                                        value={field.state.value}
-                                        onBlur={field.handleBlur}
-                                        onChange={(e) => field.handleChange(e.target.value)}
-                                        placeholder={t(
-                                            'conversations.dialogs.blockReasonPlaceholder'
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <Textarea
+                                                {...props}
+                                                id={field.name}
+                                                value={field.state.value}
+                                                onBlur={field.handleBlur}
+                                                onChange={(e) => field.handleChange(e.target.value)}
+                                                placeholder={t(
+                                                    'conversations.dialogs.blockReasonPlaceholder'
+                                                )}
+                                                rows={3}
+                                                maxLength={1000}
+                                                aria-label={t(
+                                                    'conversations.dialogs.blockReasonPlaceholder'
+                                                )}
+                                            />
                                         )}
-                                        rows={3}
-                                        maxLength={1000}
-                                        aria-label={t(
-                                            'conversations.dialogs.blockReasonPlaceholder'
-                                        )}
-                                    />
+                                    </FieldNotice>
                                     <span className="text-muted-foreground text-xs">
                                         {field.state.value.length}/1000
                                     </span>
-                                    {field.state.meta.isTouched && errorKey && (
-                                        <p className="text-destructive text-xs">
-                                            {/* The validator above answers with translation keys. */}
-                                            {t(errorKey as TranslationKey)}
-                                        </p>
-                                    )}
+                                    {!errors.blockReason &&
+                                        field.state.meta.isTouched &&
+                                        errorKey && (
+                                            <p className="text-destructive text-xs">
+                                                {/* The validator above answers with translation keys. */}
+                                                {t(errorKey as TranslationKey)}
+                                            </p>
+                                        )}
                                 </div>
                             );
                         }}
                     </form.Field>
 
-                    {mutation.isError && (
-                        <p className="text-destructive text-xs">
-                            {translateRefusalReason({
-                                error: mutation.error,
-                                t,
-                                fallback: t('conversations.errors.blockFailed')
-                            })}
-                        </p>
-                    )}
-                </form>
+                    <SubmitNotice {...noticeProps} />
 
-                <AlertDialogFooter>
-                    <AlertDialogCancel
-                        disabled={mutation.isPending}
-                        onClick={() => form.reset()}
-                    >
-                        {t('admin-entities.actions.cancel')}
-                    </AlertDialogCancel>
-                    <AlertDialogAction
-                        onClick={(event) => {
-                            // The action closes the dialog by default, and would hide the error.
-                            event.preventDefault();
-                            void form.handleSubmit();
-                        }}
-                        disabled={mutation.isPending}
-                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    >
-                        {t('conversations.actions.block')}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel
+                            disabled={pending}
+                            type="button"
+                        >
+                            {t('admin-entities.actions.cancel')}
+                        </AlertDialogCancel>
+                        <Button
+                            type="submit"
+                            disabled={pending}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        >
+                            {t('conversations.actions.block')}
+                        </Button>
+                    </AlertDialogFooter>
+                </form>
             </AlertDialogContent>
+            {confirmDialog}
         </AlertDialog>
     );
 }

@@ -138,6 +138,11 @@ describe('conversation dialogs when the API fails', () => {
         expect(await screen.findByText(entry.failure)).toBeInTheDocument();
         expect(cancel).toBeEnabled();
         fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+        if (entry.name === 'block') {
+            fireEvent.click(
+                await screen.findByRole('button', { name: 'admin-common.unsavedChanges.leave' })
+            );
+        }
         await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     });
 
