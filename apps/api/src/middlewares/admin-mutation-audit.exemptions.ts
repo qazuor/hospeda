@@ -31,6 +31,11 @@ export interface AdminAuditExemption {
 export const READS_SENT_AS_ADMIN_POST: readonly AdminAuditExemption[] = [
     {
         method: 'POST',
+        pattern: '/api/v1/admin/billing/agreements/:id/versions/preview',
+        reason: 'Validates replacement terms without changing the offer or calling the provider'
+    },
+    {
+        method: 'POST',
         pattern: '/api/v1/admin/billing/agreements/customers/lookup',
         reason: 'Looks up customer availability without changing the account'
     },

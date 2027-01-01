@@ -518,6 +518,41 @@ export const ROUTE_BINDINGS: Readonly<Record<AdministrativeAction, BoundEntry | 
         bindings: [
             {
                 kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/versions.ts',
+                route: 'adminPreviewAgreementVersionRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/versions.ts',
+                route: 'adminPublishAgreementVersionRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/acts.ts',
+                route: 'adminApplyAgreementVersionRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/acts.ts',
+                route: 'adminAbandonAgreementVersionRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/acts.ts',
+                route: 'adminWithdrawAgreementRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/acts.ts',
+                route: 'adminEndAgreementRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/acts.ts',
+                route: 'adminRealignAgreementChildrenRoute'
+            },
+            {
+                kind: 'required',
                 file: 'apps/api/src/routes/billing-agreement/admin/offer.ts',
                 route: 'adminPreviewAgreementRoute'
             },

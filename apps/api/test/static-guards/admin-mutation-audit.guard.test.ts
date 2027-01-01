@@ -43,6 +43,7 @@ const UNRECORDED: readonly string[] = [];
 
 /** The declared reads, as `METHOD pattern`. A new one is added here on purpose. */
 const EXEMPT: readonly string[] = [
+    'POST /api/v1/admin/billing/agreements/:id/versions/preview',
     'POST /api/v1/admin/billing/agreements/preview',
     'POST /api/v1/admin/billing/agreements/customers/lookup',
     'POST /api/v1/admin/accommodations/batch',

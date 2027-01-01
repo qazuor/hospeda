@@ -790,12 +790,40 @@
             "path": "/api/v1/admin/billing/agreements/:id/customer/claim-link"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/:id/end"
+        },
+        {
             "method": "DELETE",
             "path": "/api/v1/admin/billing/agreements/:id/payment-link"
         },
         {
             "method": "POST",
             "path": "/api/v1/admin/billing/agreements/:id/payment-link"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/:id/realign-children"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/:id/versions"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/:id/versions/:versionId/abandon"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/:id/versions/:versionId/apply"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/:id/versions/preview"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/:id/withdraw"
         },
         {
             "method": "GET",
