@@ -12,9 +12,11 @@ import type {
     EmailCatalogRenderDeps,
     ListingNamesReader,
     PartnerClaimSecretIssuer,
+    PendingUnitChoiceReader,
     ReceiptAccessTokenIssuer,
     ReconciliationSubjectsReader,
-    ReferralProgramReader
+    ReferralProgramReader,
+    UnitNoticeNamesReader
 } from '@repo/notifications';
 import { createOutboxMailRenderer } from '@repo/notifications';
 import { buildOutboxRendererRegistry } from '../email-outbox/outbox-renderer-registry.js';
@@ -71,6 +73,45 @@ export const previewReadReferralProgram: ReferralProgramReader = async () => ({
     rewardMonths: 1
 });
 
+const PREVIEW_UNIT_NOUN = { singular: 'cabaña', plural: 'cabañas' } as const;
+
+/** Fake unit-name reader: a fixed fictional name per requested id, no I/O (HOS-55). */
+export const previewReadUnitNames: UnitNoticeNamesReader = async ({ listingIds, unitIds }) => {
+    const [firstListing = '', ...otherListings] = listingIds;
+    const lastUnits = new Map(
+        otherListings.map((listingId, index) => [
+            unitIds[unitIds.length - otherListings.length + index],
+            listingId
+        ])
+    );
+    return {
+        listings: new Map(
+            listingIds.map((id, index) => [
+                id,
+                { name: `Complejo de ejemplo ${index + 1}`, noun: PREVIEW_UNIT_NOUN, isShown: true }
+            ])
+        ),
+        units: new Map(
+            unitIds.map((id, index) => [
+                id,
+                {
+                    name: `Cabaña ${index + 1}`,
+                    listingId: lastUnits.get(id) ?? firstListing,
+                    status: null,
+                    outOfService: false
+                }
+            ])
+        )
+    };
+};
+
+/** Fake queued change with units to choose, nothing read (HOS-55). */
+export const previewReadPendingUnitChoice: PendingUnitChoiceReader = async () => ({
+    planName: 'Complejo Básico (ejemplo)',
+    effectiveAt: new Date('2026-03-15T15:00:00.000Z'),
+    choices: [{ targetLimit: 2, publishedCount: 12, noun: PREVIEW_UNIT_NOUN }]
+});
+
 /** Fake claim-secret issuer: returns a fixed secret and writes nothing. */
 export const previewIssuePartnerClaimSecret: PartnerClaimSecretIssuer = async () => ({
     secret: PREVIEW_PARTNER_CLAIM_SECRET
@@ -107,6 +148,8 @@ export function buildEmailPreviewDeps(input: BuildEmailPreviewDepsInput): EmailC
         issuePartnerClaimSecret: previewIssuePartnerClaimSecret,
         issueReceiptAccessToken: previewIssueReceiptAccessToken,
         readReferralProgram: previewReadReferralProgram,
+        readUnitNames: previewReadUnitNames,
+        readPendingUnitChoice: previewReadPendingUnitChoice,
         ...(input.adminUrl ? { adminUrl: input.adminUrl } : {}),
         ...(input.environmentLabel ? { environmentLabel: input.environmentLabel } : {})
     });

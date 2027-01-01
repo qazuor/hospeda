@@ -2048,7 +2048,8 @@ export function createDbMock() {
             ACCOUNT_DELETED: 'suppressed:account_deleted',
             OPT_OUT: 'suppressed:opt_out',
             DAILY_CAP: 'suppressed:daily_cap',
-            RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted'
+            RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted',
+            OBSOLETE: 'suppressed:obsolete'
         },
         // HOS-3775 / HOS-3783 / HOS-3771: the mail delivery notice model, bound
         // at module scope by the webhook route and its job.

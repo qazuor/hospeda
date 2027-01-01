@@ -234,6 +234,13 @@ const ENQUEUE_SITES: Readonly<
     'packages/service-core/src/services/billing/referral/referral-progress-mail.ts': [
         'referral.progress'
     ],
+    // HOS-55: what a plan change left on complexes and hotels, and the reminder to choose.
+    'packages/verticals/src/publication/unit-downgrade-notice.ts': [
+        'verticals.unit-downgrade-applied'
+    ],
+    'packages/service-core/src/services/billing/subscription/unit-choice-reminder.service.ts': [
+        'billing.unit-downgrade-reminder'
+    ],
     'packages/service-core/src/services/listing/listing-support-edit.ts': [
         'verticals.listing-content-edited-by-support'
     ],

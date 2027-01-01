@@ -259,27 +259,34 @@ export async function resumeSubscription(
         });
         return { outcome: 'LOST_RACE' };
     }
-    try {
-        await (ports.coverageNotices ?? unwiredCoverageNotices).emitCoverageChanged({
-            userId: written.userId,
-            vertical: VerticalSchema.parse(written.vertical),
-            sourceType: 'SUBSCRIPTION',
-            change: 'ADDED'
-        });
-    } catch (error) {
-        logger.error(
-            { subscriptionId: value.subscriptionId, error },
-            'Coverage notice failed after S10 commit'
-        );
-    }
+    const noticeReturn = async () => {
+        try {
+            await (ports.coverageNotices ?? unwiredCoverageNotices).emitCoverageChanged({
+                userId: written.userId,
+                vertical: VerticalSchema.parse(written.vertical),
+                sourceType: 'SUBSCRIPTION',
+                change: 'ADDED'
+            });
+        } catch (error) {
+            logger.error(
+                { subscriptionId: value.subscriptionId, error },
+                'Coverage notice failed after S10 commit'
+            );
+        }
+    };
     if (written.scheduledChange) {
+        // The owner's choice goes before the notice: its listener recalculates without it, and would
+        // show, and announce, a listing that the choice then hides (HOS-55).
         await finishAppliedScheduledChange({
             applied: written.scheduledChange,
             ports: {
                 coverageNotices: ports.coverageNotices ?? unwiredCoverageNotices,
                 surplusStep: ports.surplusStep
-            }
+            },
+            afterKeepStep: noticeReturn
         });
+    } else {
+        await noticeReturn();
     }
     const complements = await resumeComplementsS33(
         { principalSubscriptionId: value.subscriptionId, trigger: 'PRINCIPAL_ACTIVE' },

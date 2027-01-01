@@ -343,6 +343,19 @@ export const OUTBOX_LISTING_ENTRIES: readonly EmailCatalogEntry[] = [
                         criterion: 'LAST_FELL_FIRST_BACK'
                     }
                 }
+            },
+            {
+                id: 'with-units',
+                label: 'Un complejo y una ficha común',
+                input: {
+                    payload: {
+                        vertical: 'accommodation',
+                        restoredListingIds: [L1, L2],
+                        notRestoredListingIds: [],
+                        criterion: 'LAST_FELL_FIRST_BACK',
+                        unitListingIds: [L1]
+                    }
+                }
             }
         ]
     }),

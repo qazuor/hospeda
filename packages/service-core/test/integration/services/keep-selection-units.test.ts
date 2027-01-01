@@ -369,6 +369,18 @@ describe('asking again', () => {
         expect(queue.map(({ keepSelection }) => keepSelection)).toEqual([{ [COMPLEX]: [ids[2]] }]);
     });
 
+    it('tells "none in particular" from a choice not made yet (HOS-4114)', async () => {
+        const { seeded, ask } = await seedQueued();
+        const stored = async () =>
+            (await scheduledChangesOf(seeded.predecessor.id)).map((row) => row.keepSelection);
+
+        expect((await ask({})).path).toBe('DOWNGRADE');
+        expect(await stored()).toEqual([{ [COMPLEX]: [] }]);
+
+        expect((await ask()).path).toBe('DOWNGRADE');
+        expect(await stored()).toEqual([null]);
+    });
+
     it('leaves the queued choice when the new one is refused', async () => {
         const { seeded, ask, mutate, ids } = await seedQueued();
 
