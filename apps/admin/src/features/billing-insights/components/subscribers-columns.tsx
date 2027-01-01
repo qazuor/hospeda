@@ -1,20 +1,7 @@
-import { VerticalEnumSchema } from '@repo/schemas';
 import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { useTranslations } from '@/hooks/use-translations';
-import { formatMinorUnits, formatShortDate } from '@/lib/format-helpers';
 import type { SubscriberRow } from '../hooks/useSubscribers';
-
-/** Labels the existing vertical identifiers without treating arbitrary API text as a label. */
-export function useSubscriberVerticalLabel() {
-    const { t } = useTranslations();
-    return (value: string | null) => {
-        if (value === 'agreement') return t('admin-billing.insights.agreement');
-        const vertical = VerticalEnumSchema.safeParse(value);
-        return vertical.success
-            ? t(`admin-billing.subscriptionAdmin.verticals.${vertical.data}`)
-            : t('admin-billing.insights.noData');
-    };
-}
+import { useInsightFormatting, useInsightVerticalLabel } from './insight-format';
 
 /**
  * The situations in which the plan is being charged. `PRICE_UNKNOWN` is one: it is an active
@@ -29,12 +16,8 @@ const CHARGED_SITUATIONS: readonly SubscriberRow['situation'][] = [
 /** Renders the eight cells of a subscriber, using the API's resolved financial values. */
 export function SubscriberCells({ row }: { readonly row: SubscriberRow }) {
     const { t } = useTranslations();
-    const verticalLabel = useSubscriberVerticalLabel();
-    const noData = t('admin-billing.insights.noData');
-    const money = (value: number | null) =>
-        value === null ? noData : formatMinorUnits({ amountMinor: value, currency: 'ARS' });
-    const date = (value: string | null) =>
-        value === null ? noData : formatShortDate({ date: value, locale: 'es-AR' });
+    const verticalLabel = useInsightVerticalLabel();
+    const { noData, money, date } = useInsightFormatting();
     const customer = row.customer;
     const canCharge = CHARGED_SITUATIONS.includes(row.situation);
     // Only its add-ons are charged, and the API does not say when.

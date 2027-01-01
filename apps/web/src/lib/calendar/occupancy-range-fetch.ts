@@ -13,7 +13,7 @@
  * Framework-free: the list call is injected, so it is unit-testable.
  */
 
-import type { AccommodationOccupancy } from '@repo/schemas';
+import type { OwnerAccommodationOccupancy } from '@repo/schemas';
 import { type DateKey, toDateKey } from './occupancy-calendar-grid';
 
 /** Days fetched per continuation step. */
@@ -27,7 +27,8 @@ export type ListOccupancyRange = (params: {
     readonly from: DateKey;
     readonly to: DateKey;
 }) => Promise<
-    { readonly ok: true; readonly rows: readonly AccommodationOccupancy[] } | { readonly ok: false }
+    | { readonly ok: true; readonly rows: readonly OwnerAccommodationOccupancy[] }
+    | { readonly ok: false }
 >;
 
 function shift(date: Date, days: number): Date {
@@ -59,14 +60,14 @@ export async function fetchOccupancyWithContinuation({
      * month's continuation requests running.
      */
     readonly isCancelled?: () => boolean;
-}): Promise<readonly AccommodationOccupancy[] | null> {
+}): Promise<readonly OwnerAccommodationOccupancy[] | null> {
     if (isCancelled()) return null;
     const base = await list({
         from: toDateKey({ date: first }),
         to: toDateKey({ date: shift(last, 1) })
     });
     if (!base.ok) return null;
-    const all: AccommodationOccupancy[] = [...base.rows];
+    const all: OwnerAccommodationOccupancy[] = [...base.rows];
 
     // Forward: while the window's last day is occupied, the stay may go on.
     let edgeKey = toDateKey({ date: last });

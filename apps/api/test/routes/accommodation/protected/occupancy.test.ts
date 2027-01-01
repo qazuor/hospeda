@@ -408,6 +408,31 @@ describe('PATCH /:id/occupancy/batch (protected)', () => {
         expect(body.data.occupancy).toEqual([]);
     });
 
+    // HOS-4609: the named sources must reach the service, and the owner
+    // response schema must not strip the releasable flag.
+    it('passes sources through and returns isReleasable', async () => {
+        mockBatchToggleOccupancy.mockResolvedValue([
+            makeRow({ source: 'AIRBNB', isReleasable: true })
+        ]);
+        const app = buildApp(ownerActor, [protectedBatchOccupancyRoute]);
+        const res = await app.request(`/${ACCOMMODATION_ID}/occupancy/batch`, {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+                accommodationId: ACCOMMODATION_ID,
+                dates: ['2026-07-10'],
+                isBlocked: false,
+                sources: ['AIRBNB']
+            })
+        });
+
+        const body = await res.json();
+        expect(body.data.occupancy[0].isReleasable).toBe(true);
+        expect(mockBatchToggleOccupancy).toHaveBeenCalledWith(
+            expect.objectContaining({ input: expect.objectContaining({ sources: ['AIRBNB'] }) })
+        );
+    });
+
     it('returns 400 for an empty dates array', async () => {
         const app = buildApp(ownerActor, [protectedBatchOccupancyRoute]);
         const res = await app.request(`/${ACCOMMODATION_ID}/occupancy/batch`, {

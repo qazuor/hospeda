@@ -54,6 +54,15 @@ export const clientesSidebar: SidebarInput = {
                 },
                 {
                     type: 'link',
+                    id: 'charges',
+                    label: 'Cobros',
+                    icon: 'CreditCardIcon',
+                    route: '/clientes/cobros',
+                    permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
                     id: 'subscriptions',
                     label: 'Suscripciones',
                     icon: 'ListIcon',

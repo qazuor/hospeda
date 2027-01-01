@@ -16,7 +16,7 @@
 import {
     AccommodationIdSchema,
     AccommodationOccupancyEventUpdateSchema,
-    AccommodationOccupancySchema,
+    OwnerAccommodationOccupancySchema,
     VerticalEnum
 } from '@repo/schemas';
 import { updateOccupancyEvent } from '@repo/service-core';
@@ -27,7 +27,7 @@ import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 const UpdateOccupancyEventResponseSchema = z.object({
-    occupancy: z.array(AccommodationOccupancySchema)
+    occupancy: z.array(OwnerAccommodationOccupancySchema)
 });
 
 /**
