@@ -82,10 +82,13 @@ it.each([
     );
 });
 
-it('keeps the referral reason when staying and clears it after discard', async () => {
-    renderWithProviders(<Harness kind="void" />);
+it.each([
+    'void',
+    'stuck'
+] as const)('%s keeps the reason when staying and clears it after discard', async (kind) => {
+    renderWithProviders(<Harness kind={kind} />);
     const user = userEvent.setup({ delay: null });
-    const getReason = () => screen.getByTestId('referral-void-reason');
+    const getReason = () => screen.getByRole('textbox');
     await user.type(getReason(), 'Draft');
     await user.keyboard('{Escape}');
     await user.click(await screen.findByRole('button', { name: 'Seguir editando' }));

@@ -40,25 +40,36 @@ export const PromoCodeEffectFields = withForm({
                             <Label htmlFor={field.name}>
                                 {t('admin-billing.promoCodes.editor.form.effectKind')}
                             </Label>
-                            <select
-                                id={field.name}
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                                value={field.state.value}
-                                onChange={(event) => {
-                                    const next = event.target.value as PromoCodeFormValues['kind'];
-                                    field.handleChange(next);
-                                    // A system code only makes sense as a discount.
-                                    if (next !== 'DISCOUNT')
-                                        form.setFieldValue('referralReferee', false);
-                                }}
+                            <FieldNotice
+                                name={field.name}
+                                errors={errors}
                             >
-                                <option value="DISCOUNT">
-                                    {t('admin-billing.promoCodes.editor.form.discount')}
-                                </option>
-                                <option value="TRIAL_EXTENSION">
-                                    {t('admin-billing.promoCodes.editor.form.trialExtension')}
-                                </option>
-                            </select>
+                                {(a11y) => (
+                                    <select
+                                        {...a11y}
+                                        id={field.name}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        value={field.state.value}
+                                        onChange={(event) => {
+                                            const next = event.target
+                                                .value as PromoCodeFormValues['kind'];
+                                            field.handleChange(next);
+                                            // A system code only makes sense as a discount.
+                                            if (next !== 'DISCOUNT')
+                                                form.setFieldValue('referralReferee', false);
+                                        }}
+                                    >
+                                        <option value="DISCOUNT">
+                                            {t('admin-billing.promoCodes.editor.form.discount')}
+                                        </option>
+                                        <option value="TRIAL_EXTENSION">
+                                            {t(
+                                                'admin-billing.promoCodes.editor.form.trialExtension'
+                                            )}
+                                        </option>
+                                    </select>
+                                )}
+                            </FieldNotice>
                         </div>
                     )}
                 </form.Field>
@@ -74,28 +85,36 @@ export const PromoCodeEffectFields = withForm({
                                                     'admin-billing.promoCodes.editor.form.discountKind'
                                                 )}
                                             </Label>
-                                            <select
-                                                id={field.name}
-                                                className="h-10 w-full rounded-md border bg-background px-3"
-                                                value={field.state.value}
-                                                onChange={(event) =>
-                                                    field.handleChange(
-                                                        event.target
-                                                            .value as PromoCodeFormValues['discountKind']
-                                                    )
-                                                }
+                                            <FieldNotice
+                                                name={field.name}
+                                                errors={errors}
                                             >
-                                                <option value="PERCENTAGE">
-                                                    {t(
-                                                        'admin-billing.promoCodes.editor.form.percentage'
-                                                    )}
-                                                </option>
-                                                <option value="FIXED">
-                                                    {t(
-                                                        'admin-billing.promoCodes.editor.form.fixed'
-                                                    )}
-                                                </option>
-                                            </select>
+                                                {(a11y) => (
+                                                    <select
+                                                        {...a11y}
+                                                        id={field.name}
+                                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                                        value={field.state.value}
+                                                        onChange={(event) =>
+                                                            field.handleChange(
+                                                                event.target
+                                                                    .value as PromoCodeFormValues['discountKind']
+                                                            )
+                                                        }
+                                                    >
+                                                        <option value="PERCENTAGE">
+                                                            {t(
+                                                                'admin-billing.promoCodes.editor.form.percentage'
+                                                            )}
+                                                        </option>
+                                                        <option value="FIXED">
+                                                            {t(
+                                                                'admin-billing.promoCodes.editor.form.fixed'
+                                                            )}
+                                                        </option>
+                                                    </select>
+                                                )}
+                                            </FieldNotice>
                                         </div>
                                     )}
                                 </form.Field>
@@ -130,33 +149,41 @@ export const PromoCodeEffectFields = withForm({
                                             <Label htmlFor={field.name}>
                                                 {t('admin-billing.promoCodes.editor.form.duration')}
                                             </Label>
-                                            <select
-                                                id={field.name}
-                                                className="h-10 w-full rounded-md border bg-background px-3"
-                                                value={field.state.value}
-                                                onChange={(event) =>
-                                                    field.handleChange(
-                                                        event.target
-                                                            .value as PromoCodeFormValues['durationKind']
-                                                    )
-                                                }
+                                            <FieldNotice
+                                                name={field.name}
+                                                errors={errors}
                                             >
-                                                <option value="FIRST_CHARGE">
-                                                    {t(
-                                                        'admin-billing.promoCodes.editor.form.firstCharge'
-                                                    )}
-                                                </option>
-                                                <option value="N_CHARGES">
-                                                    {t(
-                                                        'admin-billing.promoCodes.editor.form.nCharges'
-                                                    )}
-                                                </option>
-                                                <option value="FOREVER">
-                                                    {t(
-                                                        'admin-billing.promoCodes.editor.form.forever'
-                                                    )}
-                                                </option>
-                                            </select>
+                                                {(a11y) => (
+                                                    <select
+                                                        {...a11y}
+                                                        id={field.name}
+                                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                                        value={field.state.value}
+                                                        onChange={(event) =>
+                                                            field.handleChange(
+                                                                event.target
+                                                                    .value as PromoCodeFormValues['durationKind']
+                                                            )
+                                                        }
+                                                    >
+                                                        <option value="FIRST_CHARGE">
+                                                            {t(
+                                                                'admin-billing.promoCodes.editor.form.firstCharge'
+                                                            )}
+                                                        </option>
+                                                        <option value="N_CHARGES">
+                                                            {t(
+                                                                'admin-billing.promoCodes.editor.form.nCharges'
+                                                            )}
+                                                        </option>
+                                                        <option value="FOREVER">
+                                                            {t(
+                                                                'admin-billing.promoCodes.editor.form.forever'
+                                                            )}
+                                                        </option>
+                                                    </select>
+                                                )}
+                                            </FieldNotice>
                                         </div>
                                     )}
                                 </form.Field>
@@ -234,16 +261,30 @@ export const PromoCodeEffectFields = withForm({
                         <form.Field name="referralReferee">
                             {(field) => (
                                 <div className="space-y-1">
-                                    <label className="flex items-center gap-2">
-                                        <input
-                                            type="checkbox"
-                                            data-testid="promo-code-referral-referee"
-                                            disabled={kind !== 'DISCOUNT'}
-                                            checked={kind === 'DISCOUNT' && field.state.value}
-                                            onChange={(event) =>
-                                                field.handleChange(event.target.checked)
-                                            }
-                                        />
+                                    <label
+                                        className="flex items-center gap-2"
+                                        htmlFor="promo-referral-referee"
+                                    >
+                                        <FieldNotice
+                                            name={field.name}
+                                            errors={errors}
+                                        >
+                                            {(a11y) => (
+                                                <input
+                                                    {...a11y}
+                                                    id="promo-referral-referee"
+                                                    type="checkbox"
+                                                    data-testid="promo-code-referral-referee"
+                                                    disabled={kind !== 'DISCOUNT'}
+                                                    checked={
+                                                        kind === 'DISCOUNT' && field.state.value
+                                                    }
+                                                    onChange={(event) =>
+                                                        field.handleChange(event.target.checked)
+                                                    }
+                                                />
+                                            )}
+                                        </FieldNotice>
                                         {t('admin-billing.promoCodes.editor.form.referralReferee')}
                                     </label>
                                     <p className="text-muted-foreground text-sm">

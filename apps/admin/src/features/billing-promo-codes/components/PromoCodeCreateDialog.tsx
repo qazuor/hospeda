@@ -68,6 +68,8 @@ export function PromoCodeCreateDialog({
         isSubmitting: confirming,
         clearNotice: clearConfirmationNotice
     } = useAppForm({
+        fieldPath: (path) =>
+            path.replace(/^effect\./, '').replace(/^systemPurpose$/, 'referralReferee'),
         schema: z
             .object({})
             .transform((_, ctx): z.input<typeof AdminPromoCodeCreateRequestSchema> => {
@@ -103,6 +105,8 @@ export function PromoCodeCreateDialog({
                 : key('admin-billing.promoCodes.editor.toasts.createError');
         }
     });
+
+    const draftErrors = noticeProps.errors ?? confirmationNoticeProps.errors;
 
     const close = (next: boolean) => {
         if (!next) {
@@ -226,6 +230,10 @@ export function PromoCodeCreateDialog({
                 ) : (
                     <form
                         {...formProps}
+                        onSubmit={(event) => {
+                            clearConfirmationNotice();
+                            void formProps.onSubmit(event);
+                        }}
                         className="flex min-h-0 flex-1 flex-col"
                     >
                         <div
@@ -234,15 +242,18 @@ export function PromoCodeCreateDialog({
                         >
                             <PromoCodeEffectFields
                                 form={form}
-                                errors={errors}
+                                errors={draftErrors ?? errors}
                                 t={key}
                             />
                             <PromoCodeScopeFields
                                 form={form}
-                                errors={errors}
+                                errors={draftErrors ?? errors}
                                 t={key}
                             />
-                            <SubmitNotice {...noticeProps} />
+                            <SubmitNotice
+                                {...noticeProps}
+                                errors={draftErrors}
+                            />
                         </div>
                         <DialogFooter
                             data-testid="promo-code-dialog-footer"

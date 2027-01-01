@@ -13,12 +13,26 @@ export const PromoCodeScopeFields = withForm({
             <>
                 <form.Field name="allVerticals">
                     {(field) => (
-                        <label className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                checked={field.state.value}
-                                onChange={(event) => field.handleChange(event.target.checked)}
-                            />
+                        <label
+                            className="flex items-center gap-2"
+                            htmlFor="promo-all-verticals"
+                        >
+                            <FieldNotice
+                                name={field.name}
+                                errors={errors}
+                            >
+                                {(a11y) => (
+                                    <input
+                                        {...a11y}
+                                        id="promo-all-verticals"
+                                        type="checkbox"
+                                        checked={field.state.value}
+                                        onChange={(event) =>
+                                            field.handleChange(event.target.checked)
+                                        }
+                                    />
+                                )}
+                            </FieldNotice>
                             {t('admin-billing.promoCodes.editor.form.allVerticals')}
                         </label>
                     )}
@@ -36,20 +50,38 @@ export const PromoCodeScopeFields = withForm({
                                         name="verticals"
                                     >
                                         {(field) => (
-                                            <label className="flex items-center gap-2">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={field.state.value.includes(vertical)}
-                                                    onChange={(event) =>
-                                                        field.handleChange(
-                                                            event.target.checked
-                                                                ? [...field.state.value, vertical]
-                                                                : field.state.value.filter(
-                                                                      (value) => value !== vertical
-                                                                  )
-                                                        )
-                                                    }
-                                                />
+                                            <label
+                                                className="flex items-center gap-2"
+                                                htmlFor={`promo-vertical-${vertical}`}
+                                            >
+                                                <FieldNotice
+                                                    name={field.name}
+                                                    errors={errors}
+                                                >
+                                                    {(a11y) => (
+                                                        <input
+                                                            {...a11y}
+                                                            id={`promo-vertical-${vertical}`}
+                                                            type="checkbox"
+                                                            checked={field.state.value.includes(
+                                                                vertical
+                                                            )}
+                                                            onChange={(event) =>
+                                                                field.handleChange(
+                                                                    event.target.checked
+                                                                        ? [
+                                                                              ...field.state.value,
+                                                                              vertical
+                                                                          ]
+                                                                        : field.state.value.filter(
+                                                                              (value) =>
+                                                                                  value !== vertical
+                                                                          )
+                                                                )
+                                                            }
+                                                        />
+                                                    )}
+                                                </FieldNotice>
                                                 {t(
                                                     `admin-billing.promoCodes.editor.verticals.${vertical}`
                                                 )}
@@ -146,24 +178,52 @@ export const PromoCodeScopeFields = withForm({
                 </div>
                 <form.Field name="stackable">
                     {(field) => (
-                        <label className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                checked={field.state.value}
-                                onChange={(event) => field.handleChange(event.target.checked)}
-                            />
+                        <label
+                            className="flex items-center gap-2"
+                            htmlFor="promo-stackable"
+                        >
+                            <FieldNotice
+                                name={field.name}
+                                errors={errors}
+                            >
+                                {(a11y) => (
+                                    <input
+                                        {...a11y}
+                                        id="promo-stackable"
+                                        type="checkbox"
+                                        checked={field.state.value}
+                                        onChange={(event) =>
+                                            field.handleChange(event.target.checked)
+                                        }
+                                    />
+                                )}
+                            </FieldNotice>
                             {t('admin-billing.promoCodes.editor.form.stackable')}
                         </label>
                     )}
                 </form.Field>
                 <form.Field name="usableWithAnotherActive">
                     {(field) => (
-                        <label className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                checked={field.state.value}
-                                onChange={(event) => field.handleChange(event.target.checked)}
-                            />
+                        <label
+                            className="flex items-center gap-2"
+                            htmlFor="promo-usable-with-another"
+                        >
+                            <FieldNotice
+                                name={field.name}
+                                errors={errors}
+                            >
+                                {(a11y) => (
+                                    <input
+                                        {...a11y}
+                                        id="promo-usable-with-another"
+                                        type="checkbox"
+                                        checked={field.state.value}
+                                        onChange={(event) =>
+                                            field.handleChange(event.target.checked)
+                                        }
+                                    />
+                                )}
+                            </FieldNotice>
                             {t('admin-billing.promoCodes.editor.form.usableWithAnother')}
                         </label>
                     )}

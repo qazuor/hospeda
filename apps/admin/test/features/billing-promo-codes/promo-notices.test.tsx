@@ -1,12 +1,86 @@
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import { fireEvent, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import { PromoCodeCreateDialog } from '@/features/billing-promo-codes/components/PromoCodeCreateDialog';
 import { fetchApi } from '@/lib/api/client';
+import { expectErrorLinks, fieldRejection } from '../../helpers/form-error-links';
 import { renderWithProviders } from '../../helpers/render-with-providers';
 
 vi.unmock('@/hooks/use-translations');
 vi.mock('@/lib/api/client', () => ({ fetchApi: vi.fn() }));
+
+it('reopens an abandoned promo review with the original defaults', async () => {
+    function Harness() {
+        const [open, setOpen] = useState(true);
+        return (
+            <>
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                >
+                    Open promo
+                </button>
+                <PromoCodeCreateDialog
+                    open={open}
+                    onOpenChange={setOpen}
+                />
+            </>
+        );
+    }
+    const copy = es.promoCodes.editor;
+    renderWithProviders(<Harness />);
+    fireEvent.change(screen.getByLabelText(copy.form.code), { target: { value: 'NEWCODE' } });
+    fireEvent.change(screen.getByLabelText(copy.form.value), { target: { value: '25' } });
+    fireEvent.click(screen.getByRole('button', { name: copy.review }));
+    await screen.findByTestId('promo-code-confirmation');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descartar y salir' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open promo' }));
+    expect(screen.getByLabelText(copy.form.code)).toHaveValue('');
+    expect(screen.queryByTestId('promo-code-confirmation')).not.toBeInTheDocument();
+});
+
+it.each([
+    'DISCOUNT',
+    'TRIAL_EXTENSION'
+] as const)('links all %s promo fields after coming back from review', async (kind) => {
+    const copy = es.promoCodes.editor;
+    const paths = [
+        'code',
+        'kind',
+        'allVerticals',
+        'verticals',
+        'totalQuota',
+        'validFrom',
+        'validUntil',
+        'stackable',
+        'usableWithAnotherActive',
+        ...(kind === 'DISCOUNT'
+            ? ['discountKind', 'value', 'durationKind', 'durationCharges', 'referralReferee']
+            : ['extensionDays'])
+    ];
+    vi.mocked(fetchApi).mockReset().mockRejectedValue(fieldRejection(paths));
+    renderWithProviders(
+        <PromoCodeCreateDialog
+            open
+            onOpenChange={vi.fn()}
+        />
+    );
+    fireEvent.change(screen.getByLabelText(copy.form.code), { target: { value: 'NEWCODE' } });
+    fireEvent.change(screen.getByLabelText(copy.form.effectKind), { target: { value: kind } });
+    if (kind === 'DISCOUNT') {
+        fireEvent.change(screen.getByLabelText(copy.form.value), { target: { value: '25' } });
+    }
+    fireEvent.click(screen.getByLabelText(copy.form.allVerticals));
+    fireEvent.click(screen.getByLabelText(copy.verticals.accommodation));
+    fireEvent.click(screen.getByRole('button', { name: copy.review }));
+    fireEvent.click(await screen.findByRole('button', { name: copy.create }));
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: copy.back }));
+    await expectErrorLinks(paths);
+});
 
 it('blocks invalid promo drafts, requires the existing confirmation and preserves the draft after a failure', async () => {
     const copy = es.promoCodes.editor;
