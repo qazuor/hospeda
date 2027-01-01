@@ -1344,6 +1344,32 @@
         }
     },
     "agreements": {
+        "response": {
+            "title": "You have a proposal awaiting your response",
+            "body": "Before publishing something not already covered, choose how to continue. Your existing coverage stays the same.",
+            "accept": "Accept proposal",
+            "adjust": "I'd like to adjust something",
+            "message": "Tell us what you would change",
+            "send": "Send request",
+            "sent": "Your request was sent to the team. The proposal remains available.",
+            "continue": "Continue without an agreement",
+            "confirm": "Confirm and continue without an agreement",
+            "interest": "I'm interested",
+            "interestSent": "We notified the team. Your plans stay unchanged and the agreement is not charged yet.",
+            "forgone": "These plans, complements and extras from your proposal are not included when continuing without an agreement:",
+            "closing": "We are closing the payment attempt. Once it is done you can continue from My account.",
+            "continued": "You can now continue without the agreement from My account.",
+            "contact": "Contact Hospeda to continue with the proposal.",
+            "back": "Back to the proposal",
+            "error": "We could not complete the action. Please try again.",
+            "signIn": "Sign in to your account to respond to the proposal.",
+            "consequences": {
+                "SEPARATE_SUBSCRIPTIONS": "Each service has its own subscription and payment. Changes, cancellations and card issues are handled separately.",
+                "PUBLIC_PRICES_APPLY": "Public-plan price changes apply to you; the agreement has its own price.",
+                "BILLING_DATES_MAY_DIFFER": "Payments may fall on different dates.",
+                "BILLING_DATES_DIFFER": "Your payments fall on different dates."
+            }
+        },
         "cancel": {
             "open": "Cancel agreement",
             "heading": "Cancel agreement {{plan}}",

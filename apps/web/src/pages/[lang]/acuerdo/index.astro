@@ -47,4 +47,5 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/acuerdo/`;
 	/>
 	<meta slot="head" name="referrer" content="no-referrer" />
 	<AgreementLinkPage client:load locale={locale} />
+	<p><a href={`/${locale}/auth/signin/?redirect=${encodeURIComponent(`/${locale}/mi-cuenta/suscripcion/`)}`}>{t('billing.agreements.response.signIn')}</a></p>
 </StandaloneLayout>

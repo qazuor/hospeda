@@ -26,6 +26,63 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('agreement endpoint clients', () => {
+    const identity = {
+        agreementId: '11111111-1111-4111-8111-111111111111',
+        versionId: '22222222-2222-4222-8222-222222222222',
+        requestId: '33333333-3333-4333-8333-333333333333'
+    };
+    it.each([
+        [
+            'adjustment',
+            'adjustment-requests',
+            { ...identity, message: ' Change dates ' },
+            { requestId: identity.requestId, createdAt: '2027-01-01T00:00:00Z' }
+        ],
+        ['interest', 'interest', identity, { recorded: true }],
+        [
+            'continueWithout',
+            'continue-without',
+            { ...identity, confirmed: true },
+            { status: 'CLOSING' }
+        ]
+    ] as const)('sends %s only through the owner session and rejects invalid answers', async (operation, path, input, data) => {
+        answer(data);
+        const call = agreementsApi[operation] as (request: unknown) => Promise<unknown>;
+        expect(await call(input)).toEqual({ ok: true, data });
+        const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        expect(url).toBe(
+            `http://api.test/api/v1/protected/billing/agreements/${identity.agreementId}/${path}`
+        );
+        expect(init.credentials).toBe('include');
+        expect(JSON.parse(String(init.body))).toMatchObject({
+            versionId: identity.versionId,
+            requestId: identity.requestId
+        });
+        expect(JSON.parse(String(init.body))).not.toHaveProperty('agreementId');
+        answer({});
+        expect(await call(input)).toMatchObject({ ok: false, error: { code: 'INVALID_RESPONSE' } });
+    });
+    it('reads continuation consequences for the exact version without manufacturing a comparison', async () => {
+        const data = {
+            versionId: identity.versionId,
+            itemsForgone: {
+                lines: [{ vertical: 'accommodation', planName: 'Private plan', complements: [] }],
+                items: ['Photography']
+            },
+            billingConsequences: ['PUBLIC_PRICES_APPLY'],
+            comparison: null
+        };
+        answer(data);
+        expect(await agreementsApi.continuationPreview(identity)).toEqual({ ok: true, data });
+        expect(fetchMock.mock.calls[0]?.[0]).toContain(
+            `/continuation-preview?versionId=${identity.versionId}`
+        );
+        answer({ ...data, comparison: { savings: 500 } });
+        expect(await agreementsApi.continuationPreview(identity)).toMatchObject({
+            ok: false,
+            error: { code: 'INVALID_RESPONSE' }
+        });
+    });
     it.each([
         'resolve',
         'authorize'
