@@ -612,9 +612,11 @@ const hasAmenitiesSection = accommodation.features.length > 0 || accommodation.a
 // amenities in slot 4. A common listing has neither.
 const unitSection = buildUnitGroupSection({ units: accommodation.units, locale });
 const unitFinder = buildUnitFinderData({
+    accommodationId: accommodation.id,
     units: accommodation.units,
     section: unitSection,
-    listingAmenityIds: accommodation.amenities.map(({ amenityId }) => amenityId),
+    // `name` holds the slug of the catalog (SPEC-266).
+    listingAmenities: accommodation.amenities.map(({ amenityId, name }) => ({ amenityId, slug: name })),
     locale
 });
 const requestableUnits = buildRequestableUnits({

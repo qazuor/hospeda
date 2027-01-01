@@ -15,6 +15,8 @@ function group(changes: Partial<UnitFinderGroup> & { readonly id: string }): Uni
         name: changes.id,
         capacity: 4,
         priceMinor: 100_00,
+        bedrooms: null,
+        bathrooms: null,
         available: 1,
         saleMode: 'UNIT',
         amenityIds: [],
@@ -170,5 +172,82 @@ describe('getMaxSelectableGuests', () => {
         expect(getMaxSelectableGuests({ groups: COMPLEX })).toBe(25);
         expect(getMaxSelectableGuests({ groups: [group({ id: 'a', available: 50 })] })).toBe(100);
         expect(getMaxSelectableGuests({ groups: [group({ id: 'a', capacity: null })] })).toBe(0);
+    });
+});
+
+describe('the limits of a search, judged like the server does', () => {
+    const PLAIN = { guests: null, amenityIds: [] } as const;
+    const groups = [
+        group({ id: 'small', capacity: 2, priceMinor: 80_000_00, bedrooms: 1, bathrooms: 1 }),
+        group({ id: 'big', capacity: 6, priceMinor: 80_000_01, bedrooms: 3, bathrooms: 2 }),
+        group({ id: 'silent', capacity: null, priceMinor: null })
+    ];
+
+    it.each([
+        [{ maxPrice: 80_000 }, ['small']],
+        [{ minPrice: 80_000.01 }, ['big']],
+        [{ minPrice: 80_000, maxPrice: 80_000.01 }, ['small', 'big']],
+        [{ maxGuests: 2 }, ['small']],
+        [{ minBedrooms: 2 }, ['big']],
+        [{ maxBedrooms: 1 }, ['small']],
+        [{ minBathrooms: 2 }, ['big']],
+        [{ maxBathrooms: 1 }, ['small']],
+        [{ minBedrooms: 2, maxPrice: 80_000 }, []]
+    ])('with %j leaves %j', (limits, ids) => {
+        expect(resolveUnitFinder({ ...PLAIN, groups, limits }).cardIds).toEqual(ids);
+    });
+
+    it('takes the price of a dorm by the bed', () => {
+        const result = resolveUnitFinder({
+            groups: [DORM, PRIVATE],
+            guests: 4,
+            amenityIds: [],
+            limits: { maxPrice: 20_000 }
+        });
+
+        expect(result).toMatchObject({ kind: 'fit', cardIds: ['dorm'] });
+    });
+});
+
+describe('what is free on some dates', () => {
+    const on = (freeCounts: Readonly<Record<string, number>>, guests: number | null) =>
+        resolveUnitFinder({
+            groups: COMPLEX,
+            guests,
+            amenityIds: [],
+            freeCounts: new Map(Object.entries(freeCounts))
+        });
+
+    it('hides the groups with nothing free, also the ones the answer leaves out', () => {
+        expect(on({ loft: 0, six: 1 }, null)).toMatchObject({ kind: 'fit', cardIds: ['six'] });
+    });
+
+    it('combines only free units', () => {
+        const result = on({ loft: 1, four: 1, six: 1 }, 8);
+
+        expect(options(result).map(({ items }) => items)).toEqual([
+            [
+                { groupId: 'loft', count: 1 },
+                { groupId: 'six', count: 1 }
+            ],
+            [
+                { groupId: 'four', count: 1 },
+                { groupId: 'six', count: 1 }
+            ]
+        ]);
+    });
+
+    it('blames the dates only when they are the reason', () => {
+        expect(on({ loft: 1, four: 1 }, 8).kind).toBe('noFreeRoom');
+        expect(on({}, null).kind).toBe('noFreeRoom');
+        expect(on({ loft: 1 }, 25)).toMatchObject({ kind: 'max', maxGuests: 24 });
+        expect(
+            resolveUnitFinder({
+                groups: COMPLEX,
+                guests: 13,
+                amenityIds: ['tub'],
+                freeCounts: new Map([['six', 2]])
+            }).kind
+        ).toBe('noRoom');
     });
 });
