@@ -565,6 +565,94 @@
                 "unread": "No pudimos revisar el grupo, así que no borramos nada. Probá de nuevo.",
                 "unconfirmed": "No pudimos confirmar si se borró. Probá de nuevo."
             }
+        },
+        "areas": {
+            "title": "Áreas comunes",
+            "help": "El baño y la cocina compartidos van acá.",
+            "add": "Agregar área",
+            "empty": "Todavía no cargaste áreas comunes.",
+            "emptyHint": "Por ejemplo: pileta, parrillero, cocina o baños compartidos.",
+            "full": "Llegaste a {{max}} áreas, que es el máximo.",
+            "edit": "Editar",
+            "editNamed": "Editar {{name}}",
+            "deleteNamed": "Borrar {{name}}",
+            "included": "Incluida",
+            "paidExtra": "Con costo aparte",
+            "saved": "Listo. Guardamos el área.",
+            "deleted": "Listo. Borramos el área.",
+            "leaveUnsaved": "Si salís ahora, se pierde lo que no guardaste.",
+            "leaveUpload": "Hay una foto subiendo. Si salís ahora, se puede perder.",
+            "kinds": {
+                "POOL": "Pileta",
+                "BARBECUE": "Parrilla o quincho",
+                "GARDEN": "Jardín",
+                "PLAYGROUND": "Juegos infantiles",
+                "KITCHEN": "Cocina compartida",
+                "DINING_ROOM": "Comedor",
+                "LIVING_ROOM": "Sala de estar",
+                "BATHROOM": "Baño compartido",
+                "LAUNDRY": "Lavadero",
+                "PARKING": "Estacionamiento",
+                "GYM": "Gimnasio",
+                "SPA": "Spa",
+                "GAMES_ROOM": "Sala de juegos",
+                "COWORKING": "Espacio de trabajo",
+                "BEACH": "Playa",
+                "OTHER": "Otra"
+            },
+            "form": {
+                "createTitle": "Nueva área común",
+                "editTitle": "Editar área común",
+                "kind": "Qué es",
+                "chooseKind": "Elegí una opción",
+                "name": "Nombre",
+                "description": "Descripción",
+                "schedule": "Horario",
+                "scheduleHint": "Por ejemplo: de 9 a 21.",
+                "cost": "Costo",
+                "save": "Guardar",
+                "cancel": "Cancelar",
+                "errors": {
+                    "kind": "Elegí qué es.",
+                    "name": "Escribí un nombre de hasta 80 caracteres.",
+                    "description": "Escribí hasta 500 caracteres.",
+                    "schedule": "Escribí hasta 120 caracteres.",
+                    "isPaidExtra": "Elegí si tiene costo."
+                }
+            },
+            "photos": {
+                "title": "Fotos",
+                "help": "Elegí fotos de la galería de tu ficha o subí nuevas. Las que subís quedan también en la galería.",
+                "upload": "Subir fotos",
+                "uploading": "Subiendo fotos…",
+                "none": "Todavía no hay fotos para elegir.",
+                "loadError": "No pudimos cargar las fotos.",
+                "inOther": "Está en «{{name}}»",
+                "choose": "Foto {{number}}",
+                "state": {
+                    "PENDING": "En revisión",
+                    "REJECTED": "Rechazada"
+                },
+                "uploadError": "No pudimos subir «{{name}}».",
+                "uploadUnconfirmed": "No pudimos confirmar si «{{name}}» se subió. Revisá la galería antes de subirla de nuevo."
+            },
+            "errors": {
+                "listUnread": "No pudimos consultar tus áreas, así que no guardamos nada. Lo que escribiste sigue acá.",
+                "unconfirmed": "No pudimos confirmar si se guardó. Lo que escribiste sigue acá: volvé a guardar para comprobarlo.",
+                "notSaved": "No pudimos guardar. Lo que escribiste sigue acá: probá de nuevo.",
+                "gone": "Esta área ya no existe. Cerrá para ver la lista actualizada.",
+                "photos": "El área quedó guardada, pero no pudimos guardar todas sus fotos. Probá de nuevo.",
+                "photosUnconfirmed": "El área quedó guardada, pero no pudimos confirmar sus fotos. Volvé a guardar para comprobarlo."
+            },
+            "delete": {
+                "action": "Borrar",
+                "title": "Borrar «{{name}}»",
+                "description": "El área deja de mostrarse en tu ficha.",
+                "descriptionPhotos": "El área deja de mostrarse en tu ficha. Sus fotos no se borran: quedan en la galería, sin esta área.",
+                "confirm": "Borrar área",
+                "error": "No pudimos borrar el área. Probá de nuevo.",
+                "unconfirmed": "No pudimos confirmar si se borró. Recargá la página para comprobarlo."
+            }
         }
     },
     "create": {
