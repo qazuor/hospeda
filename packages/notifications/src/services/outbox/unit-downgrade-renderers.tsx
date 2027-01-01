@@ -29,7 +29,15 @@ export type UnitNoticeNamesReader = (input: {
         string,
         { readonly name: string; readonly noun: UnitNoticeNoun }
     >;
-    readonly units: ReadonlyMap<string, { readonly name: string; readonly listingId: string }>;
+    readonly units: ReadonlyMap<
+        string,
+        {
+            readonly name: string;
+            readonly listingId: string;
+            /** Guests do not see it now, even when it holds a place of the plan. */
+            readonly outOfService: boolean;
+        }
+    >;
 }>;
 
 /**
@@ -99,23 +107,36 @@ export function createUnitDowngradeRenderers(input: {
                     const shown = family.listings.flatMap((listing) => {
                         const found = names.listings.get(listing.listingId);
                         if (!found) return [];
-                        const namesOf = (ids: readonly string[]) =>
+                        const unitsOf = (ids: readonly string[]) =>
                             ids.flatMap((id) => {
                                 const unit = names.units.get(id);
-                                return unit?.listingId === listing.listingId ? [unit.name] : [];
+                                return unit?.listingId === listing.listingId ? [unit] : [];
                             });
+                        /** A unit out of service holds its place, but guests do not see it. */
+                        const seen = (ids: readonly string[]) =>
+                            unitsOf(ids).flatMap((one) => (one.outOfService ? [] : [one.name]));
                         const back = new Set(listing.returnedUnitIds);
                         return [
                             {
                                 ...found,
-                                stayed: namesOf(
+                                stayed: seen(
                                     listing.publishedUnitIds.filter((id) => !back.has(id))
                                 ),
-                                returned: namesOf(listing.returnedUnitIds),
-                                stored: namesOf(listing.storedUnitIds)
+                                returned: seen(listing.returnedUnitIds),
+                                outOfService: unitsOf(listing.publishedUnitIds).flatMap((one) =>
+                                    one.outOfService ? [one.name] : []
+                                ),
+                                hasChanged:
+                                    unitsOf([...listing.returnedUnitIds, ...listing.storedUnitIds])
+                                        .length > 0,
+                                stored: unitsOf(listing.storedUnitIds).map(({ name }) => name)
                             }
                         ].filter(
-                            (one) => one.stayed.length + one.returned.length + one.stored.length
+                            (one) =>
+                                one.stayed.length +
+                                one.returned.length +
+                                one.outOfService.length +
+                                one.stored.length
                         );
                     });
                     return shown.length > 0
@@ -124,7 +145,7 @@ export function createUnitDowngradeRenderers(input: {
                 }
             );
             const changed = families.some((family) =>
-                family.listings.some(({ stored, returned }) => stored.length + returned.length > 0)
+                family.listings.some(({ hasChanged }) => hasChanged)
             );
             if (!changed) throw new OutboxMailObsoleteError('Every unit that changed is gone');
             return {

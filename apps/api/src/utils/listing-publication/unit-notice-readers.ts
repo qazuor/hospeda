@@ -55,7 +55,8 @@ export const readUnitNoticeNames: UnitNoticeNamesReader = async ({
                   .select({
                       id: accommodationUnits.id,
                       name: accommodationUnits.name,
-                      listingId: accommodationUnits.accommodationId
+                      listingId: accommodationUnits.accommodationId,
+                      outOfService: accommodationUnits.outOfService
                   })
                   .from(accommodationUnits)
                   .innerJoin(
@@ -74,7 +75,7 @@ export const readUnitNoticeNames: UnitNoticeNamesReader = async ({
         listings: new Map(
             listings.map(({ id, name, unitNoun }) => [id, { name, noun: wordOf(unitNoun) }])
         ),
-        units: new Map(units.map(({ id, name, listingId }) => [id, { name, listingId }]))
+        units: new Map(units.map(({ id, ...unit }) => [id, unit]))
     };
 };
 

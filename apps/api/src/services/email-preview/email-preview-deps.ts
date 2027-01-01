@@ -94,7 +94,11 @@ export const previewReadUnitNames: UnitNoticeNamesReader = async ({ listingIds, 
         units: new Map(
             unitIds.map((id, index) => [
                 id,
-                { name: `Cabaña ${index + 1}`, listingId: lastUnits.get(id) ?? firstListing }
+                {
+                    name: `Cabaña ${index + 1}`,
+                    listingId: lastUnits.get(id) ?? firstListing,
+                    outOfService: false
+                }
             ])
         )
     };

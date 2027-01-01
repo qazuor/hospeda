@@ -17,9 +17,23 @@ const ids = (prefix: string, count: number) =>
     Array.from({ length: count }, (_, index) => `${prefix}${index + 1}`);
 
 type Names = Awaited<ReturnType<UnitNoticeNamesReader>>;
-const namesOf = (units: readonly string[], listings = ['A'], noun = CABIN): Names => ({
+const namesOf = (
+    units: readonly string[],
+    listings = ['A'],
+    noun = CABIN,
+    outOfService: readonly string[] = []
+): Names => ({
     listings: new Map(listings.map((id) => [id, { name: `Complejo ${id}`, noun }])),
-    units: new Map(units.map((id) => [id, { name: `Unidad ${id}`, listingId: listings[0] ?? '' }]))
+    units: new Map(
+        units.map((id) => [
+            id,
+            {
+                name: `Unidad ${id}`,
+                listingId: listings[0] ?? '',
+                outOfService: outOfService.includes(id)
+            }
+        ])
+    )
 });
 
 function renderers(input: {
@@ -155,7 +169,9 @@ describe('units that stayed and units that were stored', () => {
         const { html, subject } = await render(APPLIED, applied({}, { storedUnitIds: ['s1'] }), {
             names: {
                 listings: new Map([['A', { name: '<b>Ficha</b>', noun: CABIN }]]),
-                units: new Map([['s1', { name: '<img src=x>', listingId: 'A' }]])
+                units: new Map([
+                    ['s1', { name: '<img src=x>', listingId: 'A', outOfService: false }]
+                ])
             }
         });
         expect(html).toContain('&lt;img src=x&gt;');
@@ -172,14 +188,54 @@ describe('units that stayed and units that were stored', () => {
                 names: {
                     listings: new Map([['A', { name: 'Complejo', noun: CABIN }]]),
                     units: new Map([
-                        ['s1', { name: 'Uno', listingId: 'A' }],
-                        ['foreign', { name: 'Ajena', listingId: 'Z' }]
+                        ['s1', { name: 'Uno', listingId: 'A', outOfService: false }],
+                        ['foreign', { name: 'Ajena', listingId: 'Z', outOfService: false }]
                     ])
                 }
             }
         );
         expect(subject).toBe('Guardamos 1 cabaña por el cupo de tu plan');
         expect(html).not.toContain('Ajena');
+    });
+
+    it('a unit out of service keeps its place, but is not told as shown', async () => {
+        const { html, subject } = await render(
+            APPLIED,
+            applied({}, { publishedUnitIds: ['k1', 'k2'], storedUnitIds: ['s1'] }),
+            { names: namesOf(['k1', 'k2', 's1'], ['A'], CABIN, ['k1']) }
+        );
+        expect(subject).toBe('Guardamos 1 cabaña por el cupo de tu plan');
+        expect(html).toContain('Sigue en tu ficha 1 cabaña:</strong> Unidad k2.');
+        expect(html).toContain(
+            'no se ve, por estar fuera de servicio, 1 cabaña:</strong> Unidad k1.'
+        );
+        expect(html).not.toContain('La ficha no se ve');
+    });
+
+    it('says that the listing is not shown when nothing it keeps is in service', async () => {
+        const { html } = await render(
+            APPLIED,
+            applied({}, { publishedUnitIds: ['k1'], storedUnitIds: ['s1'] }),
+            { names: namesOf(['k1', 's1'], ['A'], CABIN, ['k1']) }
+        );
+        expect(html).not.toContain('en tu ficha');
+        expect(html).toContain('La ficha no se ve mientras no tenga algo en servicio');
+    });
+
+    it('does not announce as shown one that came back out of service', async () => {
+        const { html, subject } = await render(
+            APPLIED,
+            applied(
+                { limit: null, keptBy: null },
+                { publishedUnitIds: ['k1', 'r1'], returnedUnitIds: ['r1'] }
+            ),
+            { names: namesOf(['k1', 'r1'], ['A'], CABIN, ['r1']) }
+        );
+        expect(subject).toBe('Cambió el cupo de tu plan');
+        expect(html).not.toContain('Vuelve a tu ficha');
+        expect(html).toContain(
+            'no se ve, por estar fuera de servicio, 1 cabaña:</strong> Unidad r1.'
+        );
     });
 
     it('with every changed unit gone there is nothing to send', async () => {

@@ -174,6 +174,22 @@ describe('the email of an applied change', () => {
         expect(html).toContain('Se guardaron 10 cabañas:');
     });
 
+    it('reads which units are out of service (AC-16.17)', async () => {
+        const { ownerId } = await ownerWithQueued({ target: { [COMPLEX]: 1 }, hours: -1 });
+        const { published } = await agedUnits({ ownerId, published: 4 });
+        await getDb()
+            .update(accommodationUnits)
+            .set({ outOfService: true })
+            .where(eq(accommodationUnits.id, published[0] ?? ''));
+
+        await runJob();
+
+        const { html } = await render((await mailsOf(ownerId, APPLIED))[0]);
+        expect(html).not.toContain('Sigue en tu ficha');
+        expect(html).toContain('no se ve, por estar fuera de servicio, 1 cabaña:');
+        expect(html).toContain('La ficha no se ve mientras');
+    });
+
     it('with a choice, the step, the listener and a later recalculation send one', async () => {
         const { ownerId, changeId } = await ownerWithQueued({
             target: { [COMPLEX]: 2 },

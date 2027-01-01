@@ -15,6 +15,10 @@ export interface UnitDowngradeAppliedListing {
     /** Units that were on the listing and stay. */
     readonly stayed: readonly string[];
     readonly returned: readonly string[];
+    /** Units that hold a place, but nobody sees until they are back in service. */
+    readonly outOfService: readonly string[];
+    /** A unit was stored or came back, in service or not. */
+    readonly hasChanged: boolean;
     readonly stored: readonly string[];
 }
 
@@ -71,7 +75,9 @@ export function buildUnitDowngradeAppliedSubject(input: {
 }): string {
     const stored = total(input.families, 'stored');
     if (stored) return `Guardamos ${stored} por el cupo de tu plan`;
-    return `Vuelve a verse en tu ficha: ${total(input.families, 'returned') ?? ''}`.trim();
+    const returned = total(input.families, 'returned');
+    // Only units out of service came back: nobody sees them yet.
+    return returned ? `Vuelve a verse en tu ficha: ${returned}` : 'Cambió el cupo de tu plan';
 }
 
 function NameLine({
@@ -110,36 +116,52 @@ export function UnitDowngradeApplied({ families, subscriptionUrl }: UnitDowngrad
                     <Text>{capLine(family)}</Text>
                     {family.keptBy &&
                     family.listings.some(
-                        ({ stayed, returned }) => stayed.length + returned.length > 0
+                        ({ stayed, returned, outOfService }) =>
+                            stayed.length + returned.length + outOfService.length > 0
                     ) ? (
                         <Text>{KEPT_BY_COPY[family.keptBy]}</Text>
                     ) : null}
-                    {family.listings.map(({ name, noun, stayed, returned, stored }, index) => (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: two listings may share a name and the list never changes.
-                        <div key={`${name}-${index}`}>
-                            <Text>
-                                <strong>{name}</strong>
-                            </Text>
-                            <NameLine
-                                one="Sigue en tu ficha"
-                                many="Siguen en tu ficha"
-                                names={stayed}
-                                noun={noun}
-                            />
-                            <NameLine
-                                one="Vuelve a tu ficha"
-                                many="Vuelven a tu ficha"
-                                names={returned}
-                                noun={noun}
-                            />
-                            <NameLine
-                                one="Se guardó"
-                                many="Se guardaron"
-                                names={stored}
-                                noun={noun}
-                            />
-                        </div>
-                    ))}
+                    {family.listings.map(
+                        ({ name, noun, stayed, returned, outOfService, stored }, index) => (
+                            // biome-ignore lint/suspicious/noArrayIndexKey: two listings may share a name and the list never changes.
+                            <div key={`${name}-${index}`}>
+                                <Text>
+                                    <strong>{name}</strong>
+                                </Text>
+                                <NameLine
+                                    one="Sigue en tu ficha"
+                                    many="Siguen en tu ficha"
+                                    names={stayed}
+                                    noun={noun}
+                                />
+                                <NameLine
+                                    one="Vuelve a tu ficha"
+                                    many="Vuelven a tu ficha"
+                                    names={returned}
+                                    noun={noun}
+                                />
+                                <NameLine
+                                    one="Conserva su lugar pero no se ve, por estar fuera de servicio,"
+                                    many="Conservan su lugar pero no se ven, por estar fuera de servicio,"
+                                    names={outOfService}
+                                    noun={noun}
+                                />
+                                {outOfService.length > 0 &&
+                                stayed.length + returned.length === 0 ? (
+                                    <Text>
+                                        La ficha no se ve mientras no tenga algo en servicio para
+                                        mostrar.
+                                    </Text>
+                                ) : null}
+                                <NameLine
+                                    one="Se guardó"
+                                    many="Se guardaron"
+                                    names={stored}
+                                    noun={noun}
+                                />
+                            </div>
+                        )
+                    )}
                 </div>
             ))}
             {total(families, 'stored') ? (
