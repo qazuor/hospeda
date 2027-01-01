@@ -39,12 +39,16 @@ export function useAppForm<Input extends object, Output>({
     schema,
     defaultValues,
     onSave,
-    onSaveError
+    onSaveError,
+    resetOnSuccess = true,
+    fieldPath = (path) => path
 }: {
     readonly schema: ZodType<Output, Input>;
     readonly defaultValues: NoInfer<Input>;
     readonly onSave: (values: Output) => Promise<void> | void;
     readonly onSaveError?: OnAppFormSaveError;
+    readonly resetOnSuccess?: boolean;
+    readonly fieldPath?: (path: string, values: NoInfer<Input>) => string;
 }) {
     const { t } = useTranslations();
     const translate = (key: string, params?: Record<string, unknown>) =>
@@ -55,6 +59,7 @@ export function useAppForm<Input extends object, Output>({
         return message === key ? invalidValue : message;
     };
     const ref = useRef<HTMLFormElement>(null);
+    const submitting = useRef(false);
     const [blocked, setBlocked] = useState<BlockedSubmission | null>(null);
     const form = formHook.useAppForm({
         defaultValues,
@@ -64,7 +69,11 @@ export function useAppForm<Input extends object, Output>({
             const errors = new Map<string, string>();
             for (const [path, { errors: issues }] of Object.entries<{ errors: unknown }>(fields)) {
                 const key = fieldErrorText({ errors: issues });
-                if (key) errors.set(path || '_form', translateIssue(key));
+                if (key)
+                    errors.set(
+                        fieldPath(path || '_form', formApi.state.values),
+                        translateIssue(key)
+                    );
             }
             const formKey = fieldErrorText({ errors: formErrors.errors });
             if (formKey) {
@@ -90,27 +99,42 @@ export function useAppForm<Input extends object, Output>({
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         event.stopPropagation();
-        if (form.state.isSubmitting) return;
+        if (submitting.current || form.state.isSubmitting) return;
+        submitting.current = true;
         setBlocked(null);
         try {
+            // Transforms can report issues on paths not registered as Fields. Revalidate
+            // those before TanStack checks existing field errors on a retry.
+            if (form.state.submissionAttempts > 0 && !form.state.isValid) {
+                await form.validate('submit');
+            }
             await form.handleSubmit();
-            if (form.state.isSubmitSuccessful) form.reset();
+            if (resetOnSuccess && form.state.isSubmitSuccessful) form.reset();
         } catch (error) {
             const attempt = form.state.submissionAttempts;
             const customMessage = onSaveError?.({ error });
-            const errors =
-                customMessage || !isApiError(error)
-                    ? {}
-                    : parseApiValidationErrors({
-                          error: error.body,
-                          t: translate,
-                          untranslatedMessage: invalidValue
-                      });
+            const errors = isApiError(error)
+                ? parseApiValidationErrors({
+                      error: error.body,
+                      t: translate,
+                      untranslatedMessage: invalidValue
+                  })
+                : {};
             setBlocked(
                 Object.keys(errors).length > 0
-                    ? { attempt, errors }
+                    ? {
+                          attempt,
+                          errors: Object.fromEntries(
+                              Object.entries(errors).map(([path, text]) => [
+                                  fieldPath(path, form.state.values),
+                                  text
+                              ])
+                          )
+                      }
                     : { attempt, message: customMessage ?? t('error.form.save-failed') }
             );
+        } finally {
+            submitting.current = false;
         }
     }
 
@@ -119,6 +143,7 @@ export function useAppForm<Input extends object, Output>({
         formProps: { ref, noValidate: true, onSubmit: handleSubmit },
         noticeProps: { formRef: ref, errors: blocked?.errors, message: blocked?.message },
         errors: blocked?.errors ?? EMPTY_ERRORS,
+        clearNotice: () => setBlocked(null),
         isSubmitting
     };
 }

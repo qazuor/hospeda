@@ -1,7 +1,6 @@
 import type { TranslationKey } from '@repo/i18n';
 import { AdminReferralRewardResolveRequestSchema } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -17,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
+import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import { adminLogger } from '@/utils/logger';
 import {
     type StuckReferralRewardOperation,
@@ -40,6 +40,19 @@ const TOAST_KEYS: Readonly<Record<StuckReferralRewardOperation, string>> = {
     retry: 'rewardRetried'
 };
 
+const stuckRewardFormSchema = z
+    .object({
+        reason: z
+            .string()
+            .trim()
+            .refine(
+                (reason) =>
+                    AdminReferralRewardResolveRequestSchema.shape.reason.safeParse(reason).success,
+                'admin-billing.referrals.stuckReward.reasonRequired'
+            )
+    })
+    .pipe(AdminReferralRewardResolveRequestSchema);
+
 /**
  * Confirmation dialog of the two actions on a stuck reward (HOS-3105): "mark
  * applied" (the operator verified the provider) and "retry". Both require a
@@ -55,46 +68,36 @@ export function ReferralStuckRewardDialog({
     const { t } = useTranslations();
     const { addToast } = useToast();
     const resolve = useResolveStuckReferralRewardMutation();
-    const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const key = (value: string) => t(value as TranslationKey);
     const base = BASE_KEYS[target?.operation ?? 'mark-applied'];
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting, clearNotice } = useAppForm({
+        schema: stuckRewardFormSchema,
         defaultValues: { reason: '' },
-        onSubmit: async ({ value }) => {
+        onSave: async ({ reason }) => {
             if (!target) return;
-            setErrorMessage(null);
-            const parsed = AdminReferralRewardResolveRequestSchema.safeParse({
-                reason: value.reason.trim()
+            await resolve.mutateAsync({
+                rewardId: target.rewardId,
+                operation: target.operation,
+                reason
             });
-            if (!parsed.success) {
-                setErrorMessage(key('admin-billing.referrals.stuckReward.reasonRequired'));
-                return;
-            }
-            try {
-                await resolve.mutateAsync({
-                    rewardId: target.rewardId,
-                    operation: target.operation,
-                    reason: parsed.data.reason
-                });
-                const toastKey = TOAST_KEYS[target.operation];
-                addToast({
-                    title: key(`admin-billing.referrals.toasts.${toastKey}Title`),
-                    message: key(`admin-billing.referrals.toasts.${toastKey}Message`),
-                    variant: 'success'
-                });
-                form.reset();
-                onOpenChange(false);
-            } catch (error) {
-                adminLogger.error('[ReferralStuckRewardDialog] Failed to resolve', {
-                    target,
-                    error
-                });
-                const rejection = isApiError(error)
-                    ? (error.body as { error?: { reason?: unknown } } | undefined)?.error?.reason
-                    : undefined;
-                setErrorMessage(referralRejectionLabel({ reason: rejection, t: key }));
-            }
+            const toastKey = TOAST_KEYS[target.operation];
+            addToast({
+                title: key(`admin-billing.referrals.toasts.${toastKey}Title`),
+                message: key(`admin-billing.referrals.toasts.${toastKey}Message`),
+                variant: 'success'
+            });
+            onOpenChange(false);
+        },
+        onSaveError: ({ error }) => {
+            adminLogger.error('[ReferralStuckRewardDialog] Failed to resolve', {
+                target,
+                error
+            });
+            const rejection = isApiError(error)
+                ? (error.body as { error?: { reason?: unknown } } | undefined)?.error?.reason
+                : undefined;
+            return referralRejectionLabel({ reason: rejection, t: key });
         }
     });
 
@@ -103,7 +106,7 @@ export function ReferralStuckRewardDialog({
         isDirty: () => form.state.isDirty,
         onOpenChange: (open) => {
             if (!open) {
-                setErrorMessage(null);
+                clearNotice();
                 form.reset();
             }
             onOpenChange(open);
@@ -122,10 +125,7 @@ export function ReferralStuckRewardDialog({
                 </DialogHeader>
                 <form
                     className="space-y-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void form.handleSubmit();
-                    }}
+                    {...formProps}
                 >
                     <form.Field name="reason">
                         {(field) => (
@@ -133,17 +133,27 @@ export function ReferralStuckRewardDialog({
                                 <Label htmlFor="referral-stuck-reason">
                                     {key(`${base}.reasonLabel`)}
                                 </Label>
-                                <Textarea
-                                    id="referral-stuck-reason"
-                                    data-testid="referral-stuck-reason"
-                                    placeholder={key(`${base}.reasonPlaceholder`)}
-                                    value={field.state.value}
-                                    onChange={(event) => field.handleChange(event.target.value)}
-                                />
+                                <FieldNotice
+                                    name={field.name}
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <Textarea
+                                            {...props}
+                                            id="referral-stuck-reason"
+                                            data-testid="referral-stuck-reason"
+                                            placeholder={key(`${base}.reasonPlaceholder`)}
+                                            value={field.state.value}
+                                            onChange={(event) =>
+                                                field.handleChange(event.target.value)
+                                            }
+                                        />
+                                    )}
+                                </FieldNotice>
                             </div>
                         )}
                     </form.Field>
-                    {errorMessage ? <p role="alert">{errorMessage}</p> : null}
+                    <SubmitNotice {...noticeProps} />
                     <DialogFooter>
                         <Button
                             type="button"
@@ -155,7 +165,7 @@ export function ReferralStuckRewardDialog({
                         <Button
                             type="submit"
                             data-testid="referral-stuck-confirm"
-                            disabled={resolve.isPending || target === null}
+                            disabled={isSubmitting || resolve.isPending || target === null}
                         >
                             {key(`${base}.confirm`)}
                         </Button>
