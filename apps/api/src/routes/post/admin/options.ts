@@ -1,5 +1,5 @@
 import { buildSearchCondition, PostModel } from '@repo/db';
-import { EntityOptionsListSchema, EntityOptionsQuerySchema } from '@repo/schemas';
+import { EntityOptionsListSchema, EntityOptionsQuerySchema, PermissionEnum } from '@repo/schemas';
 import { createAdminRoute } from '../../../utils/route-factory';
 
 const posts = new PostModel();
@@ -12,6 +12,8 @@ export const adminPostOptionsRoute = createAdminRoute({
     description:
         'Returns post identities matching the title, including drafts but excluding deleted posts.',
     tags: ['Posts'],
+    // The same permission as the admin list these identities come from.
+    requiredPermissions: [PermissionEnum.POST_VIEW_ALL],
     requestQuery: EntityOptionsQuerySchema.shape,
     responseSchema: EntityOptionsListSchema,
     options: { customRateLimit: { requests: 120, windowMs: 60000 } },

@@ -32,13 +32,19 @@ beforeEach(() => {
     });
 });
 
-function appFor(panel: boolean) {
+const PANEL_READER = [
+    PermissionEnum.ACCESS_PANEL_ADMIN,
+    PermissionEnum.POST_VIEW_ALL,
+    PermissionEnum.HOST_TRADE_VIEW_ALL
+];
+
+function appFor(permissions: readonly PermissionEnum[]) {
     const app = new Hono<AppBindings>();
     app.use(async (ctx, next) => {
         ctx.set('actor', {
             id: identity.id,
             roles: [RoleEnum.EDITOR],
-            permissions: panel ? [PermissionEnum.ACCESS_PANEL_ADMIN] : [],
+            permissions: [...permissions],
             emailVerified: true
         });
         await next();
@@ -62,7 +68,7 @@ it.each([
     read,
     where
 }) => {
-    const response = await appFor(true).request(`${path}?q=litoral&limit=5`);
+    const response = await appFor(PANEL_READER).request(`${path}?q=litoral&limit=5`);
     expect(response.status).toBe(200);
     const { data } = await response.json();
     const expected = { items: [{ ...identity, label: 'Notas del litoral' }] };
@@ -75,8 +81,12 @@ it.each([
 });
 
 it('rejects unauthorized or invalid requests before reading options', async () => {
-    expect((await appFor(false).request('/posts/options')).status).toBe(403);
-    expect((await appFor(true).request('/host-trades/options?limit=101')).status).toBe(400);
+    expect((await appFor([]).request('/posts/options')).status).toBe(403);
+    // Entering the panel is not enough to read these catalogs.
+    const panelOnly = appFor([PermissionEnum.ACCESS_PANEL_ADMIN]);
+    expect((await panelOnly.request('/posts/options')).status).toBe(403);
+    expect((await panelOnly.request('/host-trades/options')).status).toBe(403);
+    expect((await appFor(PANEL_READER).request('/host-trades/options?limit=101')).status).toBe(400);
     expect(calls.posts).not.toHaveBeenCalled();
     expect(calls.hostTrades).not.toHaveBeenCalled();
 });
