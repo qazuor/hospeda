@@ -1,10 +1,15 @@
 import type { TranslationKey } from '@repo/i18n';
-import { AgreementProblemCodeSchema, PRIVATE_PLAN_COMPLEMENT_REFUSALS } from '@repo/schemas';
+import {
+    AgreementProblemCodeSchema,
+    PRIVATE_PLAN_COMPLEMENT_REFUSALS,
+    REGISTER_MANUAL_PAYMENT_REJECTIONS
+} from '@repo/schemas';
 import { z } from 'zod';
 import { isApiError } from '@/lib/errors';
 
 const reasons = new Set<string>([
     ...AgreementProblemCodeSchema.options,
+    ...REGISTER_MANUAL_PAYMENT_REJECTIONS,
     'ACCOUNT_ALREADY_CLAIMED',
     'ADMINISTRATIVE_ACTION_FORBIDDEN',
     'AGREEMENT_RESPONSE_REQUIRED',

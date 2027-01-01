@@ -292,7 +292,9 @@ export const AdminAgreementDetailResponseSchema = z.strictObject({
             status: AdminSubscriptionStatusSchema,
             nextChargeAt: z.string().datetime().nullable(),
             graceEndsAt: z.string().datetime().nullable(),
-            serviceEndsAt: z.string().datetime().nullable()
+            serviceEndsAt: z.string().datetime().nullable(),
+            /** When the paid service would end if staff scheduled the end now; ACTIVE payers only. */
+            endsIfScheduledAt: z.string().datetime().nullable()
         })
         .nullable(),
     /** MANUAL only: the installment the "Payments" block registers or declares unpaid (AC-12.39). */

@@ -35,7 +35,9 @@ import {
 } from '@repo/schemas';
 import {
     childDisagrees,
+    computeS11ServiceEnd,
     readAgreementOpenInstallment,
+    readS11ServiceEndFacts,
     resolveAgreementPayer,
     resolveAgreementPayers,
     ServiceError
@@ -200,6 +202,13 @@ export async function readAdminAgreement(input: {
         .where(inArray(agreementVersionItems.agreementVersionId, versionIds))
         .orderBy(asc(agreementVersionItems.position));
     const payer = await resolveAgreementPayer({ tx: db, agreementId: agreement.id });
+    const endsIfScheduledAt =
+        payer?.status === 'ACTIVE'
+            ? computeS11ServiceEnd({
+                  now: input.now,
+                  ...(await readS11ServiceEndFacts({ tx: db, subscription: payer }))
+              }).serviceEndsAt
+            : null;
     const children = payer
         ? await db
               .select()
@@ -295,7 +304,8 @@ export async function readAdminAgreement(input: {
                   status: payer.status,
                   nextChargeAt: payer.nextChargeAt?.toISOString() ?? null,
                   graceEndsAt: payer.graceEndsAt?.toISOString() ?? null,
-                  serviceEndsAt: payer.serviceEndsAt?.toISOString() ?? null
+                  serviceEndsAt: payer.serviceEndsAt?.toISOString() ?? null,
+                  endsIfScheduledAt: endsIfScheduledAt?.toISOString() ?? null
               }
             : null,
         openInstallment: open && installment ? { ...open, manualPaymentId: installment.id } : null,

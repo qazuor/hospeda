@@ -14,8 +14,10 @@ import { AgreementTermsSummary } from '../AgreementTermsSummary';
 import { AgreementVersionsTable } from '../AgreementVersionsTable';
 import { AgreementChildrenTable } from './AgreementChildrenTable';
 import { AgreementCustomerCard } from './AgreementCustomerCard';
+import { AgreementEndDialog } from './AgreementEndDialog';
 import { AgreementLinkBlock } from './AgreementLinkBlock';
 import { AgreementPaymentsBlock } from './AgreementPaymentsBlock';
+import { AgreementRealignBlock } from './AgreementRealignBlock';
 
 /** Keeps permission failures from mounting the query or any action. */
 export function AgreementDetailScreen({ agreementId }: { readonly agreementId: string }) {
@@ -98,6 +100,14 @@ function AgreementDetail({ agreementId }: { readonly agreementId: string }) {
                 )}
             </section>
             <AgreementChildrenTable subscriptions={detail.children} />
+            <AgreementRealignBlock
+                key={`realign-${agreementId}`}
+                detail={detail}
+            />
+            <AgreementEndDialog
+                key={`end-${agreementId}`}
+                detail={detail}
+            />
             {detail.openMarks.length > 0 && (
                 <section>
                     <h2>{t('admin-billing.agreements.detail.marks')}</h2>
@@ -123,7 +133,11 @@ function AgreementDetail({ agreementId }: { readonly agreementId: string }) {
                 </section>
             )}
             {current?.paymentMethod === 'MANUAL' && (
-                <AgreementPaymentsBlock installment={detail.openInstallment} />
+                <AgreementPaymentsBlock
+                    key={`payments-${agreementId}`}
+                    detail={detail}
+                    paymentMethod={current.paymentMethod}
+                />
             )}
             {!offered && (
                 <p>
