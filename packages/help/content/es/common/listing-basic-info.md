@@ -52,7 +52,7 @@ covers:
 entryFor:
   - "section:venue.datos"
   - "section:experience.datos"
-reviewedAt: "2026-12-27"
+reviewedAt: "2027-01-01"
 ---
 
 ## Qué podés hacer
@@ -64,7 +64,7 @@ Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio 
 1. Entrá a {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}} y tocá «Editar» en la tarjeta.
 2. Abrí «Información básica».
 3. Cambiá el nombre, la «Ciudad / Destino», la «Categoría», el «Resumen», la «Descripción» o, si tu plan lo incluye, la «Descripción ampliada».
-4. En un comercio, elegí también sus «Rubros».
+4. En un comercio, elegí también sus «Rubros». Si su categoría admite uno solo, aparece como dato fijo y no hay nada que elegir.
 5. En una experiencia, si se ofrece en más de una ciudad, sumá «Otros destinos donde se ofrece».
 6. Si la ficha ya está publicada y cambiaste el nombre, decidí si tildás «Cambiar igual la dirección web para que siga este nuevo nombre».
 7. Tocá «Guardar cambios».
