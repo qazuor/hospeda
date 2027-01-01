@@ -14,7 +14,7 @@
  * `occupancy-calendar-grid.ts`.
  */
 
-import type { AccommodationOccupancy } from '@repo/schemas';
+import type { OwnerAccommodationOccupancy } from '@repo/schemas';
 import { OccupancySourceEnum } from '@repo/schemas';
 import type { DateKey } from './occupancy-calendar-grid';
 
@@ -41,9 +41,9 @@ export const OCCUPANCY_SOURCE_PRIORITY: readonly OccupancySourceEnum[] = [
 export function groupOccupancyRowsByDate({
     rows
 }: {
-    readonly rows: readonly AccommodationOccupancy[];
-}): Record<DateKey, readonly AccommodationOccupancy[]> {
-    const grouped: Record<DateKey, AccommodationOccupancy[]> = {};
+    readonly rows: readonly OwnerAccommodationOccupancy[];
+}): Record<DateKey, readonly OwnerAccommodationOccupancy[]> {
+    const grouped: Record<DateKey, OwnerAccommodationOccupancy[]> = {};
     for (const row of rows) {
         const existing = grouped[row.date];
         if (existing) {
@@ -70,11 +70,29 @@ export function groupOccupancyRowsByDate({
 export function resolvePrimaryOccupancyRow({
     rows
 }: {
-    readonly rows: readonly AccommodationOccupancy[];
-}): AccommodationOccupancy | undefined {
+    readonly rows: readonly OwnerAccommodationOccupancy[];
+}): OwnerAccommodationOccupancy | undefined {
     for (const source of OCCUPANCY_SOURCE_PRIORITY) {
         const match = rows.find((row) => row.source === source);
         if (match) return match;
     }
     return rows[0];
+}
+
+/**
+ * Whether the host may free a day by hand (HOS-4609): it holds a row of a
+ * calendar no longer connected and no row of a connected one (which would keep
+ * the day blocked anyway).
+ *
+ * @param params - The rows for a single date (possibly empty).
+ */
+export function isDayReleasable({
+    rows
+}: {
+    readonly rows: readonly OwnerAccommodationOccupancy[];
+}): boolean {
+    return (
+        rows.some((row) => row.isReleasable === true) &&
+        rows.every((row) => row.isReleasable === true || row.source === OccupancySourceEnum.MANUAL)
+    );
 }
