@@ -77,6 +77,12 @@ const titlesIn = (source: string): string[] => {
 };
 
 describe('titles taken from the menu', () => {
+    it('names the calendar screen Calendarios', () => {
+        expect(menuTitle({ route: '/plataforma/calendarios' })).toBe('Calendarios');
+    });
+    it('names the cron run history Corridas', () => {
+        expect(menuTitle({ route: '/plataforma/corridas' })).toBe('Corridas');
+    });
     it.each(RENAMED)('%s shows the name of %s: %s', (file, route, name) => {
         const source = readFileSync(resolve(SRC, file), 'utf8');
         const titles = titlesIn(source);

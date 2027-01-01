@@ -15,6 +15,7 @@ import {
     XCircleIcon
 } from '@repo/icons';
 import type { CronRunStatus } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatCronDateTime } from '@/lib/cron-presentation';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAcceptedCronRunQuery, useTriggerCronJobMutation } from '../hooks';
 import type { CronJobAdmin, CronJobResult, TriggerCronJobOutcome } from '../types';
 
@@ -274,6 +276,13 @@ export function CronJobCard({ job }: CronJobCardProps) {
                 </div>
                 {/* Description */}
                 <p className="text-muted-foreground text-sm">{job.description}</p>
+                <Link
+                    className="w-fit text-sm underline"
+                    to={ADMIN_ROUTES.cronRuns.list}
+                    search={{ jobName: job.name }}
+                >
+                    {t('admin-pages.cronRuns.viewHistory')}
+                </Link>
             </CardHeader>
 
             <CardContent className="space-y-4">
