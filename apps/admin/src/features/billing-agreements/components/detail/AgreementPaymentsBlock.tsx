@@ -1,15 +1,30 @@
-import type { AdminAgreementDetailResponse } from '@repo/schemas';
+import { type AdminAgreementDetailResponse, PermissionEnum } from '@repo/schemas';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
-import { formatAgreementAmount, formatMarketDay } from '../../lib/agreement-format';
+import { useUserPermissions } from '@/hooks/use-user-permissions';
+import {
+    formatAgreementAmount,
+    formatAgreementDay,
+    formatMarketDay
+} from '../../lib/agreement-format';
+import { RegisterInstallmentDialog } from './RegisterInstallmentDialog';
 
-/** Read-only installment slot; payment actions are implemented by the following leaves. */
+/** Manual installment and permission-gated registration, without leaving the agreement. */
 export function AgreementPaymentsBlock({
-    installment
+    detail,
+    paymentMethod
 }: {
-    readonly installment: AdminAgreementDetailResponse['openInstallment'];
+    readonly detail: AdminAgreementDetailResponse;
+    readonly paymentMethod: 'CARD' | 'MANUAL';
 }) {
     const { t, locale } = useTranslations();
+    const permissions = useUserPermissions();
+    const installment = detail.openInstallment;
+    const missing = [
+        PermissionEnum.BILLING_MANAGE_AGREEMENTS,
+        PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT
+    ].filter((permission) => !permissions.includes(permission));
+    if (paymentMethod !== 'MANUAL') return null;
     return (
         <Card>
             <CardHeader>
@@ -20,6 +35,19 @@ export function AgreementPaymentsBlock({
                     <>
                         <p>{formatAgreementAmount({ amountMinor: installment.amountMinor })}</p>
                         <p>
+                            {t(
+                                installment.first
+                                    ? 'admin-billing.agreements.payments.firstPeriod'
+                                    : 'admin-billing.agreements.payments.periodStart',
+                                {
+                                    date: formatAgreementDay({
+                                        date: installment.periodStart,
+                                        locale
+                                    })
+                                }
+                            )}
+                        </p>
+                        <p>
                             {t('admin-billing.agreements.detail.lastPayableDay', {
                                 date: formatMarketDay({ day: installment.lastPayableDay, locale })
                             })}
@@ -28,6 +56,28 @@ export function AgreementPaymentsBlock({
                 ) : (
                     <p>{t('admin-billing.agreements.detail.noInstallment')}</p>
                 )}
+                <p>{t('admin-billing.agreements.payments.calendar')}</p>
+                {missing.map((permission) => (
+                    <p key={permission}>
+                        {t('admin-billing.agreements.missingPermission', {
+                            permission: t(
+                                permission === PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT
+                                    ? 'admin-billing.agreements.payments.registerPermission'
+                                    : 'admin-billing.agreements.payments.managePermission'
+                            )
+                        })}
+                    </p>
+                ))}
+                {missing.length === 0 &&
+                    installment &&
+                    detail.payer &&
+                    (detail.status === 'OFFERED' || detail.status === 'ACTIVE') && (
+                        <RegisterInstallmentDialog
+                            key={`${detail.payer.subscriptionId}-${installment.manualPaymentId}`}
+                            subscriptionId={detail.payer.subscriptionId}
+                            installment={installment}
+                        />
+                    )}
             </CardContent>
         </Card>
     );

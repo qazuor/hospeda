@@ -1,4 +1,10 @@
-import { AgreementClaimLinkResponseSchema, AgreementIssueLinkResponseSchema } from '@repo/schemas';
+import {
+    AgreementClaimLinkResponseSchema,
+    type AgreementEndInput,
+    AgreementEndResponseSchema,
+    AgreementIssueLinkResponseSchema,
+    AgreementRealignResponseSchema
+} from '@repo/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchApi, noContent } from '@/lib/api/client';
 import { agreementKeys } from './useAgreements';
@@ -59,5 +65,30 @@ export function useAgreementMutations({ agreementId }: { readonly agreementId: s
         onSuccess: invalidate,
         meta: SHOWN_INLINE
     });
-    return { claimLink, revokeLink, issueLink };
+    const end = useMutation({
+        mutationFn: async (body: AgreementEndInput) =>
+            (
+                await fetchApi({
+                    path: `/api/v1/admin/billing/agreements/${agreementId}/end`,
+                    method: 'POST',
+                    body,
+                    schema: AgreementEndResponseSchema
+                })
+            ).data,
+        onSuccess: invalidate,
+        meta: SHOWN_INLINE
+    });
+    const realign = useMutation({
+        mutationFn: async () =>
+            (
+                await fetchApi({
+                    path: `/api/v1/admin/billing/agreements/${agreementId}/realign-children`,
+                    method: 'POST',
+                    schema: AgreementRealignResponseSchema
+                })
+            ).data,
+        onSuccess: invalidate,
+        meta: SHOWN_INLINE
+    });
+    return { claimLink, revokeLink, issueLink, end, realign };
 }

@@ -1,5 +1,40 @@
 {
     "agreements": {
+        "payments": {
+            "register": "Registrar pago",
+            "confirm": "Confirmar registro",
+            "confirmation": "Confirmá sólo si recibiste el pago. El registro genera un recibo y no se puede deshacer desde acá.",
+            "registered": "Pago registrado. El detalle se actualiza en esta página.",
+            "previewLoading": "Consultando la vista previa…",
+            "period": "Período: del {{start}} al {{end}}",
+            "periodStart": "Período desde el {{date}}",
+            "firstPeriod": "Primera cuota: el período empieza cuando registrás el pago.",
+            "firstEffect": "El primer pago activa el acuerdo y las verticales de estos planes:",
+            "recurringEffect": "El pago cubre esta cuota del acuerdo.",
+            "proof": "Referencia del comprobante (opcional)",
+            "invalidProof": "La referencia no puede superar los 500 caracteres.",
+            "calendar": "Las cuotas periódicas se pagan del 1 al 10. Revisá el último día para pagar de esta cuota.",
+            "registerPermission": "Registrar pagos manuales",
+            "managePermission": "Administrar acuerdos"
+        },
+        "end": {
+            "title": "Terminar acuerdo",
+            "mode": "Cuándo termina el servicio",
+            "SCHEDULED": "Al terminar el período pagado",
+            "IMMEDIATE": "Ahora",
+            "confirmation": "Revisá cuándo se corta el servicio antes de confirmar. Esta acción no se puede deshacer desde acá.",
+            "immediateWarning": "El servicio se corta ahora en todas las verticales. No hay reembolso automático.",
+            "scheduledWarning": "El servicio continúa hasta el fin del período pagado y después se corta en todas las verticales.",
+            "endsAt": "Fin del servicio: {{date}}",
+            "dateAfterConfirmation": "La fecha exacta del fin del período pagado se informa al confirmar.",
+            "withdraw": "Si todavía es una oferta, usá «Retirar oferta».",
+            "reoffer": "Ya podés ofrecer otro acuerdo con tarjeta. El cliente podrá autorizarlo cuando termine éste. Para ofrecer uno con pago manual, esperá a que termine."
+        },
+        "realign": {
+            "title": "Realinear verticales",
+            "confirmation": "Las verticales desalineadas van a tomar el estado del pagador. Esto puede activar o cortar su servicio y levantar sus marcas de desalineación.",
+            "success": "Verticales realineadas: {{count}}."
+        },
         "link": {
             "title": "Enlace del acuerdo",
             "locale": "Idioma del enlace",

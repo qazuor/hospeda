@@ -122,6 +122,29 @@ describe('AgreementDetailScreen', () => {
         ).toHaveAttribute('href', '/clientes/suscripciones/child');
         expect(screen.getByRole('link', { name: 'Marca sin descripción' })).toBeVisible();
         expect(screen.getByText('Estado desalineado con el pagador')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Realinear verticales' })).toBeVisible();
+    });
+    it.each(['end', 'reoffer'])('wires the payer state into %s actions', (action) => {
+        const detail = agreementDetail();
+        detail.status = 'ACTIVE';
+        detail.payer = {
+            subscriptionId: 'payer',
+            status: 'CANCEL_SCHEDULED',
+            nextChargeAt: null,
+            graceEndsAt: null,
+            serviceEndsAt: '2027-02-01T03:00:00Z'
+        };
+        query.mockReturnValue({ data: detail });
+        show();
+        if (action === 'reoffer') {
+            expect(screen.getByText(/Ya podés ofrecer otro acuerdo con tarjeta/)).toBeVisible();
+        } else {
+            fireEvent.click(screen.getByRole('button', { name: 'Terminar acuerdo' }));
+            expect(
+                screen.getByRole('radio', { name: 'Al terminar el período pagado' })
+            ).toBeVisible();
+            expect(screen.getByText('Fin del servicio: 01/02/2027')).toBeVisible();
+        }
     });
     it('shows Payments only for MANUAL', () => {
         const detail = agreementDetail();
