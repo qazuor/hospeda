@@ -225,12 +225,16 @@ interface ConditionalSubjectPattern {
  * instead would leave "…hasta el " hanging in the subject line. Both failures
  * happen where nobody can intercept them — an inbox list.
  *
- * Its only entry was the add-on cancellation subject (HOS-847 PR 7c), removed
- * with the old add-on e-mails (HOS-1637). The mechanism stays for the next
- * subject that needs two shapes.
+ * The broken calendar of a unit names it (HOS-4102): two units of one listing that
+ * fail together would otherwise arrive as two identical lines.
  */
-const CONDITIONAL_SUBJECT_PATTERNS: Partial<Record<NotificationType, ConditionalSubjectPattern>> =
-    {};
+const CONDITIONAL_SUBJECT_PATTERNS: Partial<Record<NotificationType, ConditionalSubjectPattern>> = {
+    [NotificationType.ACCOMMODATION_CALENDAR_FEED_BROKEN]: {
+        onKey: 'unitName',
+        pattern:
+            'Tu calendario de {providerLabel} dejó de sincronizarse — {unitName}, {accommodationName}'
+    }
+};
 
 /**
  * Generic fallback subject for unknown notification types

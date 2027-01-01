@@ -279,6 +279,7 @@ export const COMMUNITY_NOTIFICATION_TEMPLATES: NotificationTemplateSelectors = {
         return AccommodationCalendarFeedBroken({
             recipientName,
             accommodationName: p.accommodationName,
+            unitName: p.unitName,
             providerLabel: p.providerLabel,
             reconnectUrl: p.reconnectUrl
         });
