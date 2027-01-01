@@ -160,9 +160,8 @@ describe('AppLogMessageCell', () => {
 
         expect(screen.getByTestId('log-request-context')).toBeInTheDocument();
         expect(screen.getByTestId('log-detail-request-id')).toHaveTextContent('req-abc-123');
-        expect(screen.getByTestId('log-detail-user-id')).toHaveTextContent(
-            '550e8400-e29b-41d4-a716-446655440000'
-        );
+        expect(screen.getByTestId('log-detail-user-id')).toBeInTheDocument();
+        expect(document.body).not.toHaveTextContent('550e8400');
         expect(screen.getByTestId('log-detail-method')).toHaveTextContent('POST');
         expect(screen.getByTestId('log-detail-path')).toHaveTextContent('/api/v1/admin/logs');
     });
@@ -299,18 +298,16 @@ describe('userId column', () => {
         render(col.widgetRenderer(row) as ReactElement);
     };
 
-    it('renders the truncated UUID with the full value as hover title', () => {
+    it('does not show the stored UUID', () => {
         renderUserCell(makeLogRow({ userId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11' }));
         const cell = screen.getByTestId('log-cell-user');
-        expect(cell).toHaveTextContent('a0eebc99');
-        expect(cell).not.toHaveTextContent('a0eebc99-9c0b');
-        expect(cell).toHaveAttribute('title', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11');
+        expect(cell).not.toHaveTextContent('a0eebc99');
+        expect(cell.outerHTML).not.toContain('a0eebc99');
     });
 
-    it('renders the em-dash placeholder when userId is absent', () => {
+    it('says there is no data when userId is absent', () => {
         renderUserCell(makeLogRow());
         const cell = screen.getByTestId('log-cell-user');
-        expect(cell).toHaveTextContent('—');
-        expect(cell).not.toHaveAttribute('title');
+        expect(cell).toHaveTextContent('admin-common.states.noData');
     });
 });
