@@ -407,6 +407,22 @@ describe('ListingTranslationsSection', () => {
         await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
     });
 
+    it('does not claim translations are running when AI is unavailable (P-248)', async () => {
+        get.mockResolvedValue({ ok: true, data: VENUE });
+        vi.mocked(getEditorAiAvailability).mockResolvedValue({
+            textImprove: true,
+            translate: false
+        });
+
+        renderSection();
+
+        expect(
+            await screen.findByText(/La traducción con IA no está disponible/)
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/Hay traducciones en curso/)).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Actualizar' })).not.toBeInTheDocument();
+    });
+
     it('a load failure shows the error with a retry that reads again', async () => {
         // Arrange
         get.mockResolvedValueOnce({

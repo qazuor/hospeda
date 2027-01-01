@@ -1,6 +1,6 @@
 import type { AccommodationOccupancy, CalendarEventScopeEnum } from '@repo/schemas';
 import { OccupancySourceEnum } from '@repo/schemas';
-import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lt, notExists, or, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { withTransaction } from '../../client.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
@@ -224,6 +224,65 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                     eq(accommodationOccupancy.accommodationId, accommodationId),
                     inArray(accommodationOccupancy.date, [...dates]),
                     eq(accommodationOccupancy.source, OccupancySourceEnum.MANUAL)
+                )
+            )
+            .returning();
+        return result.length;
+    }
+
+    /**
+     * Deletes the rows of the named sources for these dates (HOS-4609): `MANUAL`
+     * rows when named, and sync rows only when their calendar is no longer
+     * connected —
+     * no `accommodation_calendar_sync` row with the same accommodation and
+     * provider and `is_active = true`. An active connection that is failing
+     * (or holds an expired token) still counts as connected.
+     *
+     * One single statement on purpose: the connection test and the delete see
+     * the same snapshot, so a connected provider's days are never deleted.
+     *
+     * @param params.accommodationId - The accommodation to free dates on.
+     * @param params.dates - `YYYY-MM-DD` dates. Empty array is a no-op.
+     * @param params.sources - The only sources whose rows may be deleted.
+     * @param tx - Optional transaction client.
+     * @returns The number of rows deleted.
+     */
+    async deleteReleasableByDates(
+        params: {
+            accommodationId: string;
+            dates: readonly string[];
+            sources: readonly OccupancySourceEnum[];
+        },
+        tx?: DrizzleClient
+    ): Promise<number> {
+        const { accommodationId, dates, sources } = params;
+        if (dates.length === 0 || sources.length === 0) return 0;
+
+        const db = this.getClient(tx);
+        const activeConnection = db
+            .select({ one: sql`1` })
+            .from(accommodationCalendarSync)
+            .where(
+                and(
+                    eq(
+                        accommodationCalendarSync.accommodationId,
+                        accommodationOccupancy.accommodationId
+                    ),
+                    eq(accommodationCalendarSync.provider, accommodationOccupancy.source),
+                    eq(accommodationCalendarSync.isActive, true)
+                )
+            );
+        const result = await db
+            .delete(accommodationOccupancy)
+            .where(
+                and(
+                    eq(accommodationOccupancy.accommodationId, accommodationId),
+                    inArray(accommodationOccupancy.date, [...dates]),
+                    inArray(accommodationOccupancy.source, [...sources]),
+                    or(
+                        eq(accommodationOccupancy.source, OccupancySourceEnum.MANUAL),
+                        notExists(activeConnection)
+                    )
                 )
             )
             .returning();

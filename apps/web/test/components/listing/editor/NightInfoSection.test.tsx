@@ -22,7 +22,11 @@ vi.mock('@/lib/i18n', async (importOriginal) => ({
     // The kit save bar (HOS-2487) reads its copy through the real `createT`.
     ...(await importOriginal<typeof import('@/lib/i18n')>()),
     createTranslations: () => ({
-        t: (key: string, fallback?: string) => fallback ?? key
+        t: (key: string, fallback?: string, params?: Record<string, string>) =>
+            (fallback ?? key).replace(
+                /\{\{(\w+)\}\}/g,
+                (match: string, name: string) => params?.[name] ?? match
+            )
     })
 }));
 
@@ -349,15 +353,22 @@ describe('NightInfoSection — localized note tabs (HOS-2504)', () => {
         });
 
         // Assert: one labelled group per note, the legend is real text (not only an aria-label)
-        for (const name of [
-            'Nota sobre el código de vestimenta (es/en/pt)',
-            'Sector o actividad (es/en/pt)'
-        ]) {
+        for (const name of ['Nota sobre el código de vestimenta', 'Sector o actividad']) {
             const group = screen.getByRole('group', { name });
             const legend = group.querySelector('legend');
             expect(legend).toHaveTextContent(name);
             expect(within(group).getByRole('tablist')).toBeInTheDocument();
         }
+    });
+});
+
+describe('NightInfoSection — price update date (P-245)', () => {
+    it('writes the month in lower case inside the sentence', () => {
+        renderSection('paid', { entryPriceUpdatedAt: '2026-12-15T12:00:00.000Z' });
+
+        expect(screen.getByText(/Actualizado en/)).toHaveTextContent(
+            'Actualizado en diciembre de 2026'
+        );
     });
 });
 

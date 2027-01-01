@@ -221,13 +221,9 @@
                 "experience": "Delete this experience? Its content is erased, it leaves the site and it can't be recovered."
             }
         },
-        "downloads": {
-            "label": "Download sheet",
-            "forListing": "Download sheet for {{name}}"
-        },
         "qrPage": {
-            "menuItem": "QR code",
-            "menuItemUnpublished": "QR code · once you publish it",
+            "menuItem": "View QR to print",
+            "menuItemUnpublished": "View QR to print · once published",
             "breadcrumb": "QR code",
             "title": "QR code for {{name}}",
             "description": "Print the sticker, cut it out and put it on your door, window or counter: whoever scans it lands on your listing.",
@@ -351,8 +347,9 @@
             },
             "views": {
                 "title": "Views",
-                "unique": "unique",
-                "total": "total",
+                "listing": "Listing",
+                "unique": "Unique visitors",
+                "total": "Total views",
                 "error": "We couldn't load your views. Please try again later.",
                 "locked": "Your listings’ views show up while they are published, on an active plan or during the trial period.",
                 "chart": {
@@ -602,7 +599,6 @@
                 "emptyDescription": "Answering the most common questions helps your guests and the listing assistant."
             },
             "noChanges": "No changes to save",
-            "success": "Changes saved.",
             "error": "Changes could not be saved. Please try again.",
             "errors": {
                 "sectionAbsent": "That section no longer applies to your venue's business lines."
@@ -683,9 +679,9 @@
                 "entryPriceFrom": "Price from (in pesos)",
                 "entryNoteLabel": "Entry note",
                 "entryNoteTranslationsHint": "Write it in Spanish. The English and Portuguese versions are edited in the Translations section.",
-                "dressCodeNoteLabel": "Dress code note (es/en/pt)",
+                "dressCodeNoteLabel": "Dress code note",
                 "notInformed": "Not informed",
-                "priceUpdatedAt": "Updated {{month}}",
+                "priceUpdatedAt": "Updated in {{month}}",
                 "localeEs": "Spanish",
                 "localeEn": "English",
                 "localePt": "Portuguese",
@@ -698,7 +694,7 @@
                 },
                 "minAgeScopeFromLabel": "Applies from",
                 "minAgeScopeFromHint": "Applies from that time until closing, including the hours after midnight. Only the hours of the same day before that time are outside it.",
-                "minAgeScopeAreaLabel": "Area or activity, for example \"dance floor\" or \"show\" (es/en/pt)",
+                "minAgeScopeAreaLabel": "Area or activity, for example \"dance floor\" or \"show\"",
                 "minAgeScopeHint": "Shown next to the minimum age on your listing, and the assistant uses it to answer."
             },
             "errorPage": {

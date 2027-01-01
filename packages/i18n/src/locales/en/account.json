@@ -51,7 +51,7 @@
         "opensInNewTab": "opens in a new tab",
         "notPublishedYet": "You will be able to see your listing once you publish it.",
         "tool": {
-            "qr": "QR code",
+            "qr": "QR to print",
             "badge": "Website badge",
             "promotions": "Promotions",
             "hostPanel": "Host panel",
@@ -2827,7 +2827,7 @@
             }
         },
         "completeness": {
-            "title": "Listing completeness",
+            "title": "Listing progress",
             "summary": "{{done}} of {{total}} sections complete",
             "complete": "Your listing has everything it needs to be published.",
             "missingTitle": "Still to complete:"

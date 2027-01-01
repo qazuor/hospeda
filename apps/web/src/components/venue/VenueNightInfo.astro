@@ -35,7 +35,7 @@
  * replaces or edits the legal text.
  */
 
-import { formatMonthYearLabel, formatPrice } from '@/lib/format-utils';
+import { formatDate, formatPrice } from '@/lib/format-utils';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import {
@@ -85,7 +85,11 @@ const priceUpdatedLabel =
         ? null
         : t('venue.detail.nightInfo.approxUpdated').replace(
               '{{month}}',
-              formatMonthYearLabel({ date: new Date(nightInfo.entryPriceUpdatedAt), locale })
+              formatDate({
+                  date: new Date(nightInfo.entryPriceUpdatedAt),
+                  locale,
+                  options: { month: 'long', year: 'numeric' }
+              })
           );
 
 const dressCodeLabel =

@@ -44,9 +44,12 @@
     border-radius: 0;
 }
 
+/* Centred on the FIRST text line (1lh of the body font): a one-line message
+   lines up with the icon, a longer one keeps it at the top. */
 .icon {
     flex: none;
-    margin-block-start: var(--space-1);
+    font: var(--app-ui);
+    margin-block: calc((1lh - 1.5rem) / 2);
 }
 
 .body {

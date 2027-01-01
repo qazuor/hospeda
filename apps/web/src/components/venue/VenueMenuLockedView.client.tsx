@@ -18,22 +18,19 @@ export interface VenueMenuLockedViewProps {
     readonly sections: readonly MenuSectionDraft[];
     readonly file: MenuFile | null;
     readonly menuUrl: string | null;
-    /** Whether the carta holds anything at all (dishes, file or link). */
-    readonly hasData: boolean;
 }
 
 /**
  * The locked carta, read-only.
  *
  * @param props - See {@link VenueMenuLockedViewProps}.
- * @returns The stored data, or the empty sentence.
+ * @returns The stored data; nothing when the carta is empty.
  */
 export function VenueMenuLockedView({
     t,
     sections,
     file,
-    menuUrl,
-    hasData
+    menuUrl
 }: VenueMenuLockedViewProps): JSX.Element {
     /*
      * The scheme gate (HOS-592 / F-02). `menu_file_url` reached the column
@@ -89,63 +86,54 @@ export function VenueMenuLockedView({
                 </div>
             ) : null}
 
-            {hasData ? (
-                sections.map((section, sectionIndex) => (
-                    <div
-                        // biome-ignore lint/suspicious/noArrayIndexKey: draft rows carry no stable id by design
-                        key={`locked-section-${sectionIndex}`}
-                        className={styles.sectionCard}
-                    >
-                        <h3 className={styles.subheading}>{section.name}</h3>
-                        {section.description ? (
-                            <p className={styles.intro}>{section.description}</p>
-                        ) : null}
-                        {section.items.length > 0 ? (
-                            <ul className={styles.readOnlyList}>
-                                {section.items.map((item, itemIndex) => (
-                                    <li
-                                        // biome-ignore lint/suspicious/noArrayIndexKey: draft rows carry no stable id by design
-                                        key={`locked-item-${sectionIndex}-${itemIndex}`}
-                                        className={styles.readOnlyItem}
-                                    >
-                                        <span className={styles.readOnlyName}>{item.name}</span>
-                                        {item.description ? (
-                                            <span className={styles.readOnlyDescription}>
-                                                {item.description}
-                                            </span>
-                                        ) : null}
-                                        <span className={styles.readOnlyPrice}>
-                                            {item.priceCents === null
-                                                ? t(
-                                                      'venue.owner.editor.menuManager.itemPricePlaceholder',
-                                                      'A consultar'
-                                                  )
-                                                : `$${centsToPesosInputValue({
-                                                      cents: item.priceCents
-                                                  })}`}
+            {sections.map((section, sectionIndex) => (
+                <div
+                    // biome-ignore lint/suspicious/noArrayIndexKey: draft rows carry no stable id by design
+                    key={`locked-section-${sectionIndex}`}
+                    className={styles.sectionCard}
+                >
+                    <h3 className={styles.subheading}>{section.name}</h3>
+                    {section.description ? (
+                        <p className={styles.intro}>{section.description}</p>
+                    ) : null}
+                    {section.items.length > 0 ? (
+                        <ul className={styles.readOnlyList}>
+                            {section.items.map((item, itemIndex) => (
+                                <li
+                                    // biome-ignore lint/suspicious/noArrayIndexKey: draft rows carry no stable id by design
+                                    key={`locked-item-${sectionIndex}-${itemIndex}`}
+                                    className={styles.readOnlyItem}
+                                >
+                                    <span className={styles.readOnlyName}>{item.name}</span>
+                                    {item.description ? (
+                                        <span className={styles.readOnlyDescription}>
+                                            {item.description}
                                         </span>
-                                        {item.isAvailable ? null : (
-                                            <span className={styles.readOnlyNote}>
-                                                {t(
-                                                    'venue.owner.editor.lockedSection.unavailable',
-                                                    'No disponible'
-                                                )}
-                                            </span>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : null}
-                    </div>
-                ))
-            ) : (
-                <p className={styles.intro}>
-                    {t(
-                        'venue.owner.editor.lockedSection.empty',
-                        'No hay datos cargados en esta sección.'
-                    )}
-                </p>
-            )}
+                                    ) : null}
+                                    <span className={styles.readOnlyPrice}>
+                                        {item.priceCents === null
+                                            ? t(
+                                                  'venue.owner.editor.menuManager.itemPricePlaceholder',
+                                                  'A consultar'
+                                              )
+                                            : `$${centsToPesosInputValue({
+                                                  cents: item.priceCents
+                                              })}`}
+                                    </span>
+                                    {item.isAvailable ? null : (
+                                        <span className={styles.readOnlyNote}>
+                                            {t(
+                                                'venue.owner.editor.lockedSection.unavailable',
+                                                'No disponible'
+                                            )}
+                                        </span>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    ) : null}
+                </div>
+            ))}
         </>
     );
 }

@@ -263,7 +263,6 @@ export function useVenueMenu({ listingId, locale, menuUrl, upsellPlans }: UseVen
 
         if (result.ok) {
             setSavedSections(sections);
-            setMessage(t('venue.owner.editor.menuManager.saved', 'Carta guardada.'));
             return { ok: true };
         }
 

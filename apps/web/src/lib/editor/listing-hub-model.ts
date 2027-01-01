@@ -163,6 +163,8 @@ export interface ListingHubTileModel {
     readonly icon: ComponentType<IconProps>;
     /** Required-section state; absent for a section that is not measured. */
     readonly status?: EditorNavStatus;
+    /** The plan lock's own line, the same one the section list shows. */
+    readonly lock?: Pick<EditorSectionStatus, 'labelKey' | 'params'>;
 }
 
 /** What the hub renders. */
@@ -257,7 +259,8 @@ export function buildListingHubModel({
                 labelKey: section.labelKey,
                 href: buildEditorSectionUrl({ locale, registry, entityId, section }),
                 icon: tile.icon,
-                ...(status === undefined ? {} : { status })
+                ...(status === undefined ? {} : { status }),
+                ...(status === 'locked' ? { lock: rowStatuses[section.id] } : {})
             }
         ];
     });

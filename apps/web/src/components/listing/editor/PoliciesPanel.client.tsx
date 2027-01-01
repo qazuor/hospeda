@@ -300,21 +300,28 @@ export function PoliciesPanel({
                         legend={t('listing.policies.paymentMethods.label', 'Medios de pago')}
                         error={errors['policies.paymentMethods']}
                     >
-                        {LISTING_PAYMENT_METHODS.map((method) => (
-                            <Checkbox
-                                key={method}
-                                checked={selected.includes(method)}
-                                onChange={() => {
-                                    const next = selected.includes(method)
-                                        ? selected.filter((item) => item !== method)
-                                        : LISTING_PAYMENT_METHODS.filter(
-                                              (item) => item === method || selected.includes(item)
-                                          );
-                                    onChange('paymentMethods', next.length > 0 ? next : undefined);
-                                }}
-                                label={paymentMethodLabel({ t, method })}
-                            />
-                        ))}
+                        <div className={styles.paymentGrid}>
+                            {LISTING_PAYMENT_METHODS.map((method) => (
+                                <Checkbox
+                                    key={method}
+                                    checked={selected.includes(method)}
+                                    onChange={() => {
+                                        const next = selected.includes(method)
+                                            ? selected.filter((item) => item !== method)
+                                            : LISTING_PAYMENT_METHODS.filter(
+                                                  (item) =>
+                                                      item === method || selected.includes(item)
+                                              );
+                                        onChange(
+                                            'paymentMethods',
+                                            next.length > 0 ? next : undefined
+                                        );
+                                    }}
+                                    label={paymentMethodLabel({ t, method })}
+                                    className={styles.paymentOption}
+                                />
+                            ))}
+                        </div>
                     </CheckboxGroup>
                 </div>
             );

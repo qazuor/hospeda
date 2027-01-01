@@ -116,6 +116,8 @@ export function StickySaveBar({
     if (status === 'clean') return null;
     const t = createT(locale);
     const busy = status === 'saving';
+    // Just saved: nothing changed, so there is nothing to save or discard.
+    const nothingToSave = status === 'saved';
     const message =
         status === 'error' && errorMessage ? errorMessage : t(`account.ui.saveBar.${status}`);
 
@@ -159,7 +161,7 @@ export function StickySaveBar({
                     <Button
                         variant="secondary"
                         size="lg"
-                        disabled={busy}
+                        disabled={busy || nothingToSave}
                         onClick={onDiscard}
                     >
                         {t('account.ui.saveBar.discard')}
@@ -168,6 +170,7 @@ export function StickySaveBar({
                         variant="primary"
                         size="lg"
                         loading={busy}
+                        disabled={nothingToSave}
                         onClick={onSave}
                     >
                         {t('account.ui.saveBar.save')}

@@ -279,7 +279,7 @@ describe('VenueMenuManager — a locked section is read-only and can be emptied 
         expect(screen.getByTestId('venue-section-vaciar')).toBeInTheDocument();
     });
 
-    it('shows the empty message only when there are no dishes, file or link', async () => {
+    it('shows the lock alone, with no empty sentence, when there is no data (P-247)', async () => {
         mockGet.mockResolvedValue({
             ok: true as const,
             data: { sections: [], file: null }
@@ -293,9 +293,9 @@ describe('VenueMenuManager — a locked section is read-only and can be emptied 
             />
         );
 
-        expect(
-            await screen.findByText('No hay datos cargados en esta sección.')
-        ).toBeInTheDocument();
+        await screen.findByTestId('venue-section-locked-notice');
+        await waitFor(() => expect(mockGet).toHaveBeenCalled());
+        expect(screen.queryByText('No hay datos cargados en esta sección.')).toBeNull();
         expect(screen.queryByTestId('venue-section-vaciar')).toBeNull();
     });
 

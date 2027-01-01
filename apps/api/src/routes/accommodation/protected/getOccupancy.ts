@@ -10,8 +10,8 @@
  */
 import {
     AccommodationIdSchema,
-    AccommodationOccupancySchema,
-    OccupancyDateSchema
+    OccupancyDateSchema,
+    OwnerAccommodationOccupancySchema
 } from '@repo/schemas';
 import { getOwnerOccupancyForAccommodation } from '@repo/service-core';
 import type { Context } from 'hono';
@@ -21,7 +21,7 @@ import { createProtectedRoute } from '../../../utils/route-factory';
 import { resolveOccupancyRangeQuery } from '../occupancy-range.util';
 
 const OwnerOccupancyResponseSchema = z.object({
-    occupancy: z.array(AccommodationOccupancySchema)
+    occupancy: z.array(OwnerAccommodationOccupancySchema)
 });
 
 /**

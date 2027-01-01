@@ -18,6 +18,7 @@ import {
 	CalendarIcon,
 	ChevronRightIcon,
 	ExternalLinkIcon,
+	LockIcon,
 } from '@repo/icons';
 import { getMediaUrl } from '@repo/media';
 import { Alert, LinkButton, StatusPill } from '@/components/account/ui';
@@ -178,6 +179,14 @@ const blockTitleIds = {
 										<a class={styles.tile} href={tile.href} data-hub-tile={tile.sectionId}>
 											<span class={styles.icon} aria-hidden="true"><Icon size={32} /></span>
 											<span class={styles.tileLabel}>{t(tile.labelKey)}</span>
+											{tile.lock && (
+												<StatusPill tone="plan" className={styles.lockPill}>
+													<LockIcon size="sm" aria-hidden="true" />
+													{typeof tile.lock.params?.count === 'number'
+														? tPlural(tile.lock.labelKey, tile.lock.params.count, tile.lock.params)
+														: t(tile.lock.labelKey, undefined, tile.lock.params)}
+												</StatusPill>
+											)}
 											{tile.status && tile.status !== 'locked' && (
 												<StatusPill tone={tile.status === 'complete' ? 'success' : 'danger'}>
 													{t(`account.editorHub.${tile.status}`)}

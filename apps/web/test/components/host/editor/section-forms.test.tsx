@@ -194,7 +194,7 @@ describe('save feedback', () => {
         expect(mockUpdate).not.toHaveBeenCalled();
     });
 
-    it('should show a success toast after a successful save', async () => {
+    it('tells a successful save in the bar alone, with Save disabled (P-252)', async () => {
         const user = userEvent.setup({ delay: null });
         render(
             <BasicsForm
@@ -209,8 +209,9 @@ describe('save feedback', () => {
         submitFrom(name);
 
         await waitFor(() =>
-            expect(mockAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }))
+            expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled()
         );
+        expect(mockAddToast).not.toHaveBeenCalled();
     });
 
     it('should resync the baseline so reverting a just-saved field saves again (HOS-190 F6)', async () => {
@@ -509,9 +510,9 @@ describe('validation blocks the save', () => {
         await user.clear(name);
         submitFrom(name);
 
-        await waitFor(() =>
-            expect(mockAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }))
-        );
+        // The field and the bar tell it; no third notice (P-253).
+        expect(await screen.findByText('No se pudieron guardar los cambios')).toBeInTheDocument();
+        expect(mockAddToast).not.toHaveBeenCalled();
         expect(mockUpdate).not.toHaveBeenCalled();
     });
 
@@ -526,9 +527,9 @@ describe('validation blocks the save', () => {
         await user.type(email, 'no-es-un-email');
         submitFrom(email);
 
-        await waitFor(() =>
-            expect(mockAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }))
-        );
+        // The field and the bar tell it; no third notice (P-253).
+        expect(await screen.findByText('No se pudieron guardar los cambios')).toBeInTheDocument();
+        expect(mockAddToast).not.toHaveBeenCalled();
         expect(mockUpdate).not.toHaveBeenCalled();
     });
 });
@@ -912,9 +913,9 @@ describe('G7 smoke — SEO override reaches the PATCH body (H-121)', () => {
         await user.type(title, 'too short');
         submitFrom(title);
 
-        await waitFor(() =>
-            expect(mockAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }))
-        );
+        // The field and the bar tell it; no third notice (P-253).
+        expect(await screen.findByText('No se pudieron guardar los cambios')).toBeInTheDocument();
+        expect(mockAddToast).not.toHaveBeenCalled();
         expect(mockUpdate).not.toHaveBeenCalled();
     });
 });

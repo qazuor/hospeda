@@ -20,7 +20,7 @@ import {
     resolveWeekOverflow
 } from '@/lib/calendar/occupancy-bar-layout';
 import { buildMonthGrid, type DateKey, toDateKey } from '@/lib/calendar/occupancy-calendar-grid';
-import { resolvePrimaryOccupancyRow } from '@/lib/calendar/occupancy-row-grouping';
+import { isDayReleasable, resolvePrimaryOccupancyRow } from '@/lib/calendar/occupancy-row-grouping';
 import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
@@ -198,6 +198,9 @@ export function CalendarMonthGrid({
                                             locale={locale}
                                             t={t}
                                             row={row}
+                                            isReleasable={isDayReleasable({
+                                                rows: occupancyByDate[dateKey] ?? []
+                                            })}
                                             isPast={dateKey < todayKey}
                                             isToday={dateKey === todayKey}
                                             isCheckout={checkoutKeys.has(dateKey)}

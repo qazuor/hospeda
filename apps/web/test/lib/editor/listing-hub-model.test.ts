@@ -120,6 +120,19 @@ describe('buildListingHubModel: section count N (AC-29)', () => {
         expect(model.editListing.tiles).toHaveLength(5);
         expect(model.editListing.sectionCount).toBe(hidden.sections.length);
     });
+
+    it('hands a plan-locked tile the same lock line the section list shows', () => {
+        const model = venue({
+            statuses: {
+                menu: {
+                    labelKey: 'listing.owner.editor.hub.status.lockedEmpty',
+                    tone: 'locked'
+                }
+            }
+        });
+        const tile = model.editListing.tiles.find((entry) => entry.sectionId === 'menu');
+        expect(tile?.lock?.labelKey).toBe('listing.owner.editor.hub.status.lockedEmpty');
+    });
 });
 
 describe('buildListingHubModel: Para atender (AC-30)', () => {

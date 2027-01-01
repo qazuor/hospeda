@@ -39,10 +39,45 @@
     gap: var(--space-3);
 }
 
+.fileThumb {
+    inline-size: 4rem;
+    block-size: 3rem;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+}
+
+.fileIcon {
+    flex-shrink: 0;
+    color: var(--core-muted-foreground);
+}
+
+.fileName {
+    flex: 1 1 8rem;
+    font: var(--app-ui);
+    color: var(--core-foreground);
+}
+
+.fileActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
 .fileLink {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h-lg);
     font: var(--app-body);
     color: var(--brand-primary-link);
     text-decoration: underline;
+}
+
+/* Each part of the editor (file, dishes) is its own block, evenly spaced. */
+.block {
+    padding-block-start: var(--space-5);
+    border-block-start: 1px solid var(--border);
 }
 
 .uploadLabel {
