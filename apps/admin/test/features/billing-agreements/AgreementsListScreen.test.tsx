@@ -181,6 +181,14 @@ describe('URL filters', () => {
         );
         expect(history.location.search).toContain('status=ENDED');
     });
+    it('goes back to the first page when only the status changes', async () => {
+        mount('/clientes/acuerdos?page=3');
+        await screen.findByText(row.tradeName);
+        fireEvent.change(screen.getByRole('combobox', { name: 'Estado' }), {
+            target: { value: 'ENDED' }
+        });
+        await waitFor(() => expect(lastQuery()).toMatchObject({ status: 'ENDED', page: '1' }));
+    });
     it('debounces search and resets pagination', async () => {
         mount('/clientes/acuerdos?page=3');
         await screen.findByText(row.tradeName);
