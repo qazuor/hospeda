@@ -10,13 +10,14 @@
  */
 
 import { OccupancySourceEnum } from '@repo/schemas';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/account/ui/Alert';
 import { Button } from '@/components/account/ui/Button';
 import { Dialog } from '@/components/account/ui/Dialog';
 import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { unitOccupancyApi } from '@/lib/api/unit-occupancy-endpoints';
 import { translateApiError } from '@/lib/api-errors';
+import type { DateKey } from '@/lib/calendar/occupancy-calendar-grid';
 import type { UnitOccupancy } from '@/lib/calendar/unit-occupancy-bars';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { mayHaveHappened } from '../units/unit-write-outcome';
@@ -37,8 +38,13 @@ export interface UnitOccupancyDialogProps {
     readonly isDorm: boolean;
     /** The nights were freed. Receives what to tell the owner. */
     readonly onRemoved: (message: string) => void;
-    /** The request failed: the calendar on screen may be old. */
-    readonly onStale: () => void;
+    /** The calendar was read again and this is not there any more. */
+    readonly isGone: boolean;
+    /**
+     * The request failed: the calendar on screen may be old. A long stay goes in parts, and
+     * `freedUntil` is where the ones that were freed end.
+     */
+    readonly onStale: (input?: { readonly freedUntil?: DateKey }) => void;
     readonly onClose: () => void;
 }
 
@@ -53,6 +59,7 @@ export function UnitOccupancyDialog({
     occupancy: { unitId, source, title, note, startKey, checkOutKey },
     name,
     isDorm,
+    isGone,
     onRemoved,
     onStale,
     onClose
@@ -60,6 +67,10 @@ export function UnitOccupancyDialog({
     const { t } = createTranslations(locale);
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    /** State is late for two clicks in a row. */
+    const isSavingRef = useRef(false);
+    /** What to say if reading the calendar again shows that the lost request did remove it. */
+    const [lostMessage, setLostMessage] = useState<string | null>(null);
     const isManual = source === OccupancySourceEnum.MANUAL;
     const origin = nameSource({ source, t });
     const facts = [
@@ -74,8 +85,14 @@ export function UnitOccupancyDialog({
         ? { key: 'note', label: t(`${ROOT}.stay.note`), value: note }
         : { key: 'event', label: t(`${COMMON_ROOT}.eventDetails.eventLabel`), value: title };
 
+    useEffect(() => {
+        if (isGone && lostMessage !== null) onRemoved(lostMessage);
+    }, [isGone, lostMessage, onRemoved]);
+
     async function remove(): Promise<void> {
-        if (isSaving) return;
+        if (isSavingRef.current) return;
+        isSavingRef.current = true;
+        setLostMessage(null);
         setIsSaving(true);
         setError(null);
         const result = await unitOccupancyApi.free({
@@ -84,8 +101,25 @@ export function UnitOccupancyDialog({
             from: startKey,
             to: checkOutKey
         });
+        isSavingRef.current = false;
         setIsSaving(false);
+        const removed = t(`${ROOT}.stay.${isDorm ? 'removedDorm' : 'removed'}`, undefined, {
+            name,
+            dates: formatStayDates({ from: startKey, to: checkOutKey, locale, t })
+        });
         if (!result.ok) {
+            const { freedUntil } = result;
+            if (freedUntil) {
+                // The rest may be out of the month on screen, so not seeing it proves nothing.
+                setError(
+                    t(`${ROOT}.stay.partly`, undefined, {
+                        date: formatDayKey({ dateKey: freedUntil, locale, withYear: true })
+                    })
+                );
+                onStale({ freedUntil });
+                return;
+            }
+            if (mayHaveHappened(result.error)) setLostMessage(removed);
             setError(
                 mayHaveHappened(result.error)
                     ? t(`${ROOT}.stay.unconfirmed`)
@@ -105,10 +139,7 @@ export function UnitOccupancyDialog({
         onRemoved(
             others.size > 0
                 ? t(`${ROOT}.stay.stillTaken`, undefined, { name, source: [...others].join(', ') })
-                : t(`${ROOT}.stay.${isDorm ? 'removedDorm' : 'removed'}`, undefined, {
-                      name,
-                      dates: formatStayDates({ from: startKey, to: checkOutKey, locale, t })
-                  })
+                : removed
         );
     }
 

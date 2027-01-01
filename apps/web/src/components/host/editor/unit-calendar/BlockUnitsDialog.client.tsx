@@ -73,6 +73,8 @@ export function BlockUnitsDialog({
     const [to, setTo] = useState(() => nextDayKey(dateKey));
     const [note, setNote] = useState('');
     const [isSaving, setIsSaving] = useState(false);
+    /** State is late for two submits in a row. */
+    const isSavingRef = useRef(false);
     const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
     const [errors, setErrors] = useState<readonly string[]>([]);
     // A unit deleted in another tab is not on offer after reading the calendar again.
@@ -98,11 +100,12 @@ export function BlockUnitsDialog({
 
     async function save(event: FormEvent): Promise<void> {
         event.preventDefault();
-        if (isSaving) return;
+        if (isSavingRef.current) return;
         setErrors([]);
         const invalid = validate();
         showFieldErrors(invalid);
         if (Object.keys(invalid).length > 0) return;
+        isSavingRef.current = true;
         setIsSaving(true);
         const result = await unitOccupancyApi.block({
             accommodationId,
@@ -111,6 +114,7 @@ export function BlockUnitsDialog({
             to,
             note: note.trim() || null
         });
+        isSavingRef.current = false;
         setIsSaving(false);
         const isMonthKnown = from.slice(0, 7) === to.slice(0, 7);
         if (result.ok) {

@@ -26,7 +26,13 @@ import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import sourceStyles from '../CalendarSection.module.css';
 import styles from './UnitCalendarSection.module.css';
 import { UnitOriginMark } from './UnitOriginMark';
-import { type CalendarUnits, describeDayUse, formatDayKey, nameSource } from './unit-calendar-text';
+import {
+    type CalendarUnits,
+    changesYear,
+    describeDayUse,
+    formatDayKey,
+    nameSource
+} from './unit-calendar-text';
 
 const ROOT = 'accommodation-units.editor.calendar';
 const COMMON_ROOT = 'host.properties.editor.calendar';
@@ -113,11 +119,12 @@ export function UnitCalendarGrid({
     function renderBar({ occupancy, colStart, span, row, isStart, isEnd }: UnitBarSegment) {
         const { unitId, source, startKey, checkOutKey } = occupancy;
         const name = names.get(unitId) ?? '';
+        const withYear = changesYear({ from: startKey, to: checkOutKey });
         const text = t(`${ROOT}.bar`, undefined, {
             name,
             source: nameSource({ source, t }),
-            from: formatDayKey({ dateKey: startKey, locale }),
-            to: formatDayKey({ dateKey: checkOutKey, locale })
+            from: formatDayKey({ dateKey: startKey, locale, withYear }),
+            to: formatDayKey({ dateKey: checkOutKey, locale, withYear })
         });
         return (
             <button

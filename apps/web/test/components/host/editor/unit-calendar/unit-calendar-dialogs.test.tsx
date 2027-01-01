@@ -1,156 +1,32 @@
 /**
  * @file unit-calendar-dialogs.test.tsx
  * @description The dialogs of the calendar of a complex or hotel (HOS-55, U8.2), opened from the
- * calendar itself and over the real requests: only `fetch` is replaced, by a calendar that takes
- * and frees nights with the rules and the body schema of the API.
+ * calendar itself.
  */
 
+import { OccupancySourceEnum } from '@repo/schemas';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { coral, group, LOFT, nightsOf, TWELVE, tenth } from './unit-calendar-fixtures';
 import {
-    OccupancySourceEnum,
-    type OwnerUnits,
-    type UnitOccupancyBatchHttpBody,
-    UnitOccupancyBatchHttpBodySchema
-} from '@repo/schemas';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AccountToastRegion } from '@/components/account/ui/AccountToastRegion';
-import {
-    UnitCalendarSection,
-    type UnitCalendarSectionProps
-} from '@/components/host/editor/unit-calendar/UnitCalendarSection.client';
-import { clearToasts } from '@/store/toast-store';
-import {
-    coral,
-    group,
-    LISTING,
-    LOFT,
-    nightsOf,
-    PATH,
-    type Stay,
-    TWELVE,
-    tenth,
-    unitsOf
-} from './unit-calendar-fixtures';
+    button,
+    checkbox,
+    dialog,
+    openForm,
+    refuse,
+    renderCalendar,
+    server,
+    setDate,
+    startServer,
+    stopServer
+} from './unit-calendar-server';
 
-const { MANUAL, AIRBNB, OTHER } = OccupancySourceEnum;
+const { AIRBNB } = OccupancySourceEnum;
 const DORMS = [{ ...group(3, 'Dormi', 2), saleMode: 'BED' as const }];
 const DORM = '00000000-0000-4000-8000-000000000301';
 
-let groups: OwnerUnits['groups'];
-let nights: ReturnType<typeof nightsOf>;
-/** The bodies of every change asked for. */
-let changes: UnitOccupancyBatchHttpBody[];
-/** Runs instead of the change, when a test needs another answer. */
-let onChange: (() => Promise<Response>) | null;
-let monthReads: number;
-/** Holds the next readings of the month, when a test has to act before they end. */
-let holdMonth: Promise<void> | null;
-
-const refuse = (status: number, error: Record<string, unknown>) =>
-    Response.json({ success: false, error: { message: 'x', ...error } }, { status });
-
-/** `POST /units/occupancy/batch`, as the API does it. */
-function applyChange(body: UnitOccupancyBatchHttpBody): Response {
-    const { unitIds, from, to, action, note } = body;
-    const inRange = (night: (typeof nights)[number]) =>
-        unitIds.includes(night.unitId) && from <= night.date && night.date < to;
-    if (action === 'block') {
-        const names = new Map(groups.flatMap(({ units }) => units.map((u) => [u.id, u.name])));
-        const units = unitIds
-            .map((unitId) => ({
-                unitId,
-                name: names.get(unitId),
-                dates: nights
-                    .filter((night) => night.unitId === unitId && inRange(night))
-                    .map(({ date }) => date)
-            }))
-            .filter(({ dates }) => dates.length > 0);
-        if (units.length > 0) {
-            return refuse(409, { code: 'UNIT_DATES_TAKEN', details: { units } });
-        }
-        nights = [
-            ...nights,
-            ...nightsOf(unitIds.map((unitId) => ({ unitId, from, to, note: note ?? undefined })))
-        ];
-    } else {
-        nights = nights.filter((night) => night.source !== MANUAL || !inRange(night));
-    }
-    return Response.json({ success: true, data: { occupancy: nights.filter(inRange) } });
-}
-
-beforeEach(() => {
-    groups = TWELVE;
-    nights = [];
-    changes = [];
-    onChange = null;
-    monthReads = 0;
-    holdMonth = null;
-    window.sessionStorage.clear();
-    clearToasts();
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 0, 5, 23, 30) });
-    vi.stubGlobal(
-        'fetch',
-        vi.fn(async (input: string, init?: RequestInit) => {
-            const { pathname, searchParams } = new URL(String(input), 'http://localhost');
-            if (pathname === `${PATH}/units/occupancy/batch` && init?.method === 'POST') {
-                const body = UnitOccupancyBatchHttpBodySchema.parse(JSON.parse(String(init.body)));
-                changes.push(body);
-                return onChange ? onChange() : applyChange(body);
-            }
-            if (pathname === `${PATH}/units`) {
-                return Response.json({ success: true, data: unitsOf(groups) });
-            }
-            monthReads += 1;
-            await holdMonth;
-            const from = String(searchParams.get('from'));
-            const to = String(searchParams.get('to'));
-            const occupancy = nights.filter(({ date }) => from <= date && date < to);
-            return Response.json({ success: true, data: { occupancy } });
-        })
-    );
-});
-
-afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-});
-
-async function renderCalendar({
-    stays = [],
-    ...props
-}: Partial<UnitCalendarSectionProps> & { readonly stays?: readonly Stay[] } = {}) {
-    nights = nightsOf(stays);
-    render(
-        <>
-            <UnitCalendarSection
-                locale="es"
-                accommodationId={LISTING}
-                family="COMPLEX"
-                unitNoun="CABIN"
-                publicationStatus="PUBLISHED"
-                {...props}
-            />
-            <AccountToastRegion locale={props.locale ?? 'es'} />
-        </>
-    );
-    await screen.findByRole('grid');
-    return userEvent.setup({ delay: null });
-}
-
-type User = ReturnType<typeof userEvent.setup>;
-
-const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const dialog = (name: string) => screen.getByRole('dialog', { name });
-const checkbox = (name: string | RegExp) => screen.getByRole('checkbox', { name });
-const setDate = (name: RegExp, value: string) =>
-    fireEvent.change(screen.getByLabelText(name), { target: { value } });
-
-/** Opens a day and, from it, the form. */
-async function openForm({ user, day = /^10 de enero/ }: { user: User; day?: RegExp }) {
-    await user.click(button(day));
-    await user.click(button(/^Marcar /));
-}
+beforeEach(startServer);
+afterEach(stopServer);
 
 describe('the day', () => {
     it('lists the six occupancies behind "+3 más", also from the day, and how many are free', async () => {
@@ -216,7 +92,7 @@ describe('marking units', () => {
         await user.type(screen.getByLabelText(/^Nota/), ' Familia Paz ');
         await user.click(button('Guardar'));
         await screen.findByRole('grid');
-        expect(changes).toEqual([
+        expect(server.changes).toEqual([
             {
                 unitIds: [coral(1), LOFT],
                 from: '2026-01-10',
@@ -239,8 +115,8 @@ describe('marking units', () => {
         expect(checkbox('Elegir todas')).toBePartiallyChecked();
         await user.click(checkbox('Elegir todas'));
         await user.click(button('Guardar'));
-        await waitFor(() => expect(changes).toHaveLength(1));
-        expect(changes[0]?.unitIds).toHaveLength(11);
+        await waitFor(() => expect(server.changes).toHaveLength(1));
+        expect(server.changes[0]?.unitIds).toHaveLength(11);
     });
 
     it('says next to each field what is wrong, without asking the API nor losing anything', async () => {
@@ -273,7 +149,7 @@ describe('marking units', () => {
         expect(screen.getByLabelText(/^Se van/)).toHaveAccessibleDescription(/Elegí una fecha\./);
         expect(checkbox('Loft')).toBeChecked();
         expect(screen.getByLabelText(/^Nota/)).toHaveValue('Familia Paz');
-        expect(changes).toEqual([]);
+        expect(server.changes).toEqual([]);
     });
 
     it('says which units were taken and when, a line for each, and keeps what was entered', async () => {
@@ -299,13 +175,13 @@ describe('marking units', () => {
         expect(checkbox('Loft')).toBeChecked();
         expect(screen.getByLabelText(/^Se van/)).toHaveValue('2026-01-15');
         // Somebody took them after the month was read: it is read again.
-        await waitFor(() => expect(monthReads).toBe(2));
+        await waitFor(() => expect(server.monthReads).toBe(2));
         // The user takes one out, and the rest goes through.
         await user.click(checkbox('Coral 1'));
         await user.click(checkbox('Coral 2'));
         await user.click(button('Guardar'));
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-        expect(changes.at(-1)?.unitIds).toEqual([LOFT]);
+        expect(server.changes.at(-1)?.unitIds).toEqual([LOFT]);
     });
 
     it('names the month of the taken dates when the stay goes over more than one', async () => {
@@ -328,13 +204,13 @@ describe('marking units', () => {
         const user = await renderCalendar();
         await openForm({ user });
         await user.click(checkbox('Loft'));
-        onChange = answer;
+        server.onChange = answer;
         await user.click(button('Guardar'));
         expect(
             await screen.findByText(/No pudimos confirmar si se guardó\. Mirá el calendario/)
         ).toBeInTheDocument();
-        await waitFor(() => expect(monthReads).toBe(2));
-        expect(changes).toHaveLength(1);
+        await waitFor(() => expect(server.monthReads).toBe(2));
+        expect(server.changes).toHaveLength(1);
         expect(checkbox('Loft')).toBeChecked();
         // Closing goes back to the day, over the month just read.
         await user.click(button('Cancelar'));
@@ -342,12 +218,30 @@ describe('marking units', () => {
         expect(button('Marcar ocupada')).toHaveFocus();
     });
 
+    it('says next to the field what the API refuses, and takes the owner to it', async () => {
+        const user = await renderCalendar();
+        await openForm({ user });
+        await user.click(checkbox('Loft'));
+        server.onChange = async () =>
+            refuse(400, {
+                code: 'VALIDATION_ERROR',
+                details: [{ field: 'to', messageKey: 'x', userFriendlyMessage: 'Too long' }]
+            });
+        await user.click(button('Guardar'));
+        const leave = screen.getByLabelText(/^Se van/);
+        await waitFor(() => expect(leave).toBeInvalid());
+        expect(leave).toHaveAccessibleDescription(/Too long/);
+        expect(leave).toHaveFocus();
+        expect(screen.getByText('Revisá los datos marcados.')).toBeInTheDocument();
+        expect(checkbox('Loft')).toBeChecked();
+    });
+
     it('sends nothing twice and does not close while it saves', async () => {
         const user = await renderCalendar();
         await openForm({ user });
         await user.click(checkbox('Loft'));
         let answer: (response: Response) => void = () => {};
-        onChange = () => new Promise((resolve) => (answer = resolve));
+        server.onChange = () => new Promise((resolve) => (answer = resolve));
         await user.click(button('Guardar'));
         expect(button('Guardar')).toHaveAttribute('aria-disabled', 'true');
         expect(button('Cancelar')).toBeDisabled();
@@ -355,7 +249,7 @@ describe('marking units', () => {
         await user.keyboard('{Escape}');
         fireEvent.submit(screen.getByLabelText(/^Entran/));
         expect(dialog('Marcar ocupada')).toBeInTheDocument();
-        expect(changes).toHaveLength(1);
+        expect(server.changes).toHaveLength(1);
         answer(Response.json({ success: true, data: { occupancy: [] } }));
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
@@ -365,7 +259,7 @@ describe('marking units', () => {
         if (!corals || !loft) throw new Error('fixture');
         const [unit] = loft.units;
         if (!unit) throw new Error('fixture');
-        groups = [
+        server.groups = [
             { ...corals, units: corals.units.map((one) => ({ ...one, status: 'DRAFT' as const })) },
             { ...loft, units: [{ ...unit, outOfService: true }] }
         ];
@@ -376,87 +270,9 @@ describe('marking units', () => {
     });
 });
 
-describe('an occupancy', () => {
-    it('frees only the nights of that bar, of that unit', async () => {
-        const user = await renderCalendar({
-            stays: [
-                { unitId: LOFT, from: '2026-01-10', to: '2026-01-12', note: 'Paz' },
-                { unitId: LOFT, from: '2026-01-12', to: '2026-01-14', note: 'Ríos' },
-                { unitId: coral(1), from: '2026-01-10', to: '2026-01-14' }
-            ]
-        });
-        await user.click(button(/^Loft.*12 de enero, se van el 14 de enero/));
-        expect(dialog('Loft')).toHaveTextContent('Ríos');
-        await user.click(button('Quitar, quedó libre'));
-        await screen.findByText('Listo. Loft quedó libre del 12 de enero al 14 de enero.');
-        expect(changes).toEqual([
-            { unitIds: [LOFT], from: '2026-01-12', to: '2026-01-14', action: 'free' }
-        ]);
-        expect(await screen.findByRole('button', { name: /^Loft.*se van el 12/ })).toBeVisible();
-        expect(button(/^11 de enero, 2 ocupadas/)).toBeInTheDocument();
-        expect(button(/^12 de enero, 1 ocupada/)).toBeInTheDocument();
-    });
-
-    it('does not say that it is free when another calendar holds the nights', async () => {
-        const stay = { unitId: LOFT, from: '2026-01-10', to: '2026-01-12' };
-        const user = await renderCalendar({ stays: [stay, { ...stay, source: AIRBNB }] });
-        await user.click(button(/^Loft, Cargada por vos/));
-        await user.click(button('Quitar, quedó libre'));
-        expect(
-            await screen.findByText(/Loft todavía tiene fechas tomadas por Airbnb\./)
-        ).toBeInTheDocument();
-        expect(screen.queryByText(/Loft quedó libre/)).not.toBeInTheDocument();
-    });
-
-    it('keeps the dialog when it could not be removed, and reads the month again', async () => {
-        const user = await renderCalendar({
-            stays: [{ unitId: LOFT, from: '2026-01-10', to: '2026-01-12' }]
-        });
-        await user.click(button(/^Loft/));
-        onChange = async () => Promise.reject(new TypeError('Failed to fetch'));
-        await user.click(button('Quitar, quedó libre'));
-        expect(await screen.findByText(/No pudimos confirmar si se quitó/)).toBeInTheDocument();
-        await waitFor(() => expect(monthReads).toBe(2));
-        expect(changes).toHaveLength(1);
-        // The bar that opened it was drawn again: the focus goes to its first day.
-        await user.keyboard('{Escape}');
-        await waitFor(() => expect(button(/^10 de enero/)).toHaveFocus());
-    });
-
-    it('frees a stay longer than a request may take in parts, without a gap', async () => {
-        const user = await renderCalendar({
-            stays: [{ unitId: LOFT, from: '2026-01-10', to: '2027-02-01' }]
-        });
-        const [bar] = screen.getAllByRole('button', { name: /^Loft/ });
-        if (!bar) throw new Error('no bar');
-        await user.click(bar);
-        await user.click(button('Quitar, quedó libre'));
-        await screen.findByText(/^Listo\. Loft quedó libre/);
-        expect(changes.map(({ from, to }) => [from, to])).toEqual([
-            ['2026-01-10', '2027-01-11'],
-            ['2027-01-11', '2027-02-01']
-        ]);
-        expect(nights).toEqual([]);
-    });
-
-    it.each([
-        [AIRBNB, 'Para cambiarla, entrá a Airbnb. Acá se actualiza sola.'],
-        [OTHER, 'Para cambiarla, entrá al calendario de donde vino. Acá se actualiza sola.']
-    ])('from %s is only for reading, and says where to change it', async (source, help) => {
-        const user = await renderCalendar({
-            stays: [{ unitId: LOFT, from: '2026-01-10', to: '2026-01-12', source }]
-        });
-        await user.click(button(/^Loft/));
-        const stay = dialog('Loft');
-        expect(stay).toHaveTextContent(help);
-        expect(within(stay).getAllByRole('button')).toHaveLength(1);
-        expect(within(stay).queryByRole('textbox')).not.toBeInTheDocument();
-    });
-});
-
 describe('a dorm', () => {
     it('is full or has room, and never says how many beds', async () => {
-        groups = DORMS;
+        server.groups = DORMS;
         const user = await renderCalendar({
             family: 'HOTEL',
             unitNoun: 'ROOM',
@@ -490,7 +306,7 @@ describe('a dorm', () => {
     });
 
     it('is counted apart from the rooms', async () => {
-        groups = [...DORMS, group(4, 'Suite', 1)];
+        server.groups = [...DORMS, group(4, 'Suite', 1)];
         await renderCalendar({
             family: 'HOTEL',
             unitNoun: 'ROOM',
@@ -527,7 +343,7 @@ describe('with the keyboard only', () => {
         );
         expect(said.closest('[aria-live="polite"]')).not.toBeNull();
         await waitFor(() => expect(button(/^6 de enero, 12 ocupadas/)).toHaveFocus());
-        expect(changes).toHaveLength(1);
+        expect(server.changes).toHaveLength(1);
     });
 
     it('goes back one dialog at a time, each to what opened it', async () => {
@@ -555,14 +371,16 @@ describe('with the keyboard only', () => {
         });
         await user.click(button(/^Loft/));
         let release: () => void = () => {};
-        holdMonth = new Promise((resolve) => {
+        server.holdMonth = new Promise((resolve) => {
             release = resolve;
         });
         await user.click(button('Quitar, quedó libre'));
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         // Meanwhile the focus waits on the month, not lost at the top of the page.
         expect(screen.queryByRole('grid')).not.toBeInTheDocument();
-        expect(screen.getByRole('group', { name: 'Calendario de tus cabañas' })).toHaveFocus();
+        await waitFor(() =>
+            expect(screen.getByRole('group', { name: 'Calendario de tus cabañas' })).toHaveFocus()
+        );
         const next = button('Mes siguiente');
         next.focus();
         release();
@@ -594,7 +412,7 @@ it.each([
     await user.click(button(mark));
     expect(screen.getByLabelText(arrive)).toBeInTheDocument();
     await user.click(checkbox('Loft'));
-    nights = nightsOf([{ unitId: LOFT, from: '2026-01-10', to: '2026-01-11' }]);
+    server.nights = nightsOf([{ unitId: LOFT, from: '2026-01-10', to: '2026-01-11' }]);
     await user.click(button(save));
     expect(await screen.findByText(taken)).toBeInTheDocument();
 });

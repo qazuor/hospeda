@@ -38,7 +38,7 @@ import {
     resolveUnitFilter,
     writeUnitFilter
 } from './unit-calendar-filter';
-import type { CalendarUnits } from './unit-calendar-text';
+import { type CalendarUnits, findSameStay } from './unit-calendar-text';
 import { useUnitOccupancyMonth } from './use-unit-occupancy-month';
 
 const ROOT = 'accommodation-units.editor.calendar';
@@ -116,6 +116,8 @@ export function UnitCalendarSection({
     /** The day that takes the focus when the dialogs close and their button is not there any more. */
     const returnKeyRef = useRef<DateKey | null>(null);
     const isDialogOpen = day !== null || stay !== null;
+    // What the calendar shows now of the stay that is open: reading it again may have changed it.
+    const freshStay = stay && findSameStay({ stay, occupancies });
     const occupanciesOf = (dateKey: DateKey): readonly UnitOccupancy[] =>
         days.find((one) => one.dateKey === dateKey)?.occupancies ?? [];
 
@@ -234,6 +236,7 @@ export function UnitCalendarSection({
                 role="group"
                 aria-label={title}
                 tabIndex={-1}
+                data-failed={month.loadError || undefined}
                 className={styles.month}
             >
                 {month.loadError ? (
@@ -299,11 +302,15 @@ export function UnitCalendarSection({
                 <UnitOccupancyDialog
                     locale={locale}
                     accommodationId={accommodationId}
-                    occupancy={stay}
+                    occupancy={freshStay ?? stay}
+                    isGone={isReady && freshStay === null}
                     name={filter.units.find(({ id }) => id === stay.unitId)?.name ?? ''}
                     isDorm={calendar.dormIds.has(stay.unitId)}
                     onRemoved={finish}
-                    onStale={month.reload}
+                    onStale={({ freedUntil } = {}) => {
+                        if (freedUntil) setStay({ ...stay, startKey: freedUntil });
+                        month.reload();
+                    }}
                     onClose={() => setStay(null)}
                 />
             ) : null}
