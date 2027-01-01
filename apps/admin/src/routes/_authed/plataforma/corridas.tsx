@@ -1,11 +1,13 @@
 import { CronRunExecutionModeEnum, CronRunStatusEnum, PermissionEnum } from '@repo/schemas';
 import { createFileRoute, type SearchSchemaInput, stripSearchParams } from '@tanstack/react-router';
+import { z } from 'zod';
 import { Filter } from '@/components/screen-shell/Filter';
 import { InsightPagination } from '@/components/screen-shell/InsightPagination';
 import { QueryState } from '@/components/screen-shell/QueryState';
 import { ScreenShell } from '@/components/screen-shell/ScreenShell';
 import { parseListSearch, useListSearch } from '@/components/screen-shell/useListSearch';
 import { Button } from '@/components/ui-wrapped';
+import { CronRunDetail } from '@/features/cron-jobs/components/CronRunDetail';
 import {
     CronRunsTable,
     cronRunModeKeys,
@@ -20,10 +22,12 @@ import {
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
+const historySearchSchema = cronRunSearchSchema.extend({ run: z.uuid().optional() });
+
 /** Permission-gated cron run history. */
 export const Route = createFileRoute('/_authed/plataforma/corridas')({
     validateSearch: (input: Record<string, unknown> & SearchSchemaInput) =>
-        parseListSearch({ schema: cronRunSearchSchema, defaults: cronRunSearchDefaults, input }),
+        parseListSearch({ schema: historySearchSchema, defaults: cronRunSearchDefaults, input }),
     search: { middlewares: [stripSearchParams(cronRunSearchDefaults)] },
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.SYSTEM_MAINTENANCE_MODE),
@@ -33,13 +37,17 @@ export const Route = createFileRoute('/_authed/plataforma/corridas')({
 function CronRunsPage() {
     const { t } = useTranslations();
     const navigate = Route.useNavigate();
+    const routeSearch = Route.useSearch();
+    const setRun = (run: string | undefined) =>
+        void navigate({ search: (previous) => ({ ...previous, run }), resetScroll: false });
     const { search, setSearch, clearFilters, hasActiveFilters } = useListSearch({
         schema: cronRunSearchSchema,
         defaults: cronRunSearchDefaults,
-        search: Route.useSearch(),
+        search: routeSearch,
         navigate: (next) => void navigate({ search: next, resetScroll: false })
     });
-    const query = useCronRuns({ search });
+    const { run, ...listSearch } = routeSearch;
+    const query = useCronRuns({ search: listSearch });
     const jobs = useCronJobsQuery();
     const names = new Map(jobs.data?.jobs.map(({ name, displayName }) => [name, displayName]));
     const jobOptions = Array.from(names, ([value, label]) => ({ value, label }));
@@ -120,6 +128,7 @@ function CronRunsPage() {
                     rows={rows}
                     names={names}
                     stale={stale}
+                    onOpenRun={setRun}
                 />
             </QueryState>
             {query.data && (
@@ -131,6 +140,13 @@ function CronRunsPage() {
                 />
             )}
             <p className="text-muted-foreground text-sm">{t('admin-pages.cronRuns.retention')}</p>
+            {run && (
+                <CronRunDetail
+                    key={run}
+                    id={run}
+                    onClose={() => setRun(undefined)}
+                />
+            )}
         </ScreenShell>
     );
 }

@@ -24,16 +24,17 @@ export const cronRunSearchSchema = CronRunFilterSchema.extend({
 /** Defaults for history navigation and filter reset. */
 export const cronRunSearchDefaults = cronRunSearchSchema.parse({});
 
+const cronRunHttpSchema = CronRunSchema.extend({
+    startedAt: z.iso.datetime().nullable(),
+    finishedAt: z.iso.datetime(),
+    createdAt: z.iso.datetime(),
+    durationMs: CronRunSchema.shape.durationMs.nullable(),
+    processed: CronRunSchema.shape.processed.nullable(),
+    errors: CronRunSchema.shape.errors.nullable()
+});
+
 const cronRunsPageSchema = z.object({
-    items: z.array(
-        CronRunSchema.extend({
-            startedAt: z.iso.datetime().nullable(),
-            finishedAt: z.iso.datetime(),
-            createdAt: z.iso.datetime(),
-            durationMs: CronRunSchema.shape.durationMs.nullable(),
-            processed: CronRunSchema.shape.processed.nullable()
-        })
-    ),
+    items: z.array(cronRunHttpSchema),
     total: z.number().int().nonnegative(),
     page: z.number().int().positive(),
     pageSize: z.number().int().positive()
@@ -41,6 +42,22 @@ const cronRunsPageSchema = z.object({
 
 /** A serialized run read from the history endpoint. */
 export type CronRunRow = z.output<typeof cronRunsPageSchema>['items'][number];
+
+/** Reads the recorded detail independently of its position in the history. */
+export function useCronRunDetail({ id }: { readonly id: string }) {
+    return useQuery({
+        queryKey: ['cron-runs', 'detail', id],
+        retry: (count, error) => !(isApiError(error) && error.status === 404) && count < 2,
+        queryFn: async ({ signal }) =>
+            (
+                await fetchApi({
+                    path: `/api/v1/admin/cron/runs/${encodeURIComponent(id)}`,
+                    signal,
+                    schema: cronRunHttpSchema
+                })
+            ).data
+    });
+}
 
 /** Adapts the flat run-history page to the panel's pagination model. */
 export function useCronRuns({ search }: { readonly search: z.output<typeof cronRunSearchSchema> }) {
