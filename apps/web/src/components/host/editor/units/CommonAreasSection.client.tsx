@@ -28,6 +28,7 @@ import { sectionHelpId } from '@/lib/help/section-help-id';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { addToast } from '@/store/toast-store';
 import { CommonAreaDialog } from './CommonAreaDialog.client';
+import { areaCoverUrl } from './CommonAreaPhotos';
 import styles from './CommonAreas.module.css';
 import { deleteCommonArea, type ListedCommonArea } from './common-area-save';
 
@@ -127,12 +128,6 @@ export function CommonAreasSection({
     const isFull = (areas?.length ?? 0) >= MAX_COMMON_AREAS_PER_LISTING;
     const title = t(`${ROOT}.title`);
 
-    /** The first approved photo of an area, in the order of the gallery. */
-    const coverOf = (area: ListedCommonArea): string | undefined =>
-        photos?.find(
-            (photo) => photo.moderationState === 'APPROVED' && area.mediaIds.includes(photo.id)
-        )?.url;
-
     return (
         <EditorSection
             locale={locale}
@@ -181,7 +176,7 @@ export function CommonAreasSection({
                 ) : (
                     <DataList label={title}>
                         {areas.map((area) => {
-                            const cover = coverOf(area);
+                            const cover = areaCoverUrl({ photos, mediaIds: area.mediaIds });
                             return (
                                 <ListRow
                                     key={area.id}

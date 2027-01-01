@@ -23,6 +23,19 @@ export function selectablePhotos(
     return photos.filter((photo) => !photo.isFeatured && !photo.isCoverProposal);
 }
 
+/** The first approved photo of an area, in the order of the gallery. */
+export function areaCoverUrl({
+    photos,
+    mediaIds
+}: {
+    readonly photos: readonly AccommodationMediaRow[] | null;
+    readonly mediaIds: readonly string[];
+}): string | undefined {
+    return photos?.find(
+        (photo) => photo.moderationState === 'APPROVED' && mediaIds.includes(photo.id)
+    )?.url;
+}
+
 /** Props of {@link CommonAreaPhotos}. */
 export interface CommonAreaPhotosProps {
     readonly locale: SupportedLocale;
