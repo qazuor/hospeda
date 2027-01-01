@@ -1,5 +1,6 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import { PublicationStatusEnum, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
+import type { UnitChangeListing } from './publication-notices';
 import type {
     PublicationListing,
     PublicationTransaction,
@@ -23,6 +24,8 @@ export interface UnitCoverageResult {
     readonly restoredFromArchived: readonly string[];
     /** Could be shown again, and found no place or an address already in use. */
     readonly notRestored: readonly string[];
+    /** What each listing shows now and what this pass stored or brought back. */
+    readonly units: readonly UnitChangeListing[];
 }
 
 /**
@@ -114,6 +117,7 @@ export async function applyUnitCoverage(args: {
     } while (refusedNow);
 
     const lowered: string[] = [];
+    const units: UnitChangeListing[] = [];
     for (const { listing, to, published, stored } of outcomes) {
         if (listing.publicationStatus === PUBLISHED && to !== PUBLISHED) {
             // Refused only when the listing was deleted meanwhile: there is nothing left to do.
@@ -133,6 +137,12 @@ export async function applyUnitCoverage(args: {
                 hide: [],
                 store
             });
+        units.push({
+            listingId: listing.id,
+            publishedUnitIds: published.map(({ id }) => id),
+            storedUnitIds: store.map(({ id }) => id),
+            returnedUnitIds: publish.map(({ id }) => id)
+        });
     }
 
     return {
@@ -151,7 +161,8 @@ export async function applyUnitCoverage(args: {
                         listing.publicationStatus !== PUBLISHED && published.length === 0
                 )
                 .map(({ listing }) => listing.id)
-        ]
+        ],
+        units
     };
 }
 

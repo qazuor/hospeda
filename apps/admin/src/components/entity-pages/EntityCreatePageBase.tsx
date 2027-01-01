@@ -57,6 +57,18 @@ export interface EntityCreatePageBaseProps {
      * fields in the summary.
      */
     readonly toPayload?: (values: Record<string, unknown>) => Record<string, unknown>;
+    /**
+     * Names the fields a refusal of the API is about, when its answer does not. The form shows each
+     * text next to its field.
+     */
+    readonly readRefusedFields?: (error: unknown) => Record<string, string> | undefined;
+    /**
+     * Drops the values that are not allowed any more, because of another value or of something the
+     * page learned. Runs on every render: it must return the same object when nothing changes.
+     */
+    readonly reconcileValues?: (values: Record<string, unknown>) => Record<string, unknown>;
+    /** Tells the values after each change, for a page whose fields depend on them. */
+    readonly onValuesChange?: (values: Readonly<Record<string, unknown>>) => void;
 }
 
 /**
@@ -88,7 +100,10 @@ export function EntityCreatePageBase({
     configDeps = [],
     formWrapper,
     zodSchema,
-    toPayload
+    toPayload,
+    readRefusedFields,
+    reconcileValues,
+    onValuesChange
 }: EntityCreatePageBaseProps) {
     const { addToast } = useToast();
     const { t, tPlural } = useTranslations();
@@ -156,6 +171,9 @@ export function EntityCreatePageBase({
         )
     );
     const [values, setValues] = useState(initialValues);
+    const allowedValues = reconcileValues ? reconcileValues(values) : values;
+    if (allowedValues !== values) setValues(allowedValues);
+    useEffect(() => onValuesChange?.(values), [values, onValuesChange]);
     const isDirty = () =>
         !leavingAfterSave.current &&
         Object.entries(values).some(([id, value]) => {
@@ -225,7 +243,7 @@ export function EntityCreatePageBase({
 
             let toastMessage = config.errorMessage;
             const apiBody = (error as { body?: unknown }).body;
-            const clientFieldErrors = readClientFieldErrors(error);
+            const clientFieldErrors = readClientFieldErrors(error) ?? readRefusedFields?.(error);
             const fieldErrors =
                 clientFieldErrors ?? parseApiValidationErrors({ error: apiBody, t: tAny });
 

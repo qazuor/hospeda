@@ -87,15 +87,18 @@ type Selection = Readonly<Record<string, readonly string[]>>;
  * - Units: a plan without the limit covers none, as `readUnitLimit` of the publication rules, and
  *   `allocateUnitSlots` decides who stays. Units out of service count.
  * - A selection under a limit with nothing left over is checked and then not stored.
+ * - `isConfirmed` stores an empty list for the units left over under a cap the owner marked nothing
+ *   for: "none in particular" is a choice, and a key that is absent is one not made yet.
  *
  * @param input.selection - Ids to keep, by limit key. Fewer than the limit is valid
+ * @param input.isConfirmed - The owner sent the selection, even if it names nothing
  * @param ports - Reads the limit the owner will hold after the change
  */
 export async function resolveDowngradeSelection(
-    input: DowngradeChange & { readonly selection: Selection },
+    input: DowngradeChange & { readonly selection: Selection; readonly isConfirmed?: boolean },
     ports: DowngradeSurplusPorts
 ): Promise<DowngradeSelection> {
-    const { selection, ...change } = input;
+    const { selection, isConfirmed = false, ...change } = input;
     const { vertical } = change;
     const listingKey = isPublicationVertical(vertical) ? PUBLICATION_LIMIT_KEYS[vertical] : null;
     const known: readonly string[] = [
@@ -127,9 +130,13 @@ export async function resolveDowngradeSelection(
             : []),
         ...unitEntries.map(({ limitKey }) => limitKey)
     ];
+    const choosableUnitKeys: readonly string[] = unitEntries
+        .filter(({ targetLimit }) => targetLimit > 0)
+        .map(({ limitKey }) => limitKey);
     const stored = keysLeftOver.flatMap((key): [string, string[]][] => {
         const ids = selection[key] ?? [];
-        return ids.length > 0 ? [[key, [...ids]]] : [];
+        const isChoice = ids.length > 0 || (isConfirmed && choosableUnitKeys.includes(key));
+        return isChoice ? [[key, [...ids]]] : [];
     });
     return {
         kind: 'VALID',

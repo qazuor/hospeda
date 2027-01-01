@@ -1483,6 +1483,8 @@ export interface AccommodationCalendarFeedBrokenPayload extends BaseNotification
     readonly type: NotificationType.ACCOMMODATION_CALENDAR_FEED_BROKEN;
     /** Human-readable name of the accommodation whose feed broke. */
     readonly accommodationName: string;
+    /** Name of the unit whose calendar broke. Absent for a common listing (HOS-4102). */
+    readonly unitName?: string;
     /** Human-readable label of the external provider (e.g. "Airbnb", "Booking.com"). */
     readonly providerLabel: string;
     /**

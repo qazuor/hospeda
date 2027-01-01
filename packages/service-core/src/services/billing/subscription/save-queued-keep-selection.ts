@@ -65,7 +65,8 @@ export async function saveQueuedKeepSelection(
             vertical: input.vertical,
             targetPlanVersionId: seen.targetPlanVersionId,
             effectiveAt: seen.effectiveAt,
-            selection: input.keepSelection
+            selection: input.keepSelection,
+            isConfirmed: true
         },
         ports
     );

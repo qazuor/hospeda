@@ -42,6 +42,12 @@ const GOOGLE_CALENDAR_API_BASE = 'https://www.googleapis.com/calendar/v3/calenda
 const EVENTS_LIST_TIMEOUT_MS = 15_000;
 const CALENDAR_LIST_TIMEOUT_MS = 10_000;
 
+/** The ceiling of one round trip, cut short if the caller gives up first (HOS-4102). */
+const roundTripSignal = (timeoutMs: number, signal: AbortSignal | undefined): AbortSignal => {
+    const ceiling = AbortSignal.timeout(timeoutMs);
+    return signal === undefined ? ceiling : AbortSignal.any([ceiling, signal]);
+};
+
 /** Default page size for `events.list` (Google's max is 2500). */
 const DEFAULT_MAX_RESULTS = 250;
 
@@ -147,6 +153,8 @@ export interface ListEventsInput {
      * unaffected. When omitted, Google uses the calendar's default zone.
      */
     readonly timeZone?: string;
+    /** Gives up when it aborts, for a caller with a limit over several pages. */
+    readonly signal?: AbortSignal;
 }
 
 /**
@@ -290,7 +298,7 @@ export const listEvents = async (input: ListEventsInput): Promise<ListEventsResu
             Authorization: `Bearer ${input.accessToken}`,
             Accept: 'application/json'
         },
-        signal: AbortSignal.timeout(EVENTS_LIST_TIMEOUT_MS)
+        signal: roundTripSignal(EVENTS_LIST_TIMEOUT_MS, input.signal)
     });
 
     if (response.status === 410) {
@@ -437,13 +445,15 @@ export const getCalendarListEntry = async (input: {
     readonly calendarId: string;
     /** Round-trip ceiling in ms. Callers on a latency-sensitive read pass a short one. */
     readonly timeoutMs?: number;
+    /** Gives up when it aborts, for a caller with a limit over several requests. */
+    readonly signal?: AbortSignal;
 }): Promise<GoogleCalendarListEntry | null> => {
     const response = await fetch(
         `${GOOGLE_CALENDAR_LIST_URL}/${encodeURIComponent(input.calendarId)}`,
         {
             method: 'GET',
             headers: { Authorization: `Bearer ${input.accessToken}`, Accept: 'application/json' },
-            signal: AbortSignal.timeout(input.timeoutMs ?? CALENDAR_LIST_TIMEOUT_MS)
+            signal: roundTripSignal(input.timeoutMs ?? CALENDAR_LIST_TIMEOUT_MS, input.signal)
         }
     );
     if (response.status === 404) {

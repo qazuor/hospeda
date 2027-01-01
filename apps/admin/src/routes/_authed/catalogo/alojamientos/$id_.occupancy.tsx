@@ -36,7 +36,10 @@ function AccommodationOccupancyPage() {
                 </h2>
 
                 <PermissionGate permissions={[PermissionEnum.ACCOMMODATION_OCCUPANCY_VIEW]}>
-                    <AccommodationOccupancyList accommodationId={id} />
+                    <AccommodationOccupancyList
+                        accommodationId={id}
+                        family={accommodation?.family}
+                    />
                 </PermissionGate>
             </div>
         </AccommodationSubTabLayout>

@@ -20,7 +20,11 @@ import {
     adminReorderUnitGroupsRoute,
     adminSetUnitNounRoute
 } from './unitGroups';
-import { adminAddUnitGroupPhotoRoute, adminReorderUnitGroupPhotosRoute } from './unitMedia';
+import {
+    adminAddUnitGroupPhotoRoute,
+    adminGetUnitGroupPhotosRoute,
+    adminReorderUnitGroupPhotosRoute
+} from './unitMedia';
 import { adminUnitOccupancyBatchRoute } from './unitOccupancy';
 import {
     adminAddUnitsRoute,
@@ -38,6 +42,7 @@ app.route('/', adminCreateUnitGroupRoute);
 app.route('/', adminReorderUnitGroupsRoute);
 app.route('/', adminPatchUnitGroupRoute);
 app.route('/', adminDeleteUnitGroupRoute);
+app.route('/', adminGetUnitGroupPhotosRoute);
 app.route('/', adminAddUnitGroupPhotoRoute);
 app.route('/', adminReorderUnitGroupPhotosRoute);
 app.route('/', adminAddUnitsRoute);

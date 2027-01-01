@@ -14,13 +14,15 @@ import {
     eq,
     users
 } from '@repo/db';
-import { PermissionEnum, ServiceErrorCode, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
+import {
+    MAX_COMMON_AREAS_PER_LISTING,
+    PermissionEnum,
+    ServiceErrorCode,
+    UNLIMITED_LIMIT_VALUE
+} from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
-import {
-    AccommodationCommonAreaService,
-    MAX_COMMON_AREAS_PER_LISTING
-} from '../../../src/services/accommodation-unit';
+import { AccommodationCommonAreaService } from '../../../src/services/accommodation-unit';
 import type { Actor } from '../../../src/types';
 import { createActor } from '../../factories/actorFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
@@ -377,6 +379,58 @@ describe('the photos of an area', () => {
 
         expect(error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
         expect((await photo('cabin')).commonAreaId).toBeNull();
+    });
+});
+
+describe('the cover of the listing (HOS-4048)', () => {
+    const makeCover = async (name: string) =>
+        listings.setFeaturedMedia(owner, {
+            accommodationId: ids.accommodationId,
+            mediaId: (await photo(name)).id
+        });
+
+    it('is never the photo of an area, which can be once it has none', async () => {
+        await add('front');
+        await add('pool', poolId);
+        await makeCover('front');
+
+        const { error } = await makeCover('pool');
+
+        expect(error).toMatchObject({
+            code: ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER,
+            reason: ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER
+        });
+        expect([(await photo('front')).isFeatured, (await photo('pool')).isFeatured]).toEqual([
+            true,
+            false
+        ]);
+
+        await edit('pool', { commonAreaId: null });
+        expect((await makeCover('pool')).error).toBeUndefined();
+    });
+
+    it('takes no area, and neither does the photo waiting to replace it', async () => {
+        await insertPhoto({ isFeatured: true }, 'cover');
+        await insertPhoto({ isCoverProposal: true, moderationState: 'PENDING' }, 'proposal');
+        const before = await rows();
+
+        for (const name of ['cover', 'proposal']) {
+            expect((await edit(name, { commonAreaId: poolId, alt: 'X' })).error?.code).toBe(
+                ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER
+            );
+        }
+        expect(await rows()).toEqual(before);
+        expect((await edit('cover', { alt: 'Frente' })).error).toBeUndefined();
+    });
+
+    it('is not the photo of an area when both changes arrive at once', async () => {
+        await add('pool');
+
+        await Promise.all([makeCover('pool'), edit('pool', { commonAreaId: poolId })]);
+
+        const { isFeatured, commonAreaId } = await photo('pool');
+        expect(isFeatured && commonAreaId !== null).toBe(false);
+        expect(isFeatured || commonAreaId !== null).toBe(true);
     });
 });
 

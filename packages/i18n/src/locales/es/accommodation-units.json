@@ -358,7 +358,8 @@
                 "removedDorm": "Listo. {{name}} tiene lugar {{dates}}.",
                 "stillTaken": "Listo. Quitamos lo que habías cargado, pero {{name}} todavía tiene fechas tomadas por {{source}}.",
                 "error": "No pudimos quitarla. Probá de nuevo.",
-                "unconfirmed": "No pudimos confirmar si se quitó. Mirá el calendario antes de probar otra vez."
+                "unconfirmed": "No pudimos confirmar si se quitó. Mirá el calendario antes de probar otra vez.",
+                "partly": "Quitamos las fechas hasta el {{date}}, pero con el resto hubo un problema. Mirá el calendario antes de probar otra vez."
             },
             "block": {
                 "title": {
@@ -391,6 +392,44 @@
                     "fields": "Revisá los datos marcados.",
                     "save": "No pudimos guardar. Probá de nuevo.",
                     "unconfirmed": "No pudimos confirmar si se guardó. Mirá el calendario antes de guardar otra vez."
+                }
+            },
+            "connections": {
+                "title": "Calendarios conectados",
+                "description": "Conectá cada {{noun}} con sus calendarios de afuera y las fechas ocupadas se cargan solas.",
+                "open": "Ver calendarios",
+                "openOf": "Ver calendarios de {{name}}",
+                "drawer": "Calendarios de {{name}}",
+                "loadError": "No pudimos leer los calendarios conectados. Probá de nuevo.",
+                "booking": "Si en Booking tenés varias unidades cargadas como una sola habitación, Booking no da calendario para conectar. En ese caso marcá las fechas a mano.",
+                "choose": "Falta elegir el calendario",
+                "chooseAction": "Elegir calendario",
+                "result": {
+                    "chooseCalendar": "Tu cuenta de Google quedó conectada. Ahora elegí qué calendario usar.",
+                    "duplicate": "Ese calendario ya está conectado en otro lado. Seguimos con el que ya estabas usando.",
+                    "unitGone": {
+                        "feminine": "Esa {{noun}} ya no existe. No conectamos el calendario.",
+                        "masculine": "Ese {{noun}} ya no existe. No conectamos el calendario."
+                    }
+                },
+                "taken": {
+                    "one": "Ese calendario ya está conectado en «{{name}}».",
+                    "other": "Ese calendario ya está conectado en «{{name}}», de «{{listing}}».",
+                    "here": "Ese calendario ya está conectado acá mismo. Desconectalo primero y volvé a probar.",
+                    "hereByLink": "Ese calendario ya está conectado acá con su link. Desconectá ese link primero y volvé a elegirlo."
+                },
+                "googleUnavailable": "No pudimos leer tu cuenta de Google. Probá de nuevo o reconectala.",
+                "selectUnconfirmed": "No pudimos confirmar si quedó guardado. Mirá cuál está marcado antes de probar otra vez.",
+                "unconfirmed": "No pudimos confirmar si se conectó. Mirá cómo quedó antes de probar otra vez.",
+                "exportUnconfirmed": "No pudimos confirmar si se generó el link. Si figura activo, generá uno nuevo para poder copiarlo.",
+                "disconnect": {
+                    "question": "¿Qué hacemos con las fechas que vinieron de ahí?",
+                    "hint": "Si las dejás, siguen ocupadas y por ahora no vas a poder quitarlas a mano.",
+                    "keep": "Dejarlas",
+                    "purge": "Quitar las futuras",
+                    "purged": "Desconectamos el calendario y quitamos las fechas futuras que vinieron de ahí.",
+                    "purgedLink": "Desconectamos el calendario y quitamos las fechas futuras que vinieron de ahí. Por seguridad, generá un link nuevo en la plataforma de donde venía: el anterior sigue funcionando hasta que lo cambies.",
+                    "unconfirmed": "No pudimos confirmar si se desconectó. Mirá cómo quedó antes de probar otra vez."
                 }
             }
         },

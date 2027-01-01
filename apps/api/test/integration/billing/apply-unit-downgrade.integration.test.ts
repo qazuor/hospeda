@@ -11,6 +11,7 @@ import {
     accommodationOccupancy,
     accommodationUnits,
     asc,
+    emailOutbox,
     eq,
     getDb,
     inArray,
@@ -362,5 +363,27 @@ describe('contracting after the trial', () => {
         expect(await inState(ownerId, 'STORED')).toEqual(sorted(published.slice(2)));
         expect(await listingStatus(listingId)).toBe(PUBLISHED);
         await expectStable(ownerId, advance);
+        // The owner is told which ones, once.
+        const mails = (
+            await getDb()
+                .select({ template: emailOutbox.template, payload: emailOutbox.payload })
+                .from(emailOutbox)
+                .where(eq(emailOutbox.recipientUserId, ownerId))
+        ).filter(({ template }) => template === 'verticals.unit-downgrade-applied');
+        expect(mails).toHaveLength(1);
+        expect(mails[0]?.payload).toMatchObject({
+            families: [
+                {
+                    limit: 2,
+                    listings: [
+                        {
+                            listingId,
+                            publishedUnitIds: expect.arrayContaining(published.slice(0, 2)),
+                            storedUnitIds: expect.arrayContaining(published.slice(2))
+                        }
+                    ]
+                }
+            ]
+        });
     });
 });

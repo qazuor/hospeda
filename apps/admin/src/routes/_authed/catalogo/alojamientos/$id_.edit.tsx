@@ -13,6 +13,7 @@ import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
 import { getAccommodationAnchorIds } from '@/components/entity-pages/utils/section-sorter';
 import { PageTabs } from '@/components/layout/PageTabs';
 import { RevalidateEntityButton } from '@/components/RevalidateEntityButton';
+import { AccommodationFamilyFacts } from '@/features/accommodations/components/AccommodationFamilyFacts';
 import { AccommodationQualityScore } from '@/features/accommodations/components/AccommodationQualityScore';
 import { AiTextImproveFieldAddon } from '@/features/accommodations/components/AiTextImproveFieldAddon';
 import { getAccommodationTabs } from '@/features/accommodations/config/accommodation-tabs';
@@ -70,6 +71,7 @@ function AccommodationEditContent({
     readonly family: AccommodationFamily | undefined;
 }) {
     const entityData = useAccommodationPage(id);
+    const { entity } = entityData;
 
     // SPEC-198 AC-12 (SHOULD-only): client-side audit hint tracking which
     // fields were AI-assisted. This ref is NOT sent to the API — it exists
@@ -97,9 +99,18 @@ function AccommodationEditContent({
                     locale="es"
                     onAiAssisted={(fieldId) => aiAssistedFieldsRef.current.add(fieldId)}
                 />
-            )
+            ),
+            // HOS-55: the category is told next to the class, and it is not a field of the form.
+            type: entity ? (
+                <AccommodationFamilyFacts
+                    accommodationId={id}
+                    family={entity.family ?? 'SINGLE'}
+                    unitNoun={entity.unitNoun}
+                    publicationStatus={entity.publicationStatus}
+                />
+            ) : null
         }),
-        [entityData.canUseAiTextImprove]
+        [entityData.canUseAiTextImprove, entity, id]
     );
 
     // Anchor order by role: staff sees "states-moderation" first (spec §4.4)

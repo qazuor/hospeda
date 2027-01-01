@@ -14,23 +14,21 @@ import {
     UnitNameSchema,
     type UnitVisibilityHttpBody
 } from '@repo/schemas';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { canEditListing } from '@/features/listing/config/listing-moderation-actions';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasAllPermissions } from '@/hooks/use-user-permissions';
 import {
-    UNIT_REASON_MAX_LENGTH,
     useAccommodationUnits,
     useUnitVisibility,
     useUpdateUnit
 } from '../../hooks/useAccommodationUnits';
 import { useAddUnits } from '../../hooks/useUnitAdditions';
 import { describeFormIssues, describeUnitError, UNIT_FORM_LOCALE } from '../../utils/unit-errors';
+import { ChangeReasonField } from './ChangeReasonField';
 import { UnitDeleteDialog } from './UnitDeleteDialog';
 import { UnitGroupCard } from './UnitGroupCard';
 import { UnitGroupFormDialog } from './UnitGroupFormDialog';
@@ -93,7 +91,6 @@ export function UnitGroupsPanel({
 }: UnitGroupsPanelProps) {
     const { t, tPlural } = useTranslations();
     const { addToast } = useToast();
-    const reasonId = useId();
     const [reason, setReason] = useState('');
     const [dialog, setDialog] = useState<OpenDialog | null>(null);
     const hasPermission = useHasAllPermissions([
@@ -248,20 +245,10 @@ export function UnitGroupsPanel({
 
             {canEdit ? (
                 <div className="space-y-1">
-                    <Label htmlFor={reasonId}>{t(`${ROOT}.reason.label`)}</Label>
-                    <Input
-                        id={reasonId}
+                    <ChangeReasonField
                         value={reason}
-                        maxLength={UNIT_REASON_MAX_LENGTH}
-                        aria-describedby={`${reasonId}-help`}
-                        onChange={({ target }) => setReason(target.value)}
+                        onChange={setReason}
                     />
-                    <p
-                        id={`${reasonId}-help`}
-                        className="text-muted-foreground text-xs"
-                    >
-                        {t(`${ROOT}.reason.help`)}
-                    </p>
                     <p className="text-muted-foreground text-xs">{t(`${ROOT}.photosHint`)}</p>
                 </div>
             ) : (

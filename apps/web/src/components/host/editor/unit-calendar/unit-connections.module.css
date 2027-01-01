@@ -1,0 +1,80 @@
+/* unit-connections.module.css — the calendars of the units of a complex or hotel (HOS-55). */
+
+.summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-block-start: var(--space-6);
+}
+
+.title,
+.name,
+.text {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.title {
+    font: var(--app-card-title);
+    color: var(--core-foreground);
+}
+
+.name {
+    font: var(--app-control);
+    color: var(--core-foreground);
+}
+
+.text {
+    font: var(--app-ui);
+    color: var(--core-muted-foreground);
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-block-start: 1px solid var(--border);
+}
+
+.facts {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+}
+
+/* Wider than the 22.5rem of the kit: the panels inside bring their own borders and padding. */
+.drawer.drawer[data-size][data-variant] {
+    inline-size: 30rem;
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+}
+
+/* The panels are the ones of a common listing, which stay as they are there. Here everything that
+ * can be pressed is at least 44px high. */
+.content button,
+.content input:not([type="radio"]),
+.content label:has(input[type="radio"]) {
+    box-sizing: border-box;
+    min-block-size: var(--control-h-lg);
+}
+
+.content [role="group"]:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}

@@ -427,6 +427,11 @@ export function createVerticalListingRenderers(input: {
             if (restoredIds.length === 0 && notRestoredIds.length === 0) {
                 throw new TypeError('El aviso de restitución no nombra ninguna ficha');
             }
+            const named = [...restoredIds, ...notRestoredIds];
+            const withUnits = new Set(
+                data.unitListingIds === undefined ? [] : readIds(data, 'unitListingIds')
+            );
+            const unitCount = named.filter((id) => withUnits.has(id)).length;
             return {
                 subject: 'Tus fichas volvieron a publicarse',
                 react: (
@@ -434,6 +439,13 @@ export function createVerticalListingRenderers(input: {
                         restoredNames={await names(vertical, restoredIds)}
                         notRestoredNames={await names(vertical, notRestoredIds)}
                         accountUrl={accountUrl(vertical)}
+                        kinds={
+                            unitCount === 0
+                                ? 'COMMON'
+                                : unitCount === named.length
+                                  ? 'UNITS'
+                                  : 'BOTH'
+                        }
                     />
                 )
             };

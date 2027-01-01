@@ -63,6 +63,8 @@ export const EMAIL_KEY_LAYOUT: Readonly<Record<string, EmailLayoutDeclaration>> 
     'outbox.billing.plan-migration-announced': PLAN_CHANGE,
     'outbox.billing.plan-migration-upcoming': PLAN_CHANGE,
     'outbox.billing.plan-migration-cancelled': PLAN_CHANGE,
+    'outbox.verticals.unit-downgrade-applied': PLAN_CHANGE,
+    'outbox.billing.unit-downgrade-reminder': PLAN_CHANGE,
     'outbox.billing.one-time-addon-activated': {
         illustration: 'payments',
         helpArticleIds: ['addons', 'change-plan', 'help-center']

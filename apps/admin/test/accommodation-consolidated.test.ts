@@ -54,7 +54,11 @@ describe('AccommodationConsolidatedConfig', () => {
 
             expect(basicInfoSection).toBeDefined();
             expect(basicInfoSection?.modes).toEqual(['view', 'edit', 'create']);
-            expect(basicInfoSection?.fields).toHaveLength(8); // name, summary, description, richDescription, type, isVerified, destinationId, ownerId
+            expect(basicInfoSection?.fields).toHaveLength(9); // name, summary, description, richDescription, family, type, isVerified, destinationId, ownerId
+            // The category is only read: changing it is a conversion (HOS-55).
+            expect(basicInfoSection?.fields.find(({ id }) => id === 'family')?.modes).toEqual([
+                'view'
+            ]);
         });
 
         it('should have all required fields in basic-info section', () => {
@@ -89,7 +93,7 @@ describe('AccommodationConsolidatedConfig', () => {
             expect(viewSections[0].id).toBe('basic-info');
 
             // All fields must be present in view mode
-            expect(viewSections[0].fields).toHaveLength(8);
+            expect(viewSections[0].fields).toHaveLength(9);
         });
 
         it('should filter sections correctly for edit mode', () => {

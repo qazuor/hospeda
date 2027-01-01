@@ -47,6 +47,43 @@ export function nameSource({
         : t(`${COMMON_ROOT}.source.${sourceKeySuffix(source)}`, sourceFallbackLabel(source));
 }
 
+/**
+ * Finds what is left of a stay after reading the calendar again: the same unit, origin and event,
+ * or note, over some of the same nights.
+ *
+ * @returns `null` when none of those nights is taken by it any more
+ */
+export function findSameStay({
+    stay,
+    occupancies
+}: {
+    readonly stay: UnitOccupancy;
+    readonly occupancies: readonly UnitOccupancy[];
+}): UnitOccupancy | null {
+    return (
+        occupancies.find(
+            (one) =>
+                one.unitId === stay.unitId &&
+                one.source === stay.source &&
+                one.externalEventId === stay.externalEventId &&
+                (stay.externalEventId !== null || (one.note ?? '') === (stay.note ?? '')) &&
+                one.startKey < stay.checkOutKey &&
+                stay.startKey < one.checkOutKey
+        ) ?? null
+    );
+}
+
+/** Whether two days are of different years. */
+export function changesYear({
+    from,
+    to
+}: {
+    readonly from: DateKey;
+    readonly to: DateKey;
+}): boolean {
+    return from.slice(0, 4) !== to.slice(0, 4);
+}
+
 /** "10 de enero", or "10 de enero de 2026". */
 export function formatDayKey({
     dateKey,
@@ -65,7 +102,8 @@ export function formatDayKey({
 }
 
 /**
- * "del 10 de enero al 12 de enero", or "del 10 al 12" when the month is already on screen.
+ * "del 10 de enero al 12 de enero", or "del 10 al 12" when the month is already on screen. It says
+ * the year only when they leave in another one.
  *
  * @param input.from - The day they arrive
  * @param input.to - The day they leave
@@ -87,7 +125,7 @@ export function formatStayDates({
     const format = (dateKey: DateKey): string =>
         isMonthKnown && locale !== 'en'
             ? String(parseDateKey({ dateKey }).getDate())
-            : formatDayKey({ dateKey, locale });
+            : formatDayKey({ dateKey, locale, withYear: changesYear({ from, to }) });
     return t(`${ROOT}.block.dates`, undefined, { from: format(from), to: format(to) });
 }
 

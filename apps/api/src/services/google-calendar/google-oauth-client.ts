@@ -57,6 +57,12 @@ const GOOGLE_OAUTH_REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 const GOOGLE_OAUTH_REVOKE_TIMEOUT_MS = 8_000;
 
 /**
+ * Hard ceiling on a token request, in milliseconds (HOS-4102). Without it, a Google that connects
+ * and goes quiet while a token is refreshed would hold a sync past the limit of its job.
+ */
+const GOOGLE_OAUTH_TOKEN_TIMEOUT_MS = 10_000;
+
+/**
  * Normalized (camelCase) shape of a Google OAuth token response.
  *
  * The raw Google response uses snake_case field names (`access_token`,
@@ -188,7 +194,8 @@ const postTokenRequest = async (body: URLSearchParams): Promise<GoogleTokenRespo
             'Content-Type': 'application/x-www-form-urlencoded',
             Accept: 'application/json'
         },
-        body: body.toString()
+        body: body.toString(),
+        signal: AbortSignal.timeout(GOOGLE_OAUTH_TOKEN_TIMEOUT_MS)
     });
 
     if (!response.ok) {

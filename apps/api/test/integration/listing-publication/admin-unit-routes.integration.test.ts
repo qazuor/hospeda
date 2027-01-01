@@ -197,6 +197,8 @@ describe('a support edit (AC-19.2)', () => {
         }
 
         expect((await photosOf(groupId)).map(({ id }) => id)).toEqual(photos);
+        const read = await team('GET', `unit-groups/${groupId}/media`);
+        expect((read.data?.media as { id: string }[]).map(({ id }) => id)).toEqual(photos);
         for (const edit of await edits())
             expect(edit).toMatchObject({ actorType: 'admin', actorId: teamId, reason: REASON });
     });
@@ -354,6 +356,7 @@ it('a group, a unit, an area or a photo of another listing of that owner answers
     );
     const [unitId = ''] = other.drafts;
     const answers = [
+        await team('GET', `unit-groups/${other.groupId}/media`),
         await team('PATCH', `unit-groups/${other.groupId}`, { version: 1, name: 'X' }),
         await team('DELETE', `unit-groups/${other.groupId}`),
         await team('POST', `unit-groups/${other.groupId}/units`, { count: 1 }),
@@ -380,6 +383,23 @@ it('a group, a unit, an area or a photo of another listing of that owner answers
     expect(await edits()).toEqual([]);
     expect(await unitRow(unitId)).toMatchObject({ name: 'Unidad 0', deletedAt: null });
     expect(await photosOf(other.groupId)).toHaveLength(1);
+});
+
+it('the photo of an area is registered as a support edit and is never the cover (HOS-4048)', async () => {
+    const { data: area } = await team('POST', 'common-areas', { kind: 'POOL', name: 'Pileta' });
+    const added = await team('POST', 'media', {
+        url: uploadedTo(seeded.listingId, 'pileta'),
+        commonAreaId: area?.id
+    });
+    expect(added).toMatchObject({ status: 201 });
+    expect(await edits()).toHaveLength(2);
+
+    const { id } = added.data?.media as { id: string };
+    expect(await team('PUT', `media/${id}/featured`)).toMatchObject({
+        status: 422,
+        error: { code: 'UNIT_PHOTO_CANNOT_BE_COVER' }
+    });
+    expect(await edits()).toHaveLength(2);
 });
 
 it('the last photo of a published group is neither archived nor removed from the panel', async () => {

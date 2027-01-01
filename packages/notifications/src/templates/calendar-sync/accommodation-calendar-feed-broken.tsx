@@ -12,6 +12,8 @@ export interface AccommodationCalendarFeedBrokenProps {
     readonly recipientName: string;
     /** Human-readable name of the accommodation whose feed broke. */
     readonly accommodationName: string;
+    /** Name of the unit whose calendar broke. Absent for a common listing (HOS-4102). */
+    readonly unitName?: string | undefined;
     /** Human-readable label of the external provider (e.g. "Airbnb", "Booking.com"). */
     readonly providerLabel: string;
     /**
@@ -40,12 +42,14 @@ export interface AccommodationCalendarFeedBrokenProps {
 export function AccommodationCalendarFeedBroken({
     recipientName,
     accommodationName,
+    unitName,
     providerLabel,
     reconnectUrl
 }: AccommodationCalendarFeedBrokenProps) {
+    const place = unitName ? `${unitName}, ${accommodationName}` : accommodationName;
     return (
         <EmailLayout
-            previewText={`Tu calendario de ${providerLabel} dejó de sincronizarse — revisá ${accommodationName}`}
+            previewText={`Tu calendario de ${providerLabel} dejó de sincronizarse — revisá ${place}`}
         >
             <Heading>Tu calendario de {providerLabel} dejó de sincronizarse</Heading>
 
@@ -54,7 +58,13 @@ export function AccommodationCalendarFeedBroken({
             <Text style={styles.paragraph}>
                 Detectamos un problema al sincronizar el calendario externo de{' '}
                 <strong>{providerLabel}</strong> conectado a tu alojamiento{' '}
-                <strong>{accommodationName}</strong>.
+                <strong>{accommodationName}</strong>
+                {unitName ? (
+                    <>
+                        , unidad <strong>{unitName}</strong>
+                    </>
+                ) : null}
+                .
             </Text>
 
             <Text style={styles.warningBanner}>
@@ -68,6 +78,12 @@ export function AccommodationCalendarFeedBroken({
                     label="Alojamiento"
                     value={accommodationName}
                 />
+                {unitName ? (
+                    <InfoRow
+                        label="Unidad"
+                        value={unitName}
+                    />
+                ) : null}
                 <InfoRow
                     label="Origen"
                     value={providerLabel}

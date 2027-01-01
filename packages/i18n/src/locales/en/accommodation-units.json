@@ -358,7 +358,8 @@
                 "removedDorm": "Done. {{name}} has room {{dates}}.",
                 "stillTaken": "Done. We removed what you had added, but {{name}} still has dates taken by {{source}}.",
                 "error": "We couldn't remove it. Try again.",
-                "unconfirmed": "We couldn't confirm whether it was removed. Check the calendar before you try again."
+                "unconfirmed": "We couldn't confirm whether it was removed. Check the calendar before you try again.",
+                "partly": "We removed the dates up to {{date}}, but there was a problem with the rest. Check the calendar before you try again."
             },
             "block": {
                 "title": {
@@ -391,6 +392,44 @@
                     "fields": "Check the marked fields.",
                     "save": "We couldn't save. Try again.",
                     "unconfirmed": "We couldn't confirm whether it was saved. Check the calendar before you save again."
+                }
+            },
+            "connections": {
+                "title": "Connected calendars",
+                "description": "Connect each {{noun}} to its outside calendars and the taken dates are added on their own.",
+                "open": "See calendars",
+                "openOf": "See calendars of {{name}}",
+                "drawer": "Calendars of {{name}}",
+                "loadError": "We couldn't read the connected calendars. Try again.",
+                "booking": "If several of your units are listed on Booking as a single room, Booking doesn't give you a calendar to connect. In that case, mark the dates by hand.",
+                "choose": "Calendar not chosen yet",
+                "chooseAction": "Choose a calendar",
+                "result": {
+                    "chooseCalendar": "Your Google account is connected. Now choose which calendar to use.",
+                    "duplicate": "That calendar is already connected somewhere else. We kept the one you were using.",
+                    "unitGone": {
+                        "feminine": "That {{noun}} no longer exists. We didn't connect the calendar.",
+                        "masculine": "That {{noun}} no longer exists. We didn't connect the calendar."
+                    }
+                },
+                "taken": {
+                    "one": "That calendar is already connected to “{{name}}”.",
+                    "other": "That calendar is already connected to “{{name}}”, from “{{listing}}”.",
+                    "here": "That calendar is already connected right here. Disconnect it first and try again.",
+                    "hereByLink": "That calendar is already connected here with its link. Disconnect that link first and choose it again."
+                },
+                "googleUnavailable": "We couldn't read your Google account. Try again or reconnect it.",
+                "selectUnconfirmed": "We couldn't confirm whether it was saved. Check which one is selected before you try again.",
+                "unconfirmed": "We couldn't confirm whether it was connected. Check its status before you try again.",
+                "exportUnconfirmed": "We couldn't confirm whether the link was created. If it shows as active, create a new one so you can copy it.",
+                "disconnect": {
+                    "question": "What should we do with the dates that came from it?",
+                    "hint": "If you keep them, they stay taken and for now you won't be able to remove them by hand.",
+                    "keep": "Keep them",
+                    "purge": "Remove the future ones",
+                    "purged": "We disconnected the calendar and removed the future dates that came from it.",
+                    "purgedLink": "We disconnected the calendar and removed the future dates that came from it. To be safe, create a new link on the platform it came from: the old one keeps working until you change it.",
+                    "unconfirmed": "We couldn't confirm whether it was disconnected. Check its status before you try again."
                 }
             }
         },

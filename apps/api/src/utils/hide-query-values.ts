@@ -40,3 +40,15 @@ export function hideQueryValues({ error }: { readonly error: unknown }): Error {
     });
     return new Error(message, { cause });
 }
+
+/**
+ * Says what failed without quoting any message: a mail or network error may repeat an address.
+ *
+ * @param input.error - Whatever was thrown.
+ * @returns The SQLSTATE text of a failed query, or only the class of any other error.
+ */
+export function nameFailure({ error }: { readonly error: unknown }): string {
+    if (!(error instanceof Error)) return 'unknown error';
+    const safe = hideQueryValues({ error });
+    return safe === error ? safe.name : safe.message;
+}

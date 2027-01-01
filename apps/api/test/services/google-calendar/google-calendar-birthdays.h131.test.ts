@@ -97,6 +97,7 @@ vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
 }));
 
 vi.mock('@repo/db', () => ({
+    withTransaction: async (run: (tx: unknown) => Promise<unknown>) => run({}),
     accommodationCalendarSyncModel: { updateSyncState: mockUpdateSyncState },
     accommodationOccupancyModel: {
         replaceFutureSyncOccupancy: mockReplaceFutureSyncOccupancy

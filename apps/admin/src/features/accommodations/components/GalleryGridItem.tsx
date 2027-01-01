@@ -34,12 +34,14 @@ export interface GalleryGridItemProps {
     readonly isPromoting: boolean;
     /** True while the active remove mutation targets THIS tile. */
     readonly isRemoving: boolean;
-    /** Promotes this photo to the portada slot. */
-    readonly onMakeCover: () => void;
-    /** Opens the text editor for this photo. */
-    readonly onEditText: () => void;
-    /** Removes this photo from the gallery. */
-    readonly onRemove: () => void;
+    /** Promotes this photo to the portada slot. Without it the photo cannot be the cover. */
+    readonly onMakeCover?: () => void;
+    /** The common area it belongs to, shown under the photo (HOS-55). */
+    readonly areaName?: string;
+    /** Opens the text editor for this photo. Without it, it is only shown. */
+    readonly onEditText?: () => void;
+    /** Removes this photo from the gallery. Without it, it is only shown. */
+    readonly onRemove?: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -56,17 +58,12 @@ export function GalleryGridItem({
     isPromoting,
     isRemoving,
     onMakeCover,
+    areaName,
     onEditText,
     onRemove
 }: GalleryGridItemProps) {
-    return (
-        <GalleryTileCoverAction
-            t={t}
-            moderationState={item.moderationState}
-            anyMutationPending={anyMutationPending}
-            isPromoting={isPromoting}
-            onMakeCover={onMakeCover}
-        >
+    const photo = (
+        <>
             <img
                 src={item.url}
                 // Falls back to `''` rather than a literal, unlike the portada:
@@ -76,28 +73,55 @@ export function GalleryGridItem({
                 className="h-full w-full rounded-lg border object-cover"
             />
 
-            <button
-                type="button"
-                onClick={onEditText}
-                aria-label={t('admin-pages.gallery.photoText.actions.edit')}
-                className="absolute top-1.5 left-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-background text-foreground opacity-0 shadow transition-opacity focus:opacity-100 group-hover:opacity-100"
-            >
-                <EditIcon className="h-3 w-3" />
-            </button>
+            {onEditText ? (
+                <button
+                    type="button"
+                    onClick={onEditText}
+                    aria-label={t('admin-pages.gallery.photoText.actions.edit')}
+                    className="absolute top-1.5 left-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-background text-foreground opacity-0 shadow transition-opacity focus:opacity-100 group-hover:opacity-100"
+                >
+                    <EditIcon className="h-3 w-3" />
+                </button>
+            ) : null}
 
-            <button
-                type="button"
-                onClick={onRemove}
-                disabled={anyMutationPending}
-                aria-label={t('admin-pages.gallery.grid.actions.remove')}
-                className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-destructive-foreground opacity-0 shadow transition-opacity focus:opacity-100 disabled:opacity-50 group-hover:opacity-100"
-            >
-                {isRemoving ? (
-                    <LoaderIcon className="h-3 w-3 animate-spin" />
-                ) : (
-                    <XCircleIcon className="h-3 w-3" />
-                )}
-            </button>
-        </GalleryTileCoverAction>
+            {onRemove ? (
+                <button
+                    type="button"
+                    onClick={onRemove}
+                    disabled={anyMutationPending}
+                    aria-label={t('admin-pages.gallery.grid.actions.remove')}
+                    className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-destructive-foreground opacity-0 shadow transition-opacity focus:opacity-100 disabled:opacity-50 group-hover:opacity-100"
+                >
+                    {isRemoving ? (
+                        <LoaderIcon className="h-3 w-3 animate-spin" />
+                    ) : (
+                        <XCircleIcon className="h-3 w-3" />
+                    )}
+                </button>
+            ) : null}
+        </>
+    );
+
+    return (
+        <div>
+            {onMakeCover ? (
+                <GalleryTileCoverAction
+                    t={t}
+                    moderationState={item.moderationState}
+                    anyMutationPending={anyMutationPending}
+                    isPromoting={isPromoting}
+                    onMakeCover={onMakeCover}
+                >
+                    {photo}
+                </GalleryTileCoverAction>
+            ) : (
+                <div className="group relative aspect-square">{photo}</div>
+            )}
+            {areaName ? (
+                <p className="mt-1 text-muted-foreground text-xs">
+                    {t('admin-pages.gallery.owner.ofArea', { name: areaName })}
+                </p>
+            ) : null}
+        </div>
     );
 }

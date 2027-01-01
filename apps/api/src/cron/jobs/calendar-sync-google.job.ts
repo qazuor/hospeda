@@ -29,9 +29,14 @@
  * computed desired set), and Google refresh tokens are not single-use, so
  * re-running the sync always converges to the same end-state regardless of how
  * many times — or how close together — it runs (wasteful, never corrupting).
- * With a 6-hour cadence and in-process node-cron (which will not start a new
- * run while the previous promise is pending), an actual overlap is not
- * reachable in practice.
+ * The scheduler never overlaps two runs of a job (`noOverlap`), but a manual run
+ * or the owner's "sync now" can: of two syncs of one connection, the one that
+ * began first writes nothing once the other one ended (HOS-4102).
+ *
+ * ## Time (HOS-4102)
+ *
+ * The most overdue connection goes first, and several run at once under a
+ * budget. See `calendar-sync-runner.ts`.
  *
  * ## Terminal failures are not cron errors
  *
@@ -45,18 +50,18 @@
  * ## Failure isolation
  *
  * `syncAccommodationCalendar` never throws for operational failures — it
- * records ERROR sync-state and returns a discriminated result. Each iteration
- * is ALSO wrapped defensively so an unexpected throw on one accommodation can
- * never abort the whole sweep.
+ * records ERROR sync-state and returns a discriminated result. The runner ALSO
+ * catches an unexpected throw of one connection, so it can never abort the
+ * whole sweep.
  *
  * @module cron/jobs/calendar-sync-google
  */
 
 import { accommodationCalendarSyncModel } from '@repo/db';
 import { OccupancySourceEnum } from '@repo/schemas';
+import { runCalendarSyncs } from '../../services/calendar-sync/calendar-sync-runner.js';
 import { syncAccommodationCalendar } from '../../services/google-calendar/google-calendar-sync.service.js';
 import { isGrantRejected } from '../../services/google-calendar/google-token.errors.js';
-import { hideQueryValues } from '../../utils/hide-query-values.js';
 import type { CronJobDefinition } from '../types.js';
 
 /**
@@ -96,53 +101,36 @@ export const calendarSyncGoogleJob: CronJobDefinition = {
                 };
             }
 
-            let ok = 0;
-            let errors = 0;
-            let skipped = 0;
-            let needsReconnect = 0;
             let datesUpserted = 0;
             let datesRemoved = 0;
-            const failures: string[] = [];
-
-            for (const connection of connections) {
-                if (isGrantRejected(connection)) {
-                    needsReconnect += 1;
-                    continue;
-                }
-                try {
+            // Left out before the run: they ask nothing of Google, so they take no time from the
+            // others nor can they be deferred.
+            const toSync = connections.filter((connection) => !isGrantRejected(connection));
+            const totals = await runCalendarSyncs({
+                connections: toSync,
+                startedAt,
+                syncOne: async ({ connection: { accommodationId, unitId }, signal }) => {
                     const result = await syncAccommodationCalendar({
-                        accommodationId: connection.accommodationId,
-                        unitId: connection.unitId
+                        accommodationId,
+                        unitId,
+                        signal
                     });
-
                     if (result.status === 'ok') {
-                        ok += 1;
                         datesUpserted += result.datesUpserted;
                         datesRemoved += result.datesRemoved;
-                    } else if (result.status === 'error' && result.kind === 'terminal') {
-                        // The host revoked the grant (or the refresh token expired).
-                        // Nothing ops can fix: the sync service already persisted
-                        // ERROR + message on the connection, which the owner UI shows
-                        // with a "Reconectar" button. Counting it as an error made the
-                        // run a Sentry soft-failure every 6h until the host reconnects.
-                        needsReconnect += 1;
-                    } else if (result.status === 'error') {
-                        errors += 1;
-                        failures.push(
-                            `${connection.accommodationId}: [${result.kind}] ${result.message}`
-                        );
-                    } else {
-                        skipped += 1;
                     }
-                } catch (perError) {
-                    // Defensive: syncAccommodationCalendar is designed not to throw
-                    // for operational failures, but a programmer error on one row
-                    // must not abort the whole sweep.
-                    errors += 1;
-                    const message = hideQueryValues({ error: perError }).message;
-                    failures.push(`${connection.accommodationId}: [threw] ${message}`);
+                    // The host revoked the grant (or the refresh token expired).
+                    // Nothing ops can fix: the sync service already persisted
+                    // ERROR + message on the connection, which the owner UI shows
+                    // with a "Reconectar" button. Counting it as an error made the
+                    // run a Sentry soft-failure every 6h until the host reconnects.
+                    return result.status === 'error' && result.kind === 'terminal'
+                        ? { status: 'needs-reconnect' }
+                        : result;
                 }
-            }
+            });
+            const { ok, errors, skipped, deferred, failures } = totals;
+            const needsReconnect = totals.needsReconnect + connections.length - toSync.length;
 
             const durationMs = Date.now() - startedAt.getTime();
 
@@ -159,6 +147,7 @@ export const calendarSyncGoogleJob: CronJobDefinition = {
                 ok,
                 errors,
                 skipped,
+                deferred,
                 needsReconnect,
                 datesUpserted,
                 datesRemoved,
@@ -167,7 +156,7 @@ export const calendarSyncGoogleJob: CronJobDefinition = {
 
             return {
                 success: errors === 0,
-                message: `Synced ${ok}/${connections.length} Google Calendar connection(s) (${errors} error(s), ${skipped} skipped, ${needsReconnect} awaiting host reconnect)`,
+                message: `Synced ${ok}/${connections.length} Google Calendar connection(s) (${errors} error(s), ${skipped} skipped, ${deferred} deferred, ${needsReconnect} awaiting host reconnect)`,
                 processed: ok,
                 errors,
                 durationMs,
@@ -175,6 +164,7 @@ export const calendarSyncGoogleJob: CronJobDefinition = {
                     ok,
                     errors,
                     skipped,
+                    deferred,
                     needsReconnect,
                     datesUpserted,
                     datesRemoved,

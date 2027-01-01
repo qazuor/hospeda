@@ -8,6 +8,7 @@ import {
     accommodations,
     DestinationModel,
     FeatureModel,
+    lockListingCover,
     RAccommodationAmenityModel,
     RAccommodationFeatureModel,
     shareListingForCalendarWrite,
@@ -146,6 +147,8 @@ import { readAccommodationFamily } from '../accommodation-unit/accommodation-fam
 import { readComparedUnitFields } from '../accommodation-unit/compared-unit-fields';
 import { dropDerivedFields } from '../accommodation-unit/derived-fields-guard';
 import {
+    assertPhotoCanBeCover,
+    coverOwnerError,
     lockCommonArea,
     lockPhotoListing,
     readPhotoUnitGroupId
@@ -4379,16 +4382,7 @@ export class AccommodationService extends BaseCrudService<
                         findOwnedPhoto: async (client) => {
                             const row = await mediaModel.findById(validated.mediaId, client);
                             if (row?.accommodationId !== validated.accommodationId) return null;
-                            // A photo of a unit group never represents the whole complex or
-                            // hotel (HOS-55). The table has a CHECK for it, which would answer 500.
-                            if (!row.deletedAt && readPhotoUnitGroupId({ photo: row })) {
-                                throw new ServiceError(
-                                    ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER,
-                                    'The photo of a unit cannot be the cover of the listing',
-                                    undefined,
-                                    ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER
-                                );
-                            }
+                            if (!row.deletedAt) assertPhotoCanBeCover({ photo: row });
                             return row;
                         },
                         notFoundMessage: 'Media not found for this accommodation'
@@ -4494,6 +4488,9 @@ export class AccommodationService extends BaseCrudService<
                     await this._canUpdate(actor, accommodation);
 
                     const { accommodationId, commonAreaId } = validated;
+                    // The cover first, as every other change that takes both locks.
+                    if (commonAreaId)
+                        await lockListingCover({ client: tx, listingId: accommodationId });
                     if (commonAreaId !== undefined) await lockPhotoListing({ accommodationId, tx });
 
                     const mediaModel = new AccommodationMediaModel();
@@ -4518,6 +4515,9 @@ export class AccommodationService extends BaseCrudService<
                                 'commonAreaId: the photo of a unit cannot be of a common area'
                             );
                         }
+                        // The cover, or the photo waiting to replace it, shows the whole listing.
+                        if (mediaRow.isFeatured || mediaRow.isCoverProposal)
+                            throw coverOwnerError();
                     }
 
                     // Only include keys the caller actually supplied. `undefined` is

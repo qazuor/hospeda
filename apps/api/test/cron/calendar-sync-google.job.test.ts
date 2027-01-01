@@ -90,8 +90,8 @@ describe('calendar-sync-google job', () => {
         const result = await calendarSyncGoogleJob.handler(buildCtx());
 
         expect(mockSyncAccommodationCalendar.mock.calls.map(([scope]) => scope)).toEqual([
-            { accommodationId: 'acc-client', unitId: null },
-            { accommodationId: 'acc-api', unitId: null }
+            { accommodationId: 'acc-client', unitId: null, signal: expect.any(AbortSignal) },
+            { accommodationId: 'acc-api', unitId: null, signal: expect.any(AbortSignal) }
         ]);
         expect(result).toMatchObject({ success: true, details: { needsReconnect: 1 } });
     });
@@ -118,7 +118,8 @@ describe('calendar-sync-google job', () => {
         expect(mockSyncAccommodationCalendar).toHaveBeenCalledTimes(3);
         expect(mockSyncAccommodationCalendar).toHaveBeenCalledWith({
             accommodationId: 'acc-ok',
-            unitId: 'unit-ok'
+            unitId: 'unit-ok',
+            signal: expect.any(AbortSignal)
         });
         expect(result.success).toBe(false); // one error → run flagged unsuccessful
         expect(result.processed).toBe(1); // ok count

@@ -41,6 +41,9 @@ interface DuePageRow {
 /**
  * Applies what the owner chose to keep and emits the S38 coverage notice, after commit. A failure
  * of either one is a warning.
+ *
+ * @param input.afterKeepStep - Runs between both, for a caller with a notice of its own: whoever
+ *   listens to a notice recalculates without the owner's choice, so the choice goes first
  */
 export async function finishAppliedScheduledChange(input: {
     readonly applied: Extract<ApplyScheduledChangeResult, { outcome: 'APPLIED' }>;
@@ -48,6 +51,7 @@ export async function finishAppliedScheduledChange(input: {
         readonly coverageNotices: CoverageNotices;
         readonly surplusStep?: SurplusStep;
     };
+    readonly afterKeepStep?: () => Promise<void>;
 }): Promise<{ readonly warnings: readonly string[] }> {
     const { applied } = input;
     const warnings: string[] = [];
@@ -67,6 +71,7 @@ export async function finishAppliedScheduledChange(input: {
         surplusStep: input.ports.surplusStep
     });
     if (warning) warnings.push(warning);
+    await input.afterKeepStep?.();
     try {
         await input.ports.coverageNotices.emitCoverageChanged({
             userId: applied.userId,

@@ -11,6 +11,9 @@
  * and it is dropped when the dialog closes. A lost URL is regenerated, which
  * invalidates the previous one (inline confirmation first).
  *
+ * With a `unit` it exports only the dates of that unit of a complex or hotel
+ * (HOS-55), with its own URL.
+ *
  * @module components/host/editor/CalendarExportSection
  */
 
@@ -18,17 +21,25 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/account/ui/Button';
 import type { CalendarExportStatus } from '@/lib/api/endpoints-protected';
 import { accommodationCalendarExportApi } from '@/lib/api/endpoints-protected';
+import {
+    type CalendarExportClient,
+    createUnitCalendarExportApi
+} from '@/lib/api/unit-calendar-endpoints';
 import { visibleApiMessage } from '@/lib/api-errors';
 import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import styles from './CalendarExportSection.module.css';
 import { CalendarSyncMessage } from './CalendarSyncMessage.client';
+import type { CalendarPanelUnit } from './calendar-panel-unit';
+import { mayHaveHappened } from './units/unit-write-outcome';
 
 /** Props for CalendarExportSection. */
 export interface CalendarExportSectionProps {
     readonly locale: SupportedLocale;
     readonly accommodationId: string;
+    /** The unit to export. Without it, the whole listing. */
+    readonly unit?: CalendarPanelUnit;
     /**
      * Whether the owner's plan grants issuing and regenerating. A downgraded
      * owner still sees the status and can revoke, but gets neither action
@@ -46,10 +57,19 @@ type Feedback = { readonly kind: 'success' | 'error' | 'info'; readonly message:
 export function CalendarExportSection({
     locale,
     accommodationId,
+    unit,
     canIssue = true
 }: CalendarExportSectionProps) {
     // Stable `t` identity: the load effect depends on it (see CalendarSyncPanel).
     const { t } = useMemo(() => createTranslations(locale), [locale]);
+    const unitId = unit?.id;
+    const client = useMemo<CalendarExportClient>(
+        () =>
+            unitId === undefined
+                ? accommodationCalendarExportApi
+                : createUnitCalendarExportApi({ unitId }),
+        [unitId]
+    );
 
     const [status, setStatus] = useState<CalendarExportStatus | null>(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -59,12 +79,14 @@ export function CalendarExportSection({
     /** The secret URL, kept only in memory, only right after issuing. */
     const [url, setUrl] = useState<string | null>(null);
     const urlInputRef = useRef<HTMLInputElement>(null);
+    /** State is late for two clicks in a row. */
+    const inFlightRef = useRef(false);
 
     const loadStatus = useCallback(async () => {
-        const result = await accommodationCalendarExportApi.status({ id: accommodationId });
+        const result = await client.status({ id: accommodationId });
         if (result.ok) {
             setStatus(result.data);
-            return;
+            return result.data;
         }
         setStatus(null);
         setFeedback({
@@ -74,7 +96,8 @@ export function CalendarExportSection({
                 'No pudimos cargar el estado de la exportación. Probá de nuevo más tarde.'
             )
         });
-    }, [accommodationId, t]);
+        return null;
+    }, [accommodationId, client, t]);
 
     useEffect(() => {
         let cancelled = false;
@@ -87,11 +110,23 @@ export function CalendarExportSection({
         };
     }, [loadStatus]);
 
+    /** Nothing was read: a link may exist, and issuing one now would silently kill it. */
+    const isUnknown = !isLoading && status === null;
+
+    const handleRetry = useCallback(async () => {
+        setFeedback(null);
+        setIsLoading(true);
+        await loadStatus();
+        setIsLoading(false);
+    }, [loadStatus]);
+
     const handleIssue = useCallback(async () => {
+        if (inFlightRef.current) return;
+        inFlightRef.current = true;
         setBusy('issuing');
         setFeedback(null);
         setConfirmingRegenerate(false);
-        const result = await accommodationCalendarExportApi.issue({ id: accommodationId });
+        const result = await client.issue({ id: accommodationId });
         if (result.ok) {
             setUrl(result.data.url);
             setStatus({
@@ -99,6 +134,15 @@ export function CalendarExportSection({
                 issuedAt: result.data.issuedAt,
                 rotatedAt: result.data.rotatedAt
             });
+        } else if (unitId !== undefined && mayHaveHappened(result.error)) {
+            // The URL travels once: if it was issued, nobody saw it and only a new one helps.
+            setUrl(null);
+            if (await loadStatus()) {
+                setFeedback({
+                    kind: 'error',
+                    message: t('accommodation-units.editor.calendar.connections.exportUnconfirmed')
+                });
+            }
         } else {
             setFeedback({
                 kind: 'error',
@@ -110,15 +154,20 @@ export function CalendarExportSection({
                     )
             });
         }
+        inFlightRef.current = false;
         setBusy(null);
-    }, [accommodationId, t]);
+    }, [accommodationId, client, loadStatus, t, unitId]);
 
     const handleRevoke = useCallback(async () => {
+        if (inFlightRef.current) return;
+        inFlightRef.current = true;
         setBusy('revoking');
         setFeedback(null);
         setConfirmingRegenerate(false);
-        const result = await accommodationCalendarExportApi.revoke({ id: accommodationId });
-        if (result.ok) {
+        const result = await client.revoke({ id: accommodationId });
+        const isUncertain = !result.ok && unitId !== undefined && mayHaveHappened(result.error);
+        const now = isUncertain ? await loadStatus() : null;
+        if (result.ok || now?.active === false) {
             setUrl(null);
             setStatus({ active: false, issuedAt: status?.issuedAt ?? null, rotatedAt: null });
             setFeedback({
@@ -137,8 +186,9 @@ export function CalendarExportSection({
                 )
             });
         }
+        inFlightRef.current = false;
         setBusy(null);
-    }, [accommodationId, status, t]);
+    }, [accommodationId, client, loadStatus, status, t, unitId]);
 
     const handleCopy = useCallback(async () => {
         if (!url) return;
@@ -193,6 +243,16 @@ export function CalendarExportSection({
                 <p className={styles.text}>
                     {t('host.properties.editor.calendarExport.loading', 'Cargando...')}
                 </p>
+            ) : isUnknown ? (
+                <div className={styles.actions}>
+                    <Button
+                        variant="secondary"
+                        disabled={isBusy}
+                        onClick={handleRetry}
+                    >
+                        {t('host.properties.error.retry', 'Reintentar')}
+                    </Button>
+                </div>
             ) : (
                 <>
                     <p className={styles.status}>

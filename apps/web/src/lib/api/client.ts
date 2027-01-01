@@ -416,8 +416,17 @@ export const apiClient = {
     },
 
     /** PUT request (full-replacement update, authenticated) */
-    put<T>({ path, body }: { path: string; body?: unknown }): Promise<ApiResult<T>> {
-        return request<T>({ method: 'PUT', path, body, withCredentials: true });
+    put<T>({
+        path,
+        body,
+        timeoutMs
+    }: {
+        path: string;
+        body?: unknown;
+        /** See `postProtected`. */
+        timeoutMs?: number;
+    }): Promise<ApiResult<T>> {
+        return request<T>({ method: 'PUT', path, body, withCredentials: true, timeoutMs });
     },
 
     /** DELETE request */

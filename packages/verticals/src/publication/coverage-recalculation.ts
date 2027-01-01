@@ -1,7 +1,11 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import { PublicationStatusEnum } from '@repo/schemas';
 import { publicationAfterCommit, withPublicationLock } from './publication-lock';
-import { buildRestitutionPayload } from './publication-notices';
+import {
+    buildRestitutionPayload,
+    buildUnitChangeFamily,
+    type UnitChangeFamily
+} from './publication-notices';
 import {
     isRestorableArchiveOrigin,
     orderRestorationCandidates,
@@ -17,6 +21,7 @@ import type {
     PublicationVertical
 } from './publication-types';
 import { applyUnitCoverage, readUnitSlots, type UnitCoverageResult } from './unit-coverage';
+import { enqueueUnitChangeNotice } from './unit-downgrade-notice';
 import type { UnitFamily } from './unit-publication-types';
 
 /** The families whose cap counts units, each one with its own. */
@@ -283,6 +288,8 @@ export async function recalculateCoverage(args: {
                 );
             }
 
+            const unitListingIds: string[] = [];
+            const unitChanges: UnitChangeFamily[] = [];
             for (const family of UNIT_FAMILIES) {
                 const ofFamily = listings.filter((row) => row.family === family);
                 if (ofFamily.length === 0) continue;
@@ -292,11 +299,14 @@ export async function recalculateCoverage(args: {
                 restored.push(...units.restored);
                 restoredFromArchived.push(...units.restoredFromArchived);
                 notRestored.push(...units.notRestored);
+                unitListingIds.push(...units.restored, ...units.notRestored);
+                if (units.change) unitChanges.push(units.change);
             }
 
             await stampCovered(applicable.filter((row) => row.family !== 'SINGLE'));
 
-            await noticeRestored({ ...args, tx, restored, notRestored });
+            await noticeRestored({ ...args, tx, restored, notRestored, unitListingIds });
+            await enqueueUnitChangeNotice({ ...args, tx, families: unitChanges });
             return {
                 publishedAtStart,
                 lowered,
@@ -328,15 +338,16 @@ async function recalculateUnitFamily(args: {
     readonly ofFamily: readonly PublicationListing[];
     readonly keepUnitIds?: ReadonlySet<string>;
     readonly correlationId: string;
-}): Promise<UnitCoverageResult> {
-    const { tx, clock, vertical, userId, family, ofFamily, correlationId } = args;
+}): Promise<UnitCoverageResult & { readonly change: UnitChangeFamily | null }> {
+    const { tx, clock, vertical, userId, family, ofFamily, correlationId, keepUnitIds } = args;
     const { PUBLISHED, UNPUBLISHED_BY_BILLING, ARCHIVED } = PublicationStatusEnum;
     const archived = ofFamily.filter((row) => row.publicationStatus === ARCHIVED);
     const origins =
         archived.length > 0
             ? await tx.readArchiveOrigins({ vertical, listingIds: archived.map(({ id }) => id) })
             : new Map<string, PublicationStatusEnum>();
-    return applyUnitCoverage({
+    const slots = await readUnitSlots({ tx, userId, family });
+    const result = await applyUnitCoverage({
         tx,
         clock,
         vertical,
@@ -347,10 +358,17 @@ async function recalculateUnitFamily(args: {
                 (publicationStatus === ARCHIVED &&
                     isRestorableArchiveOrigin({ origin: origins.get(id) }))
         ),
-        slots: await readUnitSlots({ tx, userId, family }),
-        ...(args.keepUnitIds ? { keepUnitIds: args.keepUnitIds } : {}),
+        slots,
+        ...(keepUnitIds ? { keepUnitIds } : {}),
         correlationId
     });
+    const change = buildUnitChangeFamily({
+        family,
+        slots,
+        listings: result.units,
+        ...(keepUnitIds ? { keepUnitIds } : {})
+    });
+    return { ...result, change };
 }
 
 /**
@@ -392,7 +410,13 @@ export async function recalculateCoverageAfterRepair(args: {
                 family,
                 ofFamily
             });
-            await noticeRestored({ ...args, tx, restored, notRestored });
+            await noticeRestored({
+                ...args,
+                tx,
+                restored,
+                notRestored,
+                unitListingIds: [...restored, ...notRestored]
+            });
             // A published one may show other units without changing its status.
             const published = ofFamily
                 .filter((row) => row.publicationStatus === PublicationStatusEnum.PUBLISHED)
@@ -411,6 +435,7 @@ async function noticeRestored(args: {
     readonly correlationId: string;
     readonly restored: readonly string[];
     readonly notRestored: readonly string[];
+    readonly unitListingIds: readonly string[];
 }): Promise<void> {
     if (args.restored.length === 0) return;
     await args.tx.enqueueRestitutionNotice({
@@ -419,7 +444,8 @@ async function noticeRestored(args: {
         payload: buildRestitutionPayload({
             vertical: args.vertical,
             restoredListingIds: args.restored,
-            notRestoredListingIds: args.notRestored
+            notRestoredListingIds: args.notRestored,
+            unitListingIds: args.unitListingIds
         }),
         correlationId: args.correlationId
     });

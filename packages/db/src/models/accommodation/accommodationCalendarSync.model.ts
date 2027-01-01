@@ -17,6 +17,11 @@ import type { DrizzleClient } from '../../types.ts';
 import { DbError, toSafeDbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 import {
+    type RecordedSyncState,
+    recordSyncState,
+    type UpdateSyncStateInput
+} from './calendar-sync-state-queries.ts';
+import {
     type ConnectionScope,
     type CredentialMark,
     holdsCredential,
@@ -25,7 +30,7 @@ import {
     upsertConnectionByScope
 } from './calendar-sync-unit-queries.ts';
 
-export type { ConnectionScope, UpsertConnectionInput };
+export type { ConnectionScope, UpdateSyncStateInput, UpsertConnectionInput };
 
 /**
  * Model for the `accommodation_calendar_sync` table (HOS-157 Phase 2 — Google
@@ -174,63 +179,24 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * token column. Called by the sync service after every attempt
      * (success or failure).
      *
-     * @param params.connectionId - The connection row to write.
-     * @param params.syncToken - The new incremental sync token, when the run advanced it.
-     *   Omit (`undefined`) to leave the stored token unchanged.
-     * @param params.lastSyncAt - Timestamp of this sync attempt.
-     * @param params.lastSyncStatus - Outcome of this sync attempt (`OK` or `ERROR`).
-     * @param params.lastErrorMessage - Error detail when `lastSyncStatus` is `ERROR`.
-     *   Pass `null` explicitly to clear a previous error on a successful run.
-     * @param params.credentialMark - When given, writes only while the row is active and holds
-     *   that credential, so a late run says nothing about a newer one (HOS-4082).
+     * With a `credentialMark` it writes only while the row is active and still what the run
+     * read: that credential, calendar and event scope, and no run that began later recorded
+     * its own outcome. So a late run says nothing about a newer one (HOS-4082, HOS-4102).
+     *
+     * @param params - The outcome and what the run read. See {@link UpdateSyncStateInput}.
      * @param tx - Optional transaction client.
-     * @returns The updated row, or `null` if no row matched.
+     * @returns The updated row with the status it had before, or `null` if no row matched.
      */
     async updateSyncState(
         params: UpdateSyncStateInput,
         tx?: DrizzleClient
-    ): Promise<AccommodationCalendarSync | null> {
-        const {
-            connectionId,
-            syncToken,
-            lastSyncAt,
-            lastSyncStatus,
-            lastErrorMessage,
-            lastErrorKind,
-            fallbackCalendarName,
-            credentialMark
-        } = params;
+    ): Promise<RecordedSyncState | null> {
+        const { connectionId, lastSyncStatus } = params;
         const db = this.getClient(tx);
         const logContext = { connectionId, lastSyncStatus };
 
         try {
-            const rows = await db
-                .update(accommodationCalendarSync)
-                .set({
-                    ...(syncToken === undefined ? {} : { syncToken }),
-                    lastSyncAt,
-                    lastSyncStatus,
-                    ...(lastErrorMessage === undefined ? {} : { lastErrorMessage }),
-                    ...(lastErrorKind === undefined ? {} : { lastErrorKind }),
-                    // HOS-4604: the stored name is the one the host sees (their own
-                    // override), so the calendar's own title only fills a blank.
-                    ...(fallbackCalendarName === undefined
-                        ? {}
-                        : {
-                              externalCalendarName: sql`COALESCE(${accommodationCalendarSync.externalCalendarName}, ${fallbackCalendarName})`
-                          }),
-                    updatedAt: new Date()
-                })
-                .where(
-                    and(
-                        eq(accommodationCalendarSync.id, connectionId),
-                        credentialMark && eq(accommodationCalendarSync.isActive, true),
-                        credentialMark && holdsCredential(credentialMark)
-                    )
-                )
-                .returning();
-
-            const row = (rows[0] as AccommodationCalendarSync | undefined) ?? null;
+            const row = await recordSyncState({ db, state: params });
             try {
                 logQuery(this.entityName, 'updateSyncState', logContext, row);
             } catch {}
@@ -673,6 +639,9 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * accommodations. Backs the sync cron's iteration entry point — it loops
      * over the returned rows and runs a sync for each.
      *
+     * The most overdue goes first, and one that never synced before all: what does not fit in
+     * a run is first in the next one (HOS-4102). A failed sync also moves to the end.
+     *
      * ## Soft-deleted accommodations are excluded (HOS-663)
      *
      * The join on `accommodations` with `deleted_at IS NULL` is the SECOND of
@@ -716,6 +685,10 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                         eq(accommodationCalendarSync.isActive, true),
                         isNull(accommodations.deletedAt)
                     )
+                )
+                .orderBy(
+                    sql`${accommodationCalendarSync.lastSyncAt} ASC NULLS FIRST`,
+                    asc(accommodationCalendarSync.id)
                 );
 
             const connections = rows.map((row) => row.connection) as AccommodationCalendarSync[];
@@ -840,20 +813,6 @@ function hideAddresses(message: string | null): string | null {
 // ---------------------------------------------------------------------------
 // Supplementary types
 // ---------------------------------------------------------------------------
-
-/** Input shape for {@link AccommodationCalendarSyncModel.updateSyncState}. */
-export interface UpdateSyncStateInput {
-    readonly connectionId: string;
-    readonly syncToken?: string | null;
-    readonly lastSyncAt: Date;
-    readonly lastSyncStatus: CalendarSyncStatusEnum;
-    readonly lastErrorMessage?: string | null;
-    readonly credentialMark?: CredentialMark;
-    /** Kind of the failure; `null` clears it (HOS-4604). */
-    readonly lastErrorKind?: AccommodationCalendarSync['lastErrorKind'];
-    /** Calendar name to store only when none is stored yet (HOS-4604). */
-    readonly fallbackCalendarName?: string;
-}
 
 /** Input shape for {@link AccommodationCalendarSyncModel.updateTokens}. */
 export interface UpdateTokensInput {

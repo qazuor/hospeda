@@ -27,6 +27,7 @@ import { OUTBOX_LISTING_ENTRIES } from './entries/outbox-listing.js';
 import { OUTBOX_PARTNER_ENTRIES } from './entries/outbox-partner.js';
 import { OUTBOX_REFERRAL_ENTRIES } from './entries/outbox-referral.js';
 import { OUTBOX_TRIAL_ENTRIES } from './entries/outbox-trial.js';
+import { OUTBOX_UNIT_ENTRIES } from './entries/outbox-units.js';
 import { OUTBOX_VENUE_EVENTS_ENTRIES } from './entries/outbox-venue-events.js';
 import { OUTBOX_VENUE_GUEST_LIST_ENTRIES } from './entries/outbox-venue-guest-list.js';
 import type { EmailCatalogEntry } from './types.js';
@@ -44,6 +45,7 @@ export const EMAIL_CATALOG: readonly EmailCatalogEntry[] = Object.freeze([
     ...NOTIFICATION_TRIAL_ENTRIES,
     ...OUTBOX_TRIAL_ENTRIES,
     ...OUTBOX_LISTING_ENTRIES,
+    ...OUTBOX_UNIT_ENTRIES,
     ...OUTBOX_AI_ENTRIES,
     ...OUTBOX_PARTNER_ENTRIES,
     ...OUTBOX_REFERRAL_ENTRIES,

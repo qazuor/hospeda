@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CronJobContext } from '../../src/cron/types';
 
-const { mockApply, mockClock, mockNotices, mockSurplus } = vi.hoisted(() => ({
+const { mockApply, mockRemind, mockClock, mockNotices, mockSurplus } = vi.hoisted(() => ({
     mockApply: vi.fn(),
+    mockRemind: vi.fn(),
     mockClock: { now: vi.fn(() => new Date('2026-10-14T20:00:00.000Z')) },
     mockNotices: { emitCoverageChanged: vi.fn() },
     mockSurplus: { reconcile: vi.fn() }
 }));
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
-    applyDueScheduledChanges: mockApply
+    applyDueScheduledChanges: mockApply,
+    sendUnitChoiceReminders: mockRemind
 }));
 vi.mock('../../src/utils/clock.js', () => ({ getClock: () => ({ clock: mockClock }) }));
 vi.mock('../../src/utils/listing-access/coverage-notices.js', () => ({
@@ -17,6 +19,10 @@ vi.mock('../../src/utils/listing-access/coverage-notices.js', () => ({
 }));
 vi.mock('../../src/utils/listing-publication/scheduled-change-surplus-step.js', () => ({
     createScheduledChangeSurplusStep: () => mockSurplus
+}));
+
+vi.mock('../../src/utils/listing-access/ports.js', () => ({
+    getListingAccessPorts: () => ({ limitAfterPlanChange: vi.fn() })
 }));
 
 import { subscriptionScheduledChangeJob } from '../../src/cron/jobs/subscription-scheduled-change.job';
@@ -32,6 +38,7 @@ const context = (dryRun = false): CronJobContext => ({
 describe('TEST:B8b:15 subscription-scheduled-change job', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockRemind.mockResolvedValue({ reminded: 1, nothingToChoose: 0, failed: 0 });
         mockApply.mockResolvedValue({
             applied: 2,
             waiting: 1,
@@ -50,10 +57,28 @@ describe('TEST:B8b:15 subscription-scheduled-change job', () => {
         });
     });
 
-    it('skips the service during dry run', async () => {
+    it('applies nothing in a dry run, and only counts the reminders', async () => {
         const result = await subscriptionScheduledChangeJob.handler(context(true));
         expect(mockApply).not.toHaveBeenCalled();
-        expect(result).toMatchObject({ success: true, processed: 0, details: { dryRun: true } });
+        expect(mockRemind).toHaveBeenCalledWith({ dryRun: true }, expect.anything());
+        expect(result).toMatchObject({
+            success: true,
+            processed: 0,
+            details: { dryRun: true, unitReminders: { reminded: 1 } }
+        });
+    });
+
+    it('reminds after applying what is due, and a failure there does not undo it', async () => {
+        mockRemind.mockImplementationOnce(async () => {
+            expect(mockApply).toHaveBeenCalledTimes(1);
+            throw new Error('reminders unavailable');
+        });
+        const result = await subscriptionScheduledChangeJob.handler(context());
+        expect(result).toMatchObject({
+            success: true,
+            errors: 1,
+            details: { applied: 2, unitReminders: { reminded: 0, failed: 1 } }
+        });
     });
 
     it('passes the bounded batch and reports the summary', async () => {

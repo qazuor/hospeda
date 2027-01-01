@@ -5395,6 +5395,8 @@ export interface CalendarProviderConnectionStatus {
     readonly eventScope?: CalendarEventScope;
     /** Google only (HOS-4604): access was lost and the host must reconnect. */
     readonly requiresReconnect?: boolean;
+    /** Google only (HOS-55): connected, but no calendar was chosen yet, so nothing is read. */
+    readonly needsCalendarSelection?: boolean;
 }
 
 /** Which events block days (HOS-4604). Mirrors `CalendarEventScopeEnum`. */

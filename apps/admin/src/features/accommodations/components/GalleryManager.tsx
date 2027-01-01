@@ -40,6 +40,7 @@ import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { GalleryGridItem } from '@/features/accommodations/components/GalleryGridItem';
 import { GalleryPhotoTextDialog } from '@/features/accommodations/components/GalleryPhotoTextDialog';
+import type { ListedCommonArea } from '@/features/accommodations/hooks/useAccommodationCommonAreas';
 import {
     useAccommodationMediaAdd,
     useAccommodationMediaAddFeatured,
@@ -49,8 +50,10 @@ import {
 } from '@/features/accommodations/hooks/useAccommodationMedia';
 import { ListingGalleryAlerts } from '@/features/listing/components/ListingGalleryAlerts';
 import { PhotoQueueLink } from '@/features/moderation-queue/components/PhotoQueueLink';
+import { useFileInput } from '@/hooks/use-file-input';
 import { useMediaUpload } from '@/hooks/use-media-upload';
 import { useTranslations } from '@/hooks/use-translations';
+import { readApiRefusal, translateAdminApiError } from '@/lib/errors';
 import { deriveAltFromEntityName } from '@/lib/utils/media-alt.utils';
 
 // ---------------------------------------------------------------------------
@@ -84,36 +87,13 @@ export interface GalleryManagerProps {
      * are unaffected.
      */
     readonly isEntityLoading?: boolean;
-}
-
-// ---------------------------------------------------------------------------
-// Internal helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Hidden file-input trigger. Opens the OS file picker and calls `onFile` with
- * the selected File.
- */
-function useFileInput(onFile: (file: File) => void) {
-    const inputRef = React.useRef<HTMLInputElement>(null);
-
-    const open = React.useCallback(() => {
-        inputRef.current?.click();
-    }, []);
-
-    const handleChange = React.useCallback(
-        (e: React.ChangeEvent<HTMLInputElement>) => {
-            const file = e.target.files?.[0];
-            if (file) {
-                onFile(file);
-                // Reset so the same file can be re-selected after a failed upload
-                e.target.value = '';
-            }
-        },
-        [onFile]
-    );
-
-    return { inputRef, open, handleChange };
+    /**
+     * The common areas of a complex or hotel (HOS-55). Their photos are also here, named, and none
+     * of them can be the cover of the listing.
+     */
+    readonly areas?: readonly ListedCommonArea[];
+    /** Tells when something is being uploaded or saved. */
+    readonly onBusyChange?: (isBusy: boolean) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -130,7 +110,9 @@ function useFileInput(onFile: (file: File) => void) {
 export function GalleryManager({
     accommodationId,
     entityName,
-    isEntityLoading = false
+    isEntityLoading = false,
+    areas = [],
+    onBusyChange
 }: GalleryManagerProps) {
     const { t } = useTranslations();
 
@@ -166,11 +148,22 @@ export function GalleryManager({
         (m) => !m.isFeatured && !m.isCoverProposal
     );
 
+    /** The name of the area of each photo that has one. */
+    const areaNames = new Map(
+        areas.flatMap(({ name, mediaIds }) => mediaIds.map((id) => [id, name] as const))
+    );
+
     const anyMutationPending =
         addMutation.isPending ||
         removeMutation.isPending ||
         setFeaturedMutation.isPending ||
         uploadEntityImage.isPending;
+
+    const isBusy = anyMutationPending || addFeaturedMutation.isPending;
+    React.useEffect(() => {
+        onBusyChange?.(isBusy);
+        return () => onBusyChange?.(false);
+    }, [isBusy, onBusyChange]);
 
     // HOS-2495: no client-side cap. The server enforces the owner's effective
     // photo cap (plan + add-ons + grants) and answers LIMIT_REACHED past it.
@@ -325,8 +318,14 @@ export function GalleryManager({
             clearErrors();
             try {
                 await setFeaturedMutation.mutateAsync({ mediaId });
-            } catch {
-                setSetFeaturedError(t('admin-pages.gallery.errors.setFeaturedFailed'));
+            } catch (reason) {
+                const refusal = readApiRefusal(reason);
+                setSetFeaturedError(
+                    // Somebody gave it to an area in the meantime: say why it cannot be.
+                    refusal?.code === 'UNIT_PHOTO_CANNOT_BE_COVER'
+                        ? translateAdminApiError({ error: { code: refusal.code }, t })
+                        : t('admin-pages.gallery.errors.setFeaturedFailed')
+                );
             }
         },
         [setFeaturedMutation, t, clearErrors]
@@ -432,6 +431,7 @@ export function GalleryManager({
                             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
                                 {galleryRows.map((item) => (
                                     <GalleryGridItem
+                                        areaName={areaNames.get(item.id)}
                                         key={item.id}
                                         t={t}
                                         item={item}
@@ -444,7 +444,11 @@ export function GalleryManager({
                                             removeMutation.isPending &&
                                             removeMutation.variables?.mediaId === item.id
                                         }
-                                        onMakeCover={() => handleMakeCover(item.id)}
+                                        onMakeCover={
+                                            areaNames.has(item.id)
+                                                ? undefined
+                                                : () => handleMakeCover(item.id)
+                                        }
                                         onEditText={() => setPhotoBeingEdited(item)}
                                         onRemove={() => handleRemoveGalleryItem(item.id)}
                                     />

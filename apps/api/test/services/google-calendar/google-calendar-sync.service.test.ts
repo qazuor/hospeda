@@ -95,7 +95,10 @@ vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
     buildGoogleFeedDigest: ({ calendarId }: { calendarId: string }) => `digest:${calendarId}`
 }));
 
+/** The transaction that both writes of a good sync share. */
+const TX = vi.hoisted(() => ({ name: 'tx' }));
 vi.mock('@repo/db', () => ({
+    withTransaction: async (run: (tx: unknown) => Promise<unknown>) => run(TX),
     accommodationCalendarSyncModel: { updateSyncState: mockUpdateSyncState },
     accommodationOccupancyModel: {
         replaceFutureSyncOccupancy: mockReplaceFutureSyncOccupancy
@@ -275,24 +278,32 @@ describe('google-calendar-sync.service', () => {
             });
 
             // Assert — desired rows are today + (today+1), attributed to `ev`.
-            expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith({
-                accommodationId: ACCOMMODATION_ID,
-                unitId: null,
-                source: 'GOOGLE_CALENDAR',
-                fromDate: todayFromDate,
-                rows: [
-                    { date: todayFromDate, externalEventId: 'ev', eventTitle: 'Familia García' },
-                    {
-                        date: addDaysUtc(todayFromDate, 1),
-                        externalEventId: 'ev',
-                        eventTitle: 'Familia García'
-                    }
-                ],
-                createdById: 'host-1',
-                onlyIfCalendarId: 'primary',
-                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' },
-                onlyIfEventScope: 'ALL'
-            });
+            expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith(
+                {
+                    accommodationId: ACCOMMODATION_ID,
+                    unitId: null,
+                    source: 'GOOGLE_CALENDAR',
+                    fromDate: todayFromDate,
+                    rows: [
+                        {
+                            date: todayFromDate,
+                            externalEventId: 'ev',
+                            eventTitle: 'Familia García'
+                        },
+                        {
+                            date: addDaysUtc(todayFromDate, 1),
+                            externalEventId: 'ev',
+                            eventTitle: 'Familia García'
+                        }
+                    ],
+                    createdById: 'host-1',
+                    onlyIfCalendarId: 'primary',
+                    credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' },
+                    onlyIfEventScope: 'ALL',
+                    runStartedAt: expect.any(Date)
+                },
+                TX
+            );
             // Google normalizes timed events to the AR market zone.
             expect(mockListEvents.mock.calls[0]?.[0]).toMatchObject({
                 timeZone: 'America/Argentina/Buenos_Aires',
@@ -390,7 +401,8 @@ describe('google-calendar-sync.service', () => {
             await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID, unitId: null });
 
             expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith(
-                expect.objectContaining({ rows: [] })
+                expect.objectContaining({ rows: [] }),
+                TX
             );
         });
 
@@ -619,6 +631,25 @@ describe('google-calendar-sync.service', () => {
             expect(callArg.onlyIfEventScope).toBe(eventScope);
         });
 
+        it('asks for every page with the limit of the sweep (HOS-4102)', async () => {
+            mockGetGoogleCredential.mockResolvedValue(buildCredential());
+            mockListEvents
+                .mockResolvedValueOnce({ items: [], nextPageToken: 'page-2' })
+                .mockResolvedValueOnce({ items: [] });
+            const { signal } = new AbortController();
+
+            await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                signal
+            });
+
+            expect(mockListEvents.mock.calls.map(([input]) => input.signal)).toEqual([
+                signal,
+                signal
+            ]);
+        });
+
         it('stores the calendar name and clears the error kind on success', async () => {
             mockGetGoogleCredential.mockResolvedValue(buildCredential());
             mockListEvents.mockResolvedValue({ items: [], summary: 'Reservas' });
@@ -632,7 +663,8 @@ describe('google-calendar-sync.service', () => {
                 expect.objectContaining({
                     fallbackCalendarName: 'Reservas',
                     lastErrorKind: null
-                })
+                }),
+                TX
             );
         });
 

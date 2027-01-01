@@ -13,9 +13,9 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
+import { FieldRow } from './FieldRow';
 
 const FORM = 'accommodation-units.editor.form';
 const PANEL = 'admin-pages.accommodations.units.form';
@@ -32,56 +32,6 @@ export interface UnitGroupFormFieldsProps {
     /** A new group also says how many units it has. */
     readonly isNew: boolean;
     readonly onChange: (changes: Partial<UnitGroupFormValues>) => void;
-}
-
-/** A label, its control and what is wrong with it. */
-function FieldRow({
-    name,
-    label,
-    hint,
-    error,
-    className,
-    children
-}: {
-    readonly name: string;
-    readonly label: string;
-    readonly hint?: ReactNode;
-    readonly error?: string;
-    readonly className?: string;
-    readonly children: (control: {
-        readonly id: string;
-        readonly 'aria-invalid': boolean;
-        readonly 'aria-describedby': string | undefined;
-    }) => ReactNode;
-}) {
-    const id = `unit-group-${name}`;
-    const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ');
-    return (
-        <div className={className ?? 'space-y-1'}>
-            <Label htmlFor={id}>{label}</Label>
-            {children({
-                id,
-                'aria-invalid': error !== undefined,
-                'aria-describedby': described || undefined
-            })}
-            {hint ? (
-                <p
-                    id={`${id}-hint`}
-                    className="text-muted-foreground text-xs"
-                >
-                    {hint}
-                </p>
-            ) : null}
-            {error ? (
-                <p
-                    id={`${id}-error`}
-                    className="text-destructive text-sm"
-                >
-                    {error}
-                </p>
-            ) : null}
-        </div>
-    );
 }
 
 /** The fields of a unit group, as text: a number input would drop what it cannot read. */
@@ -119,7 +69,7 @@ export function UnitGroupFormFields({
         readonly hint?: ReactNode;
     } & Pick<ComponentProps<'input'>, 'inputMode' | 'maxLength'>) => (
         <FieldRow
-            name={name}
+            id={`unit-group-${name}`}
             label={label}
             hint={hint}
             error={fieldErrors[name]}
@@ -140,7 +90,7 @@ export function UnitGroupFormFields({
         <div className="grid gap-4 sm:grid-cols-2">
             {isHotel ? (
                 <FieldRow
-                    name="saleMode"
+                    id="unit-group-saleMode"
                     label={t(`${PANEL}.saleMode`)}
                     error={fieldErrors.saleMode}
                     className="space-y-1 sm:col-span-2"
@@ -188,7 +138,7 @@ export function UnitGroupFormFields({
                 inputMode: 'numeric'
             })}
             <FieldRow
-                name="bathroomKind"
+                id="unit-group-bathroomKind"
                 label={t(`${FORM}.bathroomKind.question`)}
                 error={fieldErrors.bathroomKind}
             >
@@ -237,7 +187,7 @@ export function UnitGroupFormFields({
                         className="flex flex-wrap items-start gap-2"
                     >
                         <FieldRow
-                            name={`beds.${index}.kind`}
+                            id={`unit-group-beds.${index}.kind`}
                             label={t(`${FORM}.beds.row`, { number: index + 1 })}
                             error={fieldErrors[`beds.${index}.kind`]}
                         >
@@ -262,7 +212,7 @@ export function UnitGroupFormFields({
                             )}
                         </FieldRow>
                         <FieldRow
-                            name={`beds.${index}.count`}
+                            id={`unit-group-beds.${index}.count`}
                             label={t(`${FORM}.beds.count`)}
                             error={fieldErrors[`beds.${index}.count`]}
                         >
@@ -313,7 +263,7 @@ export function UnitGroupFormFields({
             </fieldset>
 
             <FieldRow
-                name="description"
+                id="unit-group-description"
                 label={t(`${FORM}.description`)}
                 error={fieldErrors.description}
                 className="space-y-1 sm:col-span-2"
