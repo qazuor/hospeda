@@ -37,7 +37,7 @@ import { createTranslations } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import { type PublishAffordance, UNKNOWN_PUBLISH_AFFORDANCE } from '@/lib/publish/subscribe-button';
 import type { SupportedLocale } from '@/lib/i18n';
-import type { Accommodation, ListingNoticesItem } from '@repo/schemas';
+import type { Accommodation, AccommodationProtected, ListingNoticesItem } from '@repo/schemas';
 import { PublicationStatusEnum } from '@repo/schemas';
 import { getMediaUrl } from '@repo/media';
 import { LinkButton, ListingCard, StatusPill, type StatusTone } from '@/components/account/ui';
@@ -50,6 +50,7 @@ import {
 } from '@/lib/host/property-card-actions';
 import { PropertyCardMenu } from '@/components/host/PropertyCardMenu.client';
 import { PublishButton } from '@/components/host/PublishButton.client';
+import { resolveUnitListing } from '@/lib/publish/unit-listing';
 import { ListingActions } from '@/components/listing/ListingActions.client';
 import type { OwnerListingSummaryWithState } from '@/lib/listing/owner-listings';
 import { resolveOwnerListingPrimaryAction } from '@/lib/listing/owner-listing-primary-action';
@@ -95,7 +96,11 @@ interface CommonProps {
 
 /** Either an accommodation entity or the compact venue/experience projection. */
 type Props = CommonProps & (
-    | { readonly property: Accommodation; readonly listing?: never }
+    | {
+          /** With what the API adds for a complex or hotel (HOS-55). */
+          readonly property: Accommodation & Pick<AccommodationProtected, 'family' | 'unitNoun'>;
+          readonly listing?: never;
+      }
     | { readonly listing: OwnerListingSummaryWithState; readonly property?: never }
 );
 
@@ -347,6 +352,7 @@ const publishCopy = actions.republish
             checkFailedText={t('host.properties.card.publishCheckFailed')}
             choosePlanLabel={t(choosePlanKeys[vertical])}
             qrNotice={qrNotice}
+            unitListing={property ? resolveUnitListing({ listing: property, t }) : undefined}
         />
     ) : actions.edit ? (
         <LinkButton slot="primaryAction" href={editUrl} variant="secondary">

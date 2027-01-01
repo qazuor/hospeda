@@ -477,7 +477,7 @@
                 },
                 "plans": "Ver planos",
                 "question": "Qual você esconde para publicar {{name}}?",
-                "notEnough": "Esconder {{name}} não basta: você já publicou mais do que seu plano inclui.",
+                "notEnough": "Esconder {{name}} não basta.",
                 "swap": "Esconder e publicar"
             },
             "last": {

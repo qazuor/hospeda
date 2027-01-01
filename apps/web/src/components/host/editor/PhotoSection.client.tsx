@@ -74,6 +74,7 @@ import { photoRemovalConfirmRequest } from '@/lib/forms/confirm-photo-removal';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import type { UnitListing } from '@/lib/publish/unit-publish-selection';
 import { CoverProposal } from './CoverProposal';
 import { PhotoAltBadge } from './PhotoAltBadge';
 import { PhotoMetadataEditor } from './PhotoMetadataEditor.client';
@@ -131,6 +132,8 @@ export interface PhotoSectionProps {
         readonly isDraft: boolean;
         /** Trial length in days, for the prompt's copy. */
         readonly trialDays: number;
+        /** HOS-55: set only for a complex or hotel, to choose the units that go out. */
+        readonly unitListing?: UnitListing;
     };
 }
 
@@ -255,7 +258,12 @@ export function PhotoSection({
             return;
         }
 
-        const { isDraft, trialDays: _trialDays, ...facts } = publishContext;
+        const {
+            isDraft,
+            trialDays: _trialDays,
+            unitListing: _unitListing,
+            ...facts
+        } = publishContext;
         void publishPrompt.evaluate({
             before: { ...facts, hasMainImage: false },
             after: { ...facts, hasMainImage: true },
@@ -506,6 +514,7 @@ export function PhotoSection({
                 accommodationId={listingId}
                 startsTrial={publishPrompt.startsTrial}
                 trialDays={publishContext?.trialDays ?? 0}
+                unitListing={publishContext?.unitListing}
             />
         </PhotoEditor>
     );

@@ -6,10 +6,9 @@
 
 import type { OwnerListedUnitGroup, OwnerUnit } from '@repo/schemas';
 import { useRef, useState } from 'react';
-import { accommodationEditApi } from '@/lib/api/endpoints-protected';
-import { transformAccommodationEdit } from '@/lib/api/transforms';
 import type { ApiError } from '@/lib/api/types';
 import { unitsApi } from '@/lib/api/unit-endpoints';
+import { readListingPublicationStatus } from './read-publication-status';
 import { mayHaveHappened } from './unit-write-outcome';
 
 /** What waits for an answer. */
@@ -82,11 +81,8 @@ export function useUnitList({
     }
 
     /** The status of the listing: billing and other tabs change it too. */
-    async function readPublicationStatus(): Promise<string | null> {
-        const listing = await accommodationEditApi.getById({ id: accommodationId });
-        if (!listing.ok || !listing.data) return null;
-        return transformAccommodationEdit({ item: listing.data }).publicationStatus;
-    }
+    const readPublicationStatus = (): Promise<string | null> =>
+        readListingPublicationStatus({ accommodationId });
 
     /**
      * How a failed change ended. An error of the network or of the server does not mean that it was

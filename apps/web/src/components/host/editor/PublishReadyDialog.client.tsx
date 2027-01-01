@@ -31,7 +31,9 @@ import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildSubscribeToPublishCopy } from '@/lib/listing/listing-notices';
 import { announceListingQrPageOnce, buildListingQrPagePath } from '@/lib/listing/listing-qr-page';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import type { UnitListing } from '@/lib/publish/unit-publish-selection';
 import { buildUrl } from '@/lib/urls';
+import { PublishUnitsDialog } from '../publish-units/PublishUnitsDialog.client';
 import styles from './PublishReadyDialog.module.css';
 
 /** Props for {@link PublishReadyDialog}. */
@@ -48,6 +50,8 @@ export interface PublishReadyDialogProps {
     readonly startsTrial: boolean;
     /** How many days that trial runs, resolved from the live plan catalog. */
     readonly trialDays: number;
+    /** Set only for a complex or hotel (HOS-55): the owner then chooses the units that go out. */
+    readonly unitListing?: UnitListing;
 }
 
 /** What the dialog is doing right now. */
@@ -69,7 +73,8 @@ export function PublishReadyDialog({
     locale,
     accommodationId,
     startsTrial,
-    trialDays
+    trialDays,
+    unitListing
 }: PublishReadyDialogProps): JSX.Element | null {
     const { t, tPlural } = createTranslations(locale);
     const [state, setState] = useState<DialogState>('offering');
@@ -80,31 +85,36 @@ export function PublishReadyDialog({
         return null;
     }
 
+    /** The listing is live. */
+    function handlePublished(): void {
+        // HOS-2688: the first publish announces the listing's printable QR,
+        // once per listing, on the page the redirect lands on.
+        announceListingQrPageOnce({
+            listingId: accommodationId,
+            notice: {
+                message: t('listing.owner.qrPage.noticeMessage'),
+                actionLabel: t('listing.owner.qrPage.noticeAction'),
+                href: buildUrl({
+                    locale,
+                    path: buildListingQrPagePath({
+                        vertical: 'accommodation',
+                        listingId: accommodationId
+                    })
+                })
+            }
+        });
+        // Straight to the listing hub rather than a reload: the owner just
+        // finished the job this editor exists for, and leaving them on a
+        // section form implies there is more to do.
+        window.location.href = buildUrl({ locale, path: 'mi-cuenta/propiedades' });
+    }
+
     async function handlePublish(): Promise<void> {
         setState('publishing');
         const result = await accommodationEditApi.publish({ id: accommodationId });
 
         if (result.ok) {
-            // HOS-2688: the first publish announces the listing's printable QR,
-            // once per listing, on the page the redirect lands on.
-            announceListingQrPageOnce({
-                listingId: accommodationId,
-                notice: {
-                    message: t('listing.owner.qrPage.noticeMessage'),
-                    actionLabel: t('listing.owner.qrPage.noticeAction'),
-                    href: buildUrl({
-                        locale,
-                        path: buildListingQrPagePath({
-                            vertical: 'accommodation',
-                            listingId: accommodationId
-                        })
-                    })
-                }
-            });
-            // Straight to the listing hub rather than a reload: the owner just
-            // finished the job this editor exists for, and leaving them on a
-            // section form implies there is more to do.
-            window.location.href = buildUrl({ locale, path: 'mi-cuenta/propiedades' });
+            handlePublished();
             return;
         }
 
@@ -121,6 +131,34 @@ export function PublishReadyDialog({
             return;
         }
         setState('error');
+    }
+
+    if (unitListing) {
+        return (
+            <PublishUnitsDialog
+                locale={locale}
+                accommodationId={accommodationId}
+                unitListing={unitListing}
+                startsTrial={startsTrial}
+                title={t('host.properties.editor.publishReady.title')}
+                notes={[
+                    t('host.properties.editor.publishReady.body'),
+                    ...(startsTrial
+                        ? [
+                              tPlural(
+                                  'host.properties.card.actions.publishConfirmTrialNote',
+                                  trialDays,
+                                  { trialDays }
+                              )
+                          ]
+                        : [])
+                ]}
+                confirmLabel={t('host.properties.editor.publishReady.publishNow')}
+                cancelLabel={t('host.properties.editor.publishReady.keepEditing')}
+                onPublished={handlePublished}
+                onClose={onClose}
+            />
+        );
     }
 
     const titleId = 'publish-ready-dialog-title';

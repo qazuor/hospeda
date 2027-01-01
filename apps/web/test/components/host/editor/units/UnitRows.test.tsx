@@ -222,9 +222,7 @@ describe('publishing and hiding', () => {
         await userEvent.click(within(dialog).getByRole('radio', { name: 'Coral 2' }));
         await userEvent.click(swap);
         expect(
-            await within(dialog).findByText(
-                'Con ocultar Coral 2 no alcanza: ya publicaste más de lo que incluye tu plan.'
-            )
+            await within(dialog).findByText('Con ocultar Coral 2 no alcanza.')
         ).toBeInTheDocument();
 
         api.answers[VISIBILITY] = changed([unit(1), unit(2, { status: 'DRAFT' }), unit(3)]);
