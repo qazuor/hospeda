@@ -756,3 +756,40 @@ Generado desde Linear el 26/12/2026. El estado vive en Linear, no acá.
 | HOS-3867 | F7.98f: Detalle: tráfico de una ficha, como lo ve su dueño | V2 | 3 | F5.44, F5.64, F6.2d |
 | HOS-3869 | F7.98g: Detalle: búsquedas sin resultados | V2 | 3 | F5.44, F5.64, F6.2d |
 | HOS-3866 | F7.99: Guardar también las búsquedas de personas sin cuenta | V2 | 2 | - |
+
+## F8. Nombres en vez de UUID
+
+| Issue | Hoja | Versión | Complejidad | Espera a |
+|---|---|---|---|---|
+| HOS-4574 | F8.1: Una sola pieza muestra el nombre de cada cosa en el panel | MVP | 2 | - |
+| HOS-4573 | F8.2: Cancelar y revocar una suscripción dicen persona y plan | MVP | 2 | F8.1 |
+| HOS-4583 | F8.3: El servidor resuelve muchos nombres con una consulta por tipo | MVP | 3 | F8.1 |
+| HOS-4579 | F8.4: Las devoluciones propuestas dicen de quién y de qué pago son | MVP | 3 | F8.3 |
+| HOS-4575 | F8.5: Las devoluciones trabadas se leen y se eligen por persona y monto | MVP | 3 | F8.4 |
+| HOS-4572 | F8.6: Cada marca de conciliación dice de quién es | MVP | 3 | F8.3 |
+| HOS-4581 | F8.7: Los pagos se eligen por fecha, monto y concepto | MVP | 3 | F8.6 |
+| HOS-4576 | F8.8: Los accesos permanentes se dan eligiendo a la persona, que se ve siempre | MVP | 3 | F8.1 |
+| HOS-4577 | F8.9: El detalle de una migración de planes muestra al cliente | MVP | 2 | F8.3 |
+| HOS-4578 | F8.10: Patrocinios muestra nombres y pide confirmar antes de aprobar o cancelar | MVP | 3 | F8.3 |
+| HOS-4586 | F8.11: La moderación de oficios dice el proveedor, el autor y la reseña | MVP | 3 | F8.3 |
+| HOS-4582 | F8.12: Cada comentario dice en qué nota o evento está | MVP | 2 | F8.3 |
+| HOS-4580 | F8.13: Las respuestas a reseñas pendientes nombran la ficha | MVP | 2 | F8.3 |
+| HOS-4592 | F8.14: Las direcciones repetidas muestran ficha, dueño y dirección | MVP | 3 | F8.3 |
+| HOS-4589 | F8.15: Referidos dice a quién afecta y se filtra por persona | MVP | 2 | F8.1 |
+| HOS-4584 | F8.16: Se puede buscar por nombre una nota, un local, una experiencia o un proveedor | MVP | 3 | - |
+| HOS-4585 | F8.17: Un patrocinio se crea eligiendo el evento o la nota | MVP | 1 | F8.16 |
+| HOS-4599 | F8.18: Los usos de beneficio se filtran por nombre | MVP | 2 | F8.16 |
+| HOS-4587 | F8.19: El panel pide de una vez los nombres de una pantalla | MVP | 3 | F8.3 |
+| HOS-4588 | F8.20: Auditoría y Seguridad dicen quién y sobre qué | MVP | 2 | F8.19 |
+| HOS-4591 | F8.21: Las conversaciones de IA dicen de qué ficha son | MVP | 3 | F8.16, F8.19 |
+| HOS-4590 | F8.22: Vistas, caché y boletines muestran nombres | MVP | 2 | F8.19 |
+| HOS-4593 | F8.23: Logs y actividad MCP muestran y filtran por persona | MVP | 2 | F8.19 |
+| HOS-4595 | F8.24: Los avisos de resultado dicen qué pasó sin UUID | MVP | 2 | - |
+| HOS-4598 | F8.25a: Fichas, títulos y vistas rápidas nunca caen al UUID | MVP | 3 | F8.1 |
+| HOS-4594 | F8.25b: Historiales y listas nunca caen al UUID | MVP | 2 | F8.1 |
+| HOS-4600 | F8.26: Un selector distingue vacío, borrado y error | MVP | 2 | - |
+| HOS-4596 | F8.27: Los errores del panel no muestran el mensaje crudo del servidor | MVP | 3 | - |
+| HOS-4597 | F8.28: El CI frena un UUID crudo nuevo en el panel | MVP | 3 | F8.1 |
+| HOS-4602 | F8.29: Todo diálogo de confirmación declara sobre quién actúa | MVP | 3 | F8.2, F8.5, F8.7, F8.8, F8.10, F8.15 |
+| HOS-4601 | F8.30: Las pantallas que faltaba revisar tampoco muestran UUID | MVP | 3 | F8.1 |
+| HOS-4608 | F8.31: Operar una devolución por ID dice siempre de quién es | MVP | 2 | F8.5 |

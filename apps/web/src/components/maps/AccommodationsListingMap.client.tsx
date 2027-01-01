@@ -20,6 +20,7 @@ import { useViewportSearch } from '@/hooks/useViewportSearch';
 import { getAccommodationTypeIcon } from '@/lib/accommodation-type-icons';
 import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import type { SupportedLocale } from '@/lib/i18n';
+import { resolveCappedMapCounters } from '@/lib/maps/capped-map-counters';
 import { listingBounds } from '@/lib/maps/listing-bounds';
 import { LISTING_MAP_DISPLAY_CAP, selectViewportItems } from '@/lib/maps/listing-map-viewport';
 import type { PublicMapVertical } from '@/lib/maps/public-listing-map';
@@ -464,12 +465,19 @@ export function AccommodationsListingMap({
                     isFetching={isFetching}
                     i18n={{
                         resultsHeading: sidebarI18n.resultsHeading,
-                        resultsCount: (visibleCount) =>
-                            sidebarCountFn(filteredLocatedCount ?? visibleCount),
+                        ...resolveCappedMapCounters({
+                            shown: itemsWithLabels.length,
+                            total: filteredLocatedCount,
+                            locale,
+                            counters: {
+                                resultsCount: (visibleCount) =>
+                                    sidebarCountFn(filteredLocatedCount ?? visibleCount),
+                                openSheetCount: openSheetCountFn,
+                                openSheetCountShort: openSheetCountShortFn
+                            }
+                        }),
                         emptyState: sidebarI18n.emptyState,
                         openSheet: sidebarI18n.openSheet,
-                        openSheetCount: openSheetCountFn,
-                        openSheetCountShort: openSheetCountShortFn,
                         closeSheet: sidebarI18n.closeSheet,
                         loading: sidebarI18n.loading ?? 'Cargando resultados…'
                     }}

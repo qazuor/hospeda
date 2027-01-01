@@ -160,7 +160,8 @@ export const useAcceptedCronRunQuery = ({
  */
 export const useTriggerCronJobMutation = () => {
     return useMutation({
-        mutationFn: triggerCronJob
+        mutationFn: triggerCronJob,
+        meta: { errorNotice: 'silent' }
         // NOTE: we intentionally do NOT invalidate the jobs list here. Invalidating
         // immediately refetches and re-sorts (failing-first), which would yank the
         // just-run card to the bottom of its category and hide its inline result

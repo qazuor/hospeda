@@ -26,6 +26,7 @@ export function usePurgeSessionRecordings() {
                 body: input
             });
             return response.data.data;
-        }
+        },
+        meta: { errorNotice: 'silent' }
     });
 }

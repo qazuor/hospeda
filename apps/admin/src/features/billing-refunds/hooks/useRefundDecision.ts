@@ -59,6 +59,7 @@ export function useConfirmRefundMutation() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => invalidateAfterDecision(queryClient)
     });
 }
@@ -84,6 +85,7 @@ export function useDeclineRefundMutation() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => invalidateAfterDecision(queryClient)
     });
 }

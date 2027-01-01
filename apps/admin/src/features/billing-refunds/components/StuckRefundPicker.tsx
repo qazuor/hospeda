@@ -4,6 +4,7 @@
  * place of pasting the refund id.
  */
 
+import type { TranslationKey } from '@repo/i18n';
 import type { StuckRefund } from '@repo/schemas';
 import { type Ref, useId } from 'react';
 import { Label } from '@/components/ui/label';
@@ -14,6 +15,8 @@ import { stuckRefundOptionLabel } from '../stuck-refund-format';
 export type StuckRefundPickerProps = {
     /** The stuck refunds on the list's current page. */
     readonly refunds: readonly StuckRefund[];
+    /** Whether that page is there: a list that is loading or failed is not an empty one. */
+    readonly status: 'loading' | 'error' | 'ready';
     /** The selected refund id; empty when none is selected. */
     readonly value: string;
     readonly onChange: (refundId: string) => void;
@@ -21,11 +24,23 @@ export type StuckRefundPickerProps = {
     readonly selectRef?: Ref<HTMLSelectElement>;
 };
 
+/** Why there is nothing to pick. */
+const EMPTY_PICKER_KEYS = {
+    loading: 'admin-billing.proposedRefunds.stuck.loading',
+    error: 'admin-billing.proposedRefunds.picker.loadFailed',
+    ready: 'admin-billing.proposedRefunds.picker.empty'
+} as const satisfies Record<StuckRefundPickerProps['status'], TranslationKey>;
+
 /** Renders the native selector of stuck refunds. */
-export function StuckRefundPicker({ refunds, value, onChange, selectRef }: StuckRefundPickerProps) {
-    const { t } = useTranslations();
+export function StuckRefundPicker({
+    refunds,
+    status,
+    value,
+    onChange,
+    selectRef
+}: StuckRefundPickerProps) {
+    const { t, locale } = useTranslations();
     const id = useId();
-    const now = new Date();
     return (
         <div className="space-y-1 sm:col-span-2">
             <Label htmlFor={id}>{t('admin-billing.proposedRefunds.picker.label')}</Label>
@@ -42,15 +57,13 @@ export function StuckRefundPicker({ refunds, value, onChange, selectRef }: Stuck
                         key={refund.refundId}
                         value={refund.refundId}
                     >
-                        {stuckRefundOptionLabel({ refund, now, t })}
+                        {stuckRefundOptionLabel({ refund, locale, t })}
                     </option>
                 ))}
             </select>
-            {refunds.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                    {t('admin-billing.proposedRefunds.picker.empty')}
-                </p>
-            ) : null}
+            {status === 'ready' && refunds.length > 0 ? null : (
+                <p className="text-muted-foreground text-sm">{t(EMPTY_PICKER_KEYS[status])}</p>
+            )}
         </div>
     );
 }

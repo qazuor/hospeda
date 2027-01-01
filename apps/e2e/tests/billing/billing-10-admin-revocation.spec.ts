@@ -236,7 +236,7 @@ test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billin
             settlement.getByTestId('subscription-revocation-settlement-form-confirmation')
         ).toBeVisible();
         await settlement.getByRole('button', { name: 'Asentar ahora' }).click();
-        await expect(settlement.getByRole('status')).toContainText(requested!.id);
+        await expect(settlement.getByRole('status')).toContainText('El pedido quedó cerrado.');
 
         expect(await settledRefundsForPayment(payment.id)).toEqual([
             {
@@ -296,7 +296,7 @@ test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billin
             settlement.getByTestId('subscription-revocation-settlement-form-confirmation')
         ).toBeVisible();
         await settlement.getByRole('button', { name: 'Asentar ahora' }).click();
-        await expect(settlement.getByRole('status')).toContainText(requested!.id);
+        await expect(settlement.getByRole('status')).toContainText('El pedido quedó cerrado.');
 
         expect(await settledRefundsForPayment(payment.id)).toEqual([
             {

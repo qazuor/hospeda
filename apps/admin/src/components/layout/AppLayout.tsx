@@ -55,7 +55,7 @@ function AppLayoutInner({ children }: AppLayoutProps) {
 
                 {/* Main content area. Bottom padding on mobile reserves room for the
                     fixed BottomNav (md:hidden) so it never overlaps page content. */}
-                <main className="min-w-0 flex-1 pb-16 md:pb-0">
+                <main className="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
                     {/* HOS-3020: monthly WhatsApp (Meta) spend alert. */}
                     <WhatsAppSpendBanner />
                     {children}

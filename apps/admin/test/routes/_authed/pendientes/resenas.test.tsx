@@ -123,7 +123,7 @@ describe('pending reviews', () => {
         mount();
         expect(await screen.findByRole('link', { name: 'Posada' })).toHaveAttribute(
             'href',
-            `/accommodations/${id}`
+            `/catalogo/alojamientos/${id}`
         );
         expect(within(screen.getByRole('listitem')).queryByRole('button')).not.toBeInTheDocument();
         expect(mocks.request).toHaveBeenCalledWith(

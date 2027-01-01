@@ -52,6 +52,22 @@
     white-space: nowrap;
 }
 
+/* P-464: the networks fill their row and «Copiar enlace» takes its own full one,
+   instead of being left orphaned by the wrap. */
+.list li {
+    display: flex;
+    flex: 1 0 auto;
+}
+
+.list li:last-child {
+    flex-basis: 100%;
+}
+
+.list .action {
+    flex: 1;
+    justify-content: center;
+}
+
 .url {
     margin: 0;
     color: var(--muted, #4e6473);

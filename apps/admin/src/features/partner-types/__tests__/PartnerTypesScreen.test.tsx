@@ -227,7 +227,7 @@ describe('partner type menu entry (AC-3.6)', () => {
         const link = items.find((item) => item.type === 'link' && item.id === 'partner-types');
 
         expect(link).toMatchObject({
-            route: '/content/partner-types',
+            route: '/clientes/aliados/tipos',
             permissions: ['PARTNER_TYPE_VIEW']
         });
     });

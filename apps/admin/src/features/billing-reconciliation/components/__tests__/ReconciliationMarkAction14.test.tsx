@@ -1,9 +1,15 @@
-import es from '@repo/i18n/locales/es/admin-billing.json';
 import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import {
+    MANUAL_PAYMENT_ENTITY_REF,
+    PAYMENT_ENTITY_REF,
+    plainText,
+    VISIBLE_UUID
+} from '../../../../../test/helpers/payment-entity-ref';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { ReconciliationMarkAction14 } from '../ReconciliationMarkAction14';
 
 const state = vi.hoisted(() => ({ permissions: [] as string[], fetchApi: vi.fn() }));
@@ -11,23 +17,7 @@ vi.mock('@/hooks/use-user-permissions', () => ({
     useUserPermissions: () => state.permissions,
     useHasPermission: () => state.permissions.includes('billing.settleExternal')
 }));
-vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({
-        locale: 'es',
-        t: (key: string, values?: Record<string, string>) => {
-            const text = key
-                .split('.')
-                .slice(1)
-                .reduce((item: any, part) => item?.[part], es);
-            return typeof text === 'string'
-                ? text.replace(
-                      /\{\{(\w+)\}\}/g,
-                      (_match, name: string) => values?.[name] ?? `{{${name}}}`
-                  )
-                : key;
-        }
-    })
-}));
+vi.unmock('@/hooks/use-translations');
 vi.mock('@/lib/api/client', () => ({ fetchApi: state.fetchApi }));
 
 const paymentId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -42,7 +32,8 @@ const mark = (reason: string, source: 'PAYMENT' | 'MANUAL_PAYMENT' = 'PAYMENT') 
     subject: {
         kind: 'SUBSCRIPTION' as const,
         id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-        status: 'ACTIVE'
+        status: 'ACTIVE',
+        ref: SUBSCRIPTION_ENTITY_REF
     },
     payments:
         reason === 'REEMBOLSO_FUERA_DEL_FLUJO'
@@ -54,7 +45,8 @@ const mark = (reason: string, source: 'PAYMENT' | 'MANUAL_PAYMENT' = 'PAYMENT') 
                       currency: 'ARS',
                       status: 'SUCCEEDED',
                       hungAt: '2026-01-01T00:00:00.000Z',
-                      resolvedAt: null
+                      resolvedAt: null,
+                      ref: source === 'PAYMENT' ? PAYMENT_ENTITY_REF : MANUAL_PAYMENT_ENTITY_REF
                   }
               ]
             : [],
@@ -94,8 +86,55 @@ describe('TEST:1621:6 action 14 from reconciliation marks', () => {
             'data-reason',
             'REEMBOLSO_FUERA_DEL_FLUJO'
         );
-        expect(screen.getByText(`Pago colgado: ${paymentId}`)).toBeInTheDocument();
+        const section = screen.getByTestId('reconciliation-mark-action14');
+        expect(plainText(section)).toContain(
+            'Pago colgado: $ 12.500,00 del 03/12/2026 · Ana Pérez · ana@example.test · Profesional · tarjeta'
+        );
+        expect(plainText(section)).not.toMatch(VISIBLE_UUID);
         expect(screen.getByLabelText('Monto en pesos')).toHaveValue('125,50');
+    });
+
+    it('offers several payments by amount, date and concept, and confirms the chosen one', async () => {
+        permit();
+        state.fetchApi.mockResolvedValue({
+            data: { data: { refundId: paymentId, status: 'EXECUTED' } },
+            status: 200
+        });
+        const base = mark('REEMBOLSO_FUERA_DEL_FLUJO');
+        const otherId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+        renderAction({
+            ...base,
+            payments: [
+                base.payments[0]!,
+                {
+                    ...base.payments[0]!,
+                    source: 'MANUAL_PAYMENT',
+                    paymentId: otherId,
+                    amountMinor: 4000,
+                    ref: MANUAL_PAYMENT_ENTITY_REF
+                }
+            ]
+        });
+        const picker = screen.getByLabelText('Pago colgado');
+        expect(within(picker).getAllByRole('option').map(plainText)).toEqual([
+            '$ 12.500,00 del 03/12/2026 · Ana Pérez · ana@example.test · Profesional · tarjeta',
+            'Pago del 20/11/2026 · Ana Pérez · ana@example.test · Profesional · pago manual'
+        ]);
+        fireEvent.change(picker, { target: { value: otherId } });
+        expect(screen.getByLabelText('Monto en pesos')).toHaveValue('40,00');
+        fireEvent.change(screen.getByLabelText('Comprobante o referencia'), {
+            target: { value: 'ref-2' }
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Revisar asiento' }));
+        const confirmation = screen.getByTestId('reconciliation-mark-action14-confirmation');
+        expect(plainText(confirmation)).toContain('Pago del 20/11/2026');
+        expect(plainText(confirmation)).not.toContain('03/12/2026');
+        expect(plainText(confirmation)).not.toMatch(VISIBLE_UUID);
+        fireEvent.click(screen.getByRole('button', { name: 'Asentar ahora' }));
+        expect(plainText(await screen.findByRole('status'))).toBe(
+            'Devolución de $ 40,00 asentada. La marca sigue para revisión.'
+        );
+        expect(state.fetchApi.mock.calls[0]?.[0].body.manualPaymentId).toBe(otherId);
     });
 
     it('b) hides the action without its route permission', () => {
@@ -138,6 +177,20 @@ describe('TEST:1621:6 action 14 from reconciliation marks', () => {
         await waitFor(() => expect(state.fetchApi).toHaveBeenCalledTimes(1));
         // AC-F5-7.2: an untouched prefill sends the integer the server gave.
         expect(state.fetchApi.mock.calls[0]?.[0].body.amount).toBe(12550);
+    });
+
+    it.each([
+        ['REEMBOLSO_FUERA_DEL_FLUJO', 'Comprobante o referencia'],
+        ['COBRO_SIN_REGISTRAR', 'ID del cobro aprobado en el proveedor']
+    ] as const)('says whose mark %s is before confirming, with no id (HOS-4572)', (reason, field) => {
+        permit();
+        renderAction(mark(reason));
+        fireEvent.change(screen.getByLabelText(field), { target: { value: 'ref-1' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Revisar asiento' }));
+
+        const text = plainText(screen.getByTestId('reconciliation-mark-action14-confirmation'));
+        expect(text).toContain('Suscripción: Ana Pérez · Profesional · ana@example.test');
+        expect(text).not.toMatch(VISIBLE_UUID);
     });
 
     it.each([
@@ -246,6 +299,9 @@ describe('TEST:1621:6 action 14 from reconciliation marks', () => {
             method: 'POST',
             body: { chargeId: 'charge-19', note: 'checked' }
         });
+        expect(plainText(await screen.findByRole('status'))).toBe(
+            'Cobro charge-19 asentado; recepción: P1. La marca sigue para revisión.'
+        );
     });
 
     it('g) translates a known conflict and uses the generic text for an unknown reason', async () => {

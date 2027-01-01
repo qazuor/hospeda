@@ -4,6 +4,7 @@
  */
 
 import type { SectionConfig } from '../types/section-config.types';
+import { normalizeClimateBlock } from './climate-payload.utils';
 import { nullifyClearedContactBlocks } from './social-networks-payload.utils';
 import { unflattenValues } from './unflatten-values.utils';
 
@@ -26,7 +27,8 @@ const nullifyEmptyAt = (
 
 /**
  * Nests the form values and turns the cleared fields into `null`: every entry of
- * the contact blocks and every field with `sendNullWhenCleared`.
+ * the contact blocks and every field with `sendNullWhenCleared`. The climate block loses its
+ * erased values (HOS-4607).
  *
  * Without this the edit form refused the empty text (`''` is not a URL) and the
  * save that was going to send `null` never left the browser (HOS-3874).
@@ -41,7 +43,9 @@ export function nullifyClearedValues({
     readonly values: Record<string, unknown>;
     readonly sections: readonly SectionConfig[];
 }): Record<string, unknown> {
-    let nested = nullifyClearedContactBlocks({ payload: unflattenValues(values) });
+    let nested = normalizeClimateBlock({
+        payload: nullifyClearedContactBlocks({ payload: unflattenValues(values) })
+    });
     for (const field of sections.flatMap((section) => section.fields)) {
         if (field.sendNullWhenCleared) nested = nullifyEmptyAt(nested, field.id.split('.'));
     }

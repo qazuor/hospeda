@@ -1,6 +1,6 @@
 {
-  "id": "e7d6837f-2931-43c8-8e8a-2be272939e0b",
-  "prevId": "9ef853b7-b853-4ccd-b63c-2520fbbb1df4",
+  "id": "9ef853b7-b853-4ccd-b63c-2520fbbb1df4",
+  "prevId": "b4ec6772-94df-4ed3-95fe-abc3d53eb5be",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2439,6 +2439,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "event_scope": {
+          "name": "event_scope",
+          "type": "calendar_event_scope_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ALL'"
+        },
+        "external_calendar_name": {
+          "name": "external_calendar_name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "sync_token": {
           "name": "sync_token",
           "type": "text",
@@ -2462,6 +2476,12 @@
         "last_error_message": {
           "name": "last_error_message",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_error_kind": {
+          "name": "last_error_kind",
+          "type": "varchar(16)",
           "primaryKey": false,
           "notNull": false
         },
@@ -48577,18 +48597,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "prepared_by_id": {
-          "name": "prepared_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "prepared_at": {
-          "name": "prepared_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "accepted_at": {
           "name": "accepted_at",
           "type": "timestamp with time zone",
@@ -48697,19 +48705,6 @@
             "id"
           ],
           "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "accommodation_conversion_prepared_by_id_users_id_fk": {
-          "name": "accommodation_conversion_prepared_by_id_users_id_fk",
-          "tableFrom": "accommodation_conversion",
-          "tableTo": "users",
-          "columnsFrom": [
-            "prepared_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "accommodation_conversion_accepted_by_id_users_id_fk": {
@@ -49461,6 +49456,14 @@
         "CLERK",
         "AUTH0",
         "CUSTOM"
+      ]
+    },
+    "public.calendar_event_scope_enum": {
+      "name": "calendar_event_scope_enum",
+      "schema": "public",
+      "values": [
+        "ALL",
+        "BUSY_ONLY"
       ]
     },
     "public.calendar_sync_status_enum": {

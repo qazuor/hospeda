@@ -1267,13 +1267,13 @@ if (!data.name) {
 
 ```typescript
 // ❌ BAD: Not checking for errors
-app.get('/accommodations/:id', async (c) => {
+app.get('/api/v1/admin/accommodations/:id', async (c) => {
   const result = await service.findById({ actor, id });
   return c.json({ data: result.data }); // What if error?
 });
 
 // ✅ GOOD: Always check
-app.get('/accommodations/:id', async (c) => {
+app.get('/api/v1/admin/accommodations/:id', async (c) => {
   const result = await service.findById({ actor, id });
 
   if (result.error) {

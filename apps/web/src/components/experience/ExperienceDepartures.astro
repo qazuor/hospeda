@@ -1,12 +1,13 @@
 ---
 import { spokenLanguageLabel } from '@/lib/listing/listing-policies';
-import { DEPARTURE_TIME_ZONE, type transformExperienceDepartures } from '@/lib/api/experience-departures';
+import type { transformExperienceDepartures } from '@/lib/api/experience-departures';
 import {
     areAllDeparturesFull,
     argentinaMonthDay,
     formatSeasonDay,
     isInSeason
 } from '@/lib/experience/departure-view';
+import { formatDepartureDateTime } from '@/lib/experience/format-departure-date';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { EXPERIENCE_CONTACT_ANCHOR_ID } from '@/lib/experience-contact';
 import { ExperienceReservationDialog } from './ExperienceReservationDialog.client';
@@ -25,13 +26,12 @@ interface Props {
 
 const { items, locale, panelId, season = null, signInHref } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
-const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: DEPARTURE_TIME_ZONE });
 const now = new Date();
 const soldOut = areAllDeparturesFull({ departures: items, now: now.getTime() });
 const outOfSeason = season !== null && !isInSeason({ ...season, monthDay: argentinaMonthDay({ now }) });
 const reservable = items
     .filter((item) => item.bookable)
-    .map(({ id, startsAt, remaining }) => ({ id, remaining, label: dateTime.format(new Date(startsAt)) }));
+    .map(({ id, startsAt, remaining }) => ({ id, remaining, label: formatDepartureDateTime({ startsAt, locale }) }));
 const languages = (values: readonly Parameters<typeof spokenLanguageLabel>[0]['language'][]) => {
     const names = values.map((language) => spokenLanguageLabel({ t, language }));
     // Spanish and Portuguese write language names in lower case.
@@ -51,7 +51,7 @@ const languages = (values: readonly Parameters<typeof spokenLanguageLabel>[0]['l
     <p class={styles.soldOut} data-departures-soldout hidden={!soldOut}>{t('listing.departures.soldOut')}</p>
     {items.length > 0 && <ul class={styles.list}>
         {items.map(({ id, startsAt, full, remaining, guide, bookable }) => {
-            const date = dateTime.format(new Date(startsAt));
+            const date = formatDepartureDateTime({ startsAt, locale });
             return <li class:list={[styles.row, full && styles.fullRow]} data-departure={id} data-starts-at={startsAt} data-full={full ? '' : undefined}>
                 <time datetime={startsAt}>{date}</time>
                 {full && <span class={styles.badge}>{t('listing.departures.full')}</span>}

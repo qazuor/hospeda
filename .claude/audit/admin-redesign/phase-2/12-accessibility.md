@@ -181,7 +181,7 @@ All icon-only buttons have aria-labels:
 
 ### Implementation
 - **DocumentTitle component** in __root.tsx (lines 184–194) updates `document.title` on every route change.
-- **titleForPath function** (line 159–163) maps section paths to human-readable labels (e.g., `/accommodations` → "Alojamientos · Hospeda Admin").
+- **titleForPath function** (line 159–163) maps section paths to human-readable labels (e.g., `/catalogo/alojamientos` → "Alojamientos · Hospeda Admin").
 - **Fallback to BASE_TITLE**: If path doesn't match a section, defaults to "Hospeda Admin".
 - **Static head meta**: Root route head includes initial meta title (line 166–168).
 

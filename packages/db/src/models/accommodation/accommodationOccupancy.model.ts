@@ -1,4 +1,4 @@
-import type { AccommodationOccupancy } from '@repo/schemas';
+import type { AccommodationOccupancy, CalendarEventScopeEnum } from '@repo/schemas';
 import { OccupancySourceEnum } from '@repo/schemas';
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
@@ -346,11 +346,17 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
              */
             onlyIfCalendarId?: string;
             credentialMark?: CredentialMark;
+            /**
+             * HOS-4604: the event scope the caller filtered with. Checked under the
+             * same row lock as `onlyIfCalendarId`, so a run that started before the
+             * host changed the scope cannot write with the old one.
+             */
+            onlyIfEventScope?: CalendarEventScopeEnum;
         },
         tx?: DrizzleClient
     ): Promise<{ removed: number; inserted: number; aborted?: true; unitDeleted?: true }> {
         const { accommodationId, unitId, source, fromDate, rows, createdById } = params;
-        const { onlyIfCalendarId, credentialMark } = params;
+        const { onlyIfCalendarId, credentialMark, onlyIfEventScope } = params;
 
         return withTransaction(async (txClient) => {
             // Lock order: listing, unit, connection. The insert below shares the listing anyway
@@ -363,9 +369,16 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                     unitDeleted: true as const
                 };
             }
-            if (onlyIfCalendarId !== undefined || credentialMark !== undefined) {
+            if (
+                onlyIfCalendarId !== undefined ||
+                onlyIfEventScope !== undefined ||
+                credentialMark !== undefined
+            ) {
                 const [connection] = await txClient
-                    .select({ externalCalendarId: accommodationCalendarSync.externalCalendarId })
+                    .select({
+                        externalCalendarId: accommodationCalendarSync.externalCalendarId,
+                        eventScope: accommodationCalendarSync.eventScope
+                    })
                     .from(accommodationCalendarSync)
                     .where(
                         and(
@@ -380,7 +393,8 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                 if (
                     connection === undefined ||
                     (onlyIfCalendarId !== undefined &&
-                        connection.externalCalendarId !== onlyIfCalendarId)
+                        connection.externalCalendarId !== onlyIfCalendarId) ||
+                    (onlyIfEventScope !== undefined && connection.eventScope !== onlyIfEventScope)
                 ) {
                     return { removed: 0, inserted: 0, aborted: true as const };
                 }

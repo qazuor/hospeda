@@ -28,18 +28,27 @@ export function readUnitCardItems({ section }: { readonly section: Element }): U
  *
  * @param input.items - The cards, from {@link readUnitCardItems}.
  * @param input.shownIds - The groups on show; omit it to go back to what the server drew.
+ * @param input.areNested - Whether the cards are under a heading of their own level: their names
+ * then go one level below it.
  */
 export function arrangeUnitCards({
     items,
-    shownIds = [...items.keys()]
+    shownIds = [...items.keys()],
+    areNested = false
 }: {
     readonly items: UnitCardItems;
     readonly shownIds?: readonly string[];
+    readonly areNested?: boolean;
 }): void {
     const shown = shownIds.flatMap((id) => items.get(id) ?? []);
     const hidden = [...items.values()].filter((item) => !shown.includes(item));
     for (const item of shown) item.hidden = false;
     for (const item of hidden) item.hidden = true;
+    for (const item of items.values()) {
+        const name = item.querySelector('h3');
+        if (areNested) name?.setAttribute('aria-level', '4');
+        else name?.removeAttribute('aria-level');
+    }
 
     const ordered = [...shown, ...hidden];
     const list = ordered[0]?.parentElement;

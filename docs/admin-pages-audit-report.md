@@ -54,7 +54,7 @@ Endpoints confirmed broken:
 | `GET /api/v1/admin/tags/internal?page=...` | `/tags/internal` |
 | `GET /api/v1/admin/posts/tags?page=...` | `/tags/post-tags` |
 | `GET /api/v1/admin/tags/system?page=...` | `/tags/system` |
-| `GET /api/v1/admin/accommodations/{id}` | `/accommodations/{id}` (detail tabs) |
+| `GET /api/v1/admin/accommodations/{id}` | `/catalogo/alojamientos/{id}` (detail tabs) |
 
 Endpoints that work fine (for comparison): `accommodations`, `destinations`, `events`, `event-locations`, `event-organizers`, `attractions`, `sponsorships`, `owner-promotions`, `sponsors`. Pattern: failing endpoints all have **richer relations** (users → roles + permissions + accounts; posts → author + tags + sponsorship; tags → assignments). Likely the service `.list()` join shape diverged from the admin `*.AdminSchema`.
 
@@ -104,7 +104,7 @@ Page `/plataforma/roles` lists roles with their names and descriptions in Englis
 
 ### B6. 🟡 Tabular column headers in English on Spanish pages
 
-Sortable column buttons render localized labels but a few static `<th>` cells leak English: `Destination`, `Owner`, `Attractions` (visible on `/accommodations`, `/catalogo/destinos`).
+Sortable column buttons render localized labels but a few static `<th>` cells leak English: `Destination`, `Owner`, `Attractions` (visible on `/catalogo/alojamientos`, `/catalogo/destinos`).
 
 ### B7. 🟢 Vite dev warnings on every page load
 
@@ -130,9 +130,9 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 
 | URL | Status | Notes |
 |---|---|---|
-| `/accommodations` | ✅ | 20 rows, paginated 6 pages. Column headers `Destination` / `Owner` in English (B6). |
-| `/accommodations/new` | 🟡 | Shows "Límite de alojamientos alcanzado" for SUPER_ADMIN. Plan-limit gating ignores admin role — bug. |
-| `/accommodations/{id}` | 🟠 | Stuck on "Cargando…". `GET /api/v1/admin/accommodations/{id}` → 500 with "Response payload does not match declared schema" (B1). 4 retries in React Query. |
+| `/catalogo/alojamientos` | ✅ | 20 rows, paginated 6 pages. Column headers `Destination` / `Owner` in English (B6). |
+| `/catalogo/alojamientos/new` | 🟡 | Shows "Límite de alojamientos alcanzado" for SUPER_ADMIN. Plan-limit gating ignores admin role — bug. |
+| `/catalogo/alojamientos/{id}` | 🟠 | Stuck on "Cargando…". `GET /api/v1/admin/accommodations/{id}` → 500 with "Response payload does not match declared schema" (B1). 4 retries in React Query. |
 | `/catalogo/destinos` | ✅ | 10 rows. Default filter `destinationType=CITY` is applied silently — non-obvious to user. Column header `Attractions` in English (B6). |
 | `/catalogo/destinos/new` | 🟡 | Form renders, 18 inputs. Title "Nuevo {entity} Destino" — placeholder leak (B3). |
 | `/catalogo/destinos/{id}` | 🟡 | Loads with full data + 4 tabs (General/Atracciones/Alojamientos/Eventos). Header "View Destino details / Back / Edit" in English (B4). |
@@ -257,7 +257,7 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 5. **B4 + B5 + B6 (English text leaks)** — i18n sweep in `EntityPageBase`, `/plataforma/roles` seed data, and a couple of tabular column headers.
 6. **`/comunicacion/newsletter/campanas` 400 from malformed sort param** — small client-side fix.
 7. **`/comunicacion/newsletter/suscriptores` 503** — newsletter service config (Brevo / DB).
-8. **`/accommodations/new` plan-limit gating ignores SUPER_ADMIN role** — guard should bypass for admin roles.
+8. **`/catalogo/alojamientos/new` plan-limit gating ignores SUPER_ADMIN role** — guard should bypass for admin roles.
 9. Decide on a path for **A2** (workspace build prerequisite) — either `dev:admin` runs the build first, or alias the remaining workspace packages to `src/` like the other 8.
 
 ---

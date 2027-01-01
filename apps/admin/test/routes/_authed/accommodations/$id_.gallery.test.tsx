@@ -1,8 +1,8 @@
 /**
  * @file Accommodation Gallery Route Test
  *
- * SPEC-204: the legacy redirect stub at `/accommodations/:id/gallery` (which
- * forwarded to `/accommodations/:id/edit#gallery-section`) has been replaced by
+ * SPEC-204: the legacy redirect stub at `/catalogo/alojamientos/:id/gallery` (which
+ * forwarded to `/catalogo/alojamientos/:id/edit#gallery-section`) has been replaced by
  * the real GalleryManager page — the relational `accommodation_media` table is
  * now the source of truth for accommodation photos.
  *
@@ -12,7 +12,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import * as mod from '../../../../src/routes/_authed/accommodations/$id_.gallery';
+import * as mod from '../../../../src/routes/_authed/catalogo/alojamientos/$id_.gallery';
 
 vi.mock('@tanstack/react-router', () => {
     return {
@@ -23,7 +23,7 @@ vi.mock('@tanstack/react-router', () => {
     };
 });
 
-describe('Route /_authed/accommodations/$id_/gallery', () => {
+describe('Route /_authed/catalogo/alojamientos/$id_/gallery', () => {
     it('mounts a page component instead of a redirect stub', () => {
         const route = mod.Route as unknown as {
             component?: unknown;

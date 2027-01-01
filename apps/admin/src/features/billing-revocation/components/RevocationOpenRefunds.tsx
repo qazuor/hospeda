@@ -1,10 +1,12 @@
 import { PermissionEnum, type SubscriptionOpenRefund } from '@repo/schemas';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasAllPermissions, useHasPermission } from '@/hooks/use-user-permissions';
 import { formatMinorUnits } from '@/lib/format-helpers';
 import { ProposedRefundActions } from '../../billing-refunds/components/ProposedRefundActions';
+import { formatTypedRefundAmount } from '../../billing-refunds/components/RefundAmountField';
 import {
     subscriptionOpenRefundsQueryKey,
     useSubscriptionOpenRefunds
@@ -34,15 +36,15 @@ function ManualPaymentSettleOnlyNotice() {
 function RevocationRefundConfirm({
     refundId,
     amountMinor,
-    paymentSource
+    payment
 }: {
     readonly refundId: string;
     readonly amountMinor: number;
-    readonly paymentSource: SubscriptionOpenRefund['payment']['source'];
+    readonly payment: SubscriptionOpenRefund['payment'];
 }) {
     const { t } = useTranslations();
     const allowed = useHasPermission(PermissionEnum.BILLING_REFUND);
-    const [settleOnly, setSettleOnly] = useState(paymentSource === 'MANUAL_PAYMENT');
+    const [settleOnly, setSettleOnly] = useState(payment.source === 'MANUAL_PAYMENT');
     if (settleOnly) return <ManualPaymentSettleOnlyNotice />;
     if (!allowed)
         return (
@@ -59,6 +61,7 @@ function RevocationRefundConfirm({
             <ProposedRefundActions
                 refund={{ refundId, status: 'REQUESTED', closesHeldCharge: false }}
                 amountLabel={formatMinorUnits({ amountMinor, currency: null })}
+                payment={payment.ref}
                 allowDecline={false}
                 onNotProviderRefundable={() => setSettleOnly(true)}
             />
@@ -78,24 +81,25 @@ function normalizeProviderText(value: string | null): string | null {
 /** The rejected-refund notice; every interpolated value is normalized so no punctuation doubles. */
 function formatFailedNotice({
     rejection,
-    refundId,
+    amountMinor,
     locale,
     t
 }: {
     readonly rejection: NonNullable<SubscriptionOpenRefund['providerRejection']>;
-    readonly refundId: string;
+    readonly amountMinor: number;
     readonly locale: string;
     readonly t: ReturnType<typeof useTranslations>['t'];
 }): string {
+    const amount = formatTypedRefundAmount({ amountMinor });
     const at = formatRevocationInstant({ iso: rejection.rejectedAt, locale });
     const prefix = 'admin-billing.subscriptionRevocation.openRefunds.failed';
     const message = normalizeProviderText(rejection.message);
     const detail = normalizeProviderText(rejection.detail);
     if (message === null && detail === null) {
-        return t(`${prefix}.noticeUnrecorded`, { refundId, at });
+        return t(`${prefix}.noticeUnrecorded`, { amount, at });
     }
     return t(`${prefix}.notice`, {
-        refundId,
+        amount,
         at,
         message: message ?? t(`${prefix}.noMessage`),
         detail: detail ?? t(`${prefix}.noDetail`)
@@ -124,7 +128,7 @@ function OpenRefundRow({
                 >
                     {formatFailedNotice({
                         rejection: item.providerRejection,
-                        refundId: item.refundId,
+                        amountMinor: item.refundAmount,
                         locale,
                         t
                     })}
@@ -134,11 +138,12 @@ function OpenRefundRow({
                 <RevocationRefundConfirm
                     refundId={item.refundId}
                     amountMinor={item.refundAmount}
-                    paymentSource={item.payment.source}
+                    payment={item.payment}
                 />
             ) : null}
             <RevocationRefundSettlement
                 result={item}
+                payment={item.payment.ref}
                 failedRefund={item.status === 'FAILED'}
                 onSettled={({ message }) => onSettled({ refundId: item.refundId, message })}
             />
@@ -240,9 +245,18 @@ export function RevocationOpenRefunds({ subscriptionId }: RevocationOpenRefundsP
             {query.isLoading ? (
                 <p>{t('admin-billing.subscriptionRevocation.openRefunds.loading')}</p>
             ) : query.error ? (
-                <p role="alert">
-                    {t('admin-billing.subscriptionRevocation.openRefunds.loadError')}
-                </p>
+                <div
+                    role="alert"
+                    className="space-y-2"
+                >
+                    <p>{t('admin-billing.subscriptionRevocation.openRefunds.loadError')}</p>
+                    <Button
+                        variant="outline"
+                        onClick={() => void query.refetch()}
+                    >
+                        {t('admin-common.listStates.retry')}
+                    </Button>
+                </div>
             ) : query.data?.items.length === 0 && settled.size === 0 ? (
                 <p data-testid="subscription-revocation-open-refunds-empty">
                     {t('admin-billing.subscriptionRevocation.openRefunds.empty')}

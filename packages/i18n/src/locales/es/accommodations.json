@@ -95,7 +95,8 @@
             "highlightDifferences": "Resaltar diferencias",
             "bestValue": "Mejor valor",
             "bestValueAriaLabel": "Mejor valor en {{attribute}}",
-            "scrollHint": "Deslizá para ver más →"
+            "scrollHint": "Deslizá para ver más →",
+            "no": "No"
         },
         "detail": {
             "add": "Agregar a comparación",
@@ -838,7 +839,9 @@
             "channels": {
                 "title": "Contactar",
                 "website": "Web",
-                "social": "Redes sociales"
+                "social": "Redes sociales",
+                "phoneMain": "Llamar (principal)",
+                "phoneAlternative": "Llamar (alternativo)"
             },
             "fields": {
                 "checkIn": "Llegada",
@@ -1369,7 +1372,26 @@
                 "withBeds": "Ninguna opción tiene todo eso junto."
             },
             "noRoom": "No hay lugar para {{guests}} con esos filtros.",
-            "clearFilters": "Quitar filtros"
+            "clearFilters": "Quitar filtros",
+            "searchedLabel": "De tu búsqueda",
+            "withDates": "{{units}} con lugar en esas fechas",
+            "capacityOnly": "Capacidad para {{count}}",
+            "dates": {
+                "title": "Para tus fechas: {{dates}}",
+                "sameMonth": "{{from}} al {{to}} de {{month}}",
+                "range": "{{from}} al {{to}}",
+                "remove": "Quitar fechas",
+                "checking": "Estamos revisando qué hay libre en esas fechas.",
+                "failed": "No pudimos revisar esas fechas. Consultale al anfitrión."
+            },
+            "noFreeRoom": {
+                "plain": "Para esas fechas no queda lugar.",
+                "guests": "Para esas fechas no queda lugar para {{count}}.",
+                "withFilters": {
+                    "plain": "Para esas fechas no queda lugar con esos filtros.",
+                    "guests": "Para esas fechas no queda lugar para {{count}} con esos filtros."
+                }
+            }
         },
         "consult": {
             "title": "Consultar a {{name}}",

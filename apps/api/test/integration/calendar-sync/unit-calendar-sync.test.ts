@@ -687,7 +687,9 @@ describe('the state of every unit', () => {
                     connected: true,
                     lastSyncAt: null,
                     lastSyncStatus: 'PENDING',
-                    lastErrorMessage: null
+                    lastErrorMessage: null,
+                    eventScope: 'ALL',
+                    requiresReconnect: false
                 }
             ])
         );

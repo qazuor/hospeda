@@ -3,6 +3,7 @@ import type {
     PermanentGrantRevocationResponse
 } from '@repo/schemas';
 import { useState } from 'react';
+import { EntityRefText } from '@/components/entity-ref/EntityRef';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,6 +11,7 @@ import { formatRevocationDay } from '@/features/billing-revocation/revocation-fo
 import { useTranslations } from '@/hooks/use-translations';
 import { usePermanentGrantRevocation } from '../hooks/usePermanentGrants';
 import { GrantRefusal } from './GrantRefusal';
+import { PermanentGrantSubject, type PermanentGrantSubjectValue } from './PermanentGrantSubject';
 
 interface Props {
     preview: PermanentGrantRevocationPreviewResponse;
@@ -48,6 +50,10 @@ export function PermanentGrantRevocationConfirmation({
             data-testid="permanent-grant-revocation-confirmation"
         >
             <h3 className="font-semibold">{t('admin-billing.permanentGrants.revocationTitle')}</h3>
+            <PermanentGrantSubject
+                beneficiary={preview.beneficiary}
+                plans={preview.plans}
+            />
             <section data-testid="permanent-grant-verticals-losing-service">
                 {preview.verticalsLosingService.length === 0 ? (
                     <p>{t('admin-billing.permanentGrants.noneLosingService')}</p>
@@ -71,6 +77,19 @@ export function PermanentGrantRevocationConfirmation({
                     preview.addonsTurnedOff.map((addon) => (
                         <p key={addon.addonInstanceId}>
                             {t('admin-billing.permanentGrants.addonOff', { name: addon.addonName })}
+                        </p>
+                    ))
+                )}
+            </section>
+            <section data-testid="permanent-grant-revocation-stopped-charges">
+                <h4>{t('admin-billing.permanentGrants.revocationStopped')}</h4>
+                {preview.stoppedCharges.length === 0 ? (
+                    <p>{t('admin-billing.permanentGrants.noneRevocationStopped')}</p>
+                ) : (
+                    preview.stoppedCharges.map((row) => (
+                        <p key={row.subscriptionId}>
+                            <EntityRefText entity={row.subscription} />
+                            {`. ${t('admin-billing.permanentGrants.stoppedCharge')}`}
                         </p>
                     ))
                 )}
@@ -112,17 +131,23 @@ export function PermanentGrantRevocationConfirmation({
     );
 }
 
+/** The revocation that was done, by person and plan. */
 export function PermanentGrantRevocationResult({
-    result
+    result,
+    subject
 }: {
     result: PermanentGrantRevocationResponse;
+    subject: PermanentGrantSubjectValue;
 }) {
     const { t, locale } = useTranslations();
     return (
-        <p data-testid="permanent-grant-result">
-            {t('admin-billing.permanentGrants.resultRevoke', {
-                date: formatRevocationDay({ iso: result.revokedAt, locale })
-            })}
-        </p>
+        <div data-testid="permanent-grant-result">
+            <p>
+                {t('admin-billing.permanentGrants.resultRevoke', {
+                    date: formatRevocationDay({ iso: result.revokedAt, locale })
+                })}
+            </p>
+            <PermanentGrantSubject {...subject} />
+        </div>
     );
 }

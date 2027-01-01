@@ -4,6 +4,7 @@ import {
     AccommodationIdSchema,
     UserIdSchema
 } from '../../common/id.schema.js';
+import { CalendarEventScopeEnumSchema } from '../../enums/calendar-event-scope.schema.js';
 import { CalendarSyncStatusEnumSchema } from '../../enums/calendar-sync-status.schema.js';
 import { OccupancySourceEnumSchema } from '../../enums/occupancy-source.schema.js';
 
@@ -52,6 +53,15 @@ export const AccommodationCalendarSyncSchema = z.object({
         .string({ message: 'zodError.accommodationCalendarSync.externalCalendarId.required' })
         .max(255, { message: 'zodError.accommodationCalendarSync.externalCalendarId.max' })
         .nullable(),
+
+    /** Which events block days (HOS-4604). Google only; defaults to `ALL`. */
+    eventScope: CalendarEventScopeEnumSchema,
+
+    /** Last known display name of the connected calendar (HOS-4604). */
+    externalCalendarName: z.string().max(255).nullable(),
+
+    /** Kind of the most recent sync failure, `null` after a success (HOS-4604). */
+    lastErrorKind: z.enum(['terminal', 'transient', 'api', 'unknown']).nullable(),
 
     /**
      * Google Calendar API incremental sync token (`nextSyncToken`). `null`

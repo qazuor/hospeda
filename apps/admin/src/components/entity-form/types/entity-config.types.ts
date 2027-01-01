@@ -7,10 +7,10 @@ import type { ViewConfig } from './view-config.types';
  * Route configuration for entity pages
  */
 export type EntityRouteConfig = {
-    base: string; // e.g., '/accommodations'
-    view: string; // e.g., '/accommodations/$id'
-    edit: string; // e.g., '/accommodations/$id/edit'
-    create?: string; // e.g., '/accommodations/new'
+    base: string; // e.g., '/catalogo/alojamientos'
+    view: string; // e.g., '/catalogo/alojamientos/$id'
+    edit: string; // e.g., '/catalogo/alojamientos/$id/edit'
+    create?: string; // e.g., '/catalogo/alojamientos/new'
     sections: Record<string, string>; // section id -> route
     editSections: Record<string, string>; // section id -> edit route
 };

@@ -203,6 +203,37 @@ describe('the contact panel of a complex', () => {
         expect(guestsOf(openWith({ items: [{ groupId: CORAL, count: 1 }] }))).toHaveValue(null);
     });
 
+    it('takes the dates on show, and keeps only the ones the visitor typed', () => {
+        render(
+            <ListingContactPanel
+                {...props}
+                units={units}
+            />
+        );
+        const dates = (panel: ReturnType<typeof openWith>): readonly string[] =>
+            [/^Llegada|^Entrada/, /^Salida/].map(
+                (label) => panel.getByLabelText<HTMLInputElement>(label).value
+            );
+        const close = (): boolean => fireEvent.keyDown(document, { key: 'Escape' });
+        let panel = openWith({
+            guests: 8,
+            checkIn: '2027-01-10',
+            checkOut: '2027-01-14',
+            items: TWO_CORAL
+        });
+        expect(dates(panel)).toEqual(['2027-01-10', '2027-01-14']);
+
+        // The page took them off.
+        close();
+        panel = openWith({ guests: 8, items: TWO_CORAL });
+        expect(dates(panel)).toEqual(['', '']);
+
+        fireEvent.input(panel.getByLabelText(/^Salida/), { target: { value: '2027-02-02' } });
+        close();
+        panel = openWith({ guests: 8, items: TWO_CORAL });
+        expect(dates(panel)).toEqual(['', '2027-02-02']);
+    });
+
     it('starts on "Todavía no sé" when it is not opened from a unit', () => {
         render(
             <ListingContactPanel
@@ -396,15 +427,17 @@ describe('the contact panel of a complex', () => {
 
 describe('from the finder to the panel', () => {
     const finder = {
+        accommodationId: props.accommodation.id,
         groups: [
             { ...units.groups[0], capacity: 4, priceMinor: 100, available: 2, amenityIds: [] },
             { ...units.groups[1], capacity: 6, priceMinor: 900, available: 1, amenityIds: [] }
         ] as never,
         currency: 'ARS',
         amenities: [],
+        searchAmenities: [],
+        quickAmenities: {},
         noun: { singular: 'cabaña', plural: 'cabañas', gender: 'feminine' as const },
-        hasDorms: true,
-        hasWholeUnits: true
+        hasDorms: true
     };
 
     function renderPage() {

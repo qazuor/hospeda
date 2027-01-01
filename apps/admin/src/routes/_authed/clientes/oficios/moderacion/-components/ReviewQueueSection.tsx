@@ -11,6 +11,7 @@
  */
 
 import { useState } from 'react';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import {
     type ModerationDecision,
@@ -20,6 +21,7 @@ import {
 } from '@/hooks/use-host-trade-moderation';
 import { useTranslations } from '@/hooks/use-translations';
 import { ModerationDecisionButtons } from './ModerationDecisionButtons';
+import { ModerationRef, ReviewRating } from './ModerationReviewFacts';
 
 const PAGE_SIZE = 20;
 
@@ -42,7 +44,7 @@ export function ReviewQueueSection({
     const [page, setPage] = useState(1);
     const [decidingId, setDecidingId] = useState<string | null>(null);
 
-    const { data, isLoading, error } = useHostTradeReviewsQueue({
+    const { data, isLoading, error, refetch } = useHostTradeReviewsQueue({
         page,
         pageSize: PAGE_SIZE,
         moderationState: stateFilter === 'all' ? undefined : (stateFilter as ModerationStateFilter)
@@ -95,12 +97,11 @@ export function ReviewQueueSection({
             </div>
 
             {error ? (
-                <p
-                    className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm"
-                    role="alert"
-                >
-                    {t('host-trades.moderation.errors.load')}
-                </p>
+                <QueryErrorState
+                    error={error}
+                    title={t('host-trades.moderation.errors.load')}
+                    onRetry={() => void refetch()}
+                />
             ) : null}
 
             {moderate.isError ? (
@@ -125,14 +126,18 @@ export function ReviewQueueSection({
                             className="space-y-2 rounded-md border p-4"
                             key={review.id}
                         >
+                            <div className="flex flex-wrap gap-x-8 gap-y-2">
+                                <ModerationRef
+                                    entity={review.provider}
+                                    label={t('host-trades.moderation.provider')}
+                                />
+                                <ModerationRef
+                                    entity={review.author}
+                                    label={t('host-trades.moderation.reviews.author')}
+                                />
+                            </div>
                             <div className="flex flex-wrap items-center gap-2">
-                                <span
-                                    aria-hidden="true"
-                                    className="text-sm"
-                                >
-                                    {'★'.repeat(review.overallRating)}
-                                    {'☆'.repeat(5 - review.overallRating)}
-                                </span>
+                                <ReviewRating review={review} />
                                 <span className="rounded-full border px-2 py-0.5 text-xs">
                                     {t(`host-trades.moderation.state.${review.moderationState}`)}
                                 </span>

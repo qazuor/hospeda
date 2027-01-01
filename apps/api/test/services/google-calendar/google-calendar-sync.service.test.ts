@@ -33,6 +33,7 @@
  * @module test/services/google-calendar/google-calendar-sync.service
  */
 
+import { CalendarEventScopeEnum } from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GoogleCalendarApiError } from '../../../src/services/google-calendar/google-calendar-client.js';
 import type { GoogleCredential } from '../../../src/services/google-calendar/google-calendar-credential.repository.js';
@@ -148,6 +149,7 @@ const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredentia
     refreshToken: 'refresh',
     expiresAt: new Date(Date.now() + 60 * 60 * 1000),
     externalCalendarId: 'primary',
+    eventScope: CalendarEventScopeEnum.ALL,
     syncToken: null,
     isActive: true,
     hasFeedDigest: true,
@@ -288,7 +290,8 @@ describe('google-calendar-sync.service', () => {
                 ],
                 createdById: 'host-1',
                 onlyIfCalendarId: 'primary',
-                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' }
+                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' },
+                onlyIfEventScope: 'ALL'
             });
             // Google normalizes timed events to the AR market zone.
             expect(mockListEvents.mock.calls[0]?.[0]).toMatchObject({
@@ -588,6 +591,99 @@ describe('google-calendar-sync.service', () => {
         expect(mockGetValidGoogleToken).toHaveBeenCalledWith({ connectionId: 'conn-ceibo' });
         expect(mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0].unitId).toBe('unit-ceibo');
         expect(mockUpdateSyncState.mock.calls[0]?.[0].connectionId).toBe('conn-ceibo');
+    });
+
+    describe('event scope, calendar name and error kind (HOS-4604)', () => {
+        const freeEvent = {
+            id: 'free',
+            status: 'confirmed',
+            transparency: 'transparent',
+            start: { date: todayFromDate },
+            end: { date: addDaysUtc(todayFromDate, 1) }
+        };
+
+        it.each([
+            [CalendarEventScopeEnum.ALL, 1],
+            [CalendarEventScopeEnum.BUSY_ONLY, 0]
+        ])('filters with the scope of the connection (%s)', async (eventScope, rows) => {
+            mockGetGoogleCredential.mockResolvedValue(buildCredential({ eventScope }));
+            mockListEvents.mockResolvedValue({ items: [freeEvent] });
+
+            await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
+
+            const callArg = mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0];
+            expect(callArg.rows).toHaveLength(rows);
+            expect(callArg.onlyIfEventScope).toBe(eventScope);
+        });
+
+        it('stores the calendar name and clears the error kind on success', async () => {
+            mockGetGoogleCredential.mockResolvedValue(buildCredential());
+            mockListEvents.mockResolvedValue({ items: [], summary: 'Reservas' });
+
+            await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
+
+            expect(mockUpdateSyncState).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    fallbackCalendarName: 'Reservas',
+                    lastErrorKind: null
+                })
+            );
+        });
+
+        it.each([
+            ['rateLimitExceeded', 'transient'],
+            ['userRateLimitExceeded', 'transient'],
+            ['quotaExceeded', 'transient'],
+            ['forbidden', 'terminal'],
+            ['insufficientPermissions', 'terminal'],
+            ['accessNotConfigured', 'api']
+        ])('classifies a 403 with reason %s as %s', async (reason, kind) => {
+            mockGetGoogleCredential.mockResolvedValue(buildCredential());
+            mockListEvents.mockRejectedValue(
+                new GoogleCalendarApiError('events.list failed with status 403', 403, {
+                    error: { errors: [{ reason }] }
+                })
+            );
+
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
+
+            expect(result).toMatchObject({ status: 'error', kind });
+            expect(mockUpdateSyncState).toHaveBeenCalledWith(
+                expect.objectContaining({ lastErrorKind: kind })
+            );
+        });
+    });
+
+    describe('403 caused by our configuration (HOS-4604)', () => {
+        it.each([
+            ['SERVICE_DISABLED', 'api'],
+            ['BILLING_DISABLED', 'api'],
+            ['CONSUMER_SUSPENDED', 'api'],
+            ['ACCESS_TOKEN_SCOPE_INSUFFICIENT', 'terminal']
+        ])('classifies an error detail %s as %s', async (reason, kind) => {
+            mockGetGoogleCredential.mockResolvedValue(buildCredential());
+            mockListEvents.mockRejectedValue(
+                new GoogleCalendarApiError('events.list failed with status 403', 403, {
+                    error: { status: 'PERMISSION_DENIED', details: [{ reason }] }
+                })
+            );
+
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
+
+            expect(result).toMatchObject({ status: 'error', kind });
+        });
     });
 
     describe('pagination + errors', () => {

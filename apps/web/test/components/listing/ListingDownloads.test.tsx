@@ -24,7 +24,7 @@ function renderDownloads(vertical: 'venue' | 'experience' = 'venue') {
 }
 
 function openMenu() {
-    const trigger = screen.getByRole('button', { name: 'Download files for Test listing' });
+    const trigger = screen.getByRole('button', { name: 'Download sheet for Test listing' });
     fireEvent.click(trigger);
     return trigger;
 }
@@ -105,9 +105,9 @@ describe('ListingDownloads — D14', () => {
     });
 
     it.each([
-        ['es', 'Descargar'],
-        ['en', 'Download'],
-        ['pt', 'Baixar']
+        ['es', 'Descargar ficha'],
+        ['en', 'Download sheet'],
+        ['pt', 'Baixar ficha']
     ] as const)('translates the trigger in %s', (locale, label) => {
         render(
             <ListingDownloads

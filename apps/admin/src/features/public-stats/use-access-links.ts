@@ -46,6 +46,7 @@ export function useCreateAccessLink() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: accessLinksQueryKeys.list })
     });
 }
@@ -61,6 +62,7 @@ export function useRevokeAccessLink() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: accessLinksQueryKeys.list })
     });
 }

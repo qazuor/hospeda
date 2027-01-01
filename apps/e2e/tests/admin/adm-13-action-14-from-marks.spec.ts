@@ -145,7 +145,7 @@ test.describe('TEST:B13a:10 admin action 14 on marks 18 and 19 @p0 @admin', () =
             action18.getByTestId('reconciliation-mark-action14-confirmation')
         ).toContainText(`adm13-receipt-${mark18Id}`);
         await action18.getByRole('button', { name: 'Asentar ahora' }).click();
-        await expect(action18.getByRole('status')).toContainText('EXECUTED');
+        await expect(action18.getByRole('status')).toContainText('asentada. La marca sigue');
         const refunds = await execSQL<{ id: string }>(
             `SELECT id FROM refund WHERE payment_id = $1 AND status = 'EXECUTED' AND settled_by = $2`,
             [ownedPayments[0], superAdmin.id]

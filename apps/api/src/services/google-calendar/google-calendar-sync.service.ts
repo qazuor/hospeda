@@ -57,8 +57,15 @@
  * `lastErrorMessage`, `lastSyncAt`) and returns a discriminated
  * {@link CalendarSyncResult}. That keeps the cron loop (Layer 4) simple: it
  * calls this per active connection and moves on. A `401`/`403` from the Calendar
- * API means the host revoked the grant at Google — classified `terminal` and
- * recorded as ERROR so the host UI can prompt a reconnect.
+ * API usually means the host revoked the grant at Google — classified `terminal`
+ * and recorded as ERROR so the host UI can prompt a reconnect. A `403` caused by
+ * a usage limit or by our own configuration is not (HOS-4604, see
+ * `google-calendar-failure-kind.ts`).
+ *
+ * ## Which events count (HOS-4604)
+ *
+ * The connection row's `eventScope` decides whether entries marked «Available»
+ * block days, and the write is abandoned if the host changed it mid-run.
  *
  * @module services/google-calendar/google-calendar-sync.service
  */
@@ -93,6 +100,7 @@ import {
     listEvents
 } from './google-calendar-client.js';
 import { getGoogleCredential } from './google-calendar-credential.repository.js';
+import { classifyCalendarApiFailure } from './google-calendar-failure-kind.js';
 import { classifyOccupancyEvent } from './google-calendar-occupancy-filter.js';
 import { GoogleTokenRefreshError } from './google-token.errors.js';
 import { type GoogleAccess, getValidGoogleAccess } from './google-token.service.js';
@@ -224,10 +232,11 @@ const fetchAllPages = async (params: {
     calendarId: string;
     timeMin: string;
     timeMax: string;
-}): Promise<{ events: GoogleCalendarEvent[] }> => {
+}): Promise<{ events: GoogleCalendarEvent[]; calendarName: string | undefined }> => {
     const { accessToken, calendarId, timeMin, timeMax } = params;
     const events: GoogleCalendarEvent[] = [];
     let pageToken: string | undefined;
+    let calendarName: string | undefined;
 
     do {
         const page = await listEvents({
@@ -239,10 +248,11 @@ const fetchAllPages = async (params: {
             ...(pageToken === undefined ? {} : { pageToken })
         });
         events.push(...page.items);
+        calendarName = page.summary?.trim() || calendarName;
         pageToken = page.nextPageToken;
     } while (pageToken !== undefined);
 
-    return { events };
+    return { events, calendarName };
 };
 
 /** The connection a run works on, with its listing for the logs. */
@@ -277,7 +287,8 @@ const recordFailure = async (
             credentialMark,
             lastSyncAt: new Date(),
             lastSyncStatus: CalendarSyncStatusEnum.ERROR,
-            lastErrorMessage: message
+            lastErrorMessage: message,
+            lastErrorKind: kind
         });
         if (row === null) return DISCARDED;
     } catch (persistError) {
@@ -381,6 +392,7 @@ export const syncAccommodationCalendar = async (params: {
 
     const calendarId = credential.externalCalendarId;
     const connection = { accommodationId, connectionId: credential.connectionId };
+    const { eventScope } = credential;
 
     // 1. Obtain a valid access token (refreshes transparently).
     let access: GoogleAccess;
@@ -431,14 +443,12 @@ export const syncAccommodationCalendar = async (params: {
     const timeMax = windowEnd.toISOString();
 
     // 3. FULL fetch of every live event inside the reconcile window.
-    let fetched: { events: GoogleCalendarEvent[] };
+    let fetched: Awaited<ReturnType<typeof fetchAllPages>>;
     try {
         fetched = await fetchAllPages({ accessToken, calendarId, timeMin, timeMax });
     } catch (error) {
         if (error instanceof GoogleCalendarApiError) {
-            // 401/403 => the grant was revoked at Google; the host must
-            // reconnect. Anything else is a retryable API failure.
-            const kind = error.status === 401 || error.status === 403 ? 'terminal' : 'api';
+            const kind = classifyCalendarApiFailure({ error });
             return recordFailure(connection, credentialMark, kind, error.message);
         }
         return recordFailure(
@@ -457,7 +467,7 @@ export const syncAccommodationCalendar = async (params: {
     for (const event of fetched.events) {
         // H-131: the connected calendar is the host's PRIMARY one, so it also
         // holds their private life. A contact birthday is not a booking.
-        const classification = classifyOccupancyEvent({ event });
+        const classification = classifyOccupancyEvent({ event, eventScope });
         if (!classification.include) {
             if (classification.reason !== 'cancelled') {
                 excludedCount += 1;
@@ -529,7 +539,9 @@ export const syncAccommodationCalendar = async (params: {
             // run was fetching; otherwise the old calendar's days would be
             // re-inserted and (past rows being append-only) kept forever.
             onlyIfCalendarId: calendarId,
-            credentialMark
+            credentialMark,
+            // HOS-4604: same protection for a scope change mid-run.
+            onlyIfEventScope: eventScope
         });
         if (written.aborted === true) {
             return {
@@ -554,7 +566,12 @@ export const syncAccommodationCalendar = async (params: {
         credentialMark,
         lastSyncAt: new Date(),
         lastSyncStatus: CalendarSyncStatusEnum.OK,
-        lastErrorMessage: null
+        lastErrorMessage: null,
+        lastErrorKind: null,
+        ...(fetched.calendarName === undefined
+            ? {}
+            : // Only fills an empty name. Cut by code point to `varchar(255)`.
+              { fallbackCalendarName: Array.from(fetched.calendarName).slice(0, 255).join('') })
     });
     if (synced === null) return DISCARDED;
 

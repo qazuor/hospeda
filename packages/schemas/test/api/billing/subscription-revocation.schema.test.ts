@@ -19,6 +19,13 @@ const REFUND_ID = '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f';
 
 const preview = {
     subscriptionId: SUBSCRIPTION_ID,
+    subscription: {
+        type: 'subscription',
+        id: SUBSCRIPTION_ID,
+        name: 'Ana Pérez · Profesional',
+        context: [{ kind: 'text', value: 'ana@example.test' }],
+        status: 'ok'
+    },
     origin: 'ACTIVE',
     payment: {
         source: 'PAYMENT',
@@ -26,7 +33,19 @@ const preview = {
         amount: 10000,
         currency: 'ARS',
         chargedAt: '2026-10-01T03:00:00.000Z',
-        ownerSubscriptionId: SUBSCRIPTION_ID
+        ownerSubscriptionId: SUBSCRIPTION_ID,
+        ref: {
+            type: 'payment',
+            id: '9e8d7c6b-5a49-4382-9716-05f4e3d2c1b0',
+            name: {
+                kind: 'payment',
+                amountMinor: 10000,
+                currency: 'ARS',
+                paidAt: '2026-10-01T13:00:00.000Z'
+            },
+            context: [{ kind: 'text', value: 'ana@example.test' }],
+            status: 'ok'
+        }
     },
     windowEndsAt: '2026-10-12T03:00:00.000Z',
     effects: { cancelsAuthorization: true, endsServiceAt: 'NOW', requestsRefund: true }
@@ -67,6 +86,13 @@ describe('SubscriptionRevocationPreviewResponseSchema', () => {
         ).toBe(true);
     });
 
+    it('rejects a preview that does not say whose subscription it is (HOS-4573)', () => {
+        const { subscription: _subscription, ...anonymous } = preview;
+        expect(SubscriptionRevocationPreviewResponseSchema.safeParse(anonymous).success).toBe(
+            false
+        );
+    });
+
     it('accepts a manual payment of a predecessor with no currency and no authorization to cancel', () => {
         // Arrange
         const manual = {
@@ -92,6 +118,12 @@ describe('SubscriptionRevocationPreviewResponseSchema', () => {
             SubscriptionRevocationPreviewResponseSchema.safeParse({
                 ...preview,
                 payment: { ...preview.payment, amount: -1 }
+            }).success
+        ).toBe(false);
+        expect(
+            SubscriptionRevocationPreviewResponseSchema.safeParse({
+                ...preview,
+                payment: { ...preview.payment, ref: undefined }
             }).success
         ).toBe(false);
         expect(

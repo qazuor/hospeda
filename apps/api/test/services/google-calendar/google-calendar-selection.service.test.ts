@@ -8,7 +8,7 @@
  * @module test/services/google-calendar/google-calendar-selection.service
  */
 
-import { CalendarSyncStatusEnum } from '@repo/schemas';
+import { CalendarEventScopeEnum, CalendarSyncStatusEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     describeGoogleConnection,
@@ -123,8 +123,23 @@ describe('listGoogleCalendars', () => {
         expect(result).toEqual({
             status: 'ok',
             calendars: CALENDARS,
-            selectedCalendarId: 'host@gmail.com'
+            selectedCalendarId: 'host@gmail.com',
+            storedCalendarMissing: false
         });
+    });
+
+    it('reports a stored calendar the account no longer lists (HOS-4604)', async () => {
+        mockGetGoogleCredential.mockResolvedValue(
+            credential({ externalCalendarId: 'gone@group.calendar.google.com' })
+        );
+        const result = await listGoogleCalendars({ accommodationId: ACC, unitId: null });
+        expect(result).toMatchObject({ selectedCalendarId: null, storedCalendarMissing: true });
+    });
+
+    it('reports nothing missing when no calendar was ever stored', async () => {
+        mockGetGoogleCredential.mockResolvedValue(credential({ externalCalendarId: null }));
+        const result = await listGoogleCalendars({ accommodationId: ACC, unitId: null });
+        expect(result).toMatchObject({ selectedCalendarId: null, storedCalendarMissing: false });
     });
 
     it('marks the stored non-primary calendar as selected', async () => {
@@ -170,6 +185,7 @@ describe('selectGoogleCalendar', () => {
             {
                 connectionId: 'conn-1',
                 externalCalendarId: 'reservas@group.calendar.google.com',
+                externalCalendarName: 'Reservas',
                 feedDigest: 'digest:reservas@group.calendar.google.com'
             },
             'tx'
@@ -199,6 +215,30 @@ describe('selectGoogleCalendar', () => {
         });
         expect(mockReplaceFutureSyncOccupancy).not.toHaveBeenCalled();
         expect(mockSync).toHaveBeenCalledTimes(1);
+    });
+
+    it('stores a new event scope and re-syncs without wiping the same calendar', async () => {
+        await selectGoogleCalendar({
+            accommodationId: ACC,
+            unitId: null,
+            calendarId: 'host@gmail.com',
+            eventScope: CalendarEventScopeEnum.BUSY_ONLY
+        });
+        expect(mockUpdateExternalCalendarId).toHaveBeenCalledWith(
+            expect.objectContaining({ eventScope: 'BUSY_ONLY' }),
+            'tx'
+        );
+        expect(mockReplaceFutureSyncOccupancy).not.toHaveBeenCalled();
+        expect(mockSync).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the stored event scope alone when none is sent', async () => {
+        await selectGoogleCalendar({
+            accommodationId: ACC,
+            unitId: null,
+            calendarId: 'host@gmail.com'
+        });
+        expect(mockUpdateExternalCalendarId.mock.calls[0]?.[0]).not.toHaveProperty('eventScope');
     });
 
     it('rejects an id that is not in the account list and changes nothing', async () => {
@@ -249,7 +289,10 @@ describe('describeGoogleConnection', () => {
         connectionId: 'conn-1',
         lastSyncStatus: CalendarSyncStatusEnum.OK,
         lastSyncAt: new Date('2026-12-16T12:00:00Z'),
-        externalCalendarId: 'reservas@group.calendar.google.com'
+        externalCalendarId: 'reservas@group.calendar.google.com',
+        storedCalendarName: null,
+        eventScope: CalendarEventScopeEnum.ALL,
+        lastErrorKind: null
     };
 
     it('flags noOccupancyFound when an OK sync left no Google rows', async () => {
@@ -259,8 +302,39 @@ describe('describeGoogleConnection', () => {
         expect(result).toEqual({
             externalCalendarId: 'reservas@group.calendar.google.com',
             externalCalendarName: 'Reservas',
-            noOccupancyFound: true
+            noOccupancyFound: true,
+            eventScope: 'ALL',
+            requiresReconnect: false
         });
+    });
+
+    it.each([
+        ['terminal', true],
+        ['transient', false],
+        [null, false]
+    ])('requires a reconnect after an ERROR of kind %s: %s', async (lastErrorKind, expected) => {
+        const result = await describeGoogleConnection({
+            ...base,
+            lastSyncStatus: CalendarSyncStatusEnum.ERROR,
+            lastErrorKind: lastErrorKind as 'terminal' | 'transient' | null,
+            eventScope: CalendarEventScopeEnum.BUSY_ONLY
+        });
+        expect(result.requiresReconnect).toBe(expected);
+        expect(result.eventScope).toBe('BUSY_ONLY');
+    });
+
+    it('falls back to the stored name, never to an internal calendar id', async () => {
+        mockGetValidGoogleToken.mockRejectedValue(new Error('token'));
+        const stored = await describeGoogleConnection({
+            ...base,
+            storedCalendarName: 'Reservas'
+        });
+        const internal = await describeGoogleConnection({
+            ...base,
+            storedCalendarName: 'abc123@group.calendar.google.com'
+        });
+        expect(stored.externalCalendarName).toBe('Reservas');
+        expect(internal.externalCalendarName).toBeNull();
     });
 
     it('does not flag when a Google row exists', async () => {
@@ -363,14 +437,19 @@ describe('a connection without a calendar (HOS-4098)', () => {
             connectionId: 'conn-1',
             lastSyncStatus: CalendarSyncStatusEnum.PENDING,
             lastSyncAt: null,
-            externalCalendarId: null
+            externalCalendarId: null,
+            storedCalendarName: null,
+            eventScope: CalendarEventScopeEnum.ALL,
+            lastErrorKind: null
         });
 
         expect(result).toEqual({
             externalCalendarId: null,
             externalCalendarName: null,
             noOccupancyFound: false,
-            needsCalendarSelection: true
+            needsCalendarSelection: true,
+            eventScope: 'ALL',
+            requiresReconnect: false
         });
     });
 });
@@ -386,13 +465,18 @@ describe('describeGoogleConnection deadline (HOS-3112)', () => {
                 connectionId: 'conn-1',
                 lastSyncStatus: CalendarSyncStatusEnum.PENDING,
                 lastSyncAt: null,
-                externalCalendarId: 'reservas@group.calendar.google.com'
+                externalCalendarId: 'reservas@group.calendar.google.com',
+                storedCalendarName: null,
+                eventScope: CalendarEventScopeEnum.ALL,
+                lastErrorKind: null
             });
             await vi.advanceTimersByTimeAsync(3_100);
             await expect(pending).resolves.toEqual({
                 externalCalendarId: 'reservas@group.calendar.google.com',
                 externalCalendarName: null,
-                noOccupancyFound: false
+                noOccupancyFound: false,
+                eventScope: 'ALL',
+                requiresReconnect: false
             });
         } finally {
             vi.useRealTimers();

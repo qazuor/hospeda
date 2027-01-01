@@ -14,6 +14,8 @@ import {
     type UnitCombinationItem,
     type UnitGroupSaleMode
 } from '@repo/utils/combine-unit-groups';
+import type { UnitLimits } from './search-carryover';
+import type { FreeUnitCounts } from './unit-availability-api';
 
 /** Largest party the finder combines units for. */
 export const MAX_FINDER_GUESTS = 100;
@@ -31,6 +33,9 @@ export interface UnitFinderGroup {
     readonly capacity: number | null;
     /** Cents per unit, or per bed of a dorm. `null` without a price in the listing's currency. */
     readonly priceMinor: number | null;
+    /** `null` when the owner did not say. */
+    readonly bedrooms: number | null;
+    readonly bathrooms: number | null;
     /** Units in service. */
     readonly available: number;
     readonly saleMode: UnitGroupSaleMode;
@@ -55,11 +60,35 @@ export type UnitFinderResult = { readonly cardIds: readonly string[] } & (
     | { readonly kind: 'combine'; readonly options: readonly UnitFinderOption[] }
     /** The party is larger than the place, or than what the finder combines. */
     | { readonly kind: 'max'; readonly maxGuests: number }
-    /** No group has every amenity. */
+    /** No group meets every filter. */
     | { readonly kind: 'noMatch' }
-    /** The party fits in the place, but not in the groups that have the amenities. */
+    /** The party fits in the place, but not in the groups that meet the filters. */
     | { readonly kind: 'noRoom' }
+    /** It would fit, but too little of it is free every night of the stay. */
+    | { readonly kind: 'noFreeRoom' }
 );
+
+/**
+ * Whether one unit of a group is within the limits, as the search judges it
+ * (`unit-group-match-clause.ts` in `@repo/db`): the price of a dorm is the one of a bed, and a
+ * value the owner did not state is never within a limit.
+ */
+function isWithinLimits(group: UnitFinderGroup, limits: UnitLimits): boolean {
+    const price = group.priceMinor === null ? null : group.priceMinor / 100;
+    const isAtLeast = (value: number | null, limit: number | undefined): boolean =>
+        limit === undefined || (value !== null && value >= limit);
+    const isAtMost = (value: number | null, limit: number | undefined): boolean =>
+        limit === undefined || (value !== null && value <= limit);
+    return (
+        isAtLeast(price, limits.minPrice) &&
+        isAtMost(price, limits.maxPrice) &&
+        isAtMost(group.capacity, limits.maxGuests) &&
+        isAtLeast(group.bedrooms, limits.minBedrooms) &&
+        isAtMost(group.bedrooms, limits.maxBedrooms) &&
+        isAtLeast(group.bathrooms, limits.minBathrooms) &&
+        isAtMost(group.bathrooms, limits.maxBathrooms)
+    );
+}
 
 /**
  * How many people fit in the given groups together.
@@ -169,11 +198,14 @@ function findOptions({
 }
 
 /**
- * Says what to show for a party size and a set of amenities.
+ * Says what to show for a party size, a set of filters and, when it is known, what is free.
  *
  * @param input.groups - Every group of the listing, in the owner's order.
  * @param input.guests - Party size, or `null` when the visitor did not say.
  * @param input.amenityIds - The amenities every suggested unit must have.
+ * @param input.limits - The limits every suggested unit must be within.
+ * @param input.freeCounts - Units free for the whole stay. Omit it when there are no dates or the
+ * answer is not known: then the result says nothing about them.
  * @returns The result, with the cards on show.
  *
  * @example
@@ -185,18 +217,35 @@ function findOptions({
 export function resolveUnitFinder({
     groups,
     guests,
-    amenityIds
+    amenityIds,
+    limits = {},
+    freeCounts
 }: {
     readonly groups: readonly UnitFinderGroup[];
     readonly guests: number | null;
     readonly amenityIds: readonly string[];
+    readonly limits?: UnitLimits;
+    readonly freeCounts?: FreeUnitCounts;
 }): UnitFinderResult {
-    const matching = groups.filter((group) =>
-        amenityIds.every((amenityId) => group.amenityIds.includes(amenityId))
+    const inService = groups.filter(
+        (group) =>
+            amenityIds.every((amenityId) => group.amenityIds.includes(amenityId)) &&
+            isWithinLimits(group, limits)
     );
+    if (inService.length === 0) return { kind: 'noMatch', cardIds: [] };
+
+    const matching = freeCounts
+        ? inService
+              .map((group) => ({ ...group, available: freeCounts.get(group.id) ?? 0 }))
+              .filter(({ available }) => available > 0)
+        : inService;
     const cardIds = matching.map(({ id }) => id);
-    if (matching.length === 0) return { kind: 'noMatch', cardIds };
-    if (guests === null) return { kind: amenityIds.length > 0 ? 'fit' : 'all', cardIds };
+    if (guests === null) {
+        if (matching.length === 0) return { kind: 'noFreeRoom', cardIds };
+        const isNarrowed =
+            amenityIds.length > 0 || Object.keys(limits).length > 0 || freeCounts !== undefined;
+        return { kind: isNarrowed ? 'fit' : 'all', cardIds };
+    }
 
     const alone = matching.filter((group) => isEnoughAlone(group, guests));
     if (alone.length > 0) {
@@ -205,9 +254,10 @@ export function resolveUnitFinder({
     const matchingPlaces = countPlaces({ groups: matching });
     if (matchingPlaces < guests) {
         const maxGuests = countPlaces({ groups });
-        return maxGuests < guests
-            ? { kind: 'max', maxGuests, cardIds }
-            : { kind: 'noRoom', cardIds };
+        if (maxGuests < guests) return { kind: 'max', maxGuests, cardIds };
+        // Without the dates it would fit: the filters are not to blame.
+        const isForDates = countPlaces({ groups: inService }) >= guests;
+        return { kind: isForDates ? 'noFreeRoom' : 'noRoom', cardIds };
     }
     if (guests > MAX_FINDER_GUESTS) return { kind: 'max', maxGuests: matchingPlaces, cardIds };
     return { kind: 'combine', options: findOptions({ groups: matching, guests }), cardIds };

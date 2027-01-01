@@ -95,7 +95,8 @@
             "highlightDifferences": "Highlight differences",
             "bestValue": "Best value",
             "bestValueAriaLabel": "Best value for {{attribute}}",
-            "scrollHint": "Swipe to see more →"
+            "scrollHint": "Swipe to see more →",
+            "no": "No"
         },
         "detail": {
             "add": "Add to comparison",
@@ -500,7 +501,9 @@
             "channels": {
                 "title": "Contact",
                 "website": "Website",
-                "social": "Social media"
+                "social": "Social media",
+                "phoneMain": "Call (main)",
+                "phoneAlternative": "Call (alternative)"
             },
             "fields": {
                 "checkIn": "Check-in",
@@ -1369,7 +1372,26 @@
                 "withBeds": "No option has all of that together."
             },
             "noRoom": "There is no room for {{guests}} with those filters.",
-            "clearFilters": "Clear filters"
+            "clearFilters": "Clear filters",
+            "searchedLabel": "From your search",
+            "withDates": "{{units}} with room on those dates",
+            "capacityOnly": "Sleeps {{count}}",
+            "dates": {
+                "title": "For your dates: {{dates}}",
+                "sameMonth": "{{month}} {{from}} to {{to}}",
+                "range": "{{from}} to {{to}}",
+                "remove": "Remove dates",
+                "checking": "We are checking what is free on those dates.",
+                "failed": "We could not check those dates. Please ask the host."
+            },
+            "noFreeRoom": {
+                "plain": "There is no room left on those dates.",
+                "guests": "There is no room left for {{count}} on those dates.",
+                "withFilters": {
+                    "plain": "There is no room left on those dates with those filters.",
+                    "guests": "There is no room left for {{count}} on those dates with those filters."
+                }
+            }
         },
         "consult": {
             "title": "Ask {{name}}",

@@ -17,7 +17,7 @@ import { accommodationsConfig } from '@/features/accommodations/config/accommoda
 import { createAccommodationSignals } from '@/features/accommodations/config/score-signals';
 import { accommodationQueryKeys } from '@/features/accommodations/hooks/accommodationQueryKeys';
 import { useUpdateAccommodationMutation } from '@/features/accommodations/hooks/useAccommodationQuery';
-import { Route } from '@/routes/_authed/accommodations/$id_.pricing';
+import { Route } from '@/routes/_authed/catalogo/alojamientos/$id_.pricing';
 import { mockAccommodation } from '../../fixtures/accommodation.fixture';
 import { renderQualityScore } from '../../helpers/render-quality-score';
 
@@ -170,7 +170,7 @@ describe('price and capacity (AC-19.6)', () => {
         // Where they are changed: the tab of the units (HOS-4044).
         expect(screen.getByRole('link', { name: `${CALCULATED}.editUnits` })).toHaveAttribute(
             'href',
-            '/accommodations/$id/units'
+            '/catalogo/alojamientos/$id/units'
         );
     });
 

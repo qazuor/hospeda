@@ -213,7 +213,12 @@ beforeEach(() => {
     mocks.entitled.value = true;
     mocks.isLiveUnit.mockResolvedValue(true);
     mocks.manage.mockResolvedValue({ id: ACCOMMODATION_ID, ownerId: OWNER_ID, family: 'COMPLEX' });
-    mocks.list.mockResolvedValue({ status: 'ok', calendars: [], selectedCalendarId: null });
+    mocks.list.mockResolvedValue({
+        status: 'ok',
+        calendars: [],
+        selectedCalendarId: null,
+        storedCalendarMissing: false
+    });
     mocks.select.mockResolvedValue({
         status: 'ok',
         calendarId: 'shared',
@@ -290,6 +295,20 @@ describe('what each route asks for', () => {
 
         expect(mocks.list).toHaveBeenCalledExactlyOnceWith(SCOPE);
         expect(mocks.select).toHaveBeenCalledExactlyOnceWith({ ...SCOPE, calendarId: 'shared' });
+    });
+
+    it('passes on which events block nights, and refuses any other value (HOS-4604)', async () => {
+        const choose = (eventScope: string) =>
+            request({ ...choiceOf(UNIT_ID), body: { calendarId: 'shared', eventScope } });
+
+        expect((await choose('BUSY_ONLY')).status).toBe(200);
+        expect((await choose('SOME')).status).toBe(400);
+
+        expect(mocks.select).toHaveBeenCalledExactlyOnceWith({
+            ...SCOPE,
+            calendarId: 'shared',
+            eventScope: 'BUSY_ONLY'
+        });
     });
 
     it('sends Google only the state, and the callback recovers the unit once', async () => {

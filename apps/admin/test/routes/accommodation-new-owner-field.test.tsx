@@ -8,7 +8,7 @@
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Route } from '@/routes/_authed/accommodations/new';
+import { Route } from '@/routes/_authed/catalogo/alojamientos/new';
 import { renderWithProviders } from '../helpers/render-with-providers';
 
 const auth = vi.hoisted(() => ({ roles: [] as string[], permissions: [] as string[] }));

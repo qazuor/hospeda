@@ -16,6 +16,7 @@ export function usePartnerEmptyPresenceMutation(partnerId: string) {
             });
             return PartnerEmptyPresenceResponseSchema.parse(result.data.data);
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: partnerQueryKeys.detail(partnerId) });
         }

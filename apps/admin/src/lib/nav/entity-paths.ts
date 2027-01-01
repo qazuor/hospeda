@@ -7,14 +7,16 @@
  * API paths and web links do not belong here.
  */
 
+import type { EntityRefType } from '@repo/schemas';
+
 /** The list address of each section plus its detail, edit, create or action pages; a section without one omits it. */
 export const ADMIN_ROUTES = {
     accommodations: {
-        list: '/accommodations',
-        detail: '/accommodations/$id',
-        edit: '/accommodations/$id/edit',
-        units: '/accommodations/$id/units',
-        create: '/accommodations/new'
+        list: '/catalogo/alojamientos',
+        detail: '/catalogo/alojamientos/$id',
+        edit: '/catalogo/alojamientos/$id/edit',
+        units: '/catalogo/alojamientos/$id/units',
+        create: '/catalogo/alojamientos/new'
     },
     accountProfile: {
         list: '/cuenta/perfil'
@@ -97,7 +99,7 @@ export const ADMIN_ROUTES = {
         edit: '/clientes/oficios/$id/edit',
         create: '/clientes/oficios/new'
     },
-    allianceLeads: { list: '/platform/alliance-leads' },
+    allianceLeads: { list: '/clientes/aliados/contactos' },
     integrations: {
         list: '/plataforma/integraciones',
         detail: '/plataforma/integraciones/$id'
@@ -133,11 +135,11 @@ export const ADMIN_ROUTES = {
     permanentGrants: {
         list: '/clientes/accesos-permanentes'
     },
-    partnerApplications: { list: '/platform/partner-applications' },
+    partnerApplications: { list: '/clientes/aliados/postulaciones' },
     partners: {
-        list: '/partners',
-        detail: '/partners/$id',
-        create: '/partners/new'
+        list: '/clientes/aliados',
+        detail: '/clientes/aliados/$id',
+        create: '/clientes/aliados/new'
     },
     planMigration: {
         list: '/clientes/migracion-de-planes'
@@ -224,8 +226,34 @@ export const ADMIN_ROUTES = {
         edit: '/catalogo/comer-y-salir/$id/edit',
         create: '/catalogo/comer-y-salir/new'
     },
-    whatsappLinkReviews: { list: '/ai/whatsapp-link-reviews' },
+    fixRequests: { list: '/pendientes/arreglos' },
+    locationDuplicates: { list: '/pendientes/direcciones-repetidas' },
+    locationExceptionRequests: { list: '/pendientes/excepciones-de-ubicacion' },
+    whatsappLinkReviews: { list: '/pendientes/vinculos-whatsapp' },
     whatsappSpend: {
         list: '/ia/gasto-whatsapp'
     }
 } as const;
+
+/**
+ * The page each type of entity reference opens, or `null` when it has none of its own (HOS-4574).
+ * Exhaustive on purpose: a new `EntityRefType` does not compile until its page is decided here.
+ * A payment or an add-on opens the subscription it belongs to.
+ */
+export const ENTITY_REF_ROUTES = {
+    accommodation: ADMIN_ROUTES.accommodations.detail,
+    experience: ADMIN_ROUTES.experiences.detail,
+    venue: ADMIN_ROUTES.venues.detail,
+    destination: ADMIN_ROUTES.destinations.detail,
+    event: ADMIN_ROUTES.events.detail,
+    post: ADMIN_ROUTES.posts.detail,
+    user: ADMIN_ROUTES.users.detail,
+    hostTrade: ADMIN_ROUTES.hostTrades.detail,
+    partner: ADMIN_ROUTES.partners.detail,
+    subscription: ADMIN_ROUTES.subscriptions.detail,
+    addonInstance: ADMIN_ROUTES.subscriptions.detail,
+    payment: ADMIN_ROUTES.subscriptions.detail,
+    manualPayment: ADMIN_ROUTES.subscriptions.detail,
+    refund: null,
+    plan: null
+} as const satisfies Record<EntityRefType, string | null>;

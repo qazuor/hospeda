@@ -9,7 +9,11 @@ import {
     uuid,
     varchar
 } from 'drizzle-orm/pg-core';
-import { CalendarSyncStatusPgEnum, OccupancySourcePgEnum } from '../enums.dbschema.ts';
+import {
+    CalendarEventScopePgEnum,
+    CalendarSyncStatusPgEnum,
+    OccupancySourcePgEnum
+} from '../enums.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
 import { accommodations } from './accommodation.dbschema.ts';
 
@@ -85,6 +89,12 @@ export const accommodationCalendarSync = pgTable(
          */
         externalCalendarId: varchar('external_calendar_id', { length: 255 }),
 
+        /** Which events of the calendar block days (HOS-4604). Google only. */
+        eventScope: CalendarEventScopePgEnum('event_scope').default('ALL').notNull(),
+
+        /** Last known display name of the external calendar (HOS-4604). */
+        externalCalendarName: varchar('external_calendar_name', { length: 255 }),
+
         /**
          * Google Calendar API incremental sync token (`nextSyncToken`).
          * `null` until the first full sync completes.
@@ -99,6 +109,14 @@ export const accommodationCalendarSync = pgTable(
 
         /** Error detail from the most recent failed sync attempt, if any. */
         lastErrorMessage: text('last_error_message'),
+
+        /**
+         * Kind of the most recent sync failure (`terminal`, `transient`, `api`,
+         * `unknown`), `null` after a success (HOS-4604).
+         */
+        lastErrorKind: varchar('last_error_kind', { length: 16 }).$type<
+            'terminal' | 'transient' | 'api' | 'unknown'
+        >(),
 
         /**
          * Whether this connection is currently active. `false` after

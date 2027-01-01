@@ -31,20 +31,26 @@ const {
     mockReviewPendingCount,
     mockReplyAdminList,
     mockModerateReply,
-    mockReplyPendingCount
+    mockReplyPendingCount,
+    mockNameReviews,
+    mockNameReplies
 } = vi.hoisted(() => ({
     mockReviewAdminList: vi.fn(),
     mockModerateReview: vi.fn(),
     mockReviewPendingCount: vi.fn(),
     mockReplyAdminList: vi.fn(),
     mockModerateReply: vi.fn(),
-    mockReplyPendingCount: vi.fn()
+    mockReplyPendingCount: vi.fn(),
+    mockNameReviews: vi.fn(),
+    mockNameReplies: vi.fn()
 }));
 
 vi.mock('@repo/service-core', async (importActual) => {
     const actual = await importActual<typeof import('@repo/service-core')>();
     return {
         ...actual,
+        nameHostTradeReviews: mockNameReviews,
+        nameHostTradeReplies: mockNameReplies,
         HostTradeReviewService: vi.fn().mockImplementation(function () {
             return {
                 adminList: mockReviewAdminList,
@@ -132,6 +138,23 @@ const MOCK_REPLY = {
     deletedById: null
 };
 
+/** The references the naming functions add to a row (HOS-4586). */
+const PROVIDER = {
+    type: 'hostTrade',
+    id: HT_ID,
+    name: 'Plomería López',
+    context: [],
+    status: 'ok'
+};
+const AUTHOR = { type: 'user', id: ADMIN_ID, name: 'Ana Pérez', context: [], status: 'ok' };
+const ANSWERED = {
+    overallRating: 2,
+    content: MOCK_REVIEW.content,
+    createdAt: MOCK_REVIEW.createdAt,
+    deletedAt: null,
+    author: AUTHOR
+};
+
 /**
  * Admin routes gate on panel access FIRST and the domain permission second, so
  * every fixture here carries `ACCESS_PANEL_ADMIN`. Dropping it from a
@@ -172,6 +195,12 @@ beforeEach(() => {
     vi.clearAllMocks();
     mockReviewAdminList.mockResolvedValue({ data: { items: [MOCK_REVIEW], total: 1 } });
     mockReplyAdminList.mockResolvedValue({ data: { items: [MOCK_REPLY], total: 1 } });
+    mockNameReviews.mockImplementation(async ({ items }: { items: object[] }) =>
+        items.map((item) => ({ ...item, provider: PROVIDER, author: AUTHOR }))
+    );
+    mockNameReplies.mockImplementation(async ({ items }: { items: object[] }) =>
+        items.map((item) => ({ ...item, provider: PROVIDER, author: AUTHOR, review: ANSWERED }))
+    );
     mockModerateReview.mockResolvedValue({
         data: { review: { ...MOCK_REVIEW, moderationState: 'REJECTED' } }
     });
@@ -255,6 +284,41 @@ describe('GET /reviews', () => {
 
         expect(res.status).toBe(403);
         expect(mockReviewAdminList).not.toHaveBeenCalled();
+    });
+});
+
+describe('names in the two queues (HOS-4586)', () => {
+    it.each([
+        ['/reviews', mockNameReviews, { provider: PROVIDER, author: AUTHOR }],
+        ['/replies', mockNameReplies, { provider: PROVIDER, author: AUTHOR, review: ANSWERED }]
+    ])('%s answers each row with its names', async (path, _name, names) => {
+        const res = await buildApp().request(path);
+
+        expect(res.status).toBe(200);
+        expect((await res.json()).data.items[0]).toMatchObject(names);
+    });
+
+    it.each([
+        ['/reviews', mockNameReviews],
+        ['/replies', mockNameReplies]
+    ])('%s fails whole when the names cannot be read', async (path, name) => {
+        name.mockRejectedValue(new Error('names down'));
+
+        const res = await buildApp().request(path);
+
+        expect(res.status).toBe(500);
+    });
+
+    it.each([
+        ['/reviews', mockReviewAdminList, mockNameReviews],
+        ['/replies', mockReplyAdminList, mockNameReplies]
+    ])('%s names nothing when the service refuses the list', async (path, list, name) => {
+        list.mockResolvedValue({ error: { code: 'FORBIDDEN', message: 'no' } });
+
+        const res = await buildApp().request(path);
+
+        expect(res.status).toBe(403);
+        expect(name).not.toHaveBeenCalled();
     });
 });
 

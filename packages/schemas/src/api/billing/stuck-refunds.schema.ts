@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 
 /** Pagination query for the stuck-refund list (HOS-2560). */
 export const StuckRefundListQuerySchema = z.object({
@@ -24,7 +25,9 @@ export const StuckRefundSchema = z.object({
     createdAt: z.string().datetime(),
     payment: z.object({
         source: z.enum(['PAYMENT', 'MANUAL_PAYMENT']),
-        id: z.string().uuid()
+        id: z.string().uuid(),
+        /** Whose payment it is, what it paid, how much and when. */
+        ref: EntityRefSchema
     }),
     providerCallCount: z.number().int().nonnegative(),
     /** Calls the provider has not answered yet. */
@@ -36,6 +39,14 @@ export const StuckRefundSchema = z.object({
     /** Null when neither action can take the refund right now. */
     suggestedAction: StuckRefundActionSchema.nullable()
 });
+
+/** Path params of the read of one stuck refund (HOS-4608). */
+export const StuckRefundParamsSchema = z.object({
+    refundId: z.string().uuid()
+});
+
+/** Why one refund cannot be read as stuck: it does not exist, or it is not stuck. */
+export const READ_STUCK_REFUND_REJECTIONS = ['REFUND_NOT_FOUND', 'REFUND_NOT_STUCK'] as const;
 
 /** Paginated response of the stuck-refund list. */
 export const StuckRefundListResponseSchema = z.object({
@@ -50,6 +61,10 @@ export const StuckRefundListResponseSchema = z.object({
 
 /** Parsed stuck-refund list query. */
 export type StuckRefundListQuery = z.infer<typeof StuckRefundListQuerySchema>;
+/** Parsed path params of the read of one stuck refund. */
+export type StuckRefundParams = z.infer<typeof StuckRefundParamsSchema>;
+/** A reason of {@link READ_STUCK_REFUND_REJECTIONS}. */
+export type ReadStuckRefundRejection = (typeof READ_STUCK_REFUND_REJECTIONS)[number];
 /** The suggested exit of a stuck refund. */
 export type StuckRefundAction = z.infer<typeof StuckRefundActionSchema>;
 /** One stuck refund. */

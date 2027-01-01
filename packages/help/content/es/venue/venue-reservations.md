@@ -48,7 +48,7 @@ Recibir pedidos de reserva de mesa (si tu local es de gastronomía) o de sector 
 2. Cuando entra un pedido te llega un correo, y en la portada del editor de tu local, en «Para atender», ves cuántas reservas tenés por responder. Abrí la página «Reservas» de tu local y elegí el día: ves los pedidos agrupados por hora de llegada y cuántos están pendientes.
 3. En cada pedido pendiente tocá «Aceptar» o «Rechazar». Al rechazar podés escribir un motivo, que es opcional y lo ve el cliente.
 4. Cuando el cliente llega, marcá «Marcar asistencia». Se habilita desde el día de la reserva, no antes. Si no se presenta, marcá «Marcar ausencia».
-5. Si necesitás anular una reserva, tocá «Cancelar reserva». Podés escribir un motivo y el cliente recibe un correo.
+5. Si necesitás anular una reserva ya confirmada, tocá «Cancelar reserva». Podés escribir un motivo y el cliente recibe un correo.
 
 ## Qué esperar
 

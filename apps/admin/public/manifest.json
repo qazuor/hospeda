@@ -89,7 +89,7 @@
             "name": "Accommodations",
             "short_name": "Accommodations",
             "description": "Manage accommodations",
-            "url": "/accommodations",
+            "url": "/catalogo/alojamientos",
             "icons": [
                 {
                     "src": "/icons/shortcut-accommodations.png",

@@ -2,7 +2,7 @@
  * HOS-55 (U2.6): lets staff convert listings into a complex or hotel, and creates the flag
  * `accommodation-families`, switched off.
  *
- * Run `db:migrate` (0352) first, or the new enum value fails with
+ * Run `db:migrate` (0353) first, or the new enum value fails with
  * `invalid input value for enum permission_enum`. Fresh databases get the same grants from
  * `rolePermissions.seed.ts` and the same flag from `featureFlags.seed.ts`, which reads the flag
  * registry. The values are written here by hand: the registry may change, and this migration must

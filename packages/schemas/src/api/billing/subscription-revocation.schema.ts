@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 
 /**
  * The states S36 revokes from (TRANS:B:S36). Mirrors `REVOCATION_ORIGINS` in
@@ -56,6 +57,8 @@ export type SubscriptionRevocationParams = z.infer<typeof SubscriptionRevocation
  */
 export const SubscriptionRevocationPreviewResponseSchema = z.object({
     subscriptionId: z.string().uuid(),
+    /** Whose subscription it is, by person and plan (HOS-4573). */
+    subscription: EntityRefSchema,
     origin: SubscriptionRevocationOriginSchema,
     payment: z.object({
         source: SubscriptionRevocationPaymentSourceSchema,
@@ -63,7 +66,9 @@ export const SubscriptionRevocationPreviewResponseSchema = z.object({
         amount: z.number().int().nonnegative(),
         currency: z.string().nullable(),
         chargedAt: z.string().datetime(),
-        ownerSubscriptionId: z.string().uuid()
+        ownerSubscriptionId: z.string().uuid(),
+        /** Whose payment it is, what it paid, how much and when. */
+        ref: EntityRefSchema
     }),
     windowEndsAt: z.string().datetime(),
     effects: z.object({

@@ -37,8 +37,10 @@ vi.mock('@tanstack/react-router', () => ({
     useNavigate: () => vi.fn(),
     useSearch: () => ({ page: 1, pageSize: 20 }),
     useParams: () => ({ id: 'acc-test-001' }),
-    useLocation: () => ({ pathname: '/accommodations', search: '', hash: '' }),
-    useRouterState: () => ({ location: { pathname: '/accommodations', search: '', hash: '' } }),
+    useLocation: () => ({ pathname: '/catalogo/alojamientos', search: '', hash: '' }),
+    useRouterState: () => ({
+        location: { pathname: '/catalogo/alojamientos', search: '', hash: '' }
+    }),
     Link: ({ children, to, ...props }: Record<string, unknown>) => (
         <a
             href={to as string}
@@ -66,15 +68,15 @@ vi.mock('@tanstack/react-router', () => ({
         })
 }));
 
-import { Route as AccommodationViewRoute } from '@/routes/_authed/accommodations/$id';
-import { Route as AccommodationAmenitiesRoute } from '@/routes/_authed/accommodations/$id_.amenities';
-import { Route as AccommodationEditRoute } from '@/routes/_authed/accommodations/$id_.edit';
-import { Route as AccommodationGalleryRoute } from '@/routes/_authed/accommodations/$id_.gallery';
-import { Route as AccommodationPricingRoute } from '@/routes/_authed/accommodations/$id_.pricing';
-import { Route as AccommodationReviewsRoute } from '@/routes/_authed/accommodations/$id_.reviews';
+import { Route as AccommodationViewRoute } from '@/routes/_authed/catalogo/alojamientos/$id';
+import { Route as AccommodationAmenitiesRoute } from '@/routes/_authed/catalogo/alojamientos/$id_.amenities';
+import { Route as AccommodationEditRoute } from '@/routes/_authed/catalogo/alojamientos/$id_.edit';
+import { Route as AccommodationGalleryRoute } from '@/routes/_authed/catalogo/alojamientos/$id_.gallery';
+import { Route as AccommodationPricingRoute } from '@/routes/_authed/catalogo/alojamientos/$id_.pricing';
+import { Route as AccommodationReviewsRoute } from '@/routes/_authed/catalogo/alojamientos/$id_.reviews';
 // Import route modules AFTER mocks are set up
-import { Route as AccommodationsListRoute } from '@/routes/_authed/accommodations/index';
-import { Route as AccommodationNewRoute } from '@/routes/_authed/accommodations/new';
+import { Route as AccommodationsListRoute } from '@/routes/_authed/catalogo/alojamientos/index';
+import { Route as AccommodationNewRoute } from '@/routes/_authed/catalogo/alojamientos/new';
 
 const { server } = setupMsw();
 

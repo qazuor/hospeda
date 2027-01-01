@@ -5,11 +5,15 @@
  * credentials. Looking a connection up by listing and provider alone would return either
  * of them, so the lookups take the unit and the writes take the connection id.
  */
-import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
+import { CalendarEventScopeEnum, CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { AccommodationCalendarSyncModel } from '../../src/models/accommodation/accommodationCalendarSync.model.ts';
-import { fillProviderAccountDigest } from '../../src/models/accommodation/calendar-sync-unit-queries.ts';
+import { AccommodationOccupancyModel } from '../../src/models/accommodation/accommodationOccupancy.model.ts';
+import {
+    fillProviderAccountDigest,
+    findUnitCalendarConnections
+} from '../../src/models/accommodation/calendar-sync-unit-queries.ts';
 import {
     accommodationCalendarSync,
     accommodations,
@@ -110,6 +114,90 @@ describe('calendar connections by unit (HOS-4084)', () => {
             });
             // No unit means a common listing, never "any of them".
             expect(await find(null)).toBeNull();
+        });
+    });
+
+    it('the event scope of one connection never reaches another one (HOS-4604)', async () => {
+        await withTestTransaction(async (tx) => {
+            const { accommodationId, ownerId, coralUnit, ceiboUnit, coral, ceibo } =
+                await seedTwoConnections(tx);
+            const owner = await seedOwner({ db: tx });
+            const commonId = await seedListing({ db: tx, owner, family: 'SINGLE' });
+            const listing = await model.upsertConnection(
+                connectionOf({
+                    accommodationId: commonId,
+                    ownerId: owner.ownerId,
+                    unitId: null,
+                    label: 'listing'
+                }),
+                tx
+            );
+            const others = [await storedRow(tx, ceibo.id), await storedRow(tx, listing.id)];
+
+            await model.updateExternalCalendarId(
+                {
+                    connectionId: coral.id,
+                    externalCalendarId: 'calendar-coral',
+                    eventScope: CalendarEventScopeEnum.BUSY_ONLY
+                },
+                tx
+            );
+
+            expect((await storedRow(tx, coral.id))?.eventScope).toBe('BUSY_ONLY');
+            expect([await storedRow(tx, ceibo.id), await storedRow(tx, listing.id)]).toEqual(
+                others
+            );
+
+            // A run that filtered with ALL is late for Coral only.
+            const writeWithAll = (unitId: string | null, id = accommodationId) =>
+                new AccommodationOccupancyModel().replaceFutureSyncOccupancy(
+                    {
+                        accommodationId: id,
+                        unitId,
+                        source: GOOGLE_CALENDAR,
+                        fromDate: '2027-01-01',
+                        rows: [{ date: '2027-01-02', externalEventId: 'event' }],
+                        createdById: ownerId,
+                        onlyIfEventScope: CalendarEventScopeEnum.ALL
+                    },
+                    tx
+                );
+            expect(await writeWithAll(coralUnit)).toMatchObject({ aborted: true });
+            expect(await writeWithAll(ceiboUnit)).toEqual({ removed: 0, inserted: 1 });
+            expect(await writeWithAll(null, commonId)).toEqual({ removed: 0, inserted: 1 });
+        });
+    });
+
+    it('the state says to reconnect only after a terminal error of an active one (HOS-4604)', async () => {
+        await withTestTransaction(async (tx) => {
+            const { accommodationId, coralUnit, ceiboUnit, coral, ceibo } =
+                await seedTwoConnections(tx);
+            const fail = (connectionId: string, lastErrorKind: 'terminal' | 'transient') =>
+                model.updateSyncState(
+                    {
+                        connectionId,
+                        lastSyncAt: new Date(),
+                        lastSyncStatus: CalendarSyncStatusEnum.ERROR,
+                        lastErrorKind
+                    },
+                    tx
+                );
+            const stateOf = async (unitId: string) =>
+                (await findUnitCalendarConnections({ db: tx, accommodationId })).find(
+                    (unit) => unit.unitId === unitId
+                )?.connections[0];
+            await fail(coral.id, 'terminal');
+            await fail(ceibo.id, 'transient');
+
+            expect(await stateOf(coralUnit)).toMatchObject({
+                eventScope: 'ALL',
+                requiresReconnect: true
+            });
+            expect(await stateOf(ceiboUnit)).toMatchObject({ requiresReconnect: false });
+
+            await model.deactivate({ connectionId: coral.id }, tx);
+            expect(await stateOf(coralUnit)).not.toHaveProperty('requiresReconnect');
+            expect(await stateOf(coralUnit)).not.toHaveProperty('eventScope');
         });
     });
 

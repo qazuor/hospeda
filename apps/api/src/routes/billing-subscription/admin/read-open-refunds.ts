@@ -15,7 +15,7 @@ import {
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { SubscriptionOpenRefund } from '@repo/schemas';
-import { findRevocablePayment, providerRefundWindow } from '@repo/service-core';
+import { findRevocablePayment, providerRefundWindow, resolveEntityRefs } from '@repo/service-core';
 import { getClock } from '../../../utils/clock';
 import { readRefundRejection } from './read-open-refunds-rejection';
 
@@ -28,6 +28,9 @@ const logger = createLogger('open-refunds');
  * (HOS-3025). `findRevocablePayment` walks the succession back and stops at the first row with a
  * credited payment, so a successor living on a predecessor's credit sees that one predecessor
  * and never a farther one: the screen reads the same owner the act writes to.
+ *
+ * It names the payment of each refund (person, email, plan), so call it only after checking the
+ * actor's permission. A failed read of the names rejects.
  */
 export async function readOpenRefunds({
     subscriptionId
@@ -157,6 +160,14 @@ export async function readOpenRefunds({
             a.refundId.localeCompare(b.refundId)
     );
 
+    const { refFor } = await resolveEntityRefs({
+        refs: rows.flatMap((row) => [
+            ...(row.paymentId ? [{ type: 'payment' as const, id: row.paymentId }] : []),
+            ...(row.manualPaymentId
+                ? [{ type: 'manualPayment' as const, id: row.manualPaymentId }]
+                : [])
+        ])
+    });
     return {
         items: rows.map((row) => {
             if (row.paymentId) {
@@ -173,7 +184,11 @@ export async function readOpenRefunds({
                     requestedAt: row.requestedAt.toISOString(),
                     status: row.status,
                     providerRejection: row.providerRejection,
-                    payment: { source: 'PAYMENT', id: row.paymentId },
+                    payment: {
+                        source: 'PAYMENT',
+                        id: row.paymentId,
+                        ref: refFor({ type: 'payment', id: row.paymentId })
+                    },
                     providerRefundWindow: {
                         open: window.open,
                         closesAt: window.closesAt.toISOString()
@@ -188,7 +203,11 @@ export async function readOpenRefunds({
                     requestedAt: row.requestedAt.toISOString(),
                     status: row.status,
                     providerRejection: row.providerRejection,
-                    payment: { source: 'MANUAL_PAYMENT', id: row.manualPaymentId },
+                    payment: {
+                        source: 'MANUAL_PAYMENT',
+                        id: row.manualPaymentId,
+                        ref: refFor({ type: 'manualPayment', id: row.manualPaymentId })
+                    },
                     providerRefundWindow: null
                 };
             }

@@ -142,7 +142,7 @@ const TECHNICAL_CONTEXTS: ReadonlySet<string> = new Set([
 ]);
 
 /** What is known of a failed request. */
-interface RequestFailure {
+export interface RequestFailure {
     readonly status: number;
     readonly method?: string;
     readonly url?: string;
@@ -295,8 +295,14 @@ function findRequestFailure(event: ErrorEvent, hint?: EventHint): RequestFailure
     return null;
 }
 
-/** `API 500 GET /api/v1/admin/users/:x`, or `Red GET /...` with no answer. */
-const describeFailure = ({ status, method, url }: RequestFailure): string =>
+/**
+ * The fixed text of a failed request: `API 500 GET /api/v1/admin/users/:x`, or `Red GET /...`
+ * with no answer.
+ *
+ * @param failure - What is known of the request.
+ * @returns A text with no value of the address and nothing the server wrote.
+ */
+export const describeFailure = ({ status, method, url }: RequestFailure): string =>
     [
         status > 0 ? `API ${status}` : 'Red',
         method && /^[A-Za-z]{3,7}$/.test(method) ? method.toUpperCase() : undefined,
@@ -414,6 +420,8 @@ function cleanEvent(event: ErrorEvent, hint?: EventHint): ErrorEvent {
 
     return {
         ...event,
+        // Every report of a request is rebuilt in the same place, so the stack would group them all.
+        ...(failureText ? { fingerprint: [failureText] } : {}),
         // The id is enough to find the account in the panel.
         ...(event.user ? { user: { id: event.user.id } } : {}),
         ...(event.message ? { message: cleanMessage(event.message) } : {}),

@@ -13,6 +13,7 @@ export interface UnitConsultLinkProps {
     readonly ariaLabel?: string;
     /** Contact panel the link opens. */
     readonly panelId: string;
+    /** 0 when the visitor did not say. */
     readonly guests: number;
     /** What is asked for: units of a group, or beds of a dorm. Empty when nothing was chosen. */
     readonly items: readonly UnitConsultItem[];
@@ -37,7 +38,7 @@ export function UnitConsultLink({
             aria-label={ariaLabel}
             data-unit-group-consult=""
             data-panel-id={panelId}
-            data-unit-guests={guests}
+            data-unit-guests={guests || undefined}
             data-unit-items={items.length > 0 ? JSON.stringify(items) : undefined}
         >
             {label}

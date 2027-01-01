@@ -82,7 +82,7 @@ describe('ResponseRateWidget', () => {
         expect(screen.getByText(/25 min/i)).toBeInTheDocument();
     });
 
-    it('shows "N/A" when avgResponseTimeMinutes is null', () => {
+    it('says «Sin datos» when avgResponseTimeMinutes is null', () => {
         render(
             <ResponseRateWidget
                 locale="es"
@@ -92,7 +92,8 @@ describe('ResponseRateWidget', () => {
             />
         );
         expect(screen.getByText('85%')).toBeInTheDocument();
-        expect(screen.getByText(/N\/A/i)).toBeInTheDocument();
+        expect(screen.getByText('Sin datos')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Consultas respondidas' })).toBeInTheDocument();
     });
 
     it('shows the no-data state, not a 0% ring, when nothing was replied', () => {

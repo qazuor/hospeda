@@ -8,9 +8,9 @@ import type { ComponentType, ReactNode } from 'react';
 import { useState } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { AccommodationSubTabLayout } from '@/features/accommodations/components/AccommodationSubTabLayout';
-import { Route as ViewRoute } from '@/routes/_authed/accommodations/$id';
-import { Route as EditRoute } from '@/routes/_authed/accommodations/$id_.edit';
-import { Route as UnitsRoute } from '@/routes/_authed/accommodations/$id_.units';
+import { Route as ViewRoute } from '@/routes/_authed/catalogo/alojamientos/$id';
+import { Route as EditRoute } from '@/routes/_authed/catalogo/alojamientos/$id_.edit';
+import { Route as UnitsRoute } from '@/routes/_authed/catalogo/alojamientos/$id_.units';
 
 const { state } = vi.hoisted(() => ({
     state: { id: 'a1', family: 'SINGLE' as string | undefined }

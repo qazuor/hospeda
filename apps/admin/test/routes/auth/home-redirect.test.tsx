@@ -176,10 +176,10 @@ describe('the admin entry points take the home from one place (HOS-4206)', () =>
     });
 
     it('the login page hands a valid ?redirect through, and discards an external one', async () => {
-        routeSearch.current = { redirect: '/accommodations?tab=2' };
+        routeSearch.current = { redirect: '/catalogo/alojamientos?tab=2' };
         const view = render(<SignInPage />);
         await screen.findByText('sign-in-form');
-        expect(capturedRedirect.current).toBe('/accommodations?tab=2');
+        expect(capturedRedirect.current).toBe('/catalogo/alojamientos?tab=2');
         view.unmount();
 
         routeSearch.current = { redirect: 'https://evil.com/pendientes' };

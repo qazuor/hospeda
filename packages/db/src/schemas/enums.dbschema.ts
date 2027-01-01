@@ -5,6 +5,7 @@ import {
     AmenityAvailabilityEnum,
     AmenityScopeEnum,
     AuthProviderEnum,
+    CalendarEventScopeEnum,
     CalendarSyncStatusEnum,
     ClientTypeEnum,
     ConversationStatusEnum,
@@ -571,6 +572,15 @@ export const OccupancySourcePgEnum = pgEnum(
 export const CalendarSyncStatusPgEnum = pgEnum(
     'calendar_sync_status_enum',
     enumToTuple(CalendarSyncStatusEnum)
+);
+
+/**
+ * PostgreSQL enum for which events of a connected calendar block days
+ * (HOS-4604). Values: ALL, BUSY_ONLY.
+ */
+export const CalendarEventScopePgEnum = pgEnum(
+    'calendar_event_scope_enum',
+    enumToTuple(CalendarEventScopeEnum)
 );
 
 /**

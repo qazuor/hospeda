@@ -1,7 +1,7 @@
 /**
  * @file RevocationPreviewDetails.tsx
- * What a confirmable revocation is going to do (HOS-1678, AC:B5:20): the
- * motive, the current state, the three things the act does (cancel the
+ * What a confirmable revocation is going to do (HOS-1678, AC:B5:20): whose
+ * subscription it is (HOS-4573), the motive, the current state, the three things the act does (cancel the
  * authorization, end the service now, request the refund of what is left of
  * the charge), the predecessor line when the charge belongs to the previous
  * row (AC:B5:22) and the last day of the window. It says what will happen; it
@@ -9,6 +9,7 @@
  */
 
 import type { SubscriptionRevocationPreviewResponse } from '@repo/schemas';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { useTranslations } from '@/hooks/use-translations';
 import {
     formatRevocationAmount,
@@ -46,6 +47,13 @@ export function RevocationPreviewDetails({
 
     return (
         <div className="space-y-3">
+            <div data-testid="subscription-revocation-subject">
+                <p>{t('admin-billing.subscriptionRevocation.subject')}</p>
+                <EntityRef
+                    entity={preview.subscription}
+                    variant="detail"
+                />
+            </div>
             <p className="font-medium">{t('admin-billing.subscriptionRevocation.motive')}</p>
             <p data-testid="subscription-revocation-origin">
                 {t('admin-billing.subscriptionRevocation.origin.label', {

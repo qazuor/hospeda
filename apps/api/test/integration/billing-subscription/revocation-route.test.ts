@@ -112,6 +112,7 @@ describe('TEST:B5:11 AC:B5:20 AC:B5:21 the revocation by admin action 8', () => 
         const body = (await response.json()).data;
         expect(SubscriptionRevocationPreviewResponseSchema.parse(body)).toEqual({
             subscriptionId: seeded.subscriptionId,
+            subscription: expect.objectContaining({ id: seeded.subscriptionId, status: 'ok' }),
             origin: 'ACTIVE',
             payment: {
                 source: 'PAYMENT',
@@ -119,7 +120,12 @@ describe('TEST:B5:11 AC:B5:20 AC:B5:21 the revocation by admin action 8', () => 
                 amount: OPTION_AMOUNT,
                 currency: 'ARS',
                 chargedAt: CHARGED_AT.toISOString(),
-                ownerSubscriptionId: seeded.subscriptionId
+                ownerSubscriptionId: seeded.subscriptionId,
+                ref: expect.objectContaining({
+                    type: 'payment',
+                    id: seeded.paymentId,
+                    status: 'ok'
+                })
             },
             windowEndsAt: WINDOW_ENDS_AT.toISOString(),
             effects: { cancelsAuthorization: false, endsServiceAt: 'NOW', requestsRefund: true }
@@ -402,7 +408,8 @@ describe('TEST:B5:11 AC:B5:20 every outcome of the provider half answers a valid
         expect(SubscriptionRevocationPreviewResponseSchema.parse(shown).payment).toMatchObject({
             source: 'MANUAL_PAYMENT',
             id: manualPaymentId,
-            amount: OPTION_AMOUNT
+            amount: OPTION_AMOUNT,
+            ref: { type: 'manualPayment', id: manualPaymentId, status: 'ok' }
         });
         expect(body).toMatchObject({
             cancelCall: 'NOT_APPLICABLE',

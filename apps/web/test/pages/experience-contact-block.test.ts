@@ -202,13 +202,13 @@ describe('HOS-815 wiring — the builder follows the site conventions', () => {
             locale: 'es'
         });
 
-    it('renders a tel: link without separators and a mailto: link, label kept as typed', () => {
+    it('renders a tel: link without separators and a mailto: link, label formatted for reading', () => {
         const block = build({ mobilePhone: '+54 3447 412233', workEmail: 'hola@kayak.ar' });
         expect(block?.channels).toEqual([
             expect.objectContaining({
                 kind: 'phone',
                 href: 'tel:+543447412233',
-                label: '+54 3447 412233'
+                label: '+54 3447 41-2233'
             }),
             expect.objectContaining({ kind: 'email', href: 'mailto:hola@kayak.ar' })
         ]);

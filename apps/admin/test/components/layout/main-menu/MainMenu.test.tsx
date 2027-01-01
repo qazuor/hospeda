@@ -240,7 +240,7 @@ const BASE_ROLE_CONFIG: RoleConfig = {
     label: 'Admin',
     mainMenu: ['inicio', 'catalogo'],
     topbar: { showSearch: true, showQuickCreate: null, accountInMenu: false },
-    mobile: { bottomNav: null, fab: null },
+    mobile: { bottomNav: null },
     labelOverrides: {}
 };
 

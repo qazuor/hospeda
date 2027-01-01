@@ -9,6 +9,7 @@
  */
 
 import { useState } from 'react';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import {
     type ModerationDecision,
@@ -17,6 +18,7 @@ import {
 } from '@/hooks/use-host-trade-moderation';
 import { useTranslations } from '@/hooks/use-translations';
 import { ModerationDecisionButtons } from './ModerationDecisionButtons';
+import { ModerationRef, ReviewRating } from './ModerationReviewFacts';
 
 const PAGE_SIZE = 20;
 
@@ -30,7 +32,7 @@ export function ReplyQueueSection() {
     const [page, setPage] = useState(1);
     const [decidingId, setDecidingId] = useState<string | null>(null);
 
-    const { data, isLoading, error } = useHostTradeRepliesQueue({
+    const { data, isLoading, error, refetch } = useHostTradeRepliesQueue({
         page,
         pageSize: PAGE_SIZE,
         moderationState: 'PENDING'
@@ -62,12 +64,11 @@ export function ReplyQueueSection() {
             </div>
 
             {error ? (
-                <p
-                    className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm"
-                    role="alert"
-                >
-                    {t('host-trades.moderation.errors.load')}
-                </p>
+                <QueryErrorState
+                    error={error}
+                    title={t('host-trades.moderation.errors.load')}
+                    onRetry={() => void refetch()}
+                />
             ) : null}
 
             {moderate.isError ? (
@@ -92,12 +93,40 @@ export function ReplyQueueSection() {
                             className="space-y-2 rounded-md border p-4"
                             key={reply.id}
                         >
-                            <p className="text-muted-foreground text-xs">
-                                {t('host-trades.moderation.replies.onReview', {
-                                    id: reply.reviewId
-                                })}
-                            </p>
+                            <div className="flex flex-wrap gap-x-8 gap-y-2">
+                                <ModerationRef
+                                    entity={reply.provider}
+                                    label={t('host-trades.moderation.provider')}
+                                />
+                                <ModerationRef
+                                    entity={reply.author}
+                                    label={t('host-trades.moderation.replies.author')}
+                                />
+                            </div>
                             <p className="text-sm">{reply.content}</p>
+
+                            <div className="space-y-2 border-l-2 pl-3">
+                                <p className="text-muted-foreground text-xs">
+                                    {t('host-trades.moderation.replies.answered')}
+                                </p>
+                                <ReviewRating review={reply.review} />
+                                <ModerationRef
+                                    entity={reply.review.author}
+                                    label={t('host-trades.moderation.reviews.author')}
+                                />
+                                <p className="text-sm">
+                                    {reply.review.content ?? (
+                                        <span className="text-muted-foreground">
+                                            {t('host-trades.moderation.reviews.noContent')}
+                                        </span>
+                                    )}
+                                </p>
+                                {reply.review.deletedAt ? (
+                                    <p className="text-muted-foreground text-xs">
+                                        {t('host-trades.moderation.replies.reviewDeleted')}
+                                    </p>
+                                ) : null}
+                            </div>
 
                             {reply.reviewEditedAfterReply ? (
                                 <p className="text-muted-foreground text-xs">

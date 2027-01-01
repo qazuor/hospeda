@@ -132,7 +132,7 @@ describe('Admin __root.tsx — SSR per-request instantiation guard', () => {
         const source = readFileSync(ROOT_PATH, 'utf-8');
         const findings = findUnsafeInstantiations({ source });
         expect(source).toContain('createRootRoute(');
-        expect(source).toContain('new QueryClient(');
+        expect(source).toContain('createAdminQueryClient(');
         expect(findings, formatFailureMessage({ findings })).toHaveLength(0);
     });
 

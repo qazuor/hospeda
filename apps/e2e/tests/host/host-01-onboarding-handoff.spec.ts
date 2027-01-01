@@ -14,7 +14,7 @@
  *  1. Inline signup on /publicar creates a USER (not HOST).
  *  2. Email verification mail arrives within 10s and the link works.
  *  3. Mini-form POST creates a DRAFT and atomically promotes USER → HOST.
- *  4. Browser is redirected to admin /accommodations/{id}/edit.
+ *  4. Browser is redirected to admin /catalogo/alojamientos/{id}/edit.
  *  5. Admin route guard accepts the new HOST (no /auth/forbidden).
  *  6. Filling remaining fields + clicking Publicar transitions to ACTIVE.
  *  7. Public detail page shows the accommodation within ISR window.

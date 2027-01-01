@@ -1883,7 +1883,10 @@
         "losesPromo": "Pierde la promoción",
         "keepsPromo": "Conserva la promoción",
         "excludedBadge": "Excluida",
-        "result": "Migración {id}. Filas escritas: {rows}. Excluidas: {excluded}.",
+        "result": {
+            "RETIREMENT": "Migración anunciada de {source} a {target}. Filas escritas: {rows}. Excluidas: {excluded}.",
+            "PRICE_INCREASE": "Aumento de precio anunciado en el plan {source}. Filas escritas: {rows}. Excluidas: {excluded}."
+        },
         "columns": {
             "customer": "Cliente",
             "direction": "Cambio",
@@ -1948,6 +1951,7 @@
         "detail": {
             "back": "Volver al listado",
             "loading": "Cargando detalle…",
+            "loadError": "No pudimos cargar los clientes de esta migración",
             "notice_one": "Aviso de {{count}} día",
             "notice_other": "Aviso de {{count}} días",
             "announced": "Anunciada el {date}",

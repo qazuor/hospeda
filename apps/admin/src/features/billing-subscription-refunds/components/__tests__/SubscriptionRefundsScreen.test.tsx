@@ -3,6 +3,12 @@ import { PermissionEnum, type SubscriptionPayment } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    PAYMENT_ENTITY_REF,
+    plainText,
+    VISIBLE_UUID
+} from '../../../../../test/helpers/payment-entity-ref';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { SubscriptionRefundsScreen } from '../SubscriptionRefundsScreen';
 
 const state = vi.hoisted(() => ({ permissions: [] as PermissionEnum[], fetchApi: vi.fn() }));
@@ -34,6 +40,7 @@ vi.mock('@/hooks/use-translations', () => ({
     })
 }));
 vi.mock('@/lib/api/client', () => ({ fetchApi: state.fetchApi }));
+vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 
 const SUBSCRIPTION_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const OK_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -48,6 +55,7 @@ const payment = (overrides: Partial<SubscriptionPayment>): SubscriptionPayment =
     factAt: '2026-10-01T13:00:00.000Z',
     refundedAmount: 0,
     settleable: true,
+    ref: PAYMENT_ENTITY_REF,
     ...overrides
 });
 const PAYMENTS: SubscriptionPayment[] = [
@@ -72,7 +80,7 @@ const row = (id: string) =>
         .getAllByTestId('subscription-refunds-payment')
         .find((element) => element.getAttribute('data-payment-id') === id) as HTMLElement;
 const listResponse = (items: SubscriptionPayment[]) => ({
-    data: { data: { items } },
+    data: { data: { subscription: SUBSCRIPTION_ENTITY_REF, items } },
     status: 200
 });
 
@@ -141,18 +149,37 @@ describe('HOS-2929 subscription refunds screen', () => {
         expect(state.fetchApi).not.toHaveBeenCalled();
     });
 
-    it('shows the empty state', async () => {
+    it('says whose subscription it is and names each payment without an id', async () => {
+        renderScreen();
+        await screen.findAllByTestId('subscription-refunds-payment');
+        const subject = screen.getByTestId('subscription-refunds-subject');
+        expect(plainText(subject)).toContain('Ana Pérez · Profesional');
+        expect(plainText(subject)).toContain('ana@example.test');
+        for (const id of [OK_ID, REFUNDED_ID, PARTIAL_ID])
+            expect(plainText(row(id))).toContain('ana@example.test · Profesional');
+        expect(plainText(document.body)).not.toMatch(VISIBLE_UUID);
+    });
+
+    it('shows the empty state, still saying whose subscription it is', async () => {
         state.fetchApi.mockResolvedValue(listResponse([]));
         renderScreen();
+        expect(plainText(await screen.findByTestId('subscription-refunds-subject'))).toContain(
+            'Ana Pérez · Profesional'
+        );
         expect(await screen.findByTestId('subscription-refunds-empty')).toHaveTextContent(
             copy('empty')
         );
     });
 
-    it('shows a load error', async () => {
+    it('shows a load error with a retry, and offers nothing to settle meanwhile', async () => {
         state.fetchApi.mockRejectedValue(new Error('boom'));
         renderScreen();
-        expect(await screen.findByRole('alert')).toHaveTextContent(copy('loadError'));
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent(copy('loadError'));
+        expect(screen.queryByTestId('subscription-refunds-settlement-form')).toBeNull();
+        state.fetchApi.mockResolvedValue(listResponse(PAYMENTS));
+        fireEvent.click(within(alert).getByRole('button'));
+        expect(await screen.findAllByTestId('subscription-refunds-payment')).toHaveLength(3);
     });
 
     it('settles a payment through the external refund endpoint and keeps the success text', async () => {
@@ -204,7 +231,7 @@ describe('HOS-2929 subscription refunds screen', () => {
             )
         );
         expect(await screen.findByTestId('subscription-refunds-settled')).toHaveTextContent(
-            copy('settled').replace('{{refundId}}', REFUND_ID).replace('{{status}}', 'EXECUTED')
+            copy('settled').replace('{{amount}}', () => '$ 18.000,00')
         );
         await waitFor(() =>
             expect(
@@ -251,7 +278,7 @@ describe('HOS-2929 subscription refunds screen', () => {
         fireEvent.click(first.getByRole('button', { name: 'Asentar ahora' }));
 
         expect(await screen.findByTestId('subscription-refunds-settled')).toHaveTextContent(
-            copy('settled').replace('{{refundId}}', REFUND_ID).replace('{{status}}', 'EXECUTED')
+            copy('settled').replace('{{amount}}', () => '$ 5.000,00')
         );
         await waitFor(() =>
             expect(within(row(OK_ID)).getByLabelText('Monto en pesos')).toHaveValue('13.000,00')

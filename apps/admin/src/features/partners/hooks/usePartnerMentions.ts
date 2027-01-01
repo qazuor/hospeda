@@ -110,6 +110,7 @@ export function useCreatePartnerMentionsMutation(partnerId: string) {
             }
             return mentions;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: partnerMentionQueryKeys.all(partnerId) });
         }
@@ -142,6 +143,7 @@ export function useUpdatePartnerMentionMutation(partnerId: string) {
             }
             return mention;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: partnerMentionQueryKeys.all(partnerId) });
         }
@@ -165,6 +167,7 @@ export function useDeletePartnerMentionMutation(partnerId: string) {
             });
             return mentionId;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: partnerMentionQueryKeys.all(partnerId) });
         }

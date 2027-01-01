@@ -177,7 +177,7 @@ export function buildAccommodationContactBlock(input: {
         channels.push({
             kind: 'phone',
             href: `tel:${phone}`,
-            label: phone,
+            label: formatArgentinePhone({ phone }),
             srHint: `, ${t('accommodations.detail.contact.phoneAriaLabel', 'Llamar al alojamiento')}`,
             interactionKind: 'PHONE_CLICK'
         });
@@ -284,11 +284,7 @@ export function buildVenueContactBlock(input: {
                   {
                       kind: 'phone' as const,
                       href: toTelHref(value),
-                      label: value.replace(
-                          /^\+54(9?)344([26])(\d{6})$/,
-                          (_, mobile: string, area: string, local: string) =>
-                              `+54 ${mobile ? `${mobile} ` : ''}344${area} ${local}`
-                      ),
+                      label: formatArgentinePhone({ phone: value }),
                       srHint: `, ${ariaLabel}`,
                       interactionKind: 'PHONE_CLICK'
                   }
@@ -376,7 +372,7 @@ export function buildExperienceContactBlock(input: {
                   {
                       kind: 'phone' as const,
                       href: toTelHref(value),
-                      label: value,
+                      label: formatArgentinePhone({ phone: value }),
                       srHint: `, ${ariaLabel}`,
                       // HOS-2187: the experience page counts phone taps for the owner panel.
                       interactionKind: 'PHONE_CLICK'

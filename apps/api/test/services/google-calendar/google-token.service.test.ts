@@ -29,6 +29,7 @@
  * @module test/services/google-calendar/google-token.service
  */
 
+import { CalendarEventScopeEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GoogleCredential } from '../../../src/services/google-calendar/google-calendar-credential.repository.js';
 import type { GoogleTokenResponse } from '../../../src/services/google-calendar/google-oauth-client.js';
@@ -64,6 +65,7 @@ const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredentia
     refreshToken: 'cached-refresh-token',
     expiresAt: new Date(Date.now() + 60 * 60 * 1000),
     externalCalendarId: 'primary',
+    eventScope: CalendarEventScopeEnum.ALL,
     syncToken: null,
     isActive: true,
     hasFeedDigest: true,

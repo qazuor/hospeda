@@ -96,6 +96,12 @@ describe('TEST:B12:6 AC:B12:6 y el panel la lista sin plazo y con su antigüedad
         expect(PlanMigrationDetailRowSchema.parse(unresolved)).toEqual({
             id: expect.any(String),
             subscriptionId: seeded.unresolvedCustomer?.subscriptionId,
+            subscription: expect.objectContaining({
+                type: 'subscription',
+                id: seeded.unresolvedCustomer?.subscriptionId,
+                name: expect.any(String),
+                status: 'ok'
+            }),
             ownerUserId: seeded.unresolvedCustomer?.userId,
             status: 'PARA_RESOLVER',
             outReason: null,

@@ -29,7 +29,7 @@ type PageSpec = {
 
 const PAGES: ReadonlyArray<PageSpec> = [
     { key: 'pendientes', path: '/pendientes' },
-    { key: 'accommodations-list', path: '/accommodations' },
+    { key: 'accommodations-list', path: '/catalogo/alojamientos' },
     { key: 'settings', path: '/cuenta/preferencias' }
 ];
 

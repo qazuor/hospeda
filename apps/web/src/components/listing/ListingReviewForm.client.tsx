@@ -108,6 +108,9 @@ export function ListingReviewForm({
     const dimensions = resolveOfferedReviewDimensions({ vertical, dimensionIds });
     const rating = buildReviewRatingPayload({ dimensions, votes });
     const rated = rating !== undefined;
+    const unratedLabels = dimensions
+        .filter((dimension) => !votes[dimension.id])
+        .map((dimension) => t(dimension.labelKey, dimension.id));
     const titleTrimmed = title.trim();
     const titleValid = titleTrimmed.length === 0 || titleTrimmed.length >= TITLE_MIN;
     const contentTrimmed = content.trim();
@@ -456,10 +459,19 @@ export function ListingReviewForm({
                                         aria-invalid={!contentValid}
                                         aria-describedby={
                                             contentValid
-                                                ? undefined
-                                                : fieldErrorId('listing-review-content')
+                                                ? 'listing-review-content-hint'
+                                                : `listing-review-content-hint ${fieldErrorId('listing-review-content')}`
                                         }
                                     />
+                                    <span
+                                        id="listing-review-content-hint"
+                                        className={styles.fieldHint}
+                                    >
+                                        {t(
+                                            'review.form.contentHint',
+                                            'Si escribís un comentario, tiene que tener al menos 10 caracteres.'
+                                        )}
+                                    </span>
                                     <span className={styles.charCounter}>
                                         {content.length}/{CONTENT_MAX}
                                     </span>
@@ -521,8 +533,9 @@ export function ListingReviewForm({
                                         aria-live="polite"
                                     >
                                         {t(
-                                            'review.form.dimensions.allRequired',
-                                            'Puntuá todos los aspectos'
+                                            'review.form.dimensions.missing',
+                                            'Para enviar, puntuá: {{aspects}}',
+                                            { aspects: unratedLabels.join(', ') }
                                         )}
                                     </p>
                                 )}

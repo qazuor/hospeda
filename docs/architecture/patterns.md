@@ -608,7 +608,7 @@ const app = new Hono();
 
 // Create all CRUD routes automatically
 const crudRoutes = createCRUDRoute({
-  path: '/accommodations',
+  path: '/api/v1/admin/accommodations',
   service: accommodationService,
   permissions: {
     create: ['admin', 'owner'],

@@ -350,11 +350,7 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
                 a.units
                     ? (describeUnitPrice(a.units) ?? na)
                     : a.price
-                      ? formatPrice({
-                            amount: a.price.amount,
-                            currency: a.price.currency,
-                            locale
-                        })
+                      ? `${formatPrice({ amount: a.price.amount, currency: a.price.currency, locale })} ${t('home.accommodations.price.perNight', '/noche')}`
                       : na,
             // A "Desde" and a fixed price of the same amount are different values.
             getValue: (a) =>
@@ -415,7 +411,7 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
                         aria-hidden="true"
                     />
                 ) : (
-                    na
+                    t('accommodations.comparison.matrix.no', 'No')
                 ),
             getValue: (a) => a.isFeatured
         },

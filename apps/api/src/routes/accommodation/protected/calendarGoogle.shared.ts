@@ -6,6 +6,7 @@
  * @module routes/accommodation/protected/calendarGoogle.shared
  */
 import {
+    type CalendarEventScopeEnum,
     type GoogleCalendarListResponse,
     type SelectGoogleCalendarResponse,
     ServiceErrorCode
@@ -151,7 +152,8 @@ export async function readGoogleCalendars(
     if (result.status === 'upstream_error') throw googleUnavailable();
     return {
         calendars: [...result.calendars],
-        selectedCalendarId: result.selectedCalendarId
+        selectedCalendarId: result.selectedCalendarId,
+        storedCalendarMissing: result.storedCalendarMissing
     };
 }
 
@@ -160,17 +162,20 @@ export async function readGoogleCalendars(
  *
  * @param input.scope - The unit or common listing, already authorized.
  * @param input.calendarId - One of the calendars of the connected account.
+ * @param input.eventScope - Which events block days (HOS-4604); omitted, the stored one stays.
  * @throws {ServiceError} `NOT_FOUND`, `VALIDATION_ERROR` when it is not one of the account,
  *   `SERVICE_UNAVAILABLE`, or `CALENDAR_ALREADY_CONNECTED` (409), which leaves the previous one.
  */
 export async function chooseGoogleCalendar({
     scope,
-    calendarId
+    calendarId,
+    eventScope
 }: {
     readonly scope: CalendarOwnerScope;
     readonly calendarId: string;
+    readonly eventScope?: CalendarEventScopeEnum;
 }): Promise<SelectGoogleCalendarResponse> {
-    const result = await selectGoogleCalendar({ ...scope, calendarId });
+    const result = await selectGoogleCalendar({ ...scope, calendarId, eventScope });
     switch (result.status) {
         case 'not_connected':
             throw notConnected();

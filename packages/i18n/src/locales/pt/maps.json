@@ -27,7 +27,10 @@
         "openSheetCountShort_one": "{{count}} resultado",
         "openSheetCountShort_other": "{{count}} resultados",
         "closeSheet": "Fechar",
-        "loading": "Carregando resultados…"
+        "loading": "Carregando resultados…",
+        "capped": "Mostrando {{shown}} de {{total}}; aproxime o mapa",
+        "cappedSheet": "Mostrando {{shown}} de {{total}}",
+        "cappedSheetShort": "{{shown}} de {{total}}"
     },
     "ariaLabelEvent": "Mapa del lugar del evento",
     "loadingTitle": "Cargando mapa de alojamientos",

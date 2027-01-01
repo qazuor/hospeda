@@ -353,7 +353,7 @@ const { accommodation } = Astro.props;
   ],
   "routes": [
     {
-      "src": "/accommodations/(.*)",
+      "src": "https://hospeda.com.ar/accommodations/(.*)",
       "headers": {
         "Cache-Control": "s-maxage=300, stale-while-revalidate=600"
       }
@@ -376,7 +376,7 @@ import { revalidate } from '@vercel/edge';
 
 export const updateAccommodationRoute = createOpenApiRoute({
   method: 'put',
-  path: '/accommodations/:id',
+  path: '/api/v1/admin/accommodations/:id',
   handler: async (c, params, body) => {
     const { id } = params;
 
@@ -633,7 +633,7 @@ import { z } from 'zod';
 
 export const listAccommodationsRoute = createOpenApiRoute({
   method: 'get',
-  path: '/accommodations',
+  path: '/api/v1/admin/accommodations',
   summary: 'List accommodations',
   tags: ['Accommodations'],
   responseSchema: z.array(accommodationSchema),
@@ -656,7 +656,7 @@ export const listAccommodationsRoute = createOpenApiRoute({
 ```typescript
 export const getAccommodationRoute = createOpenApiRoute({
   method: 'get',
-  path: '/accommodations/:id',
+  path: '/api/v1/admin/accommodations/:id',
   handler: async (c, params) => {
     const { id } = params;
     const accommodation = await fetchAccommodation(id);
@@ -682,7 +682,7 @@ import { invalidateCache } from '../utils/cache';
 
 export const updateAccommodationRoute = createOpenApiRoute({
   method: 'put',
-  path: '/accommodations/:id',
+  path: '/api/v1/admin/accommodations/:id',
   handler: async (c, params, body) => {
     const { id } = params;
 
@@ -1237,7 +1237,7 @@ export class CacheWarmingManager {
       triggers: [
         {
           type: 'route-change',
-          condition: (ctx) => ctx.route === '/accommodations',
+          condition: (ctx) => ctx.route === '/catalogo/alojamientos',
         },
       ],
       priority: 8,
@@ -1309,7 +1309,7 @@ export function AccommodationCard({ id, name }: Props) {
 
   return (
     <Link
-      to="/accommodations/$id"
+      to="/catalogo/alojamientos/$id"
       params={{ id }}
       onMouseEnter={prefetchDetails}
       className="card"

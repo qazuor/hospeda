@@ -26,7 +26,7 @@ const FINAL_SECTIONS: Readonly<
     catalogo: {
         label: 'Catálogo',
         entries: [
-            [null, 'Alojamientos', '/accommodations', ['ACCOMMODATION_VIEW_ALL']],
+            [null, 'Alojamientos', '/catalogo/alojamientos', ['ACCOMMODATION_VIEW_ALL']],
             [null, 'Comer y salir', '/catalogo/comer-y-salir', ['VENUE_VIEW_ALL']],
             [null, 'Experiencias', '/catalogo/experiencias', ['EXPERIENCE_VIEW_ALL']],
             ['Lugares', 'Destinos', '/catalogo/destinos', ['DESTINATION_VIEW_ALL']],
@@ -168,20 +168,20 @@ const FINAL_SECTIONS: Readonly<
             ],
             ['Beneficios', 'Promociones', '/clientes/promociones', ['OWNER_PROMOTION_VIEW']],
             ['Beneficios', 'Referidos', '/clientes/referidos', ['BILLING_MANAGE_REFERRALS']],
-            ['Aliados', 'Aliados', '/partners', ['PARTNER_MANAGE']],
+            ['Aliados', 'Aliados', '/clientes/aliados', ['PARTNER_MANAGE']],
             [
                 'Aliados',
                 'Contactos de aliados',
-                '/platform/alliance-leads',
+                '/clientes/aliados/contactos',
                 ['ALLIANCE_LEAD_VIEW_ALL']
             ],
             [
                 'Aliados',
                 'Postulaciones',
-                '/platform/partner-applications',
+                '/clientes/aliados/postulaciones',
                 ['PARTNER_RESOLVE_APPLICATION']
             ],
-            ['Aliados', 'Tipos de aliado', '/content/partner-types', ['PARTNER_TYPE_VIEW']],
+            ['Aliados', 'Tipos de aliado', '/clientes/aliados/tipos', ['PARTNER_TYPE_VIEW']],
             ['Aliados', 'Oficios', '/clientes/oficios', ['HOST_TRADE_VIEW_ALL']],
             [
                 'Aliados',
@@ -234,7 +234,7 @@ const MENU_ORDER = [
 
 /** The «Crear ...» entries that left the menu: the + button and the search keep them. */
 const CREATE_SCREENS = [
-    '/accommodations/new',
+    '/catalogo/alojamientos/new',
     '/catalogo/destinos/new',
     '/catalogo/comer-y-salir/new',
     '/catalogo/experiencias/new',
@@ -275,10 +275,10 @@ const OLD_NAMES = [
     ['Tipos de cambio', '/clientes/cotizaciones'],
     ['Grants permanentes', '/clientes/accesos-permanentes'],
     ['Promos para hosts', '/clientes/promociones'],
-    ['Partners', '/partners'],
-    ['Leads de aliados', '/platform/alliance-leads'],
-    ['Postulaciones de aliados', '/platform/partner-applications'],
-    ['Tipos de partner', '/content/partner-types'],
+    ['Partners', '/clientes/aliados'],
+    ['Leads de aliados', '/clientes/aliados/contactos'],
+    ['Postulaciones de aliados', '/clientes/aliados/postulaciones'],
+    ['Tipos de partner', '/clientes/aliados/tipos'],
     ['Proveedores', '/clientes/oficios'],
     ['Moderación de proveedores', '/clientes/oficios/moderacion'],
     ['Categorías de proveedores', '/clientes/oficios/categorias'],
@@ -374,10 +374,10 @@ describe('the whole menu', () => {
             '/pendientes/videos',
             '/pendientes',
             '/pendientes/consultas',
-            '/content/fix-requests',
-            '/platform/location-exception-requests',
-            '/platform/location-duplicates',
-            '/ai/whatsapp-link-reviews'
+            '/pendientes/arreglos',
+            '/pendientes/excepciones-de-ubicacion',
+            '/pendientes/direcciones-repetidas',
+            '/pendientes/vinculos-whatsapp'
         ]);
         expect(
             linksOf({ sectionId: 'plataforma' })

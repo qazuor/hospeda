@@ -4,9 +4,12 @@
  * the remainder settlement. Runs against the real database, so every assertion looks its own rows
  * up by id: other suites share the database.
  */
-import { idempotencyKeys, refundCalls, refunds } from '@repo/db';
-import { afterAll, describe, expect, it } from 'vitest';
-import { listStuckRefunds } from '../../../src/services/billing/refund/list-stuck-refunds.service';
+import { entityRefModel, idempotencyKeys, refundCalls, refunds } from '@repo/db';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import {
+    listStuckRefunds,
+    readStuckRefund
+} from '../../../src/services/billing/refund/list-stuck-refunds.service';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { creditedPayment } from './support/refund-fixtures';
 
@@ -87,7 +90,22 @@ describe('HOS-2560 listStuckRefunds', () => {
             refundId: seeded.refundId,
             amountMinor: 10000,
             currency: 'ARS',
-            payment: { source: 'PAYMENT', id: seeded.paymentId },
+            payment: {
+                source: 'PAYMENT',
+                id: seeded.paymentId,
+                ref: {
+                    type: 'payment',
+                    id: seeded.paymentId,
+                    name: { kind: 'payment', amountMinor: 10000, currency: 'ARS' },
+                    context: [
+                        { kind: 'person', name: 'Payment test', deleted: false },
+                        { kind: 'text', value: expect.stringContaining('@') },
+                        { kind: 'text', value: 'Payment plan' },
+                        { kind: 'paymentMethod', value: 'CARD' }
+                    ],
+                    status: 'ok'
+                }
+            },
             providerCallCount: 1,
             unansweredCallCount: 1,
             oldestUnansweredAt: hoursAgo(1),
@@ -141,6 +159,25 @@ describe('HOS-2560 listStuckRefunds', () => {
             providerRefundId: `prov-${crypto.randomUUID()}`
         });
         expect((await listed(seeded.refundId))?.suggestedAction).toBe('RETRY');
+    });
+
+    it('names the payments of a page with one query, and fails whole when it cannot (HOS-4575)', async () => {
+        for (let index = 0; index < 2; index++) {
+            const { refundId } = await refundOnPayment();
+            await addCall({ refundId, createdAt: hoursAgo(1) });
+        }
+        const input = { page: 1, pageSize: 100, now: NOW };
+        const find = vi.spyOn(entityRefModel, 'findPayments');
+        try {
+            await listStuckRefunds(input);
+            expect(find).toHaveBeenCalledTimes(1);
+            expect(find.mock.calls[0]?.[0].ids.length).toBeGreaterThanOrEqual(2);
+
+            find.mockRejectedValue(new Error('names unavailable'));
+            await expect(listStuckRefunds(input)).rejects.toThrow('names unavailable');
+        } finally {
+            find.mockRestore();
+        }
     });
 
     it('leaves out refunds that are not CONFIRMED, even with a live call', async () => {
@@ -215,6 +252,46 @@ describe('HOS-2560 listStuckRefunds', () => {
         expect(paged).toEqual(wholeIds);
         // Assert: this test's own rows all appear, oldest first, whatever interleaves.
         expect(wholeIds.filter((id) => stuck.includes(id))).toEqual(stuck);
+    });
+
+    it('reads one stuck refund with the row the list gives (HOS-4608)', async () => {
+        const seeded = await refundOnPayment();
+        await addCall({ refundId: seeded.refundId, createdAt: hoursAgo(1) });
+
+        const read = await readStuckRefund({ refundId: seeded.refundId, now: NOW });
+
+        expect(read).toEqual(await listed(seeded.refundId));
+        expect(read.payment.ref).toMatchObject({ status: 'ok', id: seeded.paymentId });
+    });
+
+    it('tells a refund that does not exist from one that is not stuck (HOS-4608)', async () => {
+        const bare = await refundOnPayment();
+        const requested = await refundOnPayment({ status: 'REQUESTED' });
+        await addCall({ refundId: requested.refundId, createdAt: hoursAgo(1) });
+
+        for (const { refundId } of [bare, requested])
+            await expect(readStuckRefund({ refundId, now: NOW })).rejects.toMatchObject({
+                code: 'ALREADY_EXISTS',
+                reason: 'REFUND_NOT_STUCK'
+            });
+        await expect(
+            readStuckRefund({ refundId: crypto.randomUUID(), now: NOW })
+        ).rejects.toMatchObject({ code: 'NOT_FOUND', reason: 'REFUND_NOT_FOUND' });
+    });
+
+    it('fails the single read when the payment cannot be named (HOS-4608)', async () => {
+        const seeded = await refundOnPayment();
+        await addCall({ refundId: seeded.refundId, createdAt: hoursAgo(1) });
+        const find = vi
+            .spyOn(entityRefModel, 'findPayments')
+            .mockRejectedValue(new Error('names unavailable'));
+        try {
+            await expect(readStuckRefund({ refundId: seeded.refundId, now: NOW })).rejects.toThrow(
+                'names unavailable'
+            );
+        } finally {
+            find.mockRestore();
+        }
     });
 
     it('refuses invalid pagination with a typed error', async () => {

@@ -1,7 +1,9 @@
 import type { PermanentGrantPreviewResponse } from '@repo/schemas';
+import { EntityRefText } from '@/components/entity-ref/EntityRef';
 import { Button } from '@/components/ui/button';
 import { formatRevocationDay } from '@/features/billing-revocation/revocation-format';
 import { useTranslations } from '@/hooks/use-translations';
+import { PermanentGrantSubject } from './PermanentGrantSubject';
 
 interface Props {
     preview: PermanentGrantPreviewResponse;
@@ -22,6 +24,10 @@ export function PermanentGrantConfirmation({ preview, action, pending, onConfirm
             className="space-y-5"
             data-testid="permanent-grant-confirmation"
         >
+            <PermanentGrantSubject
+                beneficiary={preview.beneficiary}
+                plans={preview.plans}
+            />
             <section data-testid="permanent-grant-stopped-charges">
                 <h3 className="font-semibold">
                     {t('admin-billing.permanentGrants.stoppedCharges')}
@@ -31,10 +37,8 @@ export function PermanentGrantConfirmation({ preview, action, pending, onConfirm
                 ) : (
                     preview.stoppedCharges.map((row) => (
                         <p key={row.subscriptionId}>
-                            {t('admin-billing.permanentGrants.stoppedCharge', {
-                                id: row.subscriptionId,
-                                vertical: vertical(row.vertical)
-                            })}
+                            <EntityRefText entity={row.subscription} />
+                            {`. ${t('admin-billing.permanentGrants.stoppedCharge')}`}
                             {row.providerEmail
                                 ? ` ${t('admin-billing.permanentGrants.providerEmail')}`
                                 : null}
