@@ -66,6 +66,38 @@ const CATALOG_ITEM_FIELDS: PublicFieldAllowlist = { slug: true };
 const DESTINATION_REF_FIELDS: PublicFieldAllowlist = { name: true, slug: true };
 
 /**
+ * The units of a complex or hotel (HOS-55): the public fields of the detail page, without the ids
+ * of the groups and areas and without their photos.
+ */
+const UNIT_GROUP_FIELDS: PublicFieldAllowlist = {
+    name: true,
+    nameI18n: true,
+    description: true,
+    descriptionI18n: true,
+    saleMode: true,
+    price: true,
+    currency: true,
+    capacity: true,
+    bedrooms: true,
+    bathrooms: true,
+    bathroomKind: true,
+    beds: { kind: true, count: true },
+    areaM2: true,
+    operativeCount: true,
+    amenities: CATALOG_ITEM_FIELDS
+};
+
+/** The shared spaces of a complex or hotel (HOS-55). */
+const COMMON_AREA_FIELDS: PublicFieldAllowlist = {
+    name: true,
+    nameI18n: true,
+    description: true,
+    descriptionI18n: true,
+    schedule: true,
+    isPaidExtra: true
+};
+
+/**
  * The allowlist per entity. Frozen by a test: change it only together with
  * the AI chat context (HOS-888) and the test's snapshot.
  */
@@ -86,6 +118,11 @@ export const MARKDOWN_PUBLIC_FIELDS: Readonly<Record<MarkdownEntityType, PublicF
         price: { price: true, currency: true },
         amenities: CATALOG_ITEM_FIELDS,
         features: CATALOG_ITEM_FIELDS,
+        family: true,
+        unitNoun: true,
+        unitCount: true,
+        unitGroups: UNIT_GROUP_FIELDS,
+        commonAreas: COMMON_AREA_FIELDS,
         faqs: LISTING_FAQ_FIELDS,
         averageRating: true,
         reviewsCount: true
