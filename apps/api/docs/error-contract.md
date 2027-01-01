@@ -911,6 +911,8 @@ Declining any `CONFIRMED` refund returns `warning: "VERIFY_NO_PROVIDER_REFUND"` 
 
 `GET /api/v1/admin/billing-refunds/stuck` (HOS-2560) lists the refunds that list leaves out: `CONFIRMED` refunds with a provider call the provider accepted or never answered (`hasLiveProviderCallSql`), oldest first, each with its unanswered call count, its oldest unanswered call, its accepted amount and an advisory `suggestedAction` (`RETRY`, `SETTLE_REMAINDER`, or null when neither action takes it now); both actions revalidate on their own. It is read-only and takes `billing.refund`, the permission of «Retry with MP». Checks run in this order: 401 authentication → 403 `billing.refund` permission → 400 pagination (`page` ≥ 1, `pageSize` 1 to 100). It has no 404 and no 409: an empty list is a 200.
 
+`GET /api/v1/admin/billing-refunds/stuck/{refundId}` (HOS-4608) reads one refund of that list by its id, with the same shape, so whoever operates a refund by id sees whose it is before confirming. Checks run in this order: 401 authentication → 403 `billing.refund` permission → 400 `refundId` that is not a UUID → 404 `NOT_FOUND` with `reason: REFUND_NOT_FOUND` → 409 `ALREADY_EXISTS` with `reason: REFUND_NOT_STUCK` when the refund exists but that list would leave it out. A failed read of the names is a 500, never one of those two.
+
 ## Action 14 charge settlement rejections (B5.9)
 
 `POST /api/v1/admin/billing-refunds/external-charge` settles an approved provider charge that was never recorded (ACC:14, motive 19). The route maps `settleExternalCharge` rejections exhaustively in `src/routes/billing-refund/admin/settle-external-charge.ts`.

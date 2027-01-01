@@ -47,6 +47,7 @@ export function useCreatePartnerMutation() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (data: AdminCreatePartner) => createPartner(data),
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: partnerQueryKeys.lists() });
         }
@@ -57,6 +58,7 @@ export function useUpdatePartnerMutation(id: string) {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (data: UpdatePartner) => updatePartner(id, data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (updated) => {
             queryClient.setQueryData(partnerQueryKeys.detail(id), updated);
             queryClient.invalidateQueries({ queryKey: partnerQueryKeys.lists() });

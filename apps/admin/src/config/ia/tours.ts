@@ -12,7 +12,7 @@ export const tours = {
     // =========================================================================
 
     /**
-     * Contextual tour for ADMIN and SUPER_ADMIN — Catálogo (/accommodations).
+     * Contextual tour for ADMIN and SUPER_ADMIN — Catálogo (/catalogo/alojamientos).
      *
      * Teaches catalog management: accommodations, destinations, attractions, amenities.
      */

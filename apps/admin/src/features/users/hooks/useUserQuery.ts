@@ -93,6 +93,7 @@ export const useUpdateUserMutation = (id: string) => {
 
     return useMutation({
         mutationFn: (data: Record<string, unknown>) => updateUser(id, data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedData) => {
             adminLogger.debug('[UserMutation] User updated successfully', {
                 id,
@@ -118,6 +119,7 @@ export const useCreateUserMutation = () => {
 
     return useMutation({
         mutationFn: (data: Record<string, unknown>) => createUser(data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (data) => {
             adminLogger.debug('[UserMutation] User created successfully', data);
 
@@ -138,6 +140,7 @@ export const useDeleteUserMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => deleteUser(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             adminLogger.debug('[UserMutation] User deleted successfully', { id });
 

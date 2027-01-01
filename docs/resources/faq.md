@@ -72,7 +72,7 @@ import { AccommodationService } from '@repo/service-core';
 import { createSchema, updateSchema } from '@repo/schemas';
 
 export const accommodationRoute = createCRUDRoute({
-  path: '/accommodations',
+  path: '/api/v1/admin/accommodations',
   service: AccommodationService,
   schemas: { create: createSchema, update: updateSchema },
 });
@@ -101,14 +101,14 @@ const accommodation = await fetch(`/api/accommodations/${id}`).then(r => r.json(
 
 ### How do I create a new page in the admin dashboard?
 
-Create a route file in `apps/admin/src/routes/` using TanStack Router. File-based routing: `routes/accommodations.tsx` becomes `/accommodations`. Use the `loader` function to fetch data server-side.
+Create a route file in `apps/admin/src/routes/` using TanStack Router. File-based routing: `routes/_authed/catalogo/alojamientos.tsx` becomes `/catalogo/alojamientos`. Use the `loader` function to fetch data server-side.
 
 **Example**:
 
 ```tsx
 import { createFileRoute } from '@tanstack/react-router';
 
-export const Route = createFileRoute('/accommodations')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos')({
   loader: async () => {
     return getAccommodations();
   },
@@ -231,9 +231,9 @@ Use Hono's testing utilities to create request objects and test route handlers. 
 import { describe, it, expect } from 'vitest';
 import { app } from '../src/app';
 
-describe('GET /accommodations', () => {
+describe('GET /api/v1/admin/accommodations', () => {
   it('should return accommodations list', async () => {
-    const res = await app.request('/accommodations');
+    const res = await app.request('/api/v1/admin/accommodations');
 
     expect(res.status).toBe(200);
 
@@ -431,7 +431,7 @@ Use browser DevTools Network tab to inspect requests/responses, check request he
 **Example curl**:
 
 ```bash
-curl -X POST http://localhost:3000/accommodations \
+curl -X POST http://localhost:3001/api/v1/admin/accommodations \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -d '{"title":"Test","city":"Concepción"}'

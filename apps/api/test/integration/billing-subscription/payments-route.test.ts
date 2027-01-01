@@ -1,5 +1,6 @@
 /** HOS-2929: the admin read of a subscription's payments, for principal and complement alike. */
-import { PermissionEnum } from '@repo/schemas';
+import { entityRefModel } from '@repo/db';
+import { type EntityRef, PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
 import { AuditEventType } from '../../../src/utils/audit-logger';
@@ -75,7 +76,14 @@ describe('HOS-2929 subscription payments route', () => {
         });
         const response = await read(seeded.subscriptionId);
         expect(response.status).toBe(200);
+        const paymentRef = (id: string) =>
+            expect.objectContaining({ type: 'payment', id, status: 'ok' });
         expect((await response.json()).data).toEqual({
+            subscription: expect.objectContaining({
+                type: 'subscription',
+                id: seeded.subscriptionId,
+                name: 'B5.5 owner · B5.5 route'
+            }),
             items: [
                 {
                     id: newer,
@@ -84,7 +92,8 @@ describe('HOS-2929 subscription payments route', () => {
                     status: 'SUCCEEDED',
                     factAt: newerAt.toISOString(),
                     refundedAmount: 0,
-                    settleable: true
+                    settleable: true,
+                    ref: paymentRef(newer)
                 },
                 {
                     id: seeded.paymentId,
@@ -93,7 +102,8 @@ describe('HOS-2929 subscription payments route', () => {
                     status: 'SUCCEEDED',
                     factAt: CHARGED_AT.toISOString(),
                     refundedAmount: 0,
-                    settleable: true
+                    settleable: true,
+                    ref: paymentRef(seeded.paymentId)
                 }
             ]
         });
@@ -153,7 +163,49 @@ describe('HOS-2929 subscription payments route', () => {
         const subscriptionId = await seedPrincipal({ ownerId });
         const response = await read(subscriptionId);
         expect(response.status).toBe(200);
-        expect((await response.json()).data).toEqual({ items: [] });
+        const { subscription, items } = (await response.json()).data;
+        expect(items).toEqual([]);
+        expect(subscription).toMatchObject({ id: subscriptionId, status: 'ok' });
+    });
+
+    it('names the payments with one query, however many there are, and says amount, date and payer', async () => {
+        const seeded = await seedRevocable();
+        const newerAt = new Date(CHARGED_AT.getTime() + 30 * DAY_MS);
+        await seedCreditedPayment({ subscriptionId: seeded.subscriptionId, factAt: newerAt });
+        const find = vi.spyOn(entityRefModel, 'findPayments');
+        try {
+            const { items } = (await (await read(seeded.subscriptionId)).json()).data as {
+                items: { ref: EntityRef }[];
+            };
+            expect(find).toHaveBeenCalledTimes(1);
+            expect(items.map(({ ref }) => ref.name)).toEqual(
+                [newerAt, CHARGED_AT].map((at) => ({
+                    kind: 'payment',
+                    amountMinor: OPTION_AMOUNT,
+                    currency: 'ARS',
+                    paidAt: at.toISOString()
+                }))
+            );
+            expect(items[0]?.ref.context).toContainEqual({
+                kind: 'person',
+                name: 'B5.5 owner',
+                deleted: false
+            });
+        } finally {
+            find.mockRestore();
+        }
+    });
+
+    it('fails when the names cannot be read, instead of answering payments without them', async () => {
+        const seeded = await seedRevocable();
+        const find = vi
+            .spyOn(entityRefModel, 'findPayments')
+            .mockRejectedValue(new Error('names unavailable'));
+        try {
+            expect((await read(seeded.subscriptionId)).status).toBe(500);
+        } finally {
+            find.mockRestore();
+        }
     });
 
     it('returns 401 without a session, before auditing', async () => {

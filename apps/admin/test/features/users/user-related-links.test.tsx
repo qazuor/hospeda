@@ -12,7 +12,7 @@ import { UserRelatedLinksCard } from '@/features/users/components/UserRelatedLin
 vi.unmock('@tanstack/react-router');
 
 const destinations = [
-    ['/accommodations', 'ownerId', PermissionEnum.ACCOMMODATION_VIEW_ALL],
+    ['/catalogo/alojamientos', 'ownerId', PermissionEnum.ACCOMMODATION_VIEW_ALL],
     ['/catalogo/comer-y-salir', 'ownerId', PermissionEnum.VENUE_VIEW_ALL],
     ['/catalogo/experiencias', 'ownerId', PermissionEnum.EXPERIENCE_VIEW_ALL],
     ['/clientes/suscripciones', 'userId', PermissionEnum.BILLING_SUBSCRIPTION_INSPECT],

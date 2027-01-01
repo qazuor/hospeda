@@ -13,6 +13,7 @@ import {
     providerLinkCancellationSeen,
     REVOKE_SUBSCRIPTION_REJECTIONS,
     type RevokeSubscriptionRejection,
+    resolveEntityRefs,
     revokeSubscription,
     ServiceError
 } from '@repo/service-core';
@@ -133,6 +134,14 @@ export const adminSubscriptionRevocationPreviewRoute = createAdminRoute({
                     undefined,
                     'SUBSCRIPTION_NOT_FOUND'
                 );
+            const paymentRequest = {
+                type:
+                    preview.payment.source === 'PAYMENT'
+                        ? ('payment' as const)
+                        : ('manualPayment' as const),
+                id: preview.payment.id
+            };
+            const { refFor } = await resolveEntityRefs({ refs: [paymentRequest] });
             auditLog({
                 auditEvent: AuditEventType.BILLING_READ,
                 actorId: actor.id,
@@ -150,7 +159,8 @@ export const adminSubscriptionRevocationPreviewRoute = createAdminRoute({
                     amount: preview.payment.amount,
                     currency: preview.payment.currency,
                     chargedAt: preview.payment.chargedAt.toISOString(),
-                    ownerSubscriptionId: preview.payment.ownerSubscriptionId
+                    ownerSubscriptionId: preview.payment.ownerSubscriptionId,
+                    ref: refFor(paymentRequest)
                 },
                 windowEndsAt: preview.windowEndsAt.toISOString(),
                 effects: preview.effects

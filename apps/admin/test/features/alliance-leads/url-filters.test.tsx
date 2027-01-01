@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { Route } from '@/routes/_authed/platform/alliance-leads';
+import { Route } from '@/routes/_authed/clientes/aliados/contactos';
 import { mountListRoute } from '../mount-list-route';
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
@@ -11,7 +11,7 @@ vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key })
 }));
 
-const path = '/platform/alliance-leads/';
+const path = '/clientes/aliados/contactos/';
 const paramsFor = (path: string) => new URL(path, 'https://fixture.example').searchParams;
 const latestParams = () => Object.fromEntries(paramsFor(request.mock.lastCall?.[0].path ?? ''));
 

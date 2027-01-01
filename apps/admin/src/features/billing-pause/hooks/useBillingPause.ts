@@ -91,6 +91,7 @@ export function useBillingPauseAction() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSettled: (_result, _error, { subscriptionId }) =>
             queryClient.invalidateQueries({
                 queryKey: ['billing-subscription', 'pause-preview', subscriptionId]

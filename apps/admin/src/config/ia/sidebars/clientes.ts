@@ -211,7 +211,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'partners',
                     label: 'Aliados',
                     icon: 'UsersManagementIcon',
-                    route: '/partners',
+                    route: '/clientes/aliados',
                     permissions: ['PARTNER_MANAGE'],
                     onMissing: 'hide',
                     aliases: ['Partners']
@@ -221,7 +221,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'alliance-leads',
                     label: 'Contactos de aliados',
                     icon: 'MailIcon',
-                    route: '/platform/alliance-leads',
+                    route: '/clientes/aliados/contactos',
                     permissions: ['ALLIANCE_LEAD_VIEW_ALL'],
                     onMissing: 'hide',
                     aliases: ['Leads de aliados']
@@ -231,7 +231,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'partner-applications',
                     label: 'Postulaciones',
                     icon: 'MailIcon',
-                    route: '/platform/partner-applications',
+                    route: '/clientes/aliados/postulaciones',
                     permissions: ['PARTNER_RESOLVE_APPLICATION'],
                     onMissing: 'hide',
                     aliases: ['Postulaciones de aliados']
@@ -241,7 +241,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'partner-types',
                     label: 'Tipos de aliado',
                     icon: 'ListIcon',
-                    route: '/content/partner-types',
+                    route: '/clientes/aliados/tipos',
                     permissions: ['PARTNER_TYPE_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Tipos de partner']

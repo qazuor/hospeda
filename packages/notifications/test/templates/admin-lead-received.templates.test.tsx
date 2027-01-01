@@ -25,7 +25,7 @@ const alliance: AdminLeadReceivedProps = {
     contactPhone: '+54 9 11 1234-5678',
     businessName: 'Plomería Acme',
     message: 'Ofrezco 10% de descuento a los anfitriones de Concepción.',
-    adminUrl: 'https://admin.hospeda.com.ar/platform/alliance-leads',
+    adminUrl: 'https://admin.hospeda.com.ar/clientes/aliados/contactos',
     submittedAtLabel: '15 de agosto de 2026, 18:30'
 };
 
@@ -69,14 +69,14 @@ describe('AdminLeadReceived email template (H-62 / H-148)', () => {
     it('links to the queue that resolves this funnel', () => {
         const html = renderToStaticMarkup(AdminLeadReceived(alliance));
 
-        expect(html).toContain('https://admin.hospeda.com.ar/platform/alliance-leads');
+        expect(html).toContain('https://admin.hospeda.com.ar/clientes/aliados/contactos');
     });
 
     it('points a venue lead at the venue queue, not the alliance one', () => {
         const html = renderToStaticMarkup(AdminLeadReceived(venueMinimal));
 
         expect(html).toContain('/platform/venue-leads');
-        expect(html).not.toContain('/platform/alliance-leads');
+        expect(html).not.toContain('/clientes/aliados/contactos');
     });
 
     it('omits the optional rows rather than rendering empty labels', () => {

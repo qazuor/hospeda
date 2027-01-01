@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 
 /** Payment statuses the `payment` table can hold (`ck_payment_status`). */
 export const SUBSCRIPTION_PAYMENT_STATUSES = [
@@ -27,7 +28,9 @@ export const SubscriptionPaymentSchema = z.object({
      * `PARTIALLY_REFUNDED` (the same list the settlement itself enforces). It is a hint for the
      * screen; the settlement re-checks under lock.
      */
-    settleable: z.boolean()
+    settleable: z.boolean(),
+    /** Whose payment it is, what it paid, how much and when. */
+    ref: EntityRefSchema
 });
 
 /** One payment of a subscription. */
@@ -35,6 +38,8 @@ export type SubscriptionPayment = z.infer<typeof SubscriptionPaymentSchema>;
 
 /** The payments of one subscription, newest first, whatever its class (HOS-2929). */
 export const SubscriptionPaymentsResponseSchema = z.object({
+    /** Whose subscription it is; it comes even when it has no payments. */
+    subscription: EntityRefSchema,
     items: z.array(SubscriptionPaymentSchema)
 });
 

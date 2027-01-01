@@ -68,16 +68,15 @@ describe('MobileConfigSchema', () => {
     describe('when given valid input', () => {
         it('should accept bottomNav with exactly 2 items (min boundary)', () => {
             // Arrange
-            const input = { bottomNav: ['inicio', 'catalogo'], fab: null };
+            const input = { bottomNav: ['inicio', 'catalogo'] };
             // Act + Assert
             expect(MobileConfigSchema.safeParse(input).success).toBe(true);
         });
 
-        it('should accept bottomNav with exactly 5 items (max boundary)', () => {
+        it('should accept bottomNav with exactly 3 items (max boundary)', () => {
             // Arrange
             const input = {
-                bottomNav: ['s1', 's2', 's3', 's4', 's5'],
-                fab: 'newAccommodation'
+                bottomNav: ['s1', 's2', 's3']
             };
             // Act + Assert
             expect(MobileConfigSchema.safeParse(input).success).toBe(true);
@@ -85,24 +84,7 @@ describe('MobileConfigSchema', () => {
 
         it('should accept bottomNav as null (hamburger-only mode)', () => {
             // Arrange
-            const input = { bottomNav: null, fab: null };
-            // Act + Assert
-            expect(MobileConfigSchema.safeParse(input).success).toBe(true);
-        });
-
-        it('should accept fab as a string reference', () => {
-            // Arrange
-            const input = { bottomNav: ['inicio', 'catalogo'], fab: 'newAccommodation' };
-            // Act + Assert
-            expect(MobileConfigSchema.safeParse(input).success).toBe(true);
-        });
-
-        it('should accept bottomNav with 8 items (admin/super-admin compact nav)', () => {
-            // Arrange
-            const input = {
-                bottomNav: ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'],
-                fab: null
-            };
+            const input = { bottomNav: null };
             // Act + Assert
             expect(MobileConfigSchema.safeParse(input).success).toBe(true);
         });
@@ -111,16 +93,15 @@ describe('MobileConfigSchema', () => {
     describe('when given invalid input', () => {
         it('should reject bottomNav with only 1 item (violates min 2)', () => {
             // Arrange
-            const input = { bottomNav: ['inicio'], fab: null };
+            const input = { bottomNav: ['inicio'] };
             // Act + Assert
             expect(MobileConfigSchema.safeParse(input).success).toBe(false);
         });
 
-        it('should reject bottomNav with 9 items (exceeds max 8)', () => {
+        it('should reject bottomNav with 4 items (exceeds max 3)', () => {
             // Arrange
             const input = {
-                bottomNav: ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'],
-                fab: null
+                bottomNav: ['s1', 's2', 's3', 's4']
             };
             // Act + Assert
             expect(MobileConfigSchema.safeParse(input).success).toBe(false);
@@ -128,7 +109,7 @@ describe('MobileConfigSchema', () => {
 
         it('should reject an empty bottomNav array (min 2 not met)', () => {
             // Arrange
-            const input = { bottomNav: [], fab: null };
+            const input = { bottomNav: [] };
             // Act + Assert
             expect(MobileConfigSchema.safeParse(input).success).toBe(false);
         });

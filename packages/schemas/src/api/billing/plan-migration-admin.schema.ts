@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BillingCycleSchema } from '../../catalog/plan-publication.schema.js';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 
 const Id = z.string().uuid();
 const LocalDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -197,6 +198,8 @@ export const PlanMigrationDetailRowSchema = z
     .strictObject({
         id: Id,
         subscriptionId: Id,
+        /** The subscription in words: whose it is, its plan and what tells it apart. */
+        subscription: EntityRefSchema,
         ownerUserId: Id,
         status: PlanMigrationStatusSchema,
         outReason: z.enum(['CAMBIO_DE_PLAN', 'SE_DIO_DE_BAJA', 'TERMINO']).nullable(),

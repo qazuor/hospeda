@@ -49,7 +49,7 @@ test.describe('TEST:V8a:11 AC:V8a:9 action 23 confirmation @p1 @admin', () => {
 
         await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
 
-        await page.goto(`${ADMIN_URL}/accommodations/${accommodation.id}`, {
+        await page.goto(`${ADMIN_URL}/catalogo/alojamientos/${accommodation.id}`, {
             waitUntil: 'domcontentloaded'
         });
 

@@ -77,17 +77,6 @@ async function createEvent(data: Partial<Event>) {
 }
 
 /**
- * Delete an event (soft delete)
- */
-async function deleteEvent(id: string) {
-    await fetchApi<{ success: boolean }>({
-        path: `/api/v1/admin/events/${id}`,
-        method: 'DELETE'
-    });
-    return true;
-}
-
-/**
  * Restore a deleted event. The API answers 200 too when somebody else had already
  * restored it (HOS-3816).
  */
@@ -119,6 +108,7 @@ export const useUpdateEventMutation = (id: string) => {
 
     return useMutation({
         mutationFn: (data: Partial<Event>) => updateEvent(id, data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedData) => {
             adminLogger.debug('[EventMutation] Event updated successfully', {
                 id,
@@ -144,6 +134,7 @@ export const useCreateEventMutation = () => {
 
     return useMutation({
         mutationFn: (data: Partial<Event>) => createEvent(data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (data) => {
             adminLogger.debug('[EventMutation] Event created successfully', data);
 
@@ -152,28 +143,6 @@ export const useCreateEventMutation = () => {
         },
         onError: (error) => {
             adminLogger.error('[EventMutation] Failed to create event', error);
-        }
-    });
-};
-
-/**
- * Hook to delete an event
- */
-export const useDeleteEventMutation = () => {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: (id: string) => deleteEvent(id),
-        onSuccess: (_data, id) => {
-            adminLogger.debug('[EventMutation] Event deleted successfully', { id });
-
-            // Remove from cache
-            queryClient.removeQueries({ queryKey: eventQueryKeys.detail(id) });
-            // Invalidate list queries
-            queryClient.invalidateQueries({ queryKey: eventQueryKeys.lists() });
-        },
-        onError: (error, id) => {
-            adminLogger.error('[EventMutation] Failed to delete event', { id, error });
         }
     });
 };

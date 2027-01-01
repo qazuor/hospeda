@@ -379,27 +379,22 @@ export type TopbarConfig = z.infer<typeof TopbarConfigSchema>;
  * Mobile navigation configuration for a role.
  *
  * `bottomNav` contains section IDs to surface in the bottom navigation bar.
- * Min 2 (less doesn't justify a bottom nav); max 8 (7 once F6.2d retires Inicio and
- * Análisis). With 6–8 entries the bar
- * renders icon-only (compact mode) so it still fits a phone width.
+ * At most three section shortcuts fit alongside Search and Menu.
  * Set to `null` to use hamburger menu only.
  *
  * @example
  * ```ts
  * const mobile: MobileConfig = {
  *   bottomNav: ['inicio', 'catalogo', 'clientes'],
- *   fab: null,
  * };
  * ```
  */
 export const MobileConfigSchema = z.object({
     /**
      * Section IDs to surface in the bottom navigation bar.
-     * Must be between 2 and 8 entries (6–8 render icon-only). Set to `null` for hamburger-only.
+     * Set to `null` for hamburger-only.
      */
-    bottomNav: z.array(z.string()).min(2).max(8).nullable(),
-    /** ID of a single create-action to render as a Floating Action Button. `null` = no FAB. */
-    fab: z.string().nullable()
+    bottomNav: z.array(z.string()).min(2).max(3).nullable()
 });
 
 /**
@@ -407,7 +402,7 @@ export const MobileConfigSchema = z.object({
  *
  * @example
  * ```ts
- * const m: MobileConfig = { bottomNav: null, fab: null };
+ * const m: MobileConfig = { bottomNav: null };
  * ```
  */
 export type MobileConfig = z.infer<typeof MobileConfigSchema>;
@@ -438,7 +433,7 @@ export type MobileConfig = z.infer<typeof MobileConfigSchema>;
  *   label: 'Admin',
  *   mainMenu: ['inicio', 'catalogo', 'editorial'],
  *   topbar: { showSearch: true, showQuickCreate: 'all', accountInMenu: false },
- *   mobile: { bottomNav: ['inicio', 'catalogo'], fab: null },
+ *   mobile: { bottomNav: ['inicio', 'catalogo'] },
  *   labelOverrides: {},
  * };
  *
@@ -512,7 +507,7 @@ export type RoleConfig = z.infer<typeof RoleConfigSchema>;
 
 /**
  * A create action entry in the global registry.
- * Referenced by topbar `showQuickCreate` arrays and mobile `fab`.
+ * Referenced by topbar `showQuickCreate` arrays.
  *
  * @example
  * ```ts
@@ -711,7 +706,7 @@ export const AdminIAConfigSchema = z
         }
 
         // ── §13.4 Create-action refs ───────────────────────────────────────
-        // topbar.showQuickCreate (array) entries and mobile.fab must exist in
+        // topbar.showQuickCreate (array) entries must exist in
         // config.createActions.
         for (const [roleId, role] of Object.entries(config.roles)) {
             if (!role.enabled) continue;
@@ -727,15 +722,6 @@ export const AdminIAConfigSchema = z
                         });
                     }
                 }
-            }
-
-            const fab = role.mobile?.fab;
-            if (fab && !config.createActions[fab]) {
-                ctx.addIssue({
-                    code: 'custom',
-                    path: ['roles', roleId, 'mobile', 'fab'],
-                    message: `Create action '${fab}' not found in createActions`
-                });
             }
         }
 

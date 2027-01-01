@@ -16,7 +16,7 @@ vi.mock('@tanstack/react-router', () => ({
         ...options,
         useParams: () => ({ id: 'a1' })
     }),
-    useLocation: () => ({ pathname: '/accommodations/a1' }),
+    useLocation: () => ({ pathname: '/catalogo/alojamientos/a1' }),
     useNavigate: () => vi.fn(),
     Link: ({ children }: { readonly children: React.ReactNode }) => <a href="/">{children}</a>
 }));
@@ -72,12 +72,12 @@ async function renderTab(load: () => Promise<RouteModule>) {
 }
 
 const tabs = {
-    pricing: () => import('@/routes/_authed/accommodations/$id_.pricing'),
-    amenities: () => import('@/routes/_authed/accommodations/$id_.amenities'),
-    reviews: () => import('@/routes/_authed/accommodations/$id_.reviews'),
-    gallery: () => import('@/routes/_authed/accommodations/$id_.gallery'),
-    faqs: () => import('@/routes/_authed/accommodations/$id_.faqs'),
-    occupancy: () => import('@/routes/_authed/accommodations/$id_.occupancy')
+    pricing: () => import('@/routes/_authed/catalogo/alojamientos/$id_.pricing'),
+    amenities: () => import('@/routes/_authed/catalogo/alojamientos/$id_.amenities'),
+    reviews: () => import('@/routes/_authed/catalogo/alojamientos/$id_.reviews'),
+    gallery: () => import('@/routes/_authed/catalogo/alojamientos/$id_.gallery'),
+    faqs: () => import('@/routes/_authed/catalogo/alojamientos/$id_.faqs'),
+    occupancy: () => import('@/routes/_authed/catalogo/alojamientos/$id_.occupancy')
 };
 
 describe('accommodation that did not load', () => {

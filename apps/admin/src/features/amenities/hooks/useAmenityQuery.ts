@@ -91,6 +91,7 @@ export const useUpdateAmenityMutation = (id: string) => {
 
     return useMutation({
         mutationFn: (data: Partial<Amenity>) => updateAmenity(id, data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedData) => {
             // Update the cache with new data
             queryClient.setQueryData(amenityQueryKeys.detail(id), updatedData);
@@ -108,6 +109,7 @@ export const useCreateAmenityMutation = () => {
 
     return useMutation({
         mutationFn: (data: Partial<Amenity>) => createAmenity(data),
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             // Invalidate list queries to refetch
             queryClient.invalidateQueries({ queryKey: amenityQueryKeys.lists() });
@@ -123,6 +125,7 @@ export const useDeleteAmenityMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => deleteAmenity(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: amenityQueryKeys.detail(id) });

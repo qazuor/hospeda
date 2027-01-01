@@ -1,15 +1,14 @@
 import {
     PermanentGrantCreateRequestSchema,
-    type PermanentGrantPreviewResponse,
     PermanentGrantPreviewResponseSchema,
-    PermissionEnum,
-    VerticalEnumSchema
+    PermissionEnum
 } from '@repo/schemas';
 import { previewPermanentGrant } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor.js';
 import { createAdminRoute } from '../../../utils/route-factory.js';
 import { buildPermanentGrantPorts } from './ports.js';
+import { buildPermanentGrantPreviewResponse } from './preview-response.js';
 import { answerRejection } from './rejections.js';
 
 /** Preview the grant act without writing; the act reads again when signed. */
@@ -36,23 +35,11 @@ export const adminPreviewPermanentGrantRoute = createAdminRoute({
                 { actor, ...input },
                 buildPermanentGrantPorts()
             );
-            const response: PermanentGrantPreviewResponse = {
-                stoppedCharges: result.stoppedCharges.map((row) => ({
-                    ...row,
-                    vertical: VerticalEnumSchema.parse(row.vertical)
-                })),
-                endingCourtesies: result.endingCourtesies.map((row) => ({
-                    ...row,
-                    vertical: VerticalEnumSchema.parse(row.vertical),
-                    endsAt: row.endsAt.toISOString()
-                })),
-                closedDeferredBalances: result.closedDeferredBalances.map((row) => ({
-                    ...row,
-                    vertical: VerticalEnumSchema.parse(row.vertical)
-                })),
-                convertedAddons: result.convertedAddons.map((row) => ({ ...row }))
-            };
-            return response;
+            return await buildPermanentGrantPreviewResponse({
+                effects: result,
+                beneficiaryUserId: input.beneficiaryUserId,
+                planIds: input.anchors.map(({ planId }) => planId)
+            });
         } catch (error) {
             return answerRejection({ error, ctx });
         }

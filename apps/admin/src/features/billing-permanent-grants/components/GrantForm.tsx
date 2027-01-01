@@ -116,7 +116,16 @@ export function GrantForm({ userId, mode, onPreview }: Props) {
                     ))}
                 </select>
                 {catalog.isError ? (
-                    <p role="alert">{t('admin-billing.permanentGrants.catalogError')}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <p role="alert">{t('admin-billing.permanentGrants.catalogError')}</p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => void catalog.refetch()}
+                        >
+                            {t('admin-common.listStates.retry')}
+                        </Button>
+                    </div>
                 ) : null}
                 {catalog.isSuccess && plans.length === 0 ? (
                     <p>{t('admin-billing.permanentGrants.noPlans')}</p>

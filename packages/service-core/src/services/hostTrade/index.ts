@@ -7,3 +7,4 @@ export * from './host-trade-review.service';
 export * from './host-trade-review-reply.service';
 export * from './host-trade-usage.permissions';
 export * from './host-trade-usage.service';
+export * from './name-host-trade-reviews';

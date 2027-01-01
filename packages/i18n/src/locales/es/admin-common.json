@@ -110,7 +110,8 @@
     },
     "errors": {
         "errorLoading": "Error al cargar {{name}}",
-        "errorLoadingPage": "Error al cargar la página"
+        "errorLoadingPage": "Error al cargar la página",
+        "recordNotFound": "No encontramos esta ficha. Puede que la hayan borrado."
     },
     "errorBoundary": {
         "notFound": {
@@ -528,6 +529,13 @@
                 "missing": "Complemento que ya no existe",
                 "forbidden": "Complemento (sin permiso para verlo)",
                 "unnamed": "Complemento sin datos"
+            },
+            "plan": {
+                "deleted": "{{name}} (borrado)",
+                "deletedUnnamed": "Plan borrado",
+                "missing": "Plan que ya no existe",
+                "forbidden": "Plan (sin permiso para verlo)",
+                "unnamed": "Plan sin nombre"
             }
         }
     }

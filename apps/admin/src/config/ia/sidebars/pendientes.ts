@@ -60,7 +60,7 @@ export const pendientesSidebar: SidebarInput = {
             id: 'fix-requests',
             label: 'Arreglos informados',
             icon: 'ListIcon',
-            route: '/content/fix-requests',
+            route: '/pendientes/arreglos',
             permissions: ['LISTING_MODERATE'],
             onMissing: 'hide'
         },
@@ -69,7 +69,7 @@ export const pendientesSidebar: SidebarInput = {
             id: 'location-exception-requests',
             label: 'Excepciones de ubicación',
             icon: 'ShieldAlertIcon',
-            route: '/platform/location-exception-requests',
+            route: '/pendientes/excepciones-de-ubicacion',
             permissions: ['LISTING_LOCATION_EXCEPTION_MANAGE'],
             onMissing: 'hide'
         },
@@ -78,7 +78,7 @@ export const pendientesSidebar: SidebarInput = {
             id: 'location-duplicates',
             label: 'Direcciones repetidas',
             icon: 'ShieldAlertIcon',
-            route: '/platform/location-duplicates',
+            route: '/pendientes/direcciones-repetidas',
             permissions: ['LISTING_LOCATION_EXCEPTION_MANAGE'],
             onMissing: 'hide'
         },
@@ -87,7 +87,7 @@ export const pendientesSidebar: SidebarInput = {
             id: 'ai-whatsapp-link-reviews',
             label: 'Vínculos de WhatsApp',
             icon: 'ChatIcon',
-            route: '/ai/whatsapp-link-reviews',
+            route: '/pendientes/vinculos-whatsapp',
             permissions: ['WHATSAPP_LINK_REVIEW_MANAGE'],
             onMissing: 'hide'
         }

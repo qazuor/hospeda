@@ -71,6 +71,7 @@ export function useVoidReferralMutation() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: referralsQueryKey })
     });
 }
@@ -93,6 +94,7 @@ export function useVoidReferralRewardMutation() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: referralsQueryKey })
     });
 }
@@ -123,6 +125,7 @@ export function useResolveStuckReferralRewardMutation() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: referralsQueryKey })
     });
 }
@@ -156,6 +159,7 @@ export function useUpdateReferralProgramMutation() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSettled: () => queryClient.invalidateQueries({ queryKey: programQueryKey })
     });
 }

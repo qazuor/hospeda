@@ -38,8 +38,12 @@ export type ClimateMonth = z.infer<typeof ClimateMonthEnum>;
  * (e.g. `from: 'oct'`, `to: 'mar'`). Rendered as localized month names.
  */
 export const DestinationBestMonthsSchema = z.object({
-    from: ClimateMonthEnum,
-    to: ClimateMonthEnum
+    from: z.enum(ClimateMonthEnum.options, {
+        message: 'zodError.destination.climate.bestMonths.required'
+    }),
+    to: z.enum(ClimateMonthEnum.options, {
+        message: 'zodError.destination.climate.bestMonths.required'
+    })
 });
 export type DestinationBestMonths = z.infer<typeof DestinationBestMonthsSchema>;
 
@@ -52,12 +56,12 @@ export type DestinationBestMonths = z.infer<typeof DestinationBestMonthsSchema>;
  */
 export const DestinationSeasonClimateSchema = z.object({
     avgTempMinC: z
-        .number()
+        .number({ message: 'zodError.destination.climate.avgTempMinC.required' })
         .int({ message: 'zodError.destination.climate.avgTempMinC.int' })
         .min(-60, { message: 'zodError.destination.climate.avgTempMinC.min' })
         .max(60, { message: 'zodError.destination.climate.avgTempMinC.max' }),
     avgTempMaxC: z
-        .number()
+        .number({ message: 'zodError.destination.climate.avgTempMaxC.required' })
         .int({ message: 'zodError.destination.climate.avgTempMaxC.int' })
         .min(-60, { message: 'zodError.destination.climate.avgTempMaxC.min' })
         .max(60, { message: 'zodError.destination.climate.avgTempMaxC.max' }),
@@ -78,7 +82,9 @@ export type DestinationSeasonClimate = z.infer<typeof DestinationSeasonClimateSc
  * averages, and an optional localized note.
  */
 export const DestinationClimateSchema = z.object({
-    bestSeason: ClimateSeasonEnum,
+    bestSeason: z.enum(ClimateSeasonEnum.options, {
+        message: 'zodError.destination.climate.bestSeason.required'
+    }),
     bestMonths: DestinationBestMonthsSchema.optional(),
     seasons: z.object({
         spring: DestinationSeasonClimateSchema.optional(),

@@ -294,11 +294,14 @@
     "moderation": {
         "title": "Moderación de proveedores",
         "subtitle": "Dos colas con significados distintos: una réplica pendiente bloquea a un proveedor, una valoración pendiente no bloquea a nadie.",
+        "provider": "Proveedor",
         "replies": {
             "title": "Respuestas pendientes",
             "help": "Un proveedor no puede responder una queja sobre su propio negocio hasta que se apruebe. Esta cola es la prioritaria.",
             "empty": "No hay respuestas esperando revisión.",
-            "onReview": "Responde a la valoración {{id}}",
+            "answered": "Valoración que responde",
+            "author": "Escribió la respuesta",
+            "reviewDeleted": "Esta valoración está borrada.",
             "editedAfterReply": "El anfitrión editó su valoración después de esta respuesta."
         },
         "reviews": {
@@ -307,7 +310,9 @@
             "empty": "No hay valoraciones para revisar.",
             "benefitYes": "Respetó el beneficio",
             "benefitNo": "NO respetó el beneficio",
-            "noContent": "Sin comentario escrito."
+            "noContent": "Sin comentario escrito.",
+            "author": "Escribió la valoración",
+            "rating": "Puntaje: {{rating}} de 5"
         },
         "filters": {
             "stateLabel": "Estado de moderación",

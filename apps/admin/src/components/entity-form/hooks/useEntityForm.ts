@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { ENTITY_EDIT_FORM_ID } from '@/components/entity-header/EntityPageHeader';
 import { useEntityFormContext } from '../context/EntityFormContext';
 import { FormModeEnum } from '../enums/form-config.enums';
 
@@ -132,7 +133,9 @@ export const useEntityForm = () => {
             if ((event.ctrlKey || event.metaKey) && event.key === 's') {
                 event.preventDefault();
                 if (canSave) {
-                    context.save();
+                    // Same path as the save button: the form shows the failure of the save.
+                    const form = document.getElementById(ENTITY_EDIT_FORM_ID);
+                    if (form instanceof HTMLFormElement) form.requestSubmit();
                 }
             }
 

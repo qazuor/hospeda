@@ -13,10 +13,10 @@ describe('partner application panel route and navigation', () => {
         const entry = items.find((item) => item.id === 'partner-applications');
         expect(entry).toBeDefined();
         expect(entry).toMatchObject({
-            route: '/platform/partner-applications',
+            route: '/clientes/aliados/postulaciones',
             permissions: ['PARTNER_RESOLVE_APPLICATION'],
             onMissing: 'hide'
         });
-        expect(MENU_LABELS.get('/platform/partner-applications')).toBe('Postulaciones');
+        expect(MENU_LABELS.get('/clientes/aliados/postulaciones')).toBe('Postulaciones');
     });
 });

@@ -40,6 +40,7 @@ export function usePreviewPlanMigration() {
                 announcedAt: new Date(String(data.announcedAt))
             });
         },
+        meta: { errorNotice: 'silent' },
         retry: false
     });
 }
@@ -61,6 +62,7 @@ export function useLaunchPlanMigration() {
                 announcedAt: new Date(String(data.announcedAt))
             });
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: PLAN_MIGRATION_LIST_KEY });
         },

@@ -27,7 +27,7 @@ export const breadcrumbRoutePatternLabels: Readonly<Record<string, string>> = {
 
 /**
  * Trailing-segment labels appended after an entity ID in breadcrumbs, used
- * for nested routes like `/accommodations/<id>/amenities`. The breadcrumb
+ * for nested routes like `/catalogo/alojamientos/<id>/amenities`. The breadcrumb
  * resolves the entity portion separately via `entityContext`, then maps the
  * trailing segment through this dictionary. The keys are the literal suffix
  * segments of real routes.

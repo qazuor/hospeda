@@ -23,7 +23,7 @@ Exhaustive route inventory of `apps/admin` (TanStack Start, file-based routing i
 ### Authenticated (`_authed` layout, guarded)
 
 #### Core entities
-- **`/accommodations`** — list
+- **`/catalogo/alojamientos`** — list
   - `$id` view, `$id_.edit`, `$id_.amenities`, `$id_.gallery`, `$id_.pricing`, `$id_.reviews`
   - `new` create
 - **`/catalogo/destinos`** — list
@@ -79,7 +79,7 @@ Exhaustive route inventory of `apps/admin` (TanStack Start, file-based routing i
 - `/settings` — preferences & integrations
 - `/change-password` — password change
 - `/tags` — personal tags
-- `/accommodations` — user's accommodations (owner-only)
+- `/me/accommodations` — user's accommodations (owner-only)
 
 #### Admin settings (`/settings`)
 - `/critical` — maintenance mode, feature flags

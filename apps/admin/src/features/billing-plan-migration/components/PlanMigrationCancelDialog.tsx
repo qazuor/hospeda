@@ -58,6 +58,12 @@ export function PlanMigrationCancelDialog({ detail }: { readonly detail: PlanMig
                 <AlertDialogHeader>
                     <AlertDialogTitle>{tr('cancel.title')}</AlertDialogTitle>
                     <AlertDialogDescription>
+                        <strong>
+                            {detail.sourcePlanName} → {detail.targetPlanName}
+                        </strong>
+                        {` · ${tr(`reasons.${detail.reason}`)} · ${tr('detail.announced', {
+                            date: detail.announcedAt.toISOString().slice(0, 10)
+                        })}. `}
                         {tr('cancel.description', {
                             restored: detail.counts.PENDIENTE + detail.counts.PARA_RESOLVER,
                             started: detail.counts.APLICADA

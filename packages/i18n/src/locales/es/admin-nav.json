@@ -5,6 +5,7 @@
     },
     "mobile": {
         "clients": "Clientes",
+        "navigation": "Navegación móvil",
         "search": "Buscar",
         "menu": "Menú"
     },

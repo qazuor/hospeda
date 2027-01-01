@@ -43,7 +43,9 @@ test.describe('AC:V7:14 admin moderates and lifts a partner presence with a reas
         partnerIds.push(partnerId);
 
         await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/partners/${partnerId}`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${ADMIN_URL}/clientes/aliados/${partnerId}`, {
+            waitUntil: 'domcontentloaded'
+        });
         const card = page.getByTestId('partner-presence-moderation');
         await expect(card.getByRole('button', { name: 'Moderar presencia' })).toBeVisible();
         const dialog = page.getByTestId('partner-presence-moderation-dialog');

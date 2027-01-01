@@ -1,5 +1,5 @@
 import { FeedbackErrorBoundary } from '@repo/feedback';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import {
     createRootRoute,
     HeadContent,
@@ -21,6 +21,7 @@ import { env, validateAdminEnv } from '@/env';
 import { useTranslations } from '@/hooks/use-translations';
 import { useCanReportProblem } from '@/hooks/useCanReportProblem';
 import { initUmami } from '@/lib/analytics/umami-client';
+import { createAdminQueryClient } from '@/lib/api/query-client';
 import { useSession } from '@/lib/auth-client';
 import { invalidateAuthSession } from '@/lib/auth-session-cache';
 import { GlobalErrorBoundary } from '@/lib/error-boundaries';
@@ -195,38 +196,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     // memory-leak source (that was the QZPayBilling construction, removed by HOS-1416).
     // Do not collapse this into a module-level singleton without fully understanding
     // the SSR isolation implications.
-    const [queryClient] = useState(
-        () =>
-            new QueryClient({
-                defaultOptions: {
-                    queries: {
-                        staleTime: 5 * 60 * 1000, // 5 minutes - data considered fresh
-                        gcTime: 30 * 60 * 1000, // 30 minutes - cache garbage collection time
-                        retry: (failureCount, error) => {
-                            // Skip retries on any response that carries a status code.
-                            // 4xx (including 429 rate-limit) and 5xx will not succeed on
-                            // retry in this admin: 4xx is permanent per the request, and
-                            // most 5xx are schema-mismatch responses that retrying just
-                            // amplifies (SPEC-117
-                            // M-2 — every API failure used to produce 4 visible network
-                            // entries). Only retry genuine network failures (no status).
-                            if (error instanceof Error && 'status' in error) {
-                                const status = (error as { status: number }).status;
-                                if (typeof status === 'number' && status >= 400) {
-                                    return false;
-                                }
-                            }
-                            // Network errors / unknown shape: retry up to 2 times.
-                            return failureCount < 2;
-                        },
-                        refetchOnWindowFocus: false // Avoid unnecessary refetches
-                    },
-                    mutations: {
-                        retry: false // Don't retry mutations by default
-                    }
-                }
-            })
-    );
+    const [queryClient] = useState(() => createAdminQueryClient());
 
     return (
         <html

@@ -105,7 +105,7 @@ describe('AccommodationSubTabLayout', () => {
 
         expect(screen.getByTestId('page-tabs')).toHaveAttribute(
             'data-base-path',
-            `/accommodations/${accommodationId}`
+            `/catalogo/alojamientos/${accommodationId}`
         );
     });
 

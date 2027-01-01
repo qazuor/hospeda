@@ -87,6 +87,7 @@ export const useUpdateEventLocationMutation = (id: string) => {
 
     return useMutation({
         mutationFn: (data: Partial<EventLocation>) => updateEventLocation(id, data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedData) => {
             // Update the cache with new data
             queryClient.setQueryData(eventLocationQueryKeys.detail(id), updatedData);
@@ -106,6 +107,7 @@ export const useCreateEventLocationMutation = () => {
 
     return useMutation({
         mutationFn: (data: Partial<EventLocation>) => createEventLocation(data),
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             // Invalidate list queries to refetch
             queryClient.invalidateQueries({ queryKey: eventLocationQueryKeys.lists() });
@@ -121,6 +123,7 @@ export const useDeleteEventLocationMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => deleteEventLocation(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: eventLocationQueryKeys.detail(id) });

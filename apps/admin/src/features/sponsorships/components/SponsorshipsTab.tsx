@@ -5,8 +5,14 @@
  */
 
 import { AddIcon, CheckIcon, CloseIcon } from '@repo/icons';
-import { LifecycleStatusEnum, SponsorshipStatusEnum } from '@repo/schemas';
+import {
+    LifecycleStatusEnum,
+    type SponsorshipAdminListItem,
+    SponsorshipStatusEnum,
+    SponsorshipTargetTypeEnum
+} from '@repo/schemas';
 import { useState } from 'react';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import {
     BadgeColor,
     ColumnType,
@@ -16,10 +22,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { CreateSponsorshipDialog } from '@/features/sponsorships/components/CreateSponsorshipDialog';
 import {
-    useSponsorshipsQuery,
-    useUpdateSponsorshipStatusMutation
-} from '@/features/sponsorships/hooks/useSponsorshipQueries';
-import type { Sponsorship } from '@/features/sponsorships/types';
+    type SponsorshipDecision,
+    SponsorshipStatusDialog
+} from '@/features/sponsorships/components/SponsorshipStatusDialog';
+import { useSponsorshipsQuery } from '@/features/sponsorships/hooks/useSponsorshipQueries';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatCalendarShortDate } from '@/lib/format-helpers';
 
@@ -43,15 +49,15 @@ export function SponsorshipsTab() {
         ...filters
     });
 
-    const updateStatusMutation = useUpdateSponsorshipStatusMutation();
+    const [decision, setDecision] = useState<SponsorshipDecision | null>(null);
 
-    const columns: DataTableColumn<Sponsorship>[] = [
+    const columns: DataTableColumn<SponsorshipAdminListItem>[] = [
         {
             id: 'sponsor',
             header: t('admin-billing.sponsorships.columns.sponsor'),
             accessorKey: 'sponsorUserId',
             enableSorting: false,
-            columnType: ColumnType.STRING
+            cell: ({ row }) => <EntityRef entity={row.sponsor} />
         },
         {
             id: 'targetType',
@@ -61,12 +67,12 @@ export function SponsorshipsTab() {
             columnType: ColumnType.BADGE,
             badgeOptions: [
                 {
-                    value: 'EVENT',
+                    value: SponsorshipTargetTypeEnum.EVENT,
                     label: t('admin-billing.sponsorships.targetTypes.event'),
                     color: BadgeColor.BLUE
                 },
                 {
-                    value: 'POST',
+                    value: SponsorshipTargetTypeEnum.POST,
                     label: t('admin-billing.sponsorships.targetTypes.post'),
                     color: BadgeColor.PURPLE
                 }
@@ -77,14 +83,21 @@ export function SponsorshipsTab() {
             header: t('admin-billing.sponsorships.columns.target'),
             accessorKey: 'targetId',
             enableSorting: false,
-            columnType: ColumnType.STRING
+            cell: ({ row }) => <EntityRef entity={row.target} />
         },
         {
             id: 'level',
             header: t('admin-billing.sponsorships.columns.level'),
             accessorKey: 'levelId',
             enableSorting: false,
-            columnType: ColumnType.STRING
+            cell: ({ row }) => (
+                <div>
+                    {row.level.name}
+                    <div className="text-muted-foreground text-xs">
+                        {t(`admin-billing.sponsorships.tiers.${row.level.tier}`)}
+                    </div>
+                </div>
+            )
         },
         {
             id: 'sponsorshipStatus',
@@ -168,13 +181,7 @@ export function SponsorshipsTab() {
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={() =>
-                                updateStatusMutation.mutate({
-                                    id: row.id,
-                                    sponsorshipStatus: SponsorshipStatusEnum.ACTIVE
-                                })
-                            }
-                            disabled={updateStatusMutation.isPending}
+                            onClick={() => setDecision({ sponsorship: row, action: 'approve' })}
                         >
                             <CheckIcon className="mr-1 h-3 w-3" />
                             {t('admin-billing.sponsorships.actions.approve')}
@@ -185,13 +192,7 @@ export function SponsorshipsTab() {
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={() =>
-                                updateStatusMutation.mutate({
-                                    id: row.id,
-                                    sponsorshipStatus: SponsorshipStatusEnum.CANCELLED
-                                })
-                            }
-                            disabled={updateStatusMutation.isPending}
+                            onClick={() => setDecision({ sponsorship: row, action: 'cancel' })}
                         >
                             <CloseIcon className="mr-1 h-3 w-3" />
                             {t('admin-billing.sponsorships.actions.cancel')}
@@ -202,7 +203,7 @@ export function SponsorshipsTab() {
         }
     ];
 
-    const sponsorships = (data?.items as Sponsorship[] | undefined) ?? [];
+    const sponsorships = data?.items ?? [];
     const total = (data?.pagination?.total as number | undefined) ?? 0;
 
     return (
@@ -253,10 +254,10 @@ export function SponsorshipsTab() {
                         <option value="all">
                             {t('admin-billing.sponsorships.filters.allTypes')}
                         </option>
-                        <option value="EVENT">
+                        <option value={SponsorshipTargetTypeEnum.EVENT}>
                             {t('admin-billing.sponsorships.targetTypes.event')}
                         </option>
-                        <option value="POST">
+                        <option value={SponsorshipTargetTypeEnum.POST}>
                             {t('admin-billing.sponsorships.targetTypes.post')}
                         </option>
                     </select>
@@ -300,6 +301,13 @@ export function SponsorshipsTab() {
                 open={createOpen}
                 onOpenChange={setCreateOpen}
             />
+
+            {decision ? (
+                <SponsorshipStatusDialog
+                    decision={decision}
+                    onClose={() => setDecision(null)}
+                />
+            ) : null}
 
             {/* Table */}
             <DataTable

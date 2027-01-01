@@ -79,6 +79,7 @@ export function useCancelPlanMigration() {
                 cancelledAt: new Date(String(data.cancelledAt))
             });
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: async (_result, { id }) => {
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: PLAN_MIGRATION_LIST_KEY }),

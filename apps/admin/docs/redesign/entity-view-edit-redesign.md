@@ -215,7 +215,7 @@ Reemplaza el "% de progreso" ansioso. Mide **qué tan competitiva está la publi
 **Create mínimo → Edit.** No se muestra el acordeón completo vacío (abruma y mezcla "lo necesario para crear" con "lo que mejora la ficha").
 
 - **Pantalla corta** con el **mínimo indispensable**. Al crear → **redirige al Edit** del nuevo registro, donde el acordeón completo + el score de calidad guían la completitud.
-- **Esto ya existe en la web**: el flujo de primera publicación del host (`apps/web` → `/publicar/nueva`) redirige a `/admin/accommodations/{id}/edit` para usuarios con panel. El create del admin **unifica** ese patrón, no lo inventa.
+- **Esto ya existe en la web**: el flujo de primera publicación del host (`apps/web` → `/publicar/nueva`) redirige a `/catalogo/alojamientos/{id}/edit` para usuarios con panel. El create del admin **unifica** ese patrón, no lo inventa.
 - **Una sola pantalla, no wizard.**
 
 **Campos mínimos (replican el create de la web, validados por `AccommodationCreateDraftHttpSchema` en `packages/schemas/src/entities/accommodation/accommodation.http.schema.ts`):**
