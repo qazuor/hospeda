@@ -121,8 +121,8 @@ describe('admin agreement acts', () => {
         { act: 'apply', seed: applying, path: (id: string) => `versions/${id}/apply` },
         { act: 'abandon', seed: applying, path: (id: string) => `versions/${id}/abandon` }
     ])('audits $act as ACC_28 with its author', async ({ act, seed, path, body }) => {
-        const f = await seed();
-        const suffix = path('applyingId' in f ? f.applyingId : '');
+        const f: { agreementId: string; applyingId?: string } = await seed();
+        const suffix = path(f.applyingId ?? '');
         const log = vi.spyOn(audit, 'auditLog');
 
         expect((await h.post(`${f.agreementId}/${suffix}`, body)).status).toBe(200);
