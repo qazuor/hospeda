@@ -358,7 +358,8 @@
                 "removedDorm": "Pronto. {{name}} tem vaga {{dates}}.",
                 "stillTaken": "Pronto. Removemos o que você tinha adicionado, mas {{name}} ainda tem datas ocupadas por {{source}}.",
                 "error": "Não foi possível remover. Tente de novo.",
-                "unconfirmed": "Não foi possível confirmar se foi removida. Veja o calendário antes de tentar outra vez."
+                "unconfirmed": "Não foi possível confirmar se foi removida. Veja o calendário antes de tentar outra vez.",
+                "partly": "Removemos as datas até {{date}}, mas houve um problema com o restante. Veja o calendário antes de tentar outra vez."
             },
             "block": {
                 "title": {
@@ -391,6 +392,44 @@
                     "fields": "Confira os dados marcados.",
                     "save": "Não foi possível salvar. Tente de novo.",
                     "unconfirmed": "Não foi possível confirmar se foi salvo. Veja o calendário antes de salvar outra vez."
+                }
+            },
+            "connections": {
+                "title": "Calendários conectados",
+                "description": "Conecte cada {{noun}} aos seus calendários externos e as datas ocupadas entram sozinhas.",
+                "open": "Ver calendários",
+                "openOf": "Ver calendários de {{name}}",
+                "drawer": "Calendários de {{name}}",
+                "loadError": "Não foi possível ler os calendários conectados. Tente de novo.",
+                "booking": "Se no Booking você tem várias unidades cadastradas como um só quarto, o Booking não oferece um calendário para conectar. Nesse caso, marque as datas à mão.",
+                "choose": "Falta escolher o calendário",
+                "chooseAction": "Escolher calendário",
+                "result": {
+                    "chooseCalendar": "Sua conta do Google foi conectada. Agora escolha qual calendário usar.",
+                    "duplicate": "Esse calendário já está conectado em outro lugar. Continuamos com o que você já usava.",
+                    "unitGone": {
+                        "feminine": "Essa {{noun}} não existe mais. Não conectamos o calendário.",
+                        "masculine": "Esse {{noun}} não existe mais. Não conectamos o calendário."
+                    }
+                },
+                "taken": {
+                    "one": "Esse calendário já está conectado em «{{name}}».",
+                    "other": "Esse calendário já está conectado em «{{name}}», de «{{listing}}».",
+                    "here": "Esse calendário já está conectado aqui mesmo. Desconecte-o primeiro e tente de novo.",
+                    "hereByLink": "Esse calendário já está conectado aqui com o link dele. Desconecte esse link primeiro e escolha de novo."
+                },
+                "googleUnavailable": "Não foi possível ler sua conta do Google. Tente de novo ou reconecte.",
+                "selectUnconfirmed": "Não foi possível confirmar se foi salvo. Veja qual está marcado antes de tentar outra vez.",
+                "unconfirmed": "Não foi possível confirmar se foi conectado. Veja como ficou antes de tentar outra vez.",
+                "exportUnconfirmed": "Não foi possível confirmar se o link foi gerado. Se aparecer como ativo, gere um novo para poder copiá-lo.",
+                "disconnect": {
+                    "question": "O que fazemos com as datas que vieram de lá?",
+                    "hint": "Se você as mantiver, continuam ocupadas e por enquanto não será possível removê-las à mão.",
+                    "keep": "Manter",
+                    "purge": "Remover as futuras",
+                    "purged": "Desconectamos o calendário e removemos as datas futuras que vieram de lá.",
+                    "purgedLink": "Desconectamos o calendário e removemos as datas futuras que vieram de lá. Por segurança, gere um link novo na plataforma de origem: o anterior continua funcionando até você trocá-lo.",
+                    "unconfirmed": "Não foi possível confirmar se foi desconectado. Veja como ficou antes de tentar outra vez."
                 }
             }
         },
