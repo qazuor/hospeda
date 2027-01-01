@@ -107,6 +107,7 @@ function UserViewPage() {
                 <UserRelatedLinksCard
                     userId={id}
                     permissions={entityData.userPermissions}
+                    email={typeof user?.email === 'string' ? user.email : undefined}
                 />
                 <UserTrialSummaryCard userId={id} />
                 <UserPublicationsCard

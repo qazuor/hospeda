@@ -175,6 +175,7 @@ export const OutgoingMailFilterSchema = z.object({
     source: OutgoingMailSourceSchema.optional(),
     fromDate: z.coerce.date().optional(),
     toDate: z.coerce.date().optional(),
+    pendingAsOf: z.iso.datetime().optional(),
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(25)
 });
@@ -195,6 +196,7 @@ const summaryCount = z.number().int().nonnegative();
 
 /** Outgoing mail counts and availability of delivery notices. */
 export const OutgoingMailSummarySchema = z.object({
+    asOf: z.iso.datetime().optional(),
     windows: z.array(
         z.object({
             period: z.enum(['24h', '7d']),

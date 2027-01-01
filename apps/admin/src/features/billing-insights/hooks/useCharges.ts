@@ -4,7 +4,7 @@ import {
     InsightsChargesQuerySchema
 } from '@repo/schemas';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { fetchApi } from '@/lib/api/client';
 
 const pageSchema = createPaginatedResponseSchema(InsightsChargeSchema).shape.data;
@@ -15,6 +15,33 @@ export type ChargeRow = z.output<typeof InsightsChargeSchema>;
 export type ChargeSearch = z.output<typeof InsightsChargesQuerySchema>;
 /** Defaults shared by route validation and filter controls. */
 export const chargeSearchDefaults = InsightsChargesQuerySchema.parse({});
+
+/** Address of the manual installment list, independent of the unpaid list. */
+export const manualSearchSchema = InsightsChargesQuerySchema.pick({
+    page: true,
+    pageSize: true
+}).extend({
+    tab: z.literal('manual').default('manual'),
+    state: z.enum(['MANUAL_AWAITING', 'MANUAL_UNPAID', 'PAID', 'review']).default('MANUAL_AWAITING')
+});
+/** Default address for manual payments. */
+export const manualSearchDefaults = manualSearchSchema.parse({});
+/** Validated manual tab search. */
+export type ManualSearch = z.output<typeof manualSearchSchema>;
+
+/** Reads manual charges in due date order, using the server-side review filter. */
+export function useManualCharges({ search }: { readonly search: ManualSearch }) {
+    return useCharges({
+        search: {
+            source: 'MANUAL',
+            sort: 'dueAt',
+            page: search.page,
+            pageSize: search.pageSize,
+            state: search.state === 'review' ? undefined : search.state,
+            inReview: search.state === 'review'
+        }
+    });
+}
 
 /** Reads one validated page, preserving old rows while the new page or sort loads. */
 export function useCharges({ search }: { readonly search: ChargeSearch }) {

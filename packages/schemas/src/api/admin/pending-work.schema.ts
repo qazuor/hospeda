@@ -17,6 +17,7 @@ export const PendingQueueKeySchema = z.enum([
     'partnerContent',
     'conversations',
     'failedJobs',
+    'outgoingMailFailed',
     'fixRequests',
     'locationDuplicates',
     'accommodationLocationExceptions',
