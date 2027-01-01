@@ -92,7 +92,12 @@ export function EditorSaveBar({
     }, [saveRef, bar.save]);
 
     return (
-        <div data-editor-save-signal="bar">
+        // `contents`: a wrapper box as tall as the bar would be its sticky limit,
+        // and the bar would never stick to the bottom of the screen on desktop.
+        <div
+            data-editor-save-signal="bar"
+            style={{ display: 'contents' }}
+        >
             <StickySaveBar
                 status={bar.status}
                 onSave={() => {

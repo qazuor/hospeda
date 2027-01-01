@@ -129,7 +129,10 @@ describe('EditorSaveBar', () => {
         );
 
         // Assert
-        expect(container.querySelector('[data-editor-save-signal="bar"]')).not.toBeNull();
+        const signal = container.querySelector('[data-editor-save-signal="bar"]');
+        expect(signal).not.toBeNull();
+        // No box of its own: it would keep the sticky bar from sticking on desktop.
+        expect(signal).toHaveStyle({ display: 'contents' });
         expect(screen.queryByRole('region')).toBeNull();
     });
 
