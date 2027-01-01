@@ -9,6 +9,7 @@ import { ApiError, isApiContractError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import { useAdminSubscriptionDetail } from '../hooks/useAdminSubscriptionDetail';
 import { LateManualPaymentSection } from './LateManualPaymentSection';
+import { ManualInstallmentsSection } from './ManualInstallmentsSection';
 import { SubscriptionActionLinks } from './SubscriptionActionLinks';
 import { SubscriptionMoneySection } from './SubscriptionMoneySection';
 
@@ -41,7 +42,7 @@ function DetailBody({ subscriptionId }: { readonly subscriptionId: string }) {
             </div>
         );
     }
-    if (query.isError) {
+    if (query.isError && !query.data) {
         const notFound = isNotFound(query.error);
         const failure = isApiContractError(query.error)
             ? query.error.message
@@ -111,6 +112,13 @@ function DetailBody({ subscriptionId }: { readonly subscriptionId: string }) {
                     ) : null}
                 </section>
             ) : null}
+            <ManualInstallmentsSection
+                key={subscriptionId}
+                subscriptionId={subscriptionId}
+                paymentMethod={detail.paymentMethod}
+                subscriptionStatus={detail.status}
+                detailRefreshing={query.isFetching || query.isError}
+            />
             <LateManualPaymentSection
                 subscriptionId={subscriptionId}
                 paymentMethod={detail.paymentMethod}
