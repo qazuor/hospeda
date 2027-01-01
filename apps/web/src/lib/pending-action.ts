@@ -58,6 +58,12 @@ export type PendingAction =
           readonly kind: 'partner-claim';
           readonly partnerId: string;
           readonly secret: string;
+      }
+    | {
+          readonly kind: 'unit-inquiry';
+          readonly listingId: string;
+          /** Checked by its owner, `lib/units/pending-unit-inquiry.ts`. */
+          readonly inquiry: unknown;
       };
 
 interface StoredPendingAction {
@@ -78,6 +84,7 @@ function isPendingAction(value: unknown): value is PendingAction {
     if (typeof value !== 'object' || value === null) return false;
     const candidate = value as Record<string, unknown>;
     if (candidate.kind === 'compare-mode') return true;
+    if (candidate.kind === 'unit-inquiry') return typeof candidate.listingId === 'string';
     if (
         candidate.kind === 'partner-claim' &&
         typeof candidate.partnerId === 'string' &&
