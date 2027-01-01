@@ -1,6 +1,7 @@
 import { PendingWorkResponseSchema, PermissionEnum } from '@repo/schemas';
 import { PendingWorkService, pendingQueueRegistryWithCron } from '@repo/service-core';
 import { cronJobs } from '../../../cron/registry';
+import { sentryIssuesPendingQueue } from '../../../lib/sentry-issues-pending.source';
 import { getActorFromContext } from '../../../utils/actor';
 import { createAdminRoute } from '../../../utils/route-factory';
 
@@ -16,7 +17,10 @@ export const adminPendingWorkRoutes = createAdminRoute({
     handler: async (c) => {
         c.header('Cache-Control', 'no-store');
         const providers = pendingQueueRegistryWithCron(cronJobs.map(({ name }) => name));
-        return new PendingWorkService({ providers }).listForActor({
+        return new PendingWorkService({
+            providers,
+            extraProviders: [sentryIssuesPendingQueue]
+        }).listForActor({
             actor: getActorFromContext(c)
         });
     }
