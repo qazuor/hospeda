@@ -43,6 +43,7 @@ beforeEach(() => {
         </section>`
     ).window;
     vi.stubGlobal('Element', window.Element);
+    vi.stubGlobal('window', window);
     initUnitGroupConsult({ document: window.document });
     initUnitGroupConsult({ document: window.document });
 });

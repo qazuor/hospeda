@@ -52,7 +52,9 @@ const { section, finder, panelId, locale } = Astro.props;
 </section>
 
 <script>
+    import { initUnitSearchMemory } from '@/lib/units/page-unit-search';
     import { initUnitSearchScroll } from '@/lib/units/unit-search-scroll';
 
+    initUnitSearchMemory();
     initUnitSearchScroll();
 </script>

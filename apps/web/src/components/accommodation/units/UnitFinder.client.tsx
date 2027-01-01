@@ -7,6 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { PENDING_FINDER } from '@/lib/units/page-unit-search';
 import { QUICK_AMENITIES, UNIT_LIMITS, type UnitLimit } from '@/lib/units/search-carryover';
 import {
     arrangeUnitCards,
@@ -91,7 +92,7 @@ function useSettledResult({
 export function UnitFinder({ data, panelId, locale }: UnitFinderProps) {
     const { t, tPlural } = createTranslations(locale);
     const { groups, noun, hasDorms } = data;
-    const { filters, searched, changeFilters } = useUnitFinderFilters({ data });
+    const { filters, searched, isReady, changeFilters } = useUnitFinderFilters({ data });
     const { guests, amenityIds, limits, stay } = filters;
     const availability = useUnitAvailability({ accommodationId: data.accommodationId, stay });
     const freeCounts = availability.status === 'ready' ? availability.freeCounts : undefined;
@@ -281,8 +282,8 @@ export function UnitFinder({ data, panelId, locale }: UnitFinderProps) {
         <div
             ref={rootRef}
             className={styles.finder}
-            data-unit-finder
-            // The «Consultar» of a card reads it from here.
+            data-unit-finder={isReady ? '' : PENDING_FINDER}
+            // Every «Consultar» of the page reads it from here.
             data-unit-guests={guests || undefined}
             data-unit-check-in={stay?.checkIn}
             data-unit-check-out={stay?.checkOut}

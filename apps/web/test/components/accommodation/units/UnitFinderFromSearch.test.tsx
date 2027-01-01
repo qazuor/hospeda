@@ -2,11 +2,14 @@
  * HOS-55 (AC-9.11 to AC-9.14): the finder on a page opened from a search.
  */
 
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { markListingContactPanelReady } from '../../../../src/components/listing/contact/listing-contact-readiness';
+import { onListingContactPanelOpen } from '../../../../src/lib/listing-contact/listing-contact-events';
 import type { FreeUnitCounts } from '../../../../src/lib/units/unit-availability-api';
 import { readFreeUnitCounts } from '../../../../src/lib/units/unit-availability-api';
 import type { UnitFinderData } from '../../../../src/lib/units/unit-finder-data';
+import { initUnitGroupConsult } from '../../../../src/lib/units/unit-group-consult';
 import {
     ask,
     cards,
@@ -76,6 +79,7 @@ async function openFrom(query: string, data: UnitFinderData = COMPLEX) {
 
 beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2027-01-01T12:00:00Z') });
+    sessionStorage.clear();
     readFree.mockReset();
     readFree.mockResolvedValue(free({ six: 2, loft: 2, four: 2 }));
 });
@@ -131,13 +135,24 @@ describe('what arrives from the search', () => {
     });
 
     it('says how many fit for 150 in a place for 200, without combinations (AC-9.14)', async () => {
-        await openFrom('minGuests=150', LARGE);
+        readFree.mockResolvedValue(free({ four: 50 }));
+        initUnitGroupConsult({ document });
+        const clearReady = markListingContactPanelReady({ panelId: 'panel' });
+        const opened = vi.fn();
+        const unsubscribe = onListingContactPanelOpen(opened);
+        await openFrom(`minGuests=150&${DATES}`, LARGE);
 
         expect(screen.getByText('Entran hasta 200 personas.')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Consultar igual' })).toHaveAttribute(
-            'data-unit-guests',
-            '150'
+        const link = screen.getByRole('link', { name: 'Consultar igual' });
+        expect(link).toHaveAttribute('data-unit-guests', '150');
+        fireEvent.click(link);
+        expect(opened).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({
+                units: { guests: 150, checkIn: '2027-01-10', checkOut: '2027-01-14', items: [] }
+            })
         );
+        unsubscribe();
+        clearReady();
         expect(combinations()).toEqual([]);
         expect(spinner()).toHaveAttribute('aria-valuemax', '150');
         press('Sumar una persona');

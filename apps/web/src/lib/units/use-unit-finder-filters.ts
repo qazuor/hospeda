@@ -10,7 +10,8 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useSettledValue } from '@/hooks/useSettledValue';
-import { encodeUnitSearch, isUnitSearchHash, parseUnitSearch } from './search-carryover';
+import { readAddressSearch, recallUnitSearch, rememberUnitSearch } from './page-unit-search';
+import { encodeUnitSearch, isUnitSearchHash, type UnitSearch } from './search-carryover';
 import type { UnitFinderData } from './unit-finder-data';
 import {
     NO_FILTERS,
@@ -22,24 +23,13 @@ import {
 /** Browsers refuse too many changes of the address in a row. */
 const WRITE_DELAY_MS = 150;
 
-/** The days of a search are the ones of the place, wherever the visitor is. */
-function readToday(): string {
-    const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/Argentina/Buenos_Aires',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-    }).formatToParts(new Date());
-    const read = (type: Intl.DateTimeFormatPartTypes): string =>
-        parts.find((part) => part.type === type)?.value ?? '';
-    return `${read('year')}-${read('month')}-${read('day')}`;
-}
-
 /** The filters of the finder and where they came from. */
 export interface UnitFinderFiltersState {
     readonly filters: UnitFinderFilters;
     /** What the search asked for: still on offer after the visitor removes it. */
     readonly searched: UnitFinderFilters;
+    /** Whether the address was read: until then the filters say nothing. */
+    readonly isReady: boolean;
     readonly changeFilters: (change: Partial<UnitFinderFilters>) => void;
 }
 
@@ -55,23 +45,25 @@ export function useUnitFinderFilters({
 }): UnitFinderFiltersState {
     const [filters, setFilters] = useState(NO_FILTERS);
     const [searched, setSearched] = useState(NO_FILTERS);
+    const [isReady, setIsReady] = useState(false);
     /** Whether the address carried a search the last time it was read. */
     const wasCarried = useRef(false);
 
-    const readAddress = useEffectEvent((): void => {
+    const applySearch = useEffectEvent((search: UnitSearch | null): void => {
         const { hash } = window.location;
-        const search = parseUnitSearch({ hash, today: readToday() });
         const next = search ? toUnitFinderFilters({ search, data }) : NO_FILTERS;
         // Another anchor of the page, or one that cannot be read, changes nothing. Going back to
         // the page as it was before the search does.
         if (!search && !(hash === '' && wasCarried.current)) return;
-        wasCarried.current = search !== null;
+        wasCarried.current = search !== null && isUnitSearchHash(hash);
         setFilters(next);
         setSearched(next);
     });
     useEffect(() => {
-        const handleChange = (): void => readAddress();
-        handleChange();
+        // The visitor may have moved on to another anchor before the finder started.
+        applySearch(recallUnitSearch());
+        setIsReady(true);
+        const handleChange = (): void => applySearch(readAddressSearch());
         window.addEventListener('hashchange', handleChange);
         window.addEventListener('popstate', handleChange);
         return () => {
@@ -84,15 +76,13 @@ export function useUnitFinderFilters({
     const { currency } = data;
     useEffect(() => {
         // Nothing was read or changed yet.
-        if (settled === NO_FILTERS || !isUnitSearchHash(window.location.hash)) return;
-        const search = toUnitSearch({ filters: settled, currency });
+        if (settled === NO_FILTERS) return;
+        const hash = `#${encodeUnitSearch({ search: toUnitSearch({ filters: settled, currency }) })}`;
+        rememberUnitSearch({ hash });
+        if (!isUnitSearchHash(window.location.hash)) return;
         try {
             // The router keeps its own data in the state of the entry.
-            window.history.replaceState(
-                window.history.state,
-                '',
-                `#${encodeUnitSearch({ search })}`
-            );
+            window.history.replaceState(window.history.state, '', hash);
         } catch {
             // The address falls behind; what is on screen does not depend on it.
         }
@@ -101,6 +91,7 @@ export function useUnitFinderFilters({
     return {
         filters,
         searched,
+        isReady,
         changeFilters: (change) => setFilters((current) => ({ ...current, ...change }))
     };
 }
