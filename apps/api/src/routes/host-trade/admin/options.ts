@@ -1,5 +1,5 @@
 import { buildSearchCondition, HostTradeModel } from '@repo/db';
-import { EntityOptionsListSchema, EntityOptionsQuerySchema } from '@repo/schemas';
+import { EntityOptionsListSchema, EntityOptionsQuerySchema, PermissionEnum } from '@repo/schemas';
 import { createAdminRoute } from '../../../utils/route-factory';
 
 const hostTrades = new HostTradeModel();
@@ -12,6 +12,8 @@ export const adminHostTradeOptionsRoute = createAdminRoute({
     description:
         'Returns host trade identities matching the name, including drafts but excluding deleted records.',
     tags: ['HostTrades'],
+    // The same permission as the admin list these identities come from.
+    requiredPermissions: [PermissionEnum.HOST_TRADE_VIEW_ALL],
     requestQuery: EntityOptionsQuerySchema.shape,
     responseSchema: EntityOptionsListSchema,
     options: { customRateLimit: { requests: 120, windowMs: 60000 } },
