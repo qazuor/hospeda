@@ -322,6 +322,30 @@ describe('create and edit', () => {
         expect(writes()).toEqual(['POST /media', 'POST /common-areas', `PATCH /media/${id(204)}`]);
     });
 
+    it('reads the gallery again after an upload when it could not be read before', async () => {
+        const gallery = 'GET /media?state=visible';
+        answers[gallery] = fail(500, 'INTERNAL_ERROR');
+        renderSection({ initialPhotos: null });
+        const upload = async (name: string) =>
+            userEvent.upload(
+                dialog().getByLabelText('Subir fotos', { selector: 'input' }),
+                new File(['x'], name, { type: 'image/jpeg' })
+            );
+
+        await click('Editar Pileta');
+        await upload('una.jpg');
+        // Still unread: one photo alone would look like the whole gallery.
+        await waitFor(() => expect(calls(gallery)).toHaveLength(1));
+        expect(dialog().queryAllByRole('checkbox', { name: /Foto/ })).toHaveLength(0);
+        expect(dialog().getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+
+        delete answers[gallery];
+        await upload('dos.jpg');
+        await waitFor(() =>
+            expect(dialog().getAllByRole('checkbox', { name: /Foto/ })).toHaveLength(5)
+        );
+    });
+
     it('does not close, and warns on leaving, while a photo is going up', async () => {
         let finish: (value: unknown) => void = () => {};
         uploadEntityImage.mockReturnValue(new Promise((resolve) => (finish = resolve)));

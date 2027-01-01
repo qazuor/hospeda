@@ -250,7 +250,11 @@ export function CommonAreasSection({
                     area={open.area}
                     areas={areas ?? []}
                     photos={photos}
-                    onPhotoAdded={(media) => setPhotos((now) => [...(now ?? []), media])}
+                    onPhotoAdded={(media) => {
+                        // A gallery nobody could read is not one with a single photo: read it again.
+                        setPhotos((now) => now && [...now, media]);
+                        if (photos === null) void reloadPhotos();
+                    }}
                     onReloadPhotos={() => void reloadPhotos()}
                     onSaved={() => {
                         addToast({ type: 'success', message: t(`${ROOT}.saved`) });
