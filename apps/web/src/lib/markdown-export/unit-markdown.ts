@@ -40,6 +40,7 @@ export function readListingUnits({
     if (family !== 'COMPLEX' && family !== 'HOTEL') return undefined;
     const unitGroups = readRecords(payload, 'unitGroups').map(
         (group) =>
+            // TYPE-WORKAROUND: public shape minus ids and photos, filled here.
             ({
                 ...group,
                 id: '',
@@ -48,6 +49,7 @@ export function readListingUnits({
                 amenities: readRecords(group, 'amenities')
             }) as unknown as PublicUnitGroup
     );
+    // TYPE-WORKAROUND: same as the groups above.
     const commonAreas = readRecords(payload, 'commonAreas').map(
         (area) => ({ ...area, id: '', photos: [] }) as unknown as PublicCommonArea
     );
