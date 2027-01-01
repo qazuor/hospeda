@@ -282,7 +282,8 @@ describe('HOS-3376 agreement price decreased (AC-8.1)', () => {
         const dated = await renderDecreased(decreasedPayload({ locale }));
 
         expect(undated.html).toContain(sentence);
-        expect(undated.html).not.toContain('2027');
+        // The footer prints the current year, which is not a charge date.
+        expect(undated.html.replace(/© \d{4} Hospeda/, '')).not.toContain('2027');
         expect(dated.html).not.toContain(sentence);
     });
 
