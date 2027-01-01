@@ -354,7 +354,7 @@ describe('QuickCreate — data-tour attribute (SPEC-174 T-012)', () => {
 describe('BottomNav — data-tour attribute (SPEC-174 T-012)', () => {
     it('renders data-tour="bottom-nav" on the nav container', () => {
         render(<BottomNav />);
-        const nav = screen.getByRole('navigation', { name: 'Mobile navigation' });
+        const nav = screen.getByRole('navigation', { name: 'admin-nav.mobile.navigation' });
         expect(nav).toHaveAttribute('data-tour', 'bottom-nav');
     });
 });
