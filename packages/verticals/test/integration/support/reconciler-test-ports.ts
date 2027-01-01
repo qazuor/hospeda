@@ -3,6 +3,9 @@ import { listingPublicationModel } from '../../../../db/src/models/listing/listi
 import type { ReconcilerPorts } from '../../../src/publication/coverage-reconciler-types';
 import { createPublicationTestAdapter } from './publication-unit-of-work';
 
+const NO_UNIT = { published: 0, stored: 0, usingCap: 0, hiddenListings: 0 } as const;
+const NO_UNITS = { COMPLEX: NO_UNIT, HOTEL: NO_UNIT } as const;
+
 /** Builds reconciler ports over the real test database and controllable coverage answers. */
 export function createReconcilerTestPorts(args: {
     readonly db: DrizzleClient;
@@ -41,15 +44,25 @@ export function createReconcilerTestPorts(args: {
         reader: {
             summarize: ({ userId, vertical }) => {
                 if (userId === args.failUserId) throw new Error('test pair failure');
-                return args.db.transaction((tx) =>
-                    listingPublicationModel.summarizeOwnerListings({
+                return args.db.transaction(async (tx) => ({
+                    ...(await listingPublicationModel.summarizeOwnerListings({
                         tx,
                         vertical,
                         ownerId: userId
-                    })
-                );
+                    })),
+                    units: NO_UNITS
+                }));
             }
         },
+        liveLimits: async ({ userId }) => ({
+            listing: args.limitByUser.get(userId) ?? null,
+            units: { COMPLEX: 0, HOTEL: 0 }
+        }),
+        unitDerived: {
+            listListingIds: async () => [],
+            recompute: async () => ({ changed: false })
+        },
+        unitPhotos: { archiveSurplus: async () => ({ archived: 0 }) },
         liveLimit: async ({ userId }) => {
             const value = args.limitByUser.get(userId);
             return value === undefined ? null : value;

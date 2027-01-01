@@ -1,4 +1,4 @@
-import { VerticalEnum } from '@repo/schemas';
+import { UNLIMITED_LIMIT_VALUE, VerticalEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
     DAILY_COVERAGE_RECONCILER_JOB,
@@ -9,6 +9,9 @@ import type {
     PublicationTransaction,
     PublicationVertical
 } from '../../src/publication/publication-types';
+
+const NO_UNIT = { published: 0, stored: 0, usingCap: 0, hiddenListings: 0 } as const;
+const NO_UNITS = { COMPLEX: NO_UNIT, HOTEL: NO_UNIT } as const;
 
 function ports(overrides: Partial<ReconcilerPorts> = {}) {
     const ping = vi.fn(async () => {});
@@ -24,10 +27,17 @@ function ports(overrides: Partial<ReconcilerPorts> = {}) {
                 publishedAnyFamily: 0,
                 unpublishedByBilling: 0,
                 archived: 0,
-                archivedReturnable: 0
+                archivedReturnable: 0,
+                units: NO_UNITS
             }))
         },
         liveLimit: vi.fn(async () => 2),
+        liveLimits: vi.fn(async () => ({ listing: 2, units: { COMPLEX: 0, HOTEL: 0 } })),
+        unitDerived: {
+            listListingIds: vi.fn(async () => []),
+            recompute: vi.fn(async () => ({ changed: false }))
+        },
+        unitPhotos: { archiveSurplus: vi.fn(async () => ({ archived: 0 })) },
         billing: { coverage: vi.fn(async () => ({ covered: true, sources: [] })) },
         presence: {
             liveKeys: vi.fn(async () => []),
@@ -130,10 +140,12 @@ describe('TEST:V6:7 daily coverage reconciler', () => {
                     publishedAnyFamily: scenario.publishedAnyFamily,
                     unpublishedByBilling: scenario.unpublishedByBilling,
                     archived: scenario.archived,
-                    archivedReturnable: scenario.archivedReturnable
+                    archivedReturnable: scenario.archivedReturnable,
+                    units: NO_UNITS
                 })
             },
             liveLimit: async () => scenario.limit,
+            liveLimits: async () => ({ listing: scenario.limit, units: { COMPLEX: 0, HOTEL: 0 } }),
             billing: { coverage: async () => ({ covered: scenario.covered, sources: [] }) }
         });
         const result = await runDailyCoverageReconciler({ ports: h.ports });
@@ -156,7 +168,8 @@ describe('TEST:V6:7 daily coverage reconciler', () => {
                     publishedAnyFamily: 2,
                     unpublishedByBilling: 0,
                     archived: 2,
-                    archivedReturnable: 0
+                    archivedReturnable: 0,
+                    units: NO_UNITS
                 })
             }
         });
@@ -231,5 +244,87 @@ describe('TEST:V6:7 daily coverage reconciler', () => {
         });
         const result = await runDailyCoverageReconciler({ ports: h.ports });
         expect(result).toMatchObject({ pairsRead: 1, complete: true, pinged: false });
+    });
+
+    it.each([
+        { label: 'more units than the cap', units: { published: 3, usingCap: 3 }, cap: 2, runs: 1 },
+        { label: 'units without a cap in the plan', units: { published: 1 }, cap: 0, runs: 1 },
+        { label: 'stored units and room', units: { stored: 1, usingCap: 1 }, cap: 2, runs: 1 },
+        { label: 'stored units and no room', units: { stored: 1, usingCap: 2 }, cap: 2, runs: 0 },
+        { label: 'a hidden listing and room', units: { hiddenListings: 1 }, cap: 2, runs: 1 },
+        {
+            label: 'an unlimited cap',
+            units: { published: 9, usingCap: 9 },
+            cap: UNLIMITED_LIMIT_VALUE,
+            runs: 0
+        },
+        {
+            label: 'an unlimited cap with stored units',
+            units: { stored: 1 },
+            cap: UNLIMITED_LIMIT_VALUE,
+            runs: 1
+        },
+        { label: 'units within the cap', units: { published: 2, usingCap: 2 }, cap: 2, runs: 0 }
+    ])('HOS-55 $label: recalculates $runs times', async ({ units, cap, runs }) => {
+        const pair = { userId: 'owner', vertical: VerticalEnum.ACCOMMODATION } as const;
+        for (const family of ['COMPLEX', 'HOTEL'] as const) {
+            const h = ports({
+                population: {
+                    listOwnerVerticals: async () => ({ items: [pair], next: null }),
+                    listPartnerUsers: async () => ({ items: [], next: null })
+                },
+                reader: {
+                    summarize: async () => ({
+                        published: 0,
+                        publishedAnyFamily: 0,
+                        unpublishedByBilling: 0,
+                        archived: 0,
+                        archivedReturnable: 0,
+                        units: { ...NO_UNITS, [family]: { ...NO_UNIT, ...units } }
+                    })
+                },
+                liveLimits: async () => ({
+                    listing: null,
+                    units: { COMPLEX: 0, HOTEL: 0, [family]: cap }
+                })
+            });
+            expect(await runDailyCoverageReconciler({ ports: h.ports })).toMatchObject({
+                ran: runs,
+                complete: true
+            });
+        }
+    });
+
+    it('HOS-55 one listing or the photo step that fails does not stop the rest', async () => {
+        const pair = { userId: 'owner', vertical: VerticalEnum.ACCOMMODATION } as const;
+        const recompute = vi.fn(async ({ listingId }: { readonly listingId: string }) => {
+            if (listingId === 'bad') throw new Error('recompute failed');
+            return { changed: true };
+        });
+        const revalidate = vi.fn(async () => {});
+        const h = ports({
+            population: {
+                listOwnerVerticals: async () => ({ items: [pair], next: null }),
+                listPartnerUsers: async () => ({ items: [], next: null })
+            },
+            unitDerived: { listListingIds: async () => ['bad', 'good'], recompute },
+            unitPhotos: {
+                archiveSurplus: async () => {
+                    throw new Error('photos failed');
+                }
+            },
+            afterCommit: {
+                emitCoverageChanged: async () => {},
+                invalidateUser: async () => {},
+                revalidate
+            }
+        });
+        const result = await runDailyCoverageReconciler({ ports: h.ports });
+        expect(result).toMatchObject({ derivedFixed: 1, complete: false, pinged: false });
+        expect(result.failures).toHaveLength(2);
+        expect(revalidate).toHaveBeenCalledWith({
+            vertical: VerticalEnum.ACCOMMODATION,
+            listingIds: ['good']
+        });
     });
 });

@@ -54,6 +54,8 @@ export function getListingPublicationPorts(options?: {
         readonly userId: string;
         readonly vertical: PublicationVertical;
     }) => Promise<number | null>;
+    /** As `liveLimit`, for the caps of units of complexes and hotels. */
+    readonly liveUnitLimit?: Parameters<typeof buildUnitPublicationPorts>[0]['liveUnitLimit'];
     /** Receives the client of the locked transaction, before the work runs (`conversion-ports.ts`). */
     readonly onTransaction?: (tx: DrizzleClient) => void;
 }): {
@@ -176,7 +178,11 @@ export function getListingPublicationPorts(options?: {
                         });
                     },
                     ...buildTrialStartReader({ client: tx }),
-                    ...buildUnitPublicationPorts({ tx, effectiveSet: access.effectiveSet }),
+                    ...buildUnitPublicationPorts({
+                        tx,
+                        effectiveSet: access.effectiveSet,
+                        liveUnitLimit: options?.liveUnitLimit
+                    }),
                     async enqueueRestitutionNotice(input) {
                         const [owner] = await tx
                             .select({ email: users.email })

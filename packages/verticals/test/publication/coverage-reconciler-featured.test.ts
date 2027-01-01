@@ -64,10 +64,20 @@ function harness(
                 publishedAnyFamily: published,
                 unpublishedByBilling: 0,
                 archived: 0,
-                archivedReturnable: 0
+                archivedReturnable: 0,
+                units: {
+                    COMPLEX: { published: 0, stored: 0, usingCap: 0, hiddenListings: 0 },
+                    HOTEL: { published: 0, stored: 0, usingCap: 0, hiddenListings: 0 }
+                }
             })
         },
         liveLimit: async () => 2,
+        liveLimits: async () => ({ listing: 2, units: { COMPLEX: 0, HOTEL: 0 } }),
+        unitDerived: {
+            listListingIds: async () => [],
+            recompute: async () => ({ changed: false })
+        },
+        unitPhotos: { archiveSurplus: async () => ({ archived: 0 }) },
         billing: { coverage: async () => ({ covered: true, sources: [coverageSource] }) },
         presence: {
             liveKeys: async () => [],
@@ -211,6 +221,10 @@ describe('HOS-1718 the daily reconciler is the net for the listing featured flag
             ran: 0,
             lowered: 0,
             restored: 0,
+            unitsStored: 0,
+            unitsReturned: 0,
+            derivedFixed: 0,
+            photosArchived: 0,
             partnerChecked: 0,
             partnerInvalidated: 0,
             failures: [],

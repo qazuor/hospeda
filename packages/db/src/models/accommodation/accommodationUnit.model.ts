@@ -9,6 +9,7 @@ import {
 } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { DbError } from '../../utils/error.ts';
+import { hasRestorableArchiveOrigin } from '../listing/restorable-archive.sql.ts';
 
 /**
  * Model of `accommodation_unit`: one real cabin, apartment or room, with its own calendar (HOS-55).
@@ -132,8 +133,12 @@ export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUni
 
     /**
      * Counts the units that use the owner's cap of a family: the published ones, in service or not,
-     * of their published listings, and of the ones that billing took down only because every
-     * published unit is out of service. Those keep their place.
+     * of their published listings, and of the ones that billing took down, or that were archived
+     * from a status that may come back, only because every published unit is out of service. Those
+     * keep their place.
+     *
+     * It does not know whether a hidden listing lacks something to come back: the publication
+     * rules leave those out on top of this.
      *
      * @param input.ownerId - The owner of the listings.
      * @param input.family - The family the cap is about.
@@ -186,8 +191,12 @@ export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUni
         readonly ownerId: string;
         readonly tx?: DrizzleClient;
     }): Promise<
-        (Pick<SelectAccommodationUnit, 'id' | 'firstPublishedAt'> & {
+        (Pick<
+            SelectAccommodationUnit,
+            'id' | 'firstPublishedAt' | 'accommodationId' | 'unitGroupId'
+        > & {
             readonly family: AccommodationFamily;
+            readonly publicationStatus: string;
         })[]
     > {
         const db = this.getClient(tx);
@@ -196,7 +205,10 @@ export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUni
                 .select({
                     id: accommodationUnits.id,
                     firstPublishedAt: accommodationUnits.firstPublishedAt,
-                    family: accommodations.family
+                    accommodationId: accommodationUnits.accommodationId,
+                    unitGroupId: accommodationUnits.unitGroupId,
+                    family: accommodations.family,
+                    publicationStatus: accommodations.publicationStatus
                 })
                 .from(accommodationUnits)
                 .innerJoin(
@@ -213,6 +225,83 @@ export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUni
                 error instanceof Error ? error.message : String(error)
             );
         }
+    }
+
+    /**
+     * Counts the units the daily reconciler compares with the caps, per family, over the listings
+     * that take part in the distribution of the cap: published, hidden by billing, or archived from
+     * a status that may come back.
+     *
+     * @param input.ownerId - The owner of the listings.
+     * @param input.tx - Optional transaction client.
+     */
+    async summarizeCoverage({
+        ownerId,
+        tx
+    }: {
+        readonly ownerId: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<
+        readonly {
+            readonly family: AccommodationFamily;
+            /** `PUBLISHED` units, whether guests see them or not. */
+            readonly published: number;
+            readonly stored: number;
+            /** Hidden or archived listings with a unit that may come back. */
+            readonly hiddenListings: number;
+        }[]
+    > {
+        const db = this.getClient(tx);
+        try {
+            const hidden = sql`${accommodations.publicationStatus} <> 'PUBLISHED'`;
+            return await db
+                .select({
+                    family: accommodations.family,
+                    published: sql<number>`count(*) FILTER (WHERE ${accommodationUnits.status} = 'PUBLISHED')::int`,
+                    stored: sql<number>`count(*) FILTER (WHERE ${accommodationUnits.status} = 'STORED')::int`,
+                    hiddenListings: sql<number>`count(DISTINCT ${accommodations.id}) FILTER (WHERE ${hidden})::int`
+                })
+                .from(accommodationUnits)
+                .innerJoin(
+                    accommodations,
+                    eq(accommodations.id, accommodationUnits.accommodationId)
+                )
+                .where(
+                    and(
+                        eq(accommodations.ownerId, ownerId),
+                        ne(accommodations.family, 'SINGLE'),
+                        isNull(accommodations.deletedAt),
+                        isNull(accommodationUnits.deletedAt),
+                        inArray(accommodationUnits.status, ['PUBLISHED', 'STORED']),
+                        or(
+                            inArray(accommodations.publicationStatus, [
+                                'PUBLISHED',
+                                'UNPUBLISHED_BY_BILLING'
+                            ]),
+                            and(
+                                eq(accommodations.publicationStatus, 'ARCHIVED'),
+                                this.mayComeBack()
+                            )
+                        )
+                    )
+                )
+                .groupBy(accommodations.family);
+        } catch (error) {
+            throw new DbError(
+                this.entityName,
+                'summarizeCoverage',
+                { ownerId },
+                error instanceof Error ? error.message : String(error)
+            );
+        }
+    }
+
+    /** The archive of the joined listing came from a status that lets it return. */
+    private mayComeBack() {
+        return hasRestorableArchiveOrigin({
+            entityType: 'accommodation',
+            entityId: sql`${accommodations.id}::text`
+        });
     }
 
     /** Which units use the owner's cap: the only place that decides it. The web repeats it to explain the count (`resolvePlanUse`). */
@@ -253,7 +342,10 @@ export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUni
             or(
                 eq(accommodations.publicationStatus, 'PUBLISHED'),
                 and(
-                    eq(accommodations.publicationStatus, 'UNPUBLISHED_BY_BILLING'),
+                    or(
+                        eq(accommodations.publicationStatus, 'UNPUBLISHED_BY_BILLING'),
+                        and(eq(accommodations.publicationStatus, 'ARCHIVED'), this.mayComeBack())
+                    ),
                     not(hasOperative)
                 )
             )
