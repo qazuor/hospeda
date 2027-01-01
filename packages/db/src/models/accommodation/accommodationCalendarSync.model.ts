@@ -797,16 +797,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
         const sync = accommodationCalendarSync;
 
         try {
-            const where = and(
-                isNull(accommodations.deletedAt),
-                isNull(sync.remoteDeletionPendingAt),
-                status === undefined ? undefined : eq(sync.lastSyncStatus, status),
-                provider === undefined ? undefined : eq(sync.provider, provider),
-                accommodationId === undefined
-                    ? undefined
-                    : eq(sync.accommodationId, accommodationId),
-                isActive === undefined ? undefined : eq(sync.isActive, isActive)
-            );
+            const where = adminCalendarFilter({ status, provider, accommodationId, isActive });
             const onAccommodation = eq(accommodations.id, sync.accommodationId);
             const [totals] = await db
                 .select({ total: count() })
@@ -856,6 +847,40 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             throw new DbError(this.entityName, 'listForAdmin', logContext, err.message);
         }
     }
+    /** Counts active errors using the same visibility rules as the filtered admin list. */
+    async countActiveErrors({ tx }: { readonly tx?: DrizzleClient } = {}): Promise<{
+        readonly count: number;
+        readonly oldestAt: Date | null;
+    }> {
+        const sync = accommodationCalendarSync;
+        const [result] = await this.getClient(tx)
+            .select({
+                count: count(),
+                oldestAt: sql<Date | null>`min(${sync.lastSyncAt})`.mapWith(sync.lastSyncAt)
+            })
+            .from(sync)
+            .innerJoin(accommodations, eq(accommodations.id, sync.accommodationId))
+            .where(adminCalendarFilter({ status: CalendarSyncStatusEnum.ERROR, isActive: true }));
+        if (!result) throw new Error('Calendar error aggregate unavailable');
+        return result;
+    }
+}
+
+function adminCalendarFilter({
+    status,
+    provider,
+    accommodationId,
+    isActive
+}: CalendarConnectionAdminFilter) {
+    const sync = accommodationCalendarSync;
+    return and(
+        isNull(accommodations.deletedAt),
+        isNull(sync.remoteDeletionPendingAt),
+        status === undefined ? undefined : eq(sync.lastSyncStatus, status),
+        provider === undefined ? undefined : eq(sync.provider, provider),
+        accommodationId === undefined ? undefined : eq(sync.accommodationId, accommodationId),
+        isActive === undefined ? undefined : eq(sync.isActive, isActive)
+    );
 }
 
 /** An address with a scheme, or a bare `host/path` one, up to the next space. */

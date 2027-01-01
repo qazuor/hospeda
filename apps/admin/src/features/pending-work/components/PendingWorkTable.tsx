@@ -79,6 +79,7 @@ function QueueRows({
                                             dateTime={queue.oldestAt ?? undefined}
                                             title={age.title}
                                         >
+                                            {'ageLabel' in entry ? `${t(entry.ageLabel)}: ` : null}
                                             {age.label}
                                             {'approximateAge' in entry && entry.approximateAge
                                                 ? ` ${t('admin-pages.pendingWork.approximateAge')}`
