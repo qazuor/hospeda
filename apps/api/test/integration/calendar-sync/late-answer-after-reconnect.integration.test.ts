@@ -206,17 +206,30 @@ describe('state changes after the provider responds (HOS-4082)', () => {
             errorMessage: mark
         });
     };
-    const afterOccupancy = (work: () => Promise<unknown>) => {
+    /**
+     * Starts a change once the days are written and before the outcome is. Both are one
+     * transaction, so the change waits for it (HOS-4102).
+     */
+    const startAfterOccupancy = (work: () => Promise<unknown>) => {
         const original = accommodationOccupancyModel.replaceFutureSyncOccupancy.bind(
             accommodationOccupancyModel
         );
+        const change: { done?: Promise<unknown> } = {};
         vi.spyOn(accommodationOccupancyModel, 'replaceFutureSyncOccupancy').mockImplementationOnce(
             async (...args) => {
                 const result = await original(...args);
-                await work();
+                change.done = work();
+                await vi.waitFor(async () => {
+                    const { rows } = await getDb().execute(
+                        sql`SELECT count(*)::int AS waiting FROM pg_stat_activity
+                            WHERE datname = current_database() AND wait_event_type = 'Lock'`
+                    );
+                    expect(rows[0]?.waiting).toBe(1);
+                });
                 return result;
             }
         );
+        return change;
     };
 
     it('preserves a revocation failure when a token failure arrives after disconnect', async () => {
@@ -231,18 +244,22 @@ describe('state changes after the provider responds (HOS-4082)', () => {
         expect(await readRow()).toMatchObject({ isActive: false, lastErrorMessage: mark });
     });
 
-    it('preserves a revocation failure after occupancy and before success', async () => {
+    it('preserves a revocation failure that arrives between the days and the success', async () => {
         await connect('old', HOUR);
-        afterOccupancy(disconnectAndMark);
-        expect(await sync()).toMatchObject({ status: 'skipped' });
+        const change = startAfterOccupancy(disconnectAndMark);
+        expect(await sync()).toMatchObject({ status: 'ok' });
+        await change.done;
         expect(await readRow()).toMatchObject({ isActive: false, lastErrorMessage: mark });
     });
 
-    it('does not mark a reconnected credential successful after occupancy', async () => {
+    it('a reconnect between the days and the success stays pending, and syncs next', async () => {
         await connect('old', HOUR);
-        afterOccupancy(() => connect('new', HOUR));
-        expect(await sync()).toMatchObject({ status: 'skipped' });
-        expect(await readRow()).toMatchObject({ lastSyncStatus: 'PENDING', lastSyncAt: null });
+        const change = startAfterOccupancy(() => connect('new', HOUR));
+        expect(await sync()).toMatchObject({ status: 'ok' });
+        await change.done;
+        expect(await readRow()).toMatchObject({ lastSyncStatus: 'PENDING' });
+        expect(await sweep()).toEqual(SYNCED);
+        expect(await importedEvents()).toEqual(['stay-new']);
     });
 
     it('does not use a refreshed token that could not be saved', async () => {

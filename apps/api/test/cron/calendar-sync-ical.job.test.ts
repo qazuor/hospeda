@@ -99,7 +99,8 @@ describe('calendar-sync-ical job', () => {
         expect(mockSyncAccommodationIcalCalendar).toHaveBeenCalledWith({
             accommodationId: 'acc-b',
             unitId: 'unit-b',
-            provider: 'BOOKING'
+            provider: 'BOOKING',
+            signal: expect.any(AbortSignal)
         });
     });
 

@@ -50,6 +50,7 @@ import type {
     IcalCredential,
     IcalProvider
 } from '../../../src/services/ical-calendar/ical-credential.repository.js';
+import { apiLogger } from '../../../src/utils/logger.js';
 
 // ---------------------------------------------------------------------------
 // Hoisted mocks
@@ -59,7 +60,7 @@ const {
     mockGetIcalCredential,
     mockFetchAndParseIcsFeed,
     mockUpdateSyncState,
-    mockFindConnectionById,
+    mockUnitFindById,
     mockReplaceFutureSyncOccupancy,
     mockSendNotification,
     mockUserFindById,
@@ -68,7 +69,7 @@ const {
     mockGetIcalCredential: vi.fn(),
     mockFetchAndParseIcsFeed: vi.fn(),
     mockUpdateSyncState: vi.fn().mockResolvedValue(null),
-    mockFindConnectionById: vi.fn(),
+    mockUnitFindById: vi.fn(),
     mockReplaceFutureSyncOccupancy: vi.fn(),
     mockSendNotification: vi.fn().mockResolvedValue(undefined),
     mockUserFindById: vi.fn(),
@@ -93,16 +94,19 @@ vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
     buildGoogleFeedDigest: ({ calendarId }: { calendarId: string }) => `digest:${calendarId}`
 }));
 
+/** The transaction that both writes of a good sync share. */
+const TX = vi.hoisted(() => ({ name: 'tx' }));
 vi.mock('@repo/db', () => ({
+    withTransaction: async (run: (tx: unknown) => Promise<unknown>) => run(TX),
     accommodationCalendarSyncModel: {
-        updateSyncState: mockUpdateSyncState,
-        findById: mockFindConnectionById
+        updateSyncState: mockUpdateSyncState
     },
     accommodationOccupancyModel: {
         replaceFutureSyncOccupancy: mockReplaceFutureSyncOccupancy
     },
     userModel: { findById: mockUserFindById },
-    accommodationModel: { findById: mockAccommodationFindById }
+    accommodationModel: { findById: mockAccommodationFindById },
+    accommodationUnitModel: { findById: mockUnitFindById }
 }));
 
 vi.mock('../../../src/utils/notification-helper.js', () => ({
@@ -162,11 +166,10 @@ describe('ical-calendar-sync.service', () => {
     // Real occurrence: PR #2817, shard 2/5, file duration 10514ms.
     beforeEach(() => {
         vi.clearAllMocks();
-        mockUpdateSyncState.mockResolvedValue({ id: 'conn-1' });
         // Default: connection was previously OK — a fresh failure is a
         // genuine OK/PENDING → ERROR transition, so tests that don't care
         // about Fix A2 specifically still see the notification fire.
-        mockFindConnectionById.mockResolvedValue({ lastSyncStatus: 'OK' });
+        mockUpdateSyncState.mockResolvedValue({ id: 'conn-1', previousSyncStatus: 'OK' });
         mockReplaceFutureSyncOccupancy.mockResolvedValue({ removed: 0, inserted: 0 });
         mockSendNotification.mockResolvedValue(undefined);
         mockUserFindById.mockResolvedValue(HOST_USER);
@@ -209,7 +212,8 @@ describe('ical-calendar-sync.service', () => {
                 })
             ).toEqual({ status: 'skipped', reason: 'credential-changed' });
             expect(mockUpdateSyncState).toHaveBeenCalledWith(
-                expect.objectContaining({ credentialMark: buildCredential().credentialMark })
+                expect.objectContaining({ credentialMark: buildCredential().credentialMark }),
+                TX
             );
             expect(mockCompleteFeedDigest).not.toHaveBeenCalled();
         });
@@ -268,29 +272,38 @@ describe('ical-calendar-sync.service', () => {
                 fromDate: `${todayFromDate.slice(0, 7)}-01`,
                 today: todayFromDate
             });
-            expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith({
-                accommodationId: ACCOMMODATION_ID,
-                unitId: null,
-                source: 'AIRBNB',
-                fromDate: todayFromDate,
-                // The service maps the parser's `title` onto the model's `eventTitle` (HOS-175).
-                rows: [
-                    {
-                        date: todayFromDate,
-                        externalEventId: 'evt-1@airbnb.com',
-                        eventTitle: 'Reserved'
-                    },
-                    { date: '2026-08-01', externalEventId: 'evt-2@airbnb.com', eventTitle: null }
-                ],
-                createdById: 'host-1',
-                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: null }
-            });
+            expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith(
+                {
+                    accommodationId: ACCOMMODATION_ID,
+                    unitId: null,
+                    source: 'AIRBNB',
+                    fromDate: todayFromDate,
+                    // The service maps the parser's `title` onto the model's `eventTitle` (HOS-175).
+                    rows: [
+                        {
+                            date: todayFromDate,
+                            externalEventId: 'evt-1@airbnb.com',
+                            eventTitle: 'Reserved'
+                        },
+                        {
+                            date: '2026-08-01',
+                            externalEventId: 'evt-2@airbnb.com',
+                            eventTitle: null
+                        }
+                    ],
+                    createdById: 'host-1',
+                    credentialMark: { accessTokenIv: 'iv', refreshTokenIv: null },
+                    runStartedAt: expect.any(Date)
+                },
+                TX
+            );
             expect(mockUpdateSyncState).toHaveBeenCalledWith(
                 expect.objectContaining({
                     connectionId: 'conn-1',
                     lastSyncStatus: 'OK',
                     lastErrorMessage: null
-                })
+                }),
+                TX
             );
             expect(result).toEqual({ status: 'ok', removed: 1, inserted: 2 });
             expect(mockSendNotification).not.toHaveBeenCalled();
@@ -311,7 +324,8 @@ describe('ical-calendar-sync.service', () => {
             });
 
             expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith(
-                expect.objectContaining({ source: provider })
+                expect.objectContaining({ source: provider }),
+                TX
             );
             expect(mockGetIcalCredential).toHaveBeenCalledWith({
                 accommodationId: ACCOMMODATION_ID,
@@ -443,7 +457,7 @@ describe('ical-calendar-sync.service', () => {
                 kind: 'fetch_error',
                 message: 'DNS resolution failed'
             });
-            mockSendNotification.mockRejectedValue(new Error('email transport down'));
+            mockSendNotification.mockRejectedValue(new Error('cannot send to host@example.com'));
 
             // Act
             const result = await syncAccommodationIcalCalendar({
@@ -451,6 +465,11 @@ describe('ical-calendar-sync.service', () => {
                 unitId: null,
                 provider: OccupancySourceEnum.AIRBNB
             });
+
+            // The log says what failed, never to whom (HOS-4102).
+            await vi.waitFor(() => expect(apiLogger.warn).toHaveBeenCalled());
+            expect(vi.mocked(apiLogger.warn).mock.calls[0]?.[0]).toMatchObject({ error: 'Error' });
+            expect(JSON.stringify(vi.mocked(apiLogger.warn).mock.calls)).not.toContain('@');
 
             // Assert — the sync's own error result is unaffected.
             expect(result).toEqual({
@@ -465,7 +484,7 @@ describe('ical-calendar-sync.service', () => {
         it('should notify on the first failure (prior status OK)', async () => {
             // Arrange
             mockGetIcalCredential.mockResolvedValue(buildCredential());
-            mockFindConnectionById.mockResolvedValue({ lastSyncStatus: 'OK' });
+            mockUpdateSyncState.mockResolvedValue({ id: 'conn-1', previousSyncStatus: 'OK' });
             mockFetchAndParseIcsFeed.mockResolvedValue({
                 ok: false,
                 kind: 'fetch_error',
@@ -489,7 +508,7 @@ describe('ical-calendar-sync.service', () => {
         it('should notify on the first failure (prior status PENDING — freshly connected)', async () => {
             // Arrange
             mockGetIcalCredential.mockResolvedValue(buildCredential());
-            mockFindConnectionById.mockResolvedValue({ lastSyncStatus: 'PENDING' });
+            mockUpdateSyncState.mockResolvedValue({ id: 'conn-1', previousSyncStatus: 'PENDING' });
             mockFetchAndParseIcsFeed.mockResolvedValue({
                 ok: false,
                 kind: 'fetch_error',
@@ -514,7 +533,7 @@ describe('ical-calendar-sync.service', () => {
             // Arrange — the connection is already in ERROR from a previous
             // cron pass; this run fails again on the still-broken feed.
             mockGetIcalCredential.mockResolvedValue(buildCredential());
-            mockFindConnectionById.mockResolvedValue({ lastSyncStatus: 'ERROR' });
+            mockUpdateSyncState.mockResolvedValue({ id: 'conn-1', previousSyncStatus: 'ERROR' });
             mockFetchAndParseIcsFeed.mockResolvedValue({
                 ok: false,
                 kind: 'fetch_error',
@@ -544,22 +563,45 @@ describe('ical-calendar-sync.service', () => {
             expect(mockSendNotification).not.toHaveBeenCalled();
         });
 
-        it('should read the status of its own connection before recording the failure', async () => {
+        it('says nothing when the failure could not be recorded (HOS-4102)', async () => {
             mockGetIcalCredential.mockResolvedValue(buildCredential());
-            mockFindConnectionById.mockResolvedValue({ lastSyncStatus: 'OK' });
+            mockUpdateSyncState.mockRejectedValue(new Error('no connection'));
             mockFetchAndParseIcsFeed.mockResolvedValue({
                 ok: false,
                 kind: 'parse_error',
                 message: 'bad ics'
             });
 
-            await syncAccommodationIcalCalendar({
+            const result = await syncAccommodationIcalCalendar({
                 accommodationId: ACCOMMODATION_ID,
                 unitId: null,
                 provider: OccupancySourceEnum.BOOKING
             });
 
-            expect(mockFindConnectionById).toHaveBeenCalledWith('conn-1');
+            expect(result.status).toBe('error');
+            expect(mockUserFindById).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('inside a sweep (HOS-4102)', () => {
+        it('records a feed that never answers once the caller gives up', async () => {
+            mockGetIcalCredential.mockResolvedValue(buildCredential());
+            mockFetchAndParseIcsFeed.mockReturnValue(new Promise(() => undefined));
+            const limit = new AbortController();
+
+            const running = syncAccommodationIcalCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                provider: OccupancySourceEnum.AIRBNB,
+                signal: limit.signal
+            });
+            await vi.waitFor(() => expect(mockFetchAndParseIcsFeed).toHaveBeenCalled());
+            limit.abort();
+
+            expect(await running).toMatchObject({ status: 'error', kind: 'fetch_error' });
+            expect(mockUpdateSyncState).toHaveBeenCalledWith(
+                expect.objectContaining({ lastSyncStatus: 'ERROR' })
+            );
         });
     });
 

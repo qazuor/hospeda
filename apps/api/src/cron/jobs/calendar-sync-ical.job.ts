@@ -22,25 +22,33 @@
  * FUTURE occupancy row for that `(accommodation, provider)` via
  * `replaceFutureSyncOccupancy`, and an iCal feed is a full snapshot by nature,
  * so re-running always converges to the same end-state (wasteful, never
- * corrupting). With a 6-hour cadence and in-process node-cron (which will not
- * start a new run while the previous promise is pending), an actual overlap is
- * not reachable in practice.
+ * corrupting). The scheduler never overlaps two runs of a job (`noOverlap`), but
+ * a manual run or the owner's "sync now" can: of two syncs of one connection,
+ * the one that began first writes nothing once the other one ended (HOS-4102).
+ *
+ * ## Time (HOS-4102)
+ *
+ * The three providers go in ONE list, the most overdue first, and run several at
+ * once under a budget. See `calendar-sync-runner.ts`.
  *
  * ## Failure isolation
  *
  * `syncAccommodationIcalCalendar` never throws for operational failures — it
  * records ERROR sync-state, notifies the host, and returns a discriminated
- * result. Each iteration is ALSO wrapped defensively so an unexpected throw on
- * one connection can never abort the whole sweep.
+ * result. The runner ALSO catches an unexpected throw of one connection, so it
+ * can never abort the whole sweep.
  *
  * @module cron/jobs/calendar-sync-ical
  */
 
 import { accommodationCalendarSyncModel } from '@repo/db';
 import { OccupancySourceEnum } from '@repo/schemas';
+import {
+    runCalendarSyncs,
+    sortMostOverdueFirst
+} from '../../services/calendar-sync/calendar-sync-runner.js';
 import { syncAccommodationIcalCalendar } from '../../services/ical-calendar/ical-calendar-sync.service.js';
 import type { IcalProvider } from '../../services/ical-calendar/ical-credential.repository.js';
-import { hideQueryValues } from '../../utils/hide-query-values.js';
 import type { CronJobDefinition } from '../types.js';
 
 /** The three providers whose connections are stored as iCal feeds. */
@@ -72,14 +80,15 @@ export const calendarSyncIcalJob: CronJobDefinition = {
 
         try {
             const perProvider = await Promise.all(
-                ICAL_PROVIDERS.map(async (provider) => ({
-                    provider,
-                    connections: await accommodationCalendarSyncModel.findAllActiveByProvider({
+                ICAL_PROVIDERS.map(async (provider) => {
+                    const active = await accommodationCalendarSyncModel.findAllActiveByProvider({
                         provider
-                    })
-                }))
+                    });
+                    return active.map((connection) => ({ ...connection, provider }));
+                })
             );
-            const totalConnections = perProvider.reduce((n, p) => n + p.connections.length, 0);
+            const connections = sortMostOverdueFirst({ connections: perProvider.flat() });
+            const totalConnections = connections.length;
 
             if (dryRun) {
                 const durationMs = Date.now() - startedAt.getTime();
@@ -93,46 +102,25 @@ export const calendarSyncIcalJob: CronJobDefinition = {
                 };
             }
 
-            let ok = 0;
-            let errors = 0;
-            let skipped = 0;
             let inserted = 0;
             let removed = 0;
-            const failures: string[] = [];
-
-            for (const { provider, connections } of perProvider) {
-                for (const connection of connections) {
-                    try {
-                        const result = await syncAccommodationIcalCalendar({
-                            accommodationId: connection.accommodationId,
-                            unitId: connection.unitId,
-                            provider
-                        });
-
-                        if (result.status === 'ok') {
-                            ok += 1;
-                            inserted += result.inserted;
-                            removed += result.removed;
-                        } else if (result.status === 'error') {
-                            errors += 1;
-                            failures.push(
-                                `${connection.accommodationId} [${provider}]: [${result.kind}] ${result.message}`
-                            );
-                        } else {
-                            skipped += 1;
-                        }
-                    } catch (perError) {
-                        // Defensive: syncAccommodationIcalCalendar is designed not to
-                        // throw for operational failures, but a programmer error on one
-                        // row must not abort the whole sweep.
-                        errors += 1;
-                        const message = hideQueryValues({ error: perError }).message;
-                        failures.push(
-                            `${connection.accommodationId} [${provider}]: [threw] ${message}`
-                        );
+            const { ok, errors, skipped, deferred, failures } = await runCalendarSyncs({
+                connections,
+                startedAt,
+                syncOne: async ({ connection: { accommodationId, unitId, provider }, signal }) => {
+                    const result = await syncAccommodationIcalCalendar({
+                        accommodationId,
+                        unitId,
+                        provider,
+                        signal
+                    });
+                    if (result.status === 'ok') {
+                        inserted += result.inserted;
+                        removed += result.removed;
                     }
+                    return result;
                 }
-            }
+            });
 
             const durationMs = Date.now() - startedAt.getTime();
 
@@ -149,6 +137,7 @@ export const calendarSyncIcalJob: CronJobDefinition = {
                 ok,
                 errors,
                 skipped,
+                deferred,
                 inserted,
                 removed,
                 durationMs
@@ -156,11 +145,11 @@ export const calendarSyncIcalJob: CronJobDefinition = {
 
             return {
                 success: errors === 0,
-                message: `Synced ${ok}/${totalConnections} iCal connection(s) (${errors} error(s), ${skipped} skipped)`,
+                message: `Synced ${ok}/${totalConnections} iCal connection(s) (${errors} error(s), ${skipped} skipped, ${deferred} deferred)`,
                 processed: ok,
                 errors,
                 durationMs,
-                details: { ok, errors, skipped, inserted, removed, failures }
+                details: { ok, errors, skipped, deferred, inserted, removed, failures }
             };
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : String(error);

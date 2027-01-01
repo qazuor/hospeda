@@ -405,6 +405,18 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
                     providerLabel: 'Airbnb',
                     reconnectUrl: `${SAMPLE_SITE_URL}/es/mi-cuenta/propiedades/ejemplo/editar`
                 }
+            },
+            {
+                id: 'unit',
+                label: 'Feed roto de una unidad',
+                input: {
+                    ...SAMPLE_RECIPIENT,
+                    type: NotificationType.ACCOMMODATION_CALENDAR_FEED_BROKEN,
+                    accommodationName: 'Cabañas del Río (ejemplo)',
+                    unitName: 'Cabaña Ceibo',
+                    providerLabel: 'Booking.com',
+                    reconnectUrl: `${SAMPLE_SITE_URL}/es/mi-cuenta/propiedades/ejemplo/editar/calendario?unitId=ejemplo#calendar-sync`
+                }
             }
         ]
     }),

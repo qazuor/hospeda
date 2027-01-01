@@ -53,16 +53,17 @@
  * Fix A2)
  *
  * The cron re-runs every 6h. A feed that STAYS broken must not re-email the
- * host on every single pass forever — that is spam, not a signal. Before
- * recording the failure (which overwrites `lastSyncStatus`), this service
- * reads the connection's CURRENT (pre-failure) `lastSyncStatus`. The
- * broken-feed notification is only dispatched when that prior status was NOT
- * already `ERROR` — i.e. exactly on the transition INTO the broken state.
+ * host on every single pass forever — that is spam, not a signal. The write
+ * that records the failure answers the status it replaced, and the notification
+ * is only dispatched when that status was NOT already `ERROR` — i.e. exactly on
+ * the transition INTO the broken state. It is the write that decides, not a
+ * read before it, so two runs that fail at once send one email (HOS-4102).
  * A second, third, ... Nth consecutive failure still records `ERROR` +
  * `lastErrorMessage` (so the connection status/UI stays accurate and the
  * cron's own outcome accounting is unaffected) but sends no further email
  * until the feed recovers (`OK`) or the host reconnects (`PENDING`) and
- * breaks again.
+ * breaks again. The state is of ONE connection, so the failure of a unit never
+ * hides the failure of another.
  *
  * @module services/ical-calendar/ical-calendar-sync.service
  */
@@ -70,14 +71,13 @@
 import {
     accommodationCalendarSyncModel,
     accommodationModel,
-    accommodationOccupancyModel,
-    type CredentialMark,
+    accommodationUnitModel,
     userModel
 } from '@repo/db';
 import { NotificationType } from '@repo/notifications';
 import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { env } from '../../utils/env.js';
-import { hideQueryValues } from '../../utils/hide-query-values.js';
+import { hideQueryValues, nameFailure } from '../../utils/hide-query-values.js';
 import { apiLogger } from '../../utils/logger.js';
 import { sendNotification } from '../../utils/notification-helper.js';
 import { completeFeedDigest } from '../calendar-sync/calendar-duplicate-check.js';
@@ -86,8 +86,17 @@ import {
     getMonthStartInMarketTimezone,
     getTodayInMarketTimezone
 } from '../calendar-sync/date-range.js';
+import {
+    type SavedCalendar,
+    type SyncRunOrigin,
+    saveSyncedCalendar
+} from '../calendar-sync/save-synced-calendar.js';
 import { getIcalCredential, type IcalProvider } from './ical-credential.repository.js';
-import { fetchAndParseIcsFeed, type IcalParseFailure } from './ical-parser.js';
+import {
+    fetchAndParseIcsFeed,
+    type IcalParseFailure,
+    type IcalParseResult
+} from './ical-parser.js';
 
 /**
  * Human-readable label for each {@link IcalProvider}, used in the host-facing
@@ -134,12 +143,25 @@ export type IcalCalendarSyncResult =
  * straight to the sync panel instead of landing at the top of the editor
  * page.
  *
- * @param accommodationId - The accommodation whose editor page to link to.
+ * The calendars of the units are in the calendar section. `unitId` names the one
+ * that failed, for the panel of a unit (U8.3); until then the page ignores it.
+ *
+ * @param input.accommodationId - The accommodation whose editor page to link to.
+ * @param input.unitId - The unit whose calendar failed, or `null` for a common listing.
  * @returns The full reconnect URL, ending in `#calendar-sync`.
  */
-function buildReconnectUrl(accommodationId: string): string {
+function buildReconnectUrl({
+    accommodationId,
+    unitId
+}: {
+    readonly accommodationId: string;
+    readonly unitId: string | null;
+}): string {
     const siteUrl = env.HOSPEDA_SITE_URL ?? 'https://hospeda.com.ar';
-    return `${siteUrl}/es/mi-cuenta/propiedades/${accommodationId}/editar#calendar-sync`;
+    const editorUrl = `${siteUrl}/es/mi-cuenta/propiedades/${accommodationId}/editar`;
+    return unitId === null
+        ? `${editorUrl}#calendar-sync`
+        : `${editorUrl}/calendario?unitId=${unitId}#calendar-sync`;
 }
 
 /**
@@ -158,24 +180,25 @@ function buildReconnectUrl(accommodationId: string): string {
  * and persisted before this is called.
  *
  * @param params.accommodationId - The accommodation whose feed failed.
+ * @param params.unitId - The unit of the feed, which the email names, or `null`.
  * @param params.provider - The iCal provider (`AIRBNB` / `BOOKING` / `OTHER`).
  * @param params.hostUserId - The host who connected this feed (the recipient).
  * @param params.kind - The parse/fetch failure classification (logging only — never sent to the host).
- * @param params.message - Human-readable failure detail (logging only — never sent to the host).
  */
 function notifyHostOfBrokenFeed(params: {
     readonly accommodationId: string;
+    readonly unitId: string | null;
     readonly provider: IcalProvider;
     readonly hostUserId: string;
     readonly kind: IcalParseFailure['kind'];
-    readonly message: string;
 }): void {
-    const { accommodationId, provider, hostUserId, kind, message } = params;
+    const { accommodationId, unitId, provider, hostUserId, kind } = params;
 
     void (async () => {
-        const [host, accommodation] = await Promise.all([
+        const [host, accommodation, unit] = await Promise.all([
             userModel.findById(hostUserId),
-            accommodationModel.findById(accommodationId)
+            accommodationModel.findById(accommodationId),
+            unitId === null ? null : accommodationUnitModel.findById(unitId)
         ]);
 
         if (!host?.email) {
@@ -194,20 +217,18 @@ function notifyHostOfBrokenFeed(params: {
             recipientName: host.displayName ?? host.firstName ?? host.email,
             userId: hostUserId,
             accommodationName,
+            ...(unit?.name ? { unitName: unit.name } : {}),
             providerLabel: ICAL_PROVIDER_LABELS[provider],
-            reconnectUrl: buildReconnectUrl(accommodationId)
+            reconnectUrl: buildReconnectUrl({ accommodationId, unitId })
         });
     })().catch((notificationError: unknown) => {
         apiLogger.warn(
             {
                 accommodationId,
+                unitId,
                 provider,
                 kind,
-                message,
-                error:
-                    notificationError instanceof Error
-                        ? notificationError.message
-                        : String(notificationError)
+                error: nameFailure({ error: notificationError })
             },
             'ical-calendar-sync: failed to send broken-feed host notification (non-fatal)'
         );
@@ -221,6 +242,13 @@ interface ConnectionRef {
     readonly connectionId: string;
 }
 
+/** What {@link recordFailure} wrote. */
+interface RecordedFailure {
+    readonly result: IcalCalendarSyncResult;
+    /** Whether this very write took the connection to `ERROR`. */
+    readonly becameBroken: boolean;
+}
+
 const DISCARDED = { status: 'skipped', reason: 'credential-changed' } as const;
 
 /**
@@ -228,26 +256,27 @@ const DISCARDED = { status: 'skipped', reason: 'credential-changed' } as const;
  * the matching error result. Never throws.
  *
  * @param connection - The connection whose sync failed.
- * @param credentialMark - The credential used by the attempt.
+ * @param source - What the attempt read.
  * @param kind - Failure classification for the caller.
  * @param message - Human-readable failure detail.
- * @returns The `error` {@link IcalCalendarSyncResult}.
+ * @returns The `error` result, or {@link DISCARDED} when the attempt arrived late.
  */
 const recordFailure = async (
     connection: ConnectionRef,
-    credentialMark: CredentialMark,
+    source: SyncRunOrigin,
     kind: IcalParseFailure['kind'] | 'unknown',
     message: string
-): Promise<IcalCalendarSyncResult> => {
+): Promise<RecordedFailure> => {
+    const result = { status: 'error', kind, message } as const;
     try {
         const row = await accommodationCalendarSyncModel.updateSyncState({
+            ...source,
             connectionId: connection.connectionId,
-            credentialMark,
-            lastSyncAt: new Date(),
             lastSyncStatus: CalendarSyncStatusEnum.ERROR,
             lastErrorMessage: message
         });
-        if (row === null) return DISCARDED;
+        if (row === null) return { result: DISCARDED, becameBroken: false };
+        return { result, becameBroken: row.previousSyncStatus !== CalendarSyncStatusEnum.ERROR };
     } catch (persistError) {
         apiLogger.error(
             {
@@ -256,8 +285,35 @@ const recordFailure = async (
             },
             'ical-calendar-sync: failed to persist ERROR sync state'
         );
+        return { result, becameBroken: false };
     }
-    return { status: 'error', kind, message };
+};
+
+/**
+ * Waits for a feed until the caller gives up. The request has its own timeout, but resolving the
+ * host of the address does not, and a run that never ends would never be recorded (HOS-4102).
+ */
+const untilGivenUp = async (
+    reading: Promise<IcalParseResult>,
+    signal: AbortSignal | undefined
+): Promise<IcalParseResult> => {
+    if (signal === undefined) return reading;
+    const gaveUp: IcalParseFailure = {
+        ok: false,
+        kind: 'fetch_error',
+        message: 'The feed took too long to answer'
+    };
+    if (signal.aborted) return gaveUp;
+    let giveUp: () => void = () => undefined;
+    const limit = new Promise<IcalParseResult>((resolve) => {
+        giveUp = () => resolve(gaveUp);
+    });
+    signal.addEventListener('abort', giveUp, { once: true });
+    try {
+        return await Promise.race([reading, limit]);
+    } finally {
+        signal.removeEventListener('abort', giveUp);
+    }
 };
 
 /**
@@ -267,6 +323,7 @@ const recordFailure = async (
  * @param params.accommodationId - The accommodation whose connection to sync.
  * @param params.unitId - The unit of the connection, or `null` for a common listing.
  * @param params.provider - The iCal provider to sync (`AIRBNB` / `BOOKING` / `OTHER`).
+ * @param params.signal - Gives up on the feed when it aborts; the failure is recorded.
  * @returns A discriminated {@link IcalCalendarSyncResult}. Never throws for
  * operational failures — the outcome is also persisted on the connection.
  *
@@ -281,8 +338,10 @@ export const syncAccommodationIcalCalendar = async (params: {
     readonly accommodationId: string;
     readonly unitId: string | null;
     readonly provider: IcalProvider;
+    readonly signal?: AbortSignal;
 }): Promise<IcalCalendarSyncResult> => {
-    const { accommodationId, unitId, provider } = params;
+    const { accommodationId, unitId, provider, signal } = params;
+    const runStartedAt = new Date();
 
     const credential = await getIcalCredential({ accommodationId, unitId, provider });
     if (credential === null) {
@@ -291,7 +350,9 @@ export const syncAccommodationIcalCalendar = async (params: {
     if (!credential.isActive) {
         return { status: 'skipped', reason: 'inactive' };
     }
-    const { connectionId } = credential;
+    const { connectionId, credentialMark } = credential;
+    // The address of a feed is its credential, so the mark covers it too.
+    const source = { credentialMark, lastSyncAt: runStartedAt };
     const connection = { accommodationId, provider, connectionId };
 
     // Same "today in the AR market zone" anchor Google Calendar sync uses —
@@ -304,88 +365,65 @@ export const syncAccommodationIcalCalendar = async (params: {
     const fromDate = getTodayInMarketTimezone();
     const importFromDate = getMonthStartInMarketTimezone({ today: fromDate });
 
-    const parseResult = await fetchAndParseIcsFeed({
-        feedUrl: credential.feedUrl,
-        fromDate: importFromDate,
-        today: fromDate
-    });
+    const parseResult = await untilGivenUp(
+        fetchAndParseIcsFeed({
+            feedUrl: credential.feedUrl,
+            fromDate: importFromDate,
+            today: fromDate
+        }),
+        signal
+    );
 
     if (!parseResult.ok) {
-        // Read the PRE-failure status before recordFailure overwrites it —
-        // the notification only fires on the OK/PENDING → ERROR transition
-        // (Fix A2), never on every consecutive failed cron pass.
-        const priorConnection = await accommodationCalendarSyncModel.findById(connectionId);
-        const wasAlreadyInError = priorConnection?.lastSyncStatus === CalendarSyncStatusEnum.ERROR;
-
-        const failure = await recordFailure(
-            connection,
-            credential.credentialMark,
-            parseResult.kind,
-            parseResult.message
-        );
-
-        if (failure.status === 'error' && !wasAlreadyInError) {
+        const { kind, message } = parseResult;
+        const { result, becameBroken } = await recordFailure(connection, source, kind, message);
+        if (becameBroken) {
             notifyHostOfBrokenFeed({
                 accommodationId,
+                unitId,
                 provider,
                 hostUserId: credential.createdById,
-                kind: parseResult.kind,
-                message: parseResult.message
+                kind
             });
         }
-        return failure;
+        return result;
     }
 
-    let removed: number;
-    let inserted: number;
+    let written: SavedCalendar;
     try {
-        const written = await accommodationOccupancyModel.replaceFutureSyncOccupancy({
-            accommodationId,
-            unitId,
-            source: provider,
-            fromDate,
-            // Map the parser's `title` onto the model's `eventTitle` column (HOS-175).
-            rows: parseResult.rows.map((row) => ({
-                date: row.date,
-                externalEventId: row.externalEventId,
-                eventTitle: row.title
-            })),
-            createdById: credential.createdById,
-            credentialMark: credential.credentialMark
+        written = await saveSyncedCalendar({
+            connectionId,
+            origin: source,
+            days: {
+                accommodationId,
+                unitId,
+                source: provider,
+                fromDate,
+                // Map the parser's `title` onto the model's `eventTitle` column (HOS-175).
+                rows: parseResult.rows.map((row) => ({
+                    date: row.date,
+                    externalEventId: row.externalEventId,
+                    eventTitle: row.title
+                })),
+                createdById: credential.createdById
+            }
         });
-        if (written.aborted === true) {
-            return {
-                status: 'skipped',
-                reason: written.unitDeleted === true ? 'unit-deleted' : 'credential-changed'
-            };
-        }
-        ({ removed, inserted } = written);
     } catch (error) {
-        return recordFailure(
-            connection,
-            credential.credentialMark,
-            'unknown',
-            hideQueryValues({ error }).message
-        );
+        const { message } = hideQueryValues({ error });
+        return (await recordFailure(connection, source, 'unknown', message)).result;
     }
-
-    const synced = await accommodationCalendarSyncModel.updateSyncState({
-        connectionId,
-        credentialMark: credential.credentialMark,
-        lastSyncAt: new Date(),
-        lastSyncStatus: CalendarSyncStatusEnum.OK,
-        lastErrorMessage: null
-    });
-    if (synced === null) return DISCARDED;
+    if (!written.saved) {
+        return written.unitDeleted ? { status: 'skipped', reason: 'unit-deleted' } : DISCARDED;
+    }
 
     if (!credential.hasFeedDigest) {
         await completeFeedDigest({
             ...connection,
             externalCalendarId: null,
-            credentialMark: credential.credentialMark,
+            credentialMark,
             resolveDigest: () => buildIcalFeedDigest({ feedUrl: credential.feedUrl })
         });
     }
 
-    return { status: 'ok', removed, inserted };
+    return { status: 'ok', removed: written.removed, inserted: written.inserted };
 };
