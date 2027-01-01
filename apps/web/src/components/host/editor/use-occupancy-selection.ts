@@ -22,6 +22,7 @@
  * direction), far beyond any real stay.
  */
 
+import type { OccupancySourceEnum } from '@repo/schemas';
 import { useCallback, useState } from 'react';
 import { accommodationOccupancyApi } from '@/lib/api/endpoints-protected';
 import { visibleApiMessage } from '@/lib/api-errors';
@@ -30,6 +31,7 @@ import { buildDateRangeKeys, type DateKey } from '@/lib/calendar/occupancy-calen
 import { groupOccupancyRowsByDate } from '@/lib/calendar/occupancy-row-grouping';
 import type { TranslationFn } from '@/lib/i18n';
 import type { OccupancyEventEditSave } from './OccupancyEventEditDialog.client';
+import { releaseOccupancy, useReleasableSources } from './occupancy-release';
 import type { UseOccupancyMonthResult } from './use-occupancy-month';
 
 /** Input of {@link useOccupancySelection}. */
@@ -42,6 +44,8 @@ export interface UseOccupancySelectionInput {
     readonly setOccupancyByDate: UseOccupancyMonthResult['setOccupancyByDate'];
     /** Re-fetches the viewed month after an edit or a delete. */
     readonly reload: () => void;
+    /** Rows of the viewed month; their reload re-reads the selection. */
+    readonly occupancyByDate: UseOccupancyMonthResult['occupancyByDate'];
 }
 
 /** What {@link useOccupancySelection} returns. */
@@ -54,7 +58,12 @@ export interface UseOccupancySelectionResult {
     readonly submitError: string | null;
     readonly handleDayClick: (dateKey: DateKey) => void;
     readonly handleCancelSelection: () => void;
-    readonly handleApply: (isBlocked: boolean) => Promise<void>;
+    readonly handleBlock: () => Promise<void>;
+    /** Synced sources of disconnected calendars inside the selection. */
+    readonly releasableSources: readonly OccupancySourceEnum[];
+    readonly isReleasingSelection: boolean;
+    /** Frees those sources on the selected days; manual blocks stay. */
+    readonly handleReleaseSelection: () => Promise<void>;
     readonly editingEvent: OccupancyEvent | null;
     readonly setEditingEvent: (event: OccupancyEvent | null) => void;
     readonly editSubmitting: boolean;
@@ -64,6 +73,10 @@ export interface UseOccupancySelectionResult {
     readonly handleEditClose: () => void;
     readonly viewingEvent: OccupancyEvent | null;
     readonly setViewingEvent: (event: OccupancyEvent | null) => void;
+    readonly releaseSubmitting: boolean;
+    readonly releaseError: string | null;
+    /** Frees the viewed event of a calendar no longer connected (HOS-4609). */
+    readonly handleRelease: () => Promise<void>;
 }
 
 /**
@@ -76,7 +89,8 @@ export function useOccupancySelection({
     accommodationId,
     t,
     setOccupancyByDate,
-    reload
+    reload,
+    occupancyByDate
 }: UseOccupancySelectionInput): UseOccupancySelectionResult {
     const [pendingStart, setPendingStart] = useState<DateKey | null>(null);
     const [selection, setSelection] = useState<readonly DateKey[] | null>(null);
@@ -112,47 +126,85 @@ export function useOccupancySelection({
         setSubmitError(null);
     }, []);
 
-    const handleApply = useCallback(
-        async (isBlocked: boolean) => {
-            if (!selection || selection.length === 0) return;
+    const handleBlock = useCallback(async () => {
+        if (!selection || selection.length === 0) return;
 
-            setIsSubmitting(true);
-            setSubmitError(null);
+        setIsSubmitting(true);
+        setSubmitError(null);
 
-            const result = await accommodationOccupancyApi.batchToggle({
-                id: accommodationId,
-                dates: selection,
-                isBlocked,
-                note: isBlocked && note.trim() ? note.trim() : undefined
+        const result = await accommodationOccupancyApi.batchToggle({
+            id: accommodationId,
+            dates: selection,
+            isBlocked: true,
+            note: note.trim() ? note.trim() : undefined
+        });
+
+        if (result.ok) {
+            // Response covers EVERY row (any source) for the requested
+            // dates, so delete-then-repopulate per date stays accurate.
+            const grouped = groupOccupancyRowsByDate({ rows: result.data.occupancy });
+            setOccupancyByDate((prev) => {
+                const next = { ...prev };
+                for (const dateKey of selection) {
+                    delete next[dateKey];
+                }
+                return { ...next, ...grouped };
             });
+            setSelection(null);
+            setPendingStart(null);
+            setNote('');
+        } else {
+            setSubmitError(
+                visibleApiMessage({ error: result.error }) ||
+                    t(
+                        'host.properties.editor.calendar.applyError',
+                        'No pudimos actualizar el calendario. Intentá de nuevo.'
+                    )
+            );
+        }
+        setIsSubmitting(false);
+    }, [selection, accommodationId, note, t, setOccupancyByDate]);
 
-            if (result.ok) {
-                // Response covers EVERY row (any source) for the requested
-                // dates, so delete-then-repopulate per date stays accurate.
-                const grouped = groupOccupancyRowsByDate({ rows: result.data.occupancy });
-                setOccupancyByDate((prev) => {
-                    const next = { ...prev };
-                    for (const dateKey of selection) {
-                        delete next[dateKey];
-                    }
-                    return { ...next, ...grouped };
-                });
-                setSelection(null);
-                setPendingStart(null);
-                setNote('');
-            } else {
-                setSubmitError(
-                    visibleApiMessage({ error: result.error }) ||
-                        t(
-                            'host.properties.editor.calendar.applyError',
-                            'No pudimos actualizar el calendario. Intentá de nuevo.'
-                        )
-                );
-            }
-            setIsSubmitting(false);
-        },
-        [selection, accommodationId, note, t, setOccupancyByDate]
-    );
+    const releasableSources = useReleasableSources({
+        accommodationId,
+        selection,
+        occupancyByDate
+    });
+    const [isReleasingSelection, setIsReleasingSelection] = useState(false);
+
+    const handleReleaseSelection = useCallback(async () => {
+        if (!selection || releasableSources.length === 0) return;
+
+        setIsReleasingSelection(true);
+        setSubmitError(null);
+
+        const result = await releaseOccupancy({
+            accommodationId,
+            dates: selection,
+            sources: releasableSources
+        });
+
+        if (result.ok && !result.reconnected) {
+            setSelection(null);
+            setPendingStart(null);
+            setNote('');
+        } else {
+            setSubmitError(
+                result.ok
+                    ? t(
+                          'host.properties.editor.calendar.reconnectedError',
+                          'Ese calendario está conectado de nuevo, así que esos días no se liberaron.'
+                      )
+                    : visibleApiMessage({ error: result.error }) ||
+                          t(
+                              'host.properties.editor.calendar.eventDetails.releaseError',
+                              'No pudimos liberar estos días. Intentá de nuevo.'
+                          )
+            );
+        }
+        reload();
+        setIsReleasingSelection(false);
+    }, [selection, releasableSources, accommodationId, t, reload]);
 
     const handleEditSave = useCallback(
         async ({ newStartDate, newEndDate, note: newNote }: OccupancyEventEditSave) => {
@@ -191,8 +243,8 @@ export function useOccupancySelection({
         setEditSubmitting(true);
         setEditError(null);
 
-        // Deleting a manual event = unblocking its full date range (only the
-        // MANUAL rows are removed server-side; any sync rows are left in place).
+        // Deleting a manual event = unblocking its full date range (without
+        // `sources` only the MANUAL rows are removed; synced rows stay).
         const result = await accommodationOccupancyApi.batchToggle({
             id: accommodationId,
             dates: buildDateRangeKeys({
@@ -217,6 +269,53 @@ export function useOccupancySelection({
         setEditSubmitting(false);
     }, [editingEvent, accommodationId, t, reload]);
 
+    const [releaseSubmitting, setReleaseSubmitting] = useState(false);
+    const [releaseError, setReleaseError] = useState<string | null>(null);
+
+    // Opening or closing the detail dialog drops the previous attempt's error.
+    const handleViewEvent = useCallback((event: OccupancyEvent | null) => {
+        setReleaseError(null);
+        setViewingEvent(event);
+    }, []);
+
+    const handleRelease = useCallback(async () => {
+        if (!viewingEvent) return;
+        setReleaseSubmitting(true);
+        setReleaseError(null);
+
+        const result = await releaseOccupancy({
+            accommodationId,
+            dates: buildDateRangeKeys({
+                startKey: viewingEvent.startKey,
+                endKey: viewingEvent.endKey
+            }),
+            sources: [viewingEvent.source]
+        });
+
+        if (result.ok && !result.reconnected) {
+            setViewingEvent(null);
+        } else if (result.ok) {
+            // Connected again: the dialog stays, without the release button.
+            setViewingEvent({ ...viewingEvent, isReleasable: false });
+            setReleaseError(
+                t(
+                    'host.properties.editor.calendar.reconnectedError',
+                    'Ese calendario está conectado de nuevo, así que esos días no se liberaron.'
+                )
+            );
+        } else {
+            setReleaseError(
+                visibleApiMessage({ error: result.error }) ||
+                    t(
+                        'host.properties.editor.calendar.eventDetails.releaseError',
+                        'No pudimos liberar estos días. Intentá de nuevo.'
+                    )
+            );
+        }
+        reload();
+        setReleaseSubmitting(false);
+    }, [viewingEvent, accommodationId, t, reload]);
+
     const handleEditClose = useCallback(() => {
         setEditingEvent(null);
         setEditError(null);
@@ -231,7 +330,10 @@ export function useOccupancySelection({
         submitError,
         handleDayClick,
         handleCancelSelection,
-        handleApply,
+        handleBlock,
+        releasableSources,
+        isReleasingSelection,
+        handleReleaseSelection,
         editingEvent,
         setEditingEvent,
         editSubmitting,
@@ -240,6 +342,9 @@ export function useOccupancySelection({
         handleEditDelete,
         handleEditClose,
         viewingEvent,
-        setViewingEvent
+        setViewingEvent: handleViewEvent,
+        releaseSubmitting,
+        releaseError,
+        handleRelease
     };
 }

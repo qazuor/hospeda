@@ -3,9 +3,10 @@
  * @description Read-only detail dialog for a SYNC-sourced occupancy block.
  *
  * The manual counterpart is `OccupancyEventEditDialog`, which edits and deletes.
- * This one deliberately does neither: a block that came from a connected
- * calendar is not the host's to change here — the next sync run would simply
- * write it back. It answers one question instead: **why is this day blocked?**
+ * This one never edits: a block that came from a connected calendar is not the
+ * host's to change here — the next sync run would simply write it back. It
+ * answers one question instead: **why is this day blocked?** When the calendar
+ * is no longer connected (HOS-4609) it also offers to free those days.
  *
  * ## Why it exists
  *
@@ -49,6 +50,8 @@ export interface ViewableOccupancyEvent {
     readonly title: string | null;
     /** Human-readable provider name, already localised by the caller. */
     readonly sourceLabel: string;
+    /** Its calendar is no longer connected, so the host may free it. */
+    readonly isReleasable?: boolean;
 }
 
 /** Props for OccupancyEventDetailsDialog. */
@@ -60,17 +63,24 @@ export interface OccupancyEventDetailsDialogProps {
     /** Formats a `YYYY-MM-DD` key for display in the active locale. */
     readonly formatDateKey: (dateKey: string) => string;
     readonly onClose: () => void;
+    /** Frees the whole event. Only offered when `event.isReleasable`. */
+    readonly onRelease?: () => void;
+    readonly isReleasing?: boolean;
+    readonly releaseError?: string | null;
 }
 
 /**
- * Read-only "why is this blocked?" dialog for an imported occupancy block.
+ * "Why is this blocked?" dialog for an imported occupancy block.
  */
 export function OccupancyEventDetailsDialog({
     isOpen,
     t,
     event,
     formatDateKey,
-    onClose
+    onClose,
+    onRelease,
+    isReleasing = false,
+    releaseError = null
 }: OccupancyEventDetailsDialogProps) {
     const titleId = useId();
 
@@ -140,14 +150,46 @@ export function OccupancyEventDetailsDialog({
                 </dl>
 
                 <p className={styles.detailsHelp}>
-                    {t(
-                        'host.properties.editor.calendar.eventDetails.help',
-                        'Este bloqueo llegó desde un calendario que conectaste, así que no se edita desde acá: la próxima sincronización volvería a crearlo. Para liberar estos días, borrá o cambiá el evento en el calendario de origen, o desconectá ese calendario.'
-                    )}
+                    {event.isReleasable
+                        ? t(
+                              'host.properties.editor.calendar.eventDetails.helpDisconnected',
+                              'Este bloqueo llegó desde un calendario que ya no está conectado. Podés liberar estos días desde acá.'
+                          )
+                        : t(
+                              'host.properties.editor.calendar.eventDetails.help',
+                              'Este bloqueo llegó desde un calendario que conectaste, así que no se edita desde acá: la próxima sincronización volvería a crearlo. Para liberar estos días, borrá o cambiá el evento en el calendario de origen, o desconectá ese calendario.'
+                          )}
                 </p>
+                {releaseError && (
+                    <div
+                        className={styles.error}
+                        role="alert"
+                    >
+                        {releaseError}
+                    </div>
+                )}
             </DialogBody>
             <DialogFooter>
-                <div className={styles.editFooterActions}>
+                <div
+                    className={
+                        event.isReleasable ? styles.editFooterSpread : styles.editFooterActions
+                    }
+                >
+                    {event.isReleasable && (
+                        <button
+                            type="button"
+                            className={styles.deleteButton}
+                            onClick={onRelease}
+                            disabled={isReleasing}
+                        >
+                            {isReleasing
+                                ? t(
+                                      'host.properties.editor.calendar.unblockingAction',
+                                      'Liberando...'
+                                  )
+                                : t('host.properties.editor.calendar.unblockAction', 'Liberar')}
+                        </button>
+                    )}
                     <button
                         type="button"
                         className={styles.cancelButton}
