@@ -111,6 +111,10 @@ export const EXPECTED_ROUTES: Readonly<Record<string, ExpectedRoute>> = {
         permission: 'MAINTENANCE_MODE_WRITE',
         renders: '<DeadlinesScreen'
     },
+    '_authed/clientes/suscriptores.tsx': {
+        permission: 'BILLING_SUBSCRIPTION_INSPECT',
+        renders: '<SubscribersScreen'
+    },
     '_authed/clientes/complementos.tsx': {
         permission: 'BILLING_PUBLISH_ADDON_VERSION',
         renders: '<AddonCatalogScreen'
