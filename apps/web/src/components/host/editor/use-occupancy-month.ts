@@ -10,7 +10,7 @@
  * grouped by date.
  */
 
-import type { AccommodationOccupancy } from '@repo/schemas';
+import type { OwnerAccommodationOccupancy } from '@repo/schemas';
 import {
     type Dispatch,
     type SetStateAction,
@@ -32,7 +32,7 @@ import { groupOccupancyRowsByDate } from '@/lib/calendar/occupancy-row-grouping'
 import { webLogger } from '@/lib/logger';
 
 /** Occupancy rows of the viewed month, grouped by date key. */
-export type OccupancyByDate = Readonly<Record<DateKey, readonly AccommodationOccupancy[]>>;
+export type OccupancyByDate = Readonly<Record<DateKey, readonly OwnerAccommodationOccupancy[]>>;
 
 /** Input of {@link useOccupancyMonth}. */
 export interface UseOccupancyMonthInput {

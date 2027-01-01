@@ -556,3 +556,150 @@ describe('CalendarSection', () => {
         });
     });
 });
+
+describe('CalendarSection, days of a disconnected calendar (HOS-4609)', () => {
+    const releasable = { ...GOOGLE_ROW, isReleasable: true };
+
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(TODAY);
+        mockList.mockReset().mockResolvedValue({ ok: true, data: { occupancy: [releasable] } });
+        mockBatchToggle.mockReset().mockResolvedValue({ ok: true, data: { occupancy: [] } });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    const dayButton = () => screen.findByRole('button', { name: /^22 de julio de 2026/ });
+
+    it('keeps a connected calendar day disabled', async () => {
+        mockList.mockResolvedValue({ ok: true, data: { occupancy: [GOOGLE_ROW] } });
+        render(
+            <CalendarSection
+                locale="es"
+                accommodationId={ACC_ID}
+            />
+        );
+
+        expect(await dayButton()).toBeDisabled();
+    });
+
+    it('frees the day from its button', async () => {
+        render(
+            <CalendarSection
+                locale="es"
+                accommodationId={ACC_ID}
+            />
+        );
+
+        const day = await dayButton();
+        expect(day).toBeEnabled();
+        await userEvent.click(day);
+        await userEvent.click(day);
+        await userEvent.click(await screen.findByRole('button', { name: 'Liberar' }));
+
+        expect(mockBatchToggle).toHaveBeenCalledWith({
+            id: ACC_ID,
+            dates: ['2026-07-22'],
+            isBlocked: false,
+            sources: [OccupancySourceEnum.GOOGLE_CALENDAR]
+        });
+    });
+
+    it('frees the whole event from its dialog, naming its source', async () => {
+        render(
+            <CalendarSection
+                locale="es"
+                accommodationId={ACC_ID}
+            />
+        );
+        await dayButton();
+
+        await userEvent.click(screen.getByRole('button', { name: /^Día bloqueado/ }));
+        await userEvent.click(
+            within(screen.getByRole('dialog')).getByRole('button', { name: 'Liberar' })
+        );
+
+        expect(mockBatchToggle).toHaveBeenCalledWith({
+            id: ACC_ID,
+            dates: ['2026-07-22'],
+            isBlocked: false,
+            sources: [OccupancySourceEnum.GOOGLE_CALENDAR]
+        });
+    });
+
+    it('never names MANUAL, so a manual block inside the range survives', async () => {
+        const rows = [
+            { ...releasable, id: 'd20', date: '2026-07-20' },
+            { ...MANUAL_ROW, id: 'm22', date: '2026-07-22', note: 'Reservado' },
+            { ...releasable, id: 'd25', date: '2026-07-25' }
+        ];
+        mockList.mockResolvedValue({ ok: true, data: { occupancy: rows } });
+        mockBatchToggle.mockResolvedValue({ ok: true, data: { occupancy: [rows[1]] } });
+        render(
+            <CalendarSection
+                locale="es"
+                accommodationId={ACC_ID}
+            />
+        );
+
+        await userEvent.click(await screen.findByRole('button', { name: /^20 de julio de 2026/ }));
+        await userEvent.click(screen.getByRole('button', { name: /^25 de julio de 2026/ }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Liberar' }));
+
+        expect(mockBatchToggle).toHaveBeenCalledWith(
+            expect.objectContaining({ sources: [OccupancySourceEnum.GOOGLE_CALENDAR] })
+        );
+        // The manual block survived, and that is not reported as a reconnection.
+        expect(screen.queryByText(/conectado de nuevo/)).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Liberar' })).not.toBeInTheDocument();
+    });
+
+    it('offers to free a range whose releasable days are in a month no longer on screen', async () => {
+        mockList.mockImplementation(async ({ from, to }: { from: string; to: string }) => ({
+            ok: true,
+            data: {
+                occupancy: [releasable].filter((row) => row.date >= from && row.date < to)
+            }
+        }));
+        render(
+            <CalendarSection
+                locale="es"
+                accommodationId={ACC_ID}
+            />
+        );
+
+        await userEvent.click(await screen.findByRole('button', { name: /^21 de julio de 2026/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Mes siguiente/ }));
+        await userEvent.click(await screen.findByRole('button', { name: /^10 de agosto de 2026/ }));
+
+        expect(await screen.findByRole('button', { name: 'Liberar' })).toBeInTheDocument();
+    });
+
+    it.each([
+        'range',
+        'dialog'
+    ])('says the calendar is connected again when the %s release deletes nothing', async (path) => {
+        mockBatchToggle.mockResolvedValue({ ok: true, data: { occupancy: [GOOGLE_ROW] } });
+        render(
+            <CalendarSection
+                locale="es"
+                accommodationId={ACC_ID}
+            />
+        );
+        const day = await dayButton();
+        if (path === 'range') {
+            await userEvent.click(day);
+            await userEvent.click(day);
+        } else {
+            await userEvent.click(screen.getByRole('button', { name: /^Día bloqueado/ }));
+        }
+        const readsBefore = mockList.mock.calls.length;
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Liberar' }));
+
+        expect(await screen.findByText(/conectado de nuevo/)).toBeInTheDocument();
+        expect(mockList.mock.calls.length).toBeGreaterThan(readsBefore);
+    });
+});

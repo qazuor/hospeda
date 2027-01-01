@@ -171,7 +171,7 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: center;
+    justify-content: flex-start;
     gap: var(--space-2);
     box-sizing: border-box;
     block-size: 100%;
@@ -188,6 +188,11 @@
 
 .tileLabel {
     overflow-wrap: anywhere;
+}
+
+/* The lock line can be long on a two-column phone grid: let it wrap. */
+.lockPill {
+    white-space: normal;
 }
 
 /* The one expandable list, big and labelled (board C-host-4). */

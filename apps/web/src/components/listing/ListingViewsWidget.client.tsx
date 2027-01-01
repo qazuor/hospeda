@@ -36,7 +36,6 @@ import { EntityTypeEnum, type ListingTrafficStatsEntityType } from '@repo/schema
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
 import { Disclosure } from '@/components/account/ui/Disclosure';
-import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
 import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
@@ -382,42 +381,57 @@ export function ListingViewsWidget({
                 )}
 
                 {state.status === 'ready' && state.rows.length > 0 && (
-                    <ul
-                        className={styles.list}
+                    <table
+                        className={styles.table}
                         data-testid="listing-views-list"
                     >
-                        {state.rows.map((row) => (
-                            <li
-                                key={row.id}
-                                className={styles.row}
-                                data-testid="listing-views-row"
-                            >
-                                <span className={styles.rowName}>{row.name}</span>
-                                <KeyValueList
-                                    items={[
-                                        {
-                                            key: 'unique',
-                                            label: t('listing.owner.list.views.unique', 'únicos'),
-                                            value: (
-                                                <span data-testid="listing-views-unique">
-                                                    {row.unique.toLocaleString(locale)}
-                                                </span>
-                                            )
-                                        },
-                                        {
-                                            key: 'total',
-                                            label: t('listing.owner.list.views.total', 'totales'),
-                                            value: (
-                                                <span data-testid="listing-views-total">
-                                                    {row.total.toLocaleString(locale)}
-                                                </span>
-                                            )
-                                        }
-                                    ]}
-                                />
-                            </li>
-                        ))}
-                    </ul>
+                        <thead>
+                            <tr>
+                                <th scope="col">
+                                    {t('listing.owner.list.views.listing', 'Publicación')}
+                                </th>
+                                <th
+                                    scope="col"
+                                    className={styles.number}
+                                >
+                                    {t('listing.owner.list.views.unique', 'Visitantes únicos')}
+                                </th>
+                                <th
+                                    scope="col"
+                                    className={styles.number}
+                                >
+                                    {t('listing.owner.list.views.total', 'Vistas totales')}
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {state.rows.map((row) => (
+                                <tr
+                                    key={row.id}
+                                    data-testid="listing-views-row"
+                                >
+                                    <th
+                                        scope="row"
+                                        className={styles.rowName}
+                                    >
+                                        {row.name}
+                                    </th>
+                                    <td
+                                        className={styles.number}
+                                        data-testid="listing-views-unique"
+                                    >
+                                        {row.unique.toLocaleString(locale)}
+                                    </td>
+                                    <td
+                                        className={styles.number}
+                                        data-testid="listing-views-total"
+                                    >
+                                        {row.total.toLocaleString(locale)}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 )}
 
                 {chartVerticals.length > 0 && (

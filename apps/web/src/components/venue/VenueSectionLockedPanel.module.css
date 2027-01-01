@@ -43,6 +43,11 @@
     gap: var(--space-3, 1rem);
 }
 
+/* An empty locked section shows the lock alone, with no leftover gap. */
+.readOnly:empty {
+    display: none;
+}
+
 .actions {
     display: flex;
     justify-content: flex-start;

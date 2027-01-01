@@ -51,8 +51,22 @@ describe('BusinessLinesField — TEST:5.6:2 (AC:5:1)', () => {
         renderField({ type: 'HELADERIA', selected: ['food'] });
 
         expect(screen.queryByRole('checkbox', { name: /nightlife/ })).toBeNull();
-        expect(screen.getAllByRole('checkbox')).toHaveLength(1);
-        expect(screen.getByRole('checkbox', { name: /food/ })).toBeChecked();
+    });
+
+    it('shows the only admitted line as fixed data, with no checkbox or keep-one hint', () => {
+        const onChange = vi.fn();
+        renderField({ type: 'HELADERIA', selected: ['food'], onChange });
+
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(screen.getByTestId('business-line-food-fixed')).toHaveTextContent('food');
+        expect(screen.queryByText(/al menos un rubro/)).toBeNull();
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps the checkbox when the only admitted line is not selected yet', () => {
+        renderField({ type: 'HELADERIA', selected: [] });
+
+        expect(screen.getByRole('checkbox', { name: /food/ })).not.toBeChecked();
     });
 
     it('keeps nightlife available for a RESTAURANT while only food is selected', () => {

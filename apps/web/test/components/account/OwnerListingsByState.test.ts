@@ -41,6 +41,13 @@ describe('D6 shared owner list', () => {
         expect(source).toContain('<OwnerListingCard {...Astro.props} />');
         expect(source).not.toContain('resolvePropertyCardActions');
     });
+    it('offers «Descargar ficha» in the card menu of a published venue or experience only', () => {
+        const card = read('components/account/OwnerListingCard.astro');
+        expect(card).toMatch(
+            /const brochure =\s*listing &&[\s\S]*?\.kind === 'published'[\s\S]*?: undefined;/
+        );
+        expect(card).toContain('brochure={brochure}');
+    });
     it.each([
         'es',
         'en',

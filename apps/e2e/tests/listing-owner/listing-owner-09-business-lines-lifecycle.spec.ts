@@ -282,7 +282,7 @@ test.describe('HOS-1859 business-line lifecycle @p0 @listing-owner', () => {
             { waitUntil: 'load' }
         );
         await waitForListingEditorHydration({ page });
-        await expect(page.getByTestId('business-line-nightlife')).toBeDisabled();
+        await expect(page.getByTestId('business-line-nightlife-fixed')).toBeVisible();
     });
 
     test('AC:5:6 owner who removed food sees the menu summary and can empty it but not edit it @p0 @listing-owner', async ({

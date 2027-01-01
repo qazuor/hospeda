@@ -10,7 +10,7 @@
  */
 
 import { PublicationStatusEnum } from '@repo/schemas';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ListingActions } from '../../../src/components/listing/ListingActions.client';
 import type { OwnerListingSummaryWithState } from '../../../src/lib/listing/owner-listings';
@@ -116,12 +116,10 @@ describe('ListingActions', () => {
         });
 
         /*
-         * HOS-2688. The QR sheet used to ride in this menu; it now has a page
-         * of its own, linked from the card's «⋯» menu (OwnerListingCard). The
-         * downloads menu keeps the brochure only, and the published branch
-         * never mounts the QR panel.
+         * HOS-2688 moved the QR to its own page, and the brochure download now
+         * lives in the card's «⋯» menu (`PropertyCardMenu`).
          */
-        it('no longer offers the QR in the downloads menu of a published listing', () => {
+        it('offers no downloads or QR in the body of a published listing', () => {
             render(
                 <ListingActions
                     listing={buildListing({
@@ -134,11 +132,7 @@ describe('ListingActions', () => {
             );
 
             expect(screen.queryByTestId('listing-qr-sheet')).not.toBeInTheDocument();
-            fireEvent.click(
-                screen.getByRole('button', { name: 'listing.owner.downloads.forListing' })
-            );
-            expect(screen.queryByRole('menuitem', { name: 'common.qrSheet.download' })).toBeNull();
-            expect(screen.queryByRole('menuitem', { name: /viewQr/ })).toBeNull();
+            expect(screen.queryByRole('button')).toBeNull();
         });
     });
 

@@ -70,7 +70,7 @@ import { InputGroup } from '@/components/account/ui/InputGroup';
 import { Select } from '@/components/account/ui/Select';
 import { Tabs } from '@/components/account/ui/Tabs';
 import { TextInput } from '@/components/account/ui/TextInput';
-import { formatMonthYearLabel } from '@/lib/format-utils';
+import { formatDate } from '@/lib/format-utils';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -269,8 +269,15 @@ export function NightInfoSection({
                             hasValidUpdatedAt
                                 ? t(
                                       'listing.owner.editor.nightInfo.priceUpdatedAt',
-                                      'Actualizado {{month}}',
-                                      { month: formatMonthYearLabel({ date: updatedAt, locale }) }
+                                      'Actualizado en {{month}}',
+                                      {
+                                          // Mid-sentence: es/pt month names stay lower-case.
+                                          month: formatDate({
+                                              date: updatedAt,
+                                              locale,
+                                              options: { month: 'long', year: 'numeric' }
+                                          })
+                                      }
                                   )
                                 : undefined
                         }
@@ -415,7 +422,7 @@ export function NightInfoSection({
                                 baseName="policies.minAgeScope.area"
                                 legend={t(
                                     'listing.owner.editor.nightInfo.minAgeScopeAreaLabel',
-                                    'Sector o actividad (es/en/pt)'
+                                    'Sector o actividad'
                                 )}
                                 maxLength={VENUE_MIN_AGE_SCOPE_AREA_MAX}
                                 values={scope.area}
@@ -463,7 +470,7 @@ export function NightInfoSection({
                         baseName="policies.dressCodeNote"
                         legend={t(
                             'listing.owner.editor.nightInfo.dressCodeNoteLabel',
-                            'Nota sobre el código de vestimenta (es/en/pt)'
+                            'Nota sobre el código de vestimenta'
                         )}
                         values={policies.dressCodeNote ?? EMPTY_NOTE}
                         errors={errors}

@@ -32,6 +32,7 @@
  * primer error» can focus the first invalid field.
  */
 
+import { type RefObject, useEffect } from 'react';
 // Straight from the component files, not the kit index: this lives inside
 // every bar section's island, and the index would pull the whole kit (and its
 // logger) into it.
@@ -56,6 +57,11 @@ export interface EditorSaveBarProps {
     readonly suffixes?: Readonly<Record<string, string>>;
     /** The failed save's own reason, shown by the bar on error (see `StickySaveBar`). */
     readonly errorMessage?: string | null;
+    /**
+     * Receives the bar's own save, so a form's `onSubmit` (Enter in a field)
+     * reports its result in the bar too.
+     */
+    readonly saveRef?: RefObject<(() => Promise<void>) | null>;
 }
 
 /**
@@ -71,13 +77,27 @@ export function EditorSaveBar({
     onDiscard,
     idPrefix,
     suffixes,
-    errorMessage
+    errorMessage,
+    saveRef
 }: EditorSaveBarProps) {
     const bar = useSaveBar({ locale, isDirty, onSave, onDiscard, idPrefix, suffixes });
     useEditorSaveSignal(bar);
 
+    useEffect(() => {
+        if (!saveRef) return;
+        saveRef.current = bar.save;
+        return () => {
+            saveRef.current = null;
+        };
+    }, [saveRef, bar.save]);
+
     return (
-        <div data-editor-save-signal="bar">
+        // `contents`: a wrapper box as tall as the bar would be its sticky limit,
+        // and the bar would never stick to the bottom of the screen on desktop.
+        <div
+            data-editor-save-signal="bar"
+            style={{ display: 'contents' }}
+        >
             <StickySaveBar
                 status={bar.status}
                 onSave={() => {

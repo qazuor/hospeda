@@ -204,18 +204,12 @@ const saveButton = () => screen.getByRole('button', { name: 'Guardar cambios' })
  * persisted.
  *
  * `mockPatch` resolving is NOT that moment: the mock is invoked before the
- * awaited promise settles, so `setBaseline` has not run yet. The success toast
- * is emitted on the line after it, which makes it the first observable event
- * that the resync is complete. This used to be spelled as "wait for Save to go
- * back to disabled" — an option the shared `ActionBar` removed by keeping Save
- * permanently enabled.
+ * awaited promise settles, so `setBaseline` has not run yet. The save bar turns
+ * `saved` once the save resolved, which is the first observable event that the
+ * resync is complete.
  */
-async function waitForBaselineResync(times: number): Promise<void> {
-    await waitFor(() =>
-        expect(
-            vi.mocked(addToast).mock.calls.filter(([arg]) => arg.type === 'success')
-        ).toHaveLength(times)
-    );
+async function waitForBaselineResync(): Promise<void> {
+    await waitFor(() => expect(document.querySelector('[data-status="saved"]')).not.toBeNull());
 }
 
 /**
@@ -252,8 +246,6 @@ describe('ListingEditor — PATCH payload contract (HOS-258)', () => {
         mockPatch.mockReset();
         mockPatch.mockResolvedValue({ ok: true, data: {} });
         mockDeleteMedia.mockClear();
-        // `waitForBaselineResync` counts success toasts, so they must not carry
-        // over between tests or the wait resolves against a previous test's save.
         vi.mocked(addToast).mockClear();
     });
 
@@ -803,7 +795,7 @@ describe('ListingEditor — PATCH payload contract (HOS-258)', () => {
             // still pointed at the load-time `initialData`, restoring the
             // original name would diff to nothing and the owner could not undo
             // their own save without a full page reload.
-            await waitForBaselineResync(1);
+            await waitForBaselineResync();
             fireEvent.change(input, { target: { value: 'La Parrilla' } });
             fireEvent.click(saveButton());
 

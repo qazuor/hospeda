@@ -195,13 +195,13 @@ describe('ListingEditor — a notice does not outlive its operation (HOS-816)', 
 
         await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(2));
         await waitFor(() =>
-            expect(addToast).toHaveBeenCalledWith(
-                expect.objectContaining({ type: 'success', message: 'Cambios guardados.' })
-            )
+            expect(container.querySelector('[data-status="saved"]')).not.toBeNull()
         );
+        // One notice only (P-252): the bar, no success toast.
+        expect(addToast).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
 
-        // THE assertion. With the bug present the success toast above fires all
-        // the same and this line is the only one that fails.
+        // THE assertion. With the bug present the save succeeds all the same and
+        // this line is the only one that fails.
         expect(bannerText(container)).toBeNull();
         expect(container.textContent).not.toContain(firstNotice);
     });

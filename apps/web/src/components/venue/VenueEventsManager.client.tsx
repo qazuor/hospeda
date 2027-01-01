@@ -461,7 +461,6 @@ export function VenueEventsManager({
         setState('idle');
         if (result.ok) {
             setSavedEntries(entries);
-            setMessage(t('venue.owner.editor.venueEventsManager.saved', 'Agenda guardada.'));
             return { ok: true };
         }
         const refused = findInvalidRows({
@@ -585,21 +584,14 @@ export function VenueEventsManager({
                         hasData={entries.length > 0}
                         vaciar={vaciar}
                     >
-                        {entries.length === 0 ? (
-                            <p className={styles.intro}>
-                                {t(
-                                    'venue.owner.editor.lockedSection.empty',
-                                    'No hay datos cargados en esta sección.'
-                                )}
-                            </p>
-                        ) : (
+                        {entries.length > 0 ? (
                             <VenueEventsReadOnlyList
                                 locale={locale}
                                 entries={entries}
                                 t={t}
                                 weekdayLabels={weekdayLabels}
                             />
-                        )}
+                        ) : null}
                     </VenueSectionLockedPanel>
                 ) : (
                     <>
@@ -731,7 +723,6 @@ export function VenueEventsManager({
                             pastIndexes={pastIndexes}
                             atMax={!canAddEntry}
                             t={t}
-                            tPlural={tPlural}
                             onDuplicate={duplicateEntry}
                             onRemove={removeEntry}
                             onRemoveAll={removeAllPast}

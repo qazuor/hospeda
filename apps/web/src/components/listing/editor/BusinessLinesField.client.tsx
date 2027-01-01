@@ -15,6 +15,7 @@
  *
  * - Rendered only when the vertical has MORE THAN ONE catalog line. A vertical
  *   with a single line (accommodation, experience) gets no selector (AC:5:9).
+ * - A type that admits a single line shows it as fixed data, with no checkbox.
  * - `NOT_ALLOWED_FOR_TYPE` options are hidden (AC:5:1: a HELADERIA has no
  *   `nightlife` checkbox). `MAX_EXCEEDED` / `EXCLUDED_PAIR` stay visible,
  *   disabled, with their reason as help text.
@@ -159,6 +160,38 @@ export function BusinessLinesField({
     const selectionError = resolveBusinessLinesFieldError({ vertical, type, selected, t });
     const error = errors.businessLines ?? selectionError;
     const suggested = resolveBusinessLineDefaults({ vertical, type }).preselect;
+
+    // A type that admits a single line offers no choice: state it as data.
+    // Anything off (not selected, invalid for the type) keeps the checkbox.
+    const admitted = options.filter((option) => option.reason !== 'NOT_ALLOWED_FOR_TYPE');
+    const onlyLine =
+        admitted.length === 1 && admitted[0]?.selected && !selectionError ? admitted[0] : null;
+    if (onlyLine) {
+        return (
+            <dl
+                id={fieldId}
+                className={styles.fixed}
+            >
+                <dt className={styles.fixedLegend}>
+                    {t('venue.owner.businessLines.legend', 'Rubros')}
+                </dt>
+                <dd
+                    className={styles.fixedValue}
+                    data-testid={`business-line-${onlyLine.value}-fixed`}
+                >
+                    {t(`venue.owner.businessLines.${onlyLine.value}.label`, onlyLine.value)}
+                </dd>
+                {error ? (
+                    <dd
+                        className={styles.fixedError}
+                        role="alert"
+                    >
+                        {error}
+                    </dd>
+                ) : null}
+            </dl>
+        );
+    }
 
     const toggle = (index: number, checked: boolean): void => {
         const removed = options

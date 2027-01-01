@@ -15,8 +15,11 @@
 
 import { type JSX, useState } from 'react';
 import { Dialog, Menu, type MenuItem } from '@/components/account/ui';
+import type { BrochureDownloadButtonProps } from '@/components/listing/BrochureDownloadButton.client';
+import { useBrochureMenuItem } from '@/components/listing/use-brochure-menu-item';
 import type { SupportedLocale } from '@/lib/i18n';
 import { DeleteButton, type DeleteButtonProps } from './DeleteButton.client';
+import styles from './PropertyCardMenu.module.css';
 import { UnpublishButton, type UnpublishButtonProps } from './UnpublishButton.client';
 
 /** The confirmation the menu can open. */
@@ -48,6 +51,8 @@ export interface PropertyCardMenuProps {
     >;
     /** Eliminar: the DeleteButton props (every state but purged). */
     readonly remove?: Omit<DeleteButtonProps, 'startConfirming' | 'onCancel' | 'onPendingChange'>;
+    /** «Descargar ficha» (published venues and experiences only, HOS-1058). */
+    readonly brochure?: BrochureDownloadButtonProps;
 }
 
 /**
@@ -56,15 +61,48 @@ export interface PropertyCardMenuProps {
  * @param props - See {@link PropertyCardMenuProps}.
  * @returns The menu (nothing when the card has no secondary action).
  */
-export function PropertyCardMenu({
+export function PropertyCardMenu({ brochure, ...props }: PropertyCardMenuProps) {
+    return brochure ? (
+        <MenuWithBrochure
+            {...props}
+            brochure={brochure}
+        />
+    ) : (
+        <CardMenu {...props} />
+    );
+}
+
+/** Adds the brochure entry; split out so its plan read only runs when offered. */
+function MenuWithBrochure({
+    brochure,
+    ...props
+}: Omit<PropertyCardMenuProps, 'brochure'> & {
+    readonly brochure: BrochureDownloadButtonProps;
+}) {
+    const { item, error } = useBrochureMenuItem(brochure);
+    return (
+        <CardMenu
+            {...props}
+            brochureItem={item}
+            brochureError={error}
+        />
+    );
+}
+
+function CardMenu({
     locale,
     label,
     edit,
     viewOnSite,
     qrCode,
     unpublish,
-    remove
-}: PropertyCardMenuProps): JSX.Element | null {
+    remove,
+    brochureItem,
+    brochureError
+}: Omit<PropertyCardMenuProps, 'brochure'> & {
+    readonly brochureItem?: MenuItem;
+    readonly brochureError?: string | null;
+}): JSX.Element | null {
     const [open, setOpen] = useState<OpenConfirm>(null);
     // While a confirmed action is in flight the dialog refuses Escape, the
     // backdrop and its close button: closing it would hide the error.
@@ -85,6 +123,7 @@ export function PropertyCardMenu({
             href: qrCode.href,
             disabled: qrCode.disabled
         });
+    if (brochureItem) items.push(brochureItem);
     if (unpublish)
         items.push({
             id: 'unpublish',
@@ -107,6 +146,14 @@ export function PropertyCardMenu({
                 items={items}
                 locale={locale}
             />
+            {brochureError ? (
+                <p
+                    role="alert"
+                    className={styles.error}
+                >
+                    {brochureError}
+                </p>
+            ) : null}
             {unpublish ? (
                 <Dialog
                     open={open === 'unpublish'}
