@@ -51,6 +51,29 @@ export function PlansLink({ locale }: { readonly locale: SupportedLocale }) {
     );
 }
 
+/** The link to the units of the listing. */
+export function UnitsLink({
+    locale,
+    accommodationId,
+    label
+}: {
+    readonly locale: SupportedLocale;
+    readonly accommodationId: string;
+    readonly label: string;
+}) {
+    return (
+        <TextLink
+            className={styles.link}
+            href={buildUrl({
+                locale,
+                path: `mi-cuenta/propiedades/${accommodationId}/editar/unidades`
+            })}
+        >
+            {label}
+        </TextLink>
+    );
+}
+
 /** Props of {@link PublishUnitsRefusal}. */
 export interface PublishUnitsRefusalProps {
     readonly locale: SupportedLocale;

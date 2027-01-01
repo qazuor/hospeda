@@ -10,12 +10,14 @@ import { Dialog } from '@/components/account/ui/Dialog';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import {
     countUnitRoom,
+    hasUnitInService,
     type UnitListing,
     type UnitPublishOptions
 } from '@/lib/publish/unit-publish-selection';
+import { joinList } from '@/lib/units/unit-beds';
 import { PublishUnitsChoice } from './PublishUnitsChoice';
 import styles from './PublishUnitsDialog.module.css';
-import { PublishUnitsRefusal, resolveRefusalTitle } from './PublishUnitsRefusal';
+import { PublishUnitsRefusal, resolveRefusalTitle, UnitsLink } from './PublishUnitsRefusal';
 import { type UnitPublicationView, useUnitPublication } from './use-unit-publication';
 
 const ROOT = 'publish.units';
@@ -56,11 +58,12 @@ function resolveTitle({
     readonly t: ReturnType<typeof createTranslations>['t'];
 }): string {
     if (view.kind === 'unconfirmed') return t(`${ROOT}.unconfirmed.title`);
+    if (view.kind === 'publishedElsewhere') return t(`${ROOT}.elsewhere.title`);
     if (view.kind === 'refused') {
         return resolveRefusalTitle({ refusal: view.refusal, t }) ?? question;
     }
     if (view.kind !== 'choosing' || !options) return question;
-    if (options.units.length === 0) return t(`${ROOT}.none.title`);
+    if (!hasUnitInService(options)) return t(`${ROOT}.none.title`);
     return countUnitRoom(options) === 0
         ? t('accommodation-units.editor.units.limit.title')
         : question;
@@ -86,12 +89,12 @@ export function PublishUnitsDialog({
 }: PublishUnitsDialogProps) {
     const { t } = createTranslations(locale);
     const contentRef = useRef<HTMLDivElement>(null);
-    const { view, options, chosen, notice, isBusy, load, publish, check, toggle } =
+    const { view, options, chosen, isRepublication, notice, isBusy, load, publish, check, toggle } =
         useUnitPublication({ locale, accommodationId, unitListing, startsTrial, t, onPublished });
     const canPublish =
         view.kind === 'choosing' &&
         options !== null &&
-        options.units.length > 0 &&
+        hasUnitInService(options) &&
         countUnitRoom(options) !== 0;
     // While the units are read for the first time there is nothing to lose: the owner may leave.
     const isSending = isBusy && view.kind !== 'loading' && view.kind !== 'loadFailed';
@@ -188,6 +191,23 @@ export function PublishUnitsDialog({
                 {view.kind === 'listingChanged' ? (
                     <p className={styles.text}>{t(`${ROOT}.listingChanged`)}</p>
                 ) : null}
+                {view.kind === 'publishedElsewhere' ? (
+                    <>
+                        <p className={styles.text}>{t(`${ROOT}.elsewhere.body`)}</p>
+                        {view.names.length > 0 ? (
+                            <p className={styles.text}>
+                                {t(`${ROOT}.elsewhere.names`, undefined, {
+                                    names: joinList({ items: view.names, locale })
+                                })}
+                            </p>
+                        ) : null}
+                        <UnitsLink
+                            locale={locale}
+                            accommodationId={accommodationId}
+                            label={t(`${ROOT}.seeUnits`)}
+                        />
+                    </>
+                ) : null}
                 {view.kind === 'refused' ? (
                     <PublishUnitsRefusal
                         locale={locale}
@@ -214,6 +234,7 @@ export function PublishUnitsDialog({
                             words={unitListing.words}
                             options={options}
                             chosen={chosen}
+                            isRepublication={isRepublication}
                             isBusy={isBusy}
                             onToggle={toggle}
                         />

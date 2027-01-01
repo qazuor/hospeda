@@ -57,8 +57,8 @@
         },
         "listingChanged": "Seu anúncio mudou desde que você abriu esta página. Atualize a página para ver como está.",
         "notice": {
-            "changed": "A lista ou seu plano mudaram enquanto você escolhia, então não publicamos nada. Revise o que está marcado e publique de novo.",
-            "unread": "Não conseguimos verificar a lista, então não publicamos nada. Tente de novo.",
+            "changed": "A lista ou seu plano mudaram enquanto você escolhia. Revise o que está marcado e publique de novo.",
+            "unread": "Não conseguimos verificar a lista. Tente de novo.",
             "overCap": "Não publicamos nada, porque nem tudo cabe no seu plano. Revise o que está marcado e publique de novo.",
             "incomplete": "Não publicamos nada, porque faltam dados. {{units}}.",
             "missing": "{{names}}: {{fields}}",
@@ -71,7 +71,20 @@
                 "masculine": "Escolha pelo menos um que não esteja em manutenção."
             },
             "notPublished": "Seu anúncio continua sem publicar. Revise o que está marcado e tente de novo.",
-            "error": "Não publicamos nada. Tente de novo."
+            "error": "Não conseguimos publicar. Tente de novo."
+        },
+        "pendingOnly": "Faltam dados nestes grupos:",
+        "seeUnits": "Ver as unidades",
+        "inRepair": {
+            "feminine_one": "A única {{noun}} com todos os dados está em manutenção. Para publicar, coloque-a em serviço.",
+            "feminine_other": "Todas as {{nouns}} com os dados completos estão em manutenção. Para publicar, coloque pelo menos uma em serviço.",
+            "masculine_one": "O único {{noun}} com todos os dados está em manutenção. Para publicar, coloque-o em serviço.",
+            "masculine_other": "Todos os {{nouns}} com os dados completos estão em manutenção. Para publicar, coloque pelo menos um em serviço."
+        },
+        "elsewhere": {
+            "title": "Seu anúncio já está publicado",
+            "body": "Foi publicado de outro lugar ou por um pedido anterior, não com o que você acabou de marcar.",
+            "names": "Publicado agora: {{names}}."
         }
     },
     "capAddon": {

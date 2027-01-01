@@ -6,21 +6,19 @@
 
 import { useId } from 'react';
 import { Checkbox, CheckboxGroup } from '@/components/account/ui/Checkbox';
-import { TextLink } from '@/components/account/ui/TextLink';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import {
-    arePublishedUnitsMarked,
     countUnitRoom,
     doAllUnitsFit,
+    hasUnitInService,
     type PublishableUnit,
     type UnitListing,
     type UnitPublishOptions
 } from '@/lib/publish/unit-publish-selection';
 import { joinList } from '@/lib/units/unit-beds';
-import { buildUrl } from '@/lib/urls';
 import { nameMissingFields } from '../editor/units/unit-refusal-text';
 import styles from './PublishUnitsDialog.module.css';
-import { PlansLink } from './PublishUnitsRefusal';
+import { PlansLink, UnitsLink } from './PublishUnitsRefusal';
 
 const ROOT = 'publish.units';
 const EDITOR = 'accommodation-units.editor';
@@ -33,6 +31,8 @@ export interface PublishUnitsChoiceProps {
     readonly words: UnitListing['words'];
     readonly options: UnitPublishOptions;
     readonly chosen: readonly string[];
+    /** Whether the units that started marked are the ones of the last publication. */
+    readonly isRepublication: boolean;
     readonly isBusy: boolean;
     readonly onToggle: (unitId: string) => void;
 }
@@ -45,11 +45,16 @@ export interface PublishUnitsChoiceProps {
 export function PublishUnitsChoice(props: PublishUnitsChoiceProps) {
     const { locale, words, options } = props;
     const { t, tPlural } = createTranslations(locale);
-    if (options.units.length === 0) {
+    if (!hasUnitInService(options)) {
         return (
             <>
                 <p className={styles.text}>
-                    {t(`${ROOT}.none.${words.gender}`, undefined, { noun: words.noun })}
+                    {options.units.length > 0
+                        ? tPlural(`${ROOT}.inRepair.${words.gender}`, options.units.length, {
+                              noun: words.noun,
+                              nouns: words.nouns
+                          })
+                        : t(`${ROOT}.none.${words.gender}`, undefined, { noun: words.noun })}
                 </p>
                 <PendingGroups {...props} />
             </>
@@ -75,13 +80,12 @@ export function PublishUnitsChoice(props: PublishUnitsChoiceProps) {
 }
 
 /** What the marks mean: how many fit, and why some are already there. */
-function Intro({ locale, words, options }: PublishUnitsChoiceProps) {
+function Intro({ locale, words, options, isRepublication }: PublishUnitsChoiceProps) {
     const { t, tPlural } = createTranslations(locale);
     const { gender, noun, nouns } = words;
     const { plan, units } = options;
     const room = countUnitRoom(options);
     const areAllIn = doAllUnitsFit(options);
-    const isRepublication = arePublishedUnitsMarked(options);
     return (
         <>
             {plan && room !== null && !areAllIn ? (
@@ -177,13 +181,16 @@ function UnitCheckboxes({
 }
 
 /** The groups that cannot go out yet, with what each one lacks. */
-function PendingGroups({ locale, accommodationId, options: { pending } }: PublishUnitsChoiceProps) {
+function PendingGroups({ locale, accommodationId, options }: PublishUnitsChoiceProps) {
     const { t } = createTranslations(locale);
+    const { pending } = options;
     return (
         <div className={styles.pending}>
             {pending.length > 0 ? (
                 <>
-                    <p className={styles.note}>{t(`${ROOT}.pending`)}</p>
+                    <p className={styles.note}>
+                        {t(`${ROOT}.${hasUnitInService(options) ? 'pending' : 'pendingOnly'}`)}
+                    </p>
                     <ul>
                         {pending.map(({ id, name, missing }) => (
                             <li key={id}>
@@ -199,15 +206,11 @@ function PendingGroups({ locale, accommodationId, options: { pending } }: Publis
                     </ul>
                 </>
             ) : null}
-            <TextLink
-                className={styles.link}
-                href={buildUrl({
-                    locale,
-                    path: `mi-cuenta/propiedades/${accommodationId}/editar/unidades`
-                })}
-            >
-                {t(`${ROOT}.complete`)}
-            </TextLink>
+            <UnitsLink
+                locale={locale}
+                accommodationId={accommodationId}
+                label={t(`${ROOT}.${pending.length > 0 ? 'complete' : 'seeUnits'}`)}
+            />
         </div>
     );
 }

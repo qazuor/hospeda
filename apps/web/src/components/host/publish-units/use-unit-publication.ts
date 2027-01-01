@@ -18,6 +18,7 @@ import {
     readUnitPublishRefusal
 } from '@/lib/publish/unit-publish-refusal';
 import {
+    arePublishedUnitsMarked,
     carryUnitSelection,
     countUnitRoom,
     hasUnitListChanged,
@@ -27,7 +28,7 @@ import {
     type UnitListing,
     type UnitPublishOptions
 } from '@/lib/publish/unit-publish-selection';
-import { readListingPublicationStatus } from '../editor/units/read-publication-status';
+import { readListingState } from '../editor/units/read-publication-status';
 import { resolvePlanUse } from '../editor/units/unit-group-status';
 import { mayHaveHappened, mayStillHappen } from '../editor/units/unit-write-outcome';
 
@@ -46,6 +47,8 @@ export type UnitPublicationView =
     | { readonly kind: 'unconfirmed' }
     /** The listing is no longer waiting to be published. */
     | { readonly kind: 'listingChanged' }
+    /** It is published, but not with what was marked here. Without names when they could not be read. */
+    | { readonly kind: 'publishedElsewhere'; readonly names: readonly string[] }
     | { readonly kind: 'refused'; readonly refusal: FinalUnitPublishRefusal };
 
 /** Something to tell. The number makes the same text be announced again. */
@@ -87,8 +90,13 @@ export function useUnitPublication({
     // Two taps can come before the dialog is drawn again: the state alone would let both through.
     const isRunning = useRef(false);
     const isMounted = useRef(true);
+    /** Whether the units that started marked are the ones of the last publication. */
+    const [isRepublication, setIsRepublication] = useState(false);
     /** The numbers of the last refusal over the plan. */
     const planRefusal = useRef<PlanRefusal | null>(null);
+
+    /** The units of the last request, to recognise them when its answer was lost. */
+    const lastSent = useRef<readonly string[]>([]);
 
     const tell = (text: string): void => {
         setNotice((current) => ({ id: (current?.id ?? 0) + 1, text }));
@@ -111,9 +119,11 @@ export function useUnitPublication({
         }
     }
 
-    async function read(): Promise<OwnerUnits | null> {
+    /** The units as they are now: `missing` when the listing is not there any more. */
+    async function read(): Promise<OwnerUnits | 'missing' | null> {
         const result = await unitsApi.list({ accommodationId });
-        return result.ok ? result.data : null;
+        if (result.ok) return result.data;
+        return result.error.status === 404 ? 'missing' : null;
     }
 
     function toOptions(data: OwnerUnits): UnitPublishOptions {
@@ -137,11 +147,12 @@ export function useUnitPublication({
         run(async () => {
             const data = await read();
             if (!isMounted.current) return false;
-            if (!data) {
-                setView({ kind: 'loadFailed' });
+            if (!data || data === 'missing') {
+                setView({ kind: data ? 'listingChanged' : 'loadFailed' });
                 return false;
             }
             const current = toOptions(data);
+            setIsRepublication(arePublishedUnitsMarked(current));
             setOptions(current);
             setChosen(preselectUnits({ options: current }));
             setView({ kind: 'choosing' });
@@ -157,52 +168,108 @@ export function useUnitPublication({
         };
     }, []);
 
-    /** Goes back to the list, read again, and tells why nothing was published. */
-    async function backToList({
-        explain
-    }: {
-        readonly explain: (data: OwnerUnits | null) => string;
-    }): Promise<false> {
+    /** Goes back to the list, read again, and tells what happened. */
+    async function backToList({ text }: { readonly text: string }): Promise<false> {
         const data = await read();
-        if (data) show(toOptions(data));
-        else setView({ kind: 'choosing' });
-        tell(explain(data));
-        return false;
-    }
-
-    /** Looks at the listing when the answer does not tell whether it was published. */
-    async function lookAtListing({ error }: { readonly error: ApiError | null }): Promise<boolean> {
-        const status = await readListingPublicationStatus({ accommodationId });
-        if (status === 'PUBLISHED') {
-            onPublished();
-            return true;
-        }
-        if (status === null || (error && mayStillHappen(error))) {
-            setView({ kind: 'unconfirmed' });
-            return false;
-        }
-        if (!PUBLISHABLE_STATUSES.includes(status)) {
+        if (data === 'missing') {
             setView({ kind: 'listingChanged' });
             return false;
         }
-        return backToList({ explain: () => t(`${NOTICE}.notPublished`) });
+        if (data) show(toOptions(data));
+        else setView({ kind: 'choosing' });
+        tell(text);
+        return false;
+    }
+
+    /** The listing is published: it ends well only when the units are the ones marked here. */
+    async function settlePublished({
+        marked,
+        isOurs
+    }: {
+        readonly marked: readonly string[];
+        /** Whether the publication can be of this dialog: then it ends well without the units too. */
+        readonly isOurs: boolean;
+    }): Promise<boolean> {
+        const data = await read();
+        const published =
+            data && data !== 'missing'
+                ? data.groups
+                      .flatMap(({ units }) => units)
+                      .filter(({ status }) => status === 'PUBLISHED')
+                : null;
+        const isSame = published
+            ? published.length === marked.length && published.every(({ id }) => marked.includes(id))
+            : isOurs;
+        if (isSame) {
+            onPublished();
+            return true;
+        }
+        setView({
+            kind: 'publishedElsewhere',
+            names: (published ?? []).map(({ name }) => name)
+        });
+        return false;
+    }
+
+    /**
+     * Looks at the listing before telling anything about it.
+     *
+     * @param input.marked - The units that were sent, or about to be
+     * @param input.error - The failure that left in doubt whether it was published, if any
+     * @param input.text - What to tell when it still waits to be published
+     */
+    async function lookAtListing({
+        marked,
+        error = null,
+        isOurs = error !== null,
+        text
+    }: {
+        readonly marked: readonly string[];
+        readonly error?: ApiError | null;
+        readonly isOurs?: boolean;
+        readonly text: string;
+    }): Promise<boolean> {
+        const state = await readListingState({ accommodationId });
+        if (state.kind === 'read' && state.status === 'PUBLISHED') {
+            return settlePublished({ marked, isOurs });
+        }
+        if (state.kind === 'missing') {
+            setView({ kind: 'listingChanged' });
+            return false;
+        }
+        if (state.kind === 'unread' || (error && mayStillHappen(error))) {
+            setView({ kind: 'unconfirmed' });
+            return false;
+        }
+        if (!PUBLISHABLE_STATUSES.includes(state.status)) {
+            setView({ kind: 'listingChanged' });
+            return false;
+        }
+        return backToList({ text });
     }
 
     /** Decides what follows a publication the API did not confirm. */
     async function settle({
         error,
-        shown
+        shown,
+        marked
     }: {
         readonly error: ApiError;
         readonly shown: UnitPublishOptions;
+        readonly marked: readonly string[];
     }): Promise<boolean> {
-        if (mayHaveHappened(error)) return lookAtListing({ error });
+        if (mayHaveHappened(error)) {
+            return lookAtListing({ marked, error, text: t(`${NOTICE}.notPublished`) });
+        }
         const refusal = readUnitPublishRefusal({ error });
         switch (refusal.kind) {
+            // The route answers 404 for a listing that no longer waits to be published, too.
+            case 'gone':
             case 'stateChanged':
-                return lookAtListing({ error: null });
+                return lookAtListing({ marked, text: t(`${NOTICE}.changed`) });
             case 'overCap': {
-                const data = await read();
+                const answer = await read();
+                const data = answer === 'missing' ? null : answer;
                 const { max, used } = refusal;
                 if (data) planRefusal.current = { max, used, usage: data.usage };
                 show(data ? toOptions(data) : { ...shown, plan: { max, used } });
@@ -219,17 +286,15 @@ export function useUnitPublication({
                     t
                 });
                 return backToList({
-                    explain: () =>
-                        units
-                            ? t(`${NOTICE}.incomplete`, undefined, { units })
-                            : t(`${NOTICE}.changed`)
+                    text: units
+                        ? t(`${NOTICE}.incomplete`, undefined, { units })
+                        : t(`${NOTICE}.changed`)
                 });
             }
             case 'allInRepair':
-                return backToList({ explain: () => t(`${NOTICE}.allInRepair.${words.gender}`) });
-            case 'gone':
-                return backToList({
-                    explain: (data) => t(`${NOTICE}.${data ? 'changed' : 'unread'}`)
+                return lookAtListing({
+                    marked,
+                    text: t(`${NOTICE}.allInRepair.${words.gender}`)
                 });
             case 'other':
                 tell(translateApiError({ error, locale, fallback: t(`${NOTICE}.error`) }));
@@ -253,39 +318,48 @@ export function useUnitPublication({
                 return false;
             }
             const data = await read();
+            if (data === 'missing') {
+                setView({ kind: 'listingChanged' });
+                return false;
+            }
             if (!data) {
                 tell(t(`${NOTICE}.unread`));
                 return false;
             }
+            const unitIds = marked.map(({ id }) => id);
             const current = toOptions(data);
             if (hasUnitListChanged({ shown: options, current })) {
-                show(current);
-                tell(t(`${NOTICE}.changed`));
-                return false;
+                // Another tab, or an earlier request of this dialog, may have published it.
+                return lookAtListing({ marked: unitIds, text: t(`${NOTICE}.changed`) });
             }
             // Closed while it was reading: the owner gave up.
             if (!isMounted.current) return false;
             const result = await accommodationEditApi.publish({
                 id: accommodationId,
-                unitIds: marked.map(({ id }) => id)
+                unitIds
             });
             if (result.ok) {
                 onPublished();
                 return true;
             }
-            return settle({ error: result.error, shown: current });
+            lastSent.current = unitIds;
+            return settle({ error: result.error, shown: current, marked: unitIds });
         });
     }
 
     /** Looks again whether it was published. */
     const check = (): Promise<void> =>
         run(async () => {
-            const status = await readListingPublicationStatus({ accommodationId });
-            if (status === null) {
+            const state = await readListingState({ accommodationId });
+            if (state.kind === 'unread') {
                 tell(t('publish.units.unconfirmed.still'));
                 return false;
             }
-            return lookAtListing({ error: null });
+            return lookAtListing({
+                marked: lastSent.current,
+                isOurs: true,
+                text: t(`${NOTICE}.notPublished`)
+            });
         });
 
     /** Marks a unit, or clears it. It never goes over the plan. */
@@ -299,7 +373,7 @@ export function useUnitPublication({
         });
     }
 
-    return { view, options, chosen, notice, isBusy, load, publish, check, toggle };
+    return { view, options, chosen, isRepublication, notice, isBusy, load, publish, check, toggle };
 }
 
 /** What {@link useUnitPublication} gives to the dialog. */

@@ -57,8 +57,8 @@
         },
         "listingChanged": "Your listing changed since you opened this page. Refresh the page to see how it is.",
         "notice": {
-            "changed": "The list or your plan changed while you were choosing, so we published nothing. Review your selection and publish again.",
-            "unread": "We could not check the list, so we published nothing. Try again.",
+            "changed": "The list or your plan changed while you were choosing. Review your selection and publish again.",
+            "unread": "We could not check the list. Try again.",
             "overCap": "We published nothing, because they do not all fit in your plan. Review your selection and publish again.",
             "incomplete": "We published nothing, because some details are missing. {{units}}.",
             "missing": "{{names}}: {{fields}}",
@@ -71,7 +71,20 @@
                 "masculine": "Choose at least one that is not under repair."
             },
             "notPublished": "Your listing is still unpublished. Review your selection and try again.",
-            "error": "We published nothing. Try again."
+            "error": "We could not publish. Try again."
+        },
+        "pendingOnly": "These groups are missing details:",
+        "seeUnits": "See the units",
+        "inRepair": {
+            "feminine_one": "The only {{noun}} with all its details is under repair. To publish, put it back in service.",
+            "feminine_other": "All the {{nouns}} with complete details are under repair. To publish, put at least one back in service.",
+            "masculine_one": "The only {{noun}} with all its details is under repair. To publish, put it back in service.",
+            "masculine_other": "All the {{nouns}} with complete details are under repair. To publish, put at least one back in service."
+        },
+        "elsewhere": {
+            "title": "Your listing is already published",
+            "body": "It was published from somewhere else or by an earlier request, not with what you just selected.",
+            "names": "Published now: {{names}}."
         }
     },
     "capAddon": {

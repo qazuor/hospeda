@@ -125,6 +125,7 @@ const ids = (...units: number[]) => ({ unitIds: units.map((n) => id(10 + n)) });
 
 beforeEach(() => {
     api = startApi();
+    api.answers[READ_LISTING] = status('DRAFT');
     onPublished.mockReset();
     onClose.mockReset();
 });
@@ -264,6 +265,17 @@ describe('PublishUnitsDialog: nothing the owner did not see', () => {
         await waitFor(() => expect(api.sent(PUBLISH)).toEqual([ids(1, 3)]));
     });
 
+    it('says it marked what was published before only when it did', async () => {
+        api.answers[LIST] = listing({ units: drafts(2) });
+        open();
+        await box('Coral 1');
+        api.answers[LIST] = listing({ units: [draft(1), unit(2), unit(3)], published: 2 });
+        await confirm();
+        expect(await screen.findByText(/cambiaron mientras elegías/)).toBeVisible();
+        expect(marked()).toEqual(['Coral 1', 'Coral 2']);
+        expect(screen.queryByText(/Marcamos las que ya habías publicado/)).toBeNull();
+    });
+
     it('sends nothing when the units cannot be read again', async () => {
         api.answers[LIST] = listing({ units: drafts(2) });
         open();
@@ -390,39 +402,169 @@ describe('PublishUnitsDialog: refusals', () => {
     });
 });
 
-describe('PublishUnitsDialog: an answer nobody heard', () => {
-    async function publishWith(answer: () => Response, now: () => Response) {
-        api.answers[LIST] = listing({ units: drafts(2) });
-        api.answers[PUBLISH] = answer;
-        api.answers[READ_LISTING] = now;
+/** The route answers this for a listing that no longer waits to be published (`listing-access`). */
+const noLongerPublishable = fail(404, 'NOT_FOUND');
+
+describe('PublishUnitsDialog: a listing that is not what it was', () => {
+    /** Publishes Coral 1 and Coral 2. Meanwhile, the units `live` were published. */
+    async function publishWith({
+        answer,
+        now,
+        live = []
+    }: {
+        readonly answer: () => Response;
+        readonly now: () => Response;
+        readonly live?: readonly number[];
+    }) {
+        api.answers[LIST] = listing({ units: drafts(3) });
+        api.answers[PUBLISH] = () => {
+            api.answers[LIST] = listing({
+                units: [1, 2, 3].map((n) => (live.includes(n) ? unit(n) : draft(n))),
+                published: live.length
+            });
+            api.answers[READ_LISTING] = now;
+            return answer();
+        };
         open();
-        await box('Coral 1');
+        await userEvent.click(await box('Coral 3'));
         await confirm();
+        await waitFor(() => expect(api.sent(PUBLISH)).toEqual([ids(1, 2)]));
     }
+    const expectNoRetry = () => {
+        expect(screen.queryByRole('button', { name: 'Sí, publicar' })).toBeNull();
+        expect(screen.getByRole('dialog')).not.toHaveTextContent(
+            /no publicamos nada|sin publicar/i
+        );
+        expect(onPublished).not.toHaveBeenCalled();
+    };
 
     it.each([
+        ['the 404 of the route', noLongerPublishable],
+        ['the 409 of a race', fail(409, 'ALREADY_EXISTS')],
         ['a cut', offline],
-        ['a 500', fail(500, 'INTERNAL_ERROR')],
-        ['a listing that was already published', fail(409, 'ALREADY_EXISTS')]
-    ])('finishes when it was published after %s', async (_case, answer) => {
-        await publishWith(answer, status('PUBLISHED'));
+        ['a 500', fail(500, 'INTERNAL_ERROR')]
+    ])('ends well when the same units are published, after %s', async (_case, answer) => {
+        await publishWith({ answer, now: status('PUBLISHED'), live: [1, 2] });
         await waitFor(() => expect(onPublished).toHaveBeenCalledTimes(1));
         expect(api.sent(PUBLISH)).toHaveLength(1);
     });
 
+    it.each([
+        ['the 404 of the route', noLongerPublishable, [1, 2, 3]],
+        ['the 409 of a race', fail(409, 'ALREADY_EXISTS'), [1, 3]],
+        ['a 500', fail(500, 'INTERNAL_ERROR'), [3]]
+    ])('tells what is published when it is another choice, after %s', async (_c, answer, live) => {
+        await publishWith({ answer, now: status('PUBLISHED'), live });
+        const dialog = await screen.findByRole('dialog', { name: 'Tu ficha ya está publicada' });
+        for (const n of live) expect(dialog).toHaveTextContent(`Coral ${n}`);
+        expect(within(dialog).getByRole('link', { name: 'Ver las unidades' })).toHaveAttribute(
+            'href',
+            expect.stringContaining('/editar/unidades')
+        );
+        expectNoRetry();
+    });
+
+    it('takes no refusal for a success when the units cannot be read', async () => {
+        await publishWith({ answer: noLongerPublishable, now: status('PUBLISHED'), live: [1, 2] });
+        cleanup();
+        onPublished.mockReset();
+        api.answers[LIST] = listing({ units: drafts(2) });
+        api.answers[READ_LISTING] = status('PUBLISHED');
+        api.answers[PUBLISH] = () => {
+            api.answers[LIST] = offline;
+            return noLongerPublishable();
+        };
+        open();
+        await box('Coral 1');
+        await confirm();
+        await screen.findByRole('dialog', { name: 'Tu ficha ya está publicada' });
+        expectNoRetry();
+    });
+
+    it.each([
+        ['moderated', status('MODERATED')],
+        ['archived', status('ARCHIVED')],
+        ['deleted', fail(404, 'NOT_FOUND')]
+    ])('does not offer to try again when the listing was %s', async (_case, now) => {
+        await publishWith({ answer: noLongerPublishable, now });
+        expect(await screen.findByText(/Tu ficha cambió desde que abriste/)).toBeVisible();
+        expectNoRetry();
+    });
+
+    it('tells that it was deleted before sending anything', async () => {
+        api.answers[LIST] = listing({ units: drafts(1) });
+        open();
+        await box('Coral 1');
+        api.answers[LIST] = fail(404, 'NOT_FOUND');
+        await confirm();
+        expect(await screen.findByText(/Tu ficha cambió desde que abriste/)).toBeVisible();
+        expect(api.sent(PUBLISH)).toEqual([]);
+    });
+
+    it('goes back to the list when it was only a unit that is gone', async () => {
+        await publishWith({ answer: fail(404, 'NOT_FOUND'), now: status('DRAFT') });
+        expect(await screen.findByText(/cambiaron mientras elegías/)).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Sí, publicar' })).toBeEnabled();
+    });
+
+    it('notices, before sending, that another tab published another choice', async () => {
+        api.answers[LIST] = listing({ units: drafts(2) });
+        open();
+        await box('Coral 1');
+        api.answers[LIST] = listing({ units: [unit(1), draft(2)], published: 1 });
+        api.answers[READ_LISTING] = status('PUBLISHED');
+        await confirm();
+        await screen.findByRole('dialog', { name: 'Tu ficha ya está publicada' });
+        expect(api.sent(PUBLISH)).toEqual([]);
+        expectNoRetry();
+    });
+
     it('offers to try again after a 500 that published nothing', async () => {
-        await publishWith(fail(500, 'INTERNAL_ERROR'), status('DRAFT'));
+        await publishWith({ answer: fail(500, 'INTERNAL_ERROR'), now: status('DRAFT') });
         expect(await screen.findByText(/Tu ficha sigue sin publicar/)).toBeVisible();
         expect(screen.getByRole('button', { name: 'Sí, publicar' })).toBeEnabled();
     });
 
     it('offers to look, not to try again, while the cut request may still arrive', async () => {
-        await publishWith(offline, status('DRAFT'));
+        await publishWith({ answer: offline, now: status('DRAFT') });
         await screen.findByRole('dialog', { name: 'No sabemos si se publicó' });
         expect(screen.queryByRole('button', { name: 'Sí, publicar' })).toBeNull();
         api.answers[READ_LISTING] = status('PUBLISHED');
+        api.answers[LIST] = listing({ units: [unit(1), unit(2), draft(3)], published: 2 });
         await userEvent.click(screen.getByRole('button', { name: 'Revisar ahora' }));
         await waitFor(() => expect(onPublished).toHaveBeenCalledTimes(1));
         expect(api.sent(PUBLISH)).toHaveLength(1);
+    });
+});
+
+describe('PublishUnitsDialog: no complete unit in service', () => {
+    it.each([
+        ['one', [draft(1, { outOfService: true })], /La única cabaña con todos los datos/],
+        [
+            'two',
+            [draft(1, { outOfService: true }), draft(2, { outOfService: true })],
+            /Todas las cabañas con los datos completos/
+        ]
+    ])('tells they are in repair and leads to the units (%s)', async (_case, units, reason) => {
+        api.answers[LIST] = listing({ units });
+        open();
+        const dialog = await screen.findByRole('dialog', { name: 'Todavía no podés publicar' });
+        expect(dialog).toHaveTextContent(reason);
+        expect(within(dialog).getByRole('link', { name: 'Ver las unidades' })).toHaveAttribute(
+            'href',
+            expect.stringContaining('/editar/unidades')
+        );
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Sí, publicar' })).toBeNull();
+    });
+
+    it('names both reasons when other groups lack something', async () => {
+        api.answers[LIST] = listing({
+            units: [draft(1, { outOfService: true })],
+            pending: [draft(2)]
+        });
+        open();
+        const dialog = await screen.findByRole('dialog', { name: 'Todavía no podés publicar' });
+        expect(dialog).toHaveTextContent(/está en arreglo.*les faltan datos.*Ceibo:/);
     });
 });

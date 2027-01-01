@@ -20,7 +20,7 @@ export interface UnitListing {
     readonly publicationStatus: string;
 }
 
-/** A unit that is ready to go out. */
+/** A complete unit, in service or in repair. */
 export type PublishableUnit = Pick<OwnerUnit, 'id' | 'name' | 'status' | 'outOfService'> & {
     readonly groupName: string;
 };
@@ -37,7 +37,7 @@ export interface PlanRoom {
 
 /** What the owner chooses from. */
 export interface UnitPublishOptions {
-    /** The units that are ready, in the owner's order. */
+    /** The complete units, in the owner's order. */
     readonly units: readonly PublishableUnit[];
     /** The groups with something missing. */
     readonly pending: readonly PendingUnitGroup[];
@@ -115,6 +115,11 @@ export function readUnitPublishOptions({
 /** How many units of this listing fit in the plan. `null` when there is no known maximum. */
 export function countUnitRoom({ plan }: Pick<UnitPublishOptions, 'plan'>): number | null {
     return plan && Math.max(0, plan.max - plan.used);
+}
+
+/** Whether some unit can hold the publication: a complete one in service, as the server asks. */
+export function hasUnitInService({ units }: Pick<UnitPublishOptions, 'units'>): boolean {
+    return units.some(({ outOfService }) => !outOfService);
 }
 
 /** Whether every unit that is ready fits. */

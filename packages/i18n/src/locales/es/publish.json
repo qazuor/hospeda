@@ -57,8 +57,8 @@
         },
         "listingChanged": "Tu ficha cambió desde que abriste esta página. Actualizá la página para ver cómo está.",
         "notice": {
-            "changed": "La lista o tu plan cambiaron mientras elegías, así que no publicamos nada. Revisá lo marcado y volvé a publicar.",
-            "unread": "No pudimos revisar la lista, así que no publicamos nada. Probá de nuevo.",
+            "changed": "La lista o tu plan cambiaron mientras elegías. Revisá lo marcado y volvé a publicar.",
+            "unread": "No pudimos revisar la lista. Probá de nuevo.",
             "overCap": "No publicamos nada, porque no entra todo en tu plan. Revisá lo marcado y volvé a publicar.",
             "incomplete": "No publicamos nada, porque faltan datos. {{units}}.",
             "missing": "{{names}}: {{fields}}",
@@ -71,7 +71,20 @@
                 "masculine": "Elegí al menos uno que no esté en arreglo."
             },
             "notPublished": "Tu ficha sigue sin publicar. Revisá lo marcado y probá de nuevo.",
-            "error": "No publicamos nada. Probá de nuevo."
+            "error": "No pudimos publicar. Probá de nuevo."
+        },
+        "pendingOnly": "A estos grupos les faltan datos:",
+        "seeUnits": "Ver las unidades",
+        "inRepair": {
+            "feminine_one": "La única {{noun}} con todos los datos está en arreglo. Para publicar, ponela en servicio.",
+            "feminine_other": "Todas las {{nouns}} con los datos completos están en arreglo. Para publicar, poné al menos una en servicio.",
+            "masculine_one": "El único {{noun}} con todos los datos está en arreglo. Para publicar, ponelo en servicio.",
+            "masculine_other": "Todos los {{nouns}} con los datos completos están en arreglo. Para publicar, poné al menos uno en servicio."
+        },
+        "elsewhere": {
+            "title": "Tu ficha ya está publicada",
+            "body": "Se publicó desde otro lado o con un pedido anterior, no con lo que marcaste recién.",
+            "names": "Ahora se publica: {{names}}."
         }
     },
     "capAddon": {
