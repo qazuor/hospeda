@@ -9,6 +9,7 @@ import {
     type AccommodationCalendarFeedBrokenPayload,
     NotificationType
 } from '../../src/types/notification.types';
+import { CommonListingCalendarEmail } from '../fixtures/common-listing-calendar-email';
 
 const siteUrl = 'https://hospeda.com.ar';
 const editor = `${siteUrl}/es/mi-cuenta/propiedades/listing-1/editar`;
@@ -82,5 +83,25 @@ describe('the email of a common listing', () => {
         expect(html).toContain('/propiedades/listing-1/editar');
         expect(html).not.toContain('unitId');
         expect(html).not.toMatch(/unidad/i);
+    });
+
+    it('is, byte by byte, the email from before the units', async () => {
+        const attribution = {
+            medium: 'transactional',
+            templateKey: 'accommodation_calendar_feed_broken'
+        } as const;
+        const { recipientName, accommodationName, providerLabel, reconnectUrl } = common;
+        const before = await renderEmailBodies({
+            react: CommonListingCalendarEmail({
+                recipientName,
+                accommodationName,
+                providerLabel,
+                reconnectUrl
+            }),
+            attribution
+        });
+        const { react } = renderNotificationEmail({ payload: common, siteUrl });
+
+        expect(await renderEmailBodies({ react, attribution })).toEqual(before);
     });
 });
