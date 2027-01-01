@@ -27,11 +27,11 @@ let captured: CapturedForm | null = null;
 
 /** The library, with a `useForm` that remembers the last form it made. */
 export function captureForms({ library }: { readonly library: FormLibrary }): FormLibrary {
-    const useForm = ((options: Parameters<FormLibrary['useForm']>[0]) => {
+    const useForm: FormLibrary['useForm'] = (options) => {
         const form = library.useForm(options);
         captured = form as unknown as CapturedForm;
         return form;
-    }) as FormLibrary['useForm'];
+    };
     return { ...library, useForm };
 }
 
