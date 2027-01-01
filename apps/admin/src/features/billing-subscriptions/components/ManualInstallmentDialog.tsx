@@ -50,36 +50,36 @@ export function ManualInstallmentDialog<Preview, Result>({
     const proofId = useId();
     const followAlternative = useRef(false);
     const [proofRef, setProofRef] = useState('');
-    const { preview, mutation, confirm } = useManualInstallmentActions({
+    const { preview, result, error, isError, isPending, confirm } = useManualInstallmentActions({
         subscriptionId,
         confirmationId,
         action,
         proofRef
     });
-    const error = mutation.error ?? preview.error;
-    const failure = readFailure({ error, write: mutation.isError, t });
-    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+    const failure = readFailure({ error: error ?? preview.error, write: isError, t });
+    const { handleOpenChange: requestOpenChange, confirmDialog } = useDirtyDialog({
         open: true,
-        isDirty: () => editableProof && proofRef !== '' && !mutation.isSuccess,
+        isDirty: () => editableProof && proofRef !== '' && !isPending && !result,
         onOpenChange: (open) => {
-            if (!open) {
-                onClose(failure?.uncertain ?? false);
-                if (followAlternative.current) alternative?.follow();
-            }
+            // Closing with the write in flight would hide whether it went through.
+            if (open || isPending) return;
+            onClose(failure?.uncertain ?? false);
+            if (followAlternative.current) alternative?.follow();
         }
     });
-    const requestClose = (follow = false) => {
-        if (mutation.isPending) return;
-        followAlternative.current = follow;
-        handleOpenChange(false);
+    const handleOpenChange = (open: boolean) => {
+        followAlternative.current = false;
+        requestOpenChange(open);
+    };
+    const chooseAlternative = () => {
+        followAlternative.current = true;
+        requestOpenChange(false);
     };
     return (
         <>
             <Dialog
                 open
-                onOpenChange={(open) => {
-                    if (!open) requestClose();
-                }}
+                onOpenChange={handleOpenChange}
             >
                 <DialogContent>
                     <DialogHeader>
@@ -91,8 +91,8 @@ export function ManualInstallmentDialog<Preview, Result>({
                             {t('admin-billing.subscriptionAdmin.manualInstallments.previewLoading')}
                         </p>
                     ) : null}
-                    {preview.data && !mutation.isSuccess ? renderPreview(preview.data) : null}
-                    {editableProof && preview.data && !mutation.isSuccess ? (
+                    {preview.data && !result ? renderPreview(preview.data) : null}
+                    {editableProof && preview.data && !result ? (
                         <div className="space-y-1">
                             <Label htmlFor={proofId}>
                                 {t('admin-billing.subscriptionAdmin.manualInstallments.proof')}
@@ -102,8 +102,8 @@ export function ManualInstallmentDialog<Preview, Result>({
                                 value={proofRef}
                                 maxLength={500}
                                 autoComplete="off"
-                                disabled={mutation.isPending}
-                                readOnly={mutation.isError}
+                                disabled={isPending}
+                                readOnly={isError}
                                 onChange={(event) => setProofRef(event.target.value)}
                             />
                         </div>
@@ -112,27 +112,23 @@ export function ManualInstallmentDialog<Preview, Result>({
                     {failure?.openInstallment && alternative ? (
                         <Button
                             variant="outline"
-                            onClick={() => requestClose(true)}
+                            onClick={chooseAlternative}
                         >
                             {alternative.label}
                         </Button>
                     ) : null}
-                    {mutation.isSuccess ? (
-                        <div role="status">{renderResult(mutation.data)}</div>
-                    ) : null}
+                    {result ? <div role="status">{renderResult(result)}</div> : null}
                     <DialogFooter>
                         <Button
                             variant="outline"
-                            disabled={mutation.isPending}
-                            onClick={() => requestClose()}
+                            disabled={isPending}
+                            onClick={() => handleOpenChange(false)}
                         >
                             {t('admin-billing.subscriptionAdmin.manualInstallments.close')}
                         </Button>
-                        {!mutation.isError && !mutation.isSuccess ? (
+                        {!isError && !result ? (
                             <Button
-                                disabled={
-                                    !preview.isSuccess || preview.isFetching || mutation.isPending
-                                }
+                                disabled={!preview.isSuccess || preview.isFetching || isPending}
                                 onClick={confirm}
                             >
                                 {t('admin-billing.subscriptionAdmin.manualInstallments.confirm')}

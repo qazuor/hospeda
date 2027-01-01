@@ -115,7 +115,10 @@ export function useManualInstallmentActions<Preview, Result>({
 
     return {
         preview,
-        mutation,
+        result: mutation.data,
+        error: mutation.error,
+        isError: mutation.isError,
+        isPending: mutation.isPending,
         confirm: () => {
             if (submitted.current || !preview.isSuccess || preview.isFetching) return;
             submitted.current = true;
