@@ -73,7 +73,7 @@ const gatedLink: SidebarItem = {
     type: 'link',
     id: 'gated-link',
     label: LABEL,
-    route: '/accommodations',
+    route: '/catalogo/alojamientos',
     exact: false,
     permissions: ['ACCOMMODATION_VIEW_ALL'],
     onMissing: 'disable'
@@ -166,7 +166,7 @@ const wildcardGroup: SidebarItem = {
             type: 'link',
             id: 'accommodation-list',
             label: LABEL,
-            route: '/accommodations',
+            route: '/catalogo/alojamientos',
             exact: false,
             onMissing: 'disable'
         }

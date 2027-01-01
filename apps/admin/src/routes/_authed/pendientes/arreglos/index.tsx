@@ -6,7 +6,7 @@ import { FixRequestsScreen } from '@/features/listing-fix-requests/components/Fi
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
 /** Route for the pending listing fix request queue. */
-export const Route = createFileRoute('/_authed/content/fix-requests/')({
+export const Route = createFileRoute('/_authed/pendientes/arreglos/')({
     beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.LISTING_MODERATE),
     validateSearch: (search: Record<string, unknown> & SearchSchemaInput) => {
         const { page, vertical, ownerReported, overdue } =

@@ -56,7 +56,7 @@ test.describe('TEST:B13a:23 AC:B13a:23 admin effective-set gate @p1 @admin', () 
             (response) =>
                 response.url().endsWith(effectiveSetPath) && response.request().method() === 'GET'
         );
-        await page.goto(`${ADMIN_URL}/accommodations/${accommodation.id}`, {
+        await page.goto(`${ADMIN_URL}/catalogo/alojamientos/${accommodation.id}`, {
             waitUntil: 'domcontentloaded'
         });
 
@@ -117,7 +117,7 @@ test.describe('TEST:B13a:23 AC:B13a:23 admin effective-set gate @p1 @admin', () 
             (response) =>
                 response.url().endsWith(effectiveSetPath) && response.request().method() === 'GET'
         );
-        await page.goto(`${ADMIN_URL}/accommodations/${accommodation.id}`, {
+        await page.goto(`${ADMIN_URL}/catalogo/alojamientos/${accommodation.id}`, {
             waitUntil: 'domcontentloaded'
         });
 

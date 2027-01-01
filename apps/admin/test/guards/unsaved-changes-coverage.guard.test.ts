@@ -50,7 +50,7 @@ const detailEditors = [
 const routes = [...files.keys()].filter(
     (file) => isFormRoute(file) || detailEditors.includes(file)
 );
-const inScope = routes.filter((file) => /\/(partners|codigos-qr|avisos|correos)\//.test(file));
+const inScope = routes.filter((file) => /\/(aliados|codigos-qr|avisos|correos)\//.test(file));
 const exceptions = [
     {
         prefix: 'routes/_authed/plataforma/flags/',

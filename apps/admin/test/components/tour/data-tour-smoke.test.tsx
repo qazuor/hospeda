@@ -126,8 +126,8 @@ vi.mock('@/config/ia/validate', () => ({
                 id: 'catalogo',
                 label: 'Catálogo',
                 icon: 'AccommodationIcon',
-                route: '/accommodations',
-                defaultRoute: '/accommodations',
+                route: '/catalogo/alojamientos',
+                defaultRoute: '/catalogo/alojamientos',
                 sidebar: null
             }
         },
@@ -136,7 +136,7 @@ vi.mock('@/config/ia/validate', () => ({
             'create-accommodation': {
                 id: 'create-accommodation',
                 label: 'Alojamiento',
-                route: '/accommodations/new',
+                route: '/catalogo/alojamientos/new',
                 icon: 'AccommodationIcon',
                 permissions: []
             }
@@ -156,7 +156,7 @@ vi.mock('@/hooks/use-current-role-config', () => ({
         label: 'Admin',
         mainMenu: ['inicio', 'catalogo'],
         topbar: { showSearch: true, showQuickCreate: 'all', accountInMenu: false },
-        mobile: { bottomNav: ['inicio', 'catalogo'], fab: null },
+        mobile: { bottomNav: ['inicio', 'catalogo'] },
         labelOverrides: {}
     })
 }));
@@ -354,7 +354,7 @@ describe('QuickCreate — data-tour attribute (SPEC-174 T-012)', () => {
 describe('BottomNav — data-tour attribute (SPEC-174 T-012)', () => {
     it('renders data-tour="bottom-nav" on the nav container', () => {
         render(<BottomNav />);
-        const nav = screen.getByRole('navigation', { name: 'Mobile navigation' });
+        const nav = screen.getByRole('navigation', { name: 'admin-nav.mobile.navigation' });
         expect(nav).toHaveAttribute('data-tour', 'bottom-nav');
     });
 });

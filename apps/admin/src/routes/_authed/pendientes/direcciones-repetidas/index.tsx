@@ -7,7 +7,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { LocationDuplicatesPage } from '@/features/location-duplicates/LocationDuplicatesPage';
 import { requireAdminApiAccess } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/platform/location-duplicates/')({
+export const Route = createFileRoute('/_authed/pendientes/direcciones-repetidas/')({
     beforeLoad: ({ context }) => requireAdminApiAccess(context),
     component: LocationDuplicatesPage
 });

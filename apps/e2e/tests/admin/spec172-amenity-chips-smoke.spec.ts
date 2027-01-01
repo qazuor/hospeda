@@ -178,7 +178,7 @@ test.describe('SPEC-172: amenity & feature chips smoke @p1 @admin @spec172 @chip
         // The edit form is a SectionAccordion; the amenities section is not
         // first, so it starts collapsed and must be expanded by clicking its
         // header before the combobox + chips are visible.
-        await page.goto(`${ADMIN_URL}/accommodations/${target.id}/edit`);
+        await page.goto(`${ADMIN_URL}/catalogo/alojamientos/${target.id}/edit`);
         await page.waitForLoadState('networkidle');
         await expect(page).toHaveURL(new RegExp(`/${target.id}/edit`), { timeout: 30_000 });
 

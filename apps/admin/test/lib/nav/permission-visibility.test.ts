@@ -54,7 +54,7 @@ const gatedDisableLink: SidebarItem = {
     type: 'link',
     id: 'gated-disable-link',
     label: LABEL,
-    route: '/accommodations',
+    route: '/catalogo/alojamientos',
     exact: false,
     permissions: ['ACCOMMODATION_VIEW_ALL'],
     onMissing: 'disable'

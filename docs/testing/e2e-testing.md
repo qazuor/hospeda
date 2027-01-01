@@ -169,7 +169,7 @@ export class AccommodationPage {
   }
 
   async goto() {
-    await this.page.goto('/accommodations');
+    await this.page.goto('/catalogo/alojamientos');
   }
 
   async search(query: string) {
@@ -240,7 +240,7 @@ export class BookingPage {
   }
 
   async goto(accommodationId: string) {
-    await this.page.goto(`/accommodations/${accommodationId}`);
+    await this.page.goto(`/catalogo/alojamientos/${accommodationId}`);
   }
 
   async fillBookingDetails(input: {
@@ -694,7 +694,7 @@ export function AccommodationCard({ accommodation }: Props) {
 
 ```typescript
 // Wait for network to be idle
-await page.goto('/accommodations');
+await page.goto('/catalogo/alojamientos');
 await page.waitForLoadState('networkidle');
 
 // Wait for specific request
@@ -795,7 +795,7 @@ test('should match homepage screenshot', async ({ page }) => {
 });
 
 test('should match accommodation card', async ({ page }) => {
-  await page.goto('/accommodations');
+  await page.goto('/catalogo/alojamientos');
 
   const card = page.locator('[data-testid="accommodation-card"]').first();
 
@@ -928,7 +928,7 @@ test('should minimize API calls', async ({ page }) => {
     }
   });
 
-  await page.goto('/accommodations');
+  await page.goto('/catalogo/alojamientos');
   await page.waitForLoadState('networkidle');
 
   // Should not make excessive API calls
@@ -1167,7 +1167,7 @@ export default defineConfig({
 ```typescript
 // Take manual screenshot
 test('should display results', async ({ page }) => {
-  await page.goto('/accommodations');
+  await page.goto('/catalogo/alojamientos');
 
   await page.screenshot({ path: 'screenshots/accommodations.png' });
 });
@@ -1304,7 +1304,7 @@ test('should handle API error gracefully', async ({ page }) => {
     });
   });
 
-  await page.goto('/accommodations');
+  await page.goto('/catalogo/alojamientos');
 
   // Verify error message shown
   const errorMessage = page.locator('[data-testid="error-message"]');

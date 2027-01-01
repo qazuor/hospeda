@@ -13,7 +13,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { useAccommodationTypeOptions } from '@/lib/utils/enum-to-options.utils';
 
-export const Route = createFileRoute('/_authed/accommodations/new')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/new')({
     component: AccommodationCreatePage,
     errorComponent: createErrorComponent('Accommodation'),
     pendingComponent: createPendingComponent()
@@ -34,7 +34,7 @@ function AccommodationCreatePage() {
         description: t('admin-entities.entities.accommodation.description'),
         entityName,
         entityNamePlural,
-        basePath: '/accommodations',
+        basePath: '/catalogo/alojamientos',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         // SPEC-117 D-TOAST.1 — title ≠ body.

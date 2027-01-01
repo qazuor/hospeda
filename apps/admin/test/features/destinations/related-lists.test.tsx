@@ -50,7 +50,7 @@ vi.mock('@/components/entity-pages/EntityViewContent', () => ({
 }));
 
 import { fetchApi } from '@/lib/api/client';
-import { Route as AccommodationsIndex } from '@/routes/_authed/accommodations/index';
+import { Route as AccommodationsIndex } from '@/routes/_authed/catalogo/alojamientos/index';
 import {
     Route as DestinationDetail,
     DestinationRelatedLists
@@ -72,8 +72,8 @@ const pagination = {
 /** Mounts the record links with a real router so the Link hrefs are the real ones. */
 async function renderRelatedLists(id: string): Promise<void> {
     const root = createRootRoute({ component: () => <DestinationRelatedLists id={id} /> });
-    const stubs = ['/accommodations', '/contenido/eventos', '/catalogo/atracciones'].map((path) =>
-        createRoute({ getParentRoute: () => root, path })
+    const stubs = ['/catalogo/alojamientos', '/contenido/eventos', '/catalogo/atracciones'].map(
+        (path) => createRoute({ getParentRoute: () => root, path })
     );
     const router = createRouter({
         routeTree: root.addChildren(stubs),
@@ -93,12 +93,12 @@ describe('the destination record links its related lists (HOS-4181)', () => {
             .getAllByRole('link')
             .map((link) => link.getAttribute('href'))
             .filter((href): href is string => href !== null);
-        expect(links).toContain(`/accommodations?destinationId=${id}`);
+        expect(links).toContain(`/catalogo/alojamientos?destinationId=${id}`);
         expect(links).toContain(`/contenido/eventos?destinationId=${id}`);
         // Every link that carries the destination is one of the two filtered lists;
         // nothing else may promise a destination it does not filter by.
         expect(links.filter((href) => href.includes('destinationId='))).toEqual([
-            `/accommodations?destinationId=${id}`,
+            `/catalogo/alojamientos?destinationId=${id}`,
             `/contenido/eventos?destinationId=${id}`
         ]);
         // The attractions link opens the whole catalog, with no destination promised.
@@ -188,7 +188,10 @@ describe('the accommodation list honours the destinationId deep link (HOS-4181)'
             data: { success: true, data: { items: [oneAccommodation], pagination } },
             status: 200
         } as never);
-        mountListRoute(`/accommodations?destinationId=${DESTINATION_A}`, AccommodationsIndex);
+        mountListRoute(
+            `/catalogo/alojamientos?destinationId=${DESTINATION_A}`,
+            AccommodationsIndex
+        );
 
         const requested = await requestedPaths();
         expect(requested.every((path) => path.includes(`destinationId=${DESTINATION_A}`))).toBe(
@@ -238,7 +241,10 @@ describe('the accommodation list honours the destinationId deep link (HOS-4181)'
             data: { success: true, data: { items: [oneAccommodation], pagination } },
             status: 200
         } as never);
-        mountListRoute(`/accommodations?destinationId=${DESTINATION_A}`, AccommodationsIndex);
+        mountListRoute(
+            `/catalogo/alojamientos?destinationId=${DESTINATION_A}`,
+            AccommodationsIndex
+        );
 
         await waitFor(() => expect(vi.mocked(fetchApi)).toHaveBeenCalled());
         const remove = await screen.findByRole(

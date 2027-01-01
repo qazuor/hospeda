@@ -130,7 +130,7 @@ vi.mock('@/config/ia/validate', () => ({
             newAccommodation: {
                 id: 'newAccommodation',
                 label: 'Nuevo alojamiento',
-                route: '/accommodations/new',
+                route: '/catalogo/alojamientos/new',
                 icon: 'AccommodationIcon',
                 permissions: ['ACCOMMODATION_CREATE']
             },
@@ -190,7 +190,7 @@ function buildRoleConfig(showQuickCreate: ShowQuickCreate): RoleConfig {
         label: 'Admin',
         mainMenu: [],
         topbar: { ...BASE_TOPBAR, showQuickCreate },
-        mobile: { bottomNav: null, fab: null },
+        mobile: { bottomNav: null },
         labelOverrides: {}
     };
 }

@@ -11,7 +11,7 @@ export const catalogoSidebar: SidebarInput = {
             id: 'aloj-list',
             label: 'Alojamientos',
             icon: 'AccommodationIcon',
-            route: '/accommodations',
+            route: '/catalogo/alojamientos',
             permissions: ['ACCOMMODATION_VIEW_ALL'],
             onMissing: 'hide'
         },

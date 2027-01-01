@@ -94,7 +94,7 @@ TanStack Router DevTools provides real-time inspection of:
 
 ```text
 View current route:
-- Path: /accommodations/123/edit
+- Path: /catalogo/alojamientos/123/edit
 - Params: { id: '123' }
 - Search: { tab: 'details' }
 - Loader data: { accommodation: {...} }
@@ -124,7 +124,7 @@ Track navigation:
 1. / → /auth/signin
 2. /auth/signin → /pendientes
 3. /pendientes → /accommodations
-4. /accommodations → /accommodations/123
+4. /accommodations → /catalogo/alojamientos/123
 ```
 
 ### Debugging Routes
@@ -140,7 +140,7 @@ Track navigation:
 
 ```tsx
 // View loader data in DevTools
-export const Route = createFileRoute('/accommodations/$id')({
+export const Route = createFileRoute('/catalogo/alojamientos/$id')({
   loader: async ({ params }) => {
     const accommodation = await getAccommodation(params.id);
     // Check in DevTools: Route > Loader Data
@@ -156,7 +156,7 @@ export const Route = createFileRoute('/accommodations/$id')({
 // Check Navigation History in DevTools
 // See why navigation didn't work
 navigate({
-  to: '/accommodations/$id',
+  to: '/catalogo/alojamientos/$id',
   params: { id: accommodationId },
 });
 // DevTools will show if navigation was blocked or redirected
@@ -539,7 +539,7 @@ When paused at breakpoint:
 
 ```tsx
 // This runs on SERVER and CLIENT
-export const Route = createFileRoute('/accommodations/$id')({
+export const Route = createFileRoute('/catalogo/alojamientos/$id')({
   loader: async ({ params }) => {
     console.log('[LOADER] Running on:', typeof window === 'undefined' ? 'server' : 'client');
     return { accommodation: await getAccommodation(params.id) };

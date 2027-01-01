@@ -1,5 +1,5 @@
 /**
- * @file _authed/content/partner-types/index.tsx
+ * @file _authed/clientes/aliados/tipos/index.tsx
  * @description Partner type catalog screen (HOS-2336 AC-3.1).
  *
  * Guarded in `beforeLoad` by `PARTNER_TYPE_VIEW`, so a viewer without it is
@@ -14,14 +14,14 @@ import { PartnerTypesScreen } from '@/features/partner-types/components/PartnerT
 import { requireAdminPermission } from '@/lib/admin-api-access';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
-export const Route = createFileRoute('/_authed/content/partner-types/')({
+export const Route = createFileRoute('/_authed/clientes/aliados/tipos/')({
     beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.PARTNER_TYPE_VIEW),
     component: PartnerTypesPage
 });
 
 function PartnerTypesPage() {
     return (
-        <SidebarPageLayout title={menuTitle({ route: '/content/partner-types' })}>
+        <SidebarPageLayout title={menuTitle({ route: '/clientes/aliados/tipos' })}>
             <PartnerTypesScreen />
         </SidebarPageLayout>
     );

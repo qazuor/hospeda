@@ -55,7 +55,7 @@ export const isEntityId = (segment: string): boolean => {
  * 2. the menu index (`route → name`: a link wins for its own route, deeper
  *    structural prefixes read as the group they live under);
  * 3. the first segment of a structural prefix reads as the section of the
- *    screen being shown, so `/platform/location-duplicates` reads «Pendientes» and never
+ *    screen being shown, so `/pendientes/direcciones-repetidas` reads «Pendientes» and never
  *    the first section that registered under `/platform`;
  * 4. the detail-route patterns (e.g. a subscription id → «Suscripción»);
  * 5. a generic detail label for any other id-like last segment;
@@ -110,7 +110,7 @@ export const getLabelForPath = (
     }
 
     // Trailing-segment dictionary (e.g. nested routes like
-    // `/accommodations/<id>/amenities` where only the suffix is translatable).
+    // `/catalogo/alojamientos/<id>/amenities` where only the suffix is translatable).
     const seg = lastSegment ?? '';
     if (breadcrumbSegmentLabels[seg]) {
         return { type: 'i18n', key: breadcrumbSegmentLabels[seg] };

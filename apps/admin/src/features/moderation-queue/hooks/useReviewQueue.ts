@@ -2,6 +2,7 @@ import { ModerationStatusEnumSchema, PermissionEnum } from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { fetchApi, paginatedSchema } from '@/lib/api/client';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import type { ModerationDecisionInput } from '../types';
 import { keepPreviousPage } from '../utils/keep-previous-page';
 import { useModerationDecision } from './useModerationDecision';
@@ -32,7 +33,7 @@ export const reviewTypes = {
         collection: 'accommodations',
         filter: 'accommodationId',
         targetView: PermissionEnum.ACCOMMODATION_VIEW_ALL,
-        targetPath: '/accommodations',
+        targetPath: ADMIN_ROUTES.accommodations.list,
         view: PermissionEnum.ACCOMMODATION_REVIEW_VIEW,
         moderate: PermissionEnum.ACCOMMODATION_REVIEW_MODERATE
     },

@@ -630,7 +630,7 @@ import { auth } from '../../lib/auth';
 
 export const createAccommodationRoute = createOpenApiRoute({
   method: 'post',
-  path: '/accommodations',
+  path: '/api/v1/admin/accommodations',
   summary: 'Create accommodation',
   handler: async (c, params, body) => {
     // Auth is automatically validated by middleware
@@ -944,7 +944,7 @@ import { hasPermission } from '@repo/schemas';
 
 export const createAccommodationRoute = createOpenApiRoute({
   method: 'post',
-  path: '/accommodations',
+  path: '/api/v1/admin/accommodations',
   summary: 'Create accommodation',
   handler: async (c, params, body) => {
     const actor = getActorFromContext(c);
@@ -984,7 +984,7 @@ import { createListRoute } from '../../utils/route-factory';
 
 export const listAccommodationsRoute = createListRoute({
   method: 'get',
-  path: '/accommodations',
+  path: '/api/v1/admin/accommodations',
   summary: 'List accommodations',
   handler: async (c, params, body, query) => {
     const service = new AccommodationService(c);
@@ -998,7 +998,7 @@ export const listAccommodationsRoute = createListRoute({
 // Protected endpoint (auth required by default)
 export const myAccommodationsRoute = createListRoute({
   method: 'get',
-  path: '/accommodations/my',
+  path: '/api/v1/admin/accommodations/my',
   summary: 'List my accommodations',
   handler: async (c, params, body, query) => {
     const actor = getActorFromContext(c);
@@ -1023,7 +1023,7 @@ import { getActorFromContext } from '../../middlewares/actor';
 
 export const deleteAccommodationRoute = createOpenApiRoute({
   method: 'delete',
-  path: '/accommodations/:id',
+  path: '/api/v1/admin/accommodations/:id',
   summary: 'Delete accommodation',
   handler: async (c, params) => {
     const actor = getActorFromContext(c);
@@ -1053,7 +1053,7 @@ export const deleteAccommodationRoute = createOpenApiRoute({
 
 import { defineMiddleware } from 'astro:middleware';
 
-const protectedRoutes = ['/mi-cuenta', '/accommodations/new', '/profile'];
+const protectedRoutes = ['/mi-cuenta', '/catalogo/alojamientos/new', '/profile'];
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const isProtected = protectedRoutes.some(route =>
@@ -1232,7 +1232,7 @@ import { getActorFromContext } from '../../middlewares/actor';
 
 export const updateAccommodationRoute = createOpenApiRoute({
   method: 'put',
-  path: '/accommodations/:id',
+  path: '/api/v1/admin/accommodations/:id',
   summary: 'Update accommodation',
   handler: async (c, params, body) => {
     const actor = getActorFromContext(c);

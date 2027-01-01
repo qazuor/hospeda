@@ -14,7 +14,7 @@ import { AccommodationSubTabLayout } from '@/features/accommodations/components/
 import { useAccommodationQuery } from '@/features/accommodations/hooks/useAccommodationQuery';
 import { useTranslations } from '@/hooks/use-translations';
 
-export const Route = createFileRoute('/_authed/accommodations/$id_/amenities')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id_/amenities')({
     component: AccommodationAmenitiesPage
 });
 
@@ -54,7 +54,7 @@ function AccommodationAmenitiesPage() {
                             size="sm"
                         >
                             <Link
-                                to="/accommodations/$id/edit"
+                                to="/catalogo/alojamientos/$id/edit"
                                 params={{ id }}
                             >
                                 {t('admin-pages.accommodations.amenities.editCta')}

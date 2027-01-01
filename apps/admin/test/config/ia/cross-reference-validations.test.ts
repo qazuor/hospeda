@@ -94,8 +94,7 @@ function makeValidConfig(): ConfigInput {
                     accountInMenu: true
                 },
                 mobile: {
-                    bottomNav: ['sectionA', 'sectionB'] as string[],
-                    fab: 'createFoo'
+                    bottomNav: ['sectionA', 'sectionB'] as string[]
                 },
                 labelOverrides: {
                     'sidebarA.itemLink': 'Override'
@@ -128,7 +127,6 @@ function getAdmin(config: ConfigInput) {
         };
         mobile?: {
             bottomNav: string[] | null;
-            fab: string | null;
         };
         labelOverrides?: Record<string, string>;
     };
@@ -217,29 +215,10 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
             expect(paths).toContain(`roles.${RoleEnum.ADMIN}.topbar.showQuickCreate.1`);
         });
 
-        it('should fail when mobile.fab references a missing action', () => {
-            const config = makeValidConfig();
-            const admin = getAdmin(config);
-            admin.mobile!.fab = 'noSuchFab';
-
-            const result = Schema.safeParse(config);
-            expect(result.success).toBe(false);
-            const paths = result.error?.issues.map((i) => i.path.join('.')) ?? [];
-            expect(paths).toContain(`roles.${RoleEnum.ADMIN}.mobile.fab`);
-        });
-
         it('should accept showQuickCreate: "all" without checking create action IDs', () => {
             const config = makeValidConfig();
             const admin = getAdmin(config);
             admin.topbar!.showQuickCreate = 'all';
-            const result = Schema.safeParse(config);
-            expect(result.success).toBe(true);
-        });
-
-        it('should accept mobile.fab: null (no FAB)', () => {
-            const config = makeValidConfig();
-            const admin = getAdmin(config);
-            admin.mobile!.fab = null;
             const result = Schema.safeParse(config);
             expect(result.success).toBe(true);
         });

@@ -17,7 +17,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TabConfig } from '@/lib/sections/types';
 
 // Track current pathname for tests
-let mockPathname = '/accommodations/123';
+let mockPathname = '/catalogo/alojamientos/123';
 
 // Mock TanStack Router
 vi.mock('@tanstack/react-router', () => ({
@@ -79,7 +79,7 @@ import {
 
 describe('PageTabs', () => {
     beforeEach(() => {
-        mockPathname = '/accommodations/123';
+        mockPathname = '/catalogo/alojamientos/123';
     });
 
     describe('rendering', () => {
@@ -131,21 +131,21 @@ describe('PageTabs', () => {
             render(
                 <PageTabs
                     tabs={tabs}
-                    basePath="/accommodations/123"
+                    basePath="/catalogo/alojamientos/123"
                 />
             );
 
             const overviewTab = screen.getByText('Overview').closest('a');
             const galleryTab = screen.getByText('Gallery').closest('a');
 
-            expect(overviewTab).toHaveAttribute('href', '/accommodations/123');
-            expect(galleryTab).toHaveAttribute('href', '/accommodations/123/gallery');
+            expect(overviewTab).toHaveAttribute('href', '/catalogo/alojamientos/123');
+            expect(galleryTab).toHaveAttribute('href', '/catalogo/alojamientos/123/gallery');
         });
     });
 
     describe('active state', () => {
         it('should mark current tab as active', () => {
-            mockPathname = '/accommodations/123';
+            mockPathname = '/catalogo/alojamientos/123';
 
             const tabs: TabConfig[] = [
                 { id: 'overview', label: 'Overview', href: '' },
@@ -155,7 +155,7 @@ describe('PageTabs', () => {
             render(
                 <PageTabs
                     tabs={tabs}
-                    basePath="/accommodations/123"
+                    basePath="/catalogo/alojamientos/123"
                 />
             );
 
@@ -165,7 +165,7 @@ describe('PageTabs', () => {
         });
 
         it('should not mark inactive tabs', () => {
-            mockPathname = '/accommodations/123';
+            mockPathname = '/catalogo/alojamientos/123';
 
             const tabs: TabConfig[] = [
                 { id: 'overview', label: 'Overview', href: '' },
@@ -175,7 +175,7 @@ describe('PageTabs', () => {
             render(
                 <PageTabs
                     tabs={tabs}
-                    basePath="/accommodations/123"
+                    basePath="/catalogo/alojamientos/123"
                 />
             );
 
@@ -185,7 +185,7 @@ describe('PageTabs', () => {
         });
 
         it('should mark nested route tab as active', () => {
-            mockPathname = '/accommodations/123/gallery';
+            mockPathname = '/catalogo/alojamientos/123/gallery';
 
             const tabs: TabConfig[] = [
                 { id: 'overview', label: 'Overview', href: '' },
@@ -195,7 +195,7 @@ describe('PageTabs', () => {
             render(
                 <PageTabs
                     tabs={tabs}
-                    basePath="/accommodations/123"
+                    basePath="/catalogo/alojamientos/123"
                 />
             );
 
