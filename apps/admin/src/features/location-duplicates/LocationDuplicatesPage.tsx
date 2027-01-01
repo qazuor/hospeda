@@ -9,9 +9,10 @@
  * with a mandatory reason (a cabin complex, a food court, a hotel restaurant).
  */
 
-import { PermissionEnum } from '@repo/schemas';
+import { type LocationDuplicateGroupOutput, PermissionEnum } from '@repo/schemas';
 import { useState } from 'react';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
+import { EntityRefText } from '@/components/entity-ref/EntityRef';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { Button } from '@/components/ui/button';
 import {
@@ -56,7 +57,21 @@ const VERTICALS: readonly {
 /** The listing an exception is being granted to. */
 interface ExceptionTarget {
     readonly vertical: LocationDuplicatesVertical;
-    readonly id: string;
+    readonly listing: LocationDuplicateGroupOutput['listings'][number];
+}
+
+function DuplicateListingNames({ listing }: { readonly listing: ExceptionTarget['listing'] }) {
+    return (
+        <>
+            {listing.target && <EntityRefText entity={listing.target} />}
+            {listing.owner && (
+                <>
+                    {' '}
+                    · <EntityRefText entity={listing.owner} />
+                </>
+            )}
+        </>
+    );
 }
 
 /**
@@ -130,7 +145,16 @@ function VerticalSection({
                                 key={group.locationKey}
                                 className="border-b align-top"
                             >
-                                <td className="py-2 pr-4 font-mono text-xs">{group.locationKey}</td>
+                                <td className="py-2 pr-4">
+                                    {[
+                                        ...new Set(
+                                            group.listings.flatMap(({ address }) =>
+                                                address ? [address] : []
+                                            )
+                                        )
+                                    ].join(' · ') ||
+                                        t('admin-pages.locationDuplicates.addressUnavailable')}
+                                </td>
                                 <td className="py-2 pr-4">
                                     <ul className="space-y-1">
                                         {group.listings.map((listing) => (
@@ -142,15 +166,13 @@ function VerticalSection({
                                                     className="underline"
                                                     href={`${editPath}/${listing.id}`}
                                                 >
-                                                    {listing.id.slice(0, 8)}
+                                                    <DuplicateListingNames listing={listing} />
                                                 </a>
                                                 <Button
                                                     type="button"
                                                     size="sm"
                                                     variant="outline"
-                                                    onClick={() =>
-                                                        onGrant({ vertical, id: listing.id })
-                                                    }
+                                                    onClick={() => onGrant({ vertical, listing })}
                                                 >
                                                     {t(
                                                         'admin-pages.locationDuplicates.grantException'
@@ -226,7 +248,7 @@ export function LocationDuplicatesPage() {
     const confirm = () => {
         if (!target || reasonTooShort) return;
         grant.mutate(
-            { vertical: target.vertical, id: target.id, reason: reason.trim() },
+            { vertical: target.vertical, id: target.listing.id, reason: reason.trim() },
             {
                 onSuccess: () => {
                     addToast({
@@ -271,6 +293,14 @@ export function LocationDuplicatesPage() {
                                 {t('admin-pages.locationDuplicates.dialog.title')}
                             </DialogTitle>
                             <DialogDescription>
+                                {target && (
+                                    <>
+                                        <DuplicateListingNames listing={target.listing} /> ·{' '}
+                                        {target.listing.address ??
+                                            t('admin-pages.locationDuplicates.addressUnavailable')}
+                                        <br />
+                                    </>
+                                )}
                                 {t('admin-pages.locationDuplicates.dialog.description')}
                             </DialogDescription>
                         </DialogHeader>
