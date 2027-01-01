@@ -85,7 +85,6 @@ export function LocationExceptionRequestsPage({
     const page = paging.vertical === vertical ? paging.page : 1;
     const setPage = (next: number) => setPaging({ vertical, page: next });
     const [decision, setDecision] = useState<Decision | null>(null);
-    const [dialogError, setDialogError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const decide = useDecideLocationExceptionRequestMutation();
     const { data, isLoading, isError } = useLocationExceptionRequestsQuery({
@@ -100,7 +99,6 @@ export function LocationExceptionRequestsPage({
         vertical === 'venues' ? ADMIN_ROUTES.venues.list : ADMIN_ROUTES.accommodations.list;
 
     const openDecision = useCallback((next: Decision) => {
-        setDialogError(null);
         setDecision(next);
     }, []);
 
@@ -231,37 +229,35 @@ export function LocationExceptionRequestsPage({
 
     const close = () => {
         setDecision(null);
-        setDialogError(null);
     };
 
     const submit = async ({ reason }: { readonly reason: string | undefined }) => {
         if (!decision || reason === undefined) return;
-        try {
-            await decide.mutateAsync({
-                vertical,
-                requestId: decision.row.requestId,
-                decision: decision.kind,
-                reason
-            });
-            addToast({
-                variant: 'success',
-                message: t(
-                    decision.kind === 'approve'
-                        ? 'admin-pages.locationExceptionRequests.approved'
-                        : 'admin-pages.locationExceptionRequests.rejected'
-                )
-            });
-            setNotice(null);
+        await decide.mutateAsync({
+            vertical,
+            requestId: decision.row.requestId,
+            decision: decision.kind,
+            reason
+        });
+        addToast({
+            variant: 'success',
+            message: t(
+                decision.kind === 'approve'
+                    ? 'admin-pages.locationExceptionRequests.approved'
+                    : 'admin-pages.locationExceptionRequests.rejected'
+            )
+        });
+        setNotice(null);
+        close();
+    };
+    const onSaveError = ({ error }: { readonly error: unknown }) => {
+        const info = readLocationExceptionError(error);
+        if (info.status === CONFLICT_STATUS) {
+            setNotice(t(conflictMessageKey(info.reason)));
             close();
-        } catch (error) {
-            const info = readLocationExceptionError(error);
-            if (info.status === CONFLICT_STATUS) {
-                setNotice(t(conflictMessageKey(info.reason)));
-                close();
-                return;
-            }
-            setDialogError(t('admin-pages.locationExceptionRequests.genericError'));
+            return undefined;
         }
+        return t('admin-pages.locationExceptionRequests.genericError');
     };
 
     const dialogKey = decision?.kind === 'reject' ? 'rejectDialog' : 'approveDialog';
@@ -423,7 +419,7 @@ export function LocationExceptionRequestsPage({
                     )}
                     confirmLabel={t(`admin-pages.locationExceptionRequests.${dialogKey}.confirm`)}
                     cancelLabel={t(`admin-pages.locationExceptionRequests.${dialogKey}.cancel`)}
-                    invalidMessage={t('admin-pages.locationExceptionRequests.reasonInvalid')}
+                    invalidMessageKey="admin-pages.locationExceptionRequests.reasonInvalid"
                     schema={
                         decision?.kind === 'reject'
                             ? LocationExceptionRejectInputSchema
@@ -431,7 +427,7 @@ export function LocationExceptionRequestsPage({
                     }
                     initialReason={decision?.kind === 'approve' ? decision.row.reason : ''}
                     isPending={decide.isPending}
-                    error={dialogError}
+                    onSaveError={onSaveError}
                     onSubmit={submit}
                 />
             </SidebarPageLayout>

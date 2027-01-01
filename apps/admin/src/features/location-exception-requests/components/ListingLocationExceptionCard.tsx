@@ -55,7 +55,6 @@ function CardBody({ vertical, listingId }: ListingLocationExceptionCardProps) {
     const { data, isLoading, isError } = useLocationExceptionStateQuery({ vertical, listingId });
     const change = useChangeLocationExceptionMutation();
     const [dialog, setDialog] = useState<'revoke' | 'grant' | null>(null);
-    const [error, setError] = useState<string | null>(null);
     const [conflictListingId, setConflictListingId] = useState<string | null>(null);
     const listingPath =
         vertical === 'venues' ? ADMIN_ROUTES.venues.list : ADMIN_ROUTES.accommodations.list;
@@ -71,32 +70,30 @@ function CardBody({ vertical, listingId }: ListingLocationExceptionCardProps) {
 
     const close = () => {
         setDialog(null);
-        setError(null);
     };
 
     const submit = async ({ reason }: { readonly reason: string | undefined }) => {
         if (!dialog) return;
         setConflictListingId(null);
-        try {
-            await change.mutateAsync({ vertical, listingId, action: dialog, reason });
-            addToast({
-                variant: 'success',
-                message: t(
-                    dialog === 'revoke'
-                        ? 'admin-entities.locationException.revoked'
-                        : 'admin-entities.locationException.granted'
-                )
-            });
+        await change.mutateAsync({ vertical, listingId, action: dialog, reason });
+        addToast({
+            variant: 'success',
+            message: t(
+                dialog === 'revoke'
+                    ? 'admin-entities.locationException.revoked'
+                    : 'admin-entities.locationException.granted'
+            )
+        });
+        close();
+    };
+    const onSaveError = ({ error }: { readonly error: unknown }) => {
+        const info = readLocationExceptionError(error);
+        if (info.reason === LOCATION_EXCEPTION_REASONS.REVOKE_CONFLICT) {
+            setConflictListingId(info.existingListingId ?? '');
             close();
-        } catch (caught) {
-            const info = readLocationExceptionError(caught);
-            if (info.reason === LOCATION_EXCEPTION_REASONS.REVOKE_CONFLICT) {
-                setConflictListingId(info.existingListingId ?? '');
-                close();
-                return;
-            }
-            setError(t('admin-entities.locationException.genericError'));
+            return undefined;
         }
+        return t('admin-entities.locationException.genericError');
     };
 
     return (
@@ -244,7 +241,7 @@ function CardBody({ vertical, listingId }: ListingLocationExceptionCardProps) {
                 cancelLabel={t(
                     `admin-entities.locationException.${dialog ?? 'revoke'}Dialog.cancel`
                 )}
-                invalidMessage={t('admin-entities.locationException.reasonInvalid')}
+                invalidMessageKey="admin-entities.locationException.reasonInvalid"
                 schema={
                     dialog === 'grant'
                         ? LocationExceptionInputSchema
@@ -252,7 +249,7 @@ function CardBody({ vertical, listingId }: ListingLocationExceptionCardProps) {
                 }
                 optional={dialog === 'revoke'}
                 isPending={change.isPending}
-                error={error}
+                onSaveError={onSaveError}
                 onSubmit={submit}
             />
         </Card>
