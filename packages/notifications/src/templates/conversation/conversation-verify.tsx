@@ -30,6 +30,8 @@ export interface ConversationVerifyProps {
     checkOut?: string | null;
     /** Declared guest count. */
     guests?: number | null;
+    /** Units of a complex or hotel (HOS-55), with the names the host gave them. */
+    requestedUnits?: readonly { readonly name: string; readonly count: number }[] | null;
 }
 
 /**
@@ -48,7 +50,8 @@ export function ConversationVerify({
     guestPhone,
     checkIn,
     checkOut,
-    guests
+    guests,
+    requestedUnits
 }: ConversationVerifyProps) {
     const { excerpt } = buildInquiryExcerpt({ message: message ?? '' });
     const { masked: maskedPhone } = maskPhone({ phone: guestPhone ?? '' });
@@ -83,6 +86,12 @@ export function ConversationVerify({
                         <Text style={styles.messageText}>Fechas: {datesLabel}</Text>
                     ) : null}
                     {guests ? <Text style={styles.messageText}>Huéspedes: {guests}</Text> : null}
+                    {requestedUnits?.length ? (
+                        <Text style={styles.messageText}>
+                            Unidades:{' '}
+                            {requestedUnits.map(({ name, count }) => `${count} ${name}`).join(', ')}
+                        </Text>
+                    ) : null}
                     <Text style={styles.messageText}>Mensaje: {excerpt}</Text>
                 </Callout>
             ) : null}
