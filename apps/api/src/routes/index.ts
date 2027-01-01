@@ -105,6 +105,7 @@ import {
 } from './direct-email';
 import { docsIndexRoutes, scalarRoutes, swaggerRoutes } from './docs';
 import { adminEmailPreviewRoutes } from './email-preview/admin/index.js';
+import { adminResolveEntityRefsRoute } from './entity-ref/resolve';
 import { protectedEventRoutes, publicEventRoutes } from './event';
 import {
     adminEventLocationRoutes,
@@ -771,6 +772,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         // Supporting entities
         app.route('/api/v1/admin/amenities', adminAmenityRoutes);
+        app.route('/api/v1/admin/entity-refs', adminResolveEntityRefsRoute);
         app.route('/api/v1/admin/features', adminFeatureRoutes);
         app.route('/api/v1/admin/attractions', adminAttractionRoutes);
         app.route('/api/v1/admin/points-of-interest', adminPointOfInterestRoutes);
