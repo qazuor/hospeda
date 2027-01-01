@@ -63,6 +63,8 @@ const NON_FACET_JOINS: Readonly<Record<string, string>> = Object.freeze({
     'components/account/ui/ImageUploader.tsx': "the <input> `accept` attribute's MIME list",
     'components/destination/DestinationPOISection.astro':
         'a `data-poi-categories` attribute read as a SET by the client filter',
+    'lib/units/search-carryover.ts':
+        'the fragment of a listing page, which never reaches the server or its cache (HOS-55)',
     'lib/visitor-locale.ts': 'browser languages joined into an Accept-Language value',
     'components/shared/navigation/UserMenu.client.tsx': 'a pre-sorted useMemo cache key',
     'lib/api/endpoints-protected.ts':
