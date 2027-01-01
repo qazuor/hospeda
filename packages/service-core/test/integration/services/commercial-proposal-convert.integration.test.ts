@@ -1,7 +1,14 @@
 /** HOS-3329: conversion and the offer share one real transaction. */
-import { CommercialProposalErasureModel, commercialProposals, eq, users } from '@repo/db';
+import {
+    CommercialProposalErasureModel,
+    CommercialProposalModel,
+    commercialProposals,
+    eq,
+    sql,
+    users
+} from '@repo/db';
 import { PermissionEnum, VerticalEnum } from '@repo/schemas';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { CommercialProposalService } from '../../../src/services/commercial-proposal/commercial-proposal.service.js';
 import { buildProposalCatalog } from '../../../src/services/commercial-proposal/proposal-catalog.js';
 import { beginProposalConversion } from '../../../src/services/commercial-proposal/proposal-conversion.js';
@@ -19,7 +26,12 @@ import {
     written
 } from './support/agreement-offer-harness.js';
 
-afterEach(cleanOffers);
+afterEach(async () => {
+    vi.restoreAllMocks();
+    // The list suite shares this database and counts every proposal.
+    await getServiceTestDb().execute(sql`TRUNCATE TABLE commercial_proposal CASCADE`);
+    await cleanOffers();
+});
 afterAll(closeServiceTestPool);
 
 async function fixture(
@@ -233,6 +245,114 @@ describe('P5.3 atomic offer conversion', () => {
             (await written(f.userId)).agreements.length +
                 (await written(second.userId)).agreements.length
         ).toBe(1);
+    });
+
+    it('two tabs creating the same new customer leave one account and name the conversion', async () => {
+        const f = await fixture();
+        const email = `tabs-${crypto.randomUUID()}@example.com`;
+        const request = {
+            ...f.request,
+            customer: {
+                kind: 'NEW' as const,
+                email,
+                name: 'New customer',
+                customerAsked: true as const
+            }
+        };
+        const attempt = () => {
+            const userId = crypto.randomUUID();
+            trackCustomer(userId);
+            return offer(f.actor, request, undefined, {
+                beginProposalConversion,
+                createCustomerAccount: async ({ tx }) => {
+                    await tx.insert(users).values({
+                        id: userId,
+                        email,
+                        displayName: 'New customer',
+                        lifecycleState: 'ACTIVE'
+                    });
+                    return { userId };
+                }
+            });
+        };
+        const held = holdTransaction(async (tx) => {
+            await tx
+                .select()
+                .from(commercialProposals)
+                .where(eq(commercialProposals.id, f.id))
+                .for('update');
+        });
+        await held.ready;
+        const attempts = Promise.allSettled([attempt(), attempt()]);
+        try {
+            await waitForLockWaiters(2);
+        } finally {
+            await held.release();
+        }
+        const results = await attempts;
+        expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+        expect(results.find((r) => r.status === 'rejected')).toMatchObject({
+            reason: { reason: 'PROPOSAL_ALREADY_CONVERTED' }
+        });
+        expect(
+            await getServiceTestDb().select().from(users).where(eq(users.email, email))
+        ).toHaveLength(1);
+    });
+
+    it('links the customer of the agreement over an account linked before', async () => {
+        const f = await fixture();
+        const before = await people();
+        await getServiceTestDb()
+            .update(commercialProposals)
+            .set({ linkedUserId: before.userId })
+            .where(eq(commercialProposals.id, f.id));
+        await offer(f.actor, f.request, undefined, { beginProposalConversion });
+        expect(await proposal(f.id)).toMatchObject({ linkedUserId: f.userId });
+    });
+
+    it('relinking the linked account does not deadlock with undoing the answer', async () => {
+        const f = await fixture();
+        await getServiceTestDb()
+            .update(commercialProposals)
+            .set({ linkedUserId: f.userId })
+            .where(eq(commercialProposals.id, f.id));
+        const service = new CommercialProposalService(
+            {},
+            {
+                clock: () => agreementFixtureNow,
+                catalogReader: {} as never,
+                labelResolver: {} as never,
+                settingsReader: {} as never
+            }
+        );
+        // Hold the undo between its two writes of the proposal: the second one rechecks the
+        // foreign key to the account, which the relink has locked by then.
+        let release = (): void => undefined;
+        let entered = (): void => undefined;
+        const gate = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const ready = new Promise<void>((resolve) => {
+            entered = resolve;
+        });
+        const touchActivity = CommercialProposalModel.prototype.touchActivity;
+        vi.spyOn(CommercialProposalModel.prototype, 'touchActivity').mockImplementation(
+            async function (this: CommercialProposalModel, input) {
+                entered();
+                await gate;
+                return touchActivity.call(this, input);
+            }
+        );
+        const undone = service.clearOutcome({ actor: f.actor, id: f.id });
+        await ready;
+        const linked = service.setLinkedUser({ actor: f.actor, id: f.id, userId: f.userId });
+        try {
+            await waitForLockWaiters();
+        } finally {
+            release();
+        }
+        expect((await undone).error).toBeUndefined();
+        expect((await linked).error).toBeUndefined();
     });
 
     it('offer and manual account linking take users before proposals without a deadlock', async () => {
