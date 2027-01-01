@@ -39,10 +39,10 @@ export function PromotionCard({
     return (
         <ContentCard
             locale={locale}
-            title={benefit}
-            meta={title}
+            title={title}
             actions={<div className={styles.actions}>{actions}</div>}
         >
+            {benefit ? <p className={styles.benefit}>{benefit}</p> : null}
             <KeyValueList
                 items={[
                     { key: 'status', label: t('host.promotions.kit.statusLabel'), value: status },

@@ -56,7 +56,11 @@ describe('HOS-2400 proposed refunds list route', () => {
         const item = data.items.find((entry) => entry.refundId === seeded.refundId);
         expect(item).toMatchObject({
             status: 'REQUESTED',
-            payment: { source: 'PAYMENT', id: seeded.paymentId },
+            payment: {
+                source: 'PAYMENT',
+                id: seeded.paymentId,
+                ref: { type: 'payment', id: seeded.paymentId, status: 'ok' }
+            },
             providerCallCount: 0,
             closesHeldCharge: false
         });

@@ -85,11 +85,11 @@ describe('Error Reporter', () => {
             }).not.toThrow();
         });
 
-        it('should not throw when called with additional context', () => {
+        it('should not throw when called with a server error', () => {
             const apiError = new ApiError('Server error', { status: 500 });
 
             expect(() => {
-                reportApiError(apiError, { userId: '123', endpoint: '/api/test' });
+                reportApiError(apiError);
             }).not.toThrow();
         });
     });
@@ -108,14 +108,6 @@ describe('Error Reporter', () => {
 
             expect(() => {
                 reportNetworkError(regularError);
-            }).not.toThrow();
-        });
-
-        it('should not throw when called with context', () => {
-            const networkError = new TypeError('Failed to fetch');
-
-            expect(() => {
-                reportNetworkError(networkError, { url: '/api/test' });
             }).not.toThrow();
         });
     });

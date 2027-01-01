@@ -95,7 +95,7 @@ const baseConfig: EntityCreateConfig = {
     description: 'Empezá con los datos mínimos',
     entityName: 'alojamiento',
     entityNamePlural: 'alojamientos',
-    basePath: '/accommodations',
+    basePath: '/catalogo/alojamientos',
     submitLabel: 'Crear',
     savingLabel: 'Creando...',
     successToastTitle: 'OK',
@@ -254,7 +254,7 @@ describe('EntityCreatePageBase', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Cancelar creación' }));
 
-        expect(onNavigate).toHaveBeenCalledWith('/accommodations');
+        expect(onNavigate).toHaveBeenCalledWith('/catalogo/alojamientos');
     });
 
     it('clicking Crear calls the mutation and navigates with afterCreateRedirectMode=edit', async () => {
@@ -273,7 +273,7 @@ describe('EntityCreatePageBase', () => {
 
         expect(mutateAsync).toHaveBeenCalledOnce();
         // afterCreateRedirectMode: 'edit' lands on the edit subroute.
-        expect(onNavigate).toHaveBeenCalledWith('/accommodations/abc-123/edit');
+        expect(onNavigate).toHaveBeenCalledWith('/catalogo/alojamientos/abc-123/edit');
     });
 
     it('navigates to the view subroute when afterCreateRedirectMode defaults', async () => {
@@ -294,6 +294,6 @@ describe('EntityCreatePageBase', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Crear entidad' }));
 
-        expect(onNavigate).toHaveBeenCalledWith('/accommodations/abc-123');
+        expect(onNavigate).toHaveBeenCalledWith('/catalogo/alojamientos/abc-123');
     });
 });

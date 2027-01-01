@@ -54,12 +54,11 @@ describe('superAdminRole', () => {
         expect(result.topbar?.accountInMenu).toBe(false);
     });
 
-    it('should have mobile with bottomNav shortcuts and fab=null', () => {
+    it('should have mobile with bottomNav shortcuts', () => {
         // Arrange
         const result = RoleConfigSchema.parse(superAdminRole);
         // Assert
         expect(result.mobile?.bottomNav).toEqual(['pendientes', 'clientes', 'catalogo']);
-        expect(result.mobile?.fab).toBeNull();
     });
 
     it('should have empty labelOverrides by default', () => {
@@ -111,11 +110,10 @@ describe('adminRole', () => {
         expect(result.topbar?.accountInMenu).toBe(false);
     });
 
-    it('should have mobile with bottomNav shortcuts and fab=null', () => {
+    it('should have mobile with bottomNav shortcuts', () => {
         // Arrange
         const result = RoleConfigSchema.parse(adminRole);
         // Assert
         expect(result.mobile?.bottomNav).toEqual(['pendientes', 'clientes', 'catalogo']);
-        expect(result.mobile?.fab).toBeNull();
     });
 });

@@ -112,11 +112,11 @@ describe('billing staff emails take their panel address from ADMIN_PANEL_PATHS (
             );
             const hrefs = hrefsOf(html);
             const subscriptionHref = `${ADMIN_URL}/clientes/suscripciones/${SUBSCRIPTION_ID}`;
-            const partnerHref = `${ADMIN_URL}/partners/${PARTNER_ID}`;
+            const partnerHref = `${ADMIN_URL}/clientes/aliados/${PARTNER_ID}`;
             expect(hrefs).toContain(subscriptionHref);
             expect(hrefs).toContain(partnerHref);
             expectPanelPage('/clientes/suscripciones/$subscriptionId');
-            expectPanelPage('/partners/$id');
+            expectPanelPage('/clientes/aliados/$id');
         });
 
         it('names the menu entry when there is no admin URL', () => {

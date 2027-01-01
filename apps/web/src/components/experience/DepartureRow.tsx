@@ -47,6 +47,21 @@ export interface DepartureRowProps {
 const STATES = { SCHEDULED: 'scheduled', FULL: 'full', CANCELLED: 'cancelled' } as const;
 const DAY_MS = 86_400_000;
 
+/** Date and time of a departure, as the owner list and its dialogs name it. */
+export function formatDepartureDateTime({
+    startsAt,
+    locale
+}: {
+    readonly startsAt: string;
+    readonly locale: SupportedLocale;
+}): string {
+    return new Intl.DateTimeFormat(locale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: DEPARTURE_TIME_ZONE
+    }).format(new Date(startsAt));
+}
+
 /**
  * Renders one owner departure.
  *
@@ -70,11 +85,7 @@ export function DepartureRow({
     const started = hasDepartureStarted({ startsAt: departure.startsAt, now: Date.now() });
     // A departure that already happened can no longer be cancelled.
     const done = !cancelled && started;
-    const date = new Intl.DateTimeFormat(locale, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: DEPARTURE_TIME_ZONE
-    }).format(new Date(departure.startsAt));
+    const date = formatDepartureDateTime({ startsAt: departure.startsAt, locale });
     const day = (offset: number) =>
         new Date(Date.parse(departure.startsAt) - 3 * 3_600_000 + offset * DAY_MS)
             .toISOString()

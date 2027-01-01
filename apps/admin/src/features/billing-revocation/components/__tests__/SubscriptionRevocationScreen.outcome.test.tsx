@@ -8,6 +8,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { fetchApi } from '@/lib/api/client';
 import { ApiError } from '@/lib/errors';
+import { PAYMENT_ENTITY_REF } from '../../../../../test/helpers/payment-entity-ref';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { SubscriptionRevocationScreen } from '../SubscriptionRevocationScreen';
 
 vi.mock('@/lib/api/client', () => ({ fetchApi: vi.fn() }));
@@ -30,6 +32,7 @@ const paymentId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const path = `/api/v1/admin/billing-subscription/${id}/revocation`;
 const preview: SubscriptionRevocationPreviewResponse = {
     subscriptionId: id,
+    subscription: SUBSCRIPTION_ENTITY_REF,
     origin: 'ACTIVE',
     payment: {
         source: 'PAYMENT',
@@ -37,7 +40,8 @@ const preview: SubscriptionRevocationPreviewResponse = {
         amount: 100,
         currency: 'ARS',
         chargedAt: '2026-10-02T15:00:00.000Z',
-        ownerSubscriptionId: id
+        ownerSubscriptionId: id,
+        ref: PAYMENT_ENTITY_REF
     },
     windowEndsAt: '2026-10-12T03:00:00.000Z',
     effects: { cancelsAuthorization: true, endsServiceAt: 'NOW', requestsRefund: true }

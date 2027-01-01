@@ -98,26 +98,14 @@
     opacity: 0.5;
 }
 
+/* Country code and number share one row at every width. */
 .phoneGroup {
     min-inline-size: 0;
-    flex-direction: column;
 }
 
 .phoneCountry {
     flex: 0 0 auto;
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--control-border);
-}
-
-@media (min-width: 48rem) {
-    .phoneGroup {
-        flex-direction: row;
-    }
-
-    .phoneCountry {
-        border-inline-end: 1px solid var(--control-border);
-        border-block-end: 0;
-    }
+    border-inline-end: 1px solid var(--control-border);
 }
 
 .addon {

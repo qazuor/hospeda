@@ -87,6 +87,7 @@ export const useUpdateEventOrganizerMutation = (id: string) => {
 
     return useMutation({
         mutationFn: (data: Partial<EventOrganizer>) => updateEventOrganizer(id, data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedData) => {
             // Update the cache with new data
             queryClient.setQueryData(eventOrganizerQueryKeys.detail(id), updatedData);
@@ -104,6 +105,7 @@ export const useCreateEventOrganizerMutation = () => {
 
     return useMutation({
         mutationFn: (data: Partial<EventOrganizer>) => createEventOrganizer(data),
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             // Invalidate list queries to refetch
             queryClient.invalidateQueries({ queryKey: eventOrganizerQueryKeys.lists() });
@@ -119,6 +121,7 @@ export const useDeleteEventOrganizerMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => deleteEventOrganizer(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: eventOrganizerQueryKeys.detail(id) });

@@ -3,7 +3,7 @@
  * `SINGLE` on the three existing accommodation plans, stays `NULL` on every
  * other plan, and the row trigger of extras 080 makes it immutable.
  *
- * The backfill is checked by replaying 0347 over rows the test owns, never over
+ * The backfill is checked by replaying 0348 over rows the test owns, never over
  * the migrated catalog: other files of the suite truncate it.
  */
 import { randomUUID } from 'node:crypto';
@@ -12,9 +12,9 @@ import type { PoolClient } from 'pg';
 import { afterAll, describe, expect, it } from 'vitest';
 import { closeTestPool, getTestPool } from './helpers.ts';
 
-const MIGRATION = new URL('../../src/migrations/0347_hos55_plan_family.sql', import.meta.url);
+const MIGRATION = new URL('../../src/migrations/0348_hos55_plan_family.sql', import.meta.url);
 const CHECK_MIGRATION = new URL(
-    '../../src/migrations/0353_hos55_plan_family_check.sql',
+    '../../src/migrations/0354_hos55_plan_family_check.sql',
     import.meta.url
 );
 
@@ -54,10 +54,10 @@ async function insertPlan(input: {
     return id;
 }
 
-describe('plan.family backfill (0347)', () => {
+describe('plan.family backfill (0348)', () => {
     it('sets SINGLE on the three owner plans and leaves every other plan NULL', async () => {
         await inRolledBackTransaction(async (client) => {
-            // Arrange: the state right before 0347, with the catalog rows of 0144.
+            // Arrange: the state right before 0348, with the catalog rows of 0144.
             await client.query('TRUNCATE TABLE plan CASCADE');
             await client.query('ALTER TABLE plan DROP COLUMN family CASCADE');
             await client.query('DROP TRIGGER trg_plan_family_immutable ON plan');
@@ -100,7 +100,7 @@ describe('plan.family immutability trigger (extras 080)', () => {
     it.each([
         ['another family', 'accommodation', 'SINGLE', 'HOTEL'],
         ['NULL', 'accommodation', 'SINGLE', null],
-        // ck_plan_family (0353) forbids a NULL family on an ordinary accommodation
+        // ck_plan_family (0354) forbids a NULL family on an ordinary accommodation
         // plan, so the "fill a NULL family" leg uses a venue plan, where NULL is valid.
         ['a family where there was none', 'venue', null, 'SINGLE']
     ])('rejects changing it to %s', async (_label, vertical, from, to) => {
@@ -134,7 +134,7 @@ describe('plan.family immutability trigger (extras 080)', () => {
     });
 });
 
-describe('plan.family CHECK (ck_plan_family, 0353)', () => {
+describe('plan.family CHECK (ck_plan_family, 0354)', () => {
     it.each([
         ['an accommodation plan without a family', 'accommodation', null, null, false],
         ['an accommodation plan as SINGLE', 'accommodation', null, 'SINGLE', true],
@@ -173,7 +173,7 @@ describe('plan.family CHECK (ck_plan_family, 0353)', () => {
     });
 });
 
-describe('plan.family CHECK migration (0353) over orphan plans', () => {
+describe('plan.family CHECK migration (0354) over orphan plans', () => {
     it('fails naming every accommodation plan without a family, not with a generic error', async () => {
         await inRolledBackTransaction(async (client) => {
             await client.query('ALTER TABLE plan DROP CONSTRAINT IF EXISTS ck_plan_family');

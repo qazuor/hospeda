@@ -680,7 +680,7 @@ curl -X POST http://localhost:3000/api/accommodations \
 
 ```typescript
 // 1. Add proper error handling in routes
-app.post('/accommodations', async (c) => {
+app.post('/api/v1/admin/accommodations', async (c) => {
   try {
     const body = await c.req.json();
     const validated = schema.parse(body);

@@ -80,7 +80,7 @@ export async function insertPlan(args: {
             slug: args.slug,
             name: `Plan ${args.slug}`,
             role: args.role ?? null,
-            // ck_plan_family (0353): an ordinary accommodation plan needs a family.
+            // ck_plan_family (0354): an ordinary accommodation plan needs a family.
             family: args.vertical === 'accommodation' && args.role == null ? 'SINGLE' : null
         })
         .returning({ id: plans.id });
@@ -256,7 +256,7 @@ const LEADING_COMMENTS = /^(?:--[^\n]*\n)*/;
 const PLAN_INSERT_COLUMNS = '"id", "vertical", "slug", "name", "pricing_order", "role"';
 
 /**
- * Rewrites the 0144 `plan` INSERT so it carries the family the CHECK (0353)
+ * Rewrites the 0144 `plan` INSERT so it carries the family the CHECK (0354)
  * requires: `SINGLE` on the three ordinary accommodation plans, `NULL` on every
  * other plan. It cannot be fixed with an UPDATE afterwards — the immutability
  * trigger of extras 080 rejects it — so the value travels inside the INSERT.

@@ -1,13 +1,17 @@
 import es from '@repo/i18n/locales/es/admin-billing.json';
+import common from '@repo/i18n/locales/es/admin-common.json';
 import { type PermanentGrantRevocationPreviewResponse, VerticalEnum } from '@repo/schemas';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { plainText, VISIBLE_UUID } from '../../../../../test/helpers/payment-entity-ref';
+import { BENEFICIARY_REF, GRANT_PLAN_REF } from '../../../../../test/helpers/permanent-grant-refs';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { PermanentGrantRevocationConfirmation } from '../PermanentGrantRevocationConfirmation';
 
 function translate(key: string, params?: Record<string, unknown>) {
-    let node: unknown = es;
-    for (const part of key.replace('admin-billing.', '').split('.'))
+    let node: unknown = key.startsWith('admin-common.') ? common : es;
+    for (const part of key.replace(/^admin-(billing|common)\./, '').split('.'))
         node =
             typeof node === 'object' && node ? (node as Record<string, unknown>)[part] : undefined;
     if (typeof node !== 'string') return key;
@@ -27,6 +31,9 @@ vi.mock('../../hooks/usePermanentGrants', () => ({
     usePermanentGrantRevocation: () => ({ mutateAsync, isPending: false })
 }));
 const preview: PermanentGrantRevocationPreviewResponse = {
+    beneficiary: BENEFICIARY_REF,
+    plans: [GRANT_PLAN_REF],
+    stoppedCharges: [],
     permanentGrantId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     verticalsLosingService: [VerticalEnum.ACCOMMODATION],
     addonsTurnedOff: [
@@ -89,6 +96,50 @@ describe('AC:B13a:6 — revocation confirmation (support for TEST:B13a:5)', () =
         expect(document.body.textContent).not.toMatch(/¿estás seguro\?/i);
         expect(confirm).not.toHaveBeenCalled();
         confirm.mockRestore();
+    });
+
+    it('names the person, the plan and whose add-on subscription stops being charged (HOS-4576)', () => {
+        render(
+            <PermanentGrantRevocationConfirmation
+                preview={{
+                    ...preview,
+                    stoppedCharges: [
+                        {
+                            subscriptionId: SUBSCRIPTION_ENTITY_REF.id,
+                            subscription: {
+                                ...SUBSCRIPTION_ENTITY_REF,
+                                name: 'Ana Pérez · Extra A'
+                            }
+                        }
+                    ]
+                }}
+                userId={userId}
+                onBack={() => undefined}
+                onCompleted={onCompleted}
+            />
+        );
+
+        const subject = plainText(screen.getByTestId('permanent-grant-subject'));
+        expect(subject).toContain('Persona: Ana Pérez · ana@example.test');
+        expect(subject).toContain('Plan: Profesional');
+        const stopped = plainText(screen.getByTestId('permanent-grant-revocation-stopped-charges'));
+        expect(stopped).toContain('Ana Pérez · Extra A · ana@example.test');
+        expect(stopped).toContain('Deja de cobrarse.');
+        expect(plainText(document.body)).not.toMatch(VISIBLE_UUID);
+    });
+
+    it('says so when no subscription stops being charged', () => {
+        render(
+            <PermanentGrantRevocationConfirmation
+                preview={preview}
+                userId={userId}
+                onBack={() => undefined}
+                onCompleted={onCompleted}
+            />
+        );
+        expect(screen.getByTestId('permanent-grant-revocation-stopped-charges')).toHaveTextContent(
+            'Ninguna suscripción deja de cobrarse.'
+        );
     });
 
     it('names an empty add-on list', () => {

@@ -111,7 +111,7 @@ describe('buildVenueContactBlock (HOS-2042, HOS-2256)', () => {
             ['tel:+5493442452345', 'PHONE_CLICK'],
             ['tel:+543442452345', 'PHONE_CLICK']
         ]);
-        expect(block?.channels[0]?.label).toBe('+54 9 3442 452345');
+        expect(block?.channels[0]?.label).toBe('+54 9 3442 45-2345');
     });
 
     it('counts the website channel and the website/Instagram profiles, nothing else', () => {

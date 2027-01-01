@@ -81,12 +81,11 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         expect(screen.getAllByText('Clientes y cobros')).toHaveLength(1);
     });
 
-    it('a first segment shared by several sections reads as the section of the screen (H2)', () => {
-        pathnameHolder.current = '/platform/location-duplicates';
+    it('labels the relocated duplicate-address screen under the inbox link', () => {
+        pathnameHolder.current = '/pendientes/direcciones-repetidas';
         render(<Breadcrumbs />);
         expect(screen.getByText('Inicio')).toBeInTheDocument();
-        // `/platform` also hosts links of «Clientes y cobros»: it follows the screen.
-        expect(screen.getByText('Pendientes')).toBeInTheDocument();
+        expect(screen.getByText('Bandeja')).toBeInTheDocument();
         expect(screen.queryByText('Clientes y cobros')).not.toBeInTheDocument();
     });
 
@@ -123,9 +122,9 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
     });
 
     it('a suffix page shows the translated suffix, and the id the detail label', () => {
-        pathnameHolder.current = `/accommodations/${UUID}/gallery`;
+        pathnameHolder.current = `/catalogo/alojamientos/${UUID}/gallery`;
         render(<Breadcrumbs />);
-        // `/accommodations` is a sidebar link's own route: the menu name wins
+        // `/catalogo/alojamientos` is a sidebar link's own route: the menu name wins
         // over the section that lands there.
         expect(screen.getByText('Alojamientos')).toBeInTheDocument();
         expect(screen.getByText('Detalle')).toBeInTheDocument();

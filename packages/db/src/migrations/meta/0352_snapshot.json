@@ -1,6 +1,6 @@
 {
-  "id": "b4ec6772-94df-4ed3-95fe-abc3d53eb5be",
-  "prevId": "b3dd6a75-083c-4778-97d3-280ecfa8bef8",
+  "id": "b3dd6a75-083c-4778-97d3-280ecfa8bef8",
+  "prevId": "e4933e33-6c23-41ee-a15e-c82a181e2134",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2439,6 +2439,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "event_scope": {
+          "name": "event_scope",
+          "type": "calendar_event_scope_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ALL'"
+        },
+        "external_calendar_name": {
+          "name": "external_calendar_name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "sync_token": {
           "name": "sync_token",
           "type": "text",
@@ -2462,6 +2476,12 @@
         "last_error_message": {
           "name": "last_error_message",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_error_kind": {
+          "name": "last_error_kind",
+          "type": "varchar(16)",
           "primaryKey": false,
           "notNull": false
         },
@@ -49434,6 +49454,14 @@
         "CUSTOM"
       ]
     },
+    "public.calendar_event_scope_enum": {
+      "name": "calendar_event_scope_enum",
+      "schema": "public",
+      "values": [
+        "ALL",
+        "BUSY_ONLY"
+      ]
+    },
     "public.calendar_sync_status_enum": {
       "name": "calendar_sync_status_enum",
       "schema": "public",
@@ -50090,7 +50118,6 @@
         "accommodation.visibility.change",
         "accommodation.lifecycle.change",
         "accommodation.moderation.change",
-        "accommodation.convert",
         "accommodationListing.create",
         "accommodationListing.update",
         "accommodationListing.delete",

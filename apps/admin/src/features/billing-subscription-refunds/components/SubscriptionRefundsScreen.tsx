@@ -13,6 +13,8 @@ import type { TranslationKey } from '@repo/i18n';
 import { PermissionEnum, type SubscriptionPayment } from '@repo/schemas';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
+import { Button } from '@/components/ui/button';
 import { ExternalRefundSettlementForm } from '@/features/billing-reconciliation/components/ExternalRefundSettlementForm';
 import { formatRevocationInstant } from '@/features/billing-revocation/revocation-format';
 import { useTranslations } from '@/hooks/use-translations';
@@ -54,9 +56,8 @@ function PaymentRow({
             data-settleable={payment.settleable}
             className="space-y-2 rounded-md border p-3"
         >
-            <p className="font-medium">
-                {statusLabel} · {payment.id}
-            </p>
+            <p className="font-medium">{statusLabel}</p>
+            <EntityRef entity={payment.ref} />
             <p>
                 {t('admin-billing.subscriptionRefunds.amount', { amount: money(payment.amount) })}
                 {' · '}
@@ -88,16 +89,14 @@ function PaymentRow({
                             {
                                 paymentId: payment.id,
                                 source: 'PAYMENT',
-                                amountMinor: payment.amount - payment.refundedAmount
+                                amountMinor: payment.amount - payment.refundedAmount,
+                                ref: payment.ref
                             }
                         ]}
                         defaultChannel="PROVIDER_PANEL"
                         onSettled={({ message }) => onSettled({ paymentId: payment.id, message })}
-                        describeSuccess={({ response }) =>
-                            t('admin-billing.subscriptionRefunds.settled', {
-                                refundId: response.refundId,
-                                status: response.status
-                            })
+                        describeSuccess={({ amount }) =>
+                            t('admin-billing.subscriptionRefunds.settled', { amount })
                         }
                     />
                 ) : (
@@ -115,7 +114,8 @@ function PaymentRow({
 }
 
 /**
- * The refunds screen of a subscription: its payments and action 14 on each settleable one.
+ * The refunds screen of a subscription: whose it is, its payments and action 14 on each
+ * settleable one.
  *
  * After a settlement the list is read again; the success text is kept by payment id because the
  * refreshed payment may no longer be settleable.
@@ -152,10 +152,30 @@ export function SubscriptionRefundsScreen({ subscriptionId }: SubscriptionRefund
         >
             <h2 className="font-semibold">{t('admin-billing.subscriptionRefunds.title')}</h2>
             <p>{t('admin-billing.subscriptionRefunds.intro')}</p>
+            {query.data && !query.error ? (
+                <div data-testid="subscription-refunds-subject">
+                    <p className="text-sm">{t('admin-billing.subscriptionRefunds.subject')}</p>
+                    <EntityRef
+                        entity={query.data.subscription}
+                        variant="detail"
+                    />
+                </div>
+            ) : null}
             {query.isLoading ? (
                 <p>{t('admin-billing.subscriptionRefunds.loading')}</p>
             ) : query.error ? (
-                <p role="alert">{t('admin-billing.subscriptionRefunds.loadError')}</p>
+                <div
+                    role="alert"
+                    className="space-y-2"
+                >
+                    <p>{t('admin-billing.subscriptionRefunds.loadError')}</p>
+                    <Button
+                        variant="outline"
+                        onClick={() => void query.refetch()}
+                    >
+                        {t('admin-common.listStates.retry')}
+                    </Button>
+                </div>
             ) : items.length === 0 ? (
                 <p data-testid="subscription-refunds-empty">
                     {t('admin-billing.subscriptionRefunds.empty')}

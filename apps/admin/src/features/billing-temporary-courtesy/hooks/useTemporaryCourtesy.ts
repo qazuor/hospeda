@@ -111,6 +111,7 @@ export function useCourtesyGrant() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSettled: (_data, _error, input) =>
             client.invalidateQueries({
                 queryKey: ['billing-subscription', 'courtesy-grant-preview', input.subscriptionId]
@@ -139,6 +140,7 @@ export function useCourtesyRevoke() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSettled: (_data, _error, input) =>
             client.invalidateQueries({
                 queryKey: ['billing-subscription', 'courtesy-revoke-preview', input.subscriptionId]

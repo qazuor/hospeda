@@ -221,7 +221,7 @@ describe('sidebars', () => {
     describe('coverage — all old routes accounted for', () => {
         it('should contain /accommodations somewhere', () => {
             const allLinks = Object.values(sidebars).flatMap((s) => collectAllLinks(s.items));
-            expect(allLinks.map((l) => l.route)).toContain('/accommodations');
+            expect(allLinks.map((l) => l.route)).toContain('/catalogo/alojamientos');
         });
 
         it('should contain /catalogo/destinos somewhere', () => {

@@ -458,6 +458,7 @@ export function SearchChatPanel({
                                 locale={locale}
                                 href={preview.href}
                                 state={preview.state}
+                                vertical="accommodation"
                             />
                         ) : (
                             <p

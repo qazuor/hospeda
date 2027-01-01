@@ -2300,16 +2300,22 @@
             "avgTempMaxC": {
                 "int": "La temperatura máxima debe ser un número entero",
                 "max": "La temperatura máxima no puede superar los {{max}}°C",
-                "min": "La temperatura máxima no puede ser menor a {{min}}°C"
+                "min": "La temperatura máxima no puede ser menor a {{min}}°C",
+                "required": "Completá la temperatura máxima"
             },
             "avgTempMinC": {
                 "int": "La temperatura mínima debe ser un número entero",
                 "max": "La temperatura mínima no puede superar los {{max}}°C",
-                "min": "La temperatura mínima no puede ser menor a {{min}}°C"
+                "min": "La temperatura mínima no puede ser menor a {{min}}°C",
+                "required": "Completá la temperatura mínima"
             },
             "bestMonths": {
                 "max": "Los meses recomendados no pueden superar los {{max}} caracteres",
-                "min": "Los meses recomendados deben tener al menos {{min}} caracteres"
+                "min": "Los meses recomendados deben tener al menos {{min}} caracteres",
+                "required": "Elegí el mes desde y el mes hasta"
+            },
+            "bestSeason": {
+                "required": "Elegí la mejor estación, o borrá los demás datos del clima"
             },
             "rainfallMm": {
                 "int": "Las precipitaciones deben ser un número entero",
@@ -2550,6 +2556,9 @@
         },
         "billingInterval": {
             "invalid": "El billing interval no es válido"
+        },
+        "calendarEventScope": {
+            "invalid": "La opción de eventos del calendario no es válida"
         },
         "calendarSyncStatus": {
             "invalid": "El estado de sincronización del calendario no es válido"

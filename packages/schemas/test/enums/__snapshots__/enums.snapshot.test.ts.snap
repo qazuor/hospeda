@@ -145,6 +145,10 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "BEACH",
     "OTHER",
   ],
+  "CalendarEventScopeEnum": {
+    "ALL": "ALL",
+    "BUSY_ONLY": "BUSY_ONLY",
+  },
   "CalendarSyncStatusEnum": {
     "ERROR": "ERROR",
     "OK": "OK",
@@ -1908,6 +1912,12 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "enum": "BillingIntervalEnum",
     "missingMessage": "zodError.enums.billingInterval.invalid",
     "unknownMessage": "zodError.enums.billingInterval.invalid",
+  },
+  "CalendarEventScopeEnumSchema": {
+    "emptyMessage": "zodError.enums.calendarEventScope.invalid",
+    "enum": "CalendarEventScopeEnum",
+    "missingMessage": "zodError.enums.calendarEventScope.invalid",
+    "unknownMessage": "zodError.enums.calendarEventScope.invalid",
   },
   "CalendarSyncStatusEnumSchema": {
     "emptyMessage": "zodError.enums.calendarSyncStatus.invalid",

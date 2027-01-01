@@ -1,6 +1,6 @@
 {
-  "id": "5fc9f3e8-3f22-4f94-a509-74ae674f2b05",
-  "prevId": "4183bb37-dbcf-4846-a425-e9d0cf76a75f",
+  "id": "4183bb37-dbcf-4846-a425-e9d0cf76a75f",
+  "prevId": "e7d6837f-2931-43c8-8e8a-2be272939e0b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2439,6 +2439,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "event_scope": {
+          "name": "event_scope",
+          "type": "calendar_event_scope_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ALL'"
+        },
+        "external_calendar_name": {
+          "name": "external_calendar_name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "sync_token": {
           "name": "sync_token",
           "type": "text",
@@ -2462,6 +2476,12 @@
         "last_error_message": {
           "name": "last_error_message",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_error_kind": {
+          "name": "last_error_kind",
+          "type": "varchar(16)",
           "primaryKey": false,
           "notNull": false
         },
@@ -46322,12 +46342,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "keep_selection": {
-          "name": "keep_selection",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -49467,6 +49481,14 @@
         "CLERK",
         "AUTH0",
         "CUSTOM"
+      ]
+    },
+    "public.calendar_event_scope_enum": {
+      "name": "calendar_event_scope_enum",
+      "schema": "public",
+      "values": [
+        "ALL",
+        "BUSY_ONLY"
       ]
     },
     "public.calendar_sync_status_enum": {

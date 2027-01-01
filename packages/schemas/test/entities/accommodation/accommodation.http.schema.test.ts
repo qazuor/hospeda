@@ -7,6 +7,7 @@
  * - converters produce valid domain types
  */
 import { describe, expect, it } from 'vitest';
+import { AccommodationPublicSchema } from '../../../src/entities/accommodation/accommodation.access.schema.js';
 import {
     AccommodationCreateDraftHttpSchema,
     AccommodationCreateHttpSchema,
@@ -1452,6 +1453,23 @@ describe('Accommodation owner videos — provider allowlist (HOS-3168)', () => {
 
         expect(result.success).toBe(false);
         expect(result.error?.issues[0]?.message).toBe(
+            'zodError.common.media.video.url.providerNotAllowed'
+        );
+    });
+
+    it('keeps serving a video already stored with a foreign URL, but rejects re-saving it (AC-3)', () => {
+        // The allowlist governs WRITES only (owner decision D4: stored videos are
+        // not deleted). The public read shape must still accept the legacy row,
+        // otherwise the public detail would fail response validation or drop it.
+        const stored = [{ url: FOREIGN_VIDEO, moderationState: 'APPROVED' }];
+
+        const read = AccommodationPublicSchema.shape.videos.safeParse(stored);
+        const resave = updateWith({ videos: [{ url: FOREIGN_VIDEO }] });
+
+        expect(read.success).toBe(true);
+        expect(read.data).toEqual(stored);
+        expect(resave.success).toBe(false);
+        expect(resave.error?.issues[0]?.message).toBe(
             'zodError.common.media.video.url.providerNotAllowed'
         );
     });

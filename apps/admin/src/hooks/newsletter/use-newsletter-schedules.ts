@@ -144,6 +144,7 @@ function useScheduleWrite<Input, Output>({
     const client = useQueryClient();
     return useMutation({
         mutationFn: send,
+        meta: { errorNotice: 'silent' },
         onSuccess: async () => {
             await Promise.all([
                 client.invalidateQueries({ queryKey: newsletterScheduleQueryKeys.lists }),
@@ -234,7 +235,8 @@ export function useSimulateSchedule({ scheduleId }: Target) {
             request<NewsletterScheduleSimulationResponse>({
                 path: `/${scheduleId}/simulate`,
                 method: 'POST'
-            })
+            }),
+        meta: { errorNotice: 'silent' }
     });
 }
 
@@ -246,6 +248,7 @@ export function useScheduleSimulationTestSend({ scheduleId }: Target) {
                 path: `/${scheduleId}/simulate/test-send`,
                 method: 'POST',
                 body
-            })
+            }),
+        meta: { errorNotice: 'silent' }
     });
 }

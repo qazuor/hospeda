@@ -113,7 +113,9 @@ describe('lead intake ops alert (H-62 / H-148)', () => {
             expect(payload.message).toBe('Ofrezco 10% a los anfitriones.');
             expect(payload.programLabel).toBe('Proveedor');
             expect(payload.funnelLabel).toBe('Aliados');
-            expect(payload.adminUrl).toBe('https://admin.hospeda.com.ar/platform/alliance-leads');
+            expect(payload.adminUrl).toBe(
+                'https://admin.hospeda.com.ar/clientes/aliados/contactos'
+            );
         });
 
         it('stamps opsNotifiedAt when at least one mailbox received it', async () => {

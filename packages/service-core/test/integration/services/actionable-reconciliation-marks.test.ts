@@ -1,4 +1,5 @@
 import {
+    entityRefModel,
     eq,
     inArray,
     manualPayments,
@@ -8,7 +9,7 @@ import {
     subscriptions,
     users
 } from '@repo/db';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { createPaymentReconciliationMarkPayments } from '../../../src/services/billing/payment/payment-ledger.js';
 import { readReconciliationMarkEvents } from '../../../src/services/billing/reconciliation/actionable-mark-events.js';
 import { listActionableReconciliationMarks } from '../../../src/services/billing/reconciliation/actionable-marks.js';
@@ -350,6 +351,88 @@ describe('TEST:1620:6 — actionable reconciliation mark reads', () => {
             [currentReasonSeven.mark.id]
         );
         expect(exactInstant.rows).toEqual([{ exact: true }]);
+    });
+
+    it('says whose each mark is with one query, and who acted on it (HOS-4572)', async () => {
+        const fixture = await seedFixture();
+        const other = await seedFixture();
+        const opened = await open(fixture, 'PAGO_TARDIO_RECHAZADO');
+        await open(other, 'PAGO_TARDIO_RECHAZADO');
+        const ref = {
+            type: 'subscription',
+            id: fixture.subscriptionId,
+            name: 'Actionable mark test · Actionable test plan',
+            status: 'ok'
+        };
+        const find = vi.spyOn(entityRefModel, 'findSubscriptions');
+        try {
+            await listActionableReconciliationMarks({ page: 1, pageSize: 100 });
+            expect(find).toHaveBeenCalledTimes(1);
+            expect(find.mock.calls[0]?.[0].ids.length).toBeGreaterThanOrEqual(2);
+
+            const listed = (await allActionableMarks()).find(
+                (item) => item.markId === opened.mark.id
+            );
+            expect(listed?.subject.ref).toMatchObject(ref);
+            const history = await readReconciliationMarkEvents({ markId: opened.mark.id });
+            expect(history.mark.subject.ref).toMatchObject(ref);
+            expect(history.events[0]?.actor).toMatchObject({
+                type: 'user',
+                id: fixture.userId,
+                name: 'Actionable mark test',
+                status: 'ok'
+            });
+
+            find.mockRejectedValue(new Error('names unavailable'));
+            await expect(
+                listActionableReconciliationMarks({ page: 1, pageSize: 100 })
+            ).rejects.toThrow('names unavailable');
+            await expect(readReconciliationMarkEvents({ markId: opened.mark.id })).rejects.toThrow(
+                'names unavailable'
+            );
+        } finally {
+            find.mockRestore();
+        }
+    });
+
+    it('names each hung payment with one query per kind, and never answers without the names (HOS-4581)', async () => {
+        const fixture = await seedFixture();
+        const first = await seedProviderPayment(fixture.subscriptionId, 1200);
+        const second = await seedProviderPayment(fixture.subscriptionId, 2500);
+        const manual = await seedManualPayment(fixture.subscriptionId);
+        const card = await open(fixture, 'COBRO_DUPLICADO', first);
+        await open(fixture, 'COBRO_DUPLICADO', second);
+        const byHand = await open(fixture, 'REEMBOLSO_POR_CONFIRMAR', manual);
+        const findCard = vi.spyOn(entityRefModel, 'findPayments');
+        const findManual = vi.spyOn(entityRefModel, 'findManualPayments');
+        try {
+            const items = await allActionableMarks();
+            const pages = Math.ceil(items.length / 100);
+            expect(findCard.mock.calls.length).toBeLessThanOrEqual(pages);
+            expect(findManual.mock.calls.length).toBeLessThanOrEqual(pages);
+
+            const cardRefs = items
+                .find((item) => item.markId === card.mark.id)
+                ?.payments.map(({ ref }) => ref);
+            expect(cardRefs).toMatchObject([
+                { type: 'payment', id: first.id, name: { amountMinor: 1200 }, status: 'ok' },
+                { type: 'payment', id: second.id, name: { amountMinor: 2500 }, status: 'ok' }
+            ]);
+            expect(cardRefs?.[0]?.context).toContainEqual({
+                kind: 'person',
+                name: 'Actionable mark test',
+                deleted: false
+            });
+            expect(
+                items.find((item) => item.markId === byHand.mark.id)?.payments[0]?.ref
+            ).toMatchObject({ type: 'manualPayment', id: manual.id, status: 'ok' });
+
+            findCard.mockRejectedValue(new Error('names unavailable'));
+            await expect(allActionableMarks()).rejects.toThrow('names unavailable');
+        } finally {
+            findCard.mockRestore();
+            findManual.mockRestore();
+        }
     });
 
     it('d: prices an anchored manual payment and counts an unanchored amount as unknown', async () => {

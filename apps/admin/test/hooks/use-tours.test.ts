@@ -47,8 +47,8 @@ vi.mock('@/config/ia/validate', () => {
                     id: 'catalogo',
                     label: 'Catálogo',
                     icon: 'AccommodationIcon',
-                    route: '/accommodations',
-                    defaultRoute: '/accommodations',
+                    route: '/catalogo/alojamientos',
+                    defaultRoute: '/catalogo/alojamientos',
                     sidebar: null
                 }
             },
@@ -69,7 +69,7 @@ vi.mock('@/config/ia/validate', () => {
                     id: 'admin.catalogo',
                     roles: ['ADMIN', 'SUPER_ADMIN'],
                     kind: 'contextual',
-                    route: '/accommodations',
+                    route: '/catalogo/alojamientos',
                     version: 1,
                     trigger: 'auto-first-visit',
                     showWelcomeModal: false,
@@ -165,8 +165,8 @@ const SECTION_CATALOGO: TestSection = {
     id: 'catalogo',
     label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' },
     icon: 'AccommodationIcon',
-    route: '/accommodations',
-    defaultRoute: '/accommodations',
+    route: '/catalogo/alojamientos',
+    defaultRoute: '/catalogo/alojamientos',
     sidebar: null
 };
 
@@ -281,7 +281,7 @@ describe('useContextualTourForRoute', () => {
     it('matches the section route when there is no default route', () => {
         mockActiveSection = { ...SECTION_CATALOGO, defaultRoute: undefined };
         const { result } = renderHook(() =>
-            useContextualTourForRoute({ pathname: '/accommodations' })
+            useContextualTourForRoute({ pathname: '/catalogo/alojamientos' })
         );
         expect(result.current?.id).toBe('admin.catalogo');
     });
@@ -290,7 +290,7 @@ describe('useContextualTourForRoute', () => {
         mockActiveSection = SECTION_CATALOGO;
 
         const { result } = renderHook(() =>
-            useContextualTourForRoute({ pathname: '/accommodations' })
+            useContextualTourForRoute({ pathname: '/catalogo/alojamientos' })
         );
 
         expect(result.current?.id).toBe('admin.catalogo');

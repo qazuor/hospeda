@@ -19,8 +19,8 @@ src/routes/
 │   │   └── index.tsx                   # /pendientes (pending work, the panel home)
 │   ├── accommodations/
 │   │   ├── index.tsx                   # /accommodations (list)
-│   │   ├── $id.tsx                     # /accommodations/:id (view)
-│   │   └── $id_.edit.tsx              # /accommodations/:id/edit (edit form)
+│   │   ├── $id.tsx                     # /catalogo/alojamientos/:id (view)
+│   │   └── $id_.edit.tsx              # /catalogo/alojamientos/:id/edit (edit form)
 │   ├── destinations/
 │   │   ├── index.tsx
 │   │   ├── $id.tsx

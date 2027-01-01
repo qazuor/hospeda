@@ -8,6 +8,7 @@ import type { TranslationKey } from '@repo/i18n';
 import { PermissionEnum, type ProposedRefund } from '@repo/schemas';
 import { useEffect, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
@@ -155,13 +156,10 @@ function ProposedRefundArticle({
                 {t('admin-billing.proposedRefunds.requestedAt')}:{' '}
                 {formatDateWithTime({ date: refund.requestedAt, locale })}
             </p>
-            <p>
-                {t('admin-billing.proposedRefunds.payment')}:{' '}
-                {t(
-                    `admin-billing.reconciliationMarks.sources.${refund.payment.source === 'PAYMENT' ? 'card' : 'manual'}`
-                )}{' '}
-                · {refund.payment.id}
-            </p>
+            <div data-testid="proposed-refund-payment">
+                {t('admin-billing.proposedRefunds.payment')}:
+                <EntityRef entity={refund.payment.ref} />
+            </div>
             <section aria-label={t('admin-billing.proposedRefunds.origin')}>
                 <h3 className="font-medium">{t('admin-billing.proposedRefunds.origin')}</h3>
                 {refund.marks.length === 0 ? (
@@ -206,6 +204,7 @@ function ProposedRefundArticle({
             <ProposedRefundActions
                 refund={refund}
                 amountLabel={amountLabel}
+                payment={refund.payment.ref}
             />
         </article>
     );

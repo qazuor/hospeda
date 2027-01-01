@@ -112,7 +112,7 @@ test.describe('TEST:B13b:1 AC:B13b:1 AC:B13b:4 moderating a listing with a live 
         try {
             const adminPage = await adminContext.newPage();
             await useAdminSession({ page: adminPage, user: admin, adminUrl: ADMIN_URL });
-            await adminPage.goto(`${ADMIN_URL}/accommodations/${live.listingId}`);
+            await adminPage.goto(`${ADMIN_URL}/catalogo/alojamientos/${live.listingId}`);
             const card = adminPage.getByTestId('listing-moderation');
             await expect(card.getByTestId('listing-moderation-action-TAKE_DOWN')).toBeVisible();
             await card.getByTestId('listing-moderation-action-TAKE_DOWN').click();
@@ -255,7 +255,7 @@ test.describe('TEST:B13b:1 AC:B13b:1 AC:B13b:4 moderating a listing with a live 
         try {
             const adminPage = await adminContext.newPage();
             await useAdminSession({ page: adminPage, user: admin, adminUrl: ADMIN_URL });
-            await adminPage.goto(`${ADMIN_URL}/accommodations/${listing.id}`);
+            await adminPage.goto(`${ADMIN_URL}/catalogo/alojamientos/${listing.id}`);
             const card = adminPage.getByTestId('listing-moderation');
             await expect(card.getByTestId('listing-moderation-action-TAKE_DOWN')).toBeVisible();
             await card.getByTestId('listing-moderation-action-TAKE_DOWN').click();

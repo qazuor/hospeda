@@ -12,3 +12,13 @@
     flex-wrap: wrap;
     gap: var(--space-2);
 }
+
+/* Highlighted, but smaller than the card title: a special offer's benefit is a
+   whole sentence. */
+.benefit {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font: var(--app-ui);
+    font-weight: 700;
+    color: var(--brand-primary-link);
+}

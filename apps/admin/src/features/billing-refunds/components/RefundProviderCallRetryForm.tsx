@@ -20,8 +20,11 @@ import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors';
 import { Action14Field } from '../../billing-reconciliation/components/action14-shared';
 import { useRetryRefundProviderCalls } from '../hooks/useRetryRefundProviderCalls';
+import { useStuckRefundReview } from '../hooks/useStuckRefundReview';
 import { type KnownRefundDecisionReason, refundDecisionErrorKey } from '../refund-decision-reasons';
 import { StuckRefundPicker, type StuckRefundPickerProps } from './StuckRefundPicker';
+import { StuckRefundReadNotice } from './StuckRefundReadNotice';
+import { StuckRefundText } from './StuckRefundText';
 
 const BASE = 'admin-billing.proposedRefunds.providerRetry';
 
@@ -101,28 +104,27 @@ export function RefundProviderCallRetryForm({
     picker
 }: {
     readonly picker?: StuckRefundPickerProps;
-} = {}) {
+}) {
     const { t } = useTranslations();
     const mutation = useRetryRefundProviderCalls();
     const [refundId, setRefundId] = useState('');
-    const [confirming, setConfirming] = useState(false);
     const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
     const [result, setResult] = useState<RefundProviderCallRetryResponse | null>(null);
     const pickedId = picker?.value ?? '';
+    const trimmedId = (picker ? picker.value : refundId).trim();
+    // Without a refund to name there is no confirm step, so nobody confirms a blank or unknown id.
+    const review = useStuckRefundReview({
+        byId: !picker,
+        refundId: trimmedId,
+        picked: picker?.refunds.find((item) => item.refundId === trimmedId)
+    });
     // A refund picked from the list (a row's action or the selector) starts a fresh decision; the
     // selection going empty, as when a settled refund leaves the list, keeps the last outcome shown.
     useEffect(() => {
         if (pickedId === '') return;
         setResult(null);
-        setConfirming(false);
         setErrorKey(null);
     }, [pickedId]);
-    const trimmedId = (picker ? picker.value : refundId).trim();
-    // The list refetching can empty the picked id while the confirm step shows: never confirm a blank id.
-    const idIsValid = RefundIdSchema.safeParse(trimmedId).success;
-    useEffect(() => {
-        if (!idIsValid) setConfirming(false);
-    }, [idIsValid]);
     const valid = RefundIdSchema.safeParse(trimmedId).success;
     const retry = async () => {
         setErrorKey(null);
@@ -131,7 +133,7 @@ export function RefundProviderCallRetryForm({
         } catch (error) {
             setErrorKey(readRetryRejection({ error }));
         }
-        setConfirming(false);
+        review.close();
     };
     return (
         <Card>
@@ -151,18 +153,19 @@ export function RefundProviderCallRetryForm({
                         >
                             <p>{t(retrySummaryKey({ response: result }))}</p>
                             <ul className="list-disc pl-5 text-sm">
-                                {result.calls.map((call) => (
+                                {result.calls.map((call, index) => (
                                     <li key={call.idempotencyKey}>
-                                        <code>{call.idempotencyKey}</code>:{' '}
+                                        {t(`${BASE}.callNumber`, { number: index + 1 })}:{' '}
                                         {t(CALL_OUTCOME_KEYS[call.outcome])}
                                     </li>
                                 ))}
                             </ul>
                         </div>
-                    ) : confirming ? (
+                    ) : review.refund ? (
                         <div className="space-y-2">
+                            <StuckRefundText refund={review.refund} />
                             <p data-testid="refund-provider-call-retry-confirmation">
-                                {t(`${BASE}.confirmText`, { refundId: trimmedId })}
+                                {t(`${BASE}.confirmText`)}
                             </p>
                             <div className="flex gap-2">
                                 <Button
@@ -173,7 +176,7 @@ export function RefundProviderCallRetryForm({
                                 </Button>
                                 <Button
                                     variant="outline"
-                                    onClick={() => setConfirming(false)}
+                                    onClick={review.close}
                                 >
                                     {t(`${BASE}.back`)}
                                 </Button>
@@ -192,16 +195,17 @@ export function RefundProviderCallRetryForm({
                             )}
                             <Button
                                 className="self-end"
-                                disabled={!valid}
+                                disabled={!valid || review.isReading}
                                 onClick={() => {
                                     setErrorKey(null);
-                                    setConfirming(true);
+                                    review.open();
                                 }}
                             >
                                 {t(`${BASE}.review`)}
                             </Button>
                         </div>
                     )}
+                    <StuckRefundReadNotice review={review} />
                     {errorKey ? <p role="alert">{t(errorKey)}</p> : null}
                 </section>
             </CardContent>

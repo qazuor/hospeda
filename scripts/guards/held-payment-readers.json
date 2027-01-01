@@ -42,6 +42,18 @@
             "function": "createIntegrationBillingReadPort",
             "readers": 1,
             "reason": "HOS-2780 outbound integration events (spec 7.13, D-12): readPayment looks up ONE payment by id, the one a refund or chargeback names, to tell a subscription payment from a one-time addon instance payment. A held page-charge row refunded or charged back is exactly such a payment, so it must be found and emitted like any other; it never decides activation, refund or credit."
+        },
+        {
+            "file": "packages/db/src/models/entity-ref/entity-ref.model.ts",
+            "function": "findPayments",
+            "readers": 1,
+            "reason": "Names one payment by its own id for the admin panel: person, what was bought, amount and date. It never answers whether a purchase is paid, and a held row must be named too, because staff act on it."
+        },
+        {
+            "file": "packages/db/src/models/entity-ref/entity-ref.model.ts",
+            "function": "findRefunds",
+            "readers": 1,
+            "reason": "Names one refund by its own id and reads its payment only to say whose it is and when it was paid. A held row is refunded through the same path, so it must be named too."
         }
     ]
 }

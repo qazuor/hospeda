@@ -331,7 +331,7 @@
         "sectionLabel": "Descubra mais",
         "publish": {
             "title": "Publique na Hospeda",
-            "subtitle": "Escolha qual vertical você quer somar à Hospeda e siga os passos para publicar.",
+            "subtitle": "Escolha o que você quer publicar e siga os passos.",
             "seePlans": "Quer comparar antes? Ver os planos",
             "options": {
                 "accommodation": {
@@ -3221,6 +3221,7 @@
         "months_one": "{{count}} mês",
         "months_other": "{{count}} meses",
         "listTitle": "Seus indicados",
+        "qualifiedNote": "«Qualificado»: essa pessoa fez um segundo pagamento, ou o prazo de espera desde o primeiro passou sem reembolso. Falta atribuir o seu prêmio, o que é automático enquanto você tiver uma assinatura ativa ou um teste em andamento.",
         "anonymous": "Pessoa sem nome",
         "newBadge": "Novo",
         "signedUpOn": "Cadastrou-se em {{date}}",

@@ -249,7 +249,7 @@ describe('TEST:B13a:25 PromotionList effective-set gate', () => {
         expect(await screen.findByText('Descuento de verano')).toBeInTheDocument();
         expect(screen.getByText('Noche extra gratis')).toBeInTheDocument();
         // Percentage discount
-        expect(screen.getByText('20%')).toBeInTheDocument();
+        expect(screen.getByText('20% de descuento')).toBeInTheDocument();
         // Lifecycle badges (lowercase key mapping: ACTIVE → active → "Activa", DRAFT → draft → "Borrador")
         expect(screen.getByText('Activa')).toBeInTheDocument();
         expect(screen.getByText('Borrador')).toBeInTheDocument();

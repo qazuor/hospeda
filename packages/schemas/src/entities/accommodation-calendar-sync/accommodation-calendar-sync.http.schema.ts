@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createBooleanQueryParamWithDefault } from '../../common/boolean-params.js';
+import { CalendarEventScopeEnumSchema } from '../../enums/calendar-event-scope.schema.js';
 import { CalendarSyncStatusEnumSchema } from '../../enums/calendar-sync-status.schema.js';
 import { OccupancySourceEnumSchema } from '../../enums/occupancy-source.schema.js';
 import { AccommodationCalendarSyncStatusSchema } from './accommodation-calendar-sync-status.schema.js';
@@ -120,7 +121,11 @@ export const CalendarProviderConnectionSchema = z.object({
      * Google only (HOS-4098): `true` when the account is connected but the owner has not chosen
      * which calendar to sync, so nothing is read yet. Absent otherwise.
      */
-    needsCalendarSelection: z.boolean().optional()
+    needsCalendarSelection: z.boolean().optional(),
+    /** Google only (HOS-4604): which events of that calendar block days. */
+    eventScope: CalendarEventScopeEnumSchema.optional(),
+    /** Google only (HOS-4604): access was lost and the host must reconnect. */
+    requiresReconnect: z.boolean().optional()
 });
 
 /** TypeScript type for {@link CalendarProviderConnectionSchema}. */

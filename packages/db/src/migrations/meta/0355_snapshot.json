@@ -1,6 +1,6 @@
 {
-  "id": "4183bb37-dbcf-4846-a425-e9d0cf76a75f",
-  "prevId": "e7d6837f-2931-43c8-8e8a-2be272939e0b",
+  "id": "e7d6837f-2931-43c8-8e8a-2be272939e0b",
+  "prevId": "9ef853b7-b853-4ccd-b63c-2520fbbb1df4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2439,6 +2439,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "event_scope": {
+          "name": "event_scope",
+          "type": "calendar_event_scope_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ALL'"
+        },
+        "external_calendar_name": {
+          "name": "external_calendar_name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "sync_token": {
           "name": "sync_token",
           "type": "text",
@@ -2462,6 +2476,12 @@
         "last_error_message": {
           "name": "last_error_message",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_error_kind": {
+          "name": "last_error_kind",
+          "type": "varchar(16)",
           "primaryKey": false,
           "notNull": false
         },
@@ -49463,6 +49483,14 @@
         "CUSTOM"
       ]
     },
+    "public.calendar_event_scope_enum": {
+      "name": "calendar_event_scope_enum",
+      "schema": "public",
+      "values": [
+        "ALL",
+        "BUSY_ONLY"
+      ]
+    },
     "public.calendar_sync_status_enum": {
       "name": "calendar_sync_status_enum",
       "schema": "public",
@@ -49541,8 +49569,7 @@
         "TICKET_CLICK",
         "WHATSAPP_CLICK",
         "EVENT_IMPRESSION",
-        "PROVIDER_CONTACT_CLICK",
-        "UNIT_GROUP_VIEW"
+        "PROVIDER_CONTACT_CLICK"
       ]
     },
     "public.entity_permission_reason_enum": {

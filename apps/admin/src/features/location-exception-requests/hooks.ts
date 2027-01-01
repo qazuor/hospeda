@@ -133,6 +133,7 @@ export function useDecideLocationExceptionRequestMutation() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: refresh,
         onError: (error) => {
             if (readLocationExceptionError(error).status === 409) refresh();
@@ -189,6 +190,7 @@ export function useChangeLocationExceptionMutation() {
                 ...(input.reason === undefined ? {} : { body: { reason: input.reason } })
             });
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: LOCATION_EXCEPTION_STATE_QUERY_KEY });
         }

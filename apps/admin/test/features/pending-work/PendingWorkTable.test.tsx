@@ -19,9 +19,13 @@ describe('PendingWorkTable', () => {
         [
             'allianceLeads',
             'Contactos de aliados sin resolver',
-            '/platform/alliance-leads?unresolved=true'
+            '/clientes/aliados/contactos?unresolved=true'
         ],
-        ['whatsappLinkReviews', 'Vínculos de WhatsApp para revisar', '/ai/whatsapp-link-reviews'],
+        [
+            'whatsappLinkReviews',
+            'Vínculos de WhatsApp para revisar',
+            '/pendientes/vinculos-whatsapp'
+        ],
         [
             'failedIntegrations',
             'Entregas de integraciones sin reintentos',
@@ -37,11 +41,11 @@ describe('PendingWorkTable', () => {
             'Comentarios de eventos para moderar',
             '/contenido/comentarios?entityType=EVENT&moderationState=PENDING'
         ],
-        ['partnerApplications', 'Postulaciones de aliados', '/platform/partner-applications'],
+        ['partnerApplications', 'Postulaciones de aliados', '/clientes/aliados/postulaciones'],
         [
             'partnerContent',
             'Contenido de aliados para revisar',
-            '/partners?contentReviewState=pending'
+            '/clientes/aliados?contentReviewState=pending'
         ]
     ])('renders the %s row and only the queues returned by the API', async (key, name, href) => {
         vi.stubGlobal(

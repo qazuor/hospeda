@@ -2,9 +2,11 @@
 
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import type { RefundProviderCallRetryResponse } from '@repo/schemas';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import { plainText, VISIBLE_UUID } from '../../../../../test/helpers/payment-entity-ref';
+import { renderWithQueries, stuckRefund } from '../../../../../test/helpers/stuck-refund';
 import { buildRefundProviderCallRetryPath } from '../../hooks/useRetryRefundProviderCalls';
 import {
     RefundProviderCallRetryForm,
@@ -12,23 +14,10 @@ import {
     retrySummaryKey
 } from '../RefundProviderCallRetryForm';
 
-const state = vi.hoisted(() => ({ retry: vi.fn(), pending: false }));
+const state = vi.hoisted(() => ({ retry: vi.fn(), read: vi.fn(), pending: false }));
 
-vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({
-        locale: 'es',
-        t: (key: string, params?: Record<string, string>) => {
-            const text = key
-                .split('.')
-                .slice(1)
-                .reduce((obj: any, part) => obj?.[part], es) as string | undefined;
-            return Object.entries(params ?? {}).reduce(
-                (out, [name, value]) => out.replace(`{{${name}}}`, value),
-                text ?? key
-            );
-        }
-    })
-}));
+vi.unmock('@/hooks/use-translations');
+vi.mock('@/lib/api/client', () => ({ fetchApi: state.read }));
 vi.mock('../../hooks/useRetryRefundProviderCalls', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
     useRetryRefundProviderCalls: () => ({ mutateAsync: state.retry, isPending: state.pending })
@@ -55,20 +44,22 @@ function rejection(reason: string, status = 409): ApiError {
 }
 
 async function submit(refundId = REFUND_ID) {
-    render(<RefundProviderCallRetryForm />);
+    renderWithQueries(<RefundProviderCallRetryForm />);
     fireEvent.change(screen.getByLabelText(copy.refundId), { target: { value: refundId } });
     fireEvent.click(screen.getByRole('button', { name: copy.review }));
-    fireEvent.click(screen.getByRole('button', { name: copy.confirm }));
+    fireEvent.click(await screen.findByRole('button', { name: copy.confirm }));
 }
 
 beforeEach(() => {
     state.retry.mockReset();
+    state.read.mockReset();
+    state.read.mockResolvedValue({ data: stuckRefund() });
     state.pending = false;
 });
 
 describe('RefundProviderCallRetryForm', () => {
     it('keeps review disabled until the refund id is a UUID', () => {
-        render(<RefundProviderCallRetryForm />);
+        renderWithQueries(<RefundProviderCallRetryForm />);
         const review = screen.getByRole('button', { name: copy.review });
         expect(review).toBeDisabled();
         fireEvent.change(screen.getByLabelText(copy.refundId), { target: { value: 'nope' } });
@@ -82,7 +73,7 @@ describe('RefundProviderCallRetryForm', () => {
     it('asks for confirmation before sending, then sends the trimmed refund id', async () => {
         // Arrange
         state.retry.mockResolvedValue(response());
-        render(<RefundProviderCallRetryForm />);
+        renderWithQueries(<RefundProviderCallRetryForm />);
         fireEvent.change(screen.getByLabelText(copy.refundId), {
             target: { value: ` ${REFUND_ID} ` }
         });
@@ -90,23 +81,28 @@ describe('RefundProviderCallRetryForm', () => {
         // Act
         fireEvent.click(screen.getByRole('button', { name: copy.review }));
 
-        // Assert: nothing was sent yet, the confirmation names the refund.
-        expect(state.retry).not.toHaveBeenCalled();
-        expect(screen.getByTestId('refund-provider-call-retry-confirmation')).toHaveTextContent(
-            REFUND_ID
+        // Assert: nothing was sent yet, and the confirmation says whose refund it is.
+        const text = plainText(await screen.findByTestId('stuck-refund-text'));
+        expect(text).toContain('Devolución de $ 100,00');
+        expect(text).toContain('Ana Pérez · ana@example.test · Profesional');
+        expect(text).not.toMatch(VISIBLE_UUID);
+        expect(state.read.mock.calls[0]?.[0].path).toBe(
+            `/api/v1/admin/billing-refunds/stuck/${REFUND_ID}`
         );
+        expect(state.retry).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('button', { name: copy.confirm }));
         await waitFor(() => expect(state.retry).toHaveBeenCalledWith({ refundId: REFUND_ID }));
         expect(await screen.findByRole('status')).toHaveTextContent(copy.summary.EXECUTED);
-        expect(screen.getByRole('status')).toHaveTextContent(KEY);
+        expect(screen.getByRole('status')).toHaveTextContent('Llamada 1');
+        expect(screen.getByRole('status')).not.toHaveTextContent(REFUND_ID);
         expect(screen.getByRole('status')).toHaveTextContent(copy.calls.SENT);
     });
 
-    it('goes back without sending', () => {
-        render(<RefundProviderCallRetryForm />);
+    it('goes back without sending', async () => {
+        renderWithQueries(<RefundProviderCallRetryForm />);
         fireEvent.change(screen.getByLabelText(copy.refundId), { target: { value: REFUND_ID } });
         fireEvent.click(screen.getByRole('button', { name: copy.review }));
-        fireEvent.click(screen.getByRole('button', { name: copy.back }));
+        fireEvent.click(await screen.findByRole('button', { name: copy.back }));
         expect(state.retry).not.toHaveBeenCalled();
         expect(screen.getByRole('button', { name: copy.review })).toBeEnabled();
     });
@@ -139,6 +135,93 @@ describe('RefundProviderCallRetryForm', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
             es.proposedRefunds.rejections.ADMINISTRATIVE_ACTION_FORBIDDEN
         );
+    });
+});
+
+describe('HOS-4608 a refund operated by id is named before it is confirmed', () => {
+    const byId = es.proposedRefunds.operateById;
+    const review = () => {
+        fireEvent.change(screen.getByLabelText(copy.refundId), { target: { value: REFUND_ID } });
+        fireEvent.click(screen.getByRole('button', { name: copy.review }));
+    };
+    const confirmButton = () => screen.queryByRole('button', { name: copy.confirm });
+    const retryRead = () => screen.queryByRole('button', { name: es.proposedRefunds.retry });
+
+    it('offers no confirm button while the refund is being read', async () => {
+        let answer: (value: unknown) => void = () => undefined;
+        state.read.mockReturnValue(
+            new Promise((resolve) => {
+                answer = resolve;
+            })
+        );
+        renderWithQueries(<RefundProviderCallRetryForm />);
+        review();
+
+        expect(await screen.findByText(byId.loading)).toBeInTheDocument();
+        expect(confirmButton()).toBeNull();
+        answer({ data: stuckRefund() });
+        await waitFor(() => expect(confirmButton()).not.toBeNull());
+    });
+
+    it.each([
+        ['REFUND_NOT_FOUND', 404, byId.notFound],
+        ['REFUND_NOT_STUCK', 409, byId.notStuck]
+    ])('says it with words and does not let confirm on %s', async (reason, status, message) => {
+        state.read.mockRejectedValue(rejection(reason, status));
+        renderWithQueries(<RefundProviderCallRetryForm />);
+        review();
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(message);
+        expect(confirmButton()).toBeNull();
+        expect(retryRead()).toBeNull();
+    });
+
+    it.each([
+        ['a server error', new ApiError('Boom', { status: 500, body: {} })],
+        ['a 404 that does not name the refund', new ApiError('Gone', { status: 404, body: {} })],
+        ['a network failure', new Error('offline')]
+    ])('offers to read again after %s, without calling it missing', async (_name, error) => {
+        state.read.mockRejectedValueOnce(error);
+        renderWithQueries(<RefundProviderCallRetryForm />);
+        review();
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(byId.loadFailed);
+        expect(confirmButton()).toBeNull();
+        fireEvent.click(retryRead() as HTMLElement);
+        expect(await screen.findByTestId('stuck-refund-text')).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('forgets the read, even one still travelling, when another id is typed', async () => {
+        let answer: (value: unknown) => void = () => undefined;
+        state.read.mockReturnValue(
+            new Promise((resolve) => {
+                answer = resolve;
+            })
+        );
+        renderWithQueries(<RefundProviderCallRetryForm />);
+        review();
+        await screen.findByText(byId.loading);
+        fireEvent.change(screen.getByLabelText(copy.refundId), {
+            target: { value: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' }
+        });
+        answer({ data: stuckRefund() });
+
+        await waitFor(() => expect(screen.queryByText(byId.loading)).toBeNull());
+        expect(confirmButton()).toBeNull();
+        expect(screen.getByRole('button', { name: copy.review })).toBeEnabled();
+    });
+
+    it('never confirms the answer of another refund', async () => {
+        state.read.mockResolvedValue({
+            data: stuckRefund({ refundId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' })
+        });
+        renderWithQueries(<RefundProviderCallRetryForm />);
+        review();
+
+        await waitFor(() => expect(screen.getByLabelText(copy.refundId)).toBeInTheDocument());
+        await waitFor(() => expect(screen.queryByText(byId.loading)).toBeNull());
+        expect(confirmButton()).toBeNull();
     });
 });
 

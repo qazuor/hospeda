@@ -108,7 +108,7 @@ export const accommodationsConfig: EntityConfig<Accommodation> = {
 
     // Routes
     basePath: ADMIN_ROUTES.accommodations.list,
-    detailPath: '/accommodations/[id]',
+    detailPath: '/catalogo/alojamientos/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<Accommodation>, but AccommodationListItemSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.

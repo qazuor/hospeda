@@ -119,7 +119,10 @@ export const protectedCalendarSyncStatusRoute = createProtectedRoute({
                             connectionId: row.id,
                             lastSyncStatus: row.lastSyncStatus,
                             lastSyncAt: row.lastSyncAt ?? null,
-                            externalCalendarId: row.externalCalendarId ?? null
+                            externalCalendarId: row.externalCalendarId ?? null,
+                            storedCalendarName: row.externalCalendarName ?? null,
+                            eventScope: row.eventScope,
+                            lastErrorKind: row.lastErrorKind ?? null
                         }))
                     };
                 })

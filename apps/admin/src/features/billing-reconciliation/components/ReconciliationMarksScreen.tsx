@@ -5,6 +5,7 @@ import { PermissionEnum } from '@repo/schemas';
 import { useState } from 'react';
 import type { z } from 'zod';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
@@ -121,6 +122,10 @@ function MarkArticle({
                 {mark.reasonNumber} ·{' '}
                 {reconciliationLabel({ map: RECONCILIATION_REASON_KEYS, value: mark.reason, t })}
             </h2>
+            <div data-testid="reconciliation-mark-subject">
+                {t(`admin-billing.reconciliationMarks.subjectKinds.${mark.subject.kind}`)}:
+                <EntityRef entity={mark.subject.ref} />
+            </div>
             <p>
                 {t('admin-billing.reconciliationMarks.openedAt')}:{' '}
                 {formatDateWithTime({ date: mark.openedAt, locale })}
@@ -164,6 +169,7 @@ function MarkArticle({
                         t
                     })}{' '}
                     · {formatDateWithTime({ date: payment.hungAt, locale })}
+                    <EntityRef entity={payment.ref} />
                 </div>
             ))}
             <p data-testid="reconciliation-mark-payment-count">

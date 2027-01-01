@@ -13,6 +13,8 @@ import { renderHook, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchApi } from '@/lib/api/client';
+import { PAYMENT_ENTITY_REF } from '../../../../../test/helpers/payment-entity-ref';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import {
     subscriptionRevocationPreviewQueryKey,
     useRevokeSubscriptionMutation,
@@ -29,6 +31,7 @@ const PATH = `/api/v1/admin/billing-subscription/${SUBSCRIPTION_ID}/revocation`;
 
 const PREVIEW: SubscriptionRevocationPreviewResponse = {
     subscriptionId: SUBSCRIPTION_ID,
+    subscription: SUBSCRIPTION_ENTITY_REF,
     origin: 'ACTIVE',
     payment: {
         source: 'PAYMENT',
@@ -36,7 +39,8 @@ const PREVIEW: SubscriptionRevocationPreviewResponse = {
         amount: 1800000,
         currency: 'ARS',
         chargedAt: '2026-10-02T15:00:00.000Z',
-        ownerSubscriptionId: SUBSCRIPTION_ID
+        ownerSubscriptionId: SUBSCRIPTION_ID,
+        ref: PAYMENT_ENTITY_REF
     },
     windowEndsAt: '2026-10-12T03:00:00.000Z',
     effects: { cancelsAuthorization: true, endsServiceAt: 'NOW', requestsRefund: true }

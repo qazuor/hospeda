@@ -1,6 +1,5 @@
 import {
     PermanentGrantRevocationParamsSchema,
-    type PermanentGrantRevocationPreviewResponse,
     PermanentGrantRevocationPreviewResponseSchema,
     PermanentGrantRevocationRequestSchema,
     type PermanentGrantRevocationResponse,
@@ -14,6 +13,7 @@ import { getActorFromContext } from '../../../utils/actor.js';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger.js';
 import { createAdminRoute } from '../../../utils/route-factory.js';
 import { buildPermanentGrantPorts } from './ports.js';
+import { buildPermanentGrantRevocationPreviewResponse } from './preview-response.js';
 import { answerRejection } from './rejections.js';
 
 /** Preview revocation on the act's path without writing anything. */
@@ -36,14 +36,7 @@ export const adminPermanentGrantRevocationPreviewRoute = createAdminRoute({
                 { actor, permanentGrantId },
                 buildPermanentGrantPorts()
             );
-            const response: PermanentGrantRevocationPreviewResponse = {
-                ...result,
-                verticalsLosingService: result.verticalsLosingService.map((vertical) =>
-                    VerticalEnumSchema.parse(vertical)
-                ),
-                addonsTurnedOff: result.addonsTurnedOff.map((row) => ({ ...row }))
-            };
-            return response;
+            return await buildPermanentGrantRevocationPreviewResponse(result);
         } catch (error) {
             return answerRejection({ error, ctx });
         }

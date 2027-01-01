@@ -84,14 +84,14 @@ describe('useCurrentSection', () => {
     });
 
     it('resolves /accommodations to the "catalogo" section via sidebar link', () => {
-        setPathname('/accommodations');
+        setPathname('/catalogo/alojamientos');
         const { result } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('catalogo');
     });
 
-    it('resolves /accommodations/123 to "catalogo" via prefix match (longest wins)', () => {
+    it('resolves /catalogo/alojamientos/123 to "catalogo" via prefix match (longest wins)', () => {
         // /accommodations is in catalogoSidebar as a prefix link
-        setPathname('/accommodations/123');
+        setPathname('/catalogo/alojamientos/123');
         const { result } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('catalogo');
     });
@@ -129,7 +129,7 @@ describe('useCurrentSection', () => {
     });
 
     it('memoizes result — does not change on re-render with same pathname', () => {
-        setPathname('/accommodations');
+        setPathname('/catalogo/alojamientos');
         const { result, rerender } = renderHook(() => useCurrentSection());
         const first = result.current;
         rerender();
@@ -137,7 +137,7 @@ describe('useCurrentSection', () => {
     });
 
     it('updates when pathname changes', () => {
-        setPathname('/accommodations');
+        setPathname('/catalogo/alojamientos');
         const { result, rerender } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('catalogo');
 
@@ -175,13 +175,14 @@ describe('useCurrentSidebar', () => {
     });
 
     it('returns the correct sidebar for "catalogo" (/accommodations)', () => {
-        setPathname('/accommodations');
+        setPathname('/catalogo/alojamientos');
         const { result } = renderHook(() => useCurrentSidebar());
         expect(result.current).toBeDefined();
         // catalogoSidebar items include accommodation links
         const hasAccommodationLink = result.current?.items.some(
             (item) =>
-                (item.type === 'link' && item.route === '/accommodations') || item.type === 'group'
+                (item.type === 'link' && item.route === '/catalogo/alojamientos') ||
+                item.type === 'group'
         );
         expect(hasAccommodationLink).toBe(true);
     });

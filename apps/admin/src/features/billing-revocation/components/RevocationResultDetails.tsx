@@ -7,7 +7,7 @@
  */
 
 import { CheckCircleIcon } from '@repo/icons';
-import type { SubscriptionRevocationResponse } from '@repo/schemas';
+import type { EntityRef, SubscriptionRevocationResponse } from '@repo/schemas';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatRevocationAmount, formatRevocationInstant } from '../revocation-format';
 import { REVOCATION_CANCEL_CALL_KEYS, REVOCATION_ESCALATED_KEYS } from '../revocation-reasons';
@@ -19,14 +19,20 @@ export interface RevocationResultDetailsProps {
     readonly result: SubscriptionRevocationResponse;
     /** Currency of the revoked payment, from the preview that was confirmed. */
     readonly currency: string | null;
+    /** The revoked payment, as the preview that was confirmed named it. */
+    readonly payment: EntityRef;
 }
 
 /**
  * Renders the outcome of a successful revocation.
  *
- * @param props - The act's answer and the payment currency.
+ * @param props - The act's answer, and the currency and name of the payment.
  */
-export function RevocationResultDetails({ result, currency }: RevocationResultDetailsProps) {
+export function RevocationResultDetails({
+    result,
+    currency,
+    payment
+}: RevocationResultDetailsProps) {
     const { t, locale } = useTranslations();
 
     return (
@@ -52,8 +58,7 @@ export function RevocationResultDetails({ result, currency }: RevocationResultDe
                         cents: result.refundAmount,
                         locale,
                         currency
-                    }),
-                    refundId: result.refundId
+                    })
                 })}
             </p>
             <p
@@ -67,7 +72,10 @@ export function RevocationResultDetails({ result, currency }: RevocationResultDe
                     {t(REVOCATION_ESCALATED_KEYS[result.escalated])}
                 </p>
             ) : null}
-            <RevocationRefundSettlement result={result} />
+            <RevocationRefundSettlement
+                result={result}
+                payment={payment}
+            />
         </div>
     );
 }

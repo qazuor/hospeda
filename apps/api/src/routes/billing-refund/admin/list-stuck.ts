@@ -5,6 +5,7 @@ import { AuditEventType, auditLog } from '../../../utils/audit-logger';
 import { getClock } from '../../../utils/clock';
 import { getPaginationResponse } from '../../../utils/pagination';
 import { createAdminListRoute } from '../../../utils/route-factory';
+import { toStuckRefundResponse } from './stuck-refund-response';
 
 /**
  * GET /api/v1/admin/billing-refunds/stuck — `CONFIRMED` refunds stuck on a live provider call
@@ -34,11 +35,7 @@ export const adminListStuckRefundsRoute = createAdminListRoute({
             metadata: { subjectId: null }
         });
         return {
-            items: result.items.map((item) => ({
-                ...item,
-                createdAt: item.createdAt.toISOString(),
-                oldestUnansweredAt: item.oldestUnansweredAt?.toISOString() ?? null
-            })),
+            items: result.items.map(toStuckRefundResponse),
             pagination: getPaginationResponse(result.total, { page, pageSize })
         };
     }

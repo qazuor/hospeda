@@ -13,6 +13,7 @@ import { useHasPermission } from '@/hooks/use-user-permissions';
 import { useSettleExternalCharge } from '../hooks/useSettleExternal';
 import { Action14Field, readAction14Rejection } from './action14-shared';
 import { ExternalRefundSettlementForm } from './ExternalRefundSettlementForm';
+import { MarkSubjectText } from './MarkSubjectText';
 
 type Mark = z.infer<typeof ReconciliationMarkListResponseSchema>['items'][number];
 type Mode = 'refund' | 'charge' | null;
@@ -27,7 +28,7 @@ export function ReconciliationMarkAction14({ mark }: { readonly mark: Mark }) {
     const allowed = useHasPermission(PermissionEnum.BILLING_SETTLE_EXTERNAL);
     const mode = MODE_BY_REASON[mark.reason] ?? null;
     if (!allowed || mode === null) return null;
-    return mode === 'refund' ? <RefundAction mark={mark} /> : <ChargeAction />;
+    return mode === 'refund' ? <RefundAction mark={mark} /> : <ChargeAction mark={mark} />;
 }
 
 function RefundAction({ mark }: { readonly mark: Mark }) {
@@ -37,23 +38,22 @@ function RefundAction({ mark }: { readonly mark: Mark }) {
             idSuffix={mark.markId}
             testId="reconciliation-mark-action14"
             dataReason={mark.reason}
-            payments={mark.payments.map(({ paymentId, source, amountMinor }) => ({
+            subject={<MarkSubjectText subject={mark.subject} />}
+            payments={mark.payments.map(({ paymentId, source, amountMinor, ref }) => ({
                 paymentId,
                 source,
-                amountMinor
+                amountMinor,
+                ref
             }))}
             defaultChannel="BANK_TRANSFER"
-            describeSuccess={({ response }) =>
-                t('admin-billing.reconciliationMarks.action14.refundSuccess', {
-                    refundId: response.refundId,
-                    status: response.status
-                })
+            describeSuccess={({ amount }) =>
+                t('admin-billing.reconciliationMarks.action14.refundSuccess', { amount })
             }
         />
     );
 }
 
-function ChargeAction() {
+function ChargeAction({ mark }: { readonly mark: Mark }) {
     const { t } = useTranslations();
     const mutation = useSettleExternalCharge();
     const [chargeId, setChargeId] = useState('');
@@ -68,7 +68,7 @@ function ChargeAction() {
             const response = await mutation.mutateAsync(body);
             setResult(
                 t('admin-billing.reconciliationMarks.action14.chargeSuccess', {
-                    paymentId: response.paymentId,
+                    chargeId,
                     reception: response.reception
                 })
             );
@@ -94,6 +94,7 @@ function ChargeAction() {
                         {t('admin-billing.reconciliationMarks.action14.confirmCharge', {
                             chargeId
                         })}
+                        <MarkSubjectText subject={mark.subject} />
                     </p>
                     <Button
                         disabled={mutation.isPending}

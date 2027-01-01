@@ -110,7 +110,8 @@
     },
     "errors": {
         "errorLoading": "Error al cargar {{name}}",
-        "errorLoadingPage": "Error al cargar la página"
+        "errorLoadingPage": "Error al cargar la página",
+        "recordNotFound": "No encontramos esta ficha. Puede que la hayan borrado."
     },
     "errorBoundary": {
         "notFound": {
@@ -401,5 +402,141 @@
         "empty": "Todavía no hay nada para mostrar.",
         "noFilterResults": "No hay resultados con estos filtros.",
         "clearFilters": "Limpiar filtros"
+    },
+    "entityRef": {
+        "copyId": "Copiar el identificador: {{name}}",
+        "copied": "Identificador copiado",
+        "copyFailed": "No pudimos copiar el identificador",
+        "loadError": "No pudimos cargar el nombre",
+        "title": {
+            "payment": "{{amount}} del {{date}}",
+            "paymentWithoutAmount": "Pago del {{date}}",
+            "refund": "Devolución de {{amount}}"
+        },
+        "context": {
+            "personDeleted": "{{name}} (cuenta borrada)",
+            "personDeletedUnnamed": "cuenta borrada",
+            "personUnnamed": "persona sin nombre",
+            "paymentDate": "pago del {{date}}",
+            "providerPaymentId": "Mercado Pago {{id}}",
+            "paymentMethod": {
+                "CARD": "tarjeta",
+                "MANUAL": "pago manual"
+            },
+            "refundStatus": {
+                "REQUESTED": "Esperando confirmación",
+                "CONFIRMED": "Confirmada, sin acreditar",
+                "EXECUTED": "Hecha",
+                "FAILED": "Falló"
+            },
+            "withoutSubscription": "sin suscripción"
+        },
+        "types": {
+            "accommodation": {
+                "deleted": "{{name}} (borrada)",
+                "deletedUnnamed": "Alojamiento borrado",
+                "missing": "Alojamiento que ya no existe",
+                "forbidden": "Alojamiento (sin permiso para verlo)",
+                "unnamed": "Alojamiento sin nombre"
+            },
+            "experience": {
+                "deleted": "{{name}} (borrada)",
+                "deletedUnnamed": "Experiencia borrada",
+                "missing": "Experiencia que ya no existe",
+                "forbidden": "Experiencia (sin permiso para verla)",
+                "unnamed": "Experiencia sin nombre"
+            },
+            "venue": {
+                "deleted": "{{name}} (borrado)",
+                "deletedUnnamed": "Local borrado",
+                "missing": "Local que ya no existe",
+                "forbidden": "Local (sin permiso para verlo)",
+                "unnamed": "Local sin nombre"
+            },
+            "destination": {
+                "deleted": "{{name}} (borrado)",
+                "deletedUnnamed": "Destino borrado",
+                "missing": "Destino que ya no existe",
+                "forbidden": "Destino (sin permiso para verlo)",
+                "unnamed": "Destino sin nombre"
+            },
+            "event": {
+                "deleted": "{{name}} (borrado)",
+                "deletedUnnamed": "Evento borrado",
+                "missing": "Evento que ya no existe",
+                "forbidden": "Evento (sin permiso para verlo)",
+                "unnamed": "Evento sin nombre"
+            },
+            "post": {
+                "deleted": "{{name}} (borrada)",
+                "deletedUnnamed": "Nota borrada",
+                "missing": "Nota que ya no existe",
+                "forbidden": "Nota (sin permiso para verla)",
+                "unnamed": "Nota sin nombre"
+            },
+            "user": {
+                "deleted": "{{name}} (cuenta borrada)",
+                "deletedUnnamed": "Cuenta borrada",
+                "missing": "Persona que ya no existe",
+                "forbidden": "Persona (sin permiso para verla)",
+                "unnamed": "Persona sin nombre"
+            },
+            "hostTrade": {
+                "deleted": "{{name}} (borrado)",
+                "deletedUnnamed": "Proveedor borrado",
+                "missing": "Proveedor que ya no existe",
+                "forbidden": "Proveedor (sin permiso para verlo)",
+                "unnamed": "Proveedor sin nombre"
+            },
+            "partner": {
+                "deleted": "{{name}} (borrado)",
+                "deletedUnnamed": "Partner borrado",
+                "missing": "Partner que ya no existe",
+                "forbidden": "Partner (sin permiso para verlo)",
+                "unnamed": "Partner sin nombre"
+            },
+            "subscription": {
+                "deleted": "{{name}} (borrada)",
+                "deletedUnnamed": "Suscripción borrada",
+                "missing": "Suscripción que ya no existe",
+                "forbidden": "Suscripción (sin permiso para verla)",
+                "unnamed": "Suscripción sin datos"
+            },
+            "payment": {
+                "deleted": "{{name}} (borrado)",
+                "deletedUnnamed": "Pago borrado",
+                "missing": "Pago que ya no existe",
+                "forbidden": "Pago (sin permiso para verlo)",
+                "unnamed": "Pago sin datos"
+            },
+            "manualPayment": {
+                "deleted": "{{name}} (borrado)",
+                "deletedUnnamed": "Pago manual borrado",
+                "missing": "Pago manual que ya no existe",
+                "forbidden": "Pago manual (sin permiso para verlo)",
+                "unnamed": "Pago manual sin datos"
+            },
+            "refund": {
+                "deleted": "{{name}} (borrada)",
+                "deletedUnnamed": "Devolución borrada",
+                "missing": "Devolución que ya no existe",
+                "forbidden": "Devolución (sin permiso para verla)",
+                "unnamed": "Devolución sin datos"
+            },
+            "addonInstance": {
+                "deleted": "{{name}} (borrado)",
+                "deletedUnnamed": "Complemento borrado",
+                "missing": "Complemento que ya no existe",
+                "forbidden": "Complemento (sin permiso para verlo)",
+                "unnamed": "Complemento sin datos"
+            },
+            "plan": {
+                "deleted": "{{name}} (borrado)",
+                "deletedUnnamed": "Plan borrado",
+                "missing": "Plan que ya no existe",
+                "forbidden": "Plan (sin permiso para verlo)",
+                "unnamed": "Plan sin nombre"
+            }
+        }
     }
 }

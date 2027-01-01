@@ -102,7 +102,7 @@ const benefits: readonly Screen[] = [
         permission: P.BILLING_GRANT_COMPLIMENTARY,
         query: `?userId=${userId}`,
         search: { userId },
-        filter: `input[value="${userId}"]`
+        filter: '[data-testid="permanent-grant-live"]'
     },
     {
         old: ['billing', 'promo-codes'],

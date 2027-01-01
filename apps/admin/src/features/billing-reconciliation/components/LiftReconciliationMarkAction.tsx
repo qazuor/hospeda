@@ -7,6 +7,7 @@ import { formatCurrency, type TranslationKey } from '@repo/i18n';
 import {
     CHARGEBACK_OUTCOME_VALUES,
     type ChargebackOutcomeValue,
+    type EntityRef,
     PermissionEnum,
     type ReconciliationMarkListResponseSchema
 } from '@repo/schemas';
@@ -14,6 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { z } from 'zod';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { EntityRefText } from '@/components/entity-ref/EntityRef';
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -29,6 +31,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { useLiftReconciliationMarkMutation } from '../hooks/useLiftReconciliationMark';
 import { LIFT_REASON_KEYS, readLiftReason } from '../lift-reasons';
 import { RECONCILIATION_REASON_KEYS, reconciliationLabel } from '../reconciliation-labels';
+import { MarkSubjectText } from './MarkSubjectText';
 
 type Mark = z.infer<typeof ReconciliationMarkListResponseSchema>['items'][number];
 type Proposal = Mark['defaultProposal'];
@@ -45,6 +48,16 @@ const CHARGEBACK_OUTCOME_KEYS: Readonly<Record<ChargebackOutcomeValue, Translati
     UPHELD: 'admin-billing.reconciliationMarks.lift.chargebackOutcome.upheld',
     REVERSED: 'admin-billing.reconciliationMarks.lift.chargebackOutcome.reversed'
 };
+
+/** Whether the reference of a payment says no amount: a manual one without a receipt. */
+function recordsNoAmount({ name }: EntityRef): boolean {
+    return (
+        name === null ||
+        typeof name === 'string' ||
+        name.kind !== 'payment' ||
+        name.amountMinor === null
+    );
+}
 
 /** Props for the lift action of one actionable mark. */
 export interface LiftReconciliationMarkActionProps {
@@ -154,6 +167,7 @@ export function LiftReconciliationMarkAction({ mark, locale }: LiftReconciliatio
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {t('admin-billing.reconciliationMarks.lift.description')}
+                            <MarkSubjectText subject={mark.subject} />
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <p data-testid="reconciliation-mark-lift-reason">
@@ -199,19 +213,16 @@ export function LiftReconciliationMarkAction({ mark, locale }: LiftReconciliatio
                                     }
                                 />
                                 <span>
-                                    {t(
-                                        `admin-billing.reconciliationMarks.sources.${payment.source === 'PAYMENT' ? 'card' : 'manual'}`
-                                    )}
-                                    {' · '}
-                                    {payment.amountMinor === null || payment.currency === null
-                                        ? t('admin-billing.reconciliationMarks.unknownAmount')
-                                        : formatCurrency({
+                                    <EntityRefText entity={payment.ref} />
+                                    {recordsNoAmount(payment.ref) &&
+                                    payment.amountMinor !== null &&
+                                    payment.currency !== null
+                                        ? ` · ${formatCurrency({
                                               value: payment.amountMinor / 100,
                                               currency: payment.currency,
                                               locale
-                                          })}
-                                    {' · '}
-                                    {payment.paymentId}
+                                          })}`
+                                        : null}
                                     {' · '}
                                     {t('admin-billing.reconciliationMarks.lift.withoutRefund')}
                                 </span>

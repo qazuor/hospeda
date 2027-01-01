@@ -24,7 +24,7 @@ export const ADMIN_PANEL_PATHS = {
         menuPath: 'IA → Ajustes'
     },
     allianceLeads: {
-        path: () => '/platform/alliance-leads',
+        path: () => '/clientes/aliados/contactos',
         menuPath: 'Clientes y cobros → Contactos de aliados'
     },
     billingSettings: {
@@ -37,7 +37,7 @@ export const ADMIN_PANEL_PATHS = {
     },
     partner: {
         path: ({ id }: { readonly id: string }) =>
-            `/partners/${segment({ name: 'id', value: id })}`,
+            `/clientes/aliados/${segment({ name: 'id', value: id })}`,
         menuPath: 'Clientes y cobros → Aliados'
     },
     pendingPhotos: {

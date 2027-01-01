@@ -48,6 +48,7 @@ export function usePreviewDeadlineChange({ half }: { readonly half: DeadlineHalf
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         retry: false
     });
 }
@@ -73,6 +74,7 @@ export function useChangeDeadline({ half }: { readonly half: DeadlineHalf }) {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: deadlinesQueryKey(half) }),
         retry: false
     });

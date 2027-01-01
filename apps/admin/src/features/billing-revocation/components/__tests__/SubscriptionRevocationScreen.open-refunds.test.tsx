@@ -8,6 +8,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import { PAYMENT_ENTITY_REF } from '../../../../../test/helpers/payment-entity-ref';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { SubscriptionRevocationScreen } from '../SubscriptionRevocationScreen';
 
 function translateEs(key: string, params?: Readonly<Record<string, unknown>>): string {
@@ -50,6 +52,7 @@ const SUBSCRIPTION_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const PAYMENT_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const READY: SubscriptionRevocationPreviewResponse = {
     subscriptionId: SUBSCRIPTION_ID,
+    subscription: SUBSCRIPTION_ENTITY_REF,
     origin: 'ACTIVE',
     payment: {
         source: 'PAYMENT',
@@ -57,7 +60,8 @@ const READY: SubscriptionRevocationPreviewResponse = {
         amount: 1800000,
         currency: 'ARS',
         chargedAt: '2026-10-02T15:00:00.000Z',
-        ownerSubscriptionId: SUBSCRIPTION_ID
+        ownerSubscriptionId: SUBSCRIPTION_ID,
+        ref: PAYMENT_ENTITY_REF
     },
     windowEndsAt: '2026-10-12T03:00:00.000Z',
     effects: { cancelsAuthorization: true, endsServiceAt: 'NOW', requestsRefund: true }

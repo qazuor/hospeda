@@ -21,6 +21,7 @@ const mockGetById = vi.fn();
 const mockGetBySlug = vi.fn();
 const mockSearch = vi.fn();
 const mockReadEffectiveSet = vi.fn();
+const mockGetSimilar = vi.fn();
 const { mockFindVenueIdsWithActivePromo } = vi.hoisted(() => ({
     mockFindVenueIdsWithActivePromo: vi.fn(async () => new Map())
 }));
@@ -52,7 +53,10 @@ vi.mock('@repo/service-core', async (importOriginal) => {
                 search: mockSearch,
                 model: {}
             };
-        })
+        }),
+        ListingDiscoveryService: class {
+            getSimilar = mockGetSimilar;
+        }
     };
 });
 
@@ -197,6 +201,44 @@ describe('HOS-2258 public venue videos gate', () => {
         const venue = 'items' in data ? data.items[0] : data;
         expect(venue.videos).toEqual(VIDEOS);
         expect(venue.media.videos).toEqual(VIDEOS);
+    });
+
+    describe('similar (shared discovery route)', () => {
+        async function getSimilar(ownerId: string) {
+            mockGetSimilar.mockResolvedValue([makeVenue(ownerId)]);
+            vi.resetModules();
+            const { createListingDiscoveryRoutes } = await import(
+                '../../../../src/routes/listing-discovery'
+            );
+            const { VenuePublicListItemSchema } = await import('@repo/schemas');
+            const app = new Hono<AppBindings>();
+            app.route(
+                '/',
+                createListingDiscoveryRoutes({
+                    vertical: 'venue',
+                    cardSchema: VenuePublicListItemSchema
+                }).similar as unknown as Hono<AppBindings>
+            );
+            const res = await app.request(`/${VENUE_ID}/similar`);
+            expect(res.status).toBe(200);
+            const data = (await res.json()).data as Record<string, unknown>[];
+            expect(data).toHaveLength(1);
+            return data[0] as Record<string, unknown> & { media: { videos: unknown } };
+        }
+
+        it('publishes no videos without the entitlement', async () => {
+            const venue = await getSimilar(OWNER_FREE);
+            expect(venue).not.toHaveProperty('videos');
+            expect(venue.media.videos).toEqual([]);
+            expect(venue.media).toHaveProperty('featuredImage');
+            expect(venue.description).toBe(DESCRIPTION);
+        });
+
+        it('publishes both copies with the entitlement', async () => {
+            const venue = await getSimilar(OWNER_PAID);
+            expect(venue.videos).toEqual(VIDEOS);
+            expect(venue.media.videos).toEqual(VIDEOS);
+        });
     });
 
     it('hides the videos when the entitlement lookup fails closed', async () => {

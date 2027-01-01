@@ -24,6 +24,8 @@ import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import { PAYMENT_ENTITY_REF } from '../../../../../test/helpers/payment-entity-ref';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { SubscriptionRevocationScreen } from '../SubscriptionRevocationScreen';
 
 // ---------------------------------------------------------------------------
@@ -74,6 +76,7 @@ const PAYMENT_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 const READY: SubscriptionRevocationPreviewResponse = {
     subscriptionId: SUBSCRIPTION_ID,
+    subscription: SUBSCRIPTION_ENTITY_REF,
     origin: 'ACTIVE',
     payment: {
         source: 'PAYMENT',
@@ -81,7 +84,8 @@ const READY: SubscriptionRevocationPreviewResponse = {
         amount: 1800000,
         currency: 'ARS',
         chargedAt: '2026-10-02T15:00:00.000Z',
-        ownerSubscriptionId: SUBSCRIPTION_ID
+        ownerSubscriptionId: SUBSCRIPTION_ID,
+        ref: PAYMENT_ENTITY_REF
     },
     windowEndsAt: '2026-10-12T03:00:00.000Z',
     effects: { cancelsAuthorization: true, endsServiceAt: 'NOW', requestsRefund: true }
@@ -162,6 +166,18 @@ describe('HOS-1678 revocation confirmation screen', () => {
         // Assert
         expect(screen.queryByTestId('subscription-revocation-screen')).not.toBeInTheDocument();
         expect(screen.queryByTestId('subscription-revocation-confirm')).not.toBeInTheDocument();
+    });
+
+    it('names person, email, plan, vertical and cycle before the confirm button (HOS-4573)', () => {
+        renderScreen();
+
+        const subject = screen.getByTestId('subscription-revocation-subject');
+        expect(subject).toHaveTextContent('Ana Pérez · Profesional');
+        expect(subject).toHaveTextContent('ana@example.test · Alojamiento · Mensual · Activa');
+        expect(
+            subject.compareDocumentPosition(screen.getByTestId('subscription-revocation-confirm')) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
     });
 
     it('(b) ready: says the three things, the amount, the charge date and the last day', () => {
@@ -346,7 +362,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
         // Assert
         const result = await screen.findByTestId('subscription-revocation-result');
         expect(result).toHaveTextContent('Suscripción revocada');
-        expect(result).toHaveTextContent('pedido dddddddd-dddd-4ddd-8ddd-dddddddddddd');
+        expect(result).toHaveTextContent('Se pidió la devolución de $ 18.000,00.');
         const cancelCall = screen.getByTestId('subscription-revocation-result-cancel-call');
         expect(cancelCall).toHaveAttribute('data-cancel-call', 'FAILED');
         expect(cancelCall).toHaveTextContent('igual quedó cancelada');

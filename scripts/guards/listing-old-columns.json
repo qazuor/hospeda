@@ -444,9 +444,9 @@
         {
             "file": "packages/schemas/test/entities/accommodation/accommodation.http.schema.test.ts",
             "name": "moderationState",
-            "count": 14,
+            "count": 15,
             "table": "accommodation_media",
-            "reason": "Image/video fixtures keep their own moderationState; the HOS-3160 create-rejection tests carry it in their request fixtures."
+            "reason": "Image/video fixtures keep their own moderationState; the HOS-3160 create-rejection tests carry it in their request fixtures; the HOS-3168 AC-3 read test stores a video with its own moderationState."
         },
         {
             "file": "packages/schemas/test/entities/venue/venue.schema.test.ts",

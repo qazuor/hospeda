@@ -120,7 +120,7 @@ describe('Google calendar picker (HOS-3112)', () => {
         onSynced.mockClear();
 
         await userEvent.click(screen.getByLabelText(/Reservas/));
-        await userEvent.click(screen.getByRole('button', { name: 'Usar este calendario' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Guardar y sincronizar' }));
 
         await waitFor(() =>
             expect(mockSelect).toHaveBeenCalledWith({
@@ -151,7 +151,7 @@ describe('Google calendar picker (HOS-3112)', () => {
         );
 
         expect(await screen.findByText('Reservas')).toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'Cambiar calendario' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Cambiar calendario o eventos' }));
         expect(await screen.findByText('Elegí qué calendario sincronizar')).toBeInTheDocument();
         expect(mockCalendars).toHaveBeenCalledWith({ id: ACC_ID });
     });
@@ -168,7 +168,9 @@ describe('Google calendar picker (HOS-3112)', () => {
         expect(
             await screen.findByText('No encontramos reservas en este calendario. ¿Es el correcto?')
         ).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Cambiar calendario' })).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Cambiar calendario o eventos' })
+        ).toBeInTheDocument();
     });
 
     it('does not warn when reservations were found', async () => {
@@ -194,7 +196,7 @@ describe('Google calendar picker (HOS-3112)', () => {
             />
         );
         await screen.findByText('Elegí qué calendario sincronizar');
-        await userEvent.click(screen.getByRole('button', { name: 'Usar este calendario' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Guardar y sincronizar' }));
 
         expect(
             await screen.findByText('No pudimos guardar el calendario elegido. Probá de nuevo.')
@@ -225,7 +227,7 @@ describe('picker save with a failed sync (HOS-3112)', () => {
         );
         await screen.findByText('Elegí qué calendario sincronizar');
         onSynced.mockClear();
-        await userEvent.click(screen.getByRole('button', { name: 'Usar este calendario' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Guardar y sincronizar' }));
 
         expect(
             await screen.findByText(
@@ -302,5 +304,161 @@ describe('auto-sync and live refresh (HOS-3113)', () => {
             await screen.findByText('No pudimos sincronizar. Probá de nuevo en un rato.')
         ).toBeInTheDocument();
         expect(onSynced).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('event scope, unknown name and lost access (HOS-4604)', () => {
+    const renderPanel = () =>
+        render(
+            <CalendarSyncPanel
+                locale="es"
+                accommodationId={ACC_ID}
+            />
+        );
+    const openPicker = async () =>
+        userEvent.click(
+            await screen.findByRole('button', { name: 'Cambiar calendario o eventos' })
+        );
+
+    it('shows «all events» by default and saves a change to busy only', async () => {
+        mockStatus.mockResolvedValue(statusWith(googleConnection()));
+        renderPanel();
+
+        expect(await screen.findByText('Todos los eventos')).toBeInTheDocument();
+        await openPicker();
+        expect(await screen.findByLabelText('Todos los eventos')).toBeChecked();
+        expect(screen.getByText(/nunca bloquea/)).toBeInTheDocument();
+        await userEvent.click(screen.getByLabelText('Sólo los marcados como Ocupado'));
+        await userEvent.click(screen.getByRole('button', { name: 'Guardar y sincronizar' }));
+
+        await waitFor(() =>
+            expect(mockSelect).toHaveBeenCalledWith({
+                id: ACC_ID,
+                calendarId: 'host@gmail.com',
+                eventScope: 'BUSY_ONLY'
+            })
+        );
+    });
+
+    it('preselects the stored scope and omits it when untouched', async () => {
+        mockStatus.mockResolvedValue(statusWith(googleConnection({ eventScope: 'BUSY_ONLY' })));
+        renderPanel();
+        await openPicker();
+
+        expect(await screen.findByLabelText('Sólo los marcados como Ocupado')).toBeChecked();
+        await userEvent.click(screen.getByRole('button', { name: 'Guardar y sincronizar' }));
+        await waitFor(() =>
+            expect(mockSelect).toHaveBeenCalledWith({ id: ACC_ID, calendarId: 'host@gmail.com' })
+        );
+    });
+
+    it('says free events are not loaded in the no-reservations notice under busy only', async () => {
+        mockStatus.mockResolvedValue(
+            statusWith(googleConnection({ eventScope: 'BUSY_ONLY', noOccupancyFound: true }))
+        );
+        renderPanel();
+
+        expect(
+            await screen.findByText(/marcados como «Disponible» no se cargan/)
+        ).toBeInTheDocument();
+    });
+
+    it('never shows the internal calendar id when there is no name', async () => {
+        mockStatus.mockResolvedValue(
+            statusWith(
+                googleConnection({
+                    externalCalendarId: 'abc@group.calendar.google.com',
+                    externalCalendarName: null
+                })
+            )
+        );
+        renderPanel();
+
+        expect(await screen.findByText('Calendario de Google')).toBeInTheDocument();
+        expect(screen.queryByText(/group\.calendar\.google\.com/)).not.toBeInTheDocument();
+    });
+
+    it('says access was lost and offers to reconnect', async () => {
+        mockStatus.mockResolvedValue(
+            statusWith(googleConnection({ lastSyncStatus: 'ERROR', requiresReconnect: true }))
+        );
+        renderPanel();
+
+        expect(await screen.findByText(/Se perdió el acceso/)).toBeInTheDocument();
+        expect(screen.getByText('Hay que reconectar')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Reconectar' })).toBeInTheDocument();
+    });
+
+    it('does not ask to reconnect after a passing failure', async () => {
+        mockStatus.mockResolvedValue(
+            statusWith(googleConnection({ lastSyncStatus: 'ERROR', requiresReconnect: false }))
+        );
+        renderPanel();
+
+        expect(await screen.findByText('La última sincronización falló')).toBeInTheDocument();
+        expect(screen.queryByText(/Se perdió el acceso/)).not.toBeInTheDocument();
+    });
+});
+
+describe('stored calendar gone, copy and radio groups (HOS-4604)', () => {
+    const openPicker = async () => {
+        mockStatus.mockResolvedValue(statusWith(googleConnection()));
+        render(
+            <CalendarSyncPanel
+                locale="es"
+                accommodationId={ACC_ID}
+            />
+        );
+        await userEvent.click(
+            await screen.findByRole('button', { name: 'Cambiar calendario o eventos' })
+        );
+    };
+    const save = () => screen.getByRole('button', { name: 'Guardar y sincronizar' });
+
+    it('preselects nothing and waits for a choice when the stored calendar is gone', async () => {
+        mockCalendars.mockResolvedValue({
+            ok: true,
+            data: { calendars: CALENDARS, selectedCalendarId: null, storedCalendarMissing: true }
+        });
+        await openPicker();
+
+        expect(await screen.findByText(/ya no aparece en tu cuenta/)).toBeInTheDocument();
+        expect(screen.getByLabelText(/Host/)).not.toBeChecked();
+        expect(screen.getByLabelText(/Reservas/)).not.toBeChecked();
+        await userEvent.click(screen.getByLabelText('Sólo los marcados como Ocupado'));
+        expect(save()).toBeDisabled();
+        await userEvent.click(screen.getByLabelText(/Reservas/));
+        expect(save()).toBeEnabled();
+    });
+
+    it('preselects the primary when no calendar was ever stored', async () => {
+        mockCalendars.mockResolvedValue({
+            ok: true,
+            data: { calendars: CALENDARS, selectedCalendarId: null, storedCalendarMissing: false }
+        });
+        await openPicker();
+
+        expect(await screen.findByLabelText(/Host/)).toBeChecked();
+        expect(screen.queryByText(/ya no aparece en tu cuenta/)).not.toBeInTheDocument();
+    });
+
+    it('keeps the two radio groups as siblings, both disabled while saving', async () => {
+        mockSelect.mockReturnValue(new Promise(() => {}));
+        await openPicker();
+        const calendars = await screen.findByRole('group', {
+            name: 'Elegí qué calendario sincronizar'
+        });
+        const scope = screen.getByRole('group', { name: 'Qué eventos bloquean días' });
+        expect(calendars).not.toContainElement(scope);
+        await userEvent.click(save());
+
+        expect(calendars).toBeDisabled();
+        expect(scope).toBeDisabled();
+    });
+
+    it('says that only all-day or overnight events block', async () => {
+        await openPicker();
+
+        expect(await screen.findByText(/día completo o que terminan otro día/)).toBeInTheDocument();
     });
 });

@@ -52,7 +52,7 @@ async function fingerprints(): Promise<Record<string, Fingerprint>> {
         // `users.newsletter_signup_consent` / `users.newsletter_profile_refused`,
         // added by 0280 (HOS-2940), and the internal-account trio added by 0293 (HOS-3026),
         // and the created-account trio added by 0329 (HOS-354), and `plan.family`, added by
-        // 0347 (HOS-4006).
+        // 0348 (HOS-4006).
         const row =
             table === 'users'
                 ? "(row_to_json(t)::jsonb - 'role' - 'last_successful_payer_email' - 'is_sandbox_account' - 'newsletter_signup_consent' - 'newsletter_profile_refused' - 'is_internal_account' - 'internal_account_marked_at' - 'internal_account_marked_by_id' - 'provisioned_at' - 'provisioned_by_id' - 'claimed_at')::text"
@@ -102,9 +102,9 @@ beforeAll(async () => {
     const user = await db.query<{ id: string }>(
         "INSERT INTO users (slug, email) VALUES ('b3-over-data', 'b3-over-data@example.test') RETURNING id"
     );
-    // HOS-55 (HOS-4008): the fixture is a venue plan so `ck_plan_family` (0353) accepts its
+    // HOS-55 (HOS-4008): the fixture is a venue plan so `ck_plan_family` (0354) accepts its
     // NULL family. An accommodation sellable plan would now need a family, which the fixture
-    // cannot carry (it is inserted before 0347 adds the column).
+    // cannot carry (it is inserted before 0348 adds the column).
     const plan = await db.query<{ id: string }>(
         "INSERT INTO plan (vertical, slug, name) VALUES ('venue', 'b3-over-data', 'B3 fixture') RETURNING id"
     );

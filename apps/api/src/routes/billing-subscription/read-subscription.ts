@@ -1,4 +1,6 @@
 import { billingOptions, eq, getDb, plans, planVersions, subscriptions, users } from '@repo/db';
+import type { EntityRef } from '@repo/schemas';
+import { buildSubscriptionEntityRef } from '@repo/service-core';
 
 /** Read a subscription and its account subject from the persisted row. */
 export async function readSubscription(subscriptionId: string) {
@@ -17,6 +19,9 @@ export async function readSubscription(subscriptionId: string) {
             createdAt: subscriptions.createdAt,
             subjectName: users.displayName,
             subjectEmail: users.email,
+            subjectFirstName: users.firstName,
+            subjectLastName: users.lastName,
+            subjectDeletedAt: users.deletedAt,
             planName: plans.name,
             planSlug: plans.slug,
             planId: plans.id,
@@ -36,6 +41,9 @@ export async function readSubscription(subscriptionId: string) {
     const {
         subjectName,
         subjectEmail,
+        subjectFirstName,
+        subjectLastName,
+        subjectDeletedAt,
         planName,
         planSlug,
         planId,
@@ -55,6 +63,21 @@ export async function readSubscription(subscriptionId: string) {
                   ...(subjectEmail ? { email: subjectEmail } : {})
               }
             : undefined,
+        /** What names this subscription to staff; never send it to the owner (HOS-4573). */
+        naming: {
+            person: row.userId
+                ? {
+                      displayName: subjectName,
+                      firstName: subjectFirstName,
+                      lastName: subjectLastName,
+                      email: subjectEmail,
+                      deletedAt: subjectDeletedAt
+                  }
+                : null,
+            planName,
+            planSlug,
+            cycle
+        },
         currentPlan: planName && planSlug && cycle ? { planName, planSlug, cycle } : undefined,
         currentBillingOption:
             row.billingOptionId &&
@@ -78,4 +101,22 @@ export async function readSubscription(subscriptionId: string) {
                   }
                 : undefined
     };
+}
+
+/**
+ * The reference that tells staff whose subscription they are about to act on: person, email,
+ * plan, vertical and cycle (HOS-4573). It reads nothing: every fact comes from `found`.
+ *
+ * @param found - What {@link readSubscription} answered.
+ * @returns The reference.
+ */
+export function subscriptionRefOf(
+    found: NonNullable<Awaited<ReturnType<typeof readSubscription>>>
+): Promise<EntityRef> {
+    return buildSubscriptionEntityRef({
+        ...found.naming,
+        id: found.row.id,
+        vertical: found.row.vertical,
+        status: found.row.status
+    });
 }

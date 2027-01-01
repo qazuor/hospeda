@@ -48,7 +48,7 @@ export type HasSeenFn = (input: { tourId: string; version: number }) => boolean;
  */
 export interface DecideAutoTriggerInput {
     /**
-     * Current router pathname (e.g. `'/accommodations'`).
+     * Current router pathname (e.g. `'/catalogo/alojamientos'`).
      */
     readonly pathname: string;
     /**
@@ -162,7 +162,7 @@ function isAutoEligible(tour: Tour, hasSeen: HasSeenFn): boolean {
  *
  * // New admin, first login, on a different route:
  * decideAutoTrigger({
- *   pathname: '/accommodations', dashboardRoute: ADMIN_HOME_PATH,
+ *   pathname: '/catalogo/alojamientos', dashboardRoute: ADMIN_HOME_PATH,
  *   role: 'ADMIN', tours: validatedConfig.tours,
  *   hasSeen: () => false,
  * });
@@ -170,7 +170,7 @@ function isAutoEligible(tour: Tour, hasSeen: HasSeenFn): boolean {
  *
  * // Admin has seen welcome, first visit to /accommodations:
  * decideAutoTrigger({
- *   pathname: '/accommodations', dashboardRoute: ADMIN_HOME_PATH,
+ *   pathname: '/catalogo/alojamientos', dashboardRoute: ADMIN_HOME_PATH,
  *   role: 'ADMIN', tours: validatedConfig.tours,
  *   hasSeen: ({ tourId }) => tourId === 'admin.welcome',
  * });

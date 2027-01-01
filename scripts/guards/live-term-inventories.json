@@ -363,6 +363,13 @@
             "row": null,
             "why": "HOS-4053: a listing that disappears in a conversion cannot hold a live add-on of its own; the pending one counts because it can activate meanwhile.",
             "subject": "addon_instance"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/grant/permanent-grant-preview.ts",
+            "symbol": "readStoppedSubscriptionIds",
+            "row": null,
+            "why": "HOS-4576: read-only preview of a revocation; it lists the live complement subscriptions that the act would stop charging, before anybody confirms it.",
+            "subject": "subscription"
         }
     ],
     "grant_vivo_ancla_viva": [

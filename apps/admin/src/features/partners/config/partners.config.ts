@@ -61,7 +61,7 @@ export const partnersConfig: EntityConfig<Partner> = {
 
     // Routes
     basePath: ADMIN_ROUTES.partners.list,
-    detailPath: '/partners/[id]',
+    detailPath: '/clientes/aliados/[id]',
 
     // Schemas
     // TYPE-WORKAROUND: PartnerListItemSchema is a subset schema; cast to full Partner type for DataTable typing

@@ -69,7 +69,8 @@ const inquiryRows = owned ? await loadOwnerInquirySummary({ listings: owned.list
         <PendingItemsBlock locale={locale} client:load />
 
         {/* Referral program invitation (HOS-3101): per-user, so a client island that renders nothing unless eligible. */}
-        <ReferralInviteCard locale={locale} variant="home" client:idle />
+        {/* Not offered to somebody operating another account: referrals are blocked there (P-354). */}
+        {!user.actingAs && <ReferralInviteCard locale={locale} variant="home" client:idle />}
 
         <GeneralDashboardStats locale={locale} planNames={planNames} client:visible />
 

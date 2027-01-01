@@ -91,6 +91,7 @@ export const useUpdateSponsorMutation = (id: string) => {
 
     return useMutation({
         mutationFn: (data: Partial<PostSponsor>) => updateSponsor(id, data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedData) => {
             // Update the cache with new data
             queryClient.setQueryData(sponsorQueryKeys.detail(id), updatedData);
@@ -108,6 +109,7 @@ export const useCreateSponsorMutation = () => {
 
     return useMutation({
         mutationFn: (data: Partial<PostSponsor>) => createSponsor(data),
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             // Invalidate list queries to refetch
             queryClient.invalidateQueries({ queryKey: sponsorQueryKeys.lists() });
@@ -123,6 +125,7 @@ export const useDeleteSponsorMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => deleteSponsor(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: sponsorQueryKeys.detail(id) });

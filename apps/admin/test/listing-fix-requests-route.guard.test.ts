@@ -13,10 +13,10 @@ describe('TEST:1704:8 AC:1704:9 pending fix requests route and navigation', () =
         const entry = items.find((item) => item.id === 'fix-requests');
         expect(entry).toBeDefined();
         expect(entry).toMatchObject({
-            route: '/content/fix-requests',
+            route: '/pendientes/arreglos',
             permissions: ['LISTING_MODERATE'],
             onMissing: 'hide'
         });
-        expect(MENU_LABELS.get('/content/fix-requests')).toBe('Arreglos informados');
+        expect(MENU_LABELS.get('/pendientes/arreglos')).toBe('Arreglos informados');
     });
 });

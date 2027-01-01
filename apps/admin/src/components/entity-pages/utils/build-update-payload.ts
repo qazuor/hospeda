@@ -7,6 +7,7 @@
  */
 
 import { pickChangedFields } from '@/components/entity-form/utils/changed-fields.utils';
+import { normalizeClimateBlock } from '@/components/entity-form/utils/climate-payload.utils';
 import { nullifyClearedContactBlocks } from '@/components/entity-form/utils/social-networks-payload.utils';
 import { unflattenValues } from '@/components/entity-form/utils/unflatten-values.utils';
 
@@ -125,9 +126,10 @@ export function buildEntityUpdatePayload(input: BuildEntityUpdatePayloadInput): 
     // A cleared contact or social entry must travel as `null`: the columns are
     // merged server-side, so an omitted (or empty-string) key would leave the
     // stored value in place, or fail validation (HOS-1262, HOS-3874).
-    const payload: Record<string, unknown> = {
-        ...nullifyClearedContactBlocks({ payload: unflattenValues(changed) })
-    };
+    // The climate column is replaced whole, so its erased values are dropped (HOS-4607).
+    const payload = normalizeClimateBlock({
+        payload: nullifyClearedContactBlocks({ payload: unflattenValues(changed) })
+    });
 
     if (isPlainObject(payload.policies)) {
         payload.policies = completePoliciesPatch({

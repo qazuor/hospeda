@@ -22,6 +22,8 @@ export * from './auth-provider.schema.js';
 export * from './billing-interval.enum.js';
 export * from './billing-interval.schema.js';
 // Calendar sync enums (HOS-157 Phase 2)
+export * from './calendar-event-scope.enum.js';
+export * from './calendar-event-scope.schema.js';
 export * from './calendar-sync-status.enum.js';
 export * from './calendar-sync-status.schema.js';
 export * from './cancellation-reason.enum.js';

@@ -65,6 +65,8 @@ export function FieldError({ id, message, className }: FieldErrorProps) {
         >
             <AlertCircleIcon
                 size={16}
+                // Duotone icons default to the brand blue; follow the error text instead.
+                duotoneColor="currentColor"
                 aria-hidden="true"
             />
             <span>{message}</span>

@@ -1,6 +1,6 @@
 {
-  "id": "e4933e33-6c23-41ee-a15e-c82a181e2134",
-  "prevId": "4d0e20c5-241c-4821-ad9b-c560f6e28d01",
+  "id": "4d0e20c5-241c-4821-ad9b-c560f6e28d01",
+  "prevId": "272ad3a8-777a-453b-b381-976e4b3b4cf4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1222,18 +1222,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "unit_group_id": {
-          "name": "unit_group_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "common_area_id": {
-          "name": "common_area_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -1396,51 +1384,12 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "accommodationMedia_unitGroupId_accommodationId_fk": {
-          "name": "accommodationMedia_unitGroupId_accommodationId_fk",
-          "tableFrom": "accommodation_media",
-          "tableTo": "accommodation_unit_group",
-          "columnsFrom": [
-            "unit_group_id",
-            "accommodation_id"
-          ],
-          "columnsTo": [
-            "id",
-            "accommodation_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "accommodationMedia_commonAreaId_accommodationId_fk": {
-          "name": "accommodationMedia_commonAreaId_accommodationId_fk",
-          "tableFrom": "accommodation_media",
-          "tableTo": "accommodation_common_area",
-          "columnsFrom": [
-            "common_area_id",
-            "accommodation_id"
-          ],
-          "columnsTo": [
-            "id",
-            "accommodation_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "accommodation_media_single_owner": {
-          "name": "accommodation_media_single_owner",
-          "value": "num_nonnulls(\"accommodation_media\".\"unit_group_id\", \"accommodation_media\".\"common_area_id\") <= 1"
-        },
-        "accommodation_media_group_not_cover": {
-          "name": "accommodation_media_group_not_cover",
-          "value": "NOT (\"accommodation_media\".\"is_featured\" AND \"accommodation_media\".\"unit_group_id\" IS NOT NULL)"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.accommodation_reviews": {
@@ -2227,18 +2176,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "unit_id": {
-          "name": "unit_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "uid_scope": {
-          "name": "uid_scope",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "owner_id": {
           "name": "owner_id",
           "type": "uuid",
@@ -2359,34 +2296,10 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "accommodationCalendarExport_unitId_accommodationId_fk": {
-          "name": "accommodationCalendarExport_unitId_accommodationId_fk",
-          "tableFrom": "accommodation_calendar_export",
-          "tableTo": "accommodation_unit",
-          "columnsFrom": [
-            "unit_id",
-            "accommodation_id"
-          ],
-          "columnsTo": [
-            "id",
-            "accommodation_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "accommodationCalendarExport_accommodationId_unitId_uq": {
-          "name": "accommodationCalendarExport_accommodationId_unitId_uq",
-          "nullsNotDistinct": true,
-          "columns": [
-            "accommodation_id",
-            "unit_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2408,24 +2321,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "unit_id": {
-          "name": "unit_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "feed_digest": {
-          "name": "feed_digest",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "provider_account_digest": {
-          "name": "provider_account_digest",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "provider": {
           "name": "provider",
           "type": "occupancy_source_enum",
@@ -2435,6 +2330,20 @@
         },
         "external_calendar_id": {
           "name": "external_calendar_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "event_scope": {
+          "name": "event_scope",
+          "type": "calendar_event_scope_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ALL'"
+        },
+        "external_calendar_name": {
+          "name": "external_calendar_name",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": false
@@ -2462,6 +2371,12 @@
         "last_error_message": {
           "name": "last_error_message",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_error_kind": {
+          "name": "last_error_kind",
+          "type": "varchar(16)",
           "primaryKey": false,
           "notNull": false
         },
@@ -2568,28 +2483,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "accommodationCalendarSync_accommodationId_feedDigest_uq": {
-          "name": "accommodationCalendarSync_accommodationId_feedDigest_uq",
-          "columns": [
-            {
-              "expression": "accommodation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "feed_digest",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"accommodation_calendar_sync\".\"unit_id\" IS NOT NULL AND \"accommodation_calendar_sync\".\"is_active\" AND \"accommodation_calendar_sync\".\"feed_digest\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -2621,17 +2514,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "accommodationCalendarSync_accommodationId_unitId_provider_uq": {
-          "name": "accommodationCalendarSync_accommodationId_unitId_provider_uq",
-          "nullsNotDistinct": true,
-          "columns": [
-            "accommodation_id",
-            "unit_id",
-            "provider"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2652,12 +2535,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
-        },
-        "unit_id": {
-          "name": "unit_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         },
         "date": {
           "name": "date",
@@ -2773,36 +2650,10 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
-        },
-        "accommodationOccupancy_unitId_accommodationId_fk": {
-          "name": "accommodationOccupancy_unitId_accommodationId_fk",
-          "tableFrom": "accommodation_occupancy",
-          "tableTo": "accommodation_unit",
-          "columnsFrom": [
-            "unit_id",
-            "accommodation_id"
-          ],
-          "columnsTo": [
-            "id",
-            "accommodation_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "accommodationOccupancy_accommodationId_unitId_date_source_uq": {
-          "name": "accommodationOccupancy_accommodationId_unitId_date_source_uq",
-          "nullsNotDistinct": true,
-          "columns": [
-            "accommodation_id",
-            "unit_id",
-            "date",
-            "source"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -48163,210 +48014,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.accommodation_common_area": {
-      "name": "accommodation_common_area",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "accommodation_id": {
-          "name": "accommodation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar(80)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name_i18n": {
-          "name": "name_i18n",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "description": {
-          "name": "description",
-          "type": "varchar(500)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "description_i18n": {
-          "name": "description_i18n",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "schedule": {
-          "name": "schedule",
-          "type": "varchar(120)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_paid_extra": {
-          "name": "is_paid_extra",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "sort_order": {
-          "name": "sort_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_by_id": {
-          "name": "created_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_by_id": {
-          "name": "updated_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_by_id": {
-          "name": "deleted_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "accommodationCommonArea_accommodationId_sortOrder_idx": {
-          "name": "accommodationCommonArea_accommodationId_sortOrder_idx",
-          "columns": [
-            {
-              "expression": "accommodation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sort_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"accommodation_common_area\".\"deleted_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "accommodation_common_area_accommodation_id_accommodations_id_fk": {
-          "name": "accommodation_common_area_accommodation_id_accommodations_id_fk",
-          "tableFrom": "accommodation_common_area",
-          "tableTo": "accommodations",
-          "columnsFrom": [
-            "accommodation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "accommodation_common_area_created_by_id_users_id_fk": {
-          "name": "accommodation_common_area_created_by_id_users_id_fk",
-          "tableFrom": "accommodation_common_area",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "accommodation_common_area_updated_by_id_users_id_fk": {
-          "name": "accommodation_common_area_updated_by_id_users_id_fk",
-          "tableFrom": "accommodation_common_area",
-          "tableTo": "users",
-          "columnsFrom": [
-            "updated_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "accommodation_common_area_deleted_by_id_users_id_fk": {
-          "name": "accommodation_common_area_deleted_by_id_users_id_fk",
-          "tableFrom": "accommodation_common_area",
-          "tableTo": "users",
-          "columnsFrom": [
-            "deleted_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "accommodationCommonArea_id_accommodationId_uq": {
-          "name": "accommodationCommonArea_id_accommodationId_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "accommodation_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "accommodation_common_area_kind_valid": {
-          "name": "accommodation_common_area_kind_valid",
-          "value": "\"accommodation_common_area\".\"kind\" IN ('POOL', 'BARBECUE', 'GARDEN', 'PLAYGROUND', 'KITCHEN', 'DINING_ROOM', 'LIVING_ROOM', 'BATHROOM', 'LAUNDRY', 'PARKING', 'GYM', 'SPA', 'GAMES_ROOM', 'COWORKING', 'BEACH', 'OTHER')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.accommodation_unit": {
       "name": "accommodation_unit",
       "schema": "",
@@ -49031,6 +48678,14 @@
         "CLERK",
         "AUTH0",
         "CUSTOM"
+      ]
+    },
+    "public.calendar_event_scope_enum": {
+      "name": "calendar_event_scope_enum",
+      "schema": "public",
+      "values": [
+        "ALL",
+        "BUSY_ONLY"
       ]
     },
     "public.calendar_sync_status_enum": {

@@ -4,7 +4,8 @@
  * Chooses which calendar of the connected Google account an accommodation
  * syncs, then re-syncs (HOS-3112). The chosen id is validated against the
  * account's own calendar list server-side. When the calendar changes, the
- * occupancy rows written from the previous one are removed entirely.
+ * occupancy rows written from the previous one are removed entirely. An optional
+ * `eventScope` changes which events block days (HOS-4604).
  *
  * Gate model mirrors `calendarSync.ts`. Errors: no connection 404, a calendar
  * that is not in the account 400, Google unreachable 503.
@@ -14,6 +15,7 @@
 
 import {
     AccommodationIdSchema,
+    type SelectGoogleCalendarBody,
     SelectGoogleCalendarBodySchema,
     type SelectGoogleCalendarResponse,
     SelectGoogleCalendarResponseSchema,
@@ -59,11 +61,15 @@ export const protectedCalendarGoogleSelectCalendarRoute = createProtectedRoute({
     ): Promise<SelectGoogleCalendarResponse> => {
         const actor = getActorFromContext(ctx);
         const accommodationId = params.id as string;
-        const { calendarId } = body as { calendarId: string };
+        const { calendarId, eventScope } = body as SelectGoogleCalendarBody;
 
         // A multi-unit listing answers UNIT_REQUIRED: each unit has its own (HOS-4098).
         await assertOccupancyManageAccess({ actor, accommodationId, withoutUnit: true });
 
-        return chooseGoogleCalendar({ scope: { accommodationId, unitId: null }, calendarId });
+        return chooseGoogleCalendar({
+            scope: { accommodationId, unitId: null },
+            calendarId,
+            eventScope
+        });
     }
 });

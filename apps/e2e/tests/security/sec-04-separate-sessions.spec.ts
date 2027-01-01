@@ -208,7 +208,7 @@ test.describe('SEC-04: separate web and admin sessions @p0 @security @admin', ()
         const passwordField = page.locator('#password');
 
         // ── No social login, no sign-up link ───────────────────────────────
-        await page.goto(`${ADMIN_URL}/auth/signin?redirect=/accommodations`, {
+        await page.goto(`${ADMIN_URL}/auth/signin?redirect=/catalogo/alojamientos`, {
             waitUntil: 'domcontentloaded'
         });
         await expect(page.getByTestId('signin-card')).toBeVisible();
@@ -227,7 +227,7 @@ test.describe('SEC-04: separate web and admin sessions @p0 @security @admin', ()
         // ── Right password + relative redirect → lands there ───────────────
         await passwordField.fill(admin.password);
         await page.getByRole('button', { name: /Iniciar sesión|Sign in/i }).click();
-        await expectAdminPath(page, '/accommodations');
+        await expectAdminPath(page, '/catalogo/alojamientos');
         expect(await whoIs({ request: page.request, surface: 'admin' })).toBe(admin.id);
         // The UI sign-in minted no web session.
         expect(await whoIs({ request: page.request, surface: 'web' })).toBeNull();

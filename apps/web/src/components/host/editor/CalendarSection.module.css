@@ -12,6 +12,14 @@
 
 /* --- Month header --- */
 
+/* The page's two sections: occupancy calendar and external sync (HOS-4604). */
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
+}
+
 .monthHeader {
     display: flex;
     align-items: center;

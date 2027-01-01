@@ -1,5 +1,5 @@
 {
-  "contentHash": "48d40d83b9ded35e190c022a080bbcaaa5b1619efe908b34a79aedaa206743fe",
+  "contentHash": "65dd5e7048aff89aeaad743c52fc2edda09135592e7840454dd0cb814cf1ae26",
   "locales": {
     "es": [
       {
@@ -207,7 +207,7 @@
           "amenities",
           "help-center"
         ],
-        "reviewedAt": "2026-12-26",
+        "reviewedAt": "2026-12-31",
         "sections": {
           "canDo": "Conectar un asistente de IA a tu cuenta y desconectarlo cuando quieras, desde {{link:aiAssistants|Asistentes de IA}}.\n\nCon un asistente conectado podés, por ejemplo, {{article:reviews|leer tus reseñas}} o {{article:inquiries|responder consultas}}.\n\nTambién podés vincular tu WhatsApp para usar el asistente de Hospeda desde el chat, en la sección «Asistente por WhatsApp» de la misma pantalla. Consulta tus publicaciones, reseñas y consultas, y hace cambios en tus publicaciones después de que los confirmás.",
           "expect": "- Al desconectarlo pierde el acceso de inmediato, y podés volver a conectarlo.\n- El asistente viene incluido en tu plan, sin costo extra y sin límite de uso. Si tu cuenta tiene solo el plan gratuito, el asistente te avisa y te muestra los planes, y en Mi cuenta → Asistentes de IA vas a ver el mismo aviso.\n- Antes de hacer cualquier cambio, el asistente por WhatsApp te muestra una vista previa con los botones «Enviar» y «Cancelar». No pasa nada hasta que tocás «Enviar»; con «Cancelar» no se hace el cambio, y si tardás demasiado la acción vence y tenés que pedirla de nuevo.\n- El asistente por WhatsApp viene en los planes que lo incluyen o se suma con un complemento, y tiene un límite mensual de interacciones. Una interacción es una respuesta completa del asistente: tocar «Enviar» o «Cancelar» no cuenta. En «Asistentes de IA» ves cuántas usaste, te avisamos cuando te acercás al tope y, si llegás, el asistente te lo dice una vez y retoma el mes siguiente. Si no lo tenés, «Ver el complemento» te lleva a sumarlo; si ya lo tenés, el aviso del tope te lleva al complemento que suma más.\n- Durante la prueba gratis el asistente por WhatsApp tiene su propio límite de interacciones para toda la prueba: no se renueva al empezar el mes y, si la prueba se extiende, lo que ya usaste sigue contando. Si llegás al tope, el asistente te lo dice una vez y te muestra los planes. Si además tenés un plan pago en otra vertical, primero se usa lo de la prueba y después lo del plan; en «Asistentes de IA» ves cuántas te quedan de cada uno.",
@@ -498,7 +498,7 @@
         "reviewedAt": "2026-12-31",
         "sections": {
           "canDo": "Bloquear y liberar fechas, y conectar calendarios externos, desde {{link:section:accommodation:calendario|Calendario}}.",
-          "expect": "- Las fechas bloqueadas no aparecen disponibles en las búsquedas.\n- Un calendario conectado muestra su estado y se puede sincronizar a mano o desconectar.\n- El calendario y la sincronización dependen de tu plan: compará {{link:plans:accommodation|los planes para alojamientos}}.",
+          "expect": "- Las fechas bloqueadas no aparecen disponibles en las búsquedas.\n- De Google sólo bloquean los eventos de día completo o que pasan de un día a otro. Uno que empieza y termina el mismo día no bloquea.\n- Con «Todos los eventos» también cuentan los recordatorios o cumpleaños de día completo que cargaste a mano.\n- Lo que Google crea solo (cumpleaños de tus contactos, reservas detectadas en Gmail, tiempo de concentración, ubicación de trabajo) nunca bloquea.\n- Un calendario conectado muestra su estado y se puede sincronizar a mano o desconectar.\n- El calendario y la sincronización dependen de tu plan: compará {{link:plans:accommodation|los planes para alojamientos}}.",
           "howTo": {
             "after": "",
             "steps": [
@@ -506,13 +506,14 @@
               "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Esas fechas no aparecen disponibles en las búsquedas. Para liberarlas, tocá el bloqueo en el calendario y elegí «Eliminar bloqueo».",
               "Para sincronizar con otro calendario, tocá «Conectar calendarios externos».",
               "Con Google Calendar, tocá «Conectar Google Calendar» y aprobá el acceso de solo lectura. Con Airbnb, Booking.com u otro, pegá la URL de exportación en formato iCal (.ics) y tocá «Conectar».",
+              "Con Google Calendar podés elegir qué calendario usar y, en «Qué eventos bloquean días», si bloquean «Todos los eventos» (la opción por defecto) o «Sólo los marcados como Ocupado». Para cambiarlo, tocá «Cambiar calendario o eventos».",
               "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar.",
               "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen o desconectalo.",
               "El calendario y la sincronización dependen de tu plan: si no los incluye, el editor lo avisa y te lleva a mejorar el plan."
             ]
           },
           "notExpect": "- Editar desde Hospeda los bloqueos que llegan de un calendario conectado.\n- Que desconectar un calendario borre lo que ya se sincronizó.",
-          "troubleshooting": "### El editor dice que mi plan no incluye el calendario {#sin-plan}\n\nMirá {{article:change-plan|cómo cambiar tu plan}}.\n\n### Un día sincronizado no se puede liberar {#sincronizado}\n\nCambiá el evento en el calendario de origen o desconectalo."
+          "troubleshooting": "### El editor dice que mi plan no incluye el calendario {#sin-plan}\n\nMirá {{article:change-plan|cómo cambiar tu plan}}.\n\n### Una reserva de Google no bloquea días {#disponible}\n\nRevisá que el evento sea de día completo o que termine otro día. Además, si elegiste «Sólo los marcados como Ocupado», los eventos marcados como «Disponible» no se cargan. Marcá el evento como «Ocupado» en Google o elegí «Todos los eventos».\n\n### Google Calendar pide reconectar {#reconectar}\n\nSi se perdió el acceso a tu Google Calendar, tocá «Reconectar» y aprobá el acceso otra vez.\n\n### Un día sincronizado no se puede liberar {#sincronizado}\n\nCambiá el evento en el calendario de origen o desconectalo."
         },
         "summary": "Cómo bloquear fechas de tu alojamiento y sincronizarlo con Google, Airbnb, Booking.com u otro calendario.",
         "title": "Bloquear fechas y conectar un calendario externo",
@@ -901,7 +902,7 @@
           "listing-basic-info",
           "publish-requirements"
         ],
-        "reviewedAt": "2026-12-30",
+        "reviewedAt": "2026-12-31",
         "sections": {
           "canDo": "Anunciar las próximas salidas de tu experiencia con fecha, hora, cupo y guía, declarar tu temporada y recibir pedidos de lugar sin cobro.",
           "expect": "- La ficha muestra las próximas salidas, el cupo que queda y el guía.\n- Una salida sin cupo cargado no muestra contador ni pasa sola a «Completa».",
@@ -2585,7 +2586,7 @@
               "Cuando entra un pedido te llega un correo, y en la portada del editor de tu local, en «Para atender», ves cuántas reservas tenés por responder. Abrí la página «Reservas» de tu local y elegí el día: ves los pedidos agrupados por hora de llegada y cuántos están pendientes.",
               "En cada pedido pendiente tocá «Aceptar» o «Rechazar». Al rechazar podés escribir un motivo, que es opcional y lo ve el cliente.",
               "Cuando el cliente llega, marcá «Marcar asistencia». Se habilita desde el día de la reserva, no antes. Si no se presenta, marcá «Marcar ausencia».",
-              "Si necesitás anular una reserva, tocá «Cancelar reserva». Podés escribir un motivo y el cliente recibe un correo."
+              "Si necesitás anular una reserva ya confirmada, tocá «Cancelar reserva». Podés escribir un motivo y el cliente recibe un correo."
             ]
           },
           "notExpect": "- Cargar vos mismo una reserva a mano: los pedidos entran solo desde tu ficha pública.\n- Cobrar o señar desde Hospeda: las reservas no incluyen pagos.\n- Que el aforo se descuente de una lista de invitados: son números separados.\n- Ver el correo del cliente. Hablá con él por el teléfono que dejó.",

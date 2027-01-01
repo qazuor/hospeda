@@ -5,12 +5,16 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReviewQueueSection } from '@/routes/_authed/clientes/oficios/moderacion/-components/ReviewQueueSection';
+import { entityRefFixture } from '../../helpers/entity-ref-fixture';
 import { renderWithProviders } from '../../helpers/render-with-providers';
 
 const { fetchApi } = vi.hoisted(() => ({ fetchApi: vi.fn() }));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 // The texts are part of the criterion: read them from the catalog.
 vi.unmock('@/hooks/use-translations');
+vi.mock('@tanstack/react-router', () => ({
+    Link: ({ children }: { readonly children: React.ReactNode }) => <a href="/">{children}</a>
+}));
 
 const REQUIRED = 'Escribí por qué la rechazás';
 const review = {
@@ -18,7 +22,10 @@ const review = {
     content: 'No vino a la hora.',
     overallRating: 2,
     respectedBenefit: true,
-    moderationState: 'PENDING'
+    moderationState: 'PENDING',
+    createdAt: '2026-12-01T15:00:00.000Z',
+    provider: entityRefFixture({ type: 'hostTrade', name: 'Plomería López' }),
+    author: entityRefFixture()
 };
 
 /** A mutation calls the API on a later tick: without this wait, "not called" proves nothing. */

@@ -157,7 +157,7 @@ describe('TEST:B13a:25 AnalyticsSection effective-set gate', () => {
         });
         stubWiredEndpoints();
         render(<AnalyticsSection locale="es" />);
-        await screen.findAllByText(/Tiempo de respuesta/i);
+        await screen.findAllByText(/Consultas respondidas/i);
         expect(mockGetViews).toHaveBeenCalled();
         expect(mockGetViewsDailySeries).toHaveBeenCalled();
         expect(mockGetMarketComparison).not.toHaveBeenCalled();
@@ -175,7 +175,7 @@ describe('TEST:B13a:25 AnalyticsSection effective-set gate', () => {
 
         render(<AnalyticsSection locale="es" />);
 
-        await screen.findAllByText(/Tiempo de respuesta/i);
+        await screen.findAllByText(/Consultas respondidas/i);
         expect(mockGetViews).toHaveBeenCalled();
         expect(mockGetMarketComparison).not.toHaveBeenCalled();
         expect(mockGetFavoritesBreakdown).not.toHaveBeenCalled();
@@ -203,9 +203,9 @@ describe('TEST:B13a:25 AnalyticsSection effective-set gate', () => {
         render(<AnalyticsSection locale="es" />);
 
         expect((await screen.findAllByText('Casa Uno')).length).toBeGreaterThanOrEqual(1);
-        expect((await screen.findAllByText(/Tiempo de respuesta/i)).length).toBeGreaterThanOrEqual(
-            1
-        );
+        expect(
+            (await screen.findAllByText(/Consultas respondidas/i)).length
+        ).toBeGreaterThanOrEqual(1);
         expect((await screen.findAllByText(/Consultas/i)).length).toBeGreaterThanOrEqual(1);
         expect(
             (await screen.findAllByText(/Comparación de mercado/i)).length
@@ -219,7 +219,7 @@ describe('TEST:B13a:25 AnalyticsSection effective-set gate', () => {
         render(<AnalyticsSection locale="es" />);
 
         // Basic widgets render…
-        await screen.findAllByText(/Tiempo de respuesta/i);
+        await screen.findAllByText(/Consultas respondidas/i);
         // …and the advanced widgets do not.
         expect(screen.queryByText(/Comparación de mercado/i)).not.toBeInTheDocument();
         expect(screen.queryByText(/Favoritos/i)).not.toBeInTheDocument();
@@ -234,7 +234,7 @@ describe('TEST:B13a:25 AnalyticsSection effective-set gate', () => {
 
         render(<AnalyticsSection locale="es" />);
 
-        await screen.findAllByText(/Tiempo de respuesta/i);
+        await screen.findAllByText(/Consultas respondidas/i);
         expect(screen.queryByText(/Estadísticas disponibles/i)).not.toBeInTheDocument();
     });
 
@@ -253,7 +253,7 @@ describe('TEST:B13a:25 AnalyticsSection effective-set gate', () => {
         stubBasicOnly();
 
         render(<AnalyticsSection locale="es" />);
-        await screen.findAllByText(/Tiempo de respuesta/i);
+        await screen.findAllByText(/Consultas respondidas/i);
 
         expect(mockGetViewsDailySeries).toHaveBeenCalledOnce();
         expect(mockGetViewsDailySeries).toHaveBeenCalledWith({ window: '30d' });
@@ -340,7 +340,7 @@ describe('HOS-2119 AnalyticsSection traffic block', () => {
         stubAccommodations([]);
 
         render(<AnalyticsSection locale="es" />);
-        await screen.findAllByText(/Tiempo de respuesta/i);
+        await screen.findAllByText(/Consultas respondidas/i);
 
         expect(screen.queryByTestId('analytics-traffic-block')).not.toBeInTheDocument();
         expect(screen.queryByTestId('traffic-stub')).not.toBeInTheDocument();
@@ -372,7 +372,7 @@ describe('HOS-2119 AnalyticsSection traffic block', () => {
     it('keeps the existing views cards and renders the traffic block after them', async () => {
         render(<AnalyticsSection locale="es" />);
 
-        await screen.findAllByText(/Tiempo de respuesta/i);
+        await screen.findAllByText(/Consultas respondidas/i);
         expect((await screen.findAllByText('Casa Uno')).length).toBeGreaterThanOrEqual(1);
         expect(await screen.findByText(/Favoritos/i)).toBeInTheDocument();
         const block = await screen.findByTestId('analytics-traffic-block');

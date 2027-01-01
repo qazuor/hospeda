@@ -6,7 +6,7 @@
  * render.
  */
 
-import { toTelHref } from './listing-channels';
+import { toTelHref } from './tel-href';
 
 /** Shape of a `tel:` href the bar accepts: optional `+`, then digits only. */
 export const LISTING_BAR_TEL_HREF_PATTERN = /^tel:\+?\d{3,}$/;

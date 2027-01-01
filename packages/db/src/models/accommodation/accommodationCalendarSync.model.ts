@@ -2,6 +2,7 @@ import type {
     AccommodationCalendarSync,
     CalendarConnectionAdmin,
     CalendarConnectionAdminFilter,
+    CalendarEventScopeEnum,
     OccupancySourceEnum
 } from '@repo/schemas';
 // Value import, not `import type`: `markRevocationFailed` writes the enum
@@ -189,8 +190,16 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
         params: UpdateSyncStateInput,
         tx?: DrizzleClient
     ): Promise<AccommodationCalendarSync | null> {
-        const { connectionId, syncToken, lastSyncAt, lastSyncStatus, lastErrorMessage } = params;
-        const { credentialMark } = params;
+        const {
+            connectionId,
+            syncToken,
+            lastSyncAt,
+            lastSyncStatus,
+            lastErrorMessage,
+            lastErrorKind,
+            fallbackCalendarName,
+            credentialMark
+        } = params;
         const db = this.getClient(tx);
         const logContext = { connectionId, lastSyncStatus };
 
@@ -202,6 +211,14 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                     lastSyncAt,
                     lastSyncStatus,
                     ...(lastErrorMessage === undefined ? {} : { lastErrorMessage }),
+                    ...(lastErrorKind === undefined ? {} : { lastErrorKind }),
+                    // HOS-4604: the stored name is the one the host sees (their own
+                    // override), so the calendar's own title only fills a blank.
+                    ...(fallbackCalendarName === undefined
+                        ? {}
+                        : {
+                              externalCalendarName: sql`COALESCE(${accommodationCalendarSync.externalCalendarName}, ${fallbackCalendarName})`
+                          }),
                     updatedAt: new Date()
                 })
                 .where(
@@ -304,10 +321,12 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      *
      * @param params.connectionId - The connection row to write.
      * @param params.externalCalendarId - The new external calendar id.
+     * @param params.externalCalendarName - Its display name; omit to clear it.
      * @param params.feedDigest - Digest of the new calendar (HOS-4085). Omitted, the stored
      *   one is cleared, because it belongs to the old calendar.
      * @param params.credentialMark - When given, writes only while the row is active and holds
      *   that credential: the calendar was read from the account behind it (HOS-4098).
+     * @param params.eventScope - Which events block days; omit to keep the stored one.
      * @param tx - Optional transaction client.
      * @returns The updated row, or `null` if no matching connection exists.
      */
@@ -315,12 +334,21 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
         params: {
             connectionId: string;
             externalCalendarId: string;
+            externalCalendarName?: string | null;
+            eventScope?: CalendarEventScopeEnum;
             feedDigest?: string | null;
             credentialMark?: CredentialMark;
         },
         tx?: DrizzleClient
     ): Promise<AccommodationCalendarSync | null> {
-        const { connectionId, externalCalendarId, feedDigest = null, credentialMark } = params;
+        const {
+            connectionId,
+            externalCalendarId,
+            externalCalendarName = null,
+            eventScope,
+            feedDigest = null,
+            credentialMark
+        } = params;
         const db = this.getClient(tx);
         // The calendar id of a Google account is its email address: it is not logged.
         const logContext = { connectionId };
@@ -331,8 +359,11 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                 .set({
                     externalCalendarId,
                     feedDigest,
+                    externalCalendarName,
+                    ...(eventScope === undefined ? {} : { eventScope }),
                     lastSyncStatus: CalendarSyncStatusEnum.PENDING,
                     lastErrorMessage: null,
+                    lastErrorKind: null,
                     updatedAt: new Date()
                 })
                 .where(
@@ -611,6 +642,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                 .set({
                     lastSyncStatus: CalendarSyncStatusEnum.ERROR,
                     lastErrorMessage: errorMessage,
+                    lastErrorKind: null,
                     updatedAt: new Date()
                 })
                 .where(eq(accommodationCalendarSync.id, connectionId))
@@ -817,6 +849,10 @@ export interface UpdateSyncStateInput {
     readonly lastSyncStatus: CalendarSyncStatusEnum;
     readonly lastErrorMessage?: string | null;
     readonly credentialMark?: CredentialMark;
+    /** Kind of the failure; `null` clears it (HOS-4604). */
+    readonly lastErrorKind?: AccommodationCalendarSync['lastErrorKind'];
+    /** Calendar name to store only when none is stored yet (HOS-4604). */
+    readonly fallbackCalendarName?: string;
 }
 
 /** Input shape for {@link AccommodationCalendarSyncModel.updateTokens}. */

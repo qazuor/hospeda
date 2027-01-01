@@ -4,6 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import {
+    PAYMENT_ENTITY_REF,
+    plainText,
+    VISIBLE_UUID
+} from '../../../../../test/helpers/payment-entity-ref';
 import { RevocationOpenRefunds } from '../RevocationOpenRefunds';
 
 const state = vi.hoisted(() => ({ permissions: [] as PermissionEnum[], fetchApi: vi.fn() }));
@@ -49,7 +54,7 @@ const items = REFUND_IDS.map((refundId) => ({
     providerRejection: null,
     reason: 'REVOCATION',
     requestedAt: '2026-10-05T12:00:00.000Z',
-    payment: { source: 'PAYMENT' as const, id: PAYMENT_ID },
+    payment: { source: 'PAYMENT' as const, id: PAYMENT_ID, ref: PAYMENT_ENTITY_REF },
     providerRefundWindow: { open: true, closesAt: '2027-04-03T12:00:00.000Z' }
 }));
 const readResult = (listedItems: readonly SubscriptionOpenRefund[]) => ({
@@ -83,10 +88,9 @@ const copy = (path: string): string => {
     const value = readTranslation(es.subscriptionRevocation.openRefunds, path);
     return typeof value === 'string' ? value : path;
 };
-const closedSuccess = (refundId: string) =>
-    (readTranslation(es.subscriptionRevocation.settlement.success, 'closed') as string)
-        .replaceAll('{{refundId}}', refundId)
-        .replaceAll('{{status}}', 'EXECUTED');
+const closedSuccess = (
+    readTranslation(es.subscriptionRevocation.settlement.success, 'closed') as string
+).replace('{{amount}}', () => '$ 18.000,00');
 const requiredPermissions = [
     PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
     PermissionEnum.BILLING_SETTLE_EXTERNAL
@@ -247,6 +251,8 @@ describe('TEST:1711:11 AC:1711:11 RevocationOpenRefunds', () => {
         expect(notice).toHaveAttribute('data-refund-id', failedRefundId);
         expect(notice).toHaveTextContent('Mercado Pago request failed (401)');
         expect(notice).toHaveTextContent('Unauthorized use of live credentials');
+        expect(notice).toHaveTextContent('MP rechazó la devolución de $ 18.000,00 el');
+        expect(plainText(document.body)).not.toMatch(VISIBLE_UUID);
 
         const row = screen.getByTestId('subscription-revocation-open-refund');
         const settlement = within(row).getByTestId('subscription-revocation-settlement');
@@ -312,7 +318,7 @@ describe('TEST:1711:11 AC:1711:11 RevocationOpenRefunds', () => {
                         (row) => row.getAttribute('data-refund-id') === REFUND_IDS[1]
                     ) as HTMLElement
             ).getByRole('status');
-        await waitFor(() => expect(keptSuccess()).toHaveTextContent(closedSuccess(REFUND_IDS[1])));
+        await waitFor(() => expect(keptSuccess()).toHaveTextContent(closedSuccess));
         // HOS-2788: the settlement is followed by a second read of the list.
         await waitFor(() => expect(listReads).toBe(2));
         expect(state.fetchApi.mock.calls).toEqual([
@@ -333,7 +339,7 @@ describe('TEST:1711:11 AC:1711:11 RevocationOpenRefunds', () => {
             ],
             [{ path: getPath }]
         ]);
-        expect(keptSuccess()).toHaveTextContent(closedSuccess(REFUND_IDS[1]));
+        expect(keptSuccess()).toHaveTextContent(closedSuccess);
     });
 
     it('TEST:1711:11 AC:1711:11 shows an empty list', async () => {
@@ -344,11 +350,17 @@ describe('TEST:1711:11 AC:1711:11 RevocationOpenRefunds', () => {
         ).toHaveTextContent(copy('empty'));
     });
 
-    it('TEST:1711:11 AC:1711:11 shows a failed read without retrying', async () => {
+    it('TEST:1711:11 AC:1711:11 shows a failed read without retrying on its own, and offers to retry', async () => {
         state.fetchApi.mockRejectedValue(new ApiError('failed', { status: 500, body: {} }));
         renderList();
-        expect(await screen.findByRole('alert')).toHaveTextContent(copy('loadError'));
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent(copy('loadError'));
         expect(state.fetchApi).toHaveBeenCalledTimes(1);
+        state.fetchApi.mockResolvedValue(readResult([]));
+        fireEvent.click(within(alert).getByRole('button'));
+        expect(
+            await screen.findByTestId('subscription-revocation-open-refunds-empty')
+        ).toBeInTheDocument();
     });
 
     it.each([

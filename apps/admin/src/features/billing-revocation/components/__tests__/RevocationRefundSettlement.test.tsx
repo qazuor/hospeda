@@ -4,6 +4,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import {
+    MANUAL_PAYMENT_ENTITY_REF,
+    PAYMENT_ENTITY_REF,
+    plainText,
+    VISIBLE_UUID
+} from '../../../../../test/helpers/payment-entity-ref';
 import { RevocationRefundSettlement } from '../RevocationRefundSettlement';
 import { RevocationResultDetails } from '../RevocationResultDetails';
 
@@ -58,7 +64,10 @@ const renderSettlement = (result = RESULT) => {
     const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     return render(
         <QueryClientProvider client={client}>
-            <RevocationRefundSettlement result={result} />
+            <RevocationRefundSettlement
+                result={result}
+                payment={result === MANUAL ? MANUAL_PAYMENT_ENTITY_REF : PAYMENT_ENTITY_REF}
+            />
         </QueryClientProvider>
     );
 };
@@ -136,10 +145,9 @@ describe('TEST:1711:2 AC:1711:2 exact request body and result', () => {
             })
         );
         expect(await screen.findByRole('status')).toHaveTextContent(
-            copy('settlement.success.closed')
-                .replace('{{refundId}}', REFUND_ID)
-                .replace('{{status}}', 'EXECUTED')
+            copy('settlement.success.closed').replace('{{amount}}', () => '$ 18.000,00')
         );
+        expect(plainText(document.body)).not.toMatch(VISIBLE_UUID);
         expect(
             section().queryByRole('button', { name: 'Revisar asiento' })
         ).not.toBeInTheDocument();
@@ -233,10 +241,10 @@ describe('TEST:1711:3 AC:1711:3 requested amount choice', () => {
         );
         expect(await screen.findByRole('status')).toHaveTextContent(
             copy('settlement.success.separate')
-                .replace('{{refundId}}', otherId)
-                .replace('{{status}}', 'EXECUTED')
-                .replace('{{requestedRefundId}}', REFUND_ID)
+                .replace('{{amount}}', () => '$ 17.000,00')
+                .replace('{{requested}}', () => '$ 18.000,00')
         );
+        expect(plainText(document.body)).not.toMatch(VISIBLE_UUID);
     });
     it('TEST:1711:3 AC:1711:3 omits mismatch for an equal amount and clears choice on back', async () => {
         state.fetchApi.mockResolvedValue(response());
@@ -306,6 +314,7 @@ describe('TEST:1711:6 AC:1711:1 result integration', () => {
                 <RevocationResultDetails
                     result={RESULT}
                     currency="ARS"
+                    payment={PAYMENT_ENTITY_REF}
                 />
             </QueryClientProvider>
         );
@@ -317,7 +326,8 @@ describe('TEST:1711:6 AC:1711:1 result integration', () => {
             )
         ).toHaveValue('18.000,00');
         expect(
-            result.getByText(copy('settlement.intro').replace('{{refundId}}', REFUND_ID))
+            result.getByText(copy('settlement.intro').replace('{{amount}}', () => '$ 18.000,00'))
         ).toBeInTheDocument();
+        expect(plainText(document.body)).not.toMatch(VISIBLE_UUID);
     });
 });

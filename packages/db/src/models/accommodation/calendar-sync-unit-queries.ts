@@ -7,7 +7,7 @@
  * the model delegates to them and keeps the logging and the error contract.
  */
 import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
-import { and, asc, eq, isNull, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, asc, eq, isNull, notInArray, or, type SQL, sql } from 'drizzle-orm';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
@@ -148,7 +148,15 @@ export async function upsertConnectionByScope({
                     accommodationCalendarSync.provider
                 ],
                 // A fresh (re-)connection has no incremental sync state yet.
-                set: { ...freshColumns, syncToken: null, lastErrorMessage: null }
+                set: {
+                    ...freshColumns,
+                    syncToken: null,
+                    lastErrorMessage: null,
+                    lastErrorKind: null,
+                    // HOS-4604: the name survives only a reconnect to the same calendar.
+                    // `primary` is an alias that another account also has, so it never keeps one.
+                    externalCalendarName: sql`CASE WHEN ${accommodationCalendarSync.externalCalendarId} = ${freshColumns.externalCalendarId} AND ${accommodationCalendarSync.externalCalendarId} <> 'primary' THEN ${accommodationCalendarSync.externalCalendarName} ELSE NULL END`
+                }
             })
             .returning();
         return (rows[0] as AccommodationCalendarSync | undefined) ?? null;
