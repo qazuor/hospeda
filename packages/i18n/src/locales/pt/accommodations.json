@@ -1371,6 +1371,23 @@
             "noRoom": "Não há lugar para {{guests}} com esses filtros.",
             "clearFilters": "Remover filtros"
         },
+        "consult": {
+            "title": "Consultar {{name}}",
+            "label": "Sobre qual você quer consultar?",
+            "notSure": "Ainda não sei",
+            "optional": "{{field}} (opcional)",
+            "note": "O anfitrião confirma se há vaga.",
+            "unavailable": "Algo do que você escolheu não está mais nesta hospedagem. Escolha outra opção e envie de novo. Sua mensagem continua aqui.",
+            "guestsWhole": "Informe um número inteiro, a partir de 1.",
+            "guestsOverMax": "O máximo deste campo é {{max}}. Como vocês são mais, confira se a mensagem diz isso.",
+            "messageOutdated": "Você mudou sua escolha depois de escrever a mensagem. Confira se ela diz o mesmo.",
+            "hello": "Olá.",
+            "helloGuests_one": "Olá, é para {{count}} pessoa.",
+            "helloGuests_other": "Olá, somos {{count}}.",
+            "ask": "Gostaria de consultar sobre {{units}}.",
+            "room": "Vocês têm vaga?",
+            "roomDates": "Vocês têm vaga {{dates}}?"
+        },
         "commonAreas": {
             "title": "Áreas comuns",
             "included": "Incluída",
