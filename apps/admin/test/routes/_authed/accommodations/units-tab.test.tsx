@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { AccommodationSubTabLayout } from '@/features/accommodations/components/AccommodationSubTabLayout';
 import { Route as ViewRoute } from '@/routes/_authed/catalogo/alojamientos/$id';
+import { Route as CommonAreasRoute } from '@/routes/_authed/catalogo/alojamientos/$id_.common-areas';
 import { Route as EditRoute } from '@/routes/_authed/catalogo/alojamientos/$id_.edit';
 import { Route as UnitsRoute } from '@/routes/_authed/catalogo/alojamientos/$id_.units';
 
@@ -41,6 +42,12 @@ vi.mock('@/features/listing/components/ListingModerationCard', () => ({
 }));
 vi.mock('@/features/listing/components/ListingPurgeOnRequestCard', () => ({
     ListingPurgeOnRequestCard: () => null
+}));
+vi.mock('@/features/accommodations/components/units/CommonAreasPanel', () => ({
+    CommonAreasPanel: ({ accommodationId }: { accommodationId: string }) => {
+        const [openedFor] = useState(accommodationId);
+        return <p>opened for {openedFor}</p>;
+    }
 }));
 vi.mock('@/features/accommodations/components/units/UnitGroupsPanel', () => ({
     UnitGroupsPanel: ({ accommodationId }: { accommodationId: string }) => {
@@ -88,12 +95,18 @@ it.each([
     for (const family of ['COMPLEX', 'HOTEL']) {
         const ids = tabsOf(family);
         expect(ids[1]).toBe('units');
-        expect(ids.filter((id) => id !== 'units')).toEqual(common);
+        expect(ids[2]).toBe('common-areas');
+        expect(ids.filter((id) => id !== 'units' && id !== 'common-areas')).toEqual(common);
     }
 });
 
-it('starts again for another listing', () => {
-    const Page = pageOf(UnitsRoute);
+const OWN_PAGES = [
+    ['units', UnitsRoute],
+    ['common areas', CommonAreasRoute]
+] as const;
+
+it.each(OWN_PAGES)('the page of the %s starts again for another listing', (_name, route) => {
+    const Page = pageOf(route);
     const { rerender } = render(<Page />);
     expect(screen.getByText('opened for a1')).toBeInTheDocument();
 
@@ -102,9 +115,9 @@ it('starts again for another listing', () => {
     expect(screen.getByText('opened for a2')).toBeInTheDocument();
 });
 
-it('lets in only who can see every accommodation', () => {
+it.each(OWN_PAGES)('the page of the %s needs to see every accommodation', (_name, route) => {
     const enter = (permissions: readonly PermissionEnum[]) => () =>
-        ((UnitsRoute as unknown as TestedRoute).options.beforeLoad as (input: unknown) => void)({
+        ((route as unknown as TestedRoute).options.beforeLoad as (input: unknown) => void)({
             context: { permissions }
         });
 

@@ -28,7 +28,7 @@ const SEGMENTS = `
     billing-subscription blog business business-lines by-beneficiary by-feature by-feature-model
     by-model by-preference by-provider by-user cache calendar callback campanas campaigns cancel
     cancel-wait cancellation caracteristicas catalogo categories change-password check-recipients children clients
-    close close-on-request cloudinary cloudinary-usage codigos-qr comentarios comer-y-salir comments
+    close close-on-request cloudinary cloudinary-usage codigos-qr comentarios comer-y-salir comments common-areas
     comunicacion config configuration confirm contact content content-moderation contenido conversations cost-report courtesy credentials critical
     cron daily daily-series dashboard data deadlines debug declaration-suspension
     declare-unpaid decline deliveries departures descendants destination-attractions destinations destinos

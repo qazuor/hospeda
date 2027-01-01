@@ -478,6 +478,9 @@ describe('the tab', () => {
         const tabs = getAccommodationTabs({ family });
 
         expect(tabs[1]).toMatchObject({ id: 'units', href: '/units' });
-        expect(tabs.filter(({ id }) => id !== 'units')).toEqual(accommodationTabs);
+        expect(tabs[2]).toMatchObject({ id: 'common-areas', href: '/common-areas' });
+        expect(tabs.filter(({ id }) => id !== 'units' && id !== 'common-areas')).toEqual(
+            accommodationTabs
+        );
     });
 });

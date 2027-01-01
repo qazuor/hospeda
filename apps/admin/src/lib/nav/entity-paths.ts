@@ -16,6 +16,7 @@ export const ADMIN_ROUTES = {
         detail: '/catalogo/alojamientos/$id',
         edit: '/catalogo/alojamientos/$id/edit',
         units: '/catalogo/alojamientos/$id/units',
+        commonAreas: '/catalogo/alojamientos/$id/common-areas',
         create: '/catalogo/alojamientos/new'
     },
     accountProfile: {
