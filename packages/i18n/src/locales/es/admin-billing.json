@@ -864,6 +864,20 @@
             "active": "Activo",
             "archived": "Archivado"
         },
+        "statusDialog": {
+            "approve": {
+                "title": "¿Aprobar este patrocinio?",
+                "description": "Pasa de pendiente a activo.",
+                "confirm": "Aprobar patrocinio"
+            },
+            "cancel": {
+                "title": "¿Cancelar este patrocinio?",
+                "description": "Queda cancelado y desde esta pantalla no se puede volver a activar.",
+                "confirm": "Cancelar patrocinio"
+            },
+            "dismiss": "Volver",
+            "error": "No pudimos guardar el cambio. Intentá de nuevo."
+        },
         "create": {
             "sponsorship": "Crear patrocinio",
             "level": "Crear nivel",

@@ -24,6 +24,7 @@ import { getLocalDateString } from '@repo/utils';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Actor } from '../../../types/index.js';
+import { resolveEntityRefs } from '../../entity-ref/resolve-entity-refs.js';
 import {
     assertPlanMigrationActionPermitted,
     planMigrationRejection
@@ -119,7 +120,11 @@ export async function listPlanMigrations(input: {
     });
 }
 
-/** Read one action 17 migration with unresolved age measured in local calendar days. */
+/**
+ * Read one action 17 migration with unresolved age measured in local calendar days. Each row names
+ * its subscription (person, email and plan), all of them in one query. If the names cannot be read
+ * the whole detail fails.
+ */
 export async function getPlanMigrationDetail(
     input: {
         readonly actor?: Actor;
@@ -182,6 +187,10 @@ export async function getPlanMigrationDetail(
                 asc(planMigrationSubscriptions.id)
             )
     ]);
+    const { refFor } = await resolveEntityRefs({
+        refs: rows.map((row) => ({ type: 'subscription', id: row.subscriptionId })),
+        tx: db
+    });
     const today = localDayNumber(getLocalDateString({ instant: ports.clock.now() }));
     const announced = localDayNumber(getLocalDateString({ instant: migration.announcedAt }));
     return PlanMigrationDetailSchema.parse({
@@ -191,6 +200,7 @@ export async function getPlanMigrationDetail(
         rows: rows.map((row) => ({
             id: row.id,
             subscriptionId: row.subscriptionId,
+            subscription: refFor({ type: 'subscription', id: row.subscriptionId }),
             ownerUserId: row.ownerUserId,
             status: row.status,
             outReason: row.outReason,

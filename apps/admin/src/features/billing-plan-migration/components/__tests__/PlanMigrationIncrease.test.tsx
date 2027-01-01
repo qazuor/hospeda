@@ -212,6 +212,9 @@ describe('AC:B12:9 el aumento se lanza por la acción 17 con el motivo «aumento
         });
         fireEvent.click(screen.getByTestId('plan-migration-confirm'));
         expect(await screen.findByTestId('plan-migration-result')).toHaveTextContent(
+            /Aumento de precio anunciado en el plan .+\. Filas escritas/
+        );
+        expect(screen.getByTestId('plan-migration-result')).not.toHaveTextContent(
             increaseResult.planMigrationId
         );
         expect(fetchApi.mock.calls.at(-1)?.[0]?.body).toEqual({

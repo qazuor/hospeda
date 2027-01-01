@@ -23,8 +23,10 @@
  */
 
 import {
+    HostTradeReviewAdminListItemSchema,
     HostTradeReviewAdminSchema,
     HostTradeReviewAdminSearchSchema,
+    HostTradeReviewReplyAdminListItemSchema,
     HostTradeReviewReplyAdminSchema,
     HostTradeReviewReplyAdminSearchSchema,
     ModerationStatusEnum,
@@ -33,6 +35,8 @@ import {
 import {
     HostTradeReviewReplyService,
     HostTradeReviewService,
+    nameHostTradeReplies,
+    nameHostTradeReviews,
     ServiceError
 } from '@repo/service-core';
 import type { Context } from 'hono';
@@ -67,11 +71,11 @@ export const adminListHostTradeReviewsRoute = createAdminListRoute({
     path: '/reviews',
     summary: 'List host-trade reviews (admin)',
     description:
-        'Returns a paginated list of host-trade reviews in every moderation state, for the moderation queue. Reviews are published on creation, so this queue is a backlog rather than a gate: nothing is waiting on it.',
+        'Returns a paginated list of host-trade reviews in every moderation state, for the moderation queue, each with its provider and author. Reviews are published on creation, so this queue is a backlog rather than a gate: nothing is waiting on it.',
     tags: ['HostTrades', 'Moderation'],
     requiredPermissions: [PermissionEnum.HOST_TRADE_REVIEW_VIEW_ALL],
     requestQuery: HostTradeReviewAdminSearchSchema.omit({ page: true, pageSize: true }).shape,
-    responseSchema: HostTradeReviewAdminSchema,
+    responseSchema: HostTradeReviewAdminListItemSchema,
     handler: async (
         ctx: Context,
         _params: Record<string, unknown>,
@@ -87,7 +91,7 @@ export const adminListHostTradeReviewsRoute = createAdminListRoute({
         }
 
         return {
-            items: result.data?.items ?? [],
+            items: await nameHostTradeReviews({ items: result.data?.items ?? [] }),
             pagination: getPaginationResponse(result.data?.total ?? 0, { page, pageSize })
         };
     }
@@ -136,11 +140,11 @@ export const adminListHostTradeRepliesRoute = createAdminListRoute({
     path: '/replies',
     summary: 'List host-trade review replies (admin)',
     description:
-        'Returns a paginated list of provider replies in every moderation state. Unlike the review queue, this one BLOCKS publication: a reply stays out of the directory until it is approved, so a provider waiting here cannot answer a complaint about his business.',
+        'Returns a paginated list of provider replies in every moderation state, each with its provider, its author and the review it answers. Unlike the review queue, this one BLOCKS publication: a reply stays out of the directory until it is approved, so a provider waiting here cannot answer a complaint about his business.',
     tags: ['HostTrades', 'Moderation'],
     requiredPermissions: [PermissionEnum.HOST_TRADE_REVIEW_VIEW_ALL],
     requestQuery: HostTradeReviewReplyAdminSearchSchema.omit({ page: true, pageSize: true }).shape,
-    responseSchema: HostTradeReviewReplyAdminSchema,
+    responseSchema: HostTradeReviewReplyAdminListItemSchema,
     handler: async (
         ctx: Context,
         _params: Record<string, unknown>,
@@ -156,7 +160,7 @@ export const adminListHostTradeRepliesRoute = createAdminListRoute({
         }
 
         return {
-            items: result.data?.items ?? [],
+            items: await nameHostTradeReplies({ items: result.data?.items ?? [] }),
             pagination: getPaginationResponse(result.data?.total ?? 0, { page, pageSize })
         };
     }

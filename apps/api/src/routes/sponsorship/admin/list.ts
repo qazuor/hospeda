@@ -4,10 +4,10 @@
  */
 import {
     PermissionEnum,
-    SponsorshipAdminSchema,
+    SponsorshipAdminListItemSchema,
     SponsorshipAdminSearchSchema
 } from '@repo/schemas';
-import { ServiceError, SponsorshipService } from '@repo/service-core';
+import { nameSponsorships, ServiceError, SponsorshipService } from '@repo/service-core';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { extractPaginationParams, getPaginationResponse } from '../../../utils/pagination';
@@ -24,11 +24,12 @@ export const adminListSponsorshipsRoute = createAdminListRoute({
     method: 'get',
     path: '/',
     summary: 'List all sponsorships (admin)',
-    description: 'Returns a paginated list of all sponsorships with full admin details',
+    description:
+        'Returns a paginated list of all sponsorships with full admin details, naming the sponsor and the sponsored event or post',
     tags: ['Sponsorships'],
     requiredPermissions: [PermissionEnum.SPONSORSHIP_VIEW],
     requestQuery: SponsorshipAdminSearchSchema.omit({ page: true, pageSize: true }).shape,
-    responseSchema: SponsorshipAdminSchema,
+    responseSchema: SponsorshipAdminListItemSchema,
     handler: async (ctx, _params, _body, query) => {
         const actor = getActorFromContext(ctx);
         const { page, pageSize } = extractPaginationParams(query || {});
@@ -41,7 +42,7 @@ export const adminListSponsorshipsRoute = createAdminListRoute({
         }
 
         return {
-            items: result.data?.items || [],
+            items: await nameSponsorships({ items: result.data?.items ?? [] }),
             pagination: getPaginationResponse(result.data?.total || 0, { page, pageSize })
         };
     }
