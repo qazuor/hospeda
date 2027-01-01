@@ -19,7 +19,12 @@ const inquirySchema = z.object({
         guests: z.string().max(20)
     }),
     /** Which of them the visitor typed, instead of bringing them from the page. */
-    typed: z.object({ checkIn: z.boolean(), checkOut: z.boolean(), guests: z.boolean() }),
+    typed: z.object({
+        checkIn: z.boolean(),
+        checkOut: z.boolean(),
+        guests: z.boolean(),
+        units: z.boolean()
+    }),
     items: z.array(z.object({ groupId: z.string().min(1), count: z.number().int().positive() })),
     /** The visitor's own text and what was chosen when they wrote it. */
     written: z.object({ message: z.string(), selection: z.string() }).optional()

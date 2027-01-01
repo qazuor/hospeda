@@ -193,14 +193,14 @@ function ListingContactSheet({
             values
         });
         pageSearch.current = page;
-        if (!opened) return;
-        typedFields.current = opened.typed;
-        if (!opening.units) return applyFields({ next: opened.fields });
-        setUnitsUnavailable(false);
-        applyFields({
-            next: opened.fields,
-            nextChoice: resolveUnitChoice({ units, requested: opening.units })
-        });
+        // A unit that came from a card does not stay for a general opening; one picked by hand does.
+        const kept = typedFields.current.units ? choice : GENERAL_INQUIRY;
+        const requested = opening.units;
+        const nextChoice = requested ? resolveUnitChoice({ units, requested }) : kept;
+        if (requested || nextChoice !== choice) setUnitsUnavailable(false);
+        else if (!opened) return;
+        typedFields.current = opened?.typed ?? typedFields.current;
+        applyFields({ next: opened?.fields ?? values, nextChoice });
     });
 
     function keepForSignIn(event: MouseEvent) {
@@ -258,7 +258,8 @@ function ListingContactSheet({
             checkOut: checkOut?.value ?? '',
             guests: guests?.value ?? ''
         };
-        typedFields.current = markTypedFields({ typed: typedFields.current, values, next });
+        const typed = typedFields.current;
+        typedFields.current = markTypedFields({ typed, values, next, nextChoice });
         applyFields({
             next,
             nextChoice,

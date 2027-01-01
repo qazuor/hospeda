@@ -7,11 +7,16 @@
 import type { PageUnitSearch } from '@/lib/units/page-unit-search';
 import type { FieldValues } from './ListingContactFields';
 
-/** Which fields the visitor typed, instead of bringing them from the page. */
-export type TypedFields = Readonly<Record<keyof FieldValues, boolean>>;
+/** Which fields, and whether the units, the visitor set instead of bringing them from the page. */
+export type TypedFields = Readonly<Record<keyof FieldValues | 'units', boolean>>;
 
 /** Nothing typed yet. */
-export const NOTHING_TYPED: TypedFields = { checkIn: false, checkOut: false, guests: false };
+export const NOTHING_TYPED: TypedFields = {
+    checkIn: false,
+    checkOut: false,
+    guests: false,
+    units: false
+};
 
 /**
  * Marks the fields that changed by hand.
@@ -19,20 +24,24 @@ export const NOTHING_TYPED: TypedFields = { checkIn: false, checkOut: false, gue
  * @param input.typed - The ones typed before.
  * @param input.values - What the form had.
  * @param input.next - What it has now.
+ * @param input.nextChoice - What the visitor has just picked to ask about, if that is the change.
  */
 export function markTypedFields({
     typed,
     values,
-    next
+    next,
+    nextChoice
 }: {
     readonly typed: TypedFields;
     readonly values: FieldValues;
     readonly next: FieldValues;
+    readonly nextChoice?: string;
 }): TypedFields {
     return {
         checkIn: typed.checkIn || next.checkIn !== values.checkIn,
         checkOut: typed.checkOut || next.checkOut !== values.checkOut,
-        guests: typed.guests || next.guests !== values.guests
+        guests: typed.guests || next.guests !== values.guests,
+        units: typed.units || nextChoice !== undefined
     };
 }
 
@@ -68,7 +77,9 @@ export function resolveOpeningFields({
     const kept: TypedFields = {
         checkIn: typed.checkIn && isStayKept,
         checkOut: typed.checkOut && isStayKept,
-        guests: typed.guests && isPartyKept
+        guests: typed.guests && isPartyKept,
+        // An opening about a unit replaces whatever was chosen.
+        units: typed.units && previous !== undefined
     };
     return {
         fields: {

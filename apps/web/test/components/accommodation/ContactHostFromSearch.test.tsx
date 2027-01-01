@@ -15,7 +15,10 @@ import { initUnitGroupConsult } from '@/lib/units/unit-group-consult';
 import { props } from '../listing/listing-contact-panel-fixture';
 import {
     CORAL,
+    choiceOf,
+    choose,
     chosenText,
+    DORM,
     guestsOf,
     messageOf,
     type Panel,
@@ -262,6 +265,42 @@ describe('what the visitor typed', () => {
     });
 });
 
+describe('the unit of an earlier opening', () => {
+    it.each([
+        'the same search',
+        'another search'
+    ])('does not stay for a general one, with %s', async (search) => {
+        arrive(SEARCH);
+        await renderPage();
+        expect(chosenText(openCard())).toContain('Cabaña Coral');
+        close();
+        if (search === 'another search') press('Quitar fechas');
+
+        const opened = openGeneral();
+
+        expect(chosenText(opened)).toBe('Todavía no sé');
+        const body = await send(opened, respond(200, {}));
+        expect(body).not.toHaveProperty('requestedUnits');
+        expect(body.message).not.toContain('Coral');
+        expect(body.guests).toBe(8);
+    });
+
+    it('stays when the visitor picked it by hand, until a card brings another', async () => {
+        arrive(SEARCH);
+        await renderPage();
+        choose(openGeneral(), DORM);
+        close();
+
+        const again = openGeneral();
+        expect((choiceOf(again) as HTMLSelectElement).value).toBe(DORM);
+        close();
+        openCard();
+        close();
+
+        expect(chosenText(openGeneral())).toBe('Todavía no sé');
+    });
+});
+
 describe('what stays as it was', () => {
     it('resumes the inquiry kept to sign in, over the search', async () => {
         arrive(SEARCH);
@@ -273,7 +312,7 @@ describe('what stays as it was', () => {
                 inquiry: {
                     origin: 'bar',
                     values: { checkIn: '2027-02-01', checkOut: '2027-02-03', guests: '3' },
-                    typed: { checkIn: true, checkOut: true, guests: true },
+                    typed: { checkIn: true, checkOut: true, guests: true, units: false },
                     items: [{ groupId: CORAL, count: 1 }]
                 }
             },
