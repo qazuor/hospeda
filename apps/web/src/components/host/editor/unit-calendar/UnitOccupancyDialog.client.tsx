@@ -9,7 +9,11 @@
  * again, which the owner sees happen.
  */
 
-import { type AccommodationOccupancy, OccupancySourceEnum } from '@repo/schemas';
+import {
+    type AccommodationOccupancy,
+    listOccupancyNights,
+    OccupancySourceEnum
+} from '@repo/schemas';
 import { useRef, useState } from 'react';
 import { Alert } from '@/components/account/ui/Alert';
 import { Button } from '@/components/account/ui/Button';
@@ -19,6 +23,7 @@ import { accommodationOccupancyApi } from '@/lib/api/endpoints-protected';
 import { unitOccupancyApi } from '@/lib/api/unit-occupancy-endpoints';
 import { translateApiError } from '@/lib/api-errors';
 import type { DateKey } from '@/lib/calendar/occupancy-calendar-grid';
+import { CONTINUATION_CHUNK_DAYS } from '@/lib/calendar/occupancy-range-fetch';
 import type { UnitOccupancy } from '@/lib/calendar/unit-occupancy-bars';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { mayHaveHappened } from '../units/unit-write-outcome';
@@ -83,15 +88,22 @@ export function UnitOccupancyDialog({
 
     /**
      * What the unit has now in the dates of this stay. The month on screen cannot tell: it loses
-     * sight of a long stay whose first part was freed. `null` when it could not be read.
+     * sight of a long stay whose first part was freed. In parts, because the API refuses a longer
+     * range. `null` when it could not be read.
      */
     async function readStay(): Promise<readonly AccommodationOccupancy[] | null> {
-        const read = await accommodationOccupancyApi.list({
-            id: accommodationId,
-            from: startKey,
-            to: checkOutKey
-        });
-        return read.ok ? read.data.occupancy.filter((row) => row.unitId === unitId) : null;
+        const nights = listOccupancyNights({ from: startKey, to: checkOutKey });
+        const rows: AccommodationOccupancy[] = [];
+        for (let index = 0; index < nights.length; index += CONTINUATION_CHUNK_DAYS) {
+            const read = await accommodationOccupancyApi.list({
+                id: accommodationId,
+                from: nights[index] ?? startKey,
+                to: nights[index + CONTINUATION_CHUNK_DAYS] ?? checkOutKey
+            });
+            if (!read.ok) return null;
+            rows.push(...read.data.occupancy.filter((row) => row.unitId === unitId));
+        }
+        return rows;
     }
 
     /** The owner's nights are gone. Another calendar may hold some too: then it is not free. */

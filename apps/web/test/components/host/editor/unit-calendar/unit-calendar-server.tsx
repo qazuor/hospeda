@@ -108,6 +108,10 @@ export function startServer(): void {
             await server.holdMonth;
             const from = String(searchParams.get('from'));
             const to = String(searchParams.get('to'));
+            // The API refuses a longer range (`MAX_MULTI_UNIT_RANGE_DAYS`).
+            if (Date.parse(to) - Date.parse(from) > 62 * 86_400_000) {
+                return refuse(400, { code: 'VALIDATION_ERROR' });
+            }
             const occupancy = server.nights.filter(({ date }) => from <= date && date < to);
             return Response.json({ success: true, data: { occupancy } });
         })
