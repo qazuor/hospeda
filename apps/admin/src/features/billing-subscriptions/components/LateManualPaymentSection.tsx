@@ -7,12 +7,18 @@
  */
 
 import type { TranslationKey } from '@repo/i18n';
-import { PermissionEnum, type RegisterLateManualPaymentRejection } from '@repo/schemas';
-import { useId, useState } from 'react';
+import {
+    LateManualPaymentBodySchema,
+    PermissionEnum,
+    type RegisterLateManualPaymentRejection
+} from '@repo/schemas';
+import { useForm } from '@tanstack/react-form';
+import { useId, useRef, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { agreementErrorMessage } from '@/features/billing-agreements/lib/agreement-error-message';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
@@ -71,10 +77,12 @@ export function readLateManualPaymentRejection({
  */
 export function LateManualPaymentSection({
     subscriptionId,
-    paymentMethod
+    paymentMethod,
+    agreement = false
 }: {
     readonly subscriptionId: string;
     readonly paymentMethod: 'CARD' | 'MANUAL' | 'AGREEMENT' | null;
+    readonly agreement?: boolean;
 }) {
     if (paymentMethod !== 'MANUAL') return null;
     // The installment list needs inspect and MP4 needs its own permission; both are required.
@@ -86,17 +94,28 @@ export function LateManualPaymentSection({
             ]}
             requireAll
         >
-            <SectionBody subscriptionId={subscriptionId} />
+            <SectionBody
+                subscriptionId={subscriptionId}
+                agreement={agreement}
+            />
         </PermissionGate>
     );
 }
 
-function SectionBody({ subscriptionId }: { readonly subscriptionId: string }) {
+function SectionBody({
+    subscriptionId,
+    agreement
+}: {
+    readonly subscriptionId: string;
+    readonly agreement: boolean;
+}) {
     const { t, locale } = useTranslations();
     const proofId = useId();
     const installments = useDeclaredUnpaidInstallments({ subscriptionId, enabled: true });
     const [selected, setSelected] = useState<string | null>(null);
-    const [proofRef, setProofRef] = useState('');
+    const form = useForm({ defaultValues: { proofRef: '' } });
+    const sending = useRef(false);
+    const [agreementError, setAgreementError] = useState<string | null>(null);
     const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
     const [result, setResult] = useState<string | null>(null);
     const preview = useLateManualPaymentPreview({ subscriptionId, manualPaymentId: selected });
@@ -105,17 +124,22 @@ function SectionBody({ subscriptionId }: { readonly subscriptionId: string }) {
 
     const back = () => {
         setSelected(null);
-        setProofRef('');
+        form.reset();
         setErrorKey(null);
     };
     const confirm = async () => {
-        if (!selected) return;
+        if (!selected || sending.current || !preview.data || preview.isError || preview.isFetching)
+            return;
+        const trimmed = form.state.values.proofRef.trim();
+        const parsed = LateManualPaymentBodySchema.safeParse(trimmed ? { proofRef: trimmed } : {});
+        if (!parsed.success) return;
+        sending.current = true;
         setErrorKey(null);
+        setAgreementError(null);
         try {
-            const trimmed = proofRef.trim();
             const response = await register.mutateAsync({
                 manualPaymentId: selected,
-                ...(trimmed ? { proofRef: trimmed } : {})
+                ...parsed.data
             });
             setResult(
                 t(
@@ -126,9 +150,12 @@ function SectionBody({ subscriptionId }: { readonly subscriptionId: string }) {
                 )
             );
             setSelected(null);
-            setProofRef('');
+            form.reset();
         } catch (error) {
-            setErrorKey(readLateManualPaymentRejection({ error }));
+            if (agreement) setAgreementError(agreementErrorMessage({ error, t }));
+            else setErrorKey(readLateManualPaymentRejection({ error }));
+        } finally {
+            sending.current = false;
         }
     };
 
@@ -157,7 +184,9 @@ function SectionBody({ subscriptionId }: { readonly subscriptionId: string }) {
                         </p>
                     ) : preview.isError ? (
                         <p role="alert">
-                            {t(readLateManualPaymentRejection({ error: preview.error }))}
+                            {agreement
+                                ? agreementErrorMessage({ error: preview.error, t })
+                                : t(readLateManualPaymentRejection({ error: preview.error }))}
                         </p>
                     ) : preview.data ? (
                         <LateManualPaymentPreview
@@ -170,12 +199,17 @@ function SectionBody({ subscriptionId }: { readonly subscriptionId: string }) {
                         <Label htmlFor={proofId}>
                             {t('admin-billing.subscriptionAdmin.lateManualPayment.proofRef')}
                         </Label>
-                        <Input
-                            id={proofId}
-                            value={proofRef}
-                            maxLength={500}
-                            onChange={(event) => setProofRef(event.target.value)}
-                        />
+                        <form.Field name="proofRef">
+                            {(field) => (
+                                <Input
+                                    id={proofId}
+                                    value={field.state.value}
+                                    maxLength={500}
+                                    disabled={register.isPending}
+                                    onChange={(event) => field.handleChange(event.target.value)}
+                                />
+                            )}
+                        </form.Field>
                     </div>
                     <div className="flex gap-2">
                         <Button
@@ -191,6 +225,7 @@ function SectionBody({ subscriptionId }: { readonly subscriptionId: string }) {
                         </Button>
                         <Button
                             variant="outline"
+                            disabled={register.isPending}
                             onClick={back}
                         >
                             {t('admin-billing.subscriptionAdmin.lateManualPayment.back')}
@@ -205,11 +240,14 @@ function SectionBody({ subscriptionId }: { readonly subscriptionId: string }) {
                     onReview={(id) => {
                         setResult(null);
                         setErrorKey(null);
+                        setAgreementError(null);
+                        register.reset();
                         setSelected(id);
                     }}
                 />
             )}
             {errorKey ? <p role="alert">{t(errorKey)}</p> : null}
+            {agreementError ? <p role="alert">{agreementError}</p> : null}
         </section>
     );
 }

@@ -5,7 +5,12 @@ import {
     AdminAgreementVersionSchema,
     AgreementProblemCodeSchema
 } from '../../schemas/src/api/billing/agreement-admin.schema';
-import { REGISTER_MANUAL_PAYMENT_REJECTIONS } from '../../schemas/src/api/billing/rejection-codes';
+import {
+    DECLARE_MANUAL_UNPAID_REJECTIONS,
+    REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS,
+    REGISTER_MANUAL_PAYMENT_REJECTIONS,
+    REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS
+} from '../../schemas/src/api/billing/rejection-codes';
 import es from '../src/locales/es/admin-billing.json';
 
 // HOS-2211 API Design / i18n keys: action refusals beyond preview problem codes.
@@ -54,7 +59,10 @@ const enumGroups = {
         ...new Set([
             ...AgreementProblemCodeSchema.options,
             ...actionReasons,
-            ...REGISTER_MANUAL_PAYMENT_REJECTIONS
+            ...REGISTER_MANUAL_PAYMENT_REJECTIONS,
+            ...DECLARE_MANUAL_UNPAID_REJECTIONS,
+            ...REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS,
+            ...REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS
         ])
     ],
     paymentMethod: AdminAgreementVersionSchema.shape.paymentMethod.options,
@@ -115,7 +123,7 @@ describe.each([
 
     it('includes the required permission and effective date placeholders', () => {
         expect(messages.missingPermission).toContain('{{permission}}');
-        expect(messages.decrease.manualDueRule).toContain('{{date}}');
+        expect(messages.decrease.effectiveOn).toContain('{{date}}');
     });
 
     it('directs staff to withdraw an offer rather than end it', () => {

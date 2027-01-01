@@ -1,6 +1,15 @@
 {
     "agreements": {
         "payments": {
+            "declareUnpaid": "Declarar impaga",
+            "unallocated": "Registrar pago sin imputar",
+            "unpaidPermission": "Declarar cuotas manuales impagas",
+            "inspectPermission": "Consultar suscripciones para elegir una cuota impaga",
+            "unpaidWarning": "Se suspenderá el servicio en todas las verticales del acuerdo. Confirmá sólo si esta cuota no se pagó.",
+            "unallocatedWarning": "El pago quedará sin imputar y se abrirá una marca para revisarlo. No activa ni extiende la cobertura. Confirmá sólo si recibiste esta transferencia.",
+            "duplicateMark": "La transferencia se revisará como un cobro duplicado.",
+            "afterEndMark": "La transferencia se revisará como un cobro posterior a la baja.",
+            "exceptionSaved": "La operación quedó registrada.",
             "register": "Registrar pago",
             "confirm": "Confirmar registro",
             "confirmation": "Confirmá sólo si recibiste el pago. El registro genera un recibo y no se puede deshacer desde acá.",
@@ -94,6 +103,15 @@
         },
         "genericError": "No se pudo completar la acción. Intentá nuevamente.",
         "reasons": {
+            "MANUAL_PAYMENT_NOT_IN_GRACE": "La cuota ya no está en el plazo que permite declararla impaga. Revisá el estado actualizado.",
+            "SUCCESSION_IN_PROGRESS": "Hay un cambio de suscripción en curso. Esperá a que termine antes de declarar la cuota impaga.",
+            "RETAINED_PAYMENT": "Hay un pago retenido que debe resolverse antes de continuar.",
+            "MANUAL_PAYMENT_NO_PERIOD": "No hay un período al que asociar esta transferencia.",
+            "MANUAL_PAYMENT_OPEN_INSTALLMENT": "Hay una cuota pendiente. Registrá el pago de esa cuota en lugar de dejarlo sin imputar.",
+            "MANUAL_PAYMENT_PERIOD_NOT_COVERED": "El período todavía no está cubierto. Revisá la cuota antes de registrar un pago sin imputar.",
+            "MANUAL_PAYMENT_NOT_ALLOCATABLE": "El estado de la última cuota no permite registrar este pago sin imputar.",
+            "MANUAL_PAYMENT_NOT_DECLARED_UNPAID": "La cuota ya no está declarada impaga. Revisá el detalle actualizado.",
+            "MANUAL_PAYMENT_NOT_SUSPENDED": "El pagador ya no está suspendido. Revisá el detalle antes de registrar un pago tardío.",
             "ADMINISTRATIVE_ACTION_FORBIDDEN": "No se permite actuar sobre un acuerdo propio.",
             "ACCOUNT_ALREADY_CLAIMED": "El cliente ya activó su cuenta.",
             "AGREEMENT_PROVIDER_READ_FAILED": "No se pudo consultar Mercado Pago. Intentá nuevamente antes de modificar el acuerdo.",
@@ -254,7 +272,20 @@
             "changedSinceOpened": "El plan cambió desde que abriste el editor. Actualizá la página y revisá los cambios antes de publicar."
         },
         "decrease": {
-            "manualDueRule": "Una cuota que ya corresponde cobrar mantiene el importe vigente el día 1 de su período. El nuevo importe se aplica desde {{date}}.",
+            "title": "Bajar el precio",
+            "amount": "Nuevo importe en pesos",
+            "confirmation": "Confirmá el nuevo importe. Se mantienen las verticales, los planes, los ítems y las condiciones del acuerdo.",
+            "invalidAmount": "Ingresá un importe en pesos enteros mayor que cero y menor que el actual.",
+            "applied": "El nuevo precio quedó confirmado.",
+            "pending": "El cambio se envió y todavía no está confirmado. Podés reintentar o abandonar la baja.",
+            "retry": "Reintentar la baja",
+            "abandon": "Abandonar la baja",
+            "retryConfirmation": "Vamos a consultar el importe actual y, si hace falta, reenviar la baja.",
+            "abandonConfirmation": "Esta acción no se puede deshacer. Si el proveedor ya aplicó el nuevo importe, la baja quedará confirmada en lugar de abandonarse.",
+            "abandoned": "La baja quedó abandonada.",
+            "unexpectedAmount": "El proveedor informa {{amount}}. Confirmá si querés reenviar la baja sobre ese importe.",
+            "effectiveOn": "El nuevo importe se aplica desde {{date}}.",
+            "manualDueRule": "Una cuota que ya corresponde cobrar mantiene el importe vigente el día 1 de su período.",
             "manualDueBlocked": "Hay una cuota pendiente o que ya corresponde cobrar. Registrá ese pago antes de bajar el precio."
         },
         "paymentMethod": {

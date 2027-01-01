@@ -12,8 +12,10 @@ import { formatAgreementDay, subscriptionStatusKey } from '../../lib/agreement-f
 import { AgreementStatusBadges } from '../AgreementStatusBadges';
 import { AgreementTermsSummary } from '../AgreementTermsSummary';
 import { AgreementVersionsTable } from '../AgreementVersionsTable';
+import { AgreementApplyingBlock } from './AgreementApplyingBlock';
 import { AgreementChildrenTable } from './AgreementChildrenTable';
 import { AgreementCustomerCard } from './AgreementCustomerCard';
+import { AgreementDecreaseDialog } from './AgreementDecreaseDialog';
 import { AgreementEndDialog } from './AgreementEndDialog';
 import { AgreementLinkBlock } from './AgreementLinkBlock';
 import { AgreementPaymentsBlock } from './AgreementPaymentsBlock';
@@ -100,6 +102,14 @@ function AgreementDetail({ agreementId }: { readonly agreementId: string }) {
                 )}
             </section>
             <AgreementChildrenTable subscriptions={detail.children} />
+            <AgreementDecreaseDialog
+                key={`decrease-${agreementId}`}
+                detail={detail}
+            />
+            <AgreementApplyingBlock
+                key={`applying-${agreementId}`}
+                detail={detail}
+            />
             <AgreementRealignBlock
                 key={`realign-${agreementId}`}
                 detail={detail}

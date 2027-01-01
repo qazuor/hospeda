@@ -28,6 +28,8 @@ export const PartnerBillingSetupPreviewResponseSchema = z.strictObject({
     partner: z.strictObject({ id: z.uuid(), name: z.string().min(1) }),
     ownerUserId: z.uuid(),
     owner: z.strictObject({ name: z.string().min(1), email: z.email() }),
+    /** Live Partner coverage, before offering setup. Optional for historic response compatibility. */
+    agreement: z.strictObject({ agreementId: z.uuid() }).nullable().optional(),
     options: z.array(PartnerBillingSetupOptionSchema),
     effect: z.literal(
         'Creates a subscription pending authorization: a manual one opens its first installment, a card one returns the Mercado Pago authorization link.'

@@ -23,6 +23,7 @@ import {
 } from '@repo/schemas';
 import type { Actor, StartSubscriptionPorts } from '@repo/service-core';
 import {
+    findLiveAgreementChildTerms,
     isSystemActor,
     ServiceError,
     startManualSubscription,
@@ -60,6 +61,7 @@ export async function previewPartnerBillingSetup(input: {
     readonly partner: { readonly id: string; readonly name: string };
     readonly ownerUserId: string;
     readonly owner: { readonly name: string; readonly email: string };
+    readonly agreement: { readonly agreementId: string } | null;
     readonly options: readonly PartnerBillingSetupOption[];
     readonly effect: typeof EFFECT;
 }> {
@@ -83,6 +85,20 @@ export async function previewPartnerBillingSetup(input: {
     const fullName = [ownerUser.firstName, ownerUser.lastName].filter(Boolean).join(' ').trim();
     const ownerName = ownerUser.displayName?.trim() || fullName || ownerUser.email;
     const owner = { name: ownerName, email: ownerUser.email };
+    const coverage = await findLiveAgreementChildTerms({
+        userId: partner.ownerUserId,
+        vertical: VerticalEnum.PARTNER
+    });
+    const agreement = coverage ? { agreementId: coverage.agreementId } : null;
+    if (agreement)
+        return {
+            partner: { id: partner.id, name: partner.name },
+            ownerUserId: partner.ownerUserId,
+            owner,
+            agreement,
+            options: [],
+            effect: EFFECT
+        };
 
     const versions = await planCatalogModel.findSellableCurrentVersions({
         vertical: VerticalEnum.PARTNER
@@ -92,6 +108,7 @@ export async function previewPartnerBillingSetup(input: {
             partner: { id: partner.id, name: partner.name },
             ownerUserId: partner.ownerUserId,
             owner,
+            agreement,
             options: [],
             effect: EFFECT
         };
@@ -132,6 +149,7 @@ export async function previewPartnerBillingSetup(input: {
         partner: { id: partner.id, name: partner.name },
         ownerUserId: partner.ownerUserId,
         owner,
+        agreement,
         options,
         effect: EFFECT
     };

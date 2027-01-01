@@ -1169,6 +1169,8 @@
         "stateChanged": "La cuenta cambió desde que abriste esta confirmación y no se dio de baja. Volvimos a revisar qué le queda."
     },
     "partnerBillingSetup": {
+        "coveredByAgreement": "Este Partner está cubierto por un acuerdo.",
+        "viewAgreement": "Ver acuerdo",
         "title": "Plan y pago del Partner",
         "state": "No hay una suscripción manual configurada.",
         "configure": "Configurar plan y pago",

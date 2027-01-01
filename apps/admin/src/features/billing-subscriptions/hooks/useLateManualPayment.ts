@@ -10,12 +10,15 @@
 import {
     LateManualPaymentBodySchema,
     type LateManualPaymentPreviewResponse,
+    LateManualPaymentPreviewResponseSchema,
     type LateManualPaymentResponse,
+    LateManualPaymentResponseSchema,
     type ManualPaymentListItem,
     ManualPaymentListResponseSchema,
     type RegisterLateManualPaymentRejection
 } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { agreementKeys } from '@/features/billing-agreements/hooks/useAgreements';
 import { fetchApi } from '@/lib/api/client';
 import { isApiError } from '@/lib/errors';
 import { adminSubscriptionDetailQueryKey } from './useAdminSubscriptionDetail';
@@ -164,13 +167,14 @@ export function useLateManualPaymentPreview({
     return useQuery({
         queryKey: [...lateManualPaymentPreviewQueryKey({ subscriptionId }), manualPaymentId],
         queryFn: async (): Promise<LateManualPaymentPreviewResponse> => {
-            const response = await fetchApi<{ data: LateManualPaymentPreviewResponse }>({
+            const response = await fetchApi({
                 path: buildLateManualPaymentPath({
                     subscriptionId,
                     manualPaymentId: manualPaymentId ?? ''
-                })
+                }),
+                schema: LateManualPaymentPreviewResponseSchema
             });
-            return response.data.data;
+            return response.data;
         },
         enabled: manualPaymentId !== null,
         retry: false,
@@ -211,19 +215,18 @@ export function useRegisterLateManualPayment({
             readonly proofRef?: string;
         }): Promise<LateManualPaymentResponse> => {
             const body = LateManualPaymentBodySchema.parse(proofRef ? { proofRef } : {});
-            const response = await fetchApi<{ data: LateManualPaymentResponse }>({
+            const response = await fetchApi({
                 path: buildLateManualPaymentPath({ subscriptionId, manualPaymentId }),
                 method: 'POST',
-                body
+                body,
+                schema: LateManualPaymentResponseSchema
             });
-            return response.data.data;
+            return response.data;
         },
         meta: { errorNotice: 'silent' },
-        onSuccess: async () => {
+        onSettled: async () => {
             await refresh();
-        },
-        onError: async (error) => {
-            if (isStaleLateManualPaymentRejection({ error })) await refresh();
+            await queryClient.invalidateQueries({ queryKey: agreementKeys.all });
         }
     });
 }
