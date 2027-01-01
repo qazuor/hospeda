@@ -122,6 +122,21 @@ describe('runCalendarSyncs (HOS-4102)', () => {
         expect(value.failures[0]).toBe('c0: timeout');
     });
 
+    it('starts nothing in the place of a sync that was given up but is still running', async () => {
+        const { seen, track } = gauge();
+        const { value } = await timed(() =>
+            runCalendarSyncs({
+                connections: connectionsOf(12),
+                startedAt: new Date(),
+                // Longer than the time a sync is given: what a lock of the database does.
+                syncOne: () => track(inMs(70_000, OK))
+            })
+        );
+
+        expect(seen.most).toBe(4);
+        expect(value).toMatchObject({ ok: 0, errors: 12, deferred: 0 });
+    });
+
     it('tells a slow sync to stop, and waits for it to record its failure', async () => {
         const { value, ms } = await timed(() =>
             runCalendarSyncs({

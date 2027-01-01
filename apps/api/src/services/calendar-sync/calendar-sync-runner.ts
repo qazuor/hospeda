@@ -9,7 +9,7 @@
  *
  * The jobs stop at 300 s. The last sync starts before 240 s ({@link CALENDAR_SYNC_BUDGET_MS}). At
  * 35 s its `signal` aborts, which ends its requests and lets it record the failure; at 50 s its
- * place is given up even if it has not answered. So a run ends by 290 s. A single request is
+ * failure is counted even if it has not answered. So a run ends by 290 s. A single request is
  * already capped (8 s a feed, 10 s a Google token, 15 s a page of events), but a calendar has any
  * number of pages.
  *
@@ -19,6 +19,9 @@
  * requests of the site (10 by default). A sync holds one database connection at most, and never
  * while it waits for the network. Four also caps how much one server gets at once: most feeds come
  * from the same two.
+ *
+ * A sync that was given up may still be waiting for a lock. Its place stays taken until it really
+ * ends, or four waiting ones would let four more start, and so on.
  *
  * @module services/calendar-sync/calendar-sync-runner
  */
@@ -34,7 +37,7 @@ export const CALENDAR_SYNC_CONCURRENCY = 4;
 /** When a sync is told to give up. */
 export const CALENDAR_SYNC_GIVE_UP_MS = 35_000;
 
-/** When a sync that did not answer stops being waited for. */
+/** When a sync that did not answer is counted as failed. */
 export const CALENDAR_SYNC_ABANDON_MS = 50_000;
 
 /** What became of one connection. */
@@ -94,10 +97,24 @@ export function sortMostOverdueFirst<
     });
 }
 
-/** Runs one sync. It always answers in time, and a throw is only the error of that one. */
+/** Waits for something, but not past the given time. */
+async function waitAtMost(work: Promise<unknown>, ms: number): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, Math.max(0, ms));
+    });
+    await Promise.race([work, limit]);
+    clearTimeout(timer);
+}
+
+/**
+ * Runs one sync. It always answers in time, and a throw is only the error of that one.
+ *
+ * @returns The outcome, and a promise that resolves (never rejects) when the sync really ended.
+ */
 async function syncWithinLimit(
     run: (signal: AbortSignal) => Promise<CalendarSyncOutcome>
-): Promise<CalendarSyncOutcome> {
+): Promise<{ readonly outcome: CalendarSyncOutcome; readonly ended: Promise<void> }> {
     const controller = new AbortController();
     const giveUp = setTimeout(
         () => controller.abort(new DOMException('The sync took too long', 'TimeoutError')),
@@ -110,12 +127,20 @@ async function syncWithinLimit(
             CALENDAR_SYNC_ABANDON_MS
         );
     });
+    const settled = (async (): Promise<CalendarSyncOutcome> => {
+        try {
+            return await run(controller.signal);
+        } catch (error) {
+            // The syncs do not throw for operational failures, so this is a bug or the database.
+            // Any other message could quote a calendar: only its class is told.
+            return { status: 'error', kind: `threw (${nameFailure({ error })})` };
+        }
+    })();
+    const ended = (async () => {
+        await settled;
+    })();
     try {
-        return await Promise.race([run(controller.signal), abandoned]);
-    } catch (error) {
-        // The syncs do not throw for operational failures, so this is a bug or the database.
-        // Any other message could quote a calendar: only its class is told.
-        return { status: 'error', kind: `threw (${nameFailure({ error })})` };
+        return { outcome: await Promise.race([settled, abandoned]), ended };
     } finally {
         clearTimeout(giveUp);
         clearTimeout(abandon);
@@ -155,9 +180,13 @@ export async function runCalendarSyncs<Connection extends { readonly id: string 
             const connection = connections[next];
             if (connection === undefined) return;
             next += 1;
-            const outcome = await syncWithinLimit((signal) => syncOne({ connection, signal }));
+            const { outcome, ended } = await syncWithinLimit((signal) =>
+                syncOne({ connection, signal })
+            );
             count[outcome.status] += 1;
             if (outcome.status === 'error') failures.push(`${connection.id}: ${outcome.kind}`);
+            // At once, except for a sync that was given up and is still running.
+            await waitAtMost(ended, deadline - now());
         }
     };
     await Promise.all(Array.from({ length: concurrency }, work));
