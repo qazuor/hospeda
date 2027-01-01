@@ -15,9 +15,11 @@ import type {
     ListingNamesReader,
     OutboxMailRenderer,
     PartnerClaimSecretIssuer,
+    PendingUnitChoiceReader,
     ReceiptAccessTokenIssuer,
     ReconciliationSubjectsReader,
-    ReferralProgramReader
+    ReferralProgramReader,
+    UnitNoticeNamesReader
 } from '@repo/notifications';
 import {
     createAccountAccessRenderers,
@@ -43,6 +45,7 @@ import {
     createReferralProgressRenderers,
     createReferralRewardEarnedRenderers,
     createTrialCampaignRenderers,
+    createUnitDowngradeRenderers,
     createVenueEventRenderers,
     createVenueGuestListRenderers,
     createVerticalListingRenderers,
@@ -57,6 +60,10 @@ import { resolveOneTimeAddonActivatedMailCopy } from '../../utils/billing-one-ti
 import { resolveRedundantAddonsMailCopy } from '../../utils/billing-redundant-addons-mail-copy.js';
 import { resolveTrialLapsedPacksMailCopy } from '../../utils/billing-trial-lapsed-packs-mail-copy.js';
 import { readListingNames } from '../../utils/listing-publication/listing-names-reader.js';
+import {
+    readPendingUnitChoiceForMail,
+    readUnitNoticeNames
+} from '../../utils/listing-publication/unit-notice-readers.js';
 import { apiLogger } from '../../utils/logger.js';
 import { issuePartnerClaimSecret } from '../../utils/partner-application/partner-claim-secret.js';
 import { resolvePartnerMailCopy } from '../../utils/partner-application/partner-mail-copy.js';
@@ -93,6 +100,10 @@ export interface BuildOutboxRendererRegistryInput {
     readonly issueReceiptAccessToken?: ReceiptAccessTokenIssuer;
     /** Reads the referral program for the receipt's invitation (HOS-3101); the preview injects a fake. */
     readonly readReferralProgram?: ReferralProgramReader;
+    /** Names the units of a unit notice (HOS-55); defaults to the database reader. */
+    readonly readUnitNames?: UnitNoticeNamesReader;
+    /** Checks that the units of a queued change are still to be chosen; defaults to the database reader. */
+    readonly readPendingUnitChoice?: PendingUnitChoiceReader;
 }
 
 /**
@@ -108,6 +119,7 @@ const readReferralProgramFromDb: ReferralProgramReader = async () => {
  * Builds the outbox renderer registry: shared, trial, renewal, grace, promo,
  * plan migration, courtesy, provider watch, reconciliation, manual payment and
  * installment, late refund, one-time add-on, signup, vertical listing,
+ * units stored or kept by a plan change and the reminder to choose them,
  * on-archive, pre-archive/pre-deletion retention, partner application and
  * referral reward and progress, venue guest-list and venue-event (reminder, digest, change) notices, keyed by outbox template identifier.
  *
@@ -204,6 +216,11 @@ export function buildOutboxRendererRegistry(
         ...createVerticalListingRenderers({
             siteUrl: input.siteUrl,
             readListingNames: input.readListingNames ?? readListingNames
+        }),
+        ...createUnitDowngradeRenderers({
+            siteUrl: input.siteUrl,
+            readUnitNames: input.readUnitNames ?? readUnitNoticeNames,
+            readPendingUnitChoice: input.readPendingUnitChoice ?? readPendingUnitChoiceForMail
         }),
         ...createListingArchivedRenderers({ siteUrl: input.siteUrl }),
         ...createListingRetentionRenderers({ siteUrl: input.siteUrl }),
