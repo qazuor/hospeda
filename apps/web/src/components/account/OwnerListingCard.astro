@@ -37,7 +37,7 @@ import { createTranslations } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import { type PublishAffordance, UNKNOWN_PUBLISH_AFFORDANCE } from '@/lib/publish/subscribe-button';
 import type { SupportedLocale } from '@/lib/i18n';
-import type { Accommodation, ListingNoticesItem } from '@repo/schemas';
+import type { Accommodation, AccommodationProtected, ListingNoticesItem } from '@repo/schemas';
 import { PublicationStatusEnum } from '@repo/schemas';
 import { getMediaUrl } from '@repo/media';
 import { LinkButton, ListingCard, StatusPill, type StatusTone } from '@/components/account/ui';
@@ -96,7 +96,11 @@ interface CommonProps {
 
 /** Either an accommodation entity or the compact venue/experience projection. */
 type Props = CommonProps & (
-    | { readonly property: Accommodation; readonly listing?: never }
+    | {
+          /** With what the API adds for a complex or hotel (HOS-55). */
+          readonly property: Accommodation & Pick<AccommodationProtected, 'family' | 'unitNoun'>;
+          readonly listing?: never;
+      }
     | { readonly listing: OwnerListingSummaryWithState; readonly property?: never }
 );
 

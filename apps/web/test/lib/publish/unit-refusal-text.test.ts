@@ -40,7 +40,7 @@ describe('readUnitPublishRefusal', () => {
         [{ code: 'LAST_OPERATIVE_UNIT' }, 'allInRepair'],
         [{ status: 404, code: 'NOT_FOUND' }, 'gone'],
         [{ status: 400, code: 'VALIDATION_ERROR' }, 'other'],
-        [{ status: 429, code: 'RATE_LIMITED' }, 'other']
+        [{ status: 429, code: 'RATE_LIMIT_EXCEEDED' }, 'other']
     ])('reads %o as %s', (error, kind) => {
         expect(read(error)).toEqual({ kind });
     });
@@ -77,12 +77,17 @@ describe('resolveUnitListing', () => {
     const { t } = createTranslations('es');
 
     it('is nothing for a common listing', () => {
-        expect(resolveUnitListing({ listing: { family: 'SINGLE' }, t })).toBeUndefined();
-        expect(resolveUnitListing({ listing: {}, t })).toBeUndefined();
+        const facts = { unitNoun: null, publicationStatus: 'DRAFT' };
+        expect(resolveUnitListing({ listing: { ...facts, family: 'SINGLE' }, t })).toBeUndefined();
+        expect(resolveUnitListing({ listing: facts, t })).toBeUndefined();
     });
 
     it('brings the word the owner chose', () => {
-        const listing = { family: 'COMPLEX', unitNoun: 'CABIN', publicationStatus: 'DRAFT' };
+        const listing = {
+            family: 'COMPLEX',
+            unitNoun: 'CABIN',
+            publicationStatus: 'DRAFT'
+        } as const;
         expect(resolveUnitListing({ listing, t })).toEqual({
             family: 'COMPLEX',
             words: { noun: 'cabaña', nouns: 'cabañas', gender: 'feminine' },

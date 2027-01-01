@@ -3,32 +3,34 @@
  * @description What publishing a complex or hotel needs to know about it (HOS-55).
  */
 
-import { ACCOMMODATION_FAMILIES, resolveUnitNoun, UNIT_NOUNS } from '@repo/schemas';
+import { resolveUnitNoun } from '@repo/schemas';
 import { readUnitWords } from '@/components/host/editor/units/unit-words';
+import type { AccommodationEditData } from '@/lib/api/types';
 import type { TranslationFn } from '@/lib/i18n';
 import type { UnitListing } from './unit-publish-selection';
 
 /**
  * Reads the category and the word of a listing.
  *
- * @param input.listing - A listing as the API answers it
+ * @param input.listing - The listing. Its fields are named so that a transformation that stops
+ *   bringing them does not compile: without them a complex would publish as a common listing
  * @param input.t - Translations of the page
  * @returns `undefined` for a common listing, which publishes as always
  */
 export function resolveUnitListing({
-    listing,
+    listing: { family, unitNoun, publicationStatus },
     t
 }: {
-    readonly listing: object;
+    readonly listing: Pick<AccommodationEditData, 'family' | 'unitNoun' | 'publicationStatus'>;
     readonly t: TranslationFn;
 }): UnitListing | undefined {
-    const facts = listing as Readonly<Record<string, unknown>>;
-    const family = ACCOMMODATION_FAMILIES.find((value) => value === facts.family);
     if (!family || family === 'SINGLE') return undefined;
-    const unitNoun = UNIT_NOUNS.find((value) => value === facts.unitNoun) ?? 'ROOM';
     return {
         family,
-        words: readUnitWords({ unitNoun: resolveUnitNoun({ family, unitNoun }), t }),
-        publicationStatus: String(facts.publicationStatus)
+        words: readUnitWords({
+            unitNoun: resolveUnitNoun({ family, unitNoun: unitNoun ?? 'ROOM' }),
+            t
+        }),
+        publicationStatus
     };
 }
