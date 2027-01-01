@@ -53,7 +53,6 @@ const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
 export interface CommonAreaDialogProps {
     readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
-    readonly title: string;
     readonly locale: SupportedLocale;
     readonly accommodationId: string;
     /** The area being edited, or `null` for a new one. */
@@ -78,7 +77,6 @@ export interface CommonAreaDialogProps {
 export function CommonAreaDialog({
     open,
     onOpenChange,
-    title,
     locale,
     accommodationId,
     area,
@@ -128,7 +126,9 @@ export function CommonAreaDialog({
         locale
     });
 
+    // The fields stay focusable and readable while locked; what they would change is ignored.
     function change(changes: Partial<Values>): void {
+        if (isSent.current) return;
         setValues((now) => ({ ...now, ...changes }));
         setFieldErrors((now) =>
             Object.fromEntries(Object.entries(now).filter(([field]) => !(field in changes)))
@@ -190,6 +190,9 @@ export function CommonAreaDialog({
             .flatMap(({ name, mediaIds }) => mediaIds.map((id) => [id, name] as const))
     );
     const formId = 'common-area-form';
+    const locked = isSaving || undefined;
+    // A new area that was saved without its photos is being edited from then on.
+    const title = t(`${ROOT}.form.${draft.areaId === null ? 'createTitle' : 'editTitle'}`);
 
     return (
         <Dialog
@@ -206,8 +209,10 @@ export function CommonAreaDialog({
                 <>
                     <Button
                         variant="secondary"
-                        disabled={isBusy}
-                        onClick={() => onOpenChange(false)}
+                        aria-disabled={isBusy || undefined}
+                        onClick={() => {
+                            if (!isBusy) onOpenChange(false);
+                        }}
                     >
                         {t(`${ROOT}.form.cancel`)}
                     </Button>
@@ -235,6 +240,7 @@ export function CommonAreaDialog({
                     required
                 >
                     <Select
+                        aria-disabled={locked}
                         value={values.kind}
                         onChange={(event) => change({ kind: event.target.value as CommonAreaKind })}
                     >
@@ -258,6 +264,7 @@ export function CommonAreaDialog({
                     required
                 >
                     <TextInput
+                        readOnly={isSaving}
                         autoComplete="off"
                         value={values.name}
                         onChange={(event) => change({ name: event.target.value })}
@@ -270,6 +277,7 @@ export function CommonAreaDialog({
                     optional
                 >
                     <Textarea
+                        readOnly={isSaving}
                         rows={3}
                         value={values.description}
                         onChange={(event) => change({ description: event.target.value })}
@@ -283,6 +291,7 @@ export function CommonAreaDialog({
                     optional
                 >
                     <TextInput
+                        readOnly={isSaving}
                         autoComplete="off"
                         value={values.schedule}
                         onChange={(event) => change({ schedule: event.target.value })}
@@ -296,10 +305,12 @@ export function CommonAreaDialog({
                 >
                     <Radio
                         value="included"
+                        aria-disabled={locked}
                         label={t(`${ROOT}.included`)}
                     />
                     <Radio
                         value="paid"
+                        aria-disabled={locked}
                         label={t(`${ROOT}.paidExtra`)}
                     />
                 </RadioGroup>
@@ -311,11 +322,12 @@ export function CommonAreaDialog({
                     isUploading={uploads.isUploading}
                     isDisabled={isSaving || isGone}
                     errors={uploads.errors}
-                    onToggle={(id) =>
+                    onToggle={(id) => {
+                        if (isSent.current) return;
                         setSelected((now) =>
                             now.includes(id) ? now.filter((other) => other !== id) : [...now, id]
-                        )
-                    }
+                        );
+                    }}
                     onFiles={(files) => void uploads.upload({ files, areaId: draft.areaId })}
                     onRetry={onReloadPhotos}
                 />

@@ -198,7 +198,18 @@ async function savePhotos({
         ...photoIds.filter((id) => !draft.photoIds.includes(id)).map((id) => [id, areaId] as const),
         ...draft.photoIds.filter((id) => !photoIds.includes(id)).map((id) => [id, null] as const)
     ];
+    // Another tab may have moved a photo: taking it off must not strip it from its new area.
+    let isRead = false;
     for (const [mediaId, target] of changes) {
+        if (target === null && !isRead) {
+            const areas = await readAreas(accommodationId);
+            if (!areas) return { ok: false, kind: 'photos' };
+            const now = areas.find(({ id }) => id === areaId);
+            if (!now) return { ok: false, kind: 'gone' };
+            draft.photoIds = draft.photoIds.filter((id) => now.mediaIds.includes(id));
+            isRead = true;
+        }
+        if (target === null && !draft.photoIds.includes(mediaId)) continue;
         const result = await commonAreasApi.setPhotoArea({
             accommodationId,
             mediaId,
@@ -216,7 +227,10 @@ async function savePhotos({
         const now = areas?.find(({ id }) => id === areaId);
         if (areas && !now) return { ok: false, kind: 'gone', error };
         if (now) {
-            draft.photoIds = now.mediaIds;
+            // Only the photos this form knows: one another tab put here is not ours to take off.
+            draft.photoIds = now.mediaIds.filter(
+                (id) => draft.photoIds.includes(id) || photoIds.includes(id)
+            );
             if (sameIds(now.mediaIds, photoIds)) return { ok: true };
             if (now.mediaIds.includes(mediaId) === isIn) continue;
         }

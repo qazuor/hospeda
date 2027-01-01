@@ -245,7 +245,6 @@ export function CommonAreasSection({
                     onOpenChange={(next) => {
                         if (!next) close();
                     }}
-                    title={t(`${ROOT}.form.${open.area ? 'editTitle' : 'createTitle'}`)}
                     locale={locale}
                     accommodationId={accommodationId}
                     area={open.area}

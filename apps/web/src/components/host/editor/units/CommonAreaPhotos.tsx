@@ -109,8 +109,10 @@ export function CommonAreaPhotos({
                                         type="checkbox"
                                         className={styles.check}
                                         checked={selected.includes(photo.id)}
-                                        disabled={isDisabled}
-                                        onChange={() => onToggle(photo.id)}
+                                        aria-disabled={isDisabled || undefined}
+                                        onChange={() => {
+                                            if (!isDisabled) onToggle(photo.id);
+                                        }}
                                     />
                                     {other ? (
                                         <span className={styles.note}>
@@ -148,8 +150,10 @@ export function CommonAreaPhotos({
             <Button
                 variant="secondary"
                 loading={isUploading}
-                disabled={isDisabled}
-                onClick={() => inputRef.current?.click()}
+                aria-disabled={isDisabled || undefined}
+                onClick={() => {
+                    if (!isDisabled) inputRef.current?.click();
+                }}
             >
                 {t(`${ROOT}.${isUploading ? 'uploading' : 'upload'}`)}
             </Button>

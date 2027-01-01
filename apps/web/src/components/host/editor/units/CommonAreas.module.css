@@ -7,6 +7,11 @@
     gap: var(--space-4);
 }
 
+.form :is([aria-disabled="true"], [readonly]) {
+    opacity: 0.6;
+    cursor: default;
+}
+
 .help {
     margin: 0;
     font: var(--app-meta);

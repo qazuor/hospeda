@@ -5,7 +5,7 @@
  */
 
 import { type OwnerCommonAreas, OwnerCommonAreasSchema } from '@repo/schemas';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -335,7 +335,10 @@ describe('create and edit', () => {
         );
 
         await waitFor(() => expect(leaving()).toBe(true));
-        expect(dialog().getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+        expect(dialog().getByRole('button', { name: 'Cancelar' })).toHaveAttribute(
+            'aria-disabled',
+            'true'
+        );
         expect(dialog().getByRole('button', { name: 'Guardar' })).toBeDisabled();
         await userEvent.keyboard('{Escape}');
         await userEvent.click(dialog().getByRole('button', { name: /Cerrar/ }));
@@ -376,6 +379,89 @@ describe('failed and lost writes', () => {
         await userEvent.keyboard('{Escape}');
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         expect(addToast).not.toHaveBeenCalled();
+    });
+
+    it('locks every field while saving, and gives them back untouched when it fails', async () => {
+        let answer: (response: Response) => void = () => {};
+        answers['POST /common-areas'] = () => new Promise((resolve) => (answer = resolve));
+        renderSection();
+
+        await typeNew();
+        await userEvent.click(check('Foto 13'));
+        await userEvent.click(schedule());
+        fireEvent.submit(schedule().closest('form') as HTMLFormElement);
+        await waitFor(() => expect(calls('POST /common-areas')).toHaveLength(1));
+
+        // Focus stays where it was: nothing here is taken out of the tab order.
+        expect(schedule()).toHaveFocus();
+        const kind = () => dialog().getByRole('combobox');
+        const description = () => dialog().getByRole('textbox', { name: /^Descripci/ });
+        const radio = (label: string) => dialog().getByRole('radio', { name: label });
+        const upload = () => dialog().getByRole('button', { name: 'Subir fotos' });
+        const locked = [kind(), radio('Incluida'), radio('Con costo aparte'), check('Foto 13')];
+        for (const control of [...locked, upload()]) {
+            expect(control).toHaveAttribute('aria-disabled', 'true');
+        }
+        for (const field of [name(), description(), schedule()]) {
+            expect(field).toHaveAttribute('readonly');
+        }
+
+        await userEvent.type(name(), ' grande');
+        await userEvent.type(description(), 'otra');
+        await userEvent.type(schedule(), ' y 23');
+        await userEvent.selectOptions(kind(), 'POOL');
+        await userEvent.click(radio('Incluida'));
+        await userEvent.click(check('Foto 13'));
+        await userEvent.click(check('Foto 11'));
+        const kept = () => {
+            expect(kind()).toHaveValue('KITCHEN');
+            expect(name()).toHaveValue('Cocina');
+            expect(description()).toHaveValue('');
+            expect(schedule()).toHaveValue('de 8 a 22');
+            expect(radio('Con costo aparte')).toBeChecked();
+            expect(check('Foto 13').checked).toBe(true);
+            expect(check('Foto 11').checked).toBe(false);
+        };
+        kept();
+
+        answer(fail(400, 'VALIDATION_ERROR')());
+        await dialog().findByRole('alert');
+
+        kept();
+        for (const control of [...locked, upload()]) {
+            expect(control).not.toHaveAttribute('aria-disabled');
+        }
+        await userEvent.type(name(), ' grande');
+        expect(name()).toHaveValue('Cocina grande');
+    });
+
+    it('does not strip a photo that moved to another area after the form opened', async () => {
+        renderSection();
+
+        await click('Editar Pileta');
+        areas = areas.map((one) => ({
+            ...one,
+            mediaIds: one.id === id(2) ? [id(12), id(11)] : []
+        }));
+        await userEvent.click(check('Foto 11'));
+        await save();
+        await closed();
+
+        expect(calls(`PATCH /media/${id(11)}`)).toHaveLength(0);
+        expect(areas.find((one) => one.id === id(2))?.mediaIds).toContain(id(11));
+    });
+
+    it('takes no photo off when it cannot read where they are', async () => {
+        answers['GET /common-areas'] = lost;
+        renderSection();
+
+        await click('Editar Pileta');
+        await userEvent.click(check('Foto 11'));
+        await save();
+
+        expect(await dialog().findByText(/no pudimos guardar todas sus fotos/)).toBeVisible();
+        expect(writes()).toEqual([]);
+        expect(check('Foto 11').checked).toBe(false);
     });
 
     it('takes a lost creation for made when the list has it, and creates it once', async () => {
@@ -470,6 +556,7 @@ describe('failed and lost writes', () => {
         await save();
 
         expect(await dialog().findByText(/El área quedó guardada, pero no pudimos/)).toBeVisible();
+        expect(screen.getByRole('dialog')).toHaveAccessibleName('Editar área común');
         expect(check('Foto 13').checked).toBe(true);
         delete answers[`PATCH /media/${id(13)}`];
         await save();
