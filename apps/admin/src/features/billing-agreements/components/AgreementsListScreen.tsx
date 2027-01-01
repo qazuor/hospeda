@@ -53,11 +53,6 @@ function AgreementsList({
 
     return (
         <div className="space-y-4">
-            <Button asChild>
-                <Link to={ADMIN_ROUTES.agreements.create}>
-                    {t('admin-billing.agreements.list.newAgreement')}
-                </Link>
-            </Button>
             <div className="flex flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1 text-sm">
                     <span>{t('admin-billing.agreements.list.search')}</span>

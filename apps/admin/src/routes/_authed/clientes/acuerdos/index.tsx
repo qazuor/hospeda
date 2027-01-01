@@ -74,18 +74,11 @@ function AgreementsRoute() {
             titleKey="admin-billing.agreements.list.title"
             actions={
                 <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                        disabled
-                        aria-describedby="agreement-creation-unavailable"
-                    >
-                        {t('admin-billing.agreements.list.newAgreement')}
+                    <Button asChild>
+                        <Link to={ADMIN_ROUTES.agreements.create}>
+                            {t('admin-billing.agreements.list.newAgreement')}
+                        </Link>
                     </Button>
-                    <span
-                        id="agreement-creation-unavailable"
-                        className="text-muted-foreground text-sm"
-                    >
-                        {t('admin-billing.agreements.list.creationUnavailable')}
-                    </span>
                     <Button
                         asChild
                         variant="outline"
