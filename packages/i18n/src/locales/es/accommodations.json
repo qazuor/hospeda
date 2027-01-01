@@ -799,7 +799,8 @@
             "contact": "Contacto",
             "offers": "Lo que ofrece",
             "labelVenue": "Secciones del comercio",
-            "labelExperience": "Secciones de la experiencia"
+            "labelExperience": "Secciones de la experiencia",
+            "units": "Unidades"
         },
         "listingContact": {
             "bar": {
@@ -887,7 +888,8 @@
                 "perDay": "/día",
                 "perHour": "/hora",
                 "perPerson": "/persona",
-                "perGroup": "/grupo"
+                "perGroup": "/grupo",
+                "perBed": "por cama"
             },
             "social": {
                 "website": "Sitio web",
@@ -1417,6 +1419,34 @@
             "included": "Incluida",
             "paidExtra": "Con costo",
             "schedule": "Horario:"
+        },
+        "page": {
+            "forSizes_one": "para {{sizes}} persona",
+            "forSizes_other": "para {{sizes}} personas",
+            "location": {
+                "complex": "En el mismo predio",
+                "hotel": "En el hotel",
+                "hostel": "En el hostel"
+            },
+            "inDormCount_one": "En {{count}} dormi",
+            "inDormCount_other": "En {{count}} dormis",
+            "privateCount": {
+                "feminine_one": "{{count}} privada",
+                "feminine_other": "{{count}} privadas",
+                "masculine_one": "{{count}} privado",
+                "masculine_other": "{{count}} privados"
+            },
+            "receptionHours": "24 horas",
+            "reception": "Recepción",
+            "receptionCompact": "recepción 24 horas",
+            "bedPriceNote": "Precio por cama en los dormis",
+            "tabBedsAndUnits": "Camas y {{nouns}}",
+            "tabBeds": "Camas",
+            "wholePlace": {
+                "complex": "En todo el complejo",
+                "hotel": "En todo el hotel",
+                "hostel": "En todo el hostel"
+            }
         }
     }
 }

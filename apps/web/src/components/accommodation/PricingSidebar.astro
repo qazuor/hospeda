@@ -3,7 +3,8 @@
  * @file PricingSidebar.astro
  * @description Pricing sidebar with price, optional fee/discount breakdown,
  * stay-policy hints (capacity, min/max nights), and a contact fallback
- * when there is no price.
+ * when there is no price. A complex or hotel (HOS-55) says how many units it has
+ * where a common listing says its capacity.
  */
 import type { AccommodationDetailData } from '@/data/types';
 import ListingPriceCard from '@/components/listing/contact/ListingPriceCard.astro';
@@ -16,7 +17,7 @@ import {
 import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
 import { resolvePriceCardAction } from '@/lib/listing-contact/price-card-action';
 import { ListingContactActions } from '@/components/listing/contact/ListingContactActions';
-import { UsersIcon, MoonIcon, CalendarIcon, ChevronDownIcon } from '@repo/icons';
+import { BedLinensIcon, UsersIcon, MoonIcon, CalendarIcon, ChevronDownIcon } from '@repo/icons';
 
 interface Props {
   readonly accommodationId: string;
@@ -28,9 +29,11 @@ interface Props {
   /** House rules (HOS-2060): the stay length facts read `policies`. */
   readonly policies?: AccommodationDetailData['policies'];
   readonly lang: string;
+  /** Only on a complex or hotel: the lines about its units. */
+  readonly unitLines?: readonly string[];
 }
 
-const { accommodationId, panelId, hasWhatsapp, price, contactPrice, extraInfo, policies, lang } = Astro.props;
+const { accommodationId, panelId, hasWhatsapp, price, contactPrice, extraInfo, policies, lang, unitLines } = Astro.props;
 const { t, tPlural } = createTranslations(lang as SupportedLocale);
 
 const primary = resolvePriceCardAction({ canInquire: true, pricedLabelKey: 'accommodations.detail.listingContact.bar.inquire', hasPrice: hasListingPrice({ price: contactPrice }) });
@@ -53,7 +56,9 @@ const discounts = price?.discounts as Record<string, unknown> | null | undefined
 // the card is never empty under the price; the seed currently has these set
 // for every accommodation while `additionalFees` and `discounts` are mostly
 // empty.
-const capacity = typeof extraInfo?.capacity === 'number' ? extraInfo.capacity : null;
+// On a complex or hotel the capacity is the one of its largest unit: the unit lines replace it.
+const capacity =
+  !unitLines && typeof extraInfo?.capacity === 'number' ? extraInfo.capacity : null;
 const stayMin = policies?.minNights ?? null;
 const stayMax = policies?.maxNights ?? null;
 
@@ -132,9 +137,16 @@ const hasDiscounts = discountEntries.length > 0;
     )}
   </ListingPriceCard>
 
-  {(capacity != null || stayMin != null || stayMax != null) && (
+  {(unitLines || capacity != null || stayMin != null || stayMax != null) && (
     <ul class="pricing-sidebar__facts">
-      {capacity != null && (
+      {unitLines?.map((line, index) => (
+        <li class="pricing-sidebar__fact">
+          <span class="pricing-sidebar__fact-icon">
+            {index === 0 ? <UsersIcon size="sm" weight="duotone" aria-hidden="true" /> : <BedLinensIcon size="sm" weight="duotone" aria-hidden="true" />}
+          </span>
+          <span>{line}</span>
+        </li>
+      ))}{capacity != null && (
         <li class="pricing-sidebar__fact">
           <span class="pricing-sidebar__fact-icon">
             <UsersIcon size="sm" weight="duotone" aria-hidden="true" />

@@ -11,7 +11,9 @@ export const listingContactPriceSchema = z
             .regex(/^[A-Z]{3}$/i)
             .nullable(),
         unitLabelKey: z.string().min(1).nullable(),
-        onRequest: z.boolean()
+        onRequest: z.boolean(),
+        /** The amount is the lowest one: a complex or hotel (HOS-55). */
+        isFrom: z.boolean().optional()
     })
     .readonly()
     .nullable();
@@ -92,6 +94,26 @@ export function getListingContactPrice({
         maximumFractionDigits: 2
     }).format(price.amount);
     return { amount, unit: price.unitLabelKey ? t(price.unitLabelKey) : undefined };
+}
+
+/**
+ * The amount as the panel and the section tabs word it: "From X" when it is only the lowest price
+ * of the listing. The price card and the mobile bar write their own "From".
+ */
+export function getListingContactAmountLabel({
+    price,
+    display,
+    locale
+}: {
+    readonly price: ListingContactPrice;
+    readonly display: ListingContactPriceDisplay;
+    readonly locale: SupportedLocale;
+}): string {
+    if (!price?.isFrom || display.onRequest) return display.amount;
+    const { t } = createTranslations(locale);
+    return t('accommodations.detail.listingContact.summary.fromPrice', undefined, {
+        amount: display.amount
+    });
 }
 
 /** Resolves a detail card title without treating missing, zero or invalid amounts as prices. */

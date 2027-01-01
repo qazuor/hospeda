@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ListingContactBarProps } from '@/components/listing/contact/ListingContactBar.client';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
 import { initDockAutoHide, MOBILE_DOCK_HIDDEN_ATTR } from '@/lib/mobile-dock/mobile-dock-autohide';
+import { buildUnitPageFacts } from '@/lib/units/unit-page-facts';
+import { hostelUnits } from '../../helpers/unit-listing';
 
 const { trackEvent } = vi.hoisted(() => ({ trackEvent: vi.fn() }));
 vi.mock('@/lib/analytics/umami-client', () => ({ trackEvent }));
@@ -358,5 +360,22 @@ describe('HOS-2964: experience without a price', () => {
         expect(container.ownerDocument.querySelector('[data-price-state="on-request"]')).toBeNull();
         expect(screen.queryByText('Precio a consultar')).toBeNull();
         expect(container).not.toBeEmptyDOMElement();
+    });
+});
+
+describe('the bar of a hostel whose cheapest price is a bed (HOS-55)', () => {
+    it('says "From", the amount and "por cama"', () => {
+        const facts = buildUnitPageFacts({
+            units: hostelUnits(),
+            type: 'HOSTEL',
+            amenitySlugs: [],
+            policies: {},
+            locale: 'es'
+        });
+
+        renderInDock({ ...props, price: facts?.price ?? null });
+
+        const line = document.querySelector('[data-price-state="amount"]');
+        expect(line?.textContent).toBe('Desde$\u00a015.000por cama');
     });
 });

@@ -578,3 +578,30 @@ describe('ListingContactPanel', () => {
         expect(body).not.toHaveProperty('guests');
     });
 });
+
+describe('the price at the top of the panel (HOS-55)', () => {
+    const priceText = () => openPanel().querySelector('strong')?.parentElement?.textContent;
+
+    it('says "From" and "por cama" for a hostel whose cheapest price is a bed', () => {
+        render(
+            <ListingContactPanel
+                {...props}
+                price={{
+                    amount: 15000,
+                    currency: 'ARS',
+                    unitLabelKey: 'accommodations.detail.listingContact.units.perBed',
+                    onRequest: false,
+                    isFrom: true
+                }}
+            />
+        );
+
+        expect(priceText()).toBe('Desde $\u00a015.000 por cama');
+    });
+
+    it('keeps the bare price of a common listing', () => {
+        render(<ListingContactPanel {...props} />);
+
+        expect(priceText()).toBe('$\u00a0155.500 /noche');
+    });
+});

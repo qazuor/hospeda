@@ -20,7 +20,10 @@ import {
 import type { ListingContactPanelOpen } from '@/lib/listing-contact/listing-contact-events';
 import { onListingContactPanelOpen } from '@/lib/listing-contact/listing-contact-events';
 import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
-import { getListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
+import {
+    getListingContactAmountLabel,
+    getListingContactPrice
+} from '@/lib/listing-contact/listing-contact-price';
 import { type PageUnitSearch, readPageUnitSearch } from '@/lib/units/page-unit-search';
 import { savePendingUnitInquiry, takePendingUnitInquiry } from '@/lib/units/pending-unit-inquiry';
 import type { RequestableUnits, UnitSuggestion } from '@/lib/units/requested-units-draft';
@@ -345,7 +348,8 @@ function ListingContactSheet({
         <DialogBody className={styles.body}>
             {display && (
                 <p className={styles.price}>
-                    <strong>{display.amount}</strong> {display.unit}
+                    <strong>{getListingContactAmountLabel({ price, display, locale })}</strong>{' '}
+                    {display.unit}
                 </p>
             )}
             <ListingInquiryLayout
