@@ -160,6 +160,27 @@ it.each(
     expect(addToast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
 });
 
+it('reopens moderation with a blank reason after confirmed discard', async () => {
+    vi.mocked(fetchApi)
+        .mockReset()
+        .mockResolvedValue({ data: { data: scenarios[0]?.read }, status: 200 });
+    renderWithProviders(
+        <ListingModerationActions
+            vertical="accommodation"
+            entityId={id}
+            entityName="Listing"
+        />
+    );
+    const open = await screen.findByTestId('listing-moderation-action-TAKE_DOWN');
+    fireEvent.click(open);
+    fireEvent.change(screen.getByTestId('listing-moderation-reason'), { target: { value: note } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descartar y salir' }));
+    expect(screen.queryByTestId('listing-moderation-reason')).not.toBeInTheDocument();
+    fireEvent.click(open);
+    expect(screen.getByTestId('listing-moderation-reason')).toHaveValue('');
+});
+
 it.each(['', '   '])('moderation reports and focuses an invalid reason %j', async (value) => {
     vi.mocked(fetchApi)
         .mockReset()
