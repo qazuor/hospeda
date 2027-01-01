@@ -194,6 +194,7 @@ export const ADMIN_ROUTES = {
         create: '/clientes/patrocinadores/new'
     },
     subscribers: { list: '/clientes/suscriptores' },
+    charges: { list: '/clientes/cobros' },
     subscriptions: {
         list: '/clientes/suscripciones',
         detail: '/clientes/suscripciones/$subscriptionId',
