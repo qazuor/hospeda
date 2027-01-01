@@ -12,6 +12,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import { errorLabel } from '../error-labels';
 import { useOutgoingMailDetail } from '../hooks';
+import { ResendMailButton } from './ResendMailButton';
 
 const timelineKeys = {
     created: 'admin-pages.outgoingMail.timeline.created',
@@ -43,7 +44,6 @@ export function OutgoingMailDetail({
     const { t } = useTranslations();
     const query = useOutgoingMailDetail({ id });
     const mail = query.data;
-    const blocked = mail?.resendBlockedReason;
     return (
         <Sheet
             open
@@ -98,17 +98,10 @@ export function OutgoingMailDetail({
                                     !mail.timeline.some(
                                         (step) => step.detail === mail.errorMarker
                                     ) && <p>{errorLabel({ marker: mail.errorMarker })}</p>}
-                                {!mail.resendable && (
-                                    <p>
-                                        {t(
-                                            blocked === 'still_queued'
-                                                ? 'admin-pages.outgoingMail.detail.stillQueued'
-                                                : blocked === 'not_in_queue'
-                                                  ? 'admin-pages.outgoingMail.detail.notInQueue'
-                                                  : 'admin-pages.outgoingMail.detail.notResendable'
-                                        )}
-                                    </p>
-                                )}
+                                <ResendMailButton
+                                    key={mail.id}
+                                    mail={mail}
+                                />
                                 <Link
                                     className="text-primary underline"
                                     to="/comunicacion/vista-previa"
