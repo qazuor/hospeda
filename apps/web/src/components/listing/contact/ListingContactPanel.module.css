@@ -41,3 +41,8 @@
     font: var(--app-meta);
     color: var(--core-muted-foreground);
 }
+
+.notices p {
+    margin: 0 0 var(--space-3);
+    color: var(--core-foreground);
+}

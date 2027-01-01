@@ -12,7 +12,7 @@
  */
 
 import { AnalyticsEvents } from '@repo/analytics';
-import type { CreateConversationAnon } from '@repo/schemas';
+import type { CreateConversationAnon, RequestedUnitInput } from '@repo/schemas';
 import {
     CONVERSATION_LISTING_KEYS,
     type ConversationVertical,
@@ -78,6 +78,8 @@ export interface ContactHostInquiry {
     readonly checkIn?: string;
     readonly checkOut?: string;
     readonly guests?: number;
+    /** Units of a complex or hotel (HOS-55). */
+    readonly requestedUnits?: readonly RequestedUnitInput[];
 }
 
 interface ContactHostProps {
@@ -102,6 +104,10 @@ interface ContactHostProps {
     readonly inquiry?: ContactHostInquiry;
     /** Panel coordination: notify on the visitor's first message edit. Defaults to no notification. */
     readonly onMessageEdited?: () => void;
+    /** Panel coordination (HOS-55): a requested unit is no longer part of the listing. */
+    readonly onUnitsUnavailable?: () => void;
+    /** Show the form although a conversation exists: the message joins it. Defaults to the link. */
+    readonly allowFollowUp?: boolean;
     readonly sourcePage?: string;
     readonly origin?: ContactOrigin;
 }
@@ -196,6 +202,8 @@ export function ContactHost({
     initialMessageInvalid,
     inquiry,
     onMessageEdited,
+    onUnitsUnavailable,
+    allowFollowUp = false,
     sourcePage = 'accommodation_detail',
     origin
 }: ContactHostProps) {
@@ -224,7 +232,7 @@ export function ContactHost({
     }
 
     // --- Mode C: authenticated user with an existing conversation ---
-    if (user && existingConversationId) {
+    if (user && existingConversationId && !allowFollowUp) {
         const threadUrl = buildUrl({
             locale,
             path: `mi-cuenta/consultas/${existingConversationId}`
@@ -256,6 +264,7 @@ export function ContactHost({
             initialMessageInvalid={initialMessageInvalid}
             inquiry={inquiry}
             onMessageEdited={onMessageEdited}
+            onUnitsUnavailable={onUnitsUnavailable}
             sourcePage={sourcePage}
             origin={origin}
         />
@@ -282,6 +291,7 @@ function ContactForm({
     initialMessageInvalid,
     inquiry,
     onMessageEdited,
+    onUnitsUnavailable,
     sourcePage,
     origin
 }: ContactFormProps) {
@@ -327,6 +337,14 @@ function ContactForm({
         submitState.phase === 'submitting' ||
         submitState.phase === 'rateLimit';
 
+    /** The panel explains it next to the units; the form keeps everything that was written. */
+    function reportUnitsUnavailable(error: ApiErrorShape | undefined): boolean {
+        if (error?.code !== 'UNIT_GROUP_NOT_IN_LISTING' || !onUnitsUnavailable) return false;
+        setSubmitState({ phase: 'idle' });
+        onUnitsUnavailable();
+        return true;
+    }
+
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         if (isSubmitDisabled) return;
@@ -348,11 +366,14 @@ function ContactForm({
 
         // Only the fields the visitor actually filled; the message text still carries
         // them too, so the inquiry reads complete even without the columns.
-        const inquiryFields: ContactHostInquiry = {
+        const inquiryFields: Omit<ContactHostInquiry, 'requestedUnits'> = {
             ...(inquiry?.checkIn ? { checkIn: inquiry.checkIn } : {}),
             ...(inquiry?.checkOut ? { checkOut: inquiry.checkOut } : {}),
             ...(inquiry?.guests === undefined ? {} : { guests: inquiry.guests })
         };
+        const unitFields: Pick<CreateConversationAnon, 'requestedUnits'> = inquiry?.requestedUnits
+            ? { requestedUnits: [...inquiry.requestedUnits] }
+            : {};
 
         // Mode A (anonymous): validate against the same schema the API
         // validates the request body with — catches an invalid email format,
@@ -370,7 +391,8 @@ function ContactForm({
             anonPayload = {
                 [CONVERSATION_LISTING_KEYS[vertical]]: accommodation.id,
                 ...parsed.data,
-                ...inquiryFields
+                ...inquiryFields,
+                ...unitFields
             };
         }
 
@@ -402,7 +424,8 @@ function ContactForm({
                     body: JSON.stringify({
                         [CONVERSATION_LISTING_KEYS[vertical]]: accommodation.id,
                         message: message.trim(),
-                        ...inquiryFields
+                        ...inquiryFields,
+                        ...unitFields
                     })
                 });
 
@@ -426,6 +449,7 @@ function ContactForm({
                         ...bookingProps,
                         failure_reason: `http_${res.status}`
                     });
+                    if (reportUnitsUnavailable(body.error)) return;
                     setSubmitState({
                         phase: 'error',
                         message: resolveInitiateFailureMessage({
@@ -497,6 +521,7 @@ function ContactForm({
                         ...bookingProps,
                         failure_reason: 'http_422'
                     });
+                    if (reportUnitsUnavailable(body.error)) return;
                     setSubmitState({
                         phase: 'fieldError',
                         field: 'message',

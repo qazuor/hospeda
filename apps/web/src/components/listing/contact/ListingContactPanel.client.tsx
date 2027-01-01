@@ -1,5 +1,6 @@
+import { INQUIRY_MAX_GUESTS } from '@repo/schemas';
 import type { ComponentProps } from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { ContactHost } from '@/components/accommodation/ContactHost.client';
 import {
     ContactPanelDraftContext,
@@ -7,11 +8,11 @@ import {
     useContactSubmission
 } from '@/components/accommodation/contact-panel-draft';
 import { Dialog, DialogBody, DialogHeader } from '@/components/shared/ui/Dialog.client';
-import { FieldError } from '@/components/ui/FieldError';
 import { GradientButton } from '@/components/ui/GradientButtonReact';
 import { useListingConversationAction } from '@/hooks/use-listing-conversation-action';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import type { BuildInquiryMessageInput } from '@/lib/listing-contact/build-inquiry-message';
 import {
     buildInquiryMessage,
     toInquiryFields,
@@ -21,9 +22,20 @@ import type { ListingContactPanelOpen } from '@/lib/listing-contact/listing-cont
 import { onListingContactPanelOpen } from '@/lib/listing-contact/listing-contact-events';
 import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
 import { getListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
+import type { RequestableUnits, UnitSuggestion } from '@/lib/units/requested-units-draft';
+import {
+    buildUnitOptions,
+    GENERAL_INQUIRY,
+    readUnitSuggestions,
+    resolveUnitChoice,
+    toRequestedUnits
+} from '@/lib/units/requested-units-draft';
+import type { FieldControls, FieldValues } from './ListingContactFields';
+import { fields, ListingContactFields } from './ListingContactFields';
 import styles from './ListingContactPanel.module.css';
 import { ListingInquiryLayout } from './ListingInquiryLayout';
 import { markListingContactPanelReady } from './listing-contact-readiness';
+import { RequestedUnitsField } from './RequestedUnitsField';
 
 /** The panel receives public listing data; the viewer's WhatsApp access resolves inside WhatsAppContact. */
 export interface ListingContactPanelProps {
@@ -38,6 +50,8 @@ export interface ListingContactPanelProps {
     readonly phone?: string | null;
     readonly email?: string | null;
     readonly capacity?: number | null;
+    /** What can be asked about in a complex or hotel (HOS-55). Absent on a common listing. */
+    readonly units?: RequestableUnits;
     readonly initialMessage?: string;
     readonly locale: SupportedLocale;
 }
@@ -52,8 +66,13 @@ export function ListingContactPanel(props: ListingContactPanelProps) {
     );
 }
 
-const fields = ['checkIn', 'checkOut', 'guests'] as const;
-const emptyFields = { checkIn: '', checkOut: '', guests: '' };
+const emptyFields: FieldValues = { checkIn: '', checkOut: '', guests: '' };
+
+/** The party size of the form, when it is a whole number of people. */
+function readGuests({ guests }: FieldValues): number | undefined {
+    const count = Number(guests);
+    return Number.isInteger(count) && count > 0 ? count : undefined;
+}
 
 function ListingContactSheet({
     panelId,
@@ -66,6 +85,7 @@ function ListingContactSheet({
     phone,
     email,
     capacity,
+    units,
     initialMessage,
     locale
 }: ListingContactPanelProps) {
@@ -77,7 +97,7 @@ function ListingContactSheet({
     const display = getListingContactPrice({ price, locale });
     const whatsappRef = useRef<HTMLElement>(null);
     const formRef = useRef<HTMLDivElement>(null);
-    const controls = useRef<Partial<Record<(typeof fields)[number], HTMLInputElement | null>>>({});
+    const controls = useRef<FieldControls>({});
     const [values, setValues] = useState(emptyFields);
     const [draft, setDraft] = useState(
         () => initialMessage ?? buildInquiryMessage({ locale }).message ?? ''
@@ -88,10 +108,34 @@ function ListingContactSheet({
     const submission = useContactSubmission();
     const [messageEdited, setMessageEdited] = useState(false);
     const fieldId = useId();
+    const [choice, setChoice] = useState(GENERAL_INQUIRY);
+    const [suggestions, setSuggestions] = useState<readonly UnitSuggestion[]>([]);
+    const [unitsUnavailable, setUnitsUnavailable] = useState(false);
+    const unitsRef = useRef<HTMLSelectElement>(null);
+    const unitChoice = readUnitChoice({ next: values, nextChoice: choice });
+    const isOverMaxGuests = Boolean(units) && (readGuests(values) ?? 0) > INQUIRY_MAX_GUESTS;
+    // A change after the visitor wrote never touches their text: it is pointed out instead.
+    const selection = JSON.stringify([values, unitChoice?.chosen.label]);
+    const [writtenFor, setWrittenFor] = useState(selection);
+    const isMessageOutdated =
+        Boolean(units) && contactDraft.editedMessage !== undefined && writtenFor !== selection;
+    // A thread already exists, but what was just chosen on the page still has to reach the host.
+    const isFollowUp = Boolean(units && request?.units);
     // HOS-2534: the booking fields travel as columns only while they validate.
-    const inquiry = errors ? undefined : toInquiryFields(values);
+    const inquiry = unitChoice
+        ? {
+              ...toInquiryFields({
+                  checkIn: errors?.checkIn ? '' : values.checkIn,
+                  checkOut: errors?.checkOut ? '' : values.checkOut,
+                  guests: errors?.guests || isOverMaxGuests ? '' : values.guests
+              }),
+              requestedUnits: toRequestedUnits(unitChoice.chosen)
+          }
+        : errors
+          ? undefined
+          : toInquiryFields(values);
     const guestLimit =
-        capacity && Number.isInteger(capacity) && capacity > 0 ? capacity : undefined;
+        !units && capacity && Number.isInteger(capacity) && capacity > 0 ? capacity : undefined;
 
     function close() {
         // Retire a displayed confirmation, not one that arrives while closed.
@@ -101,9 +145,41 @@ function ListingContactSheet({
         setRequest(null);
     }
 
+    /** The options for a party size, and the chosen one; nothing on a common listing. */
+    function readUnitChoice({
+        next,
+        nextChoice
+    }: {
+        readonly next: FieldValues;
+        readonly nextChoice: string;
+    }) {
+        if (!units) return undefined;
+        const options = buildUnitOptions({
+            units,
+            guests: readGuests(next),
+            suggestions,
+            choice: nextChoice,
+            locale
+        });
+        return { options, chosen: options.find(({ value }) => value === nextChoice) ?? options[0] };
+    }
+
+    const open = useEffectEvent((opening: ListingContactPanelOpen) => {
+        setRequest(opening);
+        if (!units) return;
+        setSuggestions(readUnitSuggestions({ document }));
+        if (!opening.units) return;
+        const { guests = values.guests } = opening.units;
+        setUnitsUnavailable(false);
+        applyFields({
+            next: { ...values, guests: String(guests) },
+            nextChoice: resolveUnitChoice({ units, requested: opening.units })
+        });
+    });
+
     useEffect(() => {
-        const unsubscribe = onListingContactPanelOpen(setRequest);
-        if (window.location.hash === '#consult') setRequest({ origin: 'summary' });
+        const unsubscribe = onListingContactPanelOpen((opening) => open(opening));
+        if (window.location.hash === '#consult') open({ origin: 'summary' });
         const clearReady = markListingContactPanelReady({ panelId });
         return () => {
             unsubscribe();
@@ -133,29 +209,55 @@ function ListingContactSheet({
         };
     }, [request]);
 
-    function syncFields() {
-        draftRevision.current += 1;
+    function syncFields(nextChoice?: string) {
         const { checkIn, checkOut, guests } = controls.current;
         const next = {
             checkIn: checkIn?.value ?? '',
             checkOut: checkOut?.value ?? '',
             guests: guests?.value ?? ''
         };
-        const badCheckIn = checkIn?.validity.badInput;
-        const badCheckOut = checkOut?.validity.badInput;
-        const badGuests = guests?.validity.badInput;
-        const input = {
+        applyFields({
+            next,
+            nextChoice,
+            badCheckIn: checkIn?.validity.badInput,
+            badCheckOut: checkOut?.validity.badInput,
+            badGuests: guests?.validity.badInput
+        });
+    }
+
+    function applyFields({
+        next,
+        nextChoice = choice,
+        badCheckIn,
+        badCheckOut,
+        badGuests
+    }: {
+        readonly next: FieldValues;
+        readonly nextChoice?: string;
+        readonly badCheckIn?: boolean;
+        readonly badCheckOut?: boolean;
+        readonly badGuests?: boolean;
+    }) {
+        draftRevision.current += 1;
+        const dates = {
             locale,
             checkIn: badCheckIn ? '' : next.checkIn,
-            checkOut: badCheckOut ? '' : next.checkOut,
-            ...(!badGuests && next.guests === ''
-                ? { guests: undefined }
-                : {
-                      guests: badGuests ? Number.NaN : Number(next.guests),
-                      capacity: guestLimit ?? 0
-                  })
+            checkOut: badCheckOut ? '' : next.checkOut
         };
+        const party =
+            !badGuests && next.guests === ''
+                ? undefined
+                : badGuests
+                  ? Number.NaN
+                  : Number(next.guests);
+        const chosen = readUnitChoice({ next, nextChoice })?.chosen;
+        const input: BuildInquiryMessageInput = chosen
+            ? { ...dates, guests: party, units: chosen.items.length > 0 ? chosen.label : null }
+            : party === undefined
+              ? { ...dates, guests: undefined }
+              : { ...dates, guests: party, capacity: guestLimit ?? 0 };
         setValues(next);
+        setChoice(nextChoice);
         if (badCheckIn || badCheckOut) {
             const invalidDate = t('accommodations.detail.listingContact.errors.invalidDate');
             setErrors({
@@ -183,6 +285,8 @@ function ListingContactSheet({
             setErrors(undefined);
             setContactDraft(emptyContactDraft);
             setMessageEdited(false);
+            setChoice(GENERAL_INQUIRY);
+            setUnitsUnavailable(false);
             for (const field of fields) {
                 const control = controls.current[field];
                 if (control) control.value = '';
@@ -209,7 +313,10 @@ function ListingContactSheet({
                     hasWhatsapp
                         ? {
                               accommodationId: accommodation.id,
-                              accommodationName,
+                              // The WhatsApp message asks about whatever is named here.
+                              accommodationName: unitChoice?.chosen.items.length
+                                  ? `${accommodationName}: ${unitChoice.chosen.label}`
+                                  : accommodationName,
                               signInHref: whatsappSignInHref,
                               locale,
                               origin: 'panel'
@@ -234,7 +341,7 @@ function ListingContactSheet({
                         invalid.focus();
                     }}
                 >
-                    {action.hasConversation ? (
+                    {action.hasConversation && (
                         <>
                             <p>
                                 {t(
@@ -249,67 +356,64 @@ function ListingContactSheet({
                                 size="md"
                             />
                         </>
-                    ) : (
+                    )}
+                    {(!action.hasConversation || isFollowUp) && (
                         <>
-                            <div className={styles.fields}>
-                                {fields.map((field) => {
-                                    const id = `${fieldId}-${field}`;
-                                    const guests = field === 'guests';
-                                    const error = errors?.[field];
-                                    return (
-                                        <div
-                                            className={styles.field}
-                                            key={field}
-                                        >
-                                            <label htmlFor={id}>
-                                                {t(
-                                                    `accommodations.detail.listingContact.fields.${field}`
-                                                )}
-                                            </label>
-                                            <input
-                                                id={id}
-                                                ref={(control) => {
-                                                    controls.current[field] = control;
-                                                }}
-                                                type={guests ? 'number' : 'date'}
-                                                min={guests ? 1 : undefined}
-                                                max={guests ? guestLimit : undefined}
-                                                step={guests ? 1 : undefined}
-                                                placeholder={t(
-                                                    `accommodations.detail.listingContact.placeholders.${field}`
-                                                )}
-                                                defaultValue={values[field]}
-                                                onInput={syncFields}
-                                                onChange={guests ? undefined : syncFields}
-                                                aria-invalid={Boolean(error)}
-                                                aria-describedby={
-                                                    error
-                                                        ? `${id}-error`
-                                                        : !guests && !values[field]
-                                                          ? `${id}-hint`
-                                                          : undefined
-                                                }
-                                            />
-                                            {!guests && !values[field] && (
-                                                <small id={`${id}-hint`}>
-                                                    {t(
-                                                        `accommodations.detail.listingContact.placeholders.${field}`
-                                                    )}
-                                                </small>
+                            {unitChoice && (
+                                <RequestedUnitsField
+                                    options={unitChoice.options}
+                                    value={unitChoice.chosen.value}
+                                    isUnavailable={unitsUnavailable}
+                                    onChange={(value) => {
+                                        setUnitsUnavailable(false);
+                                        syncFields(value);
+                                    }}
+                                    selectRef={unitsRef}
+                                    locale={locale}
+                                />
+                            )}
+                            <ListingContactFields
+                                fieldId={fieldId}
+                                values={values}
+                                errors={errors}
+                                guestLimit={guestLimit}
+                                isOptionalShown={Boolean(units)}
+                                isOverMaxGuests={isOverMaxGuests}
+                                controls={controls}
+                                onSync={() => syncFields()}
+                                locale={locale}
+                            />
+                            {units && (
+                                <div
+                                    role="status"
+                                    className={styles.notices}
+                                >
+                                    {isOverMaxGuests && (
+                                        <p id={`${fieldId}-guests-max`}>
+                                            {t(
+                                                'accommodations.units.consult.guestsOverMax',
+                                                undefined,
+                                                { max: INQUIRY_MAX_GUESTS }
                                             )}
-                                            <FieldError
-                                                id={`${id}-error`}
-                                                message={error}
-                                            />
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                                        </p>
+                                    )}
+                                    {isMessageOutdated && (
+                                        <p>{t('accommodations.units.consult.messageOutdated')}</p>
+                                    )}
+                                </div>
+                            )}
                             <ContactPanelDraftContext.Provider
                                 value={{
                                     draft: contactDraft,
                                     setDraft: (update) => {
                                         draftRevision.current += 1;
+                                        const next =
+                                            typeof update === 'function'
+                                                ? update(contactDraft)
+                                                : update;
+                                        if (next.editedMessage !== contactDraft.editedMessage) {
+                                            setWrittenFor(selection);
+                                        }
                                         setContactDraft(update);
                                     },
                                     submission,
@@ -323,6 +427,11 @@ function ListingContactSheet({
                                     initialMessageInvalid={Boolean(errors)}
                                     inquiry={inquiry}
                                     onMessageEdited={() => setMessageEdited(true)}
+                                    allowFollowUp={isFollowUp}
+                                    onUnitsUnavailable={() => {
+                                        setUnitsUnavailable(true);
+                                        unitsRef.current?.focus();
+                                    }}
                                     sourcePage="accommodation_contact_panel"
                                     origin={request?.origin}
                                 />
@@ -347,11 +456,15 @@ function ListingContactSheet({
                 closeLabel={t('common.close')}
                 titleId={titleId}
             >
-                {ownerFirstName
-                    ? t('accommodations.detail.listingContact.panel.title', undefined, {
-                          name: ownerFirstName
+                {units
+                    ? t('accommodations.units.consult.title', undefined, {
+                          name: accommodationName
                       })
-                    : t('accommodations.detail.listingContact.bar.inquire')}
+                    : ownerFirstName
+                      ? t('accommodations.detail.listingContact.panel.title', undefined, {
+                            name: ownerFirstName
+                        })
+                      : t('accommodations.detail.listingContact.bar.inquire')}
             </DialogHeader>
             {body}
         </Dialog>
