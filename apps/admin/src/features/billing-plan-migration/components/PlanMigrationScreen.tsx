@@ -5,11 +5,12 @@ import type {
     PlanMigrationRejection
 } from '@repo/schemas';
 import { PlanMigrationPreviewRequestSchema } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
+import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import {
     useLaunchPlanMigration,
     usePlanMigrationOptions,
@@ -76,31 +77,33 @@ export function PlanMigrationScreen() {
             ? t(PLAN_MIGRATION_ERROR_KEYS[code])
             : tr('errors.generic');
     };
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .object({
+                sourcePlanVersionId: z.string(),
+                targetPlanVersionId: z.string(),
+                reason: z.enum(['RETIREMENT', 'PRICE_INCREASE'])
+            })
+            .transform(
+                ({ reason, ...ids }): z.input<typeof PlanMigrationPreviewRequestSchema> => ({
+                    ...ids,
+                    ...(reason === 'PRICE_INCREASE' ? { reason } : {})
+                })
+            )
+            .pipe(PlanMigrationPreviewRequestSchema),
+        resetOnSuccess: false,
         defaultValues: {
             sourcePlanVersionId: '',
             targetPlanVersionId: '',
             reason: 'RETIREMENT' as 'RETIREMENT' | 'PRICE_INCREASE'
         },
-        onSubmit: async ({ value }) => {
-            const parsed = PlanMigrationPreviewRequestSchema.safeParse({
-                sourcePlanVersionId: value.sourcePlanVersionId,
-                targetPlanVersionId: value.targetPlanVersionId,
-                ...(value.reason === 'PRICE_INCREASE' ? { reason: 'PRICE_INCREASE' as const } : {})
-            });
-            if (!parsed.success) {
-                setError(tr('errors.invalidSelection'));
-                return;
-            }
+        onSave: async (body) => {
             setError(null);
             setResult(null);
             setPreview(null);
-            try {
-                setPreview(await previewMutation.mutateAsync(parsed.data));
-            } catch (reason) {
-                setError(errorText(reason));
-            }
-        }
+            setPreview(await previewMutation.mutateAsync(body));
+        },
+        onSaveError: ({ error }) => errorText(error)
     });
     const confirm = async () => {
         if (!preview?.launchable) return;
@@ -142,35 +145,48 @@ export function PlanMigrationScreen() {
             {options.data ? (
                 <form
                     className="flex flex-wrap items-end gap-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void form.handleSubmit();
-                    }}
+                    {...formProps}
                 >
                     <form.Field name="reason">
                         {(field) => (
-                            <label className="space-y-1 text-sm">
+                            <label
+                                htmlFor="plan-migration-reason"
+                                className="space-y-1 text-sm"
+                            >
                                 {tr('reason')}
-                                <select
-                                    data-testid="plan-migration-reason"
-                                    className="block h-10 min-w-52 rounded-md border bg-background px-3"
-                                    value={field.state.value}
-                                    onChange={(event) => {
-                                        field.handleChange(
-                                            event.target.value as 'RETIREMENT' | 'PRICE_INCREASE'
-                                        );
-                                        form.setFieldValue('sourcePlanVersionId', '');
-                                        form.setFieldValue('targetPlanVersionId', '');
-                                        setPreview(null);
-                                        setResult(null);
-                                        setError(null);
-                                    }}
+                                <FieldNotice
+                                    name={field.name}
+                                    errors={errors}
                                 >
-                                    <option value="RETIREMENT">{tr('reasons.RETIREMENT')}</option>
-                                    <option value="PRICE_INCREASE">
-                                        {tr('reasons.PRICE_INCREASE')}
-                                    </option>
-                                </select>
+                                    {(props) => (
+                                        <select
+                                            {...props}
+                                            id="plan-migration-reason"
+                                            data-testid="plan-migration-reason"
+                                            className="block h-10 min-w-52 rounded-md border bg-background px-3"
+                                            value={field.state.value}
+                                            onChange={(event) => {
+                                                field.handleChange(
+                                                    event.target.value as
+                                                        | 'RETIREMENT'
+                                                        | 'PRICE_INCREASE'
+                                                );
+                                                form.setFieldValue('sourcePlanVersionId', '');
+                                                form.setFieldValue('targetPlanVersionId', '');
+                                                setPreview(null);
+                                                setResult(null);
+                                                setError(null);
+                                            }}
+                                        >
+                                            <option value="RETIREMENT">
+                                                {tr('reasons.RETIREMENT')}
+                                            </option>
+                                            <option value="PRICE_INCREASE">
+                                                {tr('reasons.PRICE_INCREASE')}
+                                            </option>
+                                        </select>
+                                    )}
+                                </FieldNotice>
                             </label>
                         )}
                     </form.Field>
@@ -184,44 +200,60 @@ export function PlanMigrationScreen() {
                                 <>
                                     <form.Field name="sourcePlanVersionId">
                                         {(field) => (
-                                            <label className="space-y-1 text-sm">
+                                            <label
+                                                htmlFor="plan-migration-source"
+                                                className="space-y-1 text-sm"
+                                            >
                                                 {tr('source')}
-                                                <select
-                                                    data-testid="plan-migration-source"
-                                                    className="block h-10 min-w-52 rounded-md border bg-background px-3"
-                                                    value={field.state.value}
-                                                    onChange={(event) => {
-                                                        field.handleChange(event.target.value);
-                                                        form.setFieldValue(
-                                                            'targetPlanVersionId',
-                                                            ''
-                                                        );
-                                                        setPreview(null);
-                                                        setResult(null);
-                                                        setError(null);
-                                                    }}
+                                                <FieldNotice
+                                                    name={field.name}
+                                                    errors={errors}
                                                 >
-                                                    <option value="">{tr('chooseSource')}</option>
-                                                    {sources.map((source) => (
-                                                        <option
-                                                            key={source.id}
-                                                            value={source.id}
+                                                    {(props) => (
+                                                        <select
+                                                            {...props}
+                                                            id="plan-migration-source"
+                                                            data-testid="plan-migration-source"
+                                                            className="block h-10 min-w-52 rounded-md border bg-background px-3"
+                                                            value={field.state.value}
+                                                            onChange={(event) => {
+                                                                field.handleChange(
+                                                                    event.target.value
+                                                                );
+                                                                form.setFieldValue(
+                                                                    'targetPlanVersionId',
+                                                                    ''
+                                                                );
+                                                                setPreview(null);
+                                                                setResult(null);
+                                                                setError(null);
+                                                            }}
                                                         >
-                                                            {tPlural(
-                                                                'admin-pages.planMigration.sourceOption',
-                                                                source.customerCount,
-                                                                {
-                                                                    name: planVersionLabel({
-                                                                        t,
-                                                                        name: source.name,
-                                                                        versionNumber:
-                                                                            source.versionNumber
-                                                                    })
-                                                                }
-                                                            )}
-                                                        </option>
-                                                    ))}
-                                                </select>
+                                                            <option value="">
+                                                                {tr('chooseSource')}
+                                                            </option>
+                                                            {sources.map((source) => (
+                                                                <option
+                                                                    key={source.id}
+                                                                    value={source.id}
+                                                                >
+                                                                    {tPlural(
+                                                                        'admin-pages.planMigration.sourceOption',
+                                                                        source.customerCount,
+                                                                        {
+                                                                            name: planVersionLabel({
+                                                                                t,
+                                                                                name: source.name,
+                                                                                versionNumber:
+                                                                                    source.versionNumber
+                                                                            })
+                                                                        }
+                                                                    )}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    )}
+                                                </FieldNotice>
                                             </label>
                                         )}
                                     </form.Field>
@@ -247,38 +279,50 @@ export function PlanMigrationScreen() {
                                             return (
                                                 <form.Field name="targetPlanVersionId">
                                                     {(field) => (
-                                                        <label className="space-y-1 text-sm">
+                                                        <label
+                                                            htmlFor="plan-migration-target"
+                                                            className="space-y-1 text-sm"
+                                                        >
                                                             {tr('target')}
-                                                            <select
-                                                                data-testid="plan-migration-target"
-                                                                className="block h-10 min-w-52 rounded-md border bg-background px-3"
-                                                                value={field.state.value}
-                                                                onChange={(event) => {
-                                                                    field.handleChange(
-                                                                        event.target.value
-                                                                    );
-                                                                    setPreview(null);
-                                                                    setResult(null);
-                                                                    setError(null);
-                                                                }}
+                                                            <FieldNotice
+                                                                name={field.name}
+                                                                errors={errors}
                                                             >
-                                                                <option value="">
-                                                                    {tr('chooseTarget')}
-                                                                </option>
-                                                                {targets.map((target) => (
-                                                                    <option
-                                                                        key={target.id}
-                                                                        value={target.id}
+                                                                {(props) => (
+                                                                    <select
+                                                                        {...props}
+                                                                        id="plan-migration-target"
+                                                                        data-testid="plan-migration-target"
+                                                                        className="block h-10 min-w-52 rounded-md border bg-background px-3"
+                                                                        value={field.state.value}
+                                                                        onChange={(event) => {
+                                                                            field.handleChange(
+                                                                                event.target.value
+                                                                            );
+                                                                            setPreview(null);
+                                                                            setResult(null);
+                                                                            setError(null);
+                                                                        }}
                                                                     >
-                                                                        {planVersionLabel({
-                                                                            t,
-                                                                            name: target.name,
-                                                                            versionNumber:
-                                                                                target.versionNumber
-                                                                        })}
-                                                                    </option>
-                                                                ))}
-                                                            </select>
+                                                                        <option value="">
+                                                                            {tr('chooseTarget')}
+                                                                        </option>
+                                                                        {targets.map((target) => (
+                                                                            <option
+                                                                                key={target.id}
+                                                                                value={target.id}
+                                                                            >
+                                                                                {planVersionLabel({
+                                                                                    t,
+                                                                                    name: target.name,
+                                                                                    versionNumber:
+                                                                                        target.versionNumber
+                                                                                })}
+                                                                            </option>
+                                                                        ))}
+                                                                    </select>
+                                                                )}
+                                                            </FieldNotice>
                                                         </label>
                                                     )}
                                                 </form.Field>
@@ -289,10 +333,11 @@ export function PlanMigrationScreen() {
                             );
                         }}
                     </form.Subscribe>
+                    <SubmitNotice {...noticeProps} />
                     <Button
                         data-testid="plan-migration-preview-button"
                         type="submit"
-                        disabled={previewMutation.isPending}
+                        disabled={isSubmitting || previewMutation.isPending}
                     >
                         {tr('preview')}
                     </Button>
