@@ -1,15 +1,11 @@
 /**
  * @file LinkReviewReasonDialog.tsx
  * Dialog of the two resolutions of a WhatsApp link review (revoke and reject),
- * both of which need a mandatory reason. A TanStack Form holds the reason; the
- * shared `WhatsAppLinkReviewResolveInputSchema` runs through `safeParse` inside
- * the submit handler and its `zodError.*` message is shown translated.
+ * both of which need a mandatory reason validated by the shared schema.
  */
 
-import { resolveValidationMessage } from '@repo/i18n';
 import { WhatsAppLinkReviewResolveInputSchema } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -22,7 +18,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
-import { useTranslations } from '@/hooks/use-translations';
+import { type OnAppFormSaveError, SubmitNotice, useAppForm } from '@/lib/forms';
 
 /** Props for {@link LinkReviewReasonDialog}. */
 export interface LinkReviewReasonDialogProps {
@@ -36,9 +32,7 @@ export interface LinkReviewReasonDialogProps {
     readonly cancelLabel: string;
     /** Destructive styling for the confirm button (revoke). */
     readonly destructive?: boolean;
-    readonly isPending?: boolean;
-    /** Server error to show under the field. */
-    readonly error?: string | null;
+    readonly onSaveError?: OnAppFormSaveError;
     /** Called with the validated reason; rejecting keeps the dialog open. */
     readonly onSubmit: (input: { readonly reason: string }) => Promise<void> | void;
 }
@@ -49,8 +43,13 @@ export interface LinkReviewReasonDialogProps {
  *
  * @param props - See {@link LinkReviewReasonDialogProps}.
  */
-export function LinkReviewReasonDialog(props: LinkReviewReasonDialogProps) {
-    return props.open ? <OpenReasonDialog {...props} /> : null;
+export function LinkReviewReasonDialog({ onSubmit, ...props }: LinkReviewReasonDialogProps) {
+    return props.open ? (
+        <OpenReasonDialog
+            {...props}
+            onSubmit={onSubmit}
+        />
+    ) : null;
 }
 
 function OpenReasonDialog({
@@ -61,30 +60,16 @@ function OpenReasonDialog({
     confirmLabel,
     cancelLabel,
     destructive = false,
-    isPending = false,
-    error,
+    onSaveError,
     onOpenChange,
     onSubmit
 }: LinkReviewReasonDialogProps) {
-    const { t } = useTranslations();
-    const [invalid, setInvalid] = useState<string | null>(null);
-    const form = useForm({
+    const reasonId = useId();
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: WhatsAppLinkReviewResolveInputSchema,
         defaultValues: { reason: '' },
-        onSubmit: async ({ value }) => {
-            const parsed = WhatsAppLinkReviewResolveInputSchema.safeParse({ reason: value.reason });
-            if (!parsed.success) {
-                const key = parsed.error.issues[0]?.message ?? '';
-                setInvalid(
-                    resolveValidationMessage({
-                        key,
-                        t: t as (key: string, params?: Record<string, unknown>) => string
-                    })
-                );
-                return;
-            }
-            setInvalid(null);
-            await onSubmit({ reason: parsed.data.reason });
-        }
+        onSave: onSubmit,
+        onSaveError
     });
 
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
@@ -105,42 +90,36 @@ function OpenReasonDialog({
                 </DialogHeader>
                 <form
                     className="space-y-3"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        form.handleSubmit();
-                    }}
+                    {...formProps}
                 >
+                    <SubmitNotice {...noticeProps} />
                     <form.Field name="reason">
                         {(field) => (
                             <>
-                                <Label htmlFor={field.name}>{reasonLabel}</Label>
+                                <Label htmlFor={reasonId}>{reasonLabel}</Label>
                                 <Textarea
-                                    id={field.name}
+                                    id={reasonId}
                                     name={field.name}
                                     value={field.state.value}
                                     onBlur={field.handleBlur}
                                     onChange={(event) => field.handleChange(event.target.value)}
                                     rows={4}
+                                    aria-invalid={Boolean(errors.reason)}
+                                    aria-describedby={
+                                        errors.reason ? `${reasonId}-error` : undefined
+                                    }
                                 />
+                                {errors.reason && (
+                                    <p
+                                        id={`${reasonId}-error`}
+                                        className="text-destructive text-sm"
+                                    >
+                                        {errors.reason}
+                                    </p>
+                                )}
                             </>
                         )}
                     </form.Field>
-                    {invalid && (
-                        <p
-                            role="alert"
-                            className="text-destructive text-sm"
-                        >
-                            {invalid}
-                        </p>
-                    )}
-                    {error && (
-                        <p
-                            role="alert"
-                            className="text-destructive text-sm"
-                        >
-                            {error}
-                        </p>
-                    )}
                     <DialogFooter>
                         <Button
                             type="button"
@@ -152,7 +131,7 @@ function OpenReasonDialog({
                         <Button
                             type="submit"
                             variant={destructive ? 'destructive' : 'default'}
-                            disabled={isPending}
+                            disabled={isSubmitting}
                         >
                             {confirmLabel}
                         </Button>

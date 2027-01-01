@@ -12,6 +12,10 @@ export interface FormErrorSummaryProps {
     readonly errors: Record<string, string | undefined>;
     /** Sections currently rendered, used to resolve labels and ordering. */
     readonly sections?: readonly SectionConfig[];
+    /** Labels from mounted controls when used outside a section-based entity form. */
+    readonly fieldLabels?: ReadonlyMap<string, string>;
+    /** Override the entity summary heading. */
+    readonly title?: string;
     /** Extra classes for the wrapper. */
     readonly className?: string;
     /** Optional focus target for failed submissions. */
@@ -41,12 +45,14 @@ export interface FormErrorSummaryProps {
 export function FormErrorSummary({
     errors,
     sections = [],
+    fieldLabels,
+    title,
     className,
     summaryRef,
     onGoToField
 }: FormErrorSummaryProps) {
     const { t } = useTranslations();
-    const entries = buildFormErrorSummaryEntries({ errors, sections });
+    const entries = buildFormErrorSummaryEntries({ errors, sections, fieldLabels });
 
     if (entries.length === 0) {
         return null;
@@ -63,7 +69,7 @@ export function FormErrorSummary({
         >
             <div className="flex items-center gap-2 font-medium text-destructive text-sm">
                 <AlertCircleIcon className="h-4 w-4 shrink-0" />
-                <span>{t('error.form.error-summary-title')}</span>
+                <span>{title ?? t('error.form.error-summary-title')}</span>
             </div>
 
             <ul className="mt-2 list-disc space-y-1 pl-9 text-destructive text-sm">

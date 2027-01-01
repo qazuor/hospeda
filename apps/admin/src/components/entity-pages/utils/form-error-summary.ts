@@ -46,6 +46,8 @@ export interface BuildFormErrorSummaryEntriesInput {
     readonly errors: Record<string, string | undefined>;
     /** Sections currently rendered, used to resolve labels and ordering. */
     readonly sections?: readonly SectionConfig[];
+    /** Exact labels of mounted controls for dialogs without entity sections. */
+    readonly fieldLabels?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -129,9 +131,10 @@ function resolveDeclaredField(field: string, declared: readonly string[]): strin
  */
 export function buildFormErrorSummaryEntries({
     errors,
-    sections = []
+    sections = [],
+    fieldLabels
 }: BuildFormErrorSummaryEntriesInput): readonly FormErrorSummaryEntry[] {
-    const labels = collectFieldLabels(sections);
+    const labels = fieldLabels ?? collectFieldLabels(sections);
     const declared = [...labels.keys()];
 
     const present = Object.entries(errors).filter(
@@ -145,7 +148,7 @@ export function buildFormErrorSummaryEntries({
         if (index !== -1) return index;
 
         const parts = field.split('.');
-        for (let i = parts.length - 1; i > 0; i--) {
+        for (let i = parts.length - 1; !fieldLabels && i > 0; i--) {
             const parentIndex = declared.indexOf(parts.slice(0, i).join('.'));
             if (parentIndex !== -1) return parentIndex;
         }
@@ -158,7 +161,13 @@ export function buildFormErrorSummaryEntries({
         .sort((a, b) => rank(a.field) - rank(b.field) || a.position - b.position)
         .map(({ field, message }) => {
             const declaredField =
-                field === FORM_ERROR_KEY ? undefined : resolveDeclaredField(field, declared);
+                field === FORM_ERROR_KEY
+                    ? undefined
+                    : fieldLabels
+                      ? fieldLabels.has(field)
+                          ? field
+                          : undefined
+                      : resolveDeclaredField(field, declared);
             return {
                 field,
                 ...(field === FORM_ERROR_KEY ? {} : { label: resolveFieldLabel(field, labels) }),

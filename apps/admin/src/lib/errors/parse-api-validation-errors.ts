@@ -119,6 +119,8 @@ export interface ParseApiValidationErrorsInput {
      * @param params - interpolation params such as `{ min: 2 }`
      */
     readonly t: (key: string, params?: Record<string, unknown>) => string;
+    /** Localized fallback instead of exposing server prose when a key is missing. */
+    readonly untranslatedMessage?: string;
 }
 
 /**
@@ -142,7 +144,8 @@ export interface ParseApiValidationErrorsInput {
  */
 function resolveDetailMessage(
     detail: ApiValidationDetail,
-    t: (key: string, params?: Record<string, unknown>) => string
+    t: (key: string, params?: Record<string, unknown>) => string,
+    untranslatedMessage?: string
 ): string {
     const keys = detail.params?.keys;
     if (detail.code === 'UNRECOGNIZED_KEYS' && Array.isArray(keys)) {
@@ -162,7 +165,7 @@ function resolveDetailMessage(
         return resolved;
     }
 
-    return detail.userFriendlyMessage || detail.messageKey;
+    return untranslatedMessage ?? (detail.userFriendlyMessage || detail.messageKey);
 }
 
 /**
@@ -186,7 +189,8 @@ function resolveDetailMessage(
  */
 export function parseApiValidationErrors({
     error,
-    t
+    t,
+    untranslatedMessage
 }: ParseApiValidationErrorsInput): Record<string, string> {
     const parsed = ApiValidationErrorSchema.safeParse(error);
 
@@ -199,7 +203,7 @@ export function parseApiValidationErrors({
 
         for (const detail of details) {
             const field = detail.field || '_form';
-            const message = resolveDetailMessage(detail, t);
+            const message = resolveDetailMessage(detail, t, untranslatedMessage);
             const previous = fieldErrors.get(field);
             fieldErrors.set(
                 field,
