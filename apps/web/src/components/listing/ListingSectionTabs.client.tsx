@@ -19,7 +19,11 @@ import {
 } from '@/lib/listing-contact/listing-contact-price';
 import { scrollToListingSection } from '@/lib/listing-detail/section-scroll';
 import { readStickyOffset, SECTION_SCROLL_GAP_PX } from '@/lib/listing-detail/sticky-offset';
-import { getListingSectionTabLabelKey, listingSectionKeySchema } from '@/lib/listing-section-tabs';
+import {
+    getListingSectionTabLabelKey,
+    LISTING_SECTION_IDS,
+    listingSectionKeySchema
+} from '@/lib/listing-section-tabs';
 import { syncTabScrollFade } from '@/lib/ui/tab-scroll-fade';
 import { ListingContactActions } from './contact/ListingContactActions';
 import styles from './ListingSectionTabs.module.css';
@@ -32,7 +36,9 @@ const propsSchema = z
                     .object({
                         key: listingSectionKeySchema,
                         id: z.string().min(1),
-                        hideOnDesktop: z.boolean()
+                        hideOnDesktop: z.boolean(),
+                        /** Server-written label; wins over the one of the key. */
+                        label: z.string().min(1).optional()
                     })
                     .readonly()
             )
@@ -174,7 +180,11 @@ export function ListingSectionTabs(props: ListingSectionTabsProps) {
                     if (entry.isIntersecting) inBand.add(entry.target.id);
                     else inBand.delete(entry.target.id);
                 }
-                const first = targets.find((target) => inBand.has(target.id));
+                // The unit cards sit inside the details slot: while both are in the band,
+                // the visitor is on the cards (HOS-55).
+                const first = inBand.has(LISTING_SECTION_IDS.units)
+                    ? targets.find((target) => target.id === LISTING_SECTION_IDS.units)
+                    : targets.find((target) => inBand.has(target.id));
                 if (first) setActiveId(first.id);
             },
             // The band runs from just under the sticky bars to ~45% of the viewport.
@@ -280,9 +290,10 @@ export function ListingSectionTabs(props: ListingSectionTabsProps) {
                             aria-current={activeId === tab.id ? 'location' : undefined}
                             onClick={(event) => handleClick({ event, id: tab.id })}
                         >
-                            {t(
-                                `accommodations.detail.sectionTabs.${getListingSectionTabLabelKey({ key: tab.key, vertical })}`
-                            )}
+                            {tab.label ??
+                                t(
+                                    `accommodations.detail.sectionTabs.${getListingSectionTabLabelKey({ key: tab.key, vertical })}`
+                                )}
                             {tab.key === 'reviews' && parsed.data.reviewCount
                                 ? ` (${parsed.data.reviewCount})`
                                 : null}

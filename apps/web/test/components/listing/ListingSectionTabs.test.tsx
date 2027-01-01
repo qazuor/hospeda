@@ -155,6 +155,35 @@ describe('ListingSectionTabs', () => {
         expect(sectionObserver.observed.map((element) => element.id)).toContain('listing-reviews');
     });
 
+    it('shows the server label and prefers the cards over the slot that holds them (HOS-55)', () => {
+        const withUnits = buildListingSectionTabs({
+            present: { details: true, units: true },
+            labels: { units: 'Cabañas' }
+        });
+        const cards = document.createElement('section');
+        cards.id = 'unidades';
+        cards.getClientRects = () => [{}] as unknown as DOMRectList;
+        document.getElementById('listing-details')?.append(cards);
+        render(
+            <ListingSectionTabs
+                {...props}
+                tabs={withUnits}
+            />
+        );
+        const observer = observers.filter((o) => o.options?.rootMargin?.includes('-55%')).at(-1);
+
+        act(() => {
+            observer?.callback(
+                observer.observed.map((target) => ({ target, isIntersecting: true }))
+            );
+        });
+
+        expect(screen.getByRole('link', { name: 'Cabañas' })).toHaveAttribute(
+            'aria-current',
+            'location'
+        );
+    });
+
     it('observes only sections laid out in the current layout', () => {
         const host = document.getElementById('listing-host');
         if (!host) throw new Error('Missing host section');
