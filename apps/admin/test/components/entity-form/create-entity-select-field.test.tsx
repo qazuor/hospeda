@@ -80,9 +80,8 @@ describe.each(PICKERS)('$name', ({ name, Field, base }) => {
             if (url.pathname === `${base}/options`) {
                 const query = url.searchParams.get('q') ?? '';
                 const items = ROWS.filter((row) => row.label.includes(query));
-                return {
-                    data: { data: { items: items.slice(0, Number(url.searchParams.get('limit'))) } }
-                };
+                const payload = { items: items.slice(0, Number(url.searchParams.get('limit'))) };
+                return { data: base.endsWith('/destinations') ? { data: payload } : payload };
             }
             const stored = { id: 'id-140', name: 'Opción 140' };
             if (url.pathname === `${base}/batch`) return { data: { data: [stored] } };

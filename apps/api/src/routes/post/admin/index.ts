@@ -14,6 +14,7 @@ import { adminHardDeletePostRoute } from './hardDelete';
 import { adminSetPostLifecycleStateRoute } from './lifecycleState';
 import { adminListPostsRoute } from './list';
 import { adminModeratePostRoute } from './moderate';
+import { adminPostOptionsRoute } from './options';
 import { adminPatchPostRoute } from './patch';
 import { adminSetPostPublishStateRoute } from './publishState';
 import { adminRemovePostMediaRoute } from './removeMedia';
@@ -37,6 +38,9 @@ app.route('/', adminPostTrendRoute);
 
 // POST / - Create post
 app.route('/', adminCreatePostRoute);
+
+// GET /options - Selector lookup; must stay before /:id
+app.route('/', adminPostOptionsRoute);
 
 // GET /:id - Get by ID
 app.route('/', adminGetPostByIdRoute);
