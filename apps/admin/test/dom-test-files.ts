@@ -62,6 +62,9 @@ export const DOM_TEST_FILES: readonly string[] = [
     'test/hooks/use-visible-sidebar-items.test.ts',
     'test/lib/analytics/umami-client.test.ts',
     'test/lib/analytics/umami-first-pageview.test.ts',
+    'test/lib/api/query-client.reporting.test.ts',
+    'test/lib/api/query-client.test.ts',
+    'test/lib/errors/error-reporter.privacy.test.ts',
     'test/lib/errors/parse-api-validation-errors.messages.test.ts',
     'test/lib/sentry/sentry.config.test.ts',
     'test/router.csp-nonce.test.ts'
