@@ -15,7 +15,7 @@
 
 import { createFileRoute } from '@tanstack/react-router';
 import { AccommodationSubTabLayout } from '@/features/accommodations/components/AccommodationSubTabLayout';
-import { GalleryManager } from '@/features/accommodations/components/GalleryManager';
+import { AccommodationGallery } from '@/features/accommodations/components/gallery/AccommodationGallery';
 import { useAccommodationQuery } from '@/features/accommodations/hooks/useAccommodationQuery';
 
 export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id_/gallery')({
@@ -32,8 +32,9 @@ function AccommodationGalleryPage() {
             entityName={accommodation?.name}
         >
             <div className="rounded-lg border bg-card p-6">
-                <GalleryManager
+                <AccommodationGallery
                     accommodationId={id}
+                    family={accommodation?.family}
                     entityName={accommodation?.name}
                     isEntityLoading={isAccommodationLoading}
                 />

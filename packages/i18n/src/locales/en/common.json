@@ -246,7 +246,7 @@
         "FAMILY_HAS_NO_UNITS": "This listing does not allow groups.",
         "FAMILY_NOT_AVAILABLE": "This feature is not available for your account yet.",
         "BED_SALE_REQUIRES_HOTEL": "Bed sales are only available for hotels.",
-        "UNIT_PHOTO_CANNOT_BE_COVER": "A group photo cannot be the listing cover.",
+        "UNIT_PHOTO_CANNOT_BE_COVER": "A photo of a unit group or of a common area cannot be the listing cover.",
         "CALENDAR_SELF_IMPORT": "You cannot import a calendar exported from Hospeda.",
         "UNIT_GROUP_NOT_IN_LISTING": "That group does not belong to this listing.",
         "CONVERSION_ADDRESS_MISMATCH": "The listings must share the same address to be converted.",

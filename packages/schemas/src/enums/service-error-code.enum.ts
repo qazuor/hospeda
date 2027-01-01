@@ -261,7 +261,7 @@ export enum ServiceErrorCode {
     FAMILY_NOT_AVAILABLE = 'FAMILY_NOT_AVAILABLE',
     /** Selling beds outside a hotel. HTTP 422. */
     BED_SALE_REQUIRES_HOTEL = 'BED_SALE_REQUIRES_HOTEL',
-    /** A group photo cannot be the listing cover. HTTP 422. */
+    /** A photo of a unit group or of a common area cannot be the listing cover. HTTP 422. */
     UNIT_PHOTO_CANNOT_BE_COVER = 'UNIT_PHOTO_CANNOT_BE_COVER',
     /** Importing our own calendar export. HTTP 422. */
     CALENDAR_SELF_IMPORT = 'CALENDAR_SELF_IMPORT',

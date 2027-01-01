@@ -23,6 +23,7 @@ import {
     CommonAreaInputSchema,
     type CommonAreaPatch,
     CommonAreaPatchSchema,
+    MAX_COMMON_AREAS_PER_LISTING,
     ServiceErrorCode
 } from '@repo/schemas';
 import { z } from 'zod';
@@ -34,9 +35,6 @@ import { canReadUnits } from './accommodation-unit-read.service';
 import { lockCommonArea, readPhotoCommonAreaId } from './photo-owner';
 import { lockUnitListing, unitRefusal } from './unit-listing-lock';
 import { runUnitChange } from './unit-post-commit';
-
-/** The most live common areas a listing may have. */
-export const MAX_COMMON_AREAS_PER_LISTING = 30;
 
 /** The most photos one read of the model returns. */
 const MAX_PHOTOS_READ = 200;

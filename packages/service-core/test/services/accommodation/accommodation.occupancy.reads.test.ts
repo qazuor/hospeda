@@ -408,11 +408,17 @@ describe('getPublicOccupancyForAccommodation', () => {
 // Listings with several units (HOS-4090)
 // ---------------------------------------------------------------------------
 
-describe.each(['COMPLEX', 'HOTEL'] as const)('reads of a %s listing (HOS-4090)', (family) => {
+describe.each([
+    ['COMPLEX', 'its owner', getOwnerOccupancyForAccommodation, ownerActor],
+    ['HOTEL', 'its owner', getOwnerOccupancyForAccommodation, ownerActor],
+    // HOS-4048: the panel reads under the same rule.
+    ['COMPLEX', 'the team', getAdminOccupancyForAccommodation, viewerActor],
+    ['HOTEL', 'the team', getAdminOccupancyForAccommodation, viewerActor]
+] as const)('reads of a %s listing by %s (HOS-4090)', (family, _reader, readOccupancy, actor) => {
     const UNIT_ID = 'unit-coral';
     const read = (range: { from?: string; to?: string }) =>
-        getOwnerOccupancyForAccommodation({
-            actor: ownerActor,
+        readOccupancy({
+            actor,
             accommodationId: ACCOMMODATION_ID,
             ...range
         });
@@ -472,8 +478,13 @@ describe('reads of a common listing do not change (HOS-4090)', () => {
             accommodationId: ACCOMMODATION_ID,
             ...range
         });
+        await getAdminOccupancyForAccommodation({
+            actor: viewerActor,
+            accommodationId: ACCOMMODATION_ID,
+            ...range
+        });
         await getPublicOccupancyForAccommodation({ accommodationId: ACCOMMODATION_ID, ...range });
-        expect(mockFindByAccommodationAndRange).toHaveBeenCalledTimes(2);
+        expect(mockFindByAccommodationAndRange).toHaveBeenCalledTimes(3);
         expect(mockFindFullyOccupiedDates).not.toHaveBeenCalled();
     });
 });

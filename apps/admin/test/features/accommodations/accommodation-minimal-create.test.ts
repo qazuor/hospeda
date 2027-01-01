@@ -112,7 +112,11 @@ describe('accommodation minimal create (HOS-3886)', () => {
             resolve(__dirname, '../../../src/routes/_authed/catalogo/alojamientos/new.tsx'),
             'utf8'
         );
-        expect(routeSrc).toContain('zodSchema={AccommodationCreateInputSchema}');
+        expect(routeSrc).toContain('zodSchema={CREATE_SCHEMA}');
+        // The schema of the route, with the rule the service adds about the category (HOS-4048).
+        expect(routeSrc).toMatch(
+            /CREATE_SCHEMA = withFamilyCreateRule\(\{\s*schema: AccommodationCreateInputSchema,/
+        );
         expect(routeSrc).not.toContain('AccommodationCreateDraftHttpSchema');
     });
 });

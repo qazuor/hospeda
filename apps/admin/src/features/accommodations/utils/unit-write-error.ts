@@ -6,10 +6,12 @@ import { isApiError } from '@/lib/errors';
 /** What the panel found out by itself, by the name of its text. */
 export type UnitWriteErrorKind =
     | 'offline'
+    | 'listUnread'
     | 'notAdded'
     | 'unconfirmedAddition'
     | 'groupAlreadyCreated'
-    | 'unitsAlreadyAdded';
+    | 'unitsAlreadyAdded'
+    | 'areaAlreadyCreated';
 
 /** A write that failed for something the panel checked, not for a refusal of the API. */
 export class UnitWriteError extends Error {

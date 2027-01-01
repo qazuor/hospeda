@@ -1,5 +1,10 @@
 import { useTranslations } from '@repo/i18n';
-import { AccommodationTypeEnum, EntitlementKeyEnum, PermissionEnum } from '@repo/schemas';
+import {
+    ACCOMMODATION_TYPES_BY_FAMILY,
+    AccommodationTypeEnum,
+    EntitlementKeyEnum,
+    PermissionEnum
+} from '@repo/schemas';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import type { SectionConfig } from '@/components/entity-form/types/section-config.types';
@@ -30,17 +35,22 @@ export const useAccommodationPage = (entityId: string) => {
     const updateMutation = useUpdateAccommodationMutation(entityId);
     const accommodationTypeOptions = useAccommodationTypeOptions(AccommodationTypeEnum);
 
+    // HOS-55: a complex or hotel only takes the classes of its category. A common listing may keep
+    // a class from before the categories existed, so it is offered all of them, as always.
+    const family = query.data?.family;
+    const typeOptions = useMemo(() => {
+        if (!family || family === 'SINGLE') return accommodationTypeOptions;
+        const types = ACCOMMODATION_TYPES_BY_FAMILY[family];
+        return accommodationTypeOptions.filter(({ value }) => types.some((type) => type === value));
+    }, [accommodationTypeOptions, family]);
+
     // SPEC-198: AI text-improve entitlement gate
     const { has: hasEntitlement } = useEffectiveSet();
     const canUseAiTextImprove = hasEntitlement(EntitlementKeyEnum.AI_TEXT_IMPROVE);
 
     // ✅ CONFIGURACIÓN CONSOLIDADA
     const entityConfig = useMemo(() => {
-        const consolidatedConfig = createAccommodationConsolidatedConfig(
-            t,
-            accommodationTypeOptions,
-            entityId
-        );
+        const consolidatedConfig = createAccommodationConsolidatedConfig(t, typeOptions, entityId);
 
         const viewSections = filterSectionsByMode(consolidatedConfig.sections, 'view');
         const editSections = filterSectionsByMode(consolidatedConfig.sections, 'edit');
@@ -50,7 +60,7 @@ export const useAccommodationPage = (entityId: string) => {
             editSections,
             metadata: consolidatedConfig.metadata
         };
-    }, [accommodationTypeOptions, t, entityId]);
+    }, [typeOptions, t, entityId]);
 
     // Permissions configuration - static
     const permissions = useMemo(

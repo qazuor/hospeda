@@ -11,8 +11,17 @@ const UNITS_TAB: TabConfig = {
     permissions: [PermissionEnum.ACCOMMODATION_VIEW_ALL]
 };
 
+/** The tab of the common areas of a complex or hotel (HOS-55). */
+const COMMON_AREAS_TAB: TabConfig = {
+    id: 'common-areas',
+    label: 'Áreas comunes',
+    labelKey: 'admin-tabs.commonAreas',
+    href: '/common-areas',
+    permissions: [PermissionEnum.ACCOMMODATION_VIEW_ALL]
+};
+
 /**
- * The tabs of an accommodation. Only a complex or hotel has units: a common listing, or one that is
+ * The tabs of an accommodation. Only a complex or hotel has units and common areas: a common listing, or one that is
  * still loading, keeps exactly the usual ones.
  *
  * @param input.family - What the listing is
@@ -25,5 +34,6 @@ export function getAccommodationTabs({
 }): TabConfig[] {
     if (!family || family === 'SINGLE') return accommodationTabs;
     const [overview, ...rest] = accommodationTabs;
-    return overview ? [overview, UNITS_TAB, ...rest] : [UNITS_TAB];
+    const own = [UNITS_TAB, COMMON_AREAS_TAB];
+    return overview ? [overview, ...own, ...rest] : own;
 }

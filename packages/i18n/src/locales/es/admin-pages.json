@@ -1547,7 +1547,8 @@
                 "notAdded": "No se pudo guardar. Revisamos la lista y no se agregó nada. Probá de nuevo.",
                 "unconfirmedAddition": "No pudimos confirmar si se guardó. Si guardás otra vez, antes revisamos la lista para no repetirlo.",
                 "groupAlreadyCreated": "El intento anterior sí se guardó: el grupo {{name}} ya está en la lista. Cerrá este formulario y editalo desde ahí.",
-                "unitsAlreadyAdded": "El grupo ya tiene unidades nuevas de un intento anterior. Cantidad: {{count}}. Cerrá esta ventana y revisá la lista antes de agregar más."
+                "unitsAlreadyAdded": "El grupo ya tiene unidades nuevas de un intento anterior. Cantidad: {{count}}. Cerrá esta ventana y revisá la lista antes de agregar más.",
+                "listUnread": "No pudimos leer la lista actual, así que no se envió nada. Probá de nuevo."
             },
             "refreshError": "No pudimos actualizar las unidades. Lo que ves puede ser viejo."
         },
@@ -1602,6 +1603,7 @@
             "noNote": "Sin nota",
             "columns": {
                 "date": "Fecha",
+                "unit": "Unidad",
                 "source": "Origen",
                 "note": "Nota"
             },
@@ -1611,6 +1613,111 @@
                 "AIRBNB": "Airbnb",
                 "BOOKING": "Booking.com",
                 "OTHER": "Otro (iCal)"
+            },
+            "units": {
+                "label": "Unidad",
+                "all": "Todas",
+                "none": "Sin unidad asignada",
+                "unknown": "Unidad que ya no está en la ficha",
+                "inGroup": "{{name}} ({{group}})",
+                "namesError": "No pudimos cargar los nombres de las unidades. Las fechas son las actuales.",
+                "previousMonth": "Mes anterior",
+                "nextMonth": "Mes siguiente",
+                "emptyMonth": "No hay fechas ocupadas este mes.",
+                "emptyUnit": "Esta unidad no tiene fechas ocupadas este mes.",
+                "unnamed": "Unidad sin identificar"
+            }
+        },
+        "commonAreas": {
+            "title": "Áreas comunes",
+            "subtitle": "Los espacios que comparten las unidades. El baño y la cocina compartidos van acá.",
+            "empty": "Esta ficha todavía no tiene áreas comunes cargadas.",
+            "notMultiple": "Esta ficha es un alojamiento común y no tiene áreas comunes.",
+            "loadError": "No pudimos cargar las áreas comunes.",
+            "refreshError": "No pudimos actualizar las áreas comunes. Lo que ves puede ser viejo.",
+            "readOnly": "Podés ver las áreas comunes, pero no tenés permiso para cambiarlas.",
+            "stateBlocksEdit": "En el estado actual de la ficha no se pueden cambiar las áreas comunes.",
+            "full": "La ficha llegó al máximo de {{max}} áreas comunes. Para agregar otra, eliminá una.",
+            "included": "Incluida",
+            "paidExtra": "Con costo aparte",
+            "scheduleOf": "Horario: {{schedule}}",
+            "photoCount_one": "{{count}} foto",
+            "photoCount_other": "{{count}} fotos",
+            "kinds": {
+                "POOL": "Pileta",
+                "BARBECUE": "Parrilla o quincho",
+                "GARDEN": "Jardín",
+                "PLAYGROUND": "Juegos infantiles",
+                "KITCHEN": "Cocina compartida",
+                "DINING_ROOM": "Comedor",
+                "LIVING_ROOM": "Sala de estar",
+                "BATHROOM": "Baño compartido",
+                "LAUNDRY": "Lavadero",
+                "PARKING": "Estacionamiento",
+                "GYM": "Gimnasio",
+                "SPA": "Spa",
+                "GAMES_ROOM": "Sala de juegos",
+                "COWORKING": "Espacio de trabajo",
+                "BEACH": "Playa",
+                "OTHER": "Otra"
+            },
+            "actions": {
+                "add": "Agregar área",
+                "edit": "Editar",
+                "editNamed": "Editar {{name}}",
+                "delete": "Eliminar",
+                "deleteNamed": "Eliminar {{name}}"
+            },
+            "done": {
+                "saved": "Guardamos los cambios del área.",
+                "created": "Creamos el área.",
+                "deleted": "Eliminamos el área."
+            },
+            "form": {
+                "createTitle": "Agregar área común",
+                "editTitle": "Editar área común",
+                "description": "Se ve en la ficha pública, después de las comodidades.",
+                "kind": "Qué es",
+                "chooseKind": "Elegí una opción",
+                "name": "Nombre",
+                "details": "Descripción (opcional)",
+                "schedule": "Horario (opcional)",
+                "scheduleHint": "Por ejemplo: de 9 a 21.",
+                "isPaidExtra": "Se paga aparte"
+            },
+            "delete": {
+                "title": "Eliminar {{name}}",
+                "noPhotos": "El área deja de verse en la ficha. No tiene fotos.",
+                "photos_one": "El área deja de verse en la ficha. Su foto no se borra: queda en la galería general, en el mismo lugar.",
+                "photos_other": "El área deja de verse en la ficha. Sus {{count}} fotos no se borran: quedan en la galería general, en el mismo orden."
+            },
+            "errors": {
+                "unconfirmed": "No pudimos confirmar si el cambio se guardó. Mirá la lista antes de repetirlo.",
+                "notSaved": "No se pudo guardar. Revisamos la lista y no cambió nada. Probá de nuevo.",
+                "areaAlreadyCreated": "El intento anterior sí se guardó: el área {{name}} ya está en la lista. Cerrá este formulario y editala desde ahí.",
+                "stale": "Alguien cambió esta área mientras la editabas. Cargá la última versión para seguir.",
+                "gone": "Esta área o la ficha ya no existen. Cerrá esta ventana y mirá la lista actualizada.",
+                "forbidden": "No tenés permiso para cambiar las áreas de esta ficha. No se guardó nada: pedile el permiso a quien administra el equipo.",
+                "fields": "Revisá los campos marcados."
+            }
+        },
+        "family": {
+            "label": "Categoría",
+            "readOnly": "No se cambia desde acá: pasar una ficha de una categoría a otra es una conversión.",
+            "noun": "Cómo se llaman las unidades",
+            "nounHint": "Esa palabra aparece en la ficha, en el calendario y en las estadísticas. Se guarda aparte del resto del formulario.",
+            "nounReadOnly": "Esa palabra aparece en la ficha, en el calendario y en las estadísticas.",
+            "nounPlaceholder": "Elegí una palabra",
+            "saveNoun": "Guardar palabra",
+            "savingNoun": "Guardando...",
+            "nounSaved": "Guardamos la palabra de las unidades.",
+            "notAvailable": "Este dueño no puede tener complejos ni hoteles por ahora. Dejá la categoría Alojamiento o elegí otro dueño.",
+            "availability": {
+                "noOwner": "Para ver si se puede crear un complejo o un hotel, primero elegí el propietario.",
+                "checking": "Estamos viendo si este propietario puede tener un complejo o un hotel.",
+                "unknown": "No pudimos ver si este propietario puede tener un complejo o un hotel. Volvemos a probar en unos segundos.",
+                "unavailable": "Este propietario solo puede tener alojamientos comunes por ahora.",
+                "available": "Un complejo o un hotel reúne varias unidades en una sola ficha. Después no se cambia desde la edición."
             }
         }
     },
@@ -2176,6 +2283,33 @@
             "errors": {
                 "saveFailed": "No se pudieron guardar los textos. Intentá de nuevo."
             }
+        },
+        "owner": {
+            "label": "Ver fotos de",
+            "general": "Galería general",
+            "groups": "Grupos de unidades",
+            "areas": "Áreas comunes",
+            "loadError": "No pudimos cargar los grupos y las áreas. Solo se ve la galería general.",
+            "areaTitle": "Fotos de {{name}}",
+            "groupTitle": "Fotos del grupo {{name}}",
+            "areaHint": "También se ven en la galería general. Ninguna puede ser la portada de la ficha mientras sea de un área.",
+            "groupHint": "La primera foto es la portada del grupo. Ninguna puede ser la portada de la ficha.",
+            "groupUpload": "Desde el panel todavía no se pueden subir fotos de un grupo.",
+            "ofArea": "Área: {{name}}",
+            "empty": "Todavía no hay fotos acá.",
+            "readOnly": "Podés ver estas fotos, pero no tenés permiso para cambiarlas."
+        },
+        "order": {
+            "moveBack": "Mover antes la foto {{position}}",
+            "moveForward": "Mover después la foto {{position}}",
+            "save": "Guardar orden",
+            "saving": "Guardando...",
+            "discard": "Descartar",
+            "pending": "Cambiaste el orden y todavía no se guardó.",
+            "leave": "Guardá o descartá el orden antes de ver otras fotos.",
+            "saved": "Guardamos el orden.",
+            "changed": "Las fotos cambiaron mientras las ordenabas. Cargamos la lista actual: ordenalas de nuevo.",
+            "unconfirmed": "No pudimos confirmar si el orden se guardó. Actualizá la lista antes de repetirlo."
         }
     },
     "allianceLeadUnresolved": "Sin resolver",
