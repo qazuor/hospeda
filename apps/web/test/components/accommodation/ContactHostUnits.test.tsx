@@ -298,6 +298,8 @@ describe('the contact panel of a complex', () => {
             />
         );
         const panel = openWith({ guests: 8, items: TWO_CORAL });
+        // The panel takes focus two frames after opening: let it settle before moving focus again.
+        await waitFor(() => expect(panel.getByRole('region', { name: 'Consultar' })).toHaveFocus());
         write(panel, 'Mi consulta');
 
         await send(panel, respond(422, { error: { code: 'UNIT_GROUP_NOT_IN_LISTING' } }));
