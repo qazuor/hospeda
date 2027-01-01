@@ -59,7 +59,8 @@ describe('AgreementRealignBlock AC-6.12', () => {
                     finish = resolve;
                 })
         );
-        show(true);
+        const { client } = show(true);
+        const invalidate = vi.spyOn(client, 'invalidateQueries');
         fireEvent.click(screen.getByRole('button', { name: 'Realinear verticales' }));
         const confirm = screen.getByRole('button', { name: 'Confirmar' });
         fireEvent.click(confirm);
@@ -77,5 +78,9 @@ describe('AgreementRealignBlock AC-6.12', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'No se permite actuar sobre un acuerdo propio.'
         );
+        expect(invalidate).toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Realinear verticales' }));
+        expect(screen.queryByRole('alert')).toBeNull();
     });
 });

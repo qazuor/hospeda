@@ -75,7 +75,8 @@ export function useAgreementMutations({ agreementId }: { readonly agreementId: s
                     schema: AgreementEndResponseSchema
                 })
             ).data,
-        onSuccess: invalidate,
+        // A refusal or a lost answer means the page is out of date too.
+        onSettled: invalidate,
         meta: SHOWN_INLINE
     });
     const realign = useMutation({
@@ -87,7 +88,8 @@ export function useAgreementMutations({ agreementId }: { readonly agreementId: s
                     schema: AgreementRealignResponseSchema
                 })
             ).data,
-        onSuccess: invalidate,
+        // A refusal or a lost answer means the page is out of date too.
+        onSettled: invalidate,
         meta: SHOWN_INLINE
     });
     return { claimLink, revokeLink, issueLink, end, realign };

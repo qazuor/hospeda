@@ -95,7 +95,8 @@ describe('AgreementDetailScreen', () => {
             status: 'ACTIVE',
             nextChargeAt: null,
             graceEndsAt: null,
-            serviceEndsAt: null
+            serviceEndsAt: null,
+            endsIfScheduledAt: null
         };
         detail.children = [
             {
@@ -132,17 +133,16 @@ describe('AgreementDetailScreen', () => {
             status: 'CANCEL_SCHEDULED',
             nextChargeAt: null,
             graceEndsAt: null,
-            serviceEndsAt: '2027-02-01T03:00:00Z'
+            serviceEndsAt: '2027-02-01T03:00:00Z',
+            endsIfScheduledAt: null
         };
         query.mockReturnValue({ data: detail });
         show();
         if (action === 'reoffer') {
-            expect(screen.getByText(/Ya podés ofrecer otro acuerdo con tarjeta/)).toBeVisible();
+            expect(screen.getByText(/ya podés ofrecerle un acuerdo con tarjeta/)).toBeVisible();
         } else {
             fireEvent.click(screen.getByRole('button', { name: 'Terminar acuerdo' }));
-            expect(
-                screen.getByRole('radio', { name: 'Al terminar el período pagado' })
-            ).toBeVisible();
+            expect(screen.getByRole('radio', { name: 'Ahora' })).toBeVisible();
             expect(screen.getByText('Fin del servicio: 01/02/2027')).toBeVisible();
         }
     });

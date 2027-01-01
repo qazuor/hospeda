@@ -134,6 +134,7 @@ function AgreementDetail({ agreementId }: { readonly agreementId: string }) {
             )}
             {current?.paymentMethod === 'MANUAL' && (
                 <AgreementPaymentsBlock
+                    key={`payments-${agreementId}`}
                     detail={detail}
                     paymentMethod={current.paymentMethod}
                 />

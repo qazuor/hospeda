@@ -39,7 +39,12 @@ export function AgreementRealignBlock({
     return (
         <section>
             {misaligned && (
-                <Button onClick={() => setOpen(true)}>
+                <Button
+                    onClick={() => {
+                        realign.reset();
+                        setOpen(true);
+                    }}
+                >
                     {t('admin-billing.agreements.realign.title')}
                 </Button>
             )}

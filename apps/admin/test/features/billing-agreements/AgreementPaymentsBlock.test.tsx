@@ -30,7 +30,8 @@ function manualDetail(first = true) {
         status: first ? 'PENDING_AUTHORIZATION' : 'GRACE_PERIOD',
         nextChargeAt: null,
         graceEndsAt: null,
-        serviceEndsAt: null
+        serviceEndsAt: null,
+        endsIfScheduledAt: null
     };
     detail.openInstallment = {
         manualPaymentId: INSTALLMENT,
@@ -125,6 +126,10 @@ describe('AgreementPaymentsBlock', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar registro' }));
         await screen.findByText('Activo');
         await screen.findByText('No hay una cuota abierta.');
+        expect(
+            screen.getByText('Pago registrado. El detalle se actualiza en esta página.')
+        ).toBeVisible();
+        expect(screen.queryByRole('dialog')).toBeNull();
         const post = http.mock.calls
             .map(([request]) => request)
             .find((request) => request.init.method === 'POST');
@@ -178,9 +183,64 @@ describe('AgreementPaymentsBlock', () => {
         const invalidate = vi.spyOn(client, 'invalidateQueries');
         fireEvent.click(screen.getByRole('button', { name: 'Registrar pago' }));
         await screen.findByRole('alert');
+        await waitFor(() => expect(invalidate).toHaveBeenCalled());
         expect(invalidate).toHaveBeenCalledWith({ queryKey: agreementKeys.all });
         expect(screen.getByRole('button', { name: 'Confirmar registro' })).toBeDisabled();
         expect(client.getMutationCache().getAll()[0]?.meta).toEqual({ errorNotice: 'silent' });
+    });
+    it.each([
+        [
+            'a refusal',
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        success: false,
+                        error: { reason: 'MANUAL_PAYMENT_NOT_AWAITING' }
+                    }),
+                    { status: 409 }
+                ),
+            'Esta cuota ya no espera un pago.'
+        ],
+        [
+            'a lost answer',
+            async () => {
+                throw new TypeError('network');
+            },
+            'No se pudo completar'
+        ]
+    ] as const)('keeps %s on screen after the reread closes the installment', async (_name, respond, copy) => {
+        const detail = manualDetail(false);
+        let sent = 0;
+        http.mockImplementation(async ({ url, init }: { url: string; init: RequestInit }) => {
+            if (init.method === 'POST') {
+                sent++;
+                return respond();
+            }
+            if (url.endsWith('/register')) return answer(preview);
+            const next = structuredClone(detail);
+            if (sent) next.openInstallment = null;
+            return answer(next);
+        });
+        show(detail, true);
+        fireEvent.click(screen.getByRole('button', { name: 'Registrar pago' }));
+        const confirm = await screen.findByRole('button', { name: 'Confirmar registro' });
+        await waitFor(() => expect(confirm).toBeEnabled());
+        fireEvent.click(confirm);
+        const dialog = within(await screen.findByRole('dialog'));
+        expect(await dialog.findByText(/La cuota ya no está abierta/)).toBeVisible();
+        expect(dialog.getByRole('alert')).toHaveTextContent(copy);
+        expect(screen.getByRole('button', { name: 'Confirmar registro' })).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(screen.queryByRole('button', { name: 'Registrar pago' })).toBeNull();
+        expect(sent).toBe(1);
+    });
+    it('can be closed while the preview loads', async () => {
+        http.mockImplementation(() => new Promise(() => {}));
+        show();
+        fireEvent.click(screen.getByRole('button', { name: 'Registrar pago' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
     it('waits for preview and sends a registration only once', async () => {
         let finish: (response: Response) => void = () => {};

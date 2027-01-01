@@ -68,16 +68,19 @@ export function AgreementPaymentsBlock({
                         })}
                     </p>
                 ))}
-                {missing.length === 0 &&
-                    installment &&
-                    detail.payer &&
-                    (detail.status === 'OFFERED' || detail.status === 'ACTIVE') && (
-                        <RegisterInstallmentDialog
-                            key={`${detail.payer.subscriptionId}-${installment.manualPaymentId}`}
-                            subscriptionId={detail.payer.subscriptionId}
-                            installment={installment}
-                        />
-                    )}
+                {/* Mounted even without an installment: registering it closes it, and the
+                    answer has to stay on screen. */}
+                {missing.length === 0 && (
+                    <RegisterInstallmentDialog
+                        target={
+                            installment &&
+                            detail.payer &&
+                            (detail.status === 'OFFERED' || detail.status === 'ACTIVE')
+                                ? { subscriptionId: detail.payer.subscriptionId, installment }
+                                : null
+                        }
+                    />
+                )}
             </CardContent>
         </Card>
     );

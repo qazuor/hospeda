@@ -33,12 +33,14 @@ export function AgreementEndDialog({ detail }: { readonly detail: AdminAgreement
     const [open, setOpen] = useState(false);
     const sending = useRef(false);
     const refusal = isApiError(end.error) ? refusalSchema.safeParse(end.error.body) : undefined;
-    const modes = refusal?.success
-        ? refusal.data.error.details.allowedModes
-        : resolveAgreementEndModes({
-              agreementStatus: detail.status,
-              payerStatus: detail.payer?.status ?? null
-          });
+    const scheduled = detail.payer?.status === 'CANCEL_SCHEDULED';
+    // Scheduling an end that is already scheduled changes nothing, so it is not offered.
+    const detailModes = resolveAgreementEndModes({
+        agreementStatus: detail.status,
+        payerStatus: detail.payer?.status ?? null
+    }).filter((mode) => mode !== 'SCHEDULED' || !scheduled);
+    const modes = refusal?.success ? refusal.data.error.details.allowedModes : detailModes;
+    const endsAt = end.data?.serviceEndsAt ?? (scheduled ? detail.payer?.serviceEndsAt : null);
     const form = useForm({
         defaultValues: { mode: 'SCHEDULED' as 'SCHEDULED' | 'IMMEDIATE' },
         onSubmit: async ({ value }) => {
@@ -64,11 +66,12 @@ export function AgreementEndDialog({ detail }: { readonly detail: AdminAgreement
     });
     return (
         <section className="space-y-3">
-            {modes.length > 0 && (
+            {detailModes.length > 0 && (
                 <Button
                     variant="destructive"
                     onClick={() => {
-                        form.reset({ mode: modes[0] ?? 'IMMEDIATE' });
+                        end.reset();
+                        form.reset({ mode: detailModes[0] ?? 'IMMEDIATE' });
                         setOpen(true);
                     }}
                 >
@@ -76,16 +79,14 @@ export function AgreementEndDialog({ detail }: { readonly detail: AdminAgreement
                 </Button>
             )}
             {detail.status === 'OFFERED' && <p>{t('admin-billing.agreements.end.withdraw')}</p>}
-            {end.data && (
+            {endsAt && (
                 <p role="status">
                     {t('admin-billing.agreements.end.endsAt', {
-                        date: formatAgreementDay({ date: end.data.serviceEndsAt, locale })
+                        date: formatAgreementDay({ date: endsAt, locale })
                     })}
                 </p>
             )}
-            {detail.payer?.status === 'CANCEL_SCHEDULED' && (
-                <p>{t('admin-billing.agreements.end.reoffer')}</p>
-            )}
+            {scheduled && <p>{t('admin-billing.agreements.end.reoffer')}</p>}
             <Dialog
                 open={open}
                 onOpenChange={handleOpenChange}
@@ -100,7 +101,6 @@ export function AgreementEndDialog({ detail }: { readonly detail: AdminAgreement
                     {end.error && (
                         <p role="alert">{agreementErrorMessage({ error: end.error, t })}</p>
                     )}
-                    {modes.length === 0 && <p>{t('admin-billing.agreements.end.withdraw')}</p>}
                     <form
                         onSubmit={(event) => {
                             event.preventDefault();
@@ -129,27 +129,27 @@ export function AgreementEndDialog({ detail }: { readonly detail: AdminAgreement
                                             {t(`admin-billing.agreements.end.${mode}`)}
                                         </label>
                                     ))}
-                                    <p>
-                                        {t(
-                                            field.state.value === 'IMMEDIATE'
-                                                ? 'admin-billing.agreements.end.immediateWarning'
-                                                : 'admin-billing.agreements.end.scheduledWarning'
-                                        )}
-                                    </p>
-                                    {field.state.value === 'SCHEDULED' && (
+                                    {modes.includes(field.state.value) && (
                                         <p>
-                                            {detail.payer?.serviceEndsAt
-                                                ? t('admin-billing.agreements.end.endsAt', {
-                                                      date: formatAgreementDay({
-                                                          date: detail.payer.serviceEndsAt,
-                                                          locale
-                                                      })
-                                                  })
-                                                : t(
-                                                      'admin-billing.agreements.end.dateAfterConfirmation'
-                                                  )}
+                                            {t(
+                                                field.state.value === 'IMMEDIATE'
+                                                    ? 'admin-billing.agreements.end.immediateWarning'
+                                                    : 'admin-billing.agreements.end.scheduledWarning'
+                                            )}
                                         </p>
                                     )}
+                                    {field.state.value === 'SCHEDULED' &&
+                                        modes.includes('SCHEDULED') &&
+                                        detail.payer?.endsIfScheduledAt && (
+                                            <p>
+                                                {t('admin-billing.agreements.end.endsAt', {
+                                                    date: formatAgreementDay({
+                                                        date: detail.payer.endsIfScheduledAt,
+                                                        locale
+                                                    })
+                                                })}
+                                            </p>
+                                        )}
                                 </fieldset>
                             )}
                         </form.Field>

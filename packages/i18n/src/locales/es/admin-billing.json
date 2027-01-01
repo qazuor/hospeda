@@ -5,6 +5,7 @@
             "confirm": "Confirmar registro",
             "confirmation": "Confirmá sólo si recibiste el pago. El registro genera un recibo y no se puede deshacer desde acá.",
             "registered": "Pago registrado. El detalle se actualiza en esta página.",
+            "noLongerOpen": "La cuota ya no está abierta: puede que el pago ya esté registrado. Revisá el detalle antes de cobrar de nuevo.",
             "previewLoading": "Consultando la vista previa…",
             "period": "Período: del {{start}} al {{end}}",
             "periodStart": "Período desde el {{date}}",
@@ -26,9 +27,8 @@
             "immediateWarning": "El servicio se corta ahora en todas las verticales. No hay reembolso automático.",
             "scheduledWarning": "El servicio continúa hasta el fin del período pagado y después se corta en todas las verticales.",
             "endsAt": "Fin del servicio: {{date}}",
-            "dateAfterConfirmation": "La fecha exacta del fin del período pagado se informa al confirmar.",
             "withdraw": "Si todavía es una oferta, usá «Retirar oferta».",
-            "reoffer": "Ya podés ofrecer otro acuerdo con tarjeta. El cliente podrá autorizarlo cuando termine éste. Para ofrecer uno con pago manual, esperá a que termine."
+            "reoffer": "Si el cliente no tiene otra oferta pendiente, ya podés ofrecerle un acuerdo con tarjeta. Podrá autorizarlo cuando termine éste. Para ofrecer uno con pago manual, esperá a que termine."
         },
         "realign": {
             "title": "Realinear verticales",
@@ -98,6 +98,14 @@
             "ADMINISTRATIVE_ACTION_FORBIDDEN": "No se permite actuar sobre un acuerdo propio.",
             "ACCOUNT_ALREADY_CLAIMED": "El cliente ya activó su cuenta.",
             "AGREEMENT_PROVIDER_READ_FAILED": "No se pudo consultar Mercado Pago. Intentá nuevamente antes de modificar el acuerdo.",
+            "SUBSCRIPTION_NOT_FOUND": "No encontramos el cobro de este acuerdo.",
+            "MANUAL_PAYMENT_NOT_FOUND": "No encontramos esta cuota.",
+            "MANUAL_PAYMENT_NOT_MANUAL": "Este acuerdo no se cobra de forma manual.",
+            "MANUAL_PAYMENT_NOT_AWAITING": "Esta cuota ya no espera un pago.",
+            "MANUAL_PAYMENT_STATE_NOT_ALLOWED": "El estado del acuerdo ya no permite registrar este pago.",
+            "MANUAL_PAYMENT_CONDITION_FAILED": "Cambió algo del acuerdo y este pago no se puede registrar así. Revisá el detalle.",
+            "MANUAL_PAYMENT_COVERAGE_CONFLICT": "El período de esta cuota ya está cubierto por otro pago.",
+            "LOST_RACE": "El acuerdo cambió mientras confirmabas. Revisá el detalle antes de volver a intentar.",
             "AGREEMENT_RESPONSE_REQUIRED": "El cliente tiene una propuesta sin responder. Debe elegir cómo seguir desde Mi cuenta antes de publicar algo que todavía no tenga cubierto. Su cobertura actual sigue igual.",
             "AGREEMENT_NO_LINES": "Agregá al menos una vertical al acuerdo.",
             "AGREEMENT_LINE_NOT_PRIVATE": "Elegí un plan privado para esta vertical.",
