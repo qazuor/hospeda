@@ -40,13 +40,13 @@ export function readListingUnits({
     if (family !== 'COMPLEX' && family !== 'HOTEL') return undefined;
     const unitGroups = readRecords(payload, 'unitGroups').map(
         (group) =>
-            // TYPE-WORKAROUND: public shape minus ids and photos, filled here.
             ({
                 ...group,
                 id: '',
                 photos: [],
                 beds: readRecords(group, 'beds'),
                 amenities: readRecords(group, 'amenities')
+                // TYPE-WORKAROUND: public shape minus ids and photos, filled here.
             }) as unknown as PublicUnitGroup
     );
     // TYPE-WORKAROUND: same as the groups above.
