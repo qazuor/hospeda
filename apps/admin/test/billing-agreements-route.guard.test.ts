@@ -4,6 +4,7 @@ import { validatedConfig } from '@/config/ia/validate';
 import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
 import { Route as DetailRoute } from '@/routes/_authed/clientes/acuerdos/$agreementId.index';
 import { Route as ListRoute } from '@/routes/_authed/clientes/acuerdos/index';
+import { Route as NewRoute } from '@/routes/_authed/clientes/acuerdos/nuevo';
 
 vi.unmock('@tanstack/react-router');
 
@@ -27,6 +28,7 @@ const enterRoute = (route: unknown, permissions: readonly PermissionEnum[]) => {
 
 describe.each([
     ['list', ListRoute],
+    ['new', NewRoute],
     ['detail', DetailRoute]
 ])('agreement %s access (AC-1.2)', (_name, route) => {
     const enter = (permissions: readonly PermissionEnum[]) => enterRoute(route, permissions);

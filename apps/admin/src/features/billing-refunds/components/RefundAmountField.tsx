@@ -23,10 +23,12 @@ export interface RefundAmountFieldProps {
     /** The typed text; the form reads it with `parseMajorToMinor`. */
     readonly value: string;
     readonly onChange: (value: string) => void;
+    /** Lets the surrounding form validate after leaving the amount field. */
+    readonly onBlur?: () => void;
 }
 
 /** Renders the amount input and the amount it stands for, or how to write it. */
-export function RefundAmountField({ label, value, onChange }: RefundAmountFieldProps) {
+export function RefundAmountField({ label, value, onChange, onBlur }: RefundAmountFieldProps) {
     const { t } = useTranslations();
     const id = useId();
     const amountMinor = parseMajorToMinor({ text: value });
@@ -43,6 +45,7 @@ export function RefundAmountField({ label, value, onChange }: RefundAmountFieldP
                 aria-invalid={invalid}
                 aria-describedby={`${id}-hint`}
                 onChange={(event) => onChange(event.target.value)}
+                onBlur={onBlur}
             />
             <p
                 id={`${id}-hint`}

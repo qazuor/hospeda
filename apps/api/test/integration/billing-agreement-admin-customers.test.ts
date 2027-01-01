@@ -56,6 +56,34 @@ afterAll(async () => {
 });
 
 describe('agreement customer endpoints', () => {
+    it.each([
+        'banned',
+        'system'
+    ] as const)('rejects a %s name-search candidate when reading eligibility', async (state) => {
+        const id = crypto.randomUUID();
+        await getDb()
+            .insert(users)
+            .values({
+                id,
+                slug: id,
+                email: `${id}@example.test`,
+                banned: state === 'banned',
+                isSystemAccount: state === 'system'
+            });
+        const response = await app.request(`${base}/customers/${id}/eligibility`, {
+            headers: {
+                'user-agent': 'vitest',
+                'x-mock-actor-id': actorId,
+                'x-mock-actor-role': 'ADMIN',
+                'x-mock-actor-permissions': JSON.stringify([
+                    PermissionEnum.ACCESS_API_ADMIN,
+                    PermissionEnum.BILLING_MANAGE_AGREEMENTS
+                ])
+            }
+        });
+        expect(response.status).toBe(422);
+        expect((await response.json()).error.reason).toBe('AGREEMENT_CUSTOMER_UNAVAILABLE');
+    });
     it('does not log an email attached to a failed database query', async () => {
         const email = `${crypto.randomUUID()}@example.test`;
         const query = vi

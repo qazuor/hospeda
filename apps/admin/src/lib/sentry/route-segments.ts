@@ -19,7 +19,7 @@ const SEGMENTS = `
     cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
     billing-insights categorias oficios patrocinadores patrocinios suscripciones usos
     ajustes avisos bajas consumo conversaciones correos credenciales gasto-whatsapp ia plantillas vista-previa
-    activate activity acuerdos addon-catalog addons admin agreements ai alliance alliance-leads amenidades amenities
+    activate activity acuerdos addon-catalog addons admin agreements ai alliance alliance-leads amenidades amenities nuevo
     analytics ancestors anchors announcements api approve approve-and-provision-partner
     archive assign-owner attendees atracciones attractions audience-count audiences audit audit-log
     audit-logs auth authorization authorization-preview authorize autocomplete backfill ban

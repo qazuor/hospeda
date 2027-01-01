@@ -21,6 +21,7 @@ export const ADMIN_ROUTES = {
         list: '/cuenta/perfil'
     },
     agreements: {
+        create: '/clientes/acuerdos/nuevo',
         list: '/clientes/acuerdos',
         detail: '/clientes/acuerdos/$agreementId',
         settings: '/clientes/acuerdos/ajustes'
