@@ -13,7 +13,7 @@ import {
     type UnitNoticeNamesReader,
     type UnitNoticeNoun
 } from '@repo/notifications';
-import type { UnitNoun } from '@repo/schemas';
+import { PublicationStatusEnum, type UnitNoun } from '@repo/schemas';
 import { readPendingUnitChoice } from '@repo/service-core';
 import { getClock } from '../clock.js';
 import { getListingAccessPorts } from '../listing-access/ports.js';
@@ -44,7 +44,8 @@ export const readUnitNoticeNames: UnitNoticeNamesReader = async ({
                   .select({
                       id: accommodations.id,
                       name: accommodations.name,
-                      unitNoun: accommodations.unitNoun
+                      unitNoun: accommodations.unitNoun,
+                      publicationStatus: accommodations.publicationStatus
                   })
                   .from(accommodations)
                   .where(and(ofOwner, inArray(accommodations.id, [...listingIds])))
@@ -74,7 +75,14 @@ export const readUnitNoticeNames: UnitNoticeNamesReader = async ({
             : [];
     return {
         listings: new Map(
-            listings.map(({ id, name, unitNoun }) => [id, { name, noun: wordOf(unitNoun) }])
+            listings.map(({ id, name, unitNoun, publicationStatus }) => [
+                id,
+                {
+                    name,
+                    noun: wordOf(unitNoun),
+                    isShown: publicationStatus === PublicationStatusEnum.PUBLISHED
+                }
+            ])
         ),
         units: new Map(units.map(({ id, ...unit }) => [id, unit]))
     };

@@ -23,7 +23,7 @@ const namesOf = (
     noun = CABIN,
     outOfService: readonly string[] = []
 ): Names => ({
-    listings: new Map(listings.map((id) => [id, { name: `Complejo ${id}`, noun }])),
+    listings: new Map(listings.map((id) => [id, { name: `Complejo ${id}`, noun, isShown: true }])),
     units: new Map(
         units.map((id) => [
             id,
@@ -103,7 +103,7 @@ describe('units that stayed and units that were stored', () => {
         );
 
         expect(subject).toBe('Guardamos 10 cabañas por el cupo de tu plan');
-        expect(html).toContain('hasta 2 cabañas.');
+        expect(html).toContain('el cupo de tu plan quedó en 2 cabañas.');
         expect(html).toContain('quedó lo que publicaste primero');
         expect(html).toContain('Siguen en tu ficha 2 cabañas:</strong> Unidad k1, Unidad k2.');
         expect(html).toContain(
@@ -147,7 +147,7 @@ describe('units that stayed and units that were stored', () => {
         const { html } = await render(APPLIED, applied({ limit: 0 }, { storedUnitIds: ['s1'] }), {
             names: namesOf(['s1'])
         });
-        expect(html).toContain('Tu plan no permite tener cabañas a la vista.');
+        expect(html).toContain('tu plan quedó sin lugar para cabañas.');
         expect(html).not.toContain('antigüedad');
     });
 
@@ -169,7 +169,7 @@ describe('units that stayed and units that were stored', () => {
     it('escapes what the owner wrote', async () => {
         const { html, subject } = await render(APPLIED, applied({}, { storedUnitIds: ['s1'] }), {
             names: {
-                listings: new Map([['A', { name: '<b>Ficha</b>', noun: CABIN }]]),
+                listings: new Map([['A', { name: '<b>Ficha</b>', noun: CABIN, isShown: true }]]),
                 units: new Map([
                     [
                         's1',
@@ -195,7 +195,7 @@ describe('units that stayed and units that were stored', () => {
             applied({}, { storedUnitIds: ['s1', 'deleted', 'foreign'] }),
             {
                 names: {
-                    listings: new Map([['A', { name: 'Complejo', noun: CABIN }]]),
+                    listings: new Map([['A', { name: 'Complejo', noun: CABIN, isShown: true }]]),
                     units: new Map([
                         [
                             's1',
@@ -276,6 +276,27 @@ describe('units that stayed and units that were stored', () => {
         await expect(
             render(APPLIED, payload, { names: { ...names, units } })
         ).rejects.toBeInstanceOf(OutboxMailObsoleteError);
+    });
+
+    it('claims nothing is shown on a listing hidden after the change', async () => {
+        const names = namesOf(['k1', 'r1', 's1']);
+        const hidden = new Map(
+            [...names.listings].map(([id, one]) => [id, { ...one, isShown: false }])
+        );
+        const { html, subject } = await render(
+            APPLIED,
+            applied(
+                {},
+                { publishedUnitIds: ['k1', 'r1'], returnedUnitIds: ['r1'], storedUnitIds: ['s1'] }
+            ),
+            { names: { ...names, listings: hidden } }
+        );
+        expect(subject).toBe('Guardamos 1 cabaña por el cupo de tu plan');
+        expect(html).toContain('Conserva su lugar 1 cabaña:</strong> Unidad k1.');
+        expect(html).toContain('Recuperó su lugar 1 cabaña:</strong> Unidad r1.');
+        expect(html).toContain('Ahora esta ficha no está publicada.');
+        expect(html).not.toContain('en tu ficha');
+        expect(html).not.toContain('a tu ficha');
     });
 
     it('with every changed unit gone there is nothing to send', async () => {

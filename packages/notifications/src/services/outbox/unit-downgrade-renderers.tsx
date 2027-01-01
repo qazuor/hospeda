@@ -27,7 +27,12 @@ export type UnitNoticeNamesReader = (input: {
 }) => Promise<{
     readonly listings: ReadonlyMap<
         string,
-        { readonly name: string; readonly noun: UnitNoticeNoun }
+        {
+            readonly name: string;
+            readonly noun: UnitNoticeNoun;
+            /** Whether guests see the listing now. */
+            readonly isShown: boolean;
+        }
     >;
     readonly units: ReadonlyMap<
         string,

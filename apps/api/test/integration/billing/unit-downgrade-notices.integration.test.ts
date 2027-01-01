@@ -202,6 +202,14 @@ describe('the email of an applied change', () => {
         const { html } = await render((await mailsOf(ownerId, APPLIED))[0]);
         expect(html).toContain('Siguen en tu ficha 2 cabañas:');
         expect(html).toContain('Se guardó 1 cabaña:');
+
+        await getDb()
+            .update(accommodations)
+            .set({ publicationStatus: 'UNPUBLISHED_BY_BILLING' })
+            .where(eq(accommodations.ownerId, ownerId));
+        const late = await render((await mailsOf(ownerId, APPLIED))[0]);
+        expect(late.html).not.toContain('en tu ficha');
+        expect(late.html).toContain('Ahora esta ficha no está publicada.');
     });
 
     it('with a choice, the step, the listener and a later recalculation send one', async () => {

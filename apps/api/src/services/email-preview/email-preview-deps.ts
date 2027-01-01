@@ -88,7 +88,7 @@ export const previewReadUnitNames: UnitNoticeNamesReader = async ({ listingIds, 
         listings: new Map(
             listingIds.map((id, index) => [
                 id,
-                { name: `Complejo de ejemplo ${index + 1}`, noun: PREVIEW_UNIT_NOUN }
+                { name: `Complejo de ejemplo ${index + 1}`, noun: PREVIEW_UNIT_NOUN, isShown: true }
             ])
         ),
         units: new Map(

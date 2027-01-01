@@ -12,6 +12,8 @@ import {
 export interface UnitDowngradeAppliedListing {
     readonly name: string;
     readonly noun: UnitNoticeNoun;
+    /** Whether guests see the listing now: it may have been hidden after the change. */
+    readonly isShown: boolean;
     /** Units that were on the listing and stay. */
     readonly stayed: readonly string[];
     readonly returned: readonly string[];
@@ -46,9 +48,9 @@ const KEPT_BY_COPY = {
 
 function capLine({ limit, listings }: UnitDowngradeAppliedFamily): string {
     const noun = resolveSharedNoun({ nouns: listings.map((listing) => listing.noun) });
-    if (limit === null) return `Con tu plan podés tener a la vista todas tus unidades.`;
-    if (limit === 0) return `Tu plan no permite tener ${noun.plural} a la vista.`;
-    return `Con tu plan podés tener a la vista hasta ${countUnits({ count: limit, noun })}.`;
+    if (limit === null) return 'Con ese cambio, tu plan quedó sin tope de unidades.';
+    if (limit === 0) return `Con ese cambio, tu plan quedó sin lugar para ${noun.plural}.`;
+    return `Con ese cambio, el cupo de tu plan quedó en ${countUnits({ count: limit, noun })}.`;
 }
 
 function total(
@@ -57,7 +59,7 @@ function total(
 ): string | null {
     const listings = families
         .flatMap((family) => family.listings)
-        .filter((listing) => listing[list].length > 0);
+        .filter((listing) => listing[list].length > 0 && (list === 'stored' || listing.isShown));
     if (listings.length === 0) return null;
     return countUnits({
         count: listings.reduce((sum, listing) => sum + listing[list].length, 0),
@@ -76,7 +78,7 @@ export function buildUnitDowngradeAppliedSubject(input: {
     const stored = total(input.families, 'stored');
     if (stored) return `Guardamos ${stored} por el cupo de tu plan`;
     const returned = total(input.families, 'returned');
-    // Only units out of service came back: nobody sees them yet.
+    // What came back is out of service or on a hidden listing: nobody sees it yet.
     return returned ? `Vuelve a verse en tu ficha: ${returned}` : 'Cambió el cupo de tu plan';
 }
 
@@ -122,21 +124,24 @@ export function UnitDowngradeApplied({ families, subscriptionUrl }: UnitDowngrad
                         <Text>{KEPT_BY_COPY[family.keptBy]}</Text>
                     ) : null}
                     {family.listings.map(
-                        ({ name, noun, stayed, returned, outOfService, stored }, index) => (
+                        (
+                            { name, noun, isShown, stayed, returned, outOfService, stored },
+                            index
+                        ) => (
                             // biome-ignore lint/suspicious/noArrayIndexKey: two listings may share a name and the list never changes.
                             <div key={`${name}-${index}`}>
                                 <Text>
                                     <strong>{name}</strong>
                                 </Text>
                                 <NameLine
-                                    one="Sigue en tu ficha"
-                                    many="Siguen en tu ficha"
+                                    one={isShown ? 'Sigue en tu ficha' : 'Conserva su lugar'}
+                                    many={isShown ? 'Siguen en tu ficha' : 'Conservan su lugar'}
                                     names={stayed}
                                     noun={noun}
                                 />
                                 <NameLine
-                                    one="Vuelve a tu ficha"
-                                    many="Vuelven a tu ficha"
+                                    one={isShown ? 'Vuelve a tu ficha' : 'Recuperó su lugar'}
+                                    many={isShown ? 'Vuelven a tu ficha' : 'Recuperaron su lugar'}
                                     names={returned}
                                     noun={noun}
                                 />
@@ -152,7 +157,9 @@ export function UnitDowngradeApplied({ families, subscriptionUrl }: UnitDowngrad
                                         La ficha no se ve mientras no tenga algo en servicio para
                                         mostrar.
                                     </Text>
-                                ) : null}
+                                ) : isShown ? null : (
+                                    <Text>Ahora esta ficha no está publicada.</Text>
+                                )}
                                 <NameLine
                                     one="Se guardó"
                                     many="Se guardaron"
