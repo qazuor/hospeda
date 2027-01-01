@@ -49,6 +49,78 @@
             "subscriptions": "Suscripciones"
         }
     },
+    "externalReputation": {
+        "action": "Ocultar reputación externa",
+        "confirmation": "Se ocultan el enlace y las reseñas externas. Sólo el dueño de la ficha puede volver a mostrarlas",
+        "cancel": "Cancelar",
+        "confirm": "Confirmar ocultación",
+        "pending": "Ocultando reputación externa…",
+        "none": "Esta ficha no tenía reputación externa visible",
+        "done": "Reputación externa oculta. Fuentes procesadas: {{count}}",
+        "error": "No se pudo ocultar la reputación externa. Volvé a intentarlo."
+    },
+    "cronRuns": {
+        "title": "Corridas",
+        "viewHistory": "Ver historial",
+        "retention": "Las corridas correctas se guardan 60 días y las fallidas 180",
+        "empty": "No hay corridas registradas",
+        "noData": "Sin datos",
+        "jobNamesUnavailable": "Sin datos: no se pudieron cargar los nombres de las tareas",
+        "dryRun": "Simulación",
+        "fromDate": "Desde",
+        "toDate": "Hasta",
+        "columns": {
+            "job": "Tarea",
+            "status": "Estado",
+            "mode": "Modo",
+            "startedAt": "Inicio",
+            "duration": "Duración",
+            "processed": "Procesados"
+        },
+        "status": {
+            "success": "Correcta",
+            "partial": "Parcial",
+            "failed": "Fallida",
+            "timeout": "Tiempo agotado"
+        },
+        "mode": { "scheduled": "Programada", "manual": "Manual" }
+    },
+    "calendarConnections": {
+        "title": "Calendarios",
+        "empty": "Todos los calendarios activos están sincronizando",
+        "noData": "Sin datos",
+        "inactive": "Inactivo",
+        "contactHost": "Ver ficha del anfitrión",
+        "columns": {
+            "accommodation": "Alojamiento",
+            "provider": "Proveedor",
+            "status": "Estado",
+            "lastRun": "Última corrida",
+            "reason": "Motivo",
+            "action": "Acción"
+        },
+        "status": { "error": "Con error", "ok": "Sincronizado", "pending": "Pendiente" },
+        "providers": {
+            "manual": "Manual",
+            "google": "Google Calendar",
+            "airbnb": "Airbnb",
+            "booking": "Booking",
+            "other": "Otro proveedor"
+        },
+        "retry": {
+            "label": "Reintentar",
+            "ok": "Calendario sincronizado",
+            "skipped": "No había nada para sincronizar",
+            "terminal": "El anfitrión tiene que volver a conectar su calendario",
+            "transient": "El proveedor no está disponible temporalmente",
+            "api": "El proveedor rechazó la sincronización",
+            "unknown": "La sincronización falló por un motivo desconocido",
+            "fetchError": "No se pudo leer el calendario del proveedor",
+            "parseError": "No se pudo interpretar el calendario del proveedor",
+            "empty": "El calendario del proveedor está vacío",
+            "requestFailed": "No se pudo completar el reintento"
+        }
+    },
     "outgoingMail": {
         "title": "Correo saliente",
         "apply": "Buscar",

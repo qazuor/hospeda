@@ -10,7 +10,7 @@
  * Mirrors the venue view page pattern (SPEC-240 T-028).
  */
 
-import type { PublicationStatusEnum } from '@repo/schemas';
+import { PermissionEnum, type PublicationStatusEnum } from '@repo/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui-wrapped';
 import { useAssignExperienceOwnerMutation, useExperiencePage } from '@/features/experience';
 import { ExperienceQualityScore } from '@/features/experience/components/ExperienceQualityScore';
+import { DisableExternalReputationButton } from '@/features/listing/components/DisableExternalReputationButton';
 import { ListingModerationCard } from '@/features/listing/components/ListingModerationCard';
 import { ListingPurgeOnRequestCard } from '@/features/listing/components/ListingPurgeOnRequestCard';
 import { canEditListing } from '@/features/listing/config/listing-moderation-actions';
@@ -122,7 +123,13 @@ function ExperienceViewPage() {
                 basePath={`/catalogo/experiencias/${id}`}
             />
 
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
+                <DisableExternalReputationButton
+                    key={id}
+                    collection="experiences"
+                    id={id}
+                    permission={PermissionEnum.EXPERIENCE_EDIT_ALL}
+                />
                 {/* HOS-1493 action 23: purge at the owner's request, with reason. */}
                 <ListingPurgeOnRequestCard
                     vertical="experience"
