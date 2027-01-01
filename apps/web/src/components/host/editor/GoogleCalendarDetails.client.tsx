@@ -22,6 +22,11 @@ export interface GoogleCalendarDetailsProps {
     readonly disabled: boolean;
     /** The row already shows an action error, so the standing notice stays out. */
     readonly hasRowError: boolean;
+    /**
+     * Gives the permission again. Only for a unit (HOS-55), whose status does not say which
+     * calendar it reads: the name may be an email address.
+     */
+    readonly onReconnect?: () => void;
 }
 
 /** Calendar name + notice + picker for a connected Google row. */
@@ -30,8 +35,11 @@ export function GoogleCalendarDetails({
     connection,
     picker,
     disabled,
-    hasRowError
+    hasRowError,
+    onReconnect
 }: GoogleCalendarDetailsProps) {
+    const isUnit = onReconnect !== undefined;
+    const needsChoice = isUnit && connection.needsCalendarSelection === true;
     const isPrimaryAlias = connection.externalCalendarId === 'primary';
     // HOS-4604: without a known name, never fall back to the internal id.
     const currentName =
@@ -73,15 +81,17 @@ export function GoogleCalendarDetails({
                 </CalendarSyncMessage>
             )}
 
-            <p className={styles.current}>
-                <span className={styles.currentLabel}>
-                    {t(
-                        'host.properties.editor.calendarSync.picker.currentLabel',
-                        'Calendario sincronizado:'
-                    )}
-                </span>{' '}
-                <strong>{currentName}</strong>
-            </p>
+            {!isUnit && (
+                <p className={styles.current}>
+                    <span className={styles.currentLabel}>
+                        {t(
+                            'host.properties.editor.calendarSync.picker.currentLabel',
+                            'Calendario sincronizado:'
+                        )}
+                    </span>{' '}
+                    <strong>{currentName}</strong>
+                </p>
+            )}
             <p className={styles.current}>
                 <span className={styles.currentLabel}>{`${scopeLegend}:`}</span>{' '}
                 <strong>
@@ -94,10 +104,12 @@ export function GoogleCalendarDetails({
                         onClick={() => void picker.open()}
                         disabled={disabled}
                     >
-                        {t(
-                            'host.properties.editor.calendarSync.picker.change',
-                            'Cambiar calendario o eventos'
-                        )}
+                        {needsChoice
+                            ? t('accommodation-units.editor.calendar.connections.chooseAction')
+                            : t(
+                                  'host.properties.editor.calendarSync.picker.change',
+                                  'Cambiar calendario o eventos'
+                              )}
                     </button>
                 )}
             </p>
@@ -223,6 +235,16 @@ export function GoogleCalendarDetails({
                         >
                             {picker.error}
                         </CalendarSyncMessage>
+                    )}
+                    {picker.needsReconnect && onReconnect && (
+                        <button
+                            type="button"
+                            className={styles.saveButton}
+                            onClick={onReconnect}
+                            disabled={disabled}
+                        >
+                            {t('host.properties.editor.calendarSync.reconnect', 'Reconectar')}
+                        </button>
                     )}
                     <div className={styles.pickerActions}>
                         <button

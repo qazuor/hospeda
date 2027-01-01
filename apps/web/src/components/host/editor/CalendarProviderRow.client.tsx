@@ -29,7 +29,6 @@ import {
 } from '@repo/icons';
 import { ConnectIcalBodySchema, OccupancySourceEnum } from '@repo/schemas';
 import { useState } from 'react';
-import { FieldError, fieldErrorId } from '@/components/ui/FieldError';
 import type { CalendarProviderConnectionStatus } from '@/lib/api/endpoints-protected';
 import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/format-utils';
@@ -39,6 +38,7 @@ import { sourceFallbackLabel, sourceKeySuffix } from './CalendarDayCell.client';
 import { CalendarSyncMessage } from './CalendarSyncMessage.client';
 import styles from './CalendarSyncPanel.module.css';
 import { GoogleCalendarDetails } from './GoogleCalendarDetails.client';
+import { IcalFeedForm } from './IcalFeedForm.client';
 import type { UseGoogleCalendarPickerResult } from './use-google-calendar-picker';
 
 // ---------------------------------------------------------------------------
@@ -65,10 +65,17 @@ export interface CalendarProviderRowProps {
     readonly googlePicker?: UseGoogleCalendarPickerResult;
     /** Google only — starts the OAuth round-trip. */
     readonly onConnectGoogle: () => void;
-    /** iCal providers only — connects the given feed URL. */
-    readonly onConnectIcal: (feedUrl: string) => void;
+    /**
+     * iCal providers only — connects the given feed URL. Resolves to whether the field
+     * must be emptied: the address of a unit does not stay on screen once it was saved.
+     */
+    readonly onConnectIcal: (feedUrl: string) => Promise<boolean>;
     readonly onSync: () => void;
     readonly onDisconnect: () => void;
+    /** The row belongs to a unit of a complex or hotel (HOS-55). @default false */
+    readonly isUnit?: boolean;
+    /** The plan lacks the calendars: the only action left is to disconnect. @default false */
+    readonly isLocked?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -88,100 +95,6 @@ function providerDotClass(provider: OccupancySourceEnum): string {
 }
 
 // ---------------------------------------------------------------------------
-// IcalFeedForm — shared by the initial connect flow and the in-place
-// re-paste flow for a broken feed. Kept as a local (non-exported) helper so
-// both call sites stay in sync instead of duplicating the markup.
-// ---------------------------------------------------------------------------
-
-/** Props for the shared iCal feed URL form. */
-interface IcalFeedFormProps {
-    readonly t: TranslationFn;
-    readonly provider: OccupancySourceEnum;
-    readonly feedUrl: string;
-    readonly onFeedUrlChange: (value: string) => void;
-    /**
-     * Invoked when the host confirms the feed URL (button click or Enter).
-     * This is intentionally NOT a form `onSubmit`: the whole provider row is
-     * rendered inside the accommodation editor's `<form>`, and a nested
-     * `<form>` is invalid HTML — the browser drops it and the inner submit
-     * falls through to a native GET on the outer form, reloading the page
-     * without ever connecting. See the `<div>` (not `<form>`) below.
-     */
-    readonly onSubmitFeed: () => void;
-    readonly busy: ProviderRowBusy;
-    readonly submitLabel: string;
-    readonly submitBusyLabel: string;
-    readonly helpText: string;
-    /** Client-side validation error for `feedUrl` (from `ConnectIcalBodySchema`), if any. */
-    readonly feedUrlError?: string;
-}
-
-/** The `.ics` feed URL input + submit button, reused for connect and reconnect. */
-function IcalFeedForm({
-    t,
-    provider,
-    feedUrl,
-    onFeedUrlChange,
-    onSubmitFeed,
-    busy,
-    submitLabel,
-    submitBusyLabel,
-    helpText,
-    feedUrlError
-}: IcalFeedFormProps) {
-    const inputId = `ical-feed-url-${provider}`;
-    const errorId = fieldErrorId(inputId);
-
-    // A plain <div>, not a <form>: this markup is nested inside the editor's
-    // own <form>, and nested forms are invalid HTML. Enter-to-submit is
-    // preserved manually via the input's onKeyDown below.
-    return (
-        <div className={styles.icalForm}>
-            <label htmlFor={inputId}>
-                <span className={styles.fieldLabel}>
-                    {t('host.properties.editor.calendarSync.feedUrlLabel', 'URL del feed .ics')}
-                </span>
-            </label>
-            <input
-                id={inputId}
-                type="url"
-                inputMode="url"
-                className={styles.fieldInput}
-                value={feedUrl}
-                onChange={(event) => onFeedUrlChange(event.target.value)}
-                onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                        event.preventDefault();
-                        onSubmitFeed();
-                    }
-                }}
-                placeholder={t(
-                    'host.properties.editor.calendarSync.feedUrlPlaceholder',
-                    'https://ejemplo.com/calendario.ics'
-                )}
-                disabled={busy !== null}
-                aria-invalid={!!feedUrlError}
-                aria-describedby={feedUrlError ? errorId : undefined}
-                required
-            />
-            <FieldError
-                id={errorId}
-                message={feedUrlError}
-            />
-            <p className={styles.fieldHelp}>{helpText}</p>
-            <button
-                type="button"
-                className={styles.primaryButton}
-                onClick={onSubmitFeed}
-                disabled={busy !== null}
-            >
-                {busy === 'connecting' ? submitBusyLabel : submitLabel}
-            </button>
-        </div>
-    );
-}
-
-// ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
@@ -198,7 +111,9 @@ export function CalendarProviderRow({
     onConnectGoogle,
     onConnectIcal,
     onSync,
-    onDisconnect
+    onDisconnect,
+    isUnit = false,
+    isLocked = false
 }: CalendarProviderRowProps) {
     const isGoogle = provider === OccupancySourceEnum.GOOGLE_CALENDAR;
     const isConnected = connection?.connected ?? false;
@@ -206,6 +121,9 @@ export function CalendarProviderRow({
     // host has no in-place way to fix it besides re-pasting the feed URL
     // (Disconnect + reconnect would also work, but this is the direct path).
     const isIcalBroken = !isGoogle && isConnected && connection?.lastSyncStatus === 'ERROR';
+    // A calendar that was never chosen has nothing to read, so there is nothing to sync.
+    const needsChoice = isUnit && isConnected && connection?.needsCalendarSelection === true;
+    const isDisabled = busy !== null || (isUnit && googlePicker?.isSaving === true);
     const [feedUrl, setFeedUrl] = useState('');
     const { fieldErrors, validate, clearError } = useZodForm({ schema: ConnectIcalBodySchema, t });
 
@@ -229,11 +147,11 @@ export function CalendarProviderRow({
         }
     };
 
-    const handleConnectIcal = () => {
+    const handleConnectIcal = async () => {
         const trimmed = feedUrl.trim();
         const result = validate({ provider: sourceKeySuffix(provider), feedUrl: trimmed });
         if (!result.success) return;
-        onConnectIcal(trimmed);
+        if (await onConnectIcal(trimmed)) setFeedUrl('');
     };
 
     // The specific reason a broken iCal feed failed, when the API provided
@@ -252,6 +170,8 @@ export function CalendarProviderRow({
         <div
             className={styles.providerCard}
             data-testid={`calendar-provider-row-${provider}`}
+            // It takes the focus when the button that was pressed is not there any more.
+            {...(isUnit ? { role: 'group', 'aria-label': providerLabel, tabIndex: -1 } : {})}
         >
             <div className={styles.providerHeader}>
                 {isGoogle ? (
@@ -269,7 +189,7 @@ export function CalendarProviderRow({
                 <span className={styles.providerTitle}>{providerLabel}</span>
                 {isConnected && (
                     <span className={styles.connectedPill}>
-                        {connection?.lastSyncStatus === 'ERROR' ? (
+                        {connection?.lastSyncStatus === 'ERROR' || needsChoice ? (
                             <AlertCircleIcon
                                 size={12}
                                 weight="fill"
@@ -282,25 +202,27 @@ export function CalendarProviderRow({
                                 aria-hidden="true"
                             />
                         )}
-                        {connection?.requiresReconnect
-                            ? t(
-                                  'host.properties.editor.calendarSync.statusReconnect',
-                                  'Hay que reconectar'
-                              )
-                            : connection?.lastSyncStatus === 'ERROR'
+                        {needsChoice
+                            ? t('accommodation-units.editor.calendar.connections.choose')
+                            : connection?.requiresReconnect
                               ? t(
-                                    'host.properties.editor.calendarSync.statusError',
-                                    'La última sincronización falló'
+                                    'host.properties.editor.calendarSync.statusReconnect',
+                                    'Hay que reconectar'
                                 )
-                              : connection?.lastSyncStatus === 'OK'
+                              : connection?.lastSyncStatus === 'ERROR'
                                 ? t(
-                                      'host.properties.editor.calendarSync.statusOk',
-                                      'Conectado y sincronizado'
+                                      'host.properties.editor.calendarSync.statusError',
+                                      'La última sincronización falló'
                                   )
-                                : t(
-                                      'host.properties.editor.calendarSync.statusPending',
-                                      'Conectado, sincronización pendiente'
-                                  )}
+                                : connection?.lastSyncStatus === 'OK'
+                                  ? t(
+                                        'host.properties.editor.calendarSync.statusOk',
+                                        'Conectado y sincronizado'
+                                    )
+                                  : t(
+                                        'host.properties.editor.calendarSync.statusPending',
+                                        'Conectado, sincronización pendiente'
+                                    )}
                     </span>
                 )}
             </div>
@@ -322,13 +244,14 @@ export function CalendarProviderRow({
                         </p>
                     )}
 
-                    {isGoogle && connection && googlePicker && (
+                    {isGoogle && connection && googlePicker && !isLocked && (
                         <GoogleCalendarDetails
                             t={t}
                             connection={connection}
                             picker={googlePicker}
-                            disabled={busy !== null}
+                            disabled={isDisabled}
                             hasRowError={inlineError !== null}
+                            onReconnect={isUnit ? onConnectGoogle : undefined}
                         />
                     )}
 
@@ -342,33 +265,35 @@ export function CalendarProviderRow({
                     )}
 
                     <div className={styles.actions}>
-                        <button
-                            type="button"
-                            className={styles.primaryButton}
-                            onClick={onSync}
-                            disabled={busy !== null}
-                        >
-                            <SynchronizeIcon
-                                size={16}
-                                weight="regular"
-                                aria-hidden="true"
-                            />
-                            {busy === 'syncing'
-                                ? t(
-                                      'host.properties.editor.calendarSync.syncing',
-                                      'Sincronizando...'
-                                  )
-                                : t(
-                                      'host.properties.editor.calendarSync.syncNow',
-                                      'Sincronizar ahora'
-                                  )}
-                        </button>
-                        {isGoogle && connection?.lastSyncStatus === 'ERROR' && (
+                        {!isLocked && !needsChoice && (
+                            <button
+                                type="button"
+                                className={styles.primaryButton}
+                                onClick={onSync}
+                                disabled={isDisabled}
+                            >
+                                <SynchronizeIcon
+                                    size={16}
+                                    weight="regular"
+                                    aria-hidden="true"
+                                />
+                                {busy === 'syncing'
+                                    ? t(
+                                          'host.properties.editor.calendarSync.syncing',
+                                          'Sincronizando...'
+                                      )
+                                    : t(
+                                          'host.properties.editor.calendarSync.syncNow',
+                                          'Sincronizar ahora'
+                                      )}
+                            </button>
+                        )}
+                        {isGoogle && !isLocked && connection?.lastSyncStatus === 'ERROR' && (
                             <button
                                 type="button"
                                 className={styles.primaryButton}
                                 onClick={onConnectGoogle}
-                                disabled={busy !== null}
+                                disabled={isDisabled}
                             >
                                 {t('host.properties.editor.calendarSync.reconnect', 'Reconectar')}
                             </button>
@@ -377,7 +302,7 @@ export function CalendarProviderRow({
                             type="button"
                             className={styles.dangerButton}
                             onClick={onDisconnect}
-                            disabled={busy !== null}
+                            disabled={isDisabled}
                         >
                             {busy === 'disconnecting'
                                 ? t(
@@ -391,13 +316,13 @@ export function CalendarProviderRow({
                         </button>
                     </div>
 
-                    {isIcalBroken && (
+                    {isIcalBroken && !isLocked && (
                         <IcalFeedForm
                             t={t}
                             provider={provider}
                             feedUrl={feedUrl}
                             onFeedUrlChange={handleFeedUrlChange}
-                            onSubmitFeed={handleConnectIcal}
+                            onSubmitFeed={() => void handleConnectIcal()}
                             busy={busy}
                             submitLabel={t(
                                 'host.properties.editor.calendarSync.reconnectIcal',
@@ -420,7 +345,7 @@ export function CalendarProviderRow({
                     type="button"
                     className={styles.primaryButton}
                     onClick={onConnectGoogle}
-                    disabled={busy !== null}
+                    disabled={isDisabled}
                 >
                     <GoogleIcon
                         size={16}
@@ -440,7 +365,7 @@ export function CalendarProviderRow({
                     provider={provider}
                     feedUrl={feedUrl}
                     onFeedUrlChange={handleFeedUrlChange}
-                    onSubmitFeed={handleConnectIcal}
+                    onSubmitFeed={() => void handleConnectIcal()}
                     busy={busy}
                     submitLabel={t('host.properties.editor.calendarSync.connectIcal', 'Conectar')}
                     submitBusyLabel={t(
