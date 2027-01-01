@@ -4,7 +4,7 @@ import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { createAdminRoute } from '../../../utils/route-factory';
-import { type AdminCommentRow, mapAuthorName } from './comment-admin.helpers';
+import { type AdminCommentRow, nameAdminComments } from './comment-admin.helpers';
 
 const service = new EntityCommentService({ logger: apiLogger });
 
@@ -31,7 +31,12 @@ export const adminGetCommentByIdRoute = createAdminRoute({
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);
         }
-        return result.data ? mapAuthorName(result.data as AdminCommentRow) : null;
+        if (!result.data) return null;
+        const [comment] = await nameAdminComments({
+            comments: [result.data as AdminCommentRow],
+            permissions: actor.permissions
+        });
+        return comment ?? null;
     },
     options: { customRateLimit: { requests: 100, windowMs: 60_000 } }
 });
