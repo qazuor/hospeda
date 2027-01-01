@@ -523,7 +523,8 @@ describe('Toast Error Utility', () => {
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({
                     title: 'Error',
-                    description: 'La respuesta del servidor no tiene el formato esperado.'
+                    description:
+                        'La respuesta del servidor no tiene el formato esperado. Ya quedó registrado.'
                 })
             );
         });

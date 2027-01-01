@@ -22,7 +22,6 @@ export const Route = createFileRoute('/_authed/plataforma/tareas')({
 function CronJobsPage() {
     const { t } = useTranslations();
     const { estado } = Route.useSearch();
-    const navigate = Route.useNavigate();
 
     return (
         <ScreenShell
@@ -30,12 +29,7 @@ function CronJobsPage() {
             description={t('admin-billing.cron.description')}
             permissions={{ required: PermissionEnum.SYSTEM_MAINTENANCE_MODE, granted: true }}
         >
-            <CronJobsPanel
-                failuresOnly={estado === 'con-fallas'}
-                onClearFilters={() => {
-                    void navigate({ search: {} });
-                }}
-            />
+            <CronJobsPanel failuresOnly={estado === 'con-fallas'} />
         </ScreenShell>
     );
 }

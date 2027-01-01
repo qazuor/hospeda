@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list/EntityListPage';
 import type { EntityConfig } from '@/components/entity-list/types';
+import { createAdminQueryClient } from '@/lib/api/query-client';
 import { mountListRoute } from '../../features/mount-list-route';
 import { createTestQueryClient } from '../../helpers/create-test-query-client';
 
@@ -65,9 +66,12 @@ const { component: ListPage, route } = createEntityListPage<Row>({
 } as unknown as EntityConfig<Row>);
 
 /** Mounts the list at `url` and answers each request with `respond`. */
-function mount(url: string, respond: (params: URLSearchParams) => Promise<unknown>) {
+function mount(
+    url: string,
+    respond: (params: URLSearchParams) => Promise<unknown>,
+    client = createTestQueryClient()
+) {
     fetchApi.mockImplementation(({ path }: { path: string }) => respond(paramsOf(path)));
-    const client = createTestQueryClient();
     return mountListRoute({
         path: '/things/',
         url,
@@ -113,10 +117,14 @@ describe('after an answer without rows', () => {
 
     it('never says there is nothing while a failing load is retried', async () => {
         // Arrange
-        mount('/things?q=nada', (params) =>
-            params.has('search')
-                ? Promise.resolve(answer([]))
-                : Promise.reject(new TypeError('Failed to fetch'))
+        mount(
+            '/things?q=nada',
+            (params) =>
+                params.has('search')
+                    ? Promise.resolve(answer([]))
+                    : Promise.reject(new TypeError('Failed to fetch')),
+            // The panel's own client: the retries are its default, not the list's.
+            createAdminQueryClient()
         );
         await screen.findByText(NO_RESULTS);
         const shown = new Set<string>();

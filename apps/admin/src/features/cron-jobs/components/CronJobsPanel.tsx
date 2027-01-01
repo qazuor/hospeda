@@ -49,13 +49,7 @@ function failureCount(jobs: CronJobAdmin[]): number {
 }
 
 /** Shows the registered jobs, optionally restricted to jobs needing attention. */
-export function CronJobsPanel({
-    failuresOnly = false,
-    onClearFilters
-}: {
-    readonly failuresOnly?: boolean;
-    readonly onClearFilters?: () => void;
-}) {
+export function CronJobsPanel({ failuresOnly = false }: { readonly failuresOnly?: boolean }) {
     const { t } = useTranslations();
     const query = useCronJobsQuery();
     const { data, isRefetching } = query;
@@ -94,8 +88,7 @@ export function CronJobsPanel({
             emptyTitle={t('admin-billing.cron.noJobs')}
             filteredEmptyTitle={t('admin-billing.cron.noFailedJobs')}
             hasActiveFilters={failuresOnly}
-            onClearFilters={onClearFilters}
-            emptyAction={onClearFilters ? undefined : showAllLink}
+            emptyAction={showAllLink}
         >
             <div className="space-y-6">
                 {showAllLink}

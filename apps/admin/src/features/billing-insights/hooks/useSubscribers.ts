@@ -39,9 +39,19 @@ export function useSubscribers(search: SubscriberSearch) {
             previousQuery?.queryKey[2] === filterKey ? keepPreviousData(previous) : undefined,
         queryFn: async ({ signal }) => {
             const params = new URLSearchParams();
-            for (const [key, value] of Object.entries(search)) {
-                if (value !== undefined) params.set(key, String(value));
-            }
+            if (search.q) params.set('q', search.q);
+            if (search.vertical) params.set('vertical', search.vertical);
+            if (search.situation) params.set('situation', search.situation);
+            if (search.planId) params.set('planId', search.planId);
+            if (search.cycle) params.set('cycle', search.cycle);
+            if (search.paymentMethod) params.set('paymentMethod', search.paymentMethod);
+            if (search.nextChargeFrom) params.set('nextChargeFrom', search.nextChargeFrom);
+            if (search.nextChargeTo) params.set('nextChargeTo', search.nextChargeTo);
+            if (search.includeInternal) params.set('includeInternal', 'true');
+            params.set('sort', search.sort);
+            params.set('order', search.order);
+            params.set('page', String(search.page));
+            params.set('pageSize', String(search.pageSize));
             return (
                 await fetchApi({
                     path: `/api/v1/admin/billing-insights/subscribers?${params}`,
