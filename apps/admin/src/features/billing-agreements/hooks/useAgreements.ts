@@ -4,7 +4,7 @@ import {
     type AdminAgreementListResponse,
     AdminAgreementListResponseSchema
 } from '@repo/schemas';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
 
 /** Server-side list filters, included verbatim in the cache identity. */
@@ -61,11 +61,10 @@ export function useAgreement({ agreementId }: { readonly agreementId: string }) 
     });
 }
 
-/** Shares customer eligibility between the customer and vertical wizard steps. */
-export function useAgreementEligibility({ userId }: { readonly userId: string }) {
-    return useQuery({
+/** The eligibility read, shared by the customer step and {@link useAgreementEligibility}. */
+export const agreementEligibilityQuery = ({ userId }: { readonly userId: string }) =>
+    queryOptions({
         queryKey: agreementKeys.eligibility(userId),
-        enabled: Boolean(userId),
         queryFn: async ({ signal }) =>
             (
                 await fetchApi({
@@ -75,4 +74,8 @@ export function useAgreementEligibility({ userId }: { readonly userId: string })
                 })
             ).data
     });
+
+/** Shares customer eligibility between the customer and vertical wizard steps. */
+export function useAgreementEligibility({ userId }: { readonly userId: string }) {
+    return useQuery({ ...agreementEligibilityQuery({ userId }), enabled: Boolean(userId) });
 }

@@ -5,10 +5,16 @@ import { AgreementWizardScreen } from '@/features/billing-agreements/components/
 import { renderWithProviders } from '../../helpers/render-with-providers';
 
 vi.unmock('@/hooks/use-translations');
+const USER = '11111111-1111-4111-8111-111111111111';
 const state = vi.hoisted(() => ({
     permissions: [] as string[],
     dirty: (): boolean => false,
-    lookup: vi.fn()
+    lookup: vi.fn(),
+    http: vi.fn()
+}));
+vi.mock('@/lib/api/admin-fetch', () => ({ adminFetch: state.http }));
+vi.mock('@/components/entity-form/fields/entity-selects/utils/user-api.utils', () => ({
+    searchUsers: async () => [{ value: USER, label: 'Client', description: 'client' }]
 }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: () => state.permissions }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ user: { id: 'staff' } }) }));
@@ -21,7 +27,12 @@ vi.mock('@/components/shared/UnsavedChangesGuard', () => ({
 vi.mock('@/hooks/use-platform-setting', () => ({
     usePlatformSetting: ({ key }: { key: string }) => ({
         data: {
-            row: { value: key === 'billing.agreementDefaults' ? AGREEMENT_DEFAULTS : { text: '' } }
+            row: {
+                value:
+                    key === 'billing.agreementDefaults'
+                        ? AGREEMENT_DEFAULTS
+                        : { text: 'Test account 42' }
+            }
         },
         refetch: vi.fn()
     })
@@ -85,5 +96,51 @@ describe('partial wizard container', () => {
         expect(screen.getByLabelText('Nombre comercial')).toHaveValue('');
         expect(state.dirty()).toBe(false);
         expect(state.lookup).toHaveBeenCalledTimes(1);
+    });
+    it.each([
+        ['CANCEL_SCHEDULED', true],
+        [null, false]
+    ] as const)('refuses a manual charge only while the previous agreement ends (%s)', async (payerStatus, refused) => {
+        vi.stubEnv('VITE_API_URL', 'https://api.example.test');
+        state.permissions = [PermissionEnum.BILLING_MANAGE_AGREEMENTS];
+        state.http.mockImplementation(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        success: true,
+                        data: {
+                            accountLocale: 'es',
+                            claimed: true,
+                            hasPartnerProfile: false,
+                            warnings: [],
+                            blocking: [],
+                            currentAgreement: payerStatus && {
+                                agreementId: USER,
+                                status: 'ACTIVE',
+                                payerStatus,
+                                serviceEndsAt: null
+                            }
+                        }
+                    })
+                )
+        );
+        renderWithProviders(<AgreementWizardScreen />);
+        fireEvent.change(screen.getByLabelText('Buscá por correo o nombre'), {
+            target: { value: 'Client' }
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Client · client' }));
+        await screen.findByText('Cliente elegido: Client · client');
+        fireEvent.change(screen.getByLabelText('Nombre comercial'), {
+            target: { value: 'Business' }
+        });
+        await submit(screen.getByRole('button', { name: 'Siguiente' }));
+        expect(screen.getByRole('heading', { name: 'Beneficios sin cargo' })).toHaveFocus();
+        await submit(screen.getByRole('button', { name: 'Siguiente' }));
+        fireEvent.click(screen.getByLabelText('Manual (transferencia o efectivo)'));
+        expect(screen.getByText('Test account 42')).toBeVisible();
+        expect(screen.queryAllByText(/El acuerdo anterior todavía no terminó/)).toHaveLength(
+            refused ? 1 : 0
+        );
     });
 });

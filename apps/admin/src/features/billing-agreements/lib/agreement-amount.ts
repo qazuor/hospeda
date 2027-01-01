@@ -5,12 +5,14 @@ import {
 } from '@repo/schemas';
 import { parseMajorToMinor } from '@/lib/format-helpers';
 
+/** The most whole pesos a PostgreSQL integer column of centavos holds, for CARD and MANUAL. */
+export const MAX_AGREEMENT_AMOUNT_MINOR = 2_147_483_600;
+
 /** Integer pesos only, converted without accepting decimal or exponent notation. */
 export function parseAgreementAmount({ text }: { readonly text: string }): number | null {
     if (!/^\d+$/.test(text.trim())) return null;
     const amount = parseMajorToMinor({ text: text.trim() });
-    // PostgreSQL integer column, shared by CARD and MANUAL.
-    return amount !== null && amount > 0 && amount <= 2_147_483_647 ? amount : null;
+    return amount !== null && amount > 0 && amount <= MAX_AGREEMENT_AMOUNT_MINOR ? amount : null;
 }
 
 /** Charging constraints, separate from the request's structural validation. */

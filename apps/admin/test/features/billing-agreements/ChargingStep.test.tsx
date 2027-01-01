@@ -53,6 +53,22 @@ describe('charging step', () => {
         amount(PROVIDER_AMOUNT_FLOOR_MINOR / 100);
         expect(screen.getByRole('button', { name: 'Siguiente' })).toBeEnabled();
     });
+    it('reads the amount back, and never asks for the cents it refuses', () => {
+        open();
+        expect(screen.getByText(/sin puntos ni centavos, por ejemplo 12345/)).toBeVisible();
+        amount(12345);
+        expect(screen.getByText(/Importe de cada cuota: .*12\.345,00 ARS/)).toBeVisible();
+        expect(screen.queryByRole('alert')).toBeNull();
+        amount('12.345');
+        expect(screen.queryByText(/Importe de cada cuota/)).toBeNull();
+        expect(screen.getByRole('alert')).toHaveTextContent(/sin puntos ni centavos/);
+    });
+    it('keeps an emptied grace unanswered instead of zero days', () => {
+        const ports = open();
+        fireEvent.click(screen.getByLabelText('Tarjeta (Mercado Pago)'));
+        fireEvent.change(screen.getByLabelText('Días de gracia'), { target: { value: '' } });
+        expect(ports.onChange).toHaveBeenLastCalledWith({ graceDays: null });
+    });
     it('prefills grace and enforces the shortest monthly and annual cycles', () => {
         open();
         fireEvent.click(screen.getByLabelText('Tarjeta (Mercado Pago)'));

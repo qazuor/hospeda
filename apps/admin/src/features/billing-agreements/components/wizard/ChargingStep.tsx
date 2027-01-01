@@ -8,14 +8,20 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RefundAmountField } from '@/features/billing-refunds/components/RefundAmountField';
 import { useTranslations } from '@/hooks/use-translations';
-import { validateAgreementCharge } from '../../lib/agreement-amount';
+import {
+    MAX_AGREEMENT_AMOUNT_MINOR,
+    parseAgreementAmount,
+    validateAgreementCharge
+} from '../../lib/agreement-amount';
 import { formatAgreementAmount } from '../../lib/agreement-format';
 import {
     type AgreementWizardDraft,
     agreementDraftToRequest
 } from '../../lib/agreement-wizard-draft';
+
+/** Typed grace days; an empty field is no answer, not zero days. */
+const graceOf = (text: string) => (/^\d+$/.test(text) ? Number(text) : null);
 
 /** One payment method and charge for every line of this agreement. */
 export function ChargingStep({
@@ -87,7 +93,7 @@ export function ChargingStep({
                                             graceDays:
                                                 method === 'MANUAL'
                                                     ? null
-                                                    : Number(form.state.values.grace)
+                                                    : graceOf(form.state.values.grace)
                                         });
                                     }}
                                 />
@@ -102,25 +108,46 @@ export function ChargingStep({
                 )}
             </form.Field>
             <form.Field name="amount">
-                {(field) => (
-                    <div>
-                        <RefundAmountField
-                            onBlur={() => setAmountBlurred(true)}
-                            label={t('admin-billing.agreements.wizard.amount')}
-                            value={field.state.value}
-                            onChange={(amount) => {
-                                field.handleChange(amount);
-                                const parsed = validateAgreementCharge({
-                                    ...form.state.values,
-                                    amount,
-                                    defaults,
-                                    previousNotEnded
-                                });
-                                onChange({ amountMinor: parsed.amountMinor });
-                            }}
-                        />
-                    </div>
-                )}
+                {(field) => {
+                    const understood = parseAgreementAmount({ text: field.state.value });
+                    return (
+                        <div>
+                            <Label htmlFor="agreement-amount">
+                                {t('admin-billing.agreements.wizard.amount')}
+                            </Label>
+                            <Input
+                                id="agreement-amount"
+                                inputMode="numeric"
+                                autoComplete="off"
+                                aria-describedby="agreement-amount-hint"
+                                onBlur={() => setAmountBlurred(true)}
+                                value={field.state.value}
+                                onChange={(event) => {
+                                    const amount = event.target.value;
+                                    field.handleChange(amount);
+                                    const parsed = validateAgreementCharge({
+                                        ...form.state.values,
+                                        amount,
+                                        defaults,
+                                        previousNotEnded
+                                    });
+                                    onChange({ amountMinor: parsed.amountMinor });
+                                }}
+                            />
+                            <p
+                                id="agreement-amount-hint"
+                                aria-live="polite"
+                                className="text-muted-foreground text-sm"
+                            >
+                                {understood === null
+                                    ? t('admin-billing.agreements.wizard.amountHint')
+                                    : t('admin-billing.agreements.wizard.amountUnderstood', {
+                                          amount: formatAgreementAmount({ amountMinor: understood })
+                                      })}
+                            </p>
+                        </div>
+                    );
+                }}
             </form.Field>
             <form.Field name="cycle">
                 {(field) => (
@@ -159,7 +186,11 @@ export function ChargingStep({
                         <>
                             {amountBlurred && result.amountInvalid && (
                                 <p role="alert">
-                                    {t('admin-billing.agreements.wizard.invalidAmount')}
+                                    {t('admin-billing.agreements.wizard.invalidAmount', {
+                                        max: formatAgreementAmount({
+                                            amountMinor: MAX_AGREEMENT_AMOUNT_MINOR
+                                        })
+                                    })}
                                 </p>
                             )}
                             {amountBlurred && result.rangeInvalid && (
@@ -190,7 +221,7 @@ export function ChargingStep({
                                                 onChange={(event) => {
                                                     field.handleChange(event.target.value);
                                                     onChange({
-                                                        graceDays: Number(event.target.value)
+                                                        graceDays: graceOf(event.target.value)
                                                     });
                                                 }}
                                             />

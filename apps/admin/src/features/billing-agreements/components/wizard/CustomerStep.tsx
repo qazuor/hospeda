@@ -16,8 +16,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { agreementErrorMessage } from '../../lib/agreement-error-message';
-import type { AgreementWizardDraft } from '../../lib/agreement-wizard-draft';
+import {
+    type AgreementWizardDraft,
+    currentAgreementEffect
+} from '../../lib/agreement-wizard-draft';
 import { AgreementBlockingList } from '../AgreementBlockingList';
+
+/** A search result with the account's own handle, which tells two people of one name apart. */
+const optionText = ({ label, description }: SelectOption) =>
+    description ? `${label} · ${description}` : label;
 
 /** Customer selection uses read-only ports supplied by the wizard container. */
 export function CustomerStep({
@@ -45,6 +52,8 @@ export function CustomerStep({
     const { t } = useTranslations();
     const [query, setQuery] = useState('');
     const [options, setOptions] = useState<SelectOption[]>([]);
+    const [nobody, setNobody] = useState(false);
+    const [chosen, setChosen] = useState('');
     const [match, setMatch] = useState<AgreementCustomerLookupResponse>();
     const [email, setEmail] = useState(draft.customer?.kind === 'NEW' ? draft.customer.email : '');
     const [eligibility, setEligibility] = useState<AdminAgreementEligibilityResponse>();
@@ -70,7 +79,15 @@ export function CustomerStep({
             const notes = AgreementCreateRequestSchema.shape.internalNotes.safeParse(
                 value.internalNotes
             );
-            if (!customer.success || !tradeName.success || !notes.success || busy || error) return;
+            if (
+                !customer.success ||
+                !tradeName.success ||
+                !notes.success ||
+                busy ||
+                error ||
+                refused
+            )
+                return;
             onChange({
                 customer: customer.data,
                 tradeName: tradeName.data,
@@ -79,19 +96,33 @@ export function CustomerStep({
             onNext();
         }
     });
-    const select = async (userId: string) => {
+    const refusal = currentAgreementEffect({ eligibility });
+    const refused =
+        (refusal !== null && refusal !== 'ENDING') || Boolean(eligibility?.blocking.length);
+    /** Nothing said about one customer, the declaration least of all, passes to the next one. */
+    const dropCustomer = () => {
+        const had = Boolean(email || draft.customer);
+        if (had) form.reset({ name: '', customerAsked: false, tradeName: '', internalNotes: '' });
+        setEligibility(undefined);
+        setEmail('');
+        setChosen('');
+        setError('');
+        onChange({ customer: null, ...(had ? { tradeName: '', internalNotes: '' } : {}) }, null);
+    };
+    const select = async ({ userId, name }: { userId: string; name: string }) => {
         if (userId === actorId) {
+            dropCustomer();
             setError(t('admin-billing.agreements.reasons.ADMINISTRATIVE_ACTION_FORBIDDEN'));
             return;
         }
         const request = ++generation.current;
+        dropCustomer();
         setBusy(true);
-        setError('');
         try {
             const result = await readEligibility(userId);
             if (request !== generation.current) return;
             setEligibility(result);
-            setEmail('');
+            setChosen(name);
             onChange({ customer: { kind: 'EXISTING', userId } }, result);
         } catch (cause) {
             if (request === generation.current)
@@ -102,13 +133,11 @@ export function CustomerStep({
     };
     const search = async () => {
         const request = ++generation.current;
+        dropCustomer();
         setBusy(true);
-        setError('');
         setMatch(undefined);
         setOptions([]);
-        setEligibility(undefined);
-        setEmail('');
-        onChange({ customer: null }, null);
+        setNobody(false);
         try {
             if (query.includes('@')) {
                 const parsed = AccountAccessEmailSchema.safeParse(query);
@@ -122,7 +151,9 @@ export function CustomerStep({
                 if (!result.found) setEmail(parsed.data);
             } else {
                 const result = await searchUsers(query.trim());
-                if (request === generation.current) setOptions(result);
+                if (request !== generation.current) return;
+                setOptions(result);
+                setNobody(result.length === 0);
             }
         } catch (cause) {
             if (request === generation.current)
@@ -131,6 +162,7 @@ export function CustomerStep({
             if (request === generation.current) setBusy(false);
         }
     };
+    const chosenId = draft.customer?.kind === 'EXISTING' ? draft.customer.userId : undefined;
     return (
         <form
             className="space-y-4"
@@ -151,11 +183,14 @@ export function CustomerStep({
                     setQuery(event.target.value);
                     setMatch(undefined);
                     setOptions([]);
-                    setEmail('');
-                    setEligibility(undefined);
-                    setError('');
-                    onChange({ customer: null }, null);
+                    setNobody(false);
+                    dropCustomer();
                     onDirty();
+                }}
+                onKeyDown={(event) => {
+                    if (event.key !== 'Enter') return;
+                    event.preventDefault();
+                    if (!busy && query.trim()) void search();
                 }}
             />
             <Button
@@ -167,6 +202,7 @@ export function CustomerStep({
             </Button>
             {busy && <p role="status">{t('admin-billing.agreements.wizard.loading')}</p>}
             {error && <p role="alert">{error}</p>}
+            {nobody && <p role="status">{t('admin-billing.agreements.wizard.nobodyFound')}</p>}
             {match?.found && (
                 <div>
                     <p>{match.displayName}</p>
@@ -183,7 +219,12 @@ export function CustomerStep({
                             draft.customer?.kind === 'EXISTING' &&
                             draft.customer.userId === match.userId
                         }
-                        onClick={() => void select(match.userId)}
+                        onClick={() =>
+                            void select({
+                                userId: match.userId,
+                                name: [match.displayName, query.trim()].filter(Boolean).join(' · ')
+                            })
+                        }
                     >
                         {t('admin-billing.agreements.customer.useExisting')}
                     </Button>
@@ -203,9 +244,11 @@ export function CustomerStep({
                         draft.customer?.kind === 'EXISTING' &&
                         draft.customer.userId === option.value
                     }
-                    onClick={() => void select(String(option.value))}
+                    onClick={() =>
+                        void select({ userId: String(option.value), name: optionText(option) })
+                    }
                 >
-                    {option.label}
+                    {optionText(option)}
                 </Button>
             ))}
             {email && (
@@ -248,18 +291,33 @@ export function CustomerStep({
             )}
             {eligibility && (
                 <section aria-label={t('admin-billing.agreements.wizard.eligibility')}>
+                    <p role="status">
+                        {t('admin-billing.agreements.wizard.chosen', { name: chosen })}
+                    </p>
                     {!eligibility.claimed && (
                         <p>{t('admin-billing.agreements.customer.notActivated')}</p>
                     )}
-                    <AgreementBlockingList
-                        rows={[
-                            ...eligibility.warnings.map((warning) => warning.row),
-                            ...eligibility.blocking
-                        ]}
-                        userId={
-                            draft.customer?.kind === 'EXISTING' ? draft.customer.userId : undefined
-                        }
-                    />
+                    {refusal && refusal !== 'ENDING' && (
+                        <p role="alert">{t(`admin-billing.agreements.reasons.${refusal}`)}</p>
+                    )}
+                    {eligibility.blocking.length > 0 && (
+                        <>
+                            <p>{t('admin-billing.agreements.blocking.title')}</p>
+                            <AgreementBlockingList
+                                rows={eligibility.blocking}
+                                userId={chosenId}
+                            />
+                        </>
+                    )}
+                    {eligibility.warnings.length > 0 && (
+                        <>
+                            <p>{t('admin-billing.agreements.wizard.warningsHint')}</p>
+                            <AgreementBlockingList
+                                rows={eligibility.warnings.map((warning) => warning.row)}
+                                userId={chosenId}
+                            />
+                        </>
+                    )}
                     {eligibility.currentAgreement && (
                         <Link
                             to={ADMIN_ROUTES.agreements.detail}
@@ -314,30 +372,40 @@ export function CustomerStep({
                 )}
             </form.Field>
             <form.Subscribe selector={(state) => state.values}>
-                {(value) => (
-                    <Button
-                        type="submit"
-                        disabled={
-                            busy ||
-                            Boolean(error) ||
-                            !AgreementCustomerSchema.safeParse(
-                                email
-                                    ? {
-                                          kind: 'NEW',
-                                          email,
-                                          name: value.name,
-                                          customerAsked: value.customerAsked
-                                      }
-                                    : draft.customer
-                            ).success ||
-                            !AgreementCreateRequestSchema.shape.tradeName.safeParse(value.tradeName)
-                                .success ||
-                            value.internalNotes.length > 2000
-                        }
-                    >
-                        {t('admin-billing.agreements.wizard.next')}
-                    </Button>
-                )}
+                {(value) => {
+                    const incomplete =
+                        !AgreementCustomerSchema.safeParse(
+                            email
+                                ? {
+                                      kind: 'NEW',
+                                      email,
+                                      name: value.name,
+                                      customerAsked: value.customerAsked
+                                  }
+                                : draft.customer
+                        ).success ||
+                        !AgreementCreateRequestSchema.shape.tradeName.safeParse(value.tradeName)
+                            .success ||
+                        value.internalNotes.length > 2000;
+                    return (
+                        <>
+                            {incomplete && (
+                                <p id="agreement-customer-missing">
+                                    {t('admin-billing.agreements.wizard.customerMissing')}
+                                </p>
+                            )}
+                            <Button
+                                type="submit"
+                                aria-describedby={
+                                    incomplete ? 'agreement-customer-missing' : undefined
+                                }
+                                disabled={busy || Boolean(error) || refused || incomplete}
+                            >
+                                {t('admin-billing.agreements.wizard.next')}
+                            </Button>
+                        </>
+                    );
+                }}
             </form.Subscribe>
         </form>
     );

@@ -1,12 +1,12 @@
 import {
     type AdminAgreementEligibilityResponse,
-    AdminAgreementEligibilityResponseSchema,
     AGREEMENT_DEFAULTS,
     AgreementCreateRequestSchema,
     PermissionEnum
 } from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { searchUsers } from '@/components/entity-form/fields/entity-selects/utils/user-api.utils';
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
@@ -14,11 +14,12 @@ import { Button } from '@/components/ui/button';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { usePlatformSetting } from '@/hooks/use-platform-setting';
 import { useTranslations } from '@/hooks/use-translations';
-import { fetchApi } from '@/lib/api/client';
 import { useAgreementCustomerLookup } from '../../hooks/useAgreementCustomerLookup';
+import { agreementEligibilityQuery } from '../../hooks/useAgreements';
 import {
     type AgreementWizardDraft,
-    createAgreementWizardDraft
+    createAgreementWizardDraft,
+    currentAgreementEffect
 } from '../../lib/agreement-wizard-draft';
 import { ChargingStep } from './ChargingStep';
 import { CustomerStep } from './CustomerStep';
@@ -44,6 +45,14 @@ function Wizard() {
     const [step, setStep] = useState(0);
     const [eligibility, setEligibility] = useState<AdminAgreementEligibilityResponse | null>(null);
     const lookup = useAgreementCustomerLookup();
+    const client = useQueryClient();
+    const heading = useRef<HTMLHeadingElement>(null);
+    const shownStep = useRef(step);
+    useEffect(() => {
+        if (shownStep.current === step) return;
+        shownStep.current = step;
+        heading.current?.focus();
+    }, [step]);
     const defaults = usePlatformSetting({ key: 'billing.agreementDefaults' });
     const instructions = usePlatformSetting({ key: 'billing.manualPaymentInstructions' });
     const change = (patch: Partial<AgreementWizardDraft>) => {
@@ -76,6 +85,13 @@ function Wizard() {
                     </li>
                 ))}
             </ol>
+            <h2
+                ref={heading}
+                tabIndex={-1}
+                className="font-semibold text-lg"
+            >
+                {t(`admin-billing.agreements.wizard.${STEPS[step] ?? STEPS[0]}`)}
+            </h2>
             {step > 0 && (
                 <Button
                     variant="outline"
@@ -90,13 +106,11 @@ function Wizard() {
                     actorId={user?.id ?? ''}
                     lookup={(input) => lookup.mutateAsync(input)}
                     searchUsers={searchUsers}
-                    readEligibility={async (userId) =>
-                        (
-                            await fetchApi({
-                                path: `/api/v1/admin/billing/agreements/customers/${userId}/eligibility`,
-                                schema: AdminAgreementEligibilityResponseSchema
-                            })
-                        ).data
+                    readEligibility={(userId) =>
+                        client.fetchQuery({
+                            ...agreementEligibilityQuery({ userId }),
+                            staleTime: 0
+                        })
                     }
                     onChange={(patch, current) => {
                         change(patch);
@@ -162,7 +176,7 @@ function Wizard() {
                         draft={draft}
                         defaults={defaults.data.row?.value ?? AGREEMENT_DEFAULTS}
                         instructions={instructions.data.row?.value.text ?? ''}
-                        previousNotEnded={Boolean(eligibility?.currentAgreement)}
+                        previousNotEnded={currentAgreementEffect({ eligibility }) === 'ENDING'}
                         onChange={change}
                     />
                 )}

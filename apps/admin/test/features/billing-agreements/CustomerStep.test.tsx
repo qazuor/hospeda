@@ -11,6 +11,7 @@ import { renderWithProviders } from '../../helpers/render-with-providers';
 
 vi.unmock('@/hooks/use-translations');
 const id = '11111111-1111-4111-8111-111111111111';
+const other = '22222222-2222-4222-8222-222222222222';
 const eligibility: AdminAgreementEligibilityResponse = {
     accountLocale: 'es',
     claimed: true,
@@ -22,7 +23,10 @@ const eligibility: AdminAgreementEligibilityResponse = {
 function open(result: AgreementCustomerLookupResponse, actorId = 'staff') {
     const lookup = vi.fn().mockResolvedValue(result);
     const readEligibility = vi.fn().mockResolvedValue(eligibility);
-    const searchUsers = vi.fn().mockResolvedValue([{ value: id, label: 'Personal Name' }]);
+    const searchUsers = vi.fn().mockResolvedValue([
+        { value: id, label: 'Personal Name', description: 'personal-1' },
+        { value: other, label: 'Personal Name', description: 'personal-2' }
+    ]);
     const next = vi.fn();
     const changed = vi.fn();
     function Harness() {
@@ -75,12 +79,12 @@ describe('customer step', () => {
         const ports = open({ found: false });
         ports.readEligibility.mockRejectedValueOnce(new Error('unavailable'));
         await search('Personal');
-        fireEvent.click(screen.getByRole('button', { name: 'Personal Name' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Personal Name · personal-1' }));
         expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo completar');
         expect(ports.changed).not.toHaveBeenCalledWith(
             expect.objectContaining({ customer: { kind: 'EXISTING', userId: id } })
         );
-        fireEvent.click(screen.getByRole('button', { name: 'Personal Name' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Personal Name · personal-1' }));
         await waitFor(() =>
             expect(ports.changed).toHaveBeenCalledWith(
                 expect.objectContaining({ customer: { kind: 'EXISTING', userId: id } })
@@ -115,6 +119,118 @@ describe('customer step', () => {
         expect(ports.changed).toHaveBeenCalledWith(
             expect.objectContaining({ customer: { kind: 'EXISTING', userId: id } })
         );
+    });
+    const nextButton = () => screen.getByRole('button', { name: 'Siguiente' });
+    const pick = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    const nameBusiness = () =>
+        fireEvent.change(screen.getByLabelText('Nombre comercial'), {
+            target: { value: 'Business' }
+        });
+    it('names the chosen customer with what tells apart two people of one name', async () => {
+        open({ found: false });
+        await search('Personal');
+        pick('Personal Name · personal-2');
+        expect(
+            await screen.findByText('Cliente elegido: Personal Name · personal-2')
+        ).toBeVisible();
+    });
+    it('carries nothing said about one customer over to the next', async () => {
+        open({ found: false });
+        await search('first@example.com');
+        nameBusiness();
+        fireEvent.change(screen.getByLabelText('Nombre del cliente'), {
+            target: { value: 'First' }
+        });
+        fireEvent.change(screen.getByLabelText('Notas internas'), { target: { value: 'Note' } });
+        fireEvent.click(screen.getByLabelText('El cliente pidió que creemos su cuenta.'));
+        await waitFor(() => expect(nextButton()).toBeEnabled());
+        await search('second@example.com');
+        expect(screen.getByLabelText('El cliente pidió que creemos su cuenta.')).not.toBeChecked();
+        for (const label of ['Nombre del cliente', 'Nombre comercial', 'Notas internas'])
+            expect(screen.getByLabelText(label)).toHaveValue('');
+        expect(nextButton()).toBeDisabled();
+    });
+    it('keeps what was typed before a first search', async () => {
+        open({ found: false });
+        nameBusiness();
+        await search('first@example.com');
+        expect(screen.getByLabelText('Nombre comercial')).toHaveValue('Business');
+    });
+    it('drops the chosen customer as soon as the search changes', async () => {
+        open({ found: false });
+        await search('Personal');
+        pick('Personal Name · personal-1');
+        await screen.findByText(/Cliente elegido/);
+        nameBusiness();
+        await waitFor(() => expect(nextButton()).toBeEnabled());
+        fireEvent.change(screen.getByLabelText('Buscá por correo o nombre'), {
+            target: { value: 'Someone else' }
+        });
+        expect(screen.queryByText(/Cliente elegido/)).toBeNull();
+        nameBusiness();
+        expect(nextButton()).toBeDisabled();
+    });
+    it('ignores the eligibility of a customer left behind', async () => {
+        const ports = open({ found: false });
+        let answer: (value: AdminAgreementEligibilityResponse) => void = () => {};
+        ports.readEligibility.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    answer = resolve;
+                })
+        );
+        await search('Personal');
+        pick('Personal Name · personal-1');
+        fireEvent.change(screen.getByLabelText('Buscá por correo o nombre'), {
+            target: { value: 'Someone else' }
+        });
+        await act(async () => answer(eligibility));
+        expect(screen.queryByText(/Cliente elegido/)).toBeNull();
+        expect(ports.changed).not.toHaveBeenCalledWith(
+            expect.objectContaining({ customer: { kind: 'EXISTING', userId: id } })
+        );
+    });
+    it.each([
+        ['OFFERED', null, /ya tiene una oferta pendiente/],
+        ['ACTIVE', 'ACTIVE', /ya tiene un acuerdo vigente/],
+        ['ACTIVE', null, /ya tiene un acuerdo vigente/],
+        ['ACTIVE', 'CANCEL_SCHEDULED', null]
+    ] as const)('a current agreement %s with payer %s stops the offer only as the server does', async (status, payerStatus, copy) => {
+        const ports = open({ found: false });
+        ports.readEligibility.mockResolvedValue({
+            ...eligibility,
+            currentAgreement: { agreementId: id, status, payerStatus, serviceEndsAt: null }
+        });
+        await search('Personal');
+        pick('Personal Name · personal-1');
+        await screen.findByText(/Cliente elegido/);
+        nameBusiness();
+        if (copy) {
+            expect(screen.getByRole('alert')).toHaveTextContent(copy);
+            expect(nextButton()).toBeDisabled();
+        } else {
+            await waitFor(() => expect(nextButton()).toBeEnabled());
+            expect(screen.queryByRole('alert')).toBeNull();
+        }
+    });
+    it('does not go on after an eligibility error', async () => {
+        const ports = open({ found: false });
+        ports.readEligibility.mockRejectedValueOnce(new Error('unavailable'));
+        await search('Personal');
+        pick('Personal Name · personal-1');
+        await screen.findByRole('alert');
+        nameBusiness();
+        expect(nextButton()).toBeDisabled();
+    });
+    it('searches with Enter without submitting the step, and says when nobody matches', async () => {
+        const ports = open({ found: false });
+        ports.searchUsers.mockResolvedValue([]);
+        const input = screen.getByLabelText('Buscá por correo o nombre');
+        fireEvent.change(input, { target: { value: 'Nobody' } });
+        expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
+        expect(await screen.findByText(/No encontramos a nadie con ese nombre/)).toBeVisible();
+        expect(ports.searchUsers).toHaveBeenCalledExactlyOnceWith('Nobody');
+        expect(ports.next).not.toHaveBeenCalled();
     });
     it('keeps a new customer local and requires the declaration before continuing', async () => {
         const ports = open({ found: false });
@@ -196,9 +312,10 @@ describe('customer step', () => {
             ]
         });
         await search('Personal');
-        fireEvent.click(screen.getByRole('button', { name: 'Personal Name' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Personal Name · personal-1' }));
         expect(await screen.findByText(/Acuerdo actual:/)).toBeInTheDocument();
         expect(screen.getByText('Grant permanente')).toBeInTheDocument();
+        expect(screen.getByText(/Podés ofrecerle el acuerdo igual/)).toBeInTheDocument();
         expect(ports.lookup).not.toHaveBeenCalled();
     });
     it('discards a stale lookup when the search changes', async () => {

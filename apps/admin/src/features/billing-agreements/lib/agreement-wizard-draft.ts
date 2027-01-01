@@ -1,4 +1,5 @@
 import {
+    type AdminAgreementEligibilityResponse,
     type AgreementCreateRequest,
     AgreementCreateRequestSchema,
     type AgreementCustomer,
@@ -44,4 +45,19 @@ export function agreementDraftToRequest({
         graceDays: draft.paymentMethod === 'MANUAL' ? null : draft.graceDays
     });
     return parsed.success ? parsed.data : null;
+}
+
+/**
+ * What the customer's current agreement does to a new offer, as the server decides it: a pending
+ * offer or a live agreement refuses any, one whose end is scheduled refuses only a manual one.
+ */
+export function currentAgreementEffect({
+    eligibility
+}: {
+    readonly eligibility: AdminAgreementEligibilityResponse | null | undefined;
+}): 'AGREEMENT_ALREADY_OFFERED' | 'AGREEMENT_ALREADY_LIVE' | 'ENDING' | null {
+    const current = eligibility?.currentAgreement;
+    if (!current) return null;
+    if (current.status === 'OFFERED') return 'AGREEMENT_ALREADY_OFFERED';
+    return current.payerStatus === 'CANCEL_SCHEDULED' ? 'ENDING' : 'AGREEMENT_ALREADY_LIVE';
 }
