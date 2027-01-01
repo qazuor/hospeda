@@ -7,28 +7,12 @@ import { PlanMigrationList } from '../PlanMigrationList';
 
 const fetchApi = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
-vi.mock('@/hooks/use-translations', async () => {
-    const es = await import('@repo/i18n/locales/es/admin-pages.json');
-    function translate(key: string, values?: Record<string, string | number>) {
-        const parts = key.split('.').slice(1);
-        let node: unknown = es.default;
-        for (const part of parts) node = (node as Record<string, unknown>)[part];
-        return Object.entries(values ?? {}).reduce(
-            (copy, [name, value]) =>
-                copy
-                    .replaceAll(`{{${name}}}`, String(value))
-                    .replaceAll(`{${name}}`, String(value)),
-            String(node)
-        );
-    }
-    return {
-        useTranslations: () => ({
-            t: translate,
-            tPlural: (key: string, count: number) =>
-                translate(`${key}_${count === 1 ? 'one' : 'other'}`, { count })
-        })
-    };
-});
+// The names and texts are part of the criterion: read them from the catalog.
+vi.unmock('@/hooks/use-translations');
+vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
+vi.mock('@tanstack/react-router', () => ({
+    Link: ({ children }: { readonly children: React.ReactNode }) => <a href="/">{children}</a>
+}));
 
 const id = '11111111-1111-4111-8111-111111111111';
 const secondId = '22222222-2222-4222-8222-222222222222';
@@ -43,9 +27,18 @@ const base = {
     cancelledAt: null,
     counts: { PENDIENTE: 2, PARA_RESOLVER: 1, APLICADA: 1, FUERA: 0, CANCELADA: 0 }
 };
+/** The subscription of a row, as the API names it. */
+const named = (subscriptionId: string, name: string) => ({
+    type: 'subscription',
+    id: subscriptionId,
+    name,
+    context: [{ kind: 'text', value: 'ana@example.test' }],
+    status: 'ok'
+});
 const unresolved = {
     id: '55555555-5555-4555-8555-555555555555',
     subscriptionId: '66666666-6666-4666-8666-666666666666',
+    subscription: named('66666666-6666-4666-8666-666666666666', 'Ana Pérez'),
     ownerUserId: '77777777-7777-4777-8777-777777777777',
     status: 'PARA_RESOLVER',
     outReason: null,
@@ -56,6 +49,7 @@ const unresolved = {
 const applied = {
     id: '88888888-8888-4888-8888-888888888888',
     subscriptionId: '99999999-9999-4999-8999-999999999999',
+    subscription: named('99999999-9999-4999-8999-999999999999', 'Bruno Díaz'),
     ownerUserId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     status: 'APLICADA',
     outReason: null,
@@ -140,9 +134,32 @@ describe('TEST:B12:6 AC:B12:6 y el panel la lista sin plazo y con su antigüedad
             'plan-migration-rows-CANCELADA'
         ]);
         const row = within(groups[0]!).getByTestId('plan-migration-detail-row');
-        expect(row).toHaveTextContent(`${unresolved.subscriptionId}hace 12 días`);
+        expect(row).toHaveTextContent('Ana Pérez');
+        expect(row).toHaveTextContent('ana@example.test');
+        expect(within(groups[2]!).getByTestId('plan-migration-detail-row')).toHaveTextContent(
+            'Bruno Díaz'
+        );
+        for (const { subscriptionId } of [unresolved, applied])
+            expect(document.body).not.toHaveTextContent(subscriptionId);
         expect(within(row).getAllByRole('cell')).toHaveLength(2);
         expect(within(row).getByTestId('plan-migration-row-age')).toHaveTextContent('hace 12 días');
+    });
+    it('offers to load the detail again when it fails, with nothing to cancel (HOS-4577)', async () => {
+        fetchApi.mockRejectedValueOnce(new Error('boom')).mockResolvedValue({
+            data: { data: detail }
+        });
+        setup(
+            <PlanMigrationDetail
+                id={id}
+                onClose={vi.fn()}
+            />
+        );
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'No pudimos cargar los clientes de esta migración'
+        );
+        expect(screen.queryByTestId('plan-migration-cancel')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+        expect(await screen.findByText('Ana Pérez')).toBeInTheDocument();
     });
 });
 
@@ -171,6 +188,7 @@ describe('TEST:B12:7 AC:B12:7 cancelar una migración anunciada', () => {
         expect(await screen.findByText(/3 filas pendientes o para resolver/)).toHaveTextContent(
             '1 filas cuyo cambio ya empezó siguen su curso. No se toca ningún cobro.'
         );
+        expect(screen.getByRole('alertdialog')).toHaveTextContent('Plan anterior → Plan siguiente');
         fireEvent.click(screen.getByTestId('plan-migration-cancel-confirm'));
         await waitFor(() =>
             expect(fetchApi).toHaveBeenCalledWith({

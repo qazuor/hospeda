@@ -88,6 +88,13 @@ describe('TEST:B12:6 AC:B12:6 y el panel la lista sin plazo y con su antigüedad
         const row = {
             id: crypto.randomUUID(),
             subscriptionId: crypto.randomUUID(),
+            subscription: {
+                type: 'subscription',
+                id: crypto.randomUUID(),
+                name: 'Ana Pérez',
+                context: [{ kind: 'text', value: 'ana@example.test' }],
+                status: 'ok'
+            },
             ownerUserId: crypto.randomUUID(),
             status: 'PARA_RESOLVER',
             outReason: null,
@@ -97,6 +104,10 @@ describe('TEST:B12:6 AC:B12:6 y el panel la lista sin plazo y con su antigüedad
         };
         const detail = { ...item, noticeDays: 60, deadlineVersion: 1, rows: [row] };
         expect(PlanMigrationDetailSchema.parse(detail)).toEqual(detail);
+        const { subscription: _unnamed, ...nameless } = row;
+        expect(PlanMigrationDetailSchema.safeParse({ ...detail, rows: [nameless] }).success).toBe(
+            false
+        );
         expect(
             PlanMigrationDetailSchema.safeParse({
                 ...detail,

@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 import {
     UserAdminSchema,
     UserProtectedSchema,
@@ -123,3 +124,19 @@ export const SponsorshipAdminSchema = SponsorshipSchema.extend({
 });
 
 export type SponsorshipAdmin = z.infer<typeof SponsorshipAdminSchema>;
+
+/**
+ * One row of the admin sponsorship list (HOS-4578): the sponsorship plus the names its approve and
+ * cancel buttons are decided with, so no button is ever offered without them.
+ */
+export const SponsorshipAdminListItemSchema = SponsorshipAdminSchema.extend({
+    /** Who sponsors. */
+    sponsor: EntityRefSchema,
+    /** The event or post being sponsored. */
+    target: EntityRefSchema,
+    /** Always present in the list: the column is a NOT NULL foreign key. */
+    level: SponsorshipLevelSchema
+});
+
+/** One row of {@link SponsorshipAdminListItemSchema}. */
+export type SponsorshipAdminListItem = z.infer<typeof SponsorshipAdminListItemSchema>;

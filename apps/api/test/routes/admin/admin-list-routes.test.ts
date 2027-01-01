@@ -28,7 +28,7 @@ import {
     PostAdminSchema,
     PostSponsorAdminSchema,
     RoleEnum,
-    SponsorshipAdminSchema,
+    SponsorshipAdminListItemSchema,
     TagAdminSchema,
     UserAdminSchema
 } from '@repo/schemas';
@@ -397,7 +397,7 @@ describe('Admin List Routes (adminList)', () => {
             EventOrganizer: EventOrganizerAdminSchema,
             PostSponsor: PostSponsorAdminSchema,
             OwnerPromotion: OwnerPromotionAdminSchema,
-            Sponsorship: SponsorshipAdminSchema,
+            Sponsorship: SponsorshipAdminListItemSchema,
             AccommodationReview: AccommodationReviewAdminSchema,
             DestinationReview: DestinationReviewAdminSchema
         } as const;

@@ -1,3 +1,4 @@
+import type { SponsorshipAdminListItem } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
 
@@ -41,7 +42,7 @@ async function fetchSponsorships(filters: Record<string, unknown> = {}) {
 
     const result = await fetchApi<{
         success: boolean;
-        data: { items: Record<string, unknown>[]; pagination: Record<string, unknown> };
+        data: { items: SponsorshipAdminListItem[]; pagination: Record<string, unknown> };
     }>({
         path: `/api/v1/admin/sponsorships?${params.toString()}`
     });
@@ -217,12 +218,13 @@ export const useSponsorshipPackagesQuery = (filters: Record<string, unknown> = {
 };
 
 /**
- * Hook to update sponsorship status
+ * Hook to update sponsorship status. The confirmation dialog shows its errors.
  */
 export const useUpdateSponsorshipStatusMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: ({ id, sponsorshipStatus }: { id: string; sponsorshipStatus: string }) =>
             updateSponsorshipStatus(id, sponsorshipStatus),
         onSuccess: () => {

@@ -1,4 +1,6 @@
 import type { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
+import { HostTradeReviewSchema } from '../host-trade-review/host-trade-review.schema.js';
 import { HostTradeReviewReplySchema } from './host-trade-review-reply.schema.js';
 
 /**
@@ -62,3 +64,30 @@ export const HostTradeReviewReplyAdminSchema = HostTradeReviewReplySchema;
 
 /** Inferred type for {@link HostTradeReviewReplyAdminSchema}. */
 export type HostTradeReviewReplyAdmin = z.infer<typeof HostTradeReviewReplyAdminSchema>;
+
+/**
+ * One row of the reply moderation queue (HOS-4586): the reply plus the provider it speaks for, who
+ * wrote it and the review it answers. They travel with the row because the row carries the approve
+ * and reject buttons.
+ */
+export const HostTradeReviewReplyAdminListItemSchema = HostTradeReviewReplyAdminSchema.extend({
+    /** The provider the reply speaks for. */
+    provider: EntityRefSchema,
+    /** The account that wrote the reply. */
+    author: EntityRefSchema,
+    /** The review being answered. A withdrawn one keeps its text and carries `deletedAt`. */
+    review: HostTradeReviewSchema.pick({
+        overallRating: true,
+        content: true,
+        createdAt: true,
+        deletedAt: true
+    }).extend({
+        /** The host who wrote the review. */
+        author: EntityRefSchema
+    })
+});
+
+/** Inferred type for {@link HostTradeReviewReplyAdminListItemSchema}. */
+export type HostTradeReviewReplyAdminListItem = z.infer<
+    typeof HostTradeReviewReplyAdminListItemSchema
+>;
