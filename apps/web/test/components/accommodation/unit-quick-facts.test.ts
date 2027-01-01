@@ -150,7 +150,17 @@ describe('a complex of cabins', () => {
             '14:00 / Check-in',
             '10:00 / Check-out'
         ]);
-        expect(compact).toEqual(['8 cabañas']);
+        expect(compact).toEqual(['8 cabañas ·', 'Check-in 14:00 ·', 'Check-out 10:00']);
+    });
+
+    it('counts twelve cabins (AC-8.1)', async () => {
+        const page = await read({
+            ...COMPLEX,
+            ...complexUnits({ unitGroups: [unitGroup({ operativeCount: 12 })] })
+        });
+
+        expect(page.pills[0]).toBe('12 cabañas / En el mismo predio');
+        expect(page.compact[0]).toBe('12 cabañas ·');
     });
 
     it('says "From" the cheapest group on every price block (AC-8.1)', async () => {
@@ -199,7 +209,12 @@ describe('a hotel', () => {
             '10:00 / Check-out',
             '24 horas / Recepción'
         ]);
-        expect(compact).toEqual(['20 habitaciones ·', 'recepción 24 horas']);
+        expect(compact).toEqual([
+            '20 habitaciones ·',
+            'Check-in 14:00 ·',
+            'Check-out 10:00 ·',
+            'recepción 24 horas'
+        ]);
         expect(lines[0]).toBe('20 habitaciones, para 2 personas');
         expect(tabs).toContain('Habitaciones');
         expect(amenities).toBe('En todo el hotel');
@@ -211,13 +226,39 @@ describe('a hostel with dorms and private rooms', () => {
         const { pills, compact, lines, html } = await read(HOSTEL);
 
         expect(pills.slice(0, 2)).toEqual(['6 camas / En 1 dormi', '3 privadas / Para 2 personas']);
-        expect(compact).toEqual(['6 camas en un dormi ·', '3 habitaciones privadas']);
+        expect(compact).toEqual([
+            '6 camas en un dormi ·',
+            '3 habitaciones privadas ·',
+            'Check-in 14:00 ·',
+            'Check-out 10:00'
+        ]);
         expect(lines).toEqual([
             '6 camas en un dormi y 3 habitaciones privadas',
             'Precio por cama en los dormis',
             'Estadía mínima 2 noches'
         ]);
         expect(html).not.toContain('9 habitaciones');
+    });
+
+    it('adds up the beds of dorms of different sizes', async () => {
+        const { pills, lines } = await read({
+            ...HOSTEL,
+            ...hostelUnits({
+                unitGroups: [
+                    DORM,
+                    unitGroup({
+                        id: '00000000-0000-4000-8000-000000000005',
+                        saleMode: 'BED',
+                        capacity: 4,
+                        price: 18_000,
+                        operativeCount: 2
+                    })
+                ]
+            })
+        });
+
+        expect(pills[0]).toBe('14 camas / En 3 dormis');
+        expect(lines[0]).toBe('14 camas en dormis');
     });
 
     it('says "From" per bed when a dorm is the cheapest', async () => {

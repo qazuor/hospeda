@@ -184,6 +184,22 @@ describe('ListingSectionTabs', () => {
         );
     });
 
+    it.each([
+        [true, 'Desde $\u00a0155.500'],
+        [undefined, '$\u00a0155.500']
+    ])('says "From" beside the tabs only for a lowest price (isFrom=%s, HOS-55)', (isFrom, amount) => {
+        const { container } = render(
+            <ListingSectionTabs
+                {...props}
+                price={{ ...props.price, ...(isFrom ? { isFrom } : {}) }}
+            />
+        );
+
+        expect(container.querySelector('[data-listing-section-cta] strong')?.textContent).toBe(
+            amount
+        );
+    });
+
     it('observes only sections laid out in the current layout', () => {
         const host = document.getElementById('listing-host');
         if (!host) throw new Error('Missing host section');

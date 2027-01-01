@@ -14,6 +14,7 @@ import { ASK_NEW_DATES_KEY } from '@/lib/experience/sold-out-store';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import {
+    getListingContactAmountLabel,
     getListingContactPrice,
     listingContactPriceSchema
 } from '@/lib/listing-contact/listing-contact-price';
@@ -311,7 +312,7 @@ export function ListingSectionTabs(props: ListingSectionTabsProps) {
                     already says «Consultar». */}
                 {display && !display.onRequest && (
                     <p className={styles.price}>
-                        <strong>{display.amount}</strong>{' '}
+                        <strong>{getListingContactAmountLabel({ price, display, locale })}</strong>{' '}
                         {display.unit && <span>{display.unit}</span>}
                     </p>
                 )}

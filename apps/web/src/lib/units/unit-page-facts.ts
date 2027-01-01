@@ -76,7 +76,8 @@ function resolveFromPrice(unitGroups: readonly PublicUnitGroup[]): UnitPageFacts
         amount: cheapest?.price ?? null,
         currency: cheapest?.currency ?? null,
         unitLabelKey: `${UNITS_KEY}.${cheapest?.saleMode === 'BED' ? 'perBed' : 'perNight'}`,
-        onRequest: !cheapest
+        onRequest: !cheapest,
+        isFrom: true
     };
 }
 
@@ -247,6 +248,7 @@ export function buildUnitPageFacts({
         units.unitCount > 0
             ? unitNounLabel({ noun: unitNoun, count: units.unitCount, locale })
             : null;
+    const stayPills = describeStayPills({ policies, hasReception, t });
     const unitTexts = dorms.length > 0 ? dormParts : count ? [count] : [];
 
     const sizes = describeSizes({ groups: units.unitGroups, locale, tPlural });
@@ -263,8 +265,14 @@ export function buildUnitPageFacts({
     return {
         price: resolveFromPrice(units.unitGroups),
         quickFacts: {
-            compact: [...unitTexts, ...(hasReception ? [t(`${ROOT}.page.receptionCompact`)] : [])],
-            pills: [...unitPills, ...describeStayPills({ policies, hasReception, t })]
+            // The narrow layout hides the pills: this row has to say the same.
+            compact: [
+                ...unitTexts,
+                ...stayPills.map(({ icon, value, label }) =>
+                    icon === 'reception' ? t(`${ROOT}.page.receptionCompact`) : `${label} ${value}`
+                )
+            ],
+            pills: [...unitPills, ...stayPills]
         },
         priceLines,
         tabLabel:
