@@ -21,6 +21,7 @@
  */
 
 import { describeFailure, toKnownErrorCode, toRouteTemplate } from '../sentry/sanitize-event';
+import { type ApiContractIssue, isApiContractError } from './api-contract-error';
 import { type ApiError, isAbortError, isApiError, isNetworkError } from './api-error';
 
 /**
@@ -58,6 +59,10 @@ interface SanitizedReport {
     context: Record<string, unknown>;
     tags: Record<string, string>;
     stack?: string;
+    contractIssues?: readonly {
+        readonly field: ApiContractIssue['path'];
+        readonly check: ApiContractIssue['code'];
+    }[];
     apiDetails?: {
         status: number;
         code: string;
@@ -154,6 +159,20 @@ function createSanitizedReport(input: ErrorReportInput): SanitizedReport {
     const { error, context = {}, severity = 'error', source, tags = {} } = input;
     const base = { severity, timestamp: new Date().toISOString(), source };
 
+    if (isApiContractError(error)) {
+        const { status, method, reason, issues, path } = error;
+        const url = toRouteTemplate(path);
+        return {
+            ...base,
+            source: 'API',
+            message: describeFailure({ status, method, url }),
+            type: 'ApiContractError',
+            context: {},
+            tags: { contractReason: reason },
+            apiDetails: { status, code: 'UNKNOWN', url, method },
+            contractIssues: issues.map(({ path: field, code: check }) => ({ field, check }))
+        };
+    }
     if (isApiError(error)) {
         const { status, method } = error;
         const url = error.url ? toRouteTemplate(error.url) : undefined;
@@ -272,6 +291,7 @@ function sendToSentry(report: SanitizedReport): void {
                 extra: {
                     context: report.context,
                     apiDetails: report.apiDetails,
+                    ...(report.contractIssues ? { contractIssues: report.contractIssues } : {}),
                     timestamp: report.timestamp,
                     source: report.source
                 }

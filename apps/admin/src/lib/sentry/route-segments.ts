@@ -17,7 +17,7 @@ const SEGMENTS = `
     accesos-permanentes actividad-mcp ajustes-de-cobro arreglos auditoria codigos-promocionales complementos conciliacion
     aliados alojamientos contactos direcciones-repetidas excepciones-de-ubicacion postulaciones tipos vinculos-whatsapp
     cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
-    categorias oficios patrocinadores patrocinios suscripciones usos
+    billing-insights categorias oficios patrocinadores patrocinios suscripciones usos
     ajustes avisos bajas consumo conversaciones correos credenciales gasto-whatsapp ia plantillas vista-previa
     activate activity addon-catalog addons admin ai alliance alliance-leads amenidades amenities
     analytics ancestors anchors announcements api approve approve-and-provision-partner
