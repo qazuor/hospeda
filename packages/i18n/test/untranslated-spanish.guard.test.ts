@@ -57,6 +57,8 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     '{{count}} alternativas': ['pt'],
     'Lugar para {{count}}': ['pt'],
     'Para {{guests}}, combinando {{nouns}}': ['pt'],
+    // HOS-4045 optional field of the inquiry: «opcional» is the same word in Brazilian Portuguese.
+    '{{field}} (opcional)': ['pt'],
     // HOS-4025 unit list buttons: both verbs are the same in Brazilian Portuguese.
     'Editar {{name}}': ['pt'],
     'Publicar {{name}}': ['pt'],
