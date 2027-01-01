@@ -1,0 +1,132 @@
+import { PermissionEnum } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
+import { PermissionGate } from '@/components/auth/PermissionGate';
+import { Button } from '@/components/ui/button';
+import { useTranslations } from '@/hooks/use-translations';
+import { isApiError } from '@/lib/errors';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
+import { useAgreement } from '../../hooks/useAgreements';
+import { agreementErrorMessage } from '../../lib/agreement-error-message';
+import { subscriptionStatusKey } from '../../lib/agreement-format';
+import { AgreementStatusBadges } from '../AgreementStatusBadges';
+import { AgreementTermsSummary } from '../AgreementTermsSummary';
+import { AgreementVersionsTable } from '../AgreementVersionsTable';
+import { AgreementChildrenTable } from './AgreementChildrenTable';
+import { AgreementCustomerCard } from './AgreementCustomerCard';
+import { AgreementLinkBlock } from './AgreementLinkBlock';
+import { AgreementPaymentsBlock } from './AgreementPaymentsBlock';
+
+/** Keeps permission failures from mounting the query or any action. */
+export function AgreementDetailScreen({ agreementId }: { readonly agreementId: string }) {
+    return (
+        <PermissionGate permissions={[PermissionEnum.BILLING_MANAGE_AGREEMENTS]}>
+            <AgreementDetail agreementId={agreementId} />
+        </PermissionGate>
+    );
+}
+
+function AgreementDetail({ agreementId }: { readonly agreementId: string }) {
+    const { t } = useTranslations();
+    const query = useAgreement({ agreementId });
+    if (query.isPending) return <p role="status">{t('admin-billing.agreements.detail.loading')}</p>;
+    if (query.isError)
+        return (
+            <div role="alert">
+                <p>
+                    {isApiError(query.error) && query.error.status === 404
+                        ? t('admin-billing.agreements.detail.notFound')
+                        : agreementErrorMessage({ error: query.error, t })}
+                </p>
+                <Button onClick={() => void query.refetch()}>
+                    {t('admin-billing.agreements.settings.retry')}
+                </Button>
+            </div>
+        );
+    const detail = query.data;
+    if (!detail) return null;
+    const current =
+        detail.versions.find((version) => version.status === 'ACTIVE') ??
+        detail.versions.find((version) => version.status === 'OFFERED') ??
+        detail.versions[0];
+    const offered = detail.versions.find((version) => version.status === 'OFFERED');
+    return (
+        <div className="space-y-6">
+            <header>
+                <h1 className="font-bold text-2xl">{detail.tradeName}</h1>
+                <AgreementStatusBadges status={detail.status} />
+                {detail.endReason && (
+                    <p>{t(`admin-billing.agreements.endReason.${detail.endReason}`)}</p>
+                )}
+            </header>
+            <AgreementCustomerCard
+                key={agreementId}
+                agreementId={agreementId}
+                customer={detail.customer}
+            />
+            {!detail.customer.hasPartnerProfile &&
+                current?.lines.some((line) => line.vertical === 'partner') && (
+                    <p role="status">{t('admin-billing.agreements.wizard.partner.noProfile')}</p>
+                )}
+            <AgreementVersionsTable versions={detail.versions} />
+            {detail.versions.map((version) => (
+                <AgreementTermsSummary
+                    key={version.versionId}
+                    version={version}
+                />
+            ))}
+            <section>
+                <h2 className="font-semibold">{t('admin-billing.agreements.detail.payer')}</h2>
+                {detail.payer ? (
+                    <Link
+                        to={ADMIN_ROUTES.subscriptions.detail}
+                        params={{ subscriptionId: detail.payer.subscriptionId }}
+                        className="text-primary underline"
+                    >
+                        {t(subscriptionStatusKey({ status: detail.payer.status }))}
+                    </Link>
+                ) : (
+                    <p>{t('admin-billing.agreements.list.noPayer')}</p>
+                )}
+            </section>
+            <AgreementChildrenTable subscriptions={detail.children} />
+            {detail.openMarks.length > 0 && (
+                <section>
+                    <h2>{t('admin-billing.agreements.detail.marks')}</h2>
+                    <ul>
+                        {detail.openMarks.map((mark) => (
+                            <li key={mark.markId}>
+                                <Link
+                                    to={ADMIN_ROUTES.subscriptions.detail}
+                                    params={{ subscriptionId: mark.subscriptionId }}
+                                    className="text-primary underline"
+                                >
+                                    {mark.reason}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+            {current?.paymentMethod === 'MANUAL' && (
+                <AgreementPaymentsBlock installment={detail.openInstallment} />
+            )}
+            <p>
+                {t('admin-billing.agreements.detail.link')}:{' '}
+                {t(`admin-billing.agreements.linkState.${detail.link.state}`)}
+            </p>
+            {offered && (
+                <AgreementLinkBlock
+                    key={`${agreementId}-${offered.versionId}`}
+                    detail={detail}
+                    version={offered}
+                />
+            )}
+            {detail.internalNotes && (
+                <section>
+                    <h2>{t('admin-billing.agreements.detail.notes')}</h2>
+                    <p className="whitespace-pre-wrap">{detail.internalNotes}</p>
+                </section>
+            )}
+        </div>
+    );
+}

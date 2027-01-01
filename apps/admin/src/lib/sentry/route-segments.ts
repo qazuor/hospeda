@@ -27,7 +27,7 @@ const SEGMENTS = `
     billing-prices billing-promo-codes billing-reconciliation billing-refunds billing-setup
     billing-subscription blog business business-lines by-beneficiary by-feature by-feature-model
     by-model by-preference by-provider by-user cache calendar callback campanas campaigns cancel
-    cancel-wait cancellation caracteristicas catalogo categories change-password check-recipients children clients
+    cancel-wait cancellation caracteristicas catalogo categories change-password check-recipients children claim-link clients customer payment-link
     close close-on-request cloudinary cloudinary-usage codigos-qr comentarios comer-y-salir comments
     commercial-proposals comunicacion config configuration confirm contact content content-moderation contenido conversations cost-report courtesy credentials critical
     cron daily daily-series dashboard data deadlines debug declaration-suspension

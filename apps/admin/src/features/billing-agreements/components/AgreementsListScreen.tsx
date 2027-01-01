@@ -3,12 +3,14 @@ import {
     AdminAgreementListResponseSchema,
     PermissionEnum
 } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { DataTable, type DataTableColumn } from '@/components/table/DataTable';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type AgreementFilters, useAgreements } from '../hooks/useAgreements';
 import { agreementErrorMessage } from '../lib/agreement-error-message';
 import { formatAgreementAmount, subscriptionStatusKey } from '../lib/agreement-format';
@@ -147,7 +149,15 @@ function useAgreementColumns(): ReadonlyArray<DataTableColumn<Item>> {
             payerStatus: 'admin-billing.agreements.list.columns.payerStatus'
         } as const;
         return [
-            column('tradeName', (row) => row.tradeName),
+            column('tradeName', (row) => (
+                <Link
+                    to={ADMIN_ROUTES.agreements.detail}
+                    params={{ agreementId: row.agreementId }}
+                    className="text-primary underline"
+                >
+                    {row.tradeName}
+                </Link>
+            )),
             column('customer', (row) => (
                 <>
                     <span className="block">{row.customer.displayName}</span>

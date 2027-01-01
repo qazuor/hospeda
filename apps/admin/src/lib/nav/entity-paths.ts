@@ -22,6 +22,7 @@ export const ADMIN_ROUTES = {
     },
     agreements: {
         list: '/clientes/acuerdos',
+        detail: '/clientes/acuerdos/$agreementId',
         settings: '/clientes/acuerdos/ajustes'
     },
     aiConversations: {

@@ -114,7 +114,10 @@ describe('agreement list (AC-10.2)', () => {
             'Partner, Alojamiento',
             'Cuota abierta'
         ]);
-        expect(screen.queryByRole('link', { name: row.tradeName })).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: row.tradeName })).toHaveAttribute(
+            'href',
+            `/clientes/acuerdos/${row.agreementId}`
+        );
     });
     it('uses the API payer status for card payments, independently of version status', async () => {
         answer([

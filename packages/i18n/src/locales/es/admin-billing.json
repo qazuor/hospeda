@@ -1,5 +1,39 @@
 {
     "agreements": {
+        "link": {
+            "title": "Enlace del acuerdo",
+            "locale": "Idioma del enlace",
+            "languages": { "es": "Español", "en": "Inglés", "pt": "Portugués" },
+            "expires": "Vence el {{date}}",
+            "generate": "Generar enlace",
+            "regenerate": "Regenerar enlace",
+            "revoke": "Revocar enlace",
+            "copy": "Copiar enlace",
+            "copyPayment": "Copiar enlace de pago",
+            "once": "Este enlace se muestra una sola vez. Al salir de esta página, deberá generar otro.",
+            "url": "Enlace generado",
+            "copied": "Enlace copiado.",
+            "copyFailed": "No se pudo copiar. Seleccione el enlace y cópielo manualmente.",
+            "confirmation": "El enlace anterior dejará de funcionar. El pago pendiente no se modifica. Esta acción no se puede deshacer.",
+            "confirm": "Confirmar",
+            "cancel": "Cancelar"
+        },
+        "detail": {
+            "title": "Detalle del acuerdo",
+            "loading": "Cargando el acuerdo…",
+            "notFound": "No se encontró el acuerdo.",
+            "payer": "Pagador",
+            "children": "Suscripciones del acuerdo",
+            "noChildren": "Todavía no hay suscripciones asociadas.",
+            "misaligned": "Estado desalineado con el pagador",
+            "marks": "Marcas abiertas",
+            "openMark": "Tiene una marca abierta",
+            "payments": "Pagos",
+            "lastPayableDay": "Último día para pagar: {{date}}",
+            "noInstallment": "No hay una cuota abierta.",
+            "link": "Estado del enlace",
+            "notes": "Notas internas"
+        },
         "list": {
             "title": "Acuerdos",
             "newAgreement": "Nuevo acuerdo",
@@ -24,6 +58,8 @@
         },
         "genericError": "No se pudo completar la acción. Intentá nuevamente.",
         "reasons": {
+            "ADMINISTRATIVE_ACTION_FORBIDDEN": "No se permite actuar sobre un acuerdo propio.",
+            "ACCOUNT_ALREADY_CLAIMED": "El cliente ya activó su cuenta.",
             "AGREEMENT_PROVIDER_READ_FAILED": "No se pudo consultar Mercado Pago. Intentá nuevamente antes de modificar el acuerdo.",
             "AGREEMENT_RESPONSE_REQUIRED": "El cliente tiene una propuesta sin responder. Debe elegir cómo seguir desde Mi cuenta antes de publicar algo que todavía no tenga cubierto. Su cobertura actual sigue igual.",
             "AGREEMENT_NO_LINES": "Agregá al menos una vertical al acuerdo.",
@@ -80,6 +116,7 @@
             }
         },
         "customer": {
+            "manageAccounts": "Administrar cuentas y corregir el correo",
             "willBeCreated": "Al ofrecer el acuerdo se va a crear una cuenta para este cliente.",
             "name": "Nombre del cliente",
             "customerAsked": "El cliente pidió que creemos su cuenta.",

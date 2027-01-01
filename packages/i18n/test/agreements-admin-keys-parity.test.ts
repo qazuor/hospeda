@@ -9,6 +9,8 @@ import es from '../src/locales/es/admin-billing.json';
 
 // HOS-2211 API Design / i18n keys: action refusals beyond preview problem codes.
 const actionReasons = [
+    'ACCOUNT_ALREADY_CLAIMED',
+    'ADMINISTRATIVE_ACTION_FORBIDDEN',
     'AGREEMENT_NOT_LIVE',
     'AGREEMENT_VERSION_NOT_OFFERED',
     'AGREEMENT_VERSION_NOT_APPLYING',

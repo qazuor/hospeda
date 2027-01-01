@@ -5,6 +5,8 @@ import { isApiError } from '@/lib/errors';
 
 const reasons = new Set<string>([
     ...AgreementProblemCodeSchema.options,
+    'ACCOUNT_ALREADY_CLAIMED',
+    'ADMINISTRATIVE_ACTION_FORBIDDEN',
     'AGREEMENT_RESPONSE_REQUIRED',
     'AGREEMENT_NOT_LIVE',
     'AGREEMENT_VERSION_NOT_OFFERED',
@@ -43,6 +45,7 @@ const reasons = new Set<string>([
 const errorBody = z.object({
     error: z.object({
         reason: z.string().optional(),
+        code: z.string().optional(),
         details: z.record(z.string(), z.unknown()).optional()
     })
 });
@@ -57,6 +60,13 @@ export function agreementErrorMessage({
 }): string {
     const parsed = isApiError(error) ? errorBody.safeParse(error.body) : undefined;
     const details = parsed?.success ? parsed.data.error.details : undefined;
+    if (
+        parsed?.success &&
+        (parsed.data.error.reason === 'ADMINISTRATIVE_ACTION_FORBIDDEN' ||
+            parsed.data.error.code === 'ADMINISTRATIVE_ACTION_FORBIDDEN')
+    ) {
+        return t('admin-billing.agreements.reasons.ADMINISTRATIVE_ACTION_FORBIDDEN', {});
+    }
     if (isApiError(error) && error.status === 403) {
         return t('admin-billing.agreements.missingPermission', {
             permission:
