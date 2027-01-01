@@ -6,6 +6,7 @@
 import {
     accommodationCalendarSync,
     accommodationCalendarSyncModel,
+    accommodationOccupancy,
     accommodations,
     accommodationUnitGroups,
     accommodationUnits,
@@ -34,6 +35,8 @@ import {
 const fakes = vi.hoisted(() => ({
     asked: [] as string[],
     broken: new Set<string>(),
+    /** The only night of each feed, as `YYYY-MM-DD`. The rest are empty. */
+    nights: new Map<string, string>(),
     whileAsking: async (_url: string): Promise<void> => undefined,
     send: vi.fn(async (_payload: Record<string, unknown>) => undefined)
 }));
@@ -44,7 +47,7 @@ vi.mock('@repo/utils/safe-fetch', async (importOriginal) => ({
         await fakes.whileAsking(url);
         return fakes.broken.has(url)
             ? { ok: false, status: 0, error: 'unreachable', blocked: true }
-            : { ok: true, status: 200, body: 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR' };
+            : { ok: true, status: 200, body: icsOf(fakes.nights.get(url)) };
     }
 }));
 vi.mock('../../../src/utils/notification-helper', async (importOriginal) => ({
@@ -59,6 +62,36 @@ let restoreIndexes: () => Promise<void>;
 let ownerId: string;
 let complex: SeededComplex;
 let listings: string[];
+
+const inDays = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+/** A feed with one night, or none. Without a check-out, an all-day event lasts one day. */
+const icsOf = (night: string | undefined): string =>
+    [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//test//EN',
+        ...(night === undefined
+            ? []
+            : [
+                  'BEGIN:VEVENT',
+                  `UID:${night}`,
+                  `DTSTART;VALUE=DATE:${night.replaceAll('-', '')}`,
+                  'SUMMARY:Reserved',
+                  'END:VEVENT'
+              ]),
+        'END:VCALENDAR'
+    ].join('\r\n');
+
+/** The nights a unit has now. */
+const nightsOf = async (unitId: string): Promise<string[]> =>
+    (
+        await getDb()
+            .select({ date: accommodationOccupancy.date })
+            .from(accommodationOccupancy)
+            .where(eq(accommodationOccupancy.unitId, unitId))
+    ).map(({ date }) => date);
 
 /** Connects a feed named after whoever it belongs to. */
 async function connect(
@@ -127,6 +160,7 @@ beforeEach(async () => {
     listings = [complex.accommodationId];
     fakes.asked = [];
     fakes.broken = new Set();
+    fakes.nights = new Map();
     fakes.whileAsking = async () => undefined;
     fakes.send.mockClear();
 });
@@ -135,6 +169,9 @@ afterEach(async () => {
     await getDb()
         .delete(accommodationCalendarSync)
         .where(inArray(accommodationCalendarSync.accommodationId, listings));
+    await getDb()
+        .delete(accommodationOccupancy)
+        .where(inArray(accommodationOccupancy.accommodationId, listings));
 });
 
 describe('the email of a broken calendar (AC-7.11)', () => {
@@ -202,7 +239,7 @@ describe('the email of a broken calendar (AC-7.11)', () => {
 });
 
 describe('who the sweep syncs', () => {
-    it('AC-7.15: a stored unit, a draft one and one out of service', async () => {
+    it('AC-7.15: imports the nights of a stored unit and of one out of service', async () => {
         const db = getDb();
         const stored = await connect('coral', complex.coral);
         const outOfService = await connect('ceibo', complex.ceibo);
@@ -215,10 +252,23 @@ describe('who the sweep syncs', () => {
             .set({ outOfService: true })
             .where(eq(accommodationUnits.id, complex.ceibo));
 
+        fakes.nights.set(addressOf('coral'), inDays(10)).set(addressOf('ceibo'), inDays(20));
+
         expect(await sweep()).toMatchObject({ success: true, processed: 2 });
 
         expect((await stateOf(stored))?.lastSyncStatus).toBe('OK');
         expect((await stateOf(outOfService))?.lastSyncStatus).toBe('OK');
+        expect(await nightsOf(complex.coral)).toEqual([inDays(10)]);
+        expect(await nightsOf(complex.ceibo)).toEqual([inDays(20)]);
+
+        // Published again, it is up to date and goes on.
+        await db
+            .update(accommodationUnits)
+            .set({ status: 'PUBLISHED', storedAt: null })
+            .where(eq(accommodationUnits.id, complex.coral));
+        fakes.nights.set(addressOf('coral'), inDays(11));
+        await sweep();
+        expect(await nightsOf(complex.coral)).toEqual([inDays(11)]);
     });
 
     it('a deleted group or unit does not stop the others, nor a connection that goes', async () => {
