@@ -29,7 +29,9 @@ export interface AgreementLinkPageProps {
 }
 
 type State =
-    | { readonly kind: 'loading' | 'gone' | 'unreadable' }
+    | { readonly kind: 'loading' }
+    | { readonly kind: 'gone' }
+    | { readonly kind: 'unreadable' }
     | { readonly kind: 'limited'; readonly retryAfterMs: number }
     | { readonly kind: 'terms'; readonly terms: AgreementLinkResolveResponse };
 
