@@ -46,6 +46,7 @@ export async function readAdminAddonCatalog(): Promise<AdminAddonCatalogResponse
                 )
                 .map((version) => ({
                     id: version.id,
+                    createdAt: version.createdAt.toISOString(),
                     addonId: version.addonId,
                     validity: version.validity,
                     validityDays: version.validityDays,

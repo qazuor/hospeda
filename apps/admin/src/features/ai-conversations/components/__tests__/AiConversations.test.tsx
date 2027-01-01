@@ -5,6 +5,17 @@ vi.mock('@/features/ai-conversations/hooks', () => ({
     useAiConversationsQuery: vi.fn(),
     useAiConversationQuery: vi.fn()
 }));
+vi.mock('@/hooks/use-entity-refs', () => ({
+    useEntityRefs: () => ({
+        refFor: (ref: { type: string; id: string }) => ({
+            ...ref,
+            name: 'Cabaña del río',
+            status: 'ok',
+            context: []
+        })
+    })
+}));
+vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 vi.mock('@tanstack/react-router', () => ({
     Link: ({ children, params }: { children: React.ReactNode; params: { id: string } }) => (
         <a href={`/ia/conversaciones/${params.id}`}>{children}</a>
@@ -59,6 +70,8 @@ describe('AiConversationsTable', () => {
         const link = screen.getByText('Do you allow pets?');
         expect(link.closest('a')?.getAttribute('href')).toBe(`/ia/conversaciones/${ID}`);
         expect(screen.getByText('4')).toBeTruthy();
+        expect(screen.getByText('Cabaña del río')).toBeInTheDocument();
+        expect(screen.queryByText('22222222-2222-4222-8222-222222222222')).not.toBeInTheDocument();
         expect(screen.queryByText(/user|email/i)).toBeNull();
     });
 

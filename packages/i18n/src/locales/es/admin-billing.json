@@ -367,7 +367,7 @@
             "submit": "Crear el plan",
             "created": "Plan creado."
         },
-        "published": "Publicada la versión {id}.",
+        "published": "Publicada una nueva versión de {name}.",
         "errors": {
             "load": "No se pudo leer el catálogo. Recargá la página.",
             "invalid": "Revisá el formulario: {message}",
@@ -2511,7 +2511,7 @@
             "confirmRefund": "Se va a registrar una devolución de {{amount}} ya hecha por {{channel}}, con el comprobante {{reference}}. Queda a tu nombre y no se devuelve plata.",
             "confirmCharge": "Se va a registrar el cobro {{chargeId}} que el proveedor ya aprobó y correr la regla que lo recibe. Queda a tu nombre.",
             "refundSuccess": "Devolución de {{amount}} asentada. La marca sigue para revisión.",
-            "chargeSuccess": "Cobro {{chargeId}} asentado; recepción: {{reception}}. La marca sigue para revisión.",
+            "chargeSuccess": "Cobro {{chargeId}} asentado. La marca sigue para revisión.",
             "genericError": "No se pudo asentar la acción. Revisá los datos e intentá de nuevo.",
             "serverError": "El servidor no pudo completar el asiento. Intentá de nuevo más tarde.",
             "rejections": {
@@ -3040,11 +3040,11 @@
         "rejected": "No se pudo completar: {message}",
         "genericError": "No se pudo completar la operación. Reintentá.",
         "productFailed": "La versión ya se creó, pero falló el producto. Revisá los datos y reintentá el producto.",
-        "productRetry": "Versión {versionId} creada; se reintentará sólo el producto.",
+        "productRetry": "Se creó la versión de {name}; se reintentará sólo el producto.",
         "retryProduct": "Reintentar producto",
         "newVersion": "Publicar versión nueva",
         "newVersionTitle": "Versión nueva de {name}",
-        "versionRetry": "Versión {versionId} creada; se reintentará sólo el preview.",
+        "versionRetry": "Se creó la versión de {name}; se reintentará sólo la vista previa.",
         "preview": "Revisar publicación",
         "reviewTitle": "Confirmar publicación",
         "reviewIntro": "Estos son los cambios respecto de la versión vigente.",
@@ -3060,7 +3060,7 @@
         "livePriceConflict": "Hay {count} compras vivas. Un cambio de precio no se aplica a una autorización viva; publicá sin cambiar el precio.",
         "back": "Volver",
         "publish": "Confirmar publicación",
-        "published": "Versión publicada.",
+        "published": "Publicada una nueva versión de {name}.",
         "currentVersion": "Versión vigente",
         "retirementLoading": "Leyendo estado de venta…",
         "retirementError": "No se pudo actualizar el estado de venta. Reintentá.",
@@ -3398,11 +3398,10 @@
         "filters": {
             "status": "Estado",
             "allStatuses": "Todos los estados",
-            "referrer": "ID de quien refiere",
-            "referrerPlaceholder": "UUID del usuario",
-            "clear": "Limpiar",
-            "referrerInvalid": "Ingresá un UUID válido: mientras tanto el filtro no se aplica."
+            "referrer": "Quien refiere",
+            "clear": "Limpiar"
         },
+        "personUnavailable": "Correo no disponible",
         "status": {
             "SIGNED_UP": "Registrado",
             "QUALIFYING": "En espera",

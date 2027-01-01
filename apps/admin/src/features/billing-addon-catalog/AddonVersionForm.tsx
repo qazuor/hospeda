@@ -112,7 +112,7 @@ export function AddonVersionForm({
                     }}
                 >
                     {createdVersionId ? (
-                        <p role="status">{tr('versionRetry', { versionId: createdVersionId })}</p>
+                        <p role="status">{tr('versionRetry', { name: addon.name })}</p>
                     ) : null}
                     <div className={createdVersionId ? 'pointer-events-none opacity-60' : ''}>
                         <form.Subscribe selector={(state) => state.values}>
