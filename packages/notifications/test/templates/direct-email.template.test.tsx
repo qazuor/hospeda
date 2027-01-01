@@ -5,7 +5,7 @@
  */
 
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DirectEmail } from '../../src/templates/direct-email/direct-email.js';
 import { renderTiptapEmailContent } from '../../src/utils/tiptap-email-renderer.js';
 
@@ -29,7 +29,11 @@ describe('DirectEmail template (HOS-2685)', () => {
     });
 
     it('keeps the complete legacy HTML when locale is omitted', () => {
-        // Arrange / Act
+        // Arrange: the footer prints the current year.
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01T12:00:00.000Z') });
+        onTestFinished(() => void vi.useRealTimers());
+
+        // Act
         const legacyHtml = renderToStaticMarkup(DirectEmail(baseProps));
 
         // Assert
