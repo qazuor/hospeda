@@ -1,6 +1,7 @@
-import { agreements, eq, getDb, subscriptions } from '@repo/db';
+import { agreements, coveredPeriods, eq, getDb, payments, subscriptions } from '@repo/db';
 import { PaymentProviderError } from '@repo/payments';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { readAdminAgreement } from '../../../src/services/billing-agreement/read-admin-agreements';
 import * as audit from '../../../src/utils/audit-logger';
 import { adminAgreementHarness, adminTerms, adminVersions } from './admin-acts-fixtures';
 
@@ -31,6 +32,40 @@ describe('admin agreement acts', () => {
         expect(result.status).toBe(200);
         // No covered period was seeded: S11 ends at the act's instant.
         expect(result.json.data).toEqual({ serviceEndsAt: h.now.toISOString() });
+    });
+    it.each([
+        'CARD',
+        'MANUAL'
+    ] as const)('the detail says beforehand when a scheduled end cuts the service for %s', async (method) => {
+        const f = await h.active(method);
+        const [payment] = await getDb()
+            .insert(payments)
+            .values({
+                subscriptionId: f.payerId,
+                amount: 900000,
+                currency: 'ARS',
+                status: 'PENDING',
+                provider: 'MERCADO_PAGO',
+                providerFactId: crypto.randomUUID(),
+                factAt: h.now
+            })
+            .returning();
+        await getDb().insert(coveredPeriods).values({
+            subscriptionId: f.payerId,
+            paymentId: payment?.id,
+            periodStart: h.now,
+            creditedAt: h.now
+        });
+        const read = () => readAdminAgreement({ agreementId: f.agreementId, now: h.now });
+        const before = (await read()).payer;
+        expect(before?.serviceEndsAt).toBeNull();
+        expect(Date.parse(before?.endsIfScheduledAt ?? '')).toBeGreaterThan(h.now.getTime());
+        const result = await h.post(`${f.agreementId}/end`, { mode: 'SCHEDULED' });
+        expect(result.json.data).toEqual({ serviceEndsAt: before?.endsIfScheduledAt });
+        expect((await read()).payer).toMatchObject({
+            serviceEndsAt: before?.endsIfScheduledAt,
+            endsIfScheduledAt: null
+        });
     });
     it('apply accepts an absent body and rejects unknown confirmation fields', async () => {
         const f = await applying();

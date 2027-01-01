@@ -1,7 +1,8 @@
 /**
  * @file CalendarSelectionBar.client.tsx
  * @description Action bar shown once a range of days is selected in the
- * occupancy calendar: the count, an optional note, «Bloquear» and «Cancelar
+ * occupancy calendar: the count, an optional note, «Bloquear», «Liberar» (only
+ * over days of a calendar no longer connected, HOS-4609) and «Cancelar
  * selección» (HOS-43, split out of `CalendarSection` by HOS-2503).
  *
  * Built on the kit `Field` + `TextInput`, `Button` and `Alert`. It sits inside
@@ -30,6 +31,9 @@ export interface CalendarSelectionBarProps {
     readonly submitError: string | null;
     readonly onBlock: () => void;
     readonly onCancel: () => void;
+    /** Present only when the selection holds days the host may free. */
+    readonly onRelease?: () => void;
+    readonly isReleasing?: boolean;
 }
 
 /**
@@ -48,7 +52,9 @@ export function CalendarSelectionBar({
     isSubmitting,
     submitError,
     onBlock,
-    onCancel
+    onCancel,
+    onRelease,
+    isReleasing = false
 }: CalendarSelectionBarProps): JSX.Element {
     const countLabel = tPlural('host.properties.editor.calendar.selectionCount', count);
     return (
@@ -71,7 +77,7 @@ export function CalendarSelectionBar({
                         'Ej: reservado fuera de la plataforma'
                     )}
                     onChange={(e) => onNoteChange(e.target.value)}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isReleasing}
                 />
             </Field>
 
@@ -79,16 +85,27 @@ export function CalendarSelectionBar({
                 <Button
                     variant="danger"
                     onClick={onBlock}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isReleasing}
                 >
                     {isSubmitting
                         ? t('host.properties.editor.calendar.blockingAction', 'Bloqueando...')
                         : t('host.properties.editor.calendar.blockAction', 'Bloquear')}
                 </Button>
+                {onRelease && (
+                    <Button
+                        variant="secondary"
+                        onClick={onRelease}
+                        disabled={isSubmitting || isReleasing}
+                    >
+                        {isReleasing
+                            ? t('host.properties.editor.calendar.unblockingAction', 'Liberando...')
+                            : t('host.properties.editor.calendar.unblockAction', 'Liberar')}
+                    </Button>
+                )}
                 <Button
                     variant="secondary"
                     onClick={onCancel}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isReleasing}
                 >
                     {t('host.properties.editor.calendar.cancelSelection', 'Cancelar selección')}
                 </Button>

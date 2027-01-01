@@ -1,5 +1,7 @@
 import { BILLING_CYCLES, PermissionEnum, SUBSCRIBER_SITUATIONS, VerticalEnum } from '@repo/schemas';
 import { useState } from 'react';
+import { Filter } from '@/components/screen-shell/Filter';
+import { InsightPagination } from '@/components/screen-shell/InsightPagination';
 import { QueryState } from '@/components/screen-shell/QueryState';
 import { ScreenShell } from '@/components/screen-shell/ScreenShell';
 import { Button } from '@/components/ui-wrapped';
@@ -9,8 +11,9 @@ import {
     type SubscriberSearch,
     useSubscribers
 } from '../hooks/useSubscribers';
+import { useInsightVerticalLabel } from './insight-format';
 import { SubscriberSummaryCards } from './SubscriberSummaryCards';
-import { SubscriberCells, useSubscriberVerticalLabel } from './subscribers-columns';
+import { SubscriberCells } from './subscribers-columns';
 
 const columns = [
     'customer',
@@ -32,8 +35,8 @@ export function SubscribersScreen({
     readonly search: SubscriberSearch;
     readonly onSearch: (search: SubscriberSearch) => void;
 }) {
-    const { t, tPlural } = useTranslations();
-    const verticalLabel = useSubscriberVerticalLabel();
+    const { t } = useTranslations();
+    const verticalLabel = useInsightVerticalLabel();
     const query = useSubscribers(search);
     const [draft, setDraft] = useState(search.q ?? '');
     const [urlText, setUrlText] = useState(search.q);
@@ -233,67 +236,13 @@ export function SubscribersScreen({
                 </div>
             </QueryState>
             {pagination && (
-                <div className="flex flex-wrap items-center gap-2">
-                    <span aria-live="polite">
-                        {tPlural('admin-billing.insights.results', pagination.total)}
-                    </span>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        disabled={search.page <= 1 || query.isPlaceholderData}
-                        onClick={() => onSearch({ ...search, page: search.page - 1 })}
-                    >
-                        {t('admin-billing.insights.previous')}
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        disabled={!pagination.hasNextPage || query.isPlaceholderData}
-                        onClick={() => onSearch({ ...search, page: search.page + 1 })}
-                    >
-                        {t('admin-billing.insights.next')}
-                    </Button>
-                </div>
+                <InsightPagination
+                    page={search.page}
+                    pagination={pagination}
+                    stale={query.isPlaceholderData}
+                    onPage={(page) => onSearch({ ...search, page })}
+                />
             )}
         </ScreenShell>
-    );
-}
-
-function Filter<T extends string>({
-    label,
-    value,
-    options,
-    onChange,
-    required = false
-}: {
-    readonly label: string;
-    readonly value: T | undefined;
-    readonly options: readonly { readonly value: T; readonly label: string }[];
-    readonly onChange: (value: T | undefined) => void;
-    /** Without the «any» option, for a control that always has a value. */
-    readonly required?: boolean;
-}) {
-    const { t } = useTranslations();
-    return (
-        <label className="grid gap-1">
-            {label}
-            <select
-                className="rounded border bg-background px-3 py-2"
-                value={value ?? ''}
-                onChange={(event) =>
-                    onChange(options.find((option) => option.value === event.target.value)?.value)
-                }
-            >
-                {!required && <option value="">{t('admin-billing.insights.any')}</option>}
-                {options.map((option) => (
-                    <option
-                        key={option.value}
-                        value={option.value}
-                    >
-                        {option.label}
-                    </option>
-                ))}
-            </select>
-        </label>
     );
 }

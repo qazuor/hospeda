@@ -115,6 +115,26 @@ export const EXPECTED_ROUTES: Readonly<Record<string, ExpectedRoute>> = {
         permission: 'BILLING_SUBSCRIPTION_INSPECT',
         renders: '<SubscribersScreen'
     },
+    '_authed/clientes/cobros.tsx': {
+        permission: 'BILLING_SUBSCRIPTION_INSPECT',
+        renders: '<ChargesScreen'
+    },
+    '_authed/clientes/pruebas.tsx': {
+        permission: 'BILLING_SUBSCRIPTION_INSPECT',
+        renders: '<TrialsScreen'
+    },
+    '_authed/clientes/pagos-manuales.tsx': {
+        permission: 'BILLING_SUBSCRIPTION_INSPECT',
+        renders: '<UnpaidScreen'
+    },
+    '_authed/clientes/resumen.tsx': {
+        permission: 'BILLING_SUBSCRIPTION_INSPECT',
+        renders: '<BusinessSummaryScreen'
+    },
+    '_authed/comunicacion/correo-saliente.tsx': {
+        permission: 'DIRECT_EMAIL_VIEW',
+        renders: '<ScreenShell'
+    },
     '_authed/clientes/complementos.tsx': {
         permission: 'BILLING_PUBLISH_ADDON_VERSION',
         renders: '<AddonCatalogScreen'

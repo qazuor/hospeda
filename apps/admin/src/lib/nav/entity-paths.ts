@@ -21,6 +21,7 @@ export const ADMIN_ROUTES = {
         list: '/cuenta/perfil'
     },
     agreements: {
+        create: '/clientes/acuerdos/nuevo',
         list: '/clientes/acuerdos',
         detail: '/clientes/acuerdos/$agreementId',
         settings: '/clientes/acuerdos/ajustes'
@@ -204,6 +205,11 @@ export const ADMIN_ROUTES = {
         create: '/clientes/patrocinadores/new'
     },
     subscribers: { list: '/clientes/suscriptores' },
+    charges: { list: '/clientes/cobros' },
+    trials: { list: '/clientes/pruebas' },
+    unpaid: { list: '/clientes/pagos-manuales' },
+    businessSummary: { list: '/clientes/resumen' },
+    outgoingMail: { list: '/comunicacion/correo-saliente' },
     subscriptions: {
         list: '/clientes/suscripciones',
         detail: '/clientes/suscripciones/$subscriptionId',

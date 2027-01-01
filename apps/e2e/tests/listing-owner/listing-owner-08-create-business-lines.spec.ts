@@ -192,7 +192,7 @@ test.describe('LISTING-OWNER-08: owner creates venues with business lines presel
 
         expect(await readBusinessLines(heladeriaId)).toEqual(['food']);
         await openBasicDataSection(page, heladeriaId);
-        await expect(page.getByTestId('business-line-food')).toBeChecked();
+        await expect(page.getByTestId('business-line-food-fixed')).toBeVisible();
         await expect(page.getByTestId('business-line-nightlife')).toHaveCount(0);
     });
 });

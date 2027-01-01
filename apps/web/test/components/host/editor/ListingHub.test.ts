@@ -53,6 +53,12 @@ describe('ListingHub.astro', () => {
         );
     });
 
+    it('shows the plan lock on a tile as an icon plus words', () => {
+        expect(SOURCE).toMatch(
+            /\{tile\.lock && \([\s\S]*?<LockIcon size="sm" aria-hidden="true" \/>[\s\S]*?t\(tile\.lock\.labelKey/
+        );
+    });
+
     it('keeps big targets and readable text', () => {
         expect(CSS).toContain('min-block-size: 3.5rem');
         expect(CSS).toContain('var(--text-body-lg)');

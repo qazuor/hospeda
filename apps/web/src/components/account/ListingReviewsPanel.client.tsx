@@ -177,7 +177,8 @@ export function ListingReviewsPanel({
 
     return (
         <Section
-            title={t('account.listingReviews.sectionTitle')}
+            title=""
+            ariaLabel={t('account.listingReviews.sectionTitle')}
             description={
                 state.status === 'ready'
                     ? tPlural('account.receivedReviews.total', state.data.total, {
@@ -187,6 +188,8 @@ export function ListingReviewsPanel({
             }
             helpId={HELP_ID}
         >
+            {/* The page title already names the list; the h2 stays for the heading order. */}
+            <h2 className="sr-only">{t('account.listingReviews.sectionTitle')}</h2>
             <FilterChips
                 label={t('account.receivedReviews.filterLabel')}
                 value={filter}

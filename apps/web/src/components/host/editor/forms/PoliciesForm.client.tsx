@@ -124,6 +124,7 @@ export function PoliciesForm({ locale, accommodationId, initialData }: PoliciesF
             <EditorSaveBar
                 locale={locale}
                 errorMessage={form.formError}
+                saveRef={form.saveRef}
                 isDirty={form.isDirty}
                 onSave={form.save}
                 onDiscard={form.discard}

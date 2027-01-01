@@ -145,12 +145,15 @@ describe('agreement list (AC-10.2)', () => {
         mount();
         expect(await screen.findByText('Sin pagador')).toBeInTheDocument();
     });
-    it('links existing settings and explains why creation is unavailable', async () => {
+    it('links the settings and, once, the wizard that creates an agreement', async () => {
         mount();
         expect(
             await screen.findByRole('link', { name: 'Configuración de acuerdos' })
         ).toHaveAttribute('href', '/clientes/acuerdos/ajustes');
-        expect(screen.getByRole('button', { name: 'Nuevo acuerdo' })).toBeDisabled();
+        expect(screen.getByRole('link', { name: 'Nuevo acuerdo' })).toHaveAttribute(
+            'href',
+            '/clientes/acuerdos/nuevo'
+        );
     });
 });
 

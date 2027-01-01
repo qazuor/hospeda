@@ -128,6 +128,7 @@ export function ContactForm({ locale, accommodationId, initialData }: ContactFor
             <EditorSaveBar
                 locale={locale}
                 errorMessage={form.formError}
+                saveRef={form.saveRef}
                 isDirty={form.isDirty}
                 onSave={form.save}
                 onDiscard={form.discard}

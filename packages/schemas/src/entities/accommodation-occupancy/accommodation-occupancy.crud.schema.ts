@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AccommodationIdSchema } from '../../common/id.schema.js';
+import { OccupancySourceEnumSchema } from '../../enums/occupancy-source.schema.js';
 import { OccupancyDateSchema } from './accommodation-occupancy-date.schema.js';
 
 /**
@@ -59,9 +60,10 @@ export type AccommodationOccupancyCreateInput = z.infer<
  *
  * - `isBlocked: true` → upsert one `source=MANUAL` row per date
  *   (idempotent on the `(accommodation_id, date)` unique index).
- * - `isBlocked: false` → delete the `MANUAL` row for each date, if any
- *   (sync-sourced rows for the same date are left untouched — see
- *   `AccommodationOccupancyModel.deleteManualByDates`).
+ * - `isBlocked: false` without `sources` → delete only the `MANUAL` row for
+ *   each date.
+ * - `isBlocked: false` with `sources` → delete only the named origins; a synced
+ *   one only when its calendar is no longer connected (HOS-4609).
  *
  * @example
  * ```ts
@@ -84,7 +86,8 @@ export const AccommodationOccupancyBatchInputSchema = z.object({
     note: z
         .string({ message: 'zodError.accommodationOccupancy.note.required' })
         .max(500, { message: 'zodError.accommodationOccupancy.note.max' })
-        .nullish()
+        .nullish(),
+    sources: z.array(OccupancySourceEnumSchema).min(1).optional()
 });
 
 /**

@@ -1,10 +1,15 @@
 import type { TranslationKey } from '@repo/i18n';
-import { AgreementProblemCodeSchema } from '@repo/schemas';
+import {
+    AgreementProblemCodeSchema,
+    PRIVATE_PLAN_COMPLEMENT_REFUSALS,
+    REGISTER_MANUAL_PAYMENT_REJECTIONS
+} from '@repo/schemas';
 import { z } from 'zod';
 import { isApiError } from '@/lib/errors';
 
 const reasons = new Set<string>([
     ...AgreementProblemCodeSchema.options,
+    ...REGISTER_MANUAL_PAYMENT_REJECTIONS,
     'ACCOUNT_ALREADY_CLAIMED',
     'ADMINISTRATIVE_ACTION_FORBIDDEN',
     'AGREEMENT_RESPONSE_REQUIRED',
@@ -76,6 +81,12 @@ export function agreementErrorMessage({
         });
     }
     const reason = parsed?.success ? parsed.data.error.reason : undefined;
+    if (
+        reason === 'PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE' &&
+        PRIVATE_PLAN_COMPLEMENT_REFUSALS.some((why) => why === details?.why)
+    ) {
+        return t(`admin-billing.agreements.privatePlan.refusals.${details?.why}` as TranslationKey);
+    }
     if (!reason || !reasons.has(reason)) return t('admin-billing.agreements.genericError');
     const params: Record<string, string | number> = {};
     for (const [key, value] of Object.entries(details ?? {})) {

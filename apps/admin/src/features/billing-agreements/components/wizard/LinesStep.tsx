@@ -1,0 +1,117 @@
+import {
+    type AdminAgreementEligibilityResponse,
+    type AgreementLineInput,
+    AgreementLineInputSchema,
+    VerticalEnum,
+    VerticalEnumSchema
+} from '@repo/schemas';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { useTranslations } from '@/hooks/use-translations';
+import { AgreementBlockingList } from '../AgreementBlockingList';
+import { AgreementLineRow } from './AgreementLineRow';
+
+/** Suggest Partner once; the server, not the browser, classifies existing titles. */
+export function LinesStep({
+    lines,
+    eligibility,
+    userId,
+    prefilled = false,
+    replacing = false,
+    active,
+    onChange,
+    onNext
+}: {
+    readonly lines: AgreementLineInput[];
+    readonly eligibility: AdminAgreementEligibilityResponse | null;
+    readonly userId?: string;
+    readonly prefilled?: boolean;
+    readonly replacing?: boolean;
+    readonly active: boolean;
+    readonly onChange: (lines: AgreementLineInput[]) => void;
+    readonly onNext: () => void;
+}) {
+    const { t } = useTranslations();
+    const initialized = useRef(false);
+    const [suggested, setSuggested] = useState(false);
+    useEffect(() => {
+        if (!active || initialized.current) return;
+        initialized.current = true;
+        if (
+            prefilled ||
+            replacing ||
+            lines.length > 0 ||
+            eligibility?.blocking.some((row) => row.vertical === VerticalEnum.PARTNER) ||
+            eligibility?.warnings.some(({ row }) => row.vertical === VerticalEnum.PARTNER)
+        )
+            return;
+        setSuggested(true);
+        onChange([{ vertical: VerticalEnum.PARTNER, planVersionId: '' }]);
+    }, [active, eligibility, lines, onChange, prefilled, replacing]);
+    return (
+        <div className="space-y-4">
+            {lines.map((line) => (
+                <AgreementLineRow
+                    key={line.vertical}
+                    line={line}
+                    suggested={line.vertical === VerticalEnum.PARTNER && suggested}
+                    noPartnerProfile={!eligibility?.hasPartnerProfile}
+                    onChange={(next) =>
+                        onChange(lines.map((row) => (row.vertical === line.vertical ? next : row)))
+                    }
+                    onRemove={() => {
+                        if (line.vertical === VerticalEnum.PARTNER) setSuggested(false);
+                        onChange(lines.filter((row) => row.vertical !== line.vertical));
+                    }}
+                />
+            ))}
+            {VerticalEnumSchema.options
+                .filter((vertical) => !lines.some((line) => line.vertical === vertical))
+                .map((vertical) => (
+                    <Button
+                        key={vertical}
+                        type="button"
+                        variant="outline"
+                        disabled={eligibility?.blocking.some((row) => row.vertical === vertical)}
+                        onClick={() => onChange([...lines, { vertical, planVersionId: '' }])}
+                    >
+                        {t('admin-billing.agreements.wizard.addLine', {
+                            vertical: t(`admin-billing.subscriptionAdmin.verticals.${vertical}`)
+                        })}
+                    </Button>
+                ))}
+            {!!eligibility?.warnings.length && (
+                <section>
+                    <p>{t('admin-billing.agreements.wizard.warningsHint')}</p>
+                    <AgreementBlockingList
+                        rows={eligibility.warnings.map(({ row }) => row)}
+                        userId={userId}
+                    />
+                </section>
+            )}
+            {!!eligibility?.blocking.length && (
+                <section>
+                    <p>{t('admin-billing.agreements.blocking.title')}</p>
+                    <AgreementBlockingList
+                        rows={eligibility.blocking}
+                        userId={userId}
+                    />
+                </section>
+            )}
+            <Button
+                type="button"
+                disabled={
+                    !lines.length ||
+                    lines.some(
+                        (line) =>
+                            !AgreementLineInputSchema.safeParse(line).success ||
+                            eligibility?.blocking.some((row) => row.vertical === line.vertical)
+                    )
+                }
+                onClick={onNext}
+            >
+                {t('admin-billing.agreements.wizard.next')}
+            </Button>
+        </div>
+    );
+}

@@ -134,6 +134,8 @@ function SectionBody({ subscriptionId }: { readonly subscriptionId: string }) {
 
     return (
         <section
+            id="pago-manual-tardio"
+            tabIndex={-1}
             data-testid="late-manual-payment-section"
             className="space-y-3 rounded-md border p-4"
         >

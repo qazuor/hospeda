@@ -11,7 +11,11 @@ const SRC = resolve(__dirname, '../../../src');
 
 /** File that draws the title, address of the screen, name in the menu. */
 const RENAMED = [
-    ['routes/_authed/clientes/resumen.tsx', '/clientes/resumen', 'Resumen del negocio'],
+    [
+        'features/billing-insights/components/BusinessSummaryScreen.tsx',
+        '/clientes/resumen',
+        'Resumen del negocio'
+    ],
     ['routes/_authed/clientes/devoluciones.tsx', '/clientes/devoluciones', 'Devoluciones'],
     ['routes/_authed/clientes/planes.tsx', '/clientes/planes', 'Planes'],
     [
@@ -66,6 +70,7 @@ const titlesIn = (source: string): string[] => {
         );
     const titles = [
         ...found(/<SidebarPageLayout\s+title=(\{.*\})>/g),
+        ...found(/<ScreenShell\s+title=(\{.*\})$/gm),
         ...found(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)
     ];
     return titles.length > 0 ? titles : found(/<h2\b[^>]*text-2xl[^>]*>([\s\S]*?)<\/h2>/g);

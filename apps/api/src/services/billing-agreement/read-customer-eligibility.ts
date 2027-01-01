@@ -18,9 +18,11 @@ import {
     classifyAgreementOfferBlockers,
     findAgreementBlockers,
     isAccountUnclaimed,
+    isAccountUsable,
     readCustomerOpenAgreements,
     ServiceError
 } from '@repo/service-core';
+import { getClock } from '../../utils/clock.js';
 
 /** Reads eligibility before a payment method or plan has been chosen, without writes. */
 export async function readAgreementCustomerEligibility(input: {
@@ -31,6 +33,14 @@ export async function readAgreementCustomerEligibility(input: {
     const account = await accountAccessGrantModel.findAccountById({ id: input.userId }, db);
     if (!account) throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Customer not found');
     assertNotOwnAgreement({ actor: input.actor, customerUserId: account.id });
+    if (!isAccountUsable({ account, now: getClock().clock.now() })) {
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            'Agreement customer unavailable',
+            undefined,
+            'AGREEMENT_CUSTOMER_UNAVAILABLE'
+        );
+    }
     const verticals = Object.values(VerticalEnum);
     const { warnings, blocking } = await classifyAgreementOfferBlockers({
         db,

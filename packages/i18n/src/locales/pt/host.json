@@ -516,7 +516,6 @@
                 "keepEditing": "Continuar editando"
             },
             "toast": {
-                "saveSuccess": "Alterações salvas",
                 "saveError": "Não pudemos salvar suas alterações. Tente novamente.",
                 "noChanges": "Nenhuma alteração para salvar"
             },
@@ -602,6 +601,8 @@
                 "nextMonth": "Próximo mês",
                 "statusFree": "Livre",
                 "statusSelected": "Selecionado para bloqueio",
+                "reconnectedError": "Esse calendário está conectado novamente, então esses dias não foram liberados.",
+                "statusSelectedRelease": "Selecionado para liberar",
                 "statusOccupied": "Ocupado",
                 "statusCheckout": "Saída",
                 "today": "Hoje",
@@ -643,7 +644,9 @@
                     "datesLabel": "Datas",
                     "dateRange": "{{from}} a {{to}}",
                     "untitled": "Sem título no calendário de origem",
-                    "help": "Este bloqueio veio de um calendário que você conectou, então não pode ser editado aqui — a próxima sincronização o recriaria. Para liberar esses dias, apague ou altere o evento no calendário de origem, ou desconecte esse calendário."
+                    "help": "Este bloqueio veio de um calendário que você conectou, então não pode ser editado aqui — a próxima sincronização o recriaria. Para liberar esses dias, apague ou altere o evento no calendário de origem, ou desconecte esse calendário.",
+                    "helpDisconnected": "Este bloqueio veio de um calendário que não está mais conectado. Você pode liberar esses dias aqui.",
+                    "releaseError": "Não foi possível liberar esses dias. Tente novamente."
                 },
                 "legend": {
                     "title": "Legenda",

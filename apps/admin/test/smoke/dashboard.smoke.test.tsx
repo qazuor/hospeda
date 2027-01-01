@@ -63,7 +63,7 @@ describe('Analytics smoke tests', () => {
 
         const { findByText } = renderWithProviders(<Page />);
 
-        expect(await findByText('admin-pages.analytics.business.title')).toBeInTheDocument();
+        expect(await findByText('Resumen del negocio')).toBeInTheDocument();
     });
 
     it('renders analytics debug page without crashing', async () => {

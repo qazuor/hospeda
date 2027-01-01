@@ -5,6 +5,7 @@ import {
     AdminAgreementVersionSchema,
     AgreementProblemCodeSchema
 } from '../../schemas/src/api/billing/agreement-admin.schema';
+import { REGISTER_MANUAL_PAYMENT_REJECTIONS } from '../../schemas/src/api/billing/rejection-codes';
 import es from '../src/locales/es/admin-billing.json';
 
 // HOS-2211 API Design / i18n keys: action refusals beyond preview problem codes.
@@ -49,7 +50,13 @@ const actionReasons = [
 
 // Read live source contracts: new enum values must require translations too.
 const enumGroups = {
-    reasons: [...AgreementProblemCodeSchema.options, ...actionReasons],
+    reasons: [
+        ...new Set([
+            ...AgreementProblemCodeSchema.options,
+            ...actionReasons,
+            ...REGISTER_MANUAL_PAYMENT_REJECTIONS
+        ])
+    ],
     paymentMethod: AdminAgreementVersionSchema.shape.paymentMethod.options,
     status: AdminAgreementDetailResponseSchema.shape.status.options,
     versionStatus: AdminAgreementVersionSchema.shape.status.options,

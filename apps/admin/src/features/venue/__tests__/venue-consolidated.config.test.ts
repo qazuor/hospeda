@@ -244,7 +244,7 @@ describe('createVenueConsolidatedConfig — owner field (HOS-1385)', () => {
             .find((s) => s.id === 'listing-identity')
             ?.fields.find((f) => f.id === 'ownerId');
         expect(ownerField?.required).toBe(true);
-        expect(ownerField?.modes).toEqual(expect.arrayContaining(['view', 'edit', 'create']));
+        expect(ownerField?.modes).toEqual(['view', 'create']);
     });
 
     it('ownerId copy comes from i18n keys, not hardcoded text, so create mode is localized', () => {

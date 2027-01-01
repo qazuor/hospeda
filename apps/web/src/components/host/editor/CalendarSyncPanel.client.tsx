@@ -376,6 +376,8 @@ export function CalendarSyncPanel({ locale, accommodationId, onSynced }: Calenda
                     ...prev,
                     [provider]: { kind: 'info', message }
                 }));
+                // HOS-4609: its days become releasable; reload the calendar.
+                onSynced?.();
             } else {
                 setRowError((prev) => ({
                     ...prev,
@@ -388,7 +390,7 @@ export function CalendarSyncPanel({ locale, accommodationId, onSynced }: Calenda
             await refreshStatus();
             setRowBusy((prev) => ({ ...prev, [provider]: null }));
         },
-        [accommodationId, refreshStatus, t]
+        [accommodationId, onSynced, refreshStatus, t]
     );
 
     return (

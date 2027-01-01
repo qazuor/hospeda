@@ -50,6 +50,10 @@ const MODERATION_TERM_NEW_ROUTE = join(
     __dirname,
     '../../../src/routes/_authed/plataforma/moderacion/terminos/new.tsx'
 );
+const MODERATION_TERM_FORM_CONFIG = join(
+    __dirname,
+    '../../../src/features/content-moderation/moderation-term-form.config.ts'
+);
 
 const read = (absolutePath: string): string => readFileSync(absolutePath, 'utf8');
 
@@ -158,16 +162,16 @@ describe('the moderation-term create form declares its options where the rendere
      * the app without excess-property checking, and `satisfies` is what closed
      * it.
      */
-    it('pins its sections with `satisfies` so unknown keys are rejected', () => {
-        expect(
-            read(MODERATION_TERM_NEW_ROUTE),
-            'The sections literal of /plataforma/moderacion/terminos/new no longer carries `satisfies SectionConfig[]`. This route assigns its literal directly to the union-typed form prop, where TypeScript performs no excess-property check, so a misspelled field key is accepted silently and surfaces months later as an empty control.'
-        ).toMatch(/\]\s*satisfies\s+SectionConfig\[\]/);
+    it('uses a typed config factory so unknown keys are rejected', () => {
+        expect(read(MODERATION_TERM_NEW_ROUTE)).toMatch(
+            /createConsolidatedConfig=\{\(\) => createModerationTermFormConfig\(t\)\}/
+        );
+        expect(read(MODERATION_TERM_FORM_CONFIG)).toMatch(/:\s*ConsolidatedEntityConfig\s*\{/);
     });
 
     for (const fieldId of CONFIGURED_FIELDS) {
         it(`field '${fieldId}' carries its configuration under typeConfig`, () => {
-            const literal = readFieldLiteral(read(MODERATION_TERM_NEW_ROUTE), fieldId);
+            const literal = readFieldLiteral(read(MODERATION_TERM_FORM_CONFIG), fieldId);
             // Throws with the explanatory message when typeConfig is absent.
             expect(readTypeConfig(literal, fieldId).length).toBeGreaterThan(0);
         });
@@ -187,10 +191,10 @@ describe('the moderation-term create form declares its options where the rendere
      */
     it('imports both option builders', () => {
         expect(
-            read(MODERATION_TERM_NEW_ROUTE),
+            read(MODERATION_TERM_FORM_CONFIG),
             'The moderation-term route no longer imports both option builders from @/features/content-moderation/moderation-term-options. Hand-writing option values is what let the form offer `self_harm`, which createContentModerationTermSchema rejects.'
         ).toMatch(
-            /import\s*\{(?=[^}]*\bbuildModerationCategoryOptions\b)(?=[^}]*\bbuildModerationTermKindOptions\b)[^}]*\}\s*from\s*'@\/features\/content-moderation\/moderation-term-options'/
+            /import\s*\{(?=[^}]*\bbuildModerationCategoryOptions\b)(?=[^}]*\bbuildModerationTermKindOptions\b)[^}]*\}\s*from\s*'\.\/moderation-term-options'/
         );
     });
 
@@ -210,7 +214,7 @@ describe('the moderation-term create form declares its options where the rendere
         ['categoryOptions', 'buildModerationCategoryOptions']
     ] as const) {
         it(`binds ${name} only by destructuring ${builder}`, () => {
-            const source = read(MODERATION_TERM_NEW_ROUTE);
+            const source = read(MODERATION_TERM_FORM_CONFIG);
 
             // The trailing `[^;\n]*` matters: without it the match stops at the
             // name itself and the shape assertion below can never see the `=`.
@@ -232,7 +236,7 @@ describe('the moderation-term create form declares its options where the rendere
     }
 
     it('passes those bindings straight into each typeConfig', () => {
-        const source = read(MODERATION_TERM_NEW_ROUTE);
+        const source = read(MODERATION_TERM_FORM_CONFIG);
 
         expect(readTypeConfig(readFieldLiteral(source, 'kind'), 'kind')).toContain('kindOptions');
         expect(readTypeConfig(readFieldLiteral(source, 'category'), 'category')).toContain(
@@ -241,7 +245,7 @@ describe('the moderation-term create form declares its options where the rendere
     });
 
     it('declares no literal option value inside either typeConfig', () => {
-        const source = read(MODERATION_TERM_NEW_ROUTE);
+        const source = read(MODERATION_TERM_FORM_CONFIG);
 
         for (const fieldId of ['kind', 'category'] as const) {
             expect(

@@ -22,11 +22,11 @@ vi.mock('@tanstack/react-router', async (original) => ({
     ...(await original<Record<string, unknown>>()),
     Link: ({
         to,
-        params,
+        params = {},
         children
     }: {
         to: string;
-        params: Record<string, string>;
+        params?: Record<string, string>;
         children: ReactNode;
     }) => (
         <a
@@ -95,7 +95,8 @@ describe('AgreementDetailScreen', () => {
             status: 'ACTIVE',
             nextChargeAt: null,
             graceEndsAt: null,
-            serviceEndsAt: null
+            serviceEndsAt: null,
+            endsIfScheduledAt: null
         };
         detail.children = [
             {
@@ -122,6 +123,32 @@ describe('AgreementDetailScreen', () => {
         ).toHaveAttribute('href', '/clientes/suscripciones/child');
         expect(screen.getByRole('link', { name: 'Marca sin descripción' })).toBeVisible();
         expect(screen.getByText('Estado desalineado con el pagador')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Realinear verticales' })).toBeVisible();
+    });
+    it.each(['end', 'reoffer'])('wires the payer state into %s actions', (action) => {
+        const detail = agreementDetail();
+        detail.status = 'ACTIVE';
+        detail.payer = {
+            subscriptionId: 'payer',
+            status: 'CANCEL_SCHEDULED',
+            nextChargeAt: null,
+            graceEndsAt: null,
+            serviceEndsAt: '2027-02-01T03:00:00Z',
+            endsIfScheduledAt: null
+        };
+        query.mockReturnValue({ data: detail });
+        show();
+        if (action === 'reoffer') {
+            expect(screen.getByText(/ya podés ofrecerle un acuerdo con tarjeta/)).toBeVisible();
+            expect(screen.getByRole('link', { name: 'Nuevo acuerdo' })).toHaveAttribute(
+                'href',
+                '/clientes/acuerdos/nuevo'
+            );
+        } else {
+            fireEvent.click(screen.getByRole('button', { name: 'Terminar acuerdo' }));
+            expect(screen.getByRole('radio', { name: 'Ahora' })).toBeVisible();
+            expect(screen.getByText('Fin del servicio: 01/02/2027')).toBeVisible();
+        }
     });
     it('shows Payments only for MANUAL', () => {
         const detail = agreementDetail();

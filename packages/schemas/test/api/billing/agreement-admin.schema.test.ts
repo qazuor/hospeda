@@ -290,7 +290,8 @@ describe('admin agreement response schemas (HOS-3467)', () => {
                 status: 'ACTIVE',
                 nextChargeAt: null,
                 graceEndsAt: null,
-                serviceEndsAt: null
+                serviceEndsAt: null,
+                endsIfScheduledAt: null
             },
             openInstallment: null,
             children: [],
@@ -406,7 +407,8 @@ describe('admin agreement response schemas (HOS-3467)', () => {
                 status: 'ACTIVE',
                 nextChargeAt: null,
                 graceEndsAt: null,
-                serviceEndsAt: null
+                serviceEndsAt: null,
+                endsIfScheduledAt: null
             },
             openInstallment: {
                 manualPaymentId: ID,

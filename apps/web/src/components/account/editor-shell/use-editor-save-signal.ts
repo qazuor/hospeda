@@ -3,18 +3,14 @@ import { useEffect } from 'react';
 import type { useSaveBar } from '@/components/account/ui/use-save-bar';
 import { reportEditorAutoSave } from './editor-auto-save-signal';
 
-export function useEditorSaveSignal({
-    status,
-    savedAt,
-    save
-}: ReturnType<typeof useSaveBar>): void {
+export function useEditorSaveSignal({ status }: ReturnType<typeof useSaveBar>): void {
     useEffect(() => {
+        // The save bar is the one place a result is told (saved or failed); the
+        // header chip only mirrors clean / dirty / saving.
         reportEditorAutoSave({
-            status,
-            savedAt: status === 'saved' ? savedAt : undefined,
-            retry: status === 'error' ? () => void save() : undefined
+            status: status === 'saved' ? 'clean' : status === 'error' ? 'dirty' : status
         });
-    }, [status, savedAt, save]);
+    }, [status]);
 
     useEffect(() => () => reportEditorAutoSave({ status: 'idle' }), []);
 }

@@ -60,10 +60,8 @@ describe('VenueNightInfo.astro — entry, price and dress code', () => {
         );
     });
 
-    it('formats the update date through formatMonthYearLabel', () => {
-        expect(src).toContain(
-            'formatMonthYearLabel({ date: new Date(nightInfo.entryPriceUpdatedAt), locale })'
-        );
+    it('formats the update date mid-sentence, month in the locale casing', () => {
+        expect(src).toContain("options: { month: 'long', year: 'numeric' }");
         expect(src).toContain("t('venue.detail.nightInfo.approxUpdated')");
     });
 

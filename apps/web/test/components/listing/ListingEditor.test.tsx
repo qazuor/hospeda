@@ -243,6 +243,33 @@ describe('ListingEditor', () => {
         expect(mockDeleteMedia).not.toHaveBeenCalled();
     });
 
+    it('tells a validation error on the field and in the bar only (P-253)', async () => {
+        renderEditor({ vertical: 'venue' });
+
+        fireEvent.change(screen.getByLabelText('Resumen'), { target: { value: 'a' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+        expect(await screen.findByRole('alert', { name: '' })).toBeInTheDocument();
+        expect(screen.getByLabelText('Resumen')).toHaveAttribute('aria-invalid', 'true');
+        expect(mockPatch).not.toHaveBeenCalled();
+        expect(addToast).not.toHaveBeenCalled();
+    });
+
+    it('reports an Enter submit in the save bar too (P-252)', async () => {
+        mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
+        const { container } = renderEditor({ vertical: 'venue' });
+
+        fireEvent.change(screen.getByLabelText('Descripción ampliada'), {
+            target: { value: 'new text' }
+        });
+        fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+
+        await waitFor(() =>
+            expect(container.querySelector('[data-status="saved"]')).not.toBeNull()
+        );
+        expect(addToast).not.toHaveBeenCalled();
+    });
+
     it('answers a no-op save with a toast instead of a request', () => {
         renderEditor({ vertical: 'venue' });
 
@@ -287,12 +314,12 @@ describe('ListingEditor', () => {
             path: '/api/v1/protected/venues/abc',
             body: { richDescription: 'new text' }
         });
-        // Success is surfaced as a toast now, not an inline role=status banner.
+        // Success is told by the save bar alone (P-252): no toast, and Save is
+        // disabled because nothing changed.
         await waitFor(() =>
-            expect(vi.mocked(addToast)).toHaveBeenCalledWith(
-                expect.objectContaining({ type: 'success' })
-            )
+            expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled()
         );
+        expect(vi.mocked(addToast)).not.toHaveBeenCalled();
     });
 
     it('PATCHes the experience endpoint for the experience vertical', async () => {

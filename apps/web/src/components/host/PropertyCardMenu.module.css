@@ -1,0 +1,7 @@
+/* The brochure error takes its own full row under the card's action row. */
+.error {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--destructive);
+    font-size: var(--text-body-sm);
+}

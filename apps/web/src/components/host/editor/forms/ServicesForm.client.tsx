@@ -132,6 +132,7 @@ export function ServicesForm({
             <EditorSaveBar
                 locale={locale}
                 errorMessage={form.formError}
+                saveRef={form.saveRef}
                 isDirty={form.isDirty}
                 onSave={form.save}
                 onDiscard={form.discard}

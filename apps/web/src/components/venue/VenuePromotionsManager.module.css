@@ -36,3 +36,21 @@
     flex-wrap: wrap;
     gap: var(--space-2);
 }
+
+/* «Solo en ciertos días y horas» is one more field of the form, not a card. */
+.windowField {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.windowField > legend {
+    padding: 0;
+    margin-block-end: var(--space-2);
+    font: var(--app-control);
+    color: var(--core-foreground);
+}

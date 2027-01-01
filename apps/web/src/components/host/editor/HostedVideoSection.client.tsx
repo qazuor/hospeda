@@ -16,6 +16,7 @@ import {
 import type { ListingVideoAssetOwner } from '@repo/schemas';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button } from '@/components/account/ui';
+import { MediaUploadStatus } from '@/components/account/ui/MediaManager';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import {
     deleteListingVideo,
@@ -234,20 +235,14 @@ export function HostedVideoSection({
             </p>
 
             {phase === 'uploading' && (
-                <div role="status">
-                    <progress
-                        className={styles.progress}
-                        value={percent}
-                        max={100}
-                    />
-                    <p className={styles.hint}>
-                        {t(
-                            'host.properties.editor.hostedVideo.uploading',
-                            'Subiendo video… {{percent}}%',
-                            { percent }
-                        )}
-                    </p>
-                </div>
+                <MediaUploadStatus
+                    label={t(
+                        'host.properties.editor.hostedVideo.uploading',
+                        'Subiendo video… {{percent}}%',
+                        { percent }
+                    )}
+                    progress={percent}
+                />
             )}
             {phase === 'processing' && (
                 <p

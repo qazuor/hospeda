@@ -150,7 +150,8 @@ describe('PostEditor — saving', () => {
             id: 'post-1',
             data: { title: 'Un título nuevo' }
         });
-        await waitFor(() => expect(getEditorAutoSave().status).toBe('saved'));
+        // The bar tells the result; the header chip goes back to clean.
+        await waitFor(() => expect(getEditorAutoSave().status).toBe('clean'));
         expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull();
     });
 
@@ -198,7 +199,8 @@ describe('PostEditor — saving', () => {
             target: { value: 'Un título nuevo' }
         });
         fireEvent.click(screen.getByRole('button', { name: /Guardar/ }));
-        await waitFor(() => expect(getEditorAutoSave().status).toBe('saved'));
+        // The bar tells the result; the header chip goes back to clean.
+        await waitFor(() => expect(getEditorAutoSave().status).toBe('clean'));
         expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull();
     });
 

@@ -171,6 +171,13 @@ const saveModel = isHub
 		display: block;
 	}
 
+	/* Editor pages stack several cards and notices as siblings: they sit apart. */
+	.editor-shell__body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+	}
+
 	.editor-shell__column {
 		display: none;
 	}

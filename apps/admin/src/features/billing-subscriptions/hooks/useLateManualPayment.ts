@@ -12,6 +12,7 @@ import {
     type LateManualPaymentPreviewResponse,
     type LateManualPaymentResponse,
     type ManualPaymentListItem,
+    ManualPaymentListResponseSchema,
     type RegisterLateManualPaymentRejection
 } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -63,30 +64,51 @@ export function manualPaymentsQueryKey({
     return ['admin-billing-subscriptions', 'manual-payments', subscriptionId] as const;
 }
 
+type InstallmentSummary = Pick<ManualPaymentListItem, 'id' | 'periodStart' | 'status'>;
+
 /**
- * Reads the installments of a subscription that are `DECLARED_UNPAID`, the only ones MP4 takes.
+ * Reads the installments of a subscription, with an optional MP4 observer filter.
  *
  * @param input - The subscription id and whether the read may run.
- * @returns A TanStack Query result with the declared unpaid installments.
+ * @returns A TanStack Query result with installment summaries, without proof references.
  */
-export function useDeclaredUnpaidInstallments({
+export function useManualInstallments({
     subscriptionId,
-    enabled
+    enabled,
+    declaredUnpaidOnly = false
 }: {
     readonly subscriptionId: string;
     readonly enabled: boolean;
+    readonly declaredUnpaidOnly?: boolean;
 }) {
     return useQuery({
         queryKey: manualPaymentsQueryKey({ subscriptionId }),
-        queryFn: async (): Promise<readonly ManualPaymentListItem[]> => {
-            const response = await fetchApi<{ data: ManualPaymentListItem[] }>({
-                path: buildManualPaymentsPath({ subscriptionId })
+        queryFn: async (): Promise<readonly InstallmentSummary[]> => {
+            const response = await fetchApi({
+                path: buildManualPaymentsPath({ subscriptionId }),
+                schema: ManualPaymentListResponseSchema
             });
-            return response.data.data.filter((item) => item.status === 'DECLARED_UNPAID');
+            return response.data.map(({ id, periodStart, status }) => ({
+                id,
+                periodStart,
+                status
+            }));
         },
+        select: declaredUnpaidOnly ? selectDeclaredUnpaid : undefined,
         enabled: enabled && subscriptionId.length > 0,
         retry: false
     });
+}
+
+const selectDeclaredUnpaid = (items: readonly InstallmentSummary[]) =>
+    items.filter((item) => item.status === 'DECLARED_UNPAID');
+
+/** Reads MP4's declared-unpaid subset without filtering the shared query cache. */
+export function useDeclaredUnpaidInstallments(input: {
+    readonly subscriptionId: string;
+    readonly enabled: boolean;
+}) {
+    return useManualInstallments({ ...input, declaredUnpaidOnly: true });
 }
 
 /**
