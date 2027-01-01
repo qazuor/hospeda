@@ -110,6 +110,16 @@ export function CalendarExportSection({
         };
     }, [loadStatus]);
 
+    /** Nothing was read: a link may exist, and issuing one now would silently kill it. */
+    const isUnknown = !isLoading && status === null;
+
+    const handleRetry = useCallback(async () => {
+        setFeedback(null);
+        setIsLoading(true);
+        await loadStatus();
+        setIsLoading(false);
+    }, [loadStatus]);
+
     const handleIssue = useCallback(async () => {
         if (inFlightRef.current) return;
         inFlightRef.current = true;
@@ -233,6 +243,16 @@ export function CalendarExportSection({
                 <p className={styles.text}>
                     {t('host.properties.editor.calendarExport.loading', 'Cargando...')}
                 </p>
+            ) : isUnknown ? (
+                <div className={styles.actions}>
+                    <Button
+                        variant="secondary"
+                        disabled={isBusy}
+                        onClick={handleRetry}
+                    >
+                        {t('host.properties.error.retry', 'Reintentar')}
+                    </Button>
+                </div>
             ) : (
                 <>
                     <p className={styles.status}>

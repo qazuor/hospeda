@@ -322,6 +322,24 @@ describe('exporting a unit', () => {
         expect(writes()[0]?.path).toBe(`${LOFT}/calendar-export`);
     });
 
+    it('does not offer to create one until it knows that there is none', async () => {
+        let isDown = true;
+        api.answer = ({ method }) => {
+            if (method !== 'GET') return undefined;
+            return isDown
+                ? refuse(503, { code: 'SERVICE_UNAVAILABLE' })
+                : ok({ active: true, issuedAt: '2026-01-05', rotatedAt: '2026-01-05' });
+        };
+        const user = await openLoft();
+        const retry = await screen.findByRole('button', { name: 'Reintentar' });
+        expect(screen.queryByRole('button', { name: 'Generar link' })).not.toBeInTheDocument();
+        expect(screen.queryByText('Sin link activo')).not.toBeInTheDocument();
+        isDown = false;
+        await user.click(retry);
+        expect(await screen.findByText(/^Link activo/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Generar link nuevo' })).toBeEnabled();
+    });
+
     it('without an answer says that the link may exist and that only a new one can be copied', async () => {
         const user = await openLoft();
         await screen.findByRole('button', { name: 'Generar link' });
