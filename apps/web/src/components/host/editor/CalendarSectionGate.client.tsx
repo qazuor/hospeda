@@ -51,6 +51,8 @@ export interface CalendarSectionGateProps {
     readonly unitNoun?: UnitNoun | null;
     /** The status of the listing: it decides which units make a day full. */
     readonly publicationStatus?: string;
+    /** The name of the listing. Only a complex or hotel uses it. */
+    readonly listingName?: string;
 }
 
 /**
@@ -111,7 +113,8 @@ export function CalendarSectionGate({
     plansHref,
     family = 'SINGLE',
     unitNoun,
-    publicationStatus = 'DRAFT'
+    publicationStatus = 'DRAFT',
+    listingName
 }: CalendarSectionGateProps): JSX.Element {
     return (
         <PlanEntitlementGate
@@ -146,6 +149,7 @@ export function CalendarSectionGate({
                         family={family}
                         unitNoun={unitNoun ?? 'ROOM'}
                         publicationStatus={publicationStatus}
+                        listingName={listingName}
                     />
                 </Suspense>
             )}

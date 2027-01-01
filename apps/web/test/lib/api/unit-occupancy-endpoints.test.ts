@@ -51,9 +51,28 @@ it('stops at the first part of a long stay that fails', async () => {
         to: '2028-01-10'
     });
     expect(result.ok).toBe(false);
+    expect(result).not.toHaveProperty('freedUntil');
     expect(bodies()).toEqual([
         { unitIds: [UNIT], from: '2026-01-10', to: '2027-01-11', action: 'free' }
     ]);
+});
+
+it('tells up to which day a long stay was freed when a later part fails', async () => {
+    fetchMock
+        .mockImplementationOnce(async () =>
+            Response.json({ success: true, data: { occupancy: [] } })
+        )
+        .mockImplementationOnce(async () =>
+            Response.json({ success: false, error: { code: 'X', message: 'x' } }, { status: 500 })
+        );
+    const result = await unitOccupancyApi.free({
+        accommodationId: 'acc-1',
+        unitId: UNIT,
+        from: '2026-01-10',
+        to: '2028-01-10'
+    });
+    expect(result).toMatchObject({ ok: false, freedUntil: '2027-01-11' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
 });
 
 it('waits more than the default 10 seconds, and then gives up without asking again', async () => {

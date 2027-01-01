@@ -24,6 +24,14 @@ export interface UnitOccupancyChange {
     readonly occupancy: readonly AccommodationOccupancy[];
 }
 
+/** What freeing a stay answers. */
+export type FreeStayResult =
+    | Extract<ApiResult<UnitOccupancyChange>, { readonly ok: true }>
+    | (Extract<ApiResult<UnitOccupancyChange>, { readonly ok: false }> & {
+          /** The first parts of a long stay were freed, up to this day, which is still taken. */
+          readonly freedUntil?: string;
+      });
+
 /** `POST /units/occupancy/batch`: applies to every unit or to none. */
 function sendBatch({
     accommodationId,
@@ -90,7 +98,7 @@ export const unitOccupancyApi = {
         readonly unitId: string;
         readonly from: string;
         readonly to: string;
-    }): Promise<ApiResult<UnitOccupancyChange>> {
+    }): Promise<FreeStayResult> {
         const nights = listOccupancyNights({ from, to });
         const occupancy: AccommodationOccupancy[] = [];
         for (let index = 0; index < nights.length; index += MAX_OCCUPANCY_BATCH_NIGHTS) {
@@ -103,7 +111,7 @@ export const unitOccupancyApi = {
                     action: 'free'
                 }
             });
-            if (!result.ok) return result;
+            if (!result.ok) return index === 0 ? result : { ...result, freedUntil: nights[index] };
             occupancy.push(...result.data.occupancy);
         }
         return { ok: true, data: { occupancy } };

@@ -16,11 +16,13 @@ import {
     type UnitCalendarSectionProps
 } from '@/components/host/editor/unit-calendar/UnitCalendarSection.client';
 import {
+    CALENDARS_PATH,
     coral,
     id,
     LISTING,
     LOFT,
     nightsOf,
+    noCalendars,
     PATH,
     type Stay,
     TWELVE,
@@ -54,6 +56,7 @@ beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 0, 5, 23, 30) });
     fetchMock.mockImplementation(async (input: string) => {
         const { pathname, searchParams } = new URL(String(input), 'http://localhost');
+        if (pathname === CALENDARS_PATH) return noCalendars();
         const kind = pathname === `${PATH}/units` ? 'units' : 'occupancy';
         if (failing === kind) {
             return Response.json(

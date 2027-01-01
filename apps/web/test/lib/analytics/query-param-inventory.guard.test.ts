@@ -79,6 +79,7 @@ const ALLOWED: Readonly<Record<string, string>> = {
     tagline: 'og-image generator input (server endpoint, not a navigated page)',
     type: 'listing filter: enum type',
     types: 'listing filter: enum types',
+    unitId: 'own unit id, from a calendar email or from Google (identifier, not a credential, HOS-55)',
     v: 'video id read from a third-party URL, never from ours',
     when: 'events filter: date keyword',
     calendarSync: 'flag that opens the calendar sync panel',

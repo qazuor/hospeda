@@ -90,6 +90,12 @@ export const tenth = (count: number): Stay[] =>
         to: '2026-01-11'
     }));
 
+/** Where the calendars of every unit are read from. */
+export const CALENDARS_PATH = `${PATH}/units/calendar-sync/status`;
+
+/** What `GET /units/calendar-sync/status` answers when nothing is connected. */
+export const noCalendars = (): Response => Response.json({ success: true, data: { units: [] } });
+
 /** What `GET /units` answers. */
 export const unitsOf = (groups: OwnerUnits['groups']): OwnerUnits =>
     OwnerUnitsSchema.parse({
@@ -98,3 +104,11 @@ export const unitsOf = (groups: OwnerUnits['groups']): OwnerUnits =>
         groups,
         usage: { limitKey: LimitKeyEnum.MAX_COMPLEX_UNITS, published: 12, max: null }
     });
+
+/** Whether the plan connects calendars. It lives here so a mock of the plan can import it alone. */
+export const plan = { canSync: true };
+
+/** What replaces `@/hooks/useMyEntitlements`. */
+export const planMock = {
+    useMyEntitlements: () => ({ has: () => plan.canSync, isLoading: false, error: null })
+};

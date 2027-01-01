@@ -28,6 +28,7 @@ import { readUnitWords } from '../units/unit-words';
 import { BlockUnitsDialog } from './BlockUnitsDialog.client';
 import { UnitCalendarGrid } from './UnitCalendarGrid';
 import styles from './UnitCalendarSection.module.css';
+import { UnitConnectionsSummary } from './UnitConnectionsSummary.client';
 import { UnitDayDialog } from './UnitDayDialog.client';
 import { UnitOccupancyDialog } from './UnitOccupancyDialog.client';
 import { UnitOriginMark } from './UnitOriginMark';
@@ -38,7 +39,7 @@ import {
     resolveUnitFilter,
     writeUnitFilter
 } from './unit-calendar-filter';
-import type { CalendarUnits } from './unit-calendar-text';
+import { type CalendarUnits, findSameStay } from './unit-calendar-text';
 import { useUnitOccupancyMonth } from './use-unit-occupancy-month';
 
 const ROOT = 'accommodation-units.editor.calendar';
@@ -52,6 +53,8 @@ export interface UnitCalendarSectionProps {
     readonly unitNoun: UnitNoun;
     /** The status of the listing: it decides which units make a day full. */
     readonly publicationStatus: string;
+    /** The name of the listing. */
+    readonly listingName?: string;
 }
 
 /** The day that is open. `occupancies` is what it had the last time the month was read. */
@@ -70,7 +73,8 @@ export function UnitCalendarSection({
     accommodationId,
     family,
     unitNoun,
-    publicationStatus
+    publicationStatus,
+    listingName
 }: UnitCalendarSectionProps) {
     const { t } = createTranslations(locale);
     const month = useUnitOccupancyMonth({ accommodationId });
@@ -116,6 +120,8 @@ export function UnitCalendarSection({
     /** The day that takes the focus when the dialogs close and their button is not there any more. */
     const returnKeyRef = useRef<DateKey | null>(null);
     const isDialogOpen = day !== null || stay !== null;
+    // What the calendar shows now of the stay that is open: reading it again may have changed it.
+    const freshStay = stay && findSameStay({ stay, occupancies });
     const occupanciesOf = (dateKey: DateKey): readonly UnitOccupancy[] =>
         days.find((one) => one.dateKey === dateKey)?.occupancies ?? [];
 
@@ -234,6 +240,7 @@ export function UnitCalendarSection({
                 role="group"
                 aria-label={title}
                 tabIndex={-1}
+                data-failed={month.loadError || undefined}
                 className={styles.month}
             >
                 {month.loadError ? (
@@ -281,6 +288,17 @@ export function UnitCalendarSection({
                 {isReady ? monthLabel : ''}
             </p>
 
+            {groups ? (
+                <UnitConnectionsSummary
+                    locale={locale}
+                    accommodationId={accommodationId}
+                    listingName={listingName}
+                    units={groups.flatMap(({ units }) => units)}
+                    words={words}
+                    onSynced={month.reload}
+                />
+            ) : null}
+
             {day ? (
                 <UnitDayDialog
                     locale={locale}
@@ -299,11 +317,14 @@ export function UnitCalendarSection({
                 <UnitOccupancyDialog
                     locale={locale}
                     accommodationId={accommodationId}
-                    occupancy={stay}
+                    occupancy={freshStay ?? stay}
                     name={filter.units.find(({ id }) => id === stay.unitId)?.name ?? ''}
                     isDorm={calendar.dormIds.has(stay.unitId)}
                     onRemoved={finish}
-                    onStale={month.reload}
+                    onStale={({ freedUntil } = {}) => {
+                        if (freedUntil) setStay({ ...stay, startKey: freedUntil });
+                        month.reload();
+                    }}
                     onClose={() => setStay(null)}
                 />
             ) : null}
