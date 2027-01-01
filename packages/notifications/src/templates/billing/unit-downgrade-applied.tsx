@@ -151,13 +151,13 @@ export function UnitDowngradeApplied({ families, subscriptionUrl }: UnitDowngrad
                                     names={outOfService}
                                     noun={noun}
                                 />
-                                {outOfService.length > 0 &&
-                                stayed.length + returned.length === 0 ? (
+                                {isShown ? null : outOfService.length > 0 &&
+                                  stayed.length + returned.length === 0 ? (
                                     <Text>
                                         La ficha no se ve mientras no tenga algo en servicio para
                                         mostrar.
                                     </Text>
-                                ) : isShown ? null : (
+                                ) : (
                                     <Text>Ahora esta ficha no está publicada.</Text>
                                 )}
                                 <NameLine

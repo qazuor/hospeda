@@ -228,11 +228,16 @@ describe('units that stayed and units that were stored', () => {
     });
 
     it('says that the listing is not shown when nothing it keeps is in service', async () => {
-        const { html } = await render(
-            APPLIED,
-            applied({}, { publishedUnitIds: ['k1'], storedUnitIds: ['s1'] }),
-            { names: namesOf(['k1', 's1'], ['A'], CABIN, ['k1']) }
+        const names = namesOf(['k1', 's1'], ['A'], CABIN, ['k1']);
+        const payload = applied({}, { publishedUnitIds: ['k1'], storedUnitIds: ['s1'] });
+        // Shown by a unit this mail does not know of: one that came back later.
+        const shown = await render(APPLIED, payload, { names });
+        expect(shown.html).not.toContain('La ficha no se ve');
+
+        const hidden = new Map(
+            [...names.listings].map(([id, one]) => [id, { ...one, isShown: false }])
         );
+        const { html } = await render(APPLIED, payload, { names: { ...names, listings: hidden } });
         expect(html).not.toContain('en tu ficha');
         expect(html).toContain('La ficha no se ve mientras no tenga algo en servicio');
     });
