@@ -3,6 +3,7 @@
  * @description "¿Por cuál consultás?" of the contact panel of a complex or hotel (HOS-55).
  */
 
+import { INQUIRY_MAX_GUESTS } from '@repo/schemas';
 import type { Ref } from 'react';
 import { useId } from 'react';
 import { FieldError } from '@/components/ui/FieldError';
@@ -71,6 +72,45 @@ export function RequestedUnitsField({
                 id={errorId}
                 message={isUnavailable ? t('accommodations.units.consult.unavailable') : null}
             />
+        </div>
+    );
+}
+
+/** Props of {@link UnitInquiryNotices}. */
+export interface UnitInquiryNoticesProps {
+    /** Id of the notice that describes the party size field. */
+    readonly maxGuestsId: string;
+    readonly isOverMaxGuests: boolean;
+    /** What is chosen changed after the visitor wrote the message. */
+    readonly isMessageOutdated: boolean;
+    readonly locale: SupportedLocale;
+}
+
+/**
+ * What the visitor has to check in their own message, announced as it appears.
+ *
+ * @param props - See {@link UnitInquiryNoticesProps}.
+ */
+export function UnitInquiryNotices({
+    maxGuestsId,
+    isOverMaxGuests,
+    isMessageOutdated,
+    locale
+}: UnitInquiryNoticesProps) {
+    const { t } = createTranslations(locale);
+    return (
+        <div
+            role="status"
+            className={styles.notices}
+        >
+            {isOverMaxGuests && (
+                <p id={maxGuestsId}>
+                    {t('accommodations.units.consult.guestsOverMax', undefined, {
+                        max: INQUIRY_MAX_GUESTS
+                    })}
+                </p>
+            )}
+            {isMessageOutdated && <p>{t('accommodations.units.consult.messageOutdated')}</p>}
         </div>
     );
 }

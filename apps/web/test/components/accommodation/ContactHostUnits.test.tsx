@@ -4,15 +4,30 @@
  */
 
 import { CreateConversationAnonSchema, CreateConversationAuthSchema } from '@repo/schemas';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UnitFinder } from '@/components/accommodation/units/UnitFinder.client';
 import { ListingContactPanel } from '@/components/listing/contact/ListingContactPanel.client';
 import { createTranslations } from '@/lib/i18n';
-import { openListingContactPanel } from '@/lib/listing-contact/listing-contact-events';
-import type { RequestableUnits } from '@/lib/units/requested-units-draft';
 import { initUnitGroupConsult } from '@/lib/units/unit-group-consult';
 import { props } from '../listing/listing-contact-panel-fixture';
+import {
+    CORAL,
+    CORAL_TEXT,
+    choiceOf,
+    choose,
+    chosenText,
+    DORM,
+    guestsOf,
+    messageOf,
+    openWith,
+    respond,
+    send,
+    setGuests,
+    TWO_CORAL,
+    units,
+    write
+} from './contact-host-units-fixture';
 
 const { session, conversation, whatsapp } = vi.hoisted(() => ({
     session: { user: null as { id: string; name: string } | null },
@@ -27,72 +42,16 @@ vi.mock('@/store/accommodation-conversation-store', () => ({
 }));
 
 const { t } = createTranslations('es');
-const CORAL = '11111111-1111-4111-8111-111111111111';
-const DORM = '33333333-3333-4333-8333-333333333333';
-const TWO_CORAL = [{ groupId: CORAL, count: 2 }];
-const CORAL_TEXT = '2 cabañas "Cabaña Coral"';
-
-const units: RequestableUnits = {
-    noun: { singular: 'cabaña', plural: 'cabañas' },
-    groups: [
-        { id: CORAL, name: 'Cabaña Coral', saleMode: 'UNIT' },
-        { id: DORM, name: 'Dormi mixto', saleMode: 'BED' }
-    ]
-};
-
-const respond = (status: number, body: unknown) =>
-    vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
-
-function openWith(requested?: {
-    readonly guests?: number;
-    readonly items: readonly { readonly groupId: string; readonly count: number }[];
-}) {
-    act(() =>
-        openListingContactPanel({
-            origin: 'summary',
-            focus: 'form',
-            ...(requested ? { units: { ...requested, items: [...requested.items] } } : {})
-        })
-    );
-    return within(screen.getByRole('dialog'));
-}
-
-type Panel = ReturnType<typeof within>;
-const choiceOf = (panel: Panel) =>
-    panel.getByRole<HTMLSelectElement>('combobox', { name: '¿Por cuál consultás?' });
-const chosenText = (panel: Panel) => choiceOf(panel).selectedOptions[0]?.textContent;
-const messageOf = (panel: Panel) => panel.getByRole('textbox', { name: /^Mensaje/ });
-const guestsOf = (panel: Panel) => panel.getByLabelText(/^Huéspedes/);
-const setGuests = (panel: Panel, value: string) =>
-    fireEvent.input(guestsOf(panel), { target: { value } });
-const write = (panel: Panel, value: string) =>
-    fireEvent.change(messageOf(panel), { target: { value } });
-const choose = (panel: Panel, value: string) =>
-    fireEvent.change(choiceOf(panel), { target: { value } });
-
-async function send(panel: Panel, fetchMock: ReturnType<typeof respond>) {
-    vi.stubGlobal('fetch', fetchMock);
-    if (!session.user) {
-        fireEvent.change(panel.getByRole('textbox', { name: /^Nombre/ }), {
-            target: { value: 'Ana' }
-        });
-        fireEvent.change(panel.getByRole('textbox', { name: /^Email/ }), {
-            target: { value: 'ana@example.test' }
-        });
-    }
-    await act(async () =>
-        fireEvent.click(panel.getByRole('button', { name: t('conversations.form.submit') }))
-    );
-    const body = fetchMock.mock.calls.at(-1)?.[1]?.body;
-    return body ? JSON.parse(body) : undefined;
-}
-
 beforeEach(() => {
     session.user = null;
     conversation.conversationId = null;
     whatsapp.current = { status: 'guest' };
+    sessionStorage.clear();
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
 
 describe('the contact panel of a complex', () => {
     it('opens with the suggested units, the people and an editable message (AC-10.1)', () => {
@@ -157,6 +116,91 @@ describe('the contact panel of a complex', () => {
         const body = await send(panel, respond(200, {}));
         expect(body).not.toHaveProperty('requestedUnits');
         expect(body.guests).toBe(8);
+    });
+
+    it('sends a combination of different groups, line by line', async () => {
+        render(
+            <ListingContactPanel
+                {...props}
+                units={units}
+            />
+        );
+        const panel = openWith({
+            guests: 9,
+            items: [
+                { groupId: CORAL, count: 2 },
+                { groupId: DORM, count: 1 }
+            ]
+        });
+
+        const body = await send(panel, respond(200, {}));
+
+        expect(CreateConversationAnonSchema.safeParse(body).success).toBe(true);
+        expect(body.requestedUnits).toEqual([
+            { unitGroupId: CORAL, count: 2 },
+            { unitGroupId: DORM, count: 1 }
+        ]);
+        expect(body.message).toBe(
+            `Hola, somos 9. Quiero consultar por ${CORAL_TEXT} y 1 cama en "Dormi mixto". ¿Tienen lugar?`
+        );
+    });
+
+    it('sends no units with "Todavía no sé" after the message was edited', async () => {
+        render(
+            <ListingContactPanel
+                {...props}
+                units={units}
+            />
+        );
+        const panel = openWith({ guests: 8, items: TWO_CORAL });
+        write(panel, 'Mi consulta');
+
+        choose(panel, '');
+
+        expect(panel.getByText(/Cambiaste lo que elegiste/)).toBeVisible();
+        const body = await send(panel, respond(200, {}));
+        expect(body.message).toBe('Mi consulta');
+        expect(body).not.toHaveProperty('requestedUnits');
+    });
+
+    it('does not inherit the people of an earlier opening', async () => {
+        render(
+            <ListingContactPanel
+                {...props}
+                units={units}
+            />
+        );
+        openWith({ guests: 8, items: TWO_CORAL });
+        fireEvent.keyDown(document, { key: 'Escape' });
+
+        const panel = openWith({ items: [{ groupId: DORM, count: 1 }] });
+
+        expect(guestsOf(panel)).toHaveValue(null);
+        expect(chosenText(panel)).toBe('1 cama en "Dormi mixto"');
+        const body = await send(panel, respond(200, {}));
+        expect(body).not.toHaveProperty('guests');
+        expect(body.requestedUnits).toEqual([{ unitGroupId: DORM, count: 1 }]);
+        expect(body.message).not.toContain('8');
+    });
+
+    it('keeps the people the visitor typed, until the page says another number', () => {
+        render(
+            <ListingContactPanel
+                {...props}
+                units={units}
+            />
+        );
+        setGuests(openWith({ guests: 8, items: TWO_CORAL }), '5');
+        fireEvent.keyDown(document, { key: 'Escape' });
+
+        const typed = openWith({ items: [{ groupId: DORM, count: 1 }] });
+        expect(guestsOf(typed)).toHaveValue(5);
+        expect(chosenText(typed)).toBe('5 camas en "Dormi mixto"');
+        fireEvent.keyDown(document, { key: 'Escape' });
+
+        openWith({ guests: 8, items: TWO_CORAL });
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(guestsOf(openWith({ items: [{ groupId: CORAL, count: 1 }] }))).toHaveValue(null);
     });
 
     it('starts on "Todavía no sé" when it is not opened from a unit', () => {
@@ -286,7 +330,7 @@ describe('the contact panel of a complex', () => {
         expect(choiceOf(panel)).not.toBeInvalid();
     });
 
-    it('lets somebody who already wrote ask about a unit, in the same thread', async () => {
+    it('lets somebody who already wrote ask about a unit, in the text of the same thread', async () => {
         session.user = { id: 'u', name: 'Ana' };
         conversation.conversationId = 'thread-1';
         render(
@@ -305,7 +349,6 @@ describe('the contact panel of a complex', () => {
         expect(panel.getByRole('link', { name: 'Ver conversación' })).toBeVisible();
         const body = await send(panel, respond(500, {}));
         expect(CreateConversationAuthSchema.safeParse(body).success).toBe(true);
-        // The server keeps the units of the first inquiry: the new ones have to be in the text.
         expect(body.message).toContain(CORAL_TEXT);
     });
 

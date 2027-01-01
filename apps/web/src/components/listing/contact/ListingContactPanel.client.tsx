@@ -1,5 +1,5 @@
 import { INQUIRY_MAX_GUESTS } from '@repo/schemas';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, MouseEvent } from 'react';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { ContactHost } from '@/components/accommodation/ContactHost.client';
 import {
@@ -22,6 +22,7 @@ import type { ListingContactPanelOpen } from '@/lib/listing-contact/listing-cont
 import { onListingContactPanelOpen } from '@/lib/listing-contact/listing-contact-events';
 import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
 import { getListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
+import { savePendingUnitInquiry, takePendingUnitInquiry } from '@/lib/units/pending-unit-inquiry';
 import type { RequestableUnits, UnitSuggestion } from '@/lib/units/requested-units-draft';
 import {
     buildUnitOptions,
@@ -31,11 +32,11 @@ import {
     toRequestedUnits
 } from '@/lib/units/requested-units-draft';
 import type { FieldControls, FieldValues } from './ListingContactFields';
-import { fields, ListingContactFields } from './ListingContactFields';
+import { emptyFields, fields, ListingContactFields, readGuests } from './ListingContactFields';
 import styles from './ListingContactPanel.module.css';
 import { ListingInquiryLayout } from './ListingInquiryLayout';
 import { markListingContactPanelReady } from './listing-contact-readiness';
-import { RequestedUnitsField } from './RequestedUnitsField';
+import { RequestedUnitsField, UnitInquiryNotices } from './RequestedUnitsField';
 
 /** The panel receives public listing data; the viewer's WhatsApp access resolves inside WhatsAppContact. */
 export interface ListingContactPanelProps {
@@ -64,14 +65,6 @@ export function ListingContactPanel(props: ListingContactPanelProps) {
             {...props}
         />
     );
-}
-
-const emptyFields: FieldValues = { checkIn: '', checkOut: '', guests: '' };
-
-/** The party size of the form, when it is a whole number of people. */
-function readGuests({ guests }: FieldValues): number | undefined {
-    const count = Number(guests);
-    return Number.isInteger(count) && count > 0 ? count : undefined;
 }
 
 function ListingContactSheet({
@@ -112,6 +105,7 @@ function ListingContactSheet({
     const [suggestions, setSuggestions] = useState<readonly UnitSuggestion[]>([]);
     const [unitsUnavailable, setUnitsUnavailable] = useState(false);
     const unitsRef = useRef<HTMLSelectElement>(null);
+    const areGuestsTyped = useRef(false);
     const unitChoice = readUnitChoice({ next: values, nextChoice: choice });
     const isOverMaxGuests = Boolean(units) && (readGuests(values) ?? 0) > INQUIRY_MAX_GUESTS;
     // A change after the visitor wrote never touches their text: it is pointed out instead.
@@ -169,7 +163,9 @@ function ListingContactSheet({
         if (!units) return;
         setSuggestions(readUnitSuggestions({ document }));
         if (!opening.units) return;
-        const { guests = values.guests } = opening.units;
+        // Only a number the visitor typed outlives the opening it was for.
+        const { guests = areGuestsTyped.current ? values.guests : '' } = opening.units;
+        if (opening.units.guests) areGuestsTyped.current = false;
         setUnitsUnavailable(false);
         applyFields({
             next: { ...values, guests: String(guests) },
@@ -177,9 +173,44 @@ function ListingContactSheet({
         });
     });
 
+    function keepForSignIn(event: MouseEvent) {
+        // A new tab does not get this one's storage.
+        if (!unitChoice || event.metaKey || event.ctrlKey || event.shiftKey) return;
+        const { editedMessage } = contactDraft;
+        savePendingUnitInquiry({
+            listingId: accommodation.id,
+            inquiry: {
+                origin: request?.origin ?? 'summary',
+                values,
+                areGuestsTyped: areGuestsTyped.current,
+                items: [...unitChoice.chosen.items],
+                ...(editedMessage === undefined
+                    ? {}
+                    : { written: { message: editedMessage, selection: writtenFor } })
+            }
+        });
+    }
+
+    /** Opens the panel as it was when the visitor left to sign in. */
+    const resume = useEffectEvent(() => {
+        const pending = units && takePendingUnitInquiry({ listingId: accommodation.id });
+        if (!pending) return;
+        const { origin, values: next, items, written } = pending;
+        const requested = { guests: readGuests(next), items };
+        setRequest({ origin, focus: 'whatsapp', units: requested });
+        setSuggestions(readUnitSuggestions({ document }));
+        areGuestsTyped.current = pending.areGuestsTyped;
+        applyFields({ next, nextChoice: resolveUnitChoice({ units, requested }) });
+        if (!written) return;
+        setContactDraft({ ...emptyContactDraft, editedMessage: written.message });
+        setMessageEdited(true);
+        setWrittenFor(written.selection);
+    });
+
     useEffect(() => {
         const unsubscribe = onListingContactPanelOpen((opening) => open(opening));
         if (window.location.hash === '#consult') open({ origin: 'summary' });
+        resume();
         const clearReady = markListingContactPanelReady({ panelId });
         return () => {
             unsubscribe();
@@ -216,6 +247,7 @@ function ListingContactSheet({
             checkOut: checkOut?.value ?? '',
             guests: guests?.value ?? ''
         };
+        if (next.guests !== values.guests) areGuestsTyped.current = true;
         applyFields({
             next,
             nextChoice,
@@ -287,6 +319,7 @@ function ListingContactSheet({
             setMessageEdited(false);
             setChoice(GENERAL_INQUIRY);
             setUnitsUnavailable(false);
+            areGuestsTyped.current = false;
             for (const field of fields) {
                 const control = controls.current[field];
                 if (control) control.value = '';
@@ -318,6 +351,7 @@ function ListingContactSheet({
                                   ? `${accommodationName}: ${unitChoice.chosen.label}`
                                   : accommodationName,
                               signInHref: whatsappSignInHref,
+                              onSignIn: keepForSignIn,
                               locale,
                               origin: 'panel'
                           }
@@ -384,23 +418,12 @@ function ListingContactSheet({
                                 locale={locale}
                             />
                             {units && (
-                                <div
-                                    role="status"
-                                    className={styles.notices}
-                                >
-                                    {isOverMaxGuests && (
-                                        <p id={`${fieldId}-guests-max`}>
-                                            {t(
-                                                'accommodations.units.consult.guestsOverMax',
-                                                undefined,
-                                                { max: INQUIRY_MAX_GUESTS }
-                                            )}
-                                        </p>
-                                    )}
-                                    {isMessageOutdated && (
-                                        <p>{t('accommodations.units.consult.messageOutdated')}</p>
-                                    )}
-                                </div>
+                                <UnitInquiryNotices
+                                    maxGuestsId={`${fieldId}-guests-max`}
+                                    isOverMaxGuests={isOverMaxGuests}
+                                    isMessageOutdated={isMessageOutdated}
+                                    locale={locale}
+                                />
                             )}
                             <ContactPanelDraftContext.Provider
                                 value={{

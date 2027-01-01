@@ -20,6 +20,15 @@ export type FieldValues = Readonly<Record<(typeof fields)[number], string>>;
 /** The mounted input of each booking field. */
 export type FieldControls = Partial<Record<(typeof fields)[number], HTMLInputElement | null>>;
 
+/** The fields of an untouched form. */
+export const emptyFields: FieldValues = { checkIn: '', checkOut: '', guests: '' };
+
+/** The party size of the form, when it is a whole number of people. */
+export function readGuests({ guests }: FieldValues): number | undefined {
+    const count = Number(guests);
+    return Number.isInteger(count) && count > 0 ? count : undefined;
+}
+
 /** Props of {@link ListingContactFields}. */
 export interface ListingContactFieldsProps {
     readonly fieldId: string;
