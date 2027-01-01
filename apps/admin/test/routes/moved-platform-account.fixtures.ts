@@ -74,7 +74,7 @@ const families = [
                 '/resumen',
                 'analytics-business',
                 'Resumen del negocio',
-                analytics
+                [P.BILLING_SUBSCRIPTION_INSPECT]
             ]
         ]
     ],
