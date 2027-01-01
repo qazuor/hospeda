@@ -16,6 +16,7 @@ import { buildEntityUpdatePayload } from '@/components/entity-pages/utils/build-
 import { EntityErrorBoundary } from '@/components/error-boundaries';
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { useTranslations } from '@/hooks/use-translations';
+import { ApiError } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 
 // ---------------------------------------------------------------------------
@@ -259,8 +260,10 @@ export const EntityPageBase = <T = Record<string, unknown>>({
     }
 
     if (error) throw error;
-    if (!entity) throw new Error(`${entityType} not found`);
-    if (!canView) throw new Error('You do not have permission to view this resource');
+    if (!entity) throw new ApiError(t('admin-common.errors.recordNotFound'), { status: 404 });
+    if (!canView) {
+        throw new ApiError(t('admin-common.toastErrors.status.forbidden'), { status: 403 });
+    }
 
     // ------------------------------------------------------------------
     // Derive entity name for display

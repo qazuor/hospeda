@@ -91,6 +91,7 @@ export const useUpdateAttractionMutation = (id: string) => {
 
     return useMutation({
         mutationFn: (data: Partial<Attraction>) => updateAttraction(id, data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedData) => {
             // Update the cache with new data
             queryClient.setQueryData(attractionQueryKeys.detail(id), updatedData);
@@ -108,6 +109,7 @@ export const useCreateAttractionMutation = () => {
 
     return useMutation({
         mutationFn: (data: Partial<Attraction>) => createAttraction(data),
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             // Invalidate list queries to refetch
             queryClient.invalidateQueries({ queryKey: attractionQueryKeys.lists() });
@@ -123,6 +125,7 @@ export const useDeleteAttractionMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => deleteAttraction(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: attractionQueryKeys.detail(id) });

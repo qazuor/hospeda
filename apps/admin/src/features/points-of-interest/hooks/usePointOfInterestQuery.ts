@@ -80,6 +80,7 @@ export const useUpdatePointOfInterestMutation = (id: string) => {
 
     return useMutation({
         mutationFn: (data: Partial<PointOfInterest>) => updatePointOfInterest(id, data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedData) => {
             // Update the cache with new data
             queryClient.setQueryData(pointOfInterestQueryKeys.detail(id), updatedData);
@@ -97,6 +98,7 @@ export const useCreatePointOfInterestMutation = () => {
 
     return useMutation({
         mutationFn: (data: Partial<PointOfInterest>) => createPointOfInterest(data),
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             // Invalidate list queries to refetch
             queryClient.invalidateQueries({ queryKey: pointOfInterestQueryKeys.lists() });
@@ -112,6 +114,7 @@ export const useDeletePointOfInterestMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => deletePointOfInterest(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: pointOfInterestQueryKeys.detail(id) });

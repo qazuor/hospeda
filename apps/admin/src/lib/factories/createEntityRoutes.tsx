@@ -18,11 +18,13 @@
  * ```
  */
 
-import type { TranslationKey } from '@repo/i18n';
 import { LoaderIcon, PreviousIcon } from '@repo/icons';
-import type { ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { type ErrorComponentProps, useRouter } from '@tanstack/react-router';
+import { type ReactNode, useEffect } from 'react';
 import { Button } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
+import { getFriendlyErrorInfo, isApiError, reportComponentError } from '@/lib/errors';
 
 /**
  * Default error component styles
@@ -31,7 +33,8 @@ const ERROR_STYLES = {
     container: 'flex min-h-[400px] flex-col items-center justify-center space-y-4',
     content: 'text-center',
     title: 'font-semibold text-2xl text-foreground',
-    message: 'mt-2 text-muted-foreground',
+    message: 'mt-2 whitespace-pre-line text-muted-foreground',
+    actions: 'flex flex-wrap justify-center gap-2',
     icon: 'mr-2 h-4 w-4'
 } as const;
 
@@ -43,10 +46,14 @@ const PENDING_STYLES = {
     spinner: 'h-8 w-8 animate-spin text-primary'
 } as const;
 
+/** What the router gives to an error component. */
+type EntityErrorProps = Pick<ErrorComponentProps<unknown>, 'error' | 'reset'>;
+
 /**
- * Creates a standard error component for entity routes
+ * Creates a standard error component for entity routes: says what happened, offers to try
+ * again and to go back, and reports the error unless the API refused with a 4xx (HOS-3921).
  *
- * @param displayName - Display name for the entity (e.g., 'Accommodation', 'Destination')
+ * @param displayName - Name of the entity (e.g., 'Accommodation'). It goes in the report only
  * @returns Error component for use in route definitions
  *
  * @example
@@ -57,30 +64,57 @@ const PENDING_STYLES = {
  * });
  * ```
  */
-export function createErrorComponent(
-    displayName: string
-): (props: { error: unknown }) => ReactNode {
-    return function EntityErrorComponent({ error }: { error: unknown }) {
+export function createErrorComponent(displayName: string): (props: EntityErrorProps) => ReactNode {
+    return function EntityErrorComponent({ error, reset }: EntityErrorProps) {
         const { t } = useTranslations();
-        const errorMessage = error instanceof Error ? error.message : undefined;
+        const router = useRouter();
+        const queryClient = useQueryClient();
+        // Asking again for a record that does not exist gives the same answer.
+        const isNotFound = isApiError(error) && error.status === 404;
+
+        useEffect(() => {
+            reportComponentError(error, undefined, displayName);
+        }, [error]);
+
+        const retry = () => {
+            // A failed query keeps its error while it holds old data, and the page would throw
+            // it again before asking.
+            void queryClient.resetQueries({ predicate: (query) => query.state.status === 'error' });
+            reset();
+            void router.invalidate();
+        };
+
         return (
-            <div className={ERROR_STYLES.container}>
+            <div
+                role="alert"
+                className={ERROR_STYLES.container}
+            >
                 <div className={ERROR_STYLES.content}>
                     <h2 className={ERROR_STYLES.title}>
-                        {t('admin-common.errors.errorLoadingPage')}{' '}
-                        {displayName.includes('.') ? t(displayName as TranslationKey) : displayName}
+                        {t(
+                            isNotFound
+                                ? 'admin-common.errors.recordNotFound'
+                                : 'admin-common.errors.errorLoadingPage'
+                        )}
                     </h2>
-                    <p className={ERROR_STYLES.message}>
-                        {errorMessage || 'An unexpected error occurred'}
-                    </p>
+                    {!isNotFound && (
+                        <p className={ERROR_STYLES.message}>
+                            {getFriendlyErrorInfo(error).description}
+                        </p>
+                    )}
                 </div>
-                <Button
-                    variant="outline"
-                    onClick={() => window.history.back()}
-                >
-                    <PreviousIcon className={ERROR_STYLES.icon} />
-                    Go Back
-                </Button>
+                <div className={ERROR_STYLES.actions}>
+                    {!isNotFound && (
+                        <Button onClick={retry}>{t('admin-common.listStates.retry')}</Button>
+                    )}
+                    <Button
+                        variant="outline"
+                        onClick={() => window.history.back()}
+                    >
+                        <PreviousIcon className={ERROR_STYLES.icon} />
+                        {t('admin-common.errorBoundary.actions.goBack')}
+                    </Button>
+                </div>
             </div>
         );
     };
@@ -115,28 +149,7 @@ export function createPendingComponent(): () => ReactNode {
  */
 export const RouteComponents = {
     /** Generic error component */
-    Error: ({ error }: { error: Error }) => {
-        const { t } = useTranslations();
-        return (
-            <div className={ERROR_STYLES.container}>
-                <div className={ERROR_STYLES.content}>
-                    <h2 className={ERROR_STYLES.title}>
-                        {t('admin-common.errors.errorLoadingPage')}
-                    </h2>
-                    <p className={ERROR_STYLES.message}>
-                        {error.message || 'An unexpected error occurred'}
-                    </p>
-                </div>
-                <Button
-                    variant="outline"
-                    onClick={() => window.history.back()}
-                >
-                    <PreviousIcon className={ERROR_STYLES.icon} />
-                    Go Back
-                </Button>
-            </div>
-        );
-    },
+    Error: createErrorComponent('RouteComponents'),
 
     /** Generic pending/loading component */
     Pending: () => (

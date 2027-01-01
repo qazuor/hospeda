@@ -50,6 +50,7 @@ import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
 import { useExperiencePage } from '@/features/experience/hooks/useExperiencePage';
 import { ApiError } from '@/lib/errors';
 import { renderWithProviders } from '../../helpers/render-with-providers';
+import { expectNoUnhandledRejection } from '../../helpers/unhandled-rejection';
 
 const EXPERIENCE_ID = '00000000-0000-4000-8000-000000003902';
 const API_MESSAGE = 'Action 15 edits content only; not allowed: slug';
@@ -135,5 +136,22 @@ describe('experience edit — a refused support save (AC-F1-5.8)', () => {
         expect(JSON.stringify(addToastMock.mock.calls)).not.toContain(API_MESSAGE);
         expect(screen.getByDisplayValue('otro-paseo')).toBeInTheDocument();
         expect(navigateMock).not.toHaveBeenCalled();
+    });
+
+    it('shows the reason also when the save comes from Ctrl+S (HOS-3916)', async () => {
+        renderWithProviders(<EditPage />);
+        const slug = (await screen.findByDisplayValue('paseo-en-kayak')) as HTMLInputElement;
+        fireEvent.change(slug, { target: { value: 'otro-paseo' } });
+
+        await expectNoUnhandledRejection(async () => {
+            fireEvent.keyDown(document, { key: 's', ctrlKey: true });
+            await waitFor(() => expect(saveCalls()).toHaveLength(1));
+            await waitFor(() => expect(addToastMock).toHaveBeenCalledTimes(1));
+        });
+
+        expect(addToastMock.mock.calls[0]?.[0]).toMatchObject({
+            message: expect.stringContaining('No se guardó: no tenés permiso'),
+            variant: 'error'
+        });
     });
 });

@@ -112,6 +112,7 @@ export function useDeleteAnyUserTag() {
 
     return useMutation({
         mutationFn: (id: string) => deleteUserTagRequest(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: userTagModerationQueryKeys.lists() });
         }
