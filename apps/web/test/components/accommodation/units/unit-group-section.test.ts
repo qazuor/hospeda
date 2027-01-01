@@ -125,6 +125,27 @@ describe('the units of a complex', () => {
         );
     });
 
+    it('tells the contact panel what can be asked about, and nothing new on a common listing (HOS-4045)', async () => {
+        const readPanelProps = (document: Document): string =>
+            document
+                .querySelector('#contact astro-island[component-url*="ListingContactPanel"]')
+                ?.getAttribute('props') ?? '';
+        const { document, cards } = await render(HOSTEL);
+        const common = await renderAccommodationPage({ renderer, listing: COMMON_LISTING });
+
+        const panel = JSON.parse(readPanelProps(document));
+        expect(JSON.stringify(panel.units)).toContain('Dormi mixto');
+        expect(JSON.stringify(panel.units)).toContain('habitaciones');
+        expect(
+            cards.map((card) =>
+                card
+                    .querySelector('a[data-unit-group-consult]')
+                    ?.getAttribute('data-unit-sale-mode')
+            )
+        ).toEqual(['BED', 'UNIT']);
+        expect(JSON.parse(readPanelProps(common.document))).not.toHaveProperty('units');
+    });
+
     it('brings the finder hidden without JavaScript, and loaded only when it is seen', async () => {
         const { units, cards } = await render(COMPLEX);
         const finder = units.querySelector('[data-unit-finder]');

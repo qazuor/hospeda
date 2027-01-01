@@ -17,24 +17,31 @@ export interface UnitConsultItem {
     readonly count: number;
 }
 
+/** The people chosen in the finder of the section a card belongs to, when there are any. */
+function readFinderGuests({ link }: { readonly link: HTMLAnchorElement }): string | undefined {
+    return link.closest('section')?.querySelector<HTMLElement>('[data-unit-finder]')?.dataset
+        .unitGuests;
+}
+
 /**
- * Reads what a «Consultar» asks about: the items of a combination, or one unit of its card. The
- * event checks the shape before the panel receives it.
+ * Reads what a «Consultar» asks about: the items of a combination, or one unit of its card, with a
+ * bed for each person in a dorm. The event checks the shape before the panel receives it.
  */
 function readConsultedUnits({
-    link: {
-        dataset: { unitGroupId, unitItems, unitGuests }
-    }
+    link
 }: {
     readonly link: HTMLAnchorElement;
 }): ListingContactPanelOpen['units'] {
-    if (!unitGroupId && !unitItems && !unitGuests) return undefined;
+    const { unitGroupId, unitItems, unitSaleMode } = link.dataset;
+    const chosen = link.dataset.unitGuests ?? (unitGroupId ? readFinderGuests({ link }) : '');
+    if (!unitGroupId && !unitItems && !chosen) return undefined;
+    const guests = chosen ? Number(chosen) : undefined;
     return {
-        ...(unitGuests ? { guests: Number(unitGuests) } : {}),
+        ...(guests ? { guests } : {}),
         items: unitItems
             ? JSON.parse(unitItems)
             : unitGroupId
-              ? [{ groupId: unitGroupId, count: 1 }]
+              ? [{ groupId: unitGroupId, count: unitSaleMode === 'BED' ? (guests ?? 1) : 1 }]
               : []
     };
 }

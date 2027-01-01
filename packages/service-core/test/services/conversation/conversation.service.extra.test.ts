@@ -1045,6 +1045,23 @@ describe('ConversationService (extra coverage)', () => {
         });
     });
 
+    it('sendVerificationEmail hands the mailer the units asked about (HOS-55)', async () => {
+        const requestedUnits = [{ unitGroupId: CONVERSATION_ID, name: 'Cabaña Coral', count: 2 }];
+
+        await service.sendVerificationEmail(
+            CONVERSATION_ID,
+            'guest@example.com',
+            'Guest',
+            'Posada del Sol',
+            'es',
+            { message: 'Hola', requestedUnits }
+        );
+
+        expect(mockMailer.sendVerificationEmail).toHaveBeenLastCalledWith(
+            expect.objectContaining({ message: 'Hola', requestedUnits })
+        );
+    });
+
     // =========================================================================
     // updateStatus — CLOSED appends SYSTEM message; INTERNAL_ERROR when no row
     // =========================================================================

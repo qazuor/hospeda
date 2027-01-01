@@ -204,6 +204,20 @@ describe('createConversationMailer', () => {
             });
         });
 
+        it('should hand ConversationVerify the units asked about (HOS-55)', async () => {
+            mockSendEmail.mockResolvedValue({ success: true, messageId: 'msg_abc123' });
+            const mailer = await getMailer();
+            const requestedUnits = [
+                { unitGroupId: SAMPLE_PAYLOAD.conversationId, name: 'Cabaña Coral', count: 2 }
+            ];
+
+            await mailer.sendVerificationEmail({ ...SAMPLE_PAYLOAD, requestedUnits });
+
+            expect(mockConversationVerify).toHaveBeenCalledWith(
+                expect.objectContaining({ requestedUnits })
+            );
+        });
+
         it('should pass the mock email client returned by createEmailClient', async () => {
             // Arrange
             mockSendEmail.mockResolvedValue({ success: true, messageId: 'msg_abc123' });

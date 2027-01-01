@@ -98,7 +98,8 @@ export function createConversationMailer(): ConversationMailer | undefined {
                     guestPhone: payload.guestPhone,
                     checkIn: payload.checkIn,
                     checkOut: payload.checkOut,
-                    guests: payload.guests
+                    guests: payload.guests,
+                    requestedUnits: payload.requestedUnits
                 }),
                 attribution: buildTransactionalAttribution({
                     templateKey: CONVERSATION_EMAIL_KEYS.verify
