@@ -20,6 +20,10 @@ export const ADMIN_ROUTES = {
     accountProfile: {
         list: '/cuenta/perfil'
     },
+    agreements: {
+        list: '/clientes/acuerdos',
+        settings: '/clientes/acuerdos/ajustes'
+    },
     aiConversations: {
         list: '/ia/conversaciones',
         detail: '/ia/conversaciones/$id'

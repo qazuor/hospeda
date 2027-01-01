@@ -24,7 +24,7 @@ describe('commercial proposals sidebar entry', () => {
             route: ADMIN_ROUTES.proposals.list
         });
         const ids = items.map((item) => item.id);
-        expect(ids.indexOf('commercial-proposals')).toBe(ids.indexOf('subscriptions') + 1);
+        expect(ids.indexOf('commercial-proposals')).toBe(ids.indexOf('billing-agreements') + 1);
     });
 
     it('should show with the permission and hide without it', () => {

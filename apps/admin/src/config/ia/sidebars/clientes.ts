@@ -54,6 +54,15 @@ export const clientesSidebar: SidebarInput = {
                 },
                 {
                     type: 'link',
+                    id: 'billing-agreements',
+                    label: 'Acuerdos',
+                    icon: 'FileTextIcon',
+                    route: '/clientes/acuerdos',
+                    permissions: ['BILLING_MANAGE_AGREEMENTS'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
                     id: 'commercial-proposals',
                     label: 'Propuestas',
                     icon: 'FileTextIcon',

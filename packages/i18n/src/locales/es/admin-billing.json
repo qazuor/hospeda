@@ -1,5 +1,27 @@
 {
     "agreements": {
+        "list": {
+            "title": "Acuerdos",
+            "newAgreement": "Nuevo acuerdo",
+            "creationUnavailable": "La creación de acuerdos todavía no está disponible en el panel.",
+            "search": "Buscar",
+            "searchPlaceholder": "Nombre comercial, nombre o correo del cliente",
+            "status": "Estado",
+            "allStatuses": "Todos los estados",
+            "empty": "Todavía no hay acuerdos comerciales.",
+            "openInstallment": "Cuota abierta",
+            "noPayer": "Sin pagador",
+            "columns": {
+                "tradeName": "Nombre comercial",
+                "customer": "Cliente",
+                "status": "Estado",
+                "paymentMethod": "Método",
+                "amount": "Importe",
+                "cycle": "Ciclo",
+                "verticals": "Verticales",
+                "payerStatus": "Estado del pagador"
+            }
+        },
         "genericError": "No se pudo completar la acción. Intentá nuevamente.",
         "reasons": {
             "AGREEMENT_PROVIDER_READ_FAILED": "No se pudo consultar Mercado Pago. Intentá nuevamente antes de modificar el acuerdo.",
