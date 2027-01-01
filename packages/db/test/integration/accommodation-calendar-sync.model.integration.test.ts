@@ -785,6 +785,7 @@ describe('AccommodationCalendarSyncModel event scope (HOS-4604)', () => {
             const model = new AccommodationCalendarSyncModel();
             const connect = {
                 accommodationId: accommodation.id,
+                unitId: null,
                 provider,
                 externalCalendarId: 'primary',
                 createdById: owner.id,
@@ -796,8 +797,7 @@ describe('AccommodationCalendarSyncModel event scope (HOS-4604)', () => {
 
             await model.updateExternalCalendarId(
                 {
-                    accommodationId: accommodation.id,
-                    provider,
+                    connectionId: first.id,
                     externalCalendarId: 'primary',
                     externalCalendarName: 'Reservas',
                     eventScope: CalendarEventScopeEnum.BUSY_ONLY
@@ -807,6 +807,7 @@ describe('AccommodationCalendarSyncModel event scope (HOS-4604)', () => {
             const stale = await new AccommodationOccupancyModel().replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: provider,
                     fromDate: '2027-01-01',
                     rows: [{ date: '2027-01-02', externalEventId: 'ev' }],
@@ -833,16 +834,17 @@ describe('AccommodationCalendarSyncModel name and error kind (HOS-4604)', () => 
         await withTestTransaction(async (tx) => {
             const { owner, accommodation } = await seedAccommodation(tx, 'name-kind');
             const model = new AccommodationCalendarSyncModel();
-            const key = { accommodationId: accommodation.id, provider };
+            const key = { accommodationId: accommodation.id, unitId: null, provider };
             const connect = (externalCalendarId: string) =>
                 model.upsertConnection(
                     { ...key, externalCalendarId, createdById: owner.id, ...tokens },
                     tx
                 );
+            const { id: connectionId } = await connect('cal-a');
             const sync = (fallbackCalendarName: string) =>
                 model.updateSyncState(
                     {
-                        ...key,
+                        connectionId,
                         lastSyncAt: new Date(),
                         lastSyncStatus: CalendarSyncStatusEnum.ERROR,
                         lastErrorKind: 'terminal',
@@ -850,7 +852,6 @@ describe('AccommodationCalendarSyncModel name and error kind (HOS-4604)', () => 
                     },
                     tx
                 );
-            await connect('cal-a');
 
             const filled = await sync('Title');
             expect(filled?.externalCalendarName).toBe('Title');
@@ -861,13 +862,13 @@ describe('AccommodationCalendarSyncModel name and error kind (HOS-4604)', () => 
             expect((await connect('cal-b')).externalCalendarName).toBeNull();
 
             const picked = await model.updateExternalCalendarId(
-                { ...key, externalCalendarId: 'cal-c', externalCalendarName: 'My override' },
+                { connectionId, externalCalendarId: 'cal-c', externalCalendarName: 'My override' },
                 tx
             );
             expect(picked?.externalCalendarName).toBe('My override');
             expect((await sync('Title'))?.externalCalendarName).toBe('My override');
             const moved = await model.updateExternalCalendarId(
-                { ...key, externalCalendarId: 'cal-d' },
+                { connectionId, externalCalendarId: 'cal-d' },
                 tx
             );
             expect(moved?.externalCalendarName).toBeNull();

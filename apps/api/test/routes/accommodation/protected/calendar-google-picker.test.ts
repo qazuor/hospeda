@@ -278,6 +278,7 @@ describe('PUT /:id/calendar-sync/google/calendar', () => {
         expect(res.status).toBe(200);
         expect(mockSelect).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             calendarId: 'host@gmail.com',
             eventScope: 'BUSY_ONLY'
         });

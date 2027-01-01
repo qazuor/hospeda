@@ -225,7 +225,8 @@ describe('selectGoogleCalendar', () => {
             eventScope: CalendarEventScopeEnum.BUSY_ONLY
         });
         expect(mockUpdateExternalCalendarId).toHaveBeenCalledWith(
-            expect.objectContaining({ eventScope: 'BUSY_ONLY' })
+            expect.objectContaining({ eventScope: 'BUSY_ONLY' }),
+            'tx'
         );
         expect(mockReplaceFutureSyncOccupancy).not.toHaveBeenCalled();
         expect(mockSync).toHaveBeenCalledTimes(1);
