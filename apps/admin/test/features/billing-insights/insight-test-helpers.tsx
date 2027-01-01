@@ -46,9 +46,14 @@ export function mountInsight(route: AnyRoute, address: string) {
         path: address.split('?')[0],
         beforeLoad: () => {}
     } as Parameters<AnyRoute['update']>[0]);
-    const siblings = ['/clientes/suscripciones/$subscriptionId', '/clientes/usuarios/$id'].map(
-        (path) => createRoute({ getParentRoute: () => authed, path })
-    );
+    const siblings = [
+        '/clientes/suscripciones/$subscriptionId',
+        '/clientes/usuarios/$id',
+        '/clientes/pagos-manuales',
+        '/clientes/cobros'
+    ]
+        .filter((path) => path !== address.split('?')[0])
+        .map((path) => createRoute({ getParentRoute: () => authed, path }));
     const history = createMemoryHistory({ initialEntries: [address] });
     const router = createRouter({
         routeTree: root.addChildren([authed.addChildren([list, ...siblings])]),

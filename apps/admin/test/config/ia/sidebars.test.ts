@@ -194,6 +194,7 @@ describe('sidebars', () => {
 
             // Assert
             expect(ids).toContain('audit-log');
+            expect(ids).toContain('platform-errors');
         });
 
         it('should have onMissing: "hide" on analisis debug item', () => {

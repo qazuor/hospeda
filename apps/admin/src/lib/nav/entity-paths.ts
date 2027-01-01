@@ -33,6 +33,9 @@ export const ADMIN_ROUTES = {
     appLogs: {
         list: '/plataforma/logs'
     },
+    sentryIssues: {
+        list: '/plataforma/errores'
+    },
     attractions: {
         list: '/catalogo/atracciones',
         detail: '/catalogo/atracciones/$id',

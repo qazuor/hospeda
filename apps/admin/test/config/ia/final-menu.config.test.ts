@@ -420,6 +420,15 @@ describe('the whole menu', () => {
         );
     });
 
+    it('shows Errores under Operación', () => {
+        expect(linksOf({ sectionId: 'plataforma' })).toContainEqual(
+            expect.objectContaining({
+                group: 'Operación',
+                link: expect.objectContaining({ route: '/plataforma/errores', label: 'Errores' })
+            })
+        );
+    });
+
     it('puts Corridas immediately after Tareas with the cron API permission', () => {
         const links = linksOf({ sectionId: 'plataforma' }).filter(
             ({ group }) => group === 'Operación'

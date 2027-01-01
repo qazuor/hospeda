@@ -49,6 +49,15 @@ export const plataformaSidebar: SidebarInput = {
                 },
                 {
                     type: 'link',
+                    id: 'platform-errors',
+                    label: 'Errores',
+                    icon: 'ShieldAlertIcon',
+                    route: '/plataforma/errores',
+                    permissions: ['SYSTEM_MAINTENANCE_MODE'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
                     id: 'integrations',
                     label: 'Integraciones',
                     icon: 'WebhookIcon',

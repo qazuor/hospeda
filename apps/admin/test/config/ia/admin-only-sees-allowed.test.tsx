@@ -25,6 +25,7 @@ import { Route as CriticalRoute } from '@/routes/_authed/plataforma/ajustes-crit
 import { Route as CalendarsRoute } from '@/routes/_authed/plataforma/calendarios';
 import { Route as CloudinaryRoute } from '@/routes/_authed/plataforma/cloudinary';
 import { Route as CronRunsRoute } from '@/routes/_authed/plataforma/corridas';
+import { Route as SentryIssuesRoute } from '@/routes/_authed/plataforma/errores';
 import { Route as FlagRoute } from '@/routes/_authed/plataforma/flags/$id';
 import { Route as FlagEditRoute } from '@/routes/_authed/plataforma/flags/$id_.edit';
 import { Route as FlagsRoute } from '@/routes/_authed/plataforma/flags/index';
@@ -77,6 +78,7 @@ const RESTRICTED = [
     '/plataforma/corridas',
     '/plataforma/logs',
     '/plataforma/cloudinary',
+    '/plataforma/errores',
     '/plataforma/roles',
     '/plataforma/permisos',
     '/ia/ajustes',
@@ -190,6 +192,7 @@ describe('an address typed by hand (HOS-4497)', () => {
         ['/plataforma/flags/$id', FlagRoute],
         ['/plataforma/flags/$id/edit', FlagEditRoute],
         ['/plataforma/cloudinary', CloudinaryRoute],
+        ['/plataforma/errores', SentryIssuesRoute],
         ['/plataforma/tareas', CronRoute],
         ['/plataforma/corridas', CronRunsRoute],
         ['/plataforma/logs', AppLogsRoute]

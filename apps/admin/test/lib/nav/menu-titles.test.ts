@@ -11,6 +11,7 @@ const SRC = resolve(__dirname, '../../../src');
 
 /** File that draws the title, address of the screen, name in the menu. */
 const RENAMED = [
+    ['features/sentry-issues/components/SentryIssuesPanel.tsx', '/plataforma/errores', 'Errores'],
     [
         'features/billing-insights/components/BusinessSummaryScreen.tsx',
         '/clientes/resumen',
