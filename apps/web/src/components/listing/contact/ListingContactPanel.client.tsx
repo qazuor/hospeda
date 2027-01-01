@@ -21,6 +21,7 @@ import type { ListingContactPanelOpen } from '@/lib/listing-contact/listing-cont
 import { onListingContactPanelOpen } from '@/lib/listing-contact/listing-contact-events';
 import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
 import { getListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
+import { type PageUnitSearch, readPageUnitSearch } from '@/lib/units/page-unit-search';
 import { savePendingUnitInquiry, takePendingUnitInquiry } from '@/lib/units/pending-unit-inquiry';
 import type { RequestableUnits, UnitSuggestion } from '@/lib/units/requested-units-draft';
 import {
@@ -37,6 +38,7 @@ import { emptyFields, fields, ListingContactFields, readGuests } from './Listing
 import styles from './ListingContactPanel.module.css';
 import { ListingInquiryLayout } from './ListingInquiryLayout';
 import { markListingContactPanelReady } from './listing-contact-readiness';
+import { markTypedFields, NOTHING_TYPED, resolveOpeningFields } from './opening-fields';
 import { RequestedUnitsField, UnitInquiryNotices } from './RequestedUnitsField';
 import { useOpeningFocus } from './use-opening-focus';
 
@@ -107,7 +109,9 @@ function ListingContactSheet({
     const [suggestions, setSuggestions] = useState<readonly UnitSuggestion[]>([]);
     const [unitsUnavailable, setUnitsUnavailable] = useState(false);
     const unitsRef = useRef<HTMLSelectElement>(null);
-    const areGuestsTyped = useRef(false);
+    const typedFields = useRef(NOTHING_TYPED);
+    /** What the page said the last time the panel opened. */
+    const pageSearch = useRef<PageUnitSearch>({});
     const unitChoice = readUnitChoice({ next: values, nextChoice: choice });
     const unitsInWords = unitChoice?.chosen.items.length ? unitChoice.chosen.label : null;
     const isOverMaxGuests = Boolean(units) && (readGuests(values) ?? 0) > INQUIRY_MAX_GUESTS;
@@ -181,15 +185,22 @@ function ListingContactSheet({
         setRequest(opening);
         if (!units) return;
         setSuggestions(readUnitSuggestions({ document }));
-        if (!opening.units) return;
-        // Only a number the visitor typed outlives the opening it was for.
-        const { guests = areGuestsTyped.current ? values.guests : '' } = opening.units;
-        if (opening.units.guests) areGuestsTyped.current = false;
-        setUnitsUnavailable(false);
-        applyFields({
-            next: { ...values, guests: String(guests) },
-            nextChoice: resolveUnitChoice({ units, requested: opening.units })
+        const page = readPageUnitSearch({ root: document });
+        // An opening that is about no unit brings what is set on the page, and chooses none.
+        const opened = resolveOpeningFields({
+            ...(opening.units ? { page: opening.units } : { page, previous: pageSearch.current }),
+            typed: typedFields.current,
+            values
         });
+        pageSearch.current = page;
+        // A unit that came from a card does not stay for a general opening; one picked by hand does.
+        const kept = typedFields.current.units ? choice : GENERAL_INQUIRY;
+        const requested = opening.units;
+        const nextChoice = requested ? resolveUnitChoice({ units, requested }) : kept;
+        if (requested || nextChoice !== choice) setUnitsUnavailable(false);
+        else if (!opened) return;
+        typedFields.current = opened?.typed ?? typedFields.current;
+        applyFields({ next: opened?.fields ?? values, nextChoice });
     });
 
     function keepForSignIn(event: MouseEvent) {
@@ -201,7 +212,7 @@ function ListingContactSheet({
             inquiry: {
                 origin: request?.origin ?? 'summary',
                 values,
-                areGuestsTyped: areGuestsTyped.current,
+                typed: typedFields.current,
                 items: [...unitChoice.chosen.items],
                 ...(editedMessage === undefined
                     ? {}
@@ -218,7 +229,8 @@ function ListingContactSheet({
         const requested = { guests: readGuests(next), items };
         setRequest({ origin, focus: 'whatsapp', units: requested });
         setSuggestions(readUnitSuggestions({ document }));
-        areGuestsTyped.current = pending.areGuestsTyped;
+        typedFields.current = pending.typed;
+        pageSearch.current = readPageUnitSearch({ root: document });
         applyFields({ next, nextChoice: resolveUnitChoice({ units, requested }) });
         if (!written) return;
         setContactDraft({ ...emptyContactDraft, editedMessage: written.message });
@@ -246,7 +258,8 @@ function ListingContactSheet({
             checkOut: checkOut?.value ?? '',
             guests: guests?.value ?? ''
         };
-        if (next.guests !== values.guests) areGuestsTyped.current = true;
+        const typed = typedFields.current;
+        typedFields.current = markTypedFields({ typed, values, next, nextChoice });
         applyFields({
             next,
             nextChoice,
@@ -318,7 +331,8 @@ function ListingContactSheet({
             setMessageEdited(false);
             setChoice(GENERAL_INQUIRY);
             setUnitsUnavailable(false);
-            areGuestsTyped.current = false;
+            typedFields.current = NOTHING_TYPED;
+            pageSearch.current = {};
             for (const field of fields) {
                 const control = controls.current[field];
                 if (control) control.value = '';

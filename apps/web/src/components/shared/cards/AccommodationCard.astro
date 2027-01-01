@@ -45,6 +45,13 @@ interface Props {
 	 */
 	readonly linkQuery?: string;
 	/**
+	 * What the search asked of the units, as a URL fragment without the `#`
+	 * (`buildUnitSearchFragment`, HOS-55). Only the card of a complex or hotel
+	 * uses it, instead of `linkQuery`: a fragment does not reach the server, so
+	 * its page stays one in the cache.
+	 */
+	readonly unitSearch?: string;
+	/**
 	 * When true, the card image renders with `loading="eager"` and
 	 * `fetchpriority="high"` so the browser treats it as an LCP candidate.
 	 * Set this on cards in the first visible row of a listing or featured grid.
@@ -55,7 +62,7 @@ interface Props {
 	readonly staticCard?: boolean;
 }
 
-const { data, locale, linkQuery, eager = false, staticCard = false } = Astro.props;
+const { data, locale, linkQuery, unitSearch, eager = false, staticCard = false } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
 
 const baseDetailUrl = buildUrl({ locale, path: `/alojamientos/${data.slug}/` });
@@ -66,6 +73,7 @@ const { units } = data;
 const listingPrice = data.price
 	? formatPrice({ amount: data.price.amount, currency: data.price.currency, locale })
 	: null;
+const cardUrl = units && unitSearch ? `${baseDetailUrl}#${unitSearch}` : detailUrl;
 const formattedPrice = units ? units.priceLabel : listingPrice;
 
 /** Maximum number of amenity icons shown in the card row. */
@@ -249,7 +257,7 @@ const compareUpgrades = staticCard ? undefined : (await readComparePlan()).upgra
 				</div>
 			)}
 
-			<CardPriceFooter locale={locale} href={detailUrl} listingName={data.name} price={formattedPrice} cta={t('account.recommendations.viewDetails')}
+			<CardPriceFooter locale={locale} href={cardUrl} listingName={data.name} price={formattedPrice} cta={t('account.recommendations.viewDetails')}
 				prefix={t('home.accommodations.price.from')} unit={units?.priceUnitLabel ?? t('home.accommodations.price.perNight')}>
 				<Fragment slot="meta">
 					{/* Each chip names what it is next to its icon; the hint explains it. */}

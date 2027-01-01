@@ -5,8 +5,10 @@
  * when no single unit is enough. If it never runs, or it fails, every card stays on show.
  */
 
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { PENDING_FINDER } from '@/lib/units/page-unit-search';
+import { QUICK_AMENITIES, UNIT_LIMITS, type UnitLimit } from '@/lib/units/search-carryover';
 import {
     arrangeUnitCards,
     readUnitCardItems,
@@ -18,17 +20,35 @@ import {
     resolveUnitFinder,
     type UnitFinderResult
 } from '@/lib/units/unit-finder-model';
+import { createFinderMoneyFormat, describeStay } from '@/lib/units/unit-finder-text';
+import { useUnitAvailability } from '@/lib/units/use-unit-availability';
+import { useUnitFinderFilters } from '@/lib/units/use-unit-finder-filters';
 import { UnitCombinations } from './UnitCombinations';
 import { UnitConsultLink } from './UnitConsultLink';
 import styles from './UnitFinder.module.css';
+import { type UnitFinderChip, UnitFinderChips } from './UnitFinderChips';
+import { UnitGuestStepper } from './UnitGuestStepper';
 
 const ROOT = 'accommodations.units.finder';
 
 /** How long the visitor has to stop before the result is announced. */
 const ANNOUNCE_DELAY_MS = 600;
 
-/** How far Page Up and Page Down go. */
-const PAGE_STEP = 5;
+/** The result, or the wait for what is free on the dates: nothing is said about room until then. */
+type UnitFinderView =
+    | UnitFinderResult
+    | { readonly kind: 'checking'; readonly cardIds: readonly string[] };
+
+/** The label of each limit, as the search names it. */
+const LIMIT_LABELS: Readonly<Record<UnitLimit, string>> = {
+    minPrice: 'aiSearch.chips.minPrice',
+    maxPrice: 'aiSearch.chips.maxPrice',
+    maxGuests: 'aiSearch.chips.maxGuests',
+    minBedrooms: 'aiSearch.chips.minBedrooms',
+    maxBedrooms: 'aiSearch.chips.maxBedrooms',
+    minBathrooms: 'aiSearch.chips.minBathrooms',
+    maxBathrooms: 'aiSearch.chips.maxBathrooms'
+};
 
 /** Props of {@link UnitFinder}. */
 export interface UnitFinderProps {
@@ -38,17 +58,29 @@ export interface UnitFinderProps {
     readonly locale: SupportedLocale;
 }
 
-/** Repeats a text once it has been still for a moment, so quick taps are announced once. */
-function useSettledText(text: string): string {
-    const [settled, setSettled] = useState('');
-    const initial = useRef<string | null>(text);
+/**
+ * Repeats the result once it has been still for a moment, so quick taps are announced once. A new
+ * result counts even when it reads the same: `id` tells them apart.
+ */
+function useSettledResult({
+    result,
+    text
+}: {
+    readonly result: UnitFinderView;
+    readonly text: string;
+}): { readonly id: number; readonly text: string } {
+    const [settled, setSettled] = useState({ id: 0, text: '' });
+    const initial = useRef<UnitFinderView | null>(result);
     useEffect(() => {
         // Nobody asked for anything yet: opening the page announces nothing.
-        if (initial.current === text) return;
+        if (initial.current === result) return;
         initial.current = null;
-        const timer = setTimeout(() => setSettled(text), ANNOUNCE_DELAY_MS);
+        const timer = setTimeout(
+            () => setSettled(({ id }) => ({ id: id + 1, text })),
+            ANNOUNCE_DELAY_MS
+        );
         return () => clearTimeout(timer);
-    }, [text]);
+    }, [result, text]);
     return settled;
 }
 
@@ -59,17 +91,32 @@ function useSettledText(text: string): string {
  */
 export function UnitFinder({ data, panelId, locale }: UnitFinderProps) {
     const { t, tPlural } = createTranslations(locale);
-    const { groups, noun, hasDorms, hasWholeUnits } = data;
-    const [guests, setGuests] = useState(0);
-    const [amenityIds, setAmenityIds] = useState<readonly string[]>([]);
+    const { groups, noun, hasDorms } = data;
+    const { filters, searched, isReady, changeFilters } = useUnitFinderFilters({ data });
+    const { guests, amenityIds, limits, stay } = filters;
+    const availability = useUnitAvailability({ accommodationId: data.accommodationId, stay });
+    const freeCounts = availability.status === 'ready' ? availability.freeCounts : undefined;
+    const isChecking = availability.status === 'loading';
+    const hasFilters = amenityIds.length > 0 || Object.keys(limits).length > 0;
     const rootRef = useRef<HTMLDivElement>(null);
+    const guestsRef = useRef<HTMLDivElement>(null);
     const amenitiesRef = useRef<HTMLFieldSetElement>(null);
+    const searchedRef = useRef<HTMLFieldSetElement>(null);
     const itemsRef = useRef<UnitCardItems>(new Map());
 
     const maxGuests = getMaxSelectableGuests({ groups });
-    const result = useMemo(
-        () => resolveUnitFinder({ groups, guests: guests || null, amenityIds }),
-        [groups, guests, amenityIds]
+    const result = useMemo<UnitFinderView>(
+        () =>
+            isChecking
+                ? { kind: 'checking', cardIds: groups.map(({ id }) => id) }
+                : resolveUnitFinder({
+                      groups,
+                      guests: guests || null,
+                      amenityIds,
+                      limits,
+                      freeCounts
+                  }),
+        [groups, guests, amenityIds, limits, freeCounts, isChecking]
     );
 
     useEffect(() => {
@@ -81,29 +128,51 @@ export function UnitFinder({ data, panelId, locale }: UnitFinderProps) {
         return () => arrangeUnitCards({ items });
     }, []);
     useEffect(() => {
-        arrangeUnitCards({ items: itemsRef.current, shownIds: result.cardIds });
+        arrangeUnitCards({
+            items: itemsRef.current,
+            shownIds: result.cardIds,
+            // They go under «Una por una», which is a heading of the same level as their names.
+            areNested: result.kind === 'combine'
+        });
     }, [result]);
 
     const guestsText = tPlural(`${ROOT}.guests`, guests);
-    const valueText = guests > 0 ? guestsText : t(`${ROOT}.guestsUnset`);
     const message = describeResult(result);
-    const announcement = useSettledText(
-        result.kind === 'combine'
-            ? `${message}: ${tPlural(`${ROOT}.options`, result.options.length)}.`
-            : message
-    );
+    const datesNote =
+        availability.status === 'failed'
+            ? t(`${ROOT}.dates.failed`)
+            : isChecking
+              ? t(`${ROOT}.dates.checking`)
+              : undefined;
+    const announcement = useSettledResult({
+        result,
+        text: [
+            availability.status === 'failed' ? datesNote : undefined,
+            result.kind === 'combine'
+                ? `${message}: ${tPlural(`${ROOT}.options`, result.options.length)}.`
+                : message
+        ]
+            .filter(Boolean)
+            .join(' ')
+    });
 
     /** "3 cabañas". Beds and rooms are never added up: with dorms it counts the cards. */
     function describeShown(cardIds: readonly string[]): string {
         if (hasDorms) return tPlural(`${ROOT}.options`, cardIds.length);
         const count = groups
             .filter(({ id }) => cardIds.includes(id))
-            .reduce((total, { available }) => total + available, 0);
+            .reduce(
+                (total, { id, available }) =>
+                    total + (freeCounts ? (freeCounts.get(id) ?? 0) : available),
+                0
+            );
         return `${count} ${count === 1 ? noun.singular : noun.plural}`;
     }
 
-    function describeResult(current: UnitFinderResult): string {
+    function describeResult(current: UnitFinderView): string {
         switch (current.kind) {
+            case 'checking':
+                return t(`${ROOT}.dates.checking`);
             case 'all':
                 return t(`${ROOT}.all`);
             case 'fit': {
@@ -113,11 +182,17 @@ export function UnitFinder({ data, panelId, locale }: UnitFinderProps) {
                           units,
                           capacity: guestsText
                       })
-                    : t(`${ROOT}.withAmenities`, undefined, { units });
+                    : t(`${ROOT}.${hasFilters ? 'withAmenities' : 'withDates'}`, undefined, {
+                          units
+                      });
             }
             case 'combine': {
-                const nouns = hasDorms
-                    ? hasWholeUnits
+                const used = new Set(
+                    current.options.flatMap(({ items }) => items.map(({ groupId }) => groupId))
+                );
+                const modes = groups.flatMap(({ id, saleMode }) => (used.has(id) ? saleMode : []));
+                const nouns = modes.includes('BED')
+                    ? modes.includes('UNIT')
                         ? t(`${ROOT}.combineBedsAndUnits`, undefined, { nouns: noun.plural })
                         : t(`${ROOT}.combineBeds`)
                     : noun.plural;
@@ -131,123 +206,136 @@ export function UnitFinder({ data, panelId, locale }: UnitFinderProps) {
                 });
             case 'noRoom':
                 return t(`${ROOT}.noRoom`, undefined, { guests: guestsText });
+            case 'noFreeRoom': {
+                const party = guests > 0 ? 'guests' : 'plain';
+                return t(
+                    `${ROOT}.noFreeRoom.${hasFilters ? 'withFilters.' : ''}${party}`,
+                    undefined,
+                    { count: guests }
+                );
+            }
         }
     }
 
-    const changeGuests = (value: number): void =>
-        setGuests(Math.min(Math.max(value, 0), maxGuests));
+    const money = createFinderMoneyFormat({ currency: data.currency, locale });
 
-    const handleKeyDown = (event: KeyboardEvent): void => {
-        const next: Readonly<Record<string, number>> = {
-            ArrowUp: guests + 1,
-            ArrowDown: guests - 1,
-            PageUp: guests + PAGE_STEP,
-            PageDown: guests - PAGE_STEP,
-            Home: 0,
-            End: maxGuests
+    const describeLimit = (limit: UnitLimit, value: number): string =>
+        limit === 'minPrice' || limit === 'maxPrice'
+            ? t(LIMIT_LABELS[limit], undefined, { value: money.format(value) })
+            : tPlural(LIMIT_LABELS[limit], value, { value });
+
+    const describeAmenityChip = (id: string, label: string): UnitFinderChip => {
+        const isOn = amenityIds.includes(id);
+        return {
+            id,
+            label,
+            isOn,
+            toggle: () =>
+                changeFilters({
+                    amenityIds: isOn
+                        ? amenityIds.filter((value) => value !== id)
+                        : [...amenityIds, id]
+                })
         };
-        const value = next[event.key];
-        if (value === undefined) return;
-        event.preventDefault();
-        changeGuests(value);
     };
 
-    const toggleAmenity = (id: string): void =>
-        setAmenityIds((current) =>
-            current.includes(id) ? current.filter((value) => value !== id) : [...current, id]
-        );
+    const amenityChips = [
+        ...data.amenities,
+        ...data.searchAmenities.filter(({ id }) => searched.amenityIds.includes(id))
+    ].map(({ id, label }) => describeAmenityChip(id, label));
+
+    const searchedChips: readonly UnitFinderChip[] = [
+        ...UNIT_LIMITS.flatMap((limit) => {
+            const value = searched.limits[limit];
+            if (value === undefined) return [];
+            const { [limit]: current, ...others } = limits;
+            return {
+                id: limit,
+                label: describeLimit(limit, value),
+                isOn: current !== undefined,
+                toggle: () =>
+                    changeFilters({
+                        limits: current === undefined ? { ...limits, [limit]: value } : others
+                    })
+            };
+        }),
+        ...QUICK_AMENITIES.filter((name) => searched.amenityIds.includes(name)).map((name) =>
+            describeAmenityChip(name, t(`aiSearch.chips.${name}`))
+        )
+    ];
+
+    /** The button that was pressed is about to disappear: the focus stays next to what it changed. */
+    const focusFirst = (targets: readonly (HTMLElement | null)[]): void =>
+        targets.find((target) => target !== null)?.focus({ preventScroll: true });
 
     const clearFilters = (): void => {
-        setAmenityIds([]);
-        // The button is about to disappear: the focus stays next to what it changed.
-        amenitiesRef.current?.focus();
+        changeFilters({ amenityIds: [], limits: {} });
+        focusFirst([amenitiesRef.current, searchedRef.current, guestsRef.current]);
+    };
+
+    const removeDates = (): void => {
+        changeFilters({ stay: null });
+        focusFirst([guestsRef.current, amenitiesRef.current, searchedRef.current]);
     };
 
     return (
         <div
             ref={rootRef}
             className={styles.finder}
-            data-unit-finder
-            // The «Consultar» of a card reads it from here.
+            data-unit-finder={isReady ? '' : PENDING_FINDER}
+            // Every «Consultar» of the page reads it from here.
             data-unit-guests={guests || undefined}
+            data-unit-check-in={stay?.checkIn}
+            data-unit-check-out={stay?.checkOut}
         >
-            {maxGuests > 0 && (
-                <div className={styles.row}>
-                    <span
-                        id="unit-finder-guests"
-                        className={styles.label}
+            {stay && (
+                <div
+                    className={styles.dates}
+                    data-unit-finder-dates
+                >
+                    <p className={styles.result}>
+                        {t(`${ROOT}.dates.title`, undefined, {
+                            dates: describeStay({ stay, locale })
+                        })}
+                    </p>
+                    <button
+                        type="button"
+                        className={styles.clear}
+                        onClick={removeDates}
                     >
-                        {t(`${ROOT}.guestsLabel`)}
-                    </span>
-                    <div className={styles.stepper}>
-                        <button
-                            type="button"
-                            className={styles.step}
-                            aria-label={t(`${ROOT}.removeGuest`)}
-                            aria-disabled={guests === 0}
-                            onClick={() => changeGuests(guests - 1)}
-                        >
-                            <span aria-hidden="true">−</span>
-                        </button>
-                        <div
-                            role="spinbutton"
-                            tabIndex={0}
-                            className={styles.value}
-                            aria-labelledby="unit-finder-guests"
-                            aria-valuemin={0}
-                            aria-valuemax={maxGuests}
-                            aria-valuenow={guests}
-                            aria-valuetext={valueText}
-                            onKeyDown={handleKeyDown}
-                        >
-                            {valueText}
-                        </div>
-                        <button
-                            type="button"
-                            className={styles.step}
-                            aria-label={t(`${ROOT}.addGuest`)}
-                            aria-disabled={guests === maxGuests}
-                            onClick={() => changeGuests(guests + 1)}
-                        >
-                            <span aria-hidden="true">+</span>
-                        </button>
-                    </div>
+                        {t(`${ROOT}.dates.remove`)}
+                    </button>
+                    {datesNote && <p className={styles.note}>{datesNote}</p>}
                 </div>
             )}
-            {data.amenities.length > 0 && (
-                <fieldset
-                    ref={amenitiesRef}
-                    tabIndex={-1}
-                    className={styles.row}
-                    aria-labelledby="unit-finder-amenities"
-                >
-                    <span
-                        id="unit-finder-amenities"
-                        className={styles.label}
-                    >
-                        {t(`${ROOT}.amenitiesLabel`)}
-                    </span>
-                    <div className={styles.chips}>
-                        {data.amenities.map(({ id, label }) => (
-                            <button
-                                key={id}
-                                type="button"
-                                className={styles.chip}
-                                aria-pressed={amenityIds.includes(id)}
-                                onClick={() => toggleAmenity(id)}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                </fieldset>
+            {maxGuests > 0 && (
+                <UnitGuestStepper
+                    guests={guests}
+                    maxGuests={maxGuests}
+                    onChange={(value) => changeFilters({ guests: value })}
+                    ref={guestsRef}
+                    locale={locale}
+                />
             )}
+            <UnitFinderChips
+                ref={amenitiesRef}
+                labelId="unit-finder-amenities"
+                label={t(`${ROOT}.amenitiesLabel`)}
+                chips={amenityChips}
+            />
+            <UnitFinderChips
+                ref={searchedRef}
+                labelId="unit-finder-searched"
+                label={t(`${ROOT}.searchedLabel`)}
+                chips={searchedChips}
+                hasRemoveMark={true}
+            />
             <p
                 className="sr-only"
                 aria-live="polite"
                 data-unit-finder-status
             >
-                {announcement}
+                <span key={announcement.id}>{announcement.text}</span>
             </p>
             {result.kind === 'fit' && (
                 <p
@@ -257,20 +345,24 @@ export function UnitFinder({ data, panelId, locale }: UnitFinderProps) {
                     {message}
                 </p>
             )}
-            {(result.kind === 'max' || result.kind === 'noMatch' || result.kind === 'noRoom') && (
+            {(result.kind === 'max' ||
+                result.kind === 'noMatch' ||
+                result.kind === 'noRoom' ||
+                result.kind === 'noFreeRoom') && (
                 <div
                     className={styles.box}
                     data-unit-finder-message
                 >
                     <p className={styles.result}>{message}</p>
-                    {result.kind === 'max' ? (
+                    {(result.kind === 'max' || result.kind === 'noFreeRoom') && (
                         <UnitConsultLink
                             label={t(`${ROOT}.consultAnyway`)}
                             panelId={panelId}
                             guests={guests}
                             items={[]}
                         />
-                    ) : (
+                    )}
+                    {hasFilters && (
                         <button
                             type="button"
                             className={styles.clear}
@@ -287,7 +379,8 @@ export function UnitFinder({ data, panelId, locale }: UnitFinderProps) {
                         title={message}
                         options={result.options}
                         groups={groups}
-                        currency={data.currency}
+                        money={money}
+                        isRoomKnown={availability.status !== 'failed'}
                         guests={guests}
                         panelId={panelId}
                         locale={locale}

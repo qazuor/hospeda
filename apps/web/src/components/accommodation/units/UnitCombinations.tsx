@@ -5,7 +5,7 @@
  */
 
 import { Fragment } from 'react';
-import { createTranslations, type SupportedLocale, toRegionalLocaleTag } from '@/lib/i18n';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import type { UnitFinderGroup, UnitFinderOption } from '@/lib/units/unit-finder-model';
 import { UnitConsultLink } from './UnitConsultLink';
 import styles from './UnitFinder.module.css';
@@ -20,7 +20,9 @@ export interface UnitCombinationsProps {
     readonly title: string;
     readonly options: readonly UnitFinderOption[];
     readonly groups: readonly UnitFinderGroup[];
-    readonly currency: string;
+    readonly money: Intl.NumberFormat;
+    /** `false` when the dates could not be checked: then it says what fits, not that there is room. */
+    readonly isRoomKnown: boolean;
     readonly guests: number;
     readonly panelId: string;
     readonly locale: SupportedLocale;
@@ -42,18 +44,13 @@ export function UnitCombinations({
     title,
     options,
     groups,
-    currency,
+    money,
+    isRoomKnown,
     guests,
     panelId,
     locale
 }: UnitCombinationsProps) {
     const { t, tPlural } = createTranslations(locale);
-    const money = new Intl.NumberFormat(toRegionalLocaleTag({ locale }), {
-        style: 'currency',
-        currency,
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2
-    });
 
     const describeParts = ({ items }: UnitFinderOption): readonly OptionPart[] =>
         items.flatMap(({ groupId, count }) => {
@@ -68,9 +65,12 @@ export function UnitCombinations({
         });
 
     const describePlaces = ({ places, isCheapest }: UnitFinderOption): string => {
-        const text = t(`${ROOT}.${places === guests ? 'exactPlaces' : 'morePlaces'}`, undefined, {
-            count: places
-        });
+        const key = isRoomKnown
+            ? places === guests
+                ? 'exactPlaces'
+                : 'morePlaces'
+            : 'capacityOnly';
+        const text = t(`${ROOT}.${key}`, undefined, { count: places });
         return isCheapest ? t(`${ROOT}.cheapest`, undefined, { places: text }) : text;
     };
 

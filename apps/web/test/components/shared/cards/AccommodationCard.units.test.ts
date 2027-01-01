@@ -111,3 +111,40 @@ describe('the card of a complex or hotel', () => {
         expect(document.querySelector('.acc-card__units-badge--below-new')).not.toBeNull();
     });
 });
+
+describe('the link to the page', () => {
+    const linkOf = async (item: Record<string, unknown>, search: Record<string, string>) => {
+        const html = await renderer.render({
+            component: '/src/components/shared/cards/AccommodationCard.astro',
+            props: {
+                data: toAccommodationCardProps({ item }),
+                locale: 'es',
+                staticCard: true,
+                ...search
+            }
+        });
+        const { document } = new JSDOM(html).window;
+        const hrefs = [...document.querySelectorAll('a')].map((link) => link.getAttribute('href'));
+        return [...new Set(hrefs)];
+    };
+    const search = {
+        linkQuery: 'checkIn=2027-01-10&checkOut=2027-01-14&adults=8',
+        unitSearch: 'unidades?minGuests=8&checkIn=2027-01-10&checkOut=2027-01-14'
+    };
+
+    it('is the one it was on a common listing', async () => {
+        expect(await linkOf(COMMON_ITEM, search)).toEqual([
+            `/es/alojamientos/casa-del-rio/?${search.linkQuery}`
+        ]);
+        expect(await linkOf(COMMON_ITEM, { unitSearch: search.unitSearch })).toEqual([
+            '/es/alojamientos/casa-del-rio/'
+        ]);
+    });
+
+    it('carries the search of a complex in the fragment, out of the cache key', async () => {
+        expect(await linkOf(complexItem(), search)).toEqual([
+            `/es/alojamientos/cabanas-del-arroyo/#${search.unitSearch}`
+        ]);
+        expect(await linkOf(complexItem(), {})).toEqual(['/es/alojamientos/cabanas-del-arroyo/']);
+    });
+});

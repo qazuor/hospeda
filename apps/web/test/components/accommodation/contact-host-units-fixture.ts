@@ -25,6 +25,8 @@ export const respond = (status: number, body: unknown) =>
 
 export function openWith(requested?: {
     readonly guests?: number;
+    readonly checkIn?: string;
+    readonly checkOut?: string;
     readonly items: readonly { readonly groupId: string; readonly count: number }[];
 }) {
     act(() =>

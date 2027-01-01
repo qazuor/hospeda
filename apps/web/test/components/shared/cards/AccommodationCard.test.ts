@@ -414,7 +414,7 @@ describe('AccommodationCard.astro', () => {
         });
 
         it('should link the card to the detail page', () => {
-            expect(src).toContain('href={detailUrl}');
+            expect(src).toContain('href={cardUrl}');
         });
     });
 

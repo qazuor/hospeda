@@ -97,6 +97,7 @@ export const DOM_TEST_FILES: readonly string[] = [
     'test/lib/theme.test.ts',
     'test/lib/tour-driver.test.ts',
     'test/lib/ui/tab-scroll-fade.test.ts',
+    'test/lib/units/unit-search-scroll.test.ts',
     'test/lib/whats-new/render-markdown.test.ts',
     'test/pages/hos2655-audit.test.ts',
     'test/pages/listing-navigation.test.ts',

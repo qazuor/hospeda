@@ -2,122 +2,20 @@
  * HOS-55 (US-9, AC-22.6): the finder over the cards the server drew, with keyboard and reader.
  */
 
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { UnitFinder } from '../../../../src/components/accommodation/units/UnitFinder.client';
-import type { SupportedLocale } from '../../../../src/lib/i18n';
-import type { UnitFinderData } from '../../../../src/lib/units/unit-finder-data';
-
-const DATA: UnitFinderData = {
-    groups: [
-        {
-            id: 'six',
-            name: 'Cabaña Ceibo',
-            capacity: 6,
-            priceMinor: 130_000_00,
-            available: 2,
-            saleMode: 'UNIT',
-            amenityIds: ['grill', 'tub']
-        },
-        {
-            id: 'loft',
-            name: 'Loft',
-            capacity: 2,
-            priceMinor: 70_000_00,
-            available: 2,
-            saleMode: 'UNIT',
-            amenityIds: ['balcony']
-        },
-        {
-            id: 'four',
-            name: 'Cabaña Coral',
-            capacity: 4,
-            priceMinor: 95_000_00,
-            available: 2,
-            saleMode: 'UNIT',
-            amenityIds: ['grill']
-        }
-    ],
-    currency: 'ARS',
-    amenities: [
-        { id: 'grill', label: 'Parrilla' },
-        { id: 'tub', label: 'Hidromasaje' },
-        { id: 'balcony', label: 'Balcón' }
-    ],
-    noun: { singular: 'cabaña', plural: 'cabañas', gender: 'feminine' },
-    hasDorms: false,
-    hasWholeUnits: true
-};
-
-const HOSTEL: UnitFinderData = {
-    ...DATA,
-    groups: [
-        {
-            id: 'dorm',
-            name: 'Dormi mixto',
-            capacity: 6,
-            priceMinor: 15_000_00,
-            available: 1,
-            saleMode: 'BED',
-            amenityIds: []
-        },
-        {
-            id: 'private',
-            name: 'Doble',
-            nameLang: 'es-AR',
-            capacity: 2,
-            priceMinor: 40_000_00,
-            available: 1,
-            saleMode: 'UNIT',
-            amenityIds: []
-        }
-    ],
-    amenities: [],
-    noun: { singular: 'habitación', plural: 'habitaciones', gender: 'feminine' },
-    hasDorms: true
-};
-
-/** The section as the server sends it: the finder, and a list React knows nothing about. */
-function renderFinder(data: UnitFinderData = DATA, locale: SupportedLocale = 'es') {
-    const section = document.createElement('section');
-    section.innerHTML = `<div></div><ul>${data.groups
-        .map(
-            ({ id }) =>
-                `<li><article data-unit-group-id="${id}"><a href="#contact" data-unit-group-id="${id}">${id}</a></article></li>`
-        )
-        .join('')}</ul>`;
-    document.body.append(section);
-    const container = section.firstElementChild as HTMLElement;
-    return render(
-        <UnitFinder
-            data={data}
-            panelId="panel"
-            locale={locale}
-        />,
-        { container }
-    );
-}
-
-const cards = (): readonly string[] =>
-    [...document.querySelectorAll<HTMLElement>('li:not([hidden]) > article')].map(
-        (card) => card.dataset.unitGroupId ?? ''
-    );
-const spinner = (): HTMLElement => screen.getByRole('spinbutton', { name: '¿Cuántos son?' });
-const status = (): string =>
-    document.querySelector('[aria-live="polite"]')?.textContent ?? 'no live region';
-const settle = (): void => act(() => vi.advanceTimersByTime(600));
-const press = (name: string): void => {
-    fireEvent.click(screen.getByRole('button', { name }));
-};
-function ask(guests: number): void {
-    fireEvent.keyDown(spinner(), { key: 'Home' });
-    for (let i = 0; i < guests; i++) fireEvent.keyDown(spinner(), { key: 'ArrowUp' });
-}
-/** Intl separates the currency sign with a no-break space. */
-const combinations = (): readonly string[] =>
-    [...document.querySelectorAll('[data-unit-combination]')].map((node) =>
-        (node.textContent ?? '').replace(/\s/g, ' ')
-    );
+import {
+    ask,
+    cards,
+    combinations,
+    DATA,
+    HOSTEL,
+    press,
+    renderFinder,
+    settle,
+    spinner,
+    status
+} from './unit-finder-fixture';
 
 beforeEach(() => {
     vi.useFakeTimers();
@@ -285,6 +183,59 @@ describe('UnitFinder', () => {
             screen.getByText('No hay lugar para 13 personas con esos filtros.')
         ).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Quitar filtros' })).toBeInTheDocument();
+    });
+
+    it('announces a result that reads the same as the one before', () => {
+        renderFinder();
+        ask(3);
+        settle();
+        const before = document.querySelector('[aria-live="polite"] > *');
+        expect(status()).toBe('4 cabañas para 3 personas');
+
+        press('Parrilla');
+        settle();
+
+        expect(status()).toBe('4 cabañas para 3 personas');
+        expect(document.querySelector('[aria-live="polite"] > *')).not.toBe(before);
+    });
+
+    it('offers to take the filters off also when the party is over the maximum', () => {
+        renderFinder();
+        press('Parrilla');
+        ask(25);
+
+        expect(screen.getByText('Entran hasta 24 personas.')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Consultar igual' })).toBeInTheDocument();
+        press('Quitar filtros');
+
+        expect(screen.queryByRole('button', { name: 'Quitar filtros' })).toBeNull();
+    });
+
+    it('names in the title only what the options use', () => {
+        const [dorm, room] = HOSTEL.groups as [
+            (typeof HOSTEL.groups)[0],
+            (typeof HOSTEL.groups)[0]
+        ];
+        renderFinder({
+            ...HOSTEL,
+            groups: [dorm, { ...dorm, id: 'dorm-2', name: 'Dormi 2' }, { ...room, capacity: null }]
+        });
+
+        ask(8);
+
+        expect(
+            screen.getByRole('heading', { name: 'Para 8 personas, combinando camas' })
+        ).toBeInTheDocument();
+    });
+
+    it('puts the names of the cards one level below "Una por una", and back', () => {
+        renderFinder();
+        ask(8);
+        expect(screen.getByRole('heading', { name: 'Una por una', level: 3 })).toBeVisible();
+        expect(screen.getByRole('heading', { name: 'loft', level: 4 })).toBeVisible();
+
+        ask(2);
+        expect(screen.getByRole('heading', { name: 'loft', level: 3 })).toBeVisible();
     });
 
     it('takes single beds of a dorm, and marks the language of a name (AC-9.9)', () => {

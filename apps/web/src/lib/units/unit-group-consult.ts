@@ -10,6 +10,7 @@ import {
     type ListingContactPanelOpen,
     openListingContactPanel
 } from '@/lib/listing-contact/listing-contact-events';
+import { readPageUnitSearch } from './page-unit-search';
 
 /** Units of one group, or beds of a dorm, that a «Consultar» asks about. */
 export interface UnitConsultItem {
@@ -17,15 +18,10 @@ export interface UnitConsultItem {
     readonly count: number;
 }
 
-/** The people chosen in the finder of the section a card belongs to, when there are any. */
-function readFinderGuests({ link }: { readonly link: HTMLAnchorElement }): string | undefined {
-    return link.closest('section')?.querySelector<HTMLElement>('[data-unit-finder]')?.dataset
-        .unitGuests;
-}
-
 /**
  * Reads what a «Consultar» asks about: the items of a combination, or one unit of its card, with a
- * bed for each person in a dorm. The event checks the shape before the panel receives it.
+ * bed for each person in a dorm, for the people and the dates in force on the page. The event
+ * checks the shape before the panel receives it.
  */
 function readConsultedUnits({
     link
@@ -33,11 +29,13 @@ function readConsultedUnits({
     readonly link: HTMLAnchorElement;
 }): ListingContactPanelOpen['units'] {
     const { unitGroupId, unitItems, unitSaleMode } = link.dataset;
-    const chosen = link.dataset.unitGuests ?? (unitGroupId ? readFinderGuests({ link }) : '');
-    if (!unitGroupId && !unitItems && !chosen) return undefined;
-    const guests = chosen ? Number(chosen) : undefined;
+    const { guests: party, ...stay } = readPageUnitSearch({ root: link.closest('section') });
+    const { unitGuests } = link.dataset;
+    const guests = unitGuests ? Number(unitGuests) : unitGroupId ? party : undefined;
+    if (!unitGroupId && !unitItems && !guests && !stay.checkIn) return undefined;
     return {
         ...(guests ? { guests } : {}),
+        ...stay,
         items: unitItems
             ? JSON.parse(unitItems)
             : unitGroupId
