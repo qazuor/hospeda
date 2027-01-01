@@ -46,6 +46,17 @@ async function ask(message: string, label = 'Mensaje'): Promise<void> {
     fireEvent.submit(input.closest('form') as HTMLFormElement);
 }
 
+/**
+ * Lists one row, so the "see all" link keeps the filters. With an empty list the link drops
+ * them once the preview resolves, and an assertion on its href races that fetch.
+ */
+function listOneRow(listFetch: ReturnType<typeof vi.fn>): void {
+    const item = { id: '1', slug: 'fila', name: 'Fila', type: 'PARRILLA' };
+    listFetch.mockImplementation(async () =>
+        Response.json({ success: true, data: { items: [item] } })
+    );
+}
+
 /** Body of the n-th request sent to the API. */
 function sentBody(fetchMock: ReturnType<typeof vi.fn>, index: number): Record<string, unknown> {
     const init = fetchMock.mock.calls[index]?.[1] as RequestInit;
@@ -87,6 +98,7 @@ describe('ListingSearchChatPanel', () => {
         }
     ] as const)('seeds and resets the $vertical search from the route facet', async (fixture) => {
         const { vertical, currentUrl, initialListingFilters, facetParams, expectedHref } = fixture;
+        listOneRow(listFetch);
         fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
             const { listingFilters } = JSON.parse(String(init.body)) as {
                 listingFilters?: AiListingSearchIntent;
@@ -121,7 +133,8 @@ describe('ListingSearchChatPanel', () => {
         fireEvent.click(screen.getByTestId('ai-search-entry'));
         await ask('con buena puntuación');
 
-        const link = await screen.findByTestId('ai-search-results-link');
+        await screen.findByRole('link', { name: 'Fila' });
+        const link = screen.getByTestId('ai-search-results-link');
         expect(link.getAttribute('href')).toBe(expectedHref);
         expect(sentBody(fetchMock, 0).listingFilters).toEqual(initialListingFilters);
 
@@ -133,6 +146,7 @@ describe('ListingSearchChatPanel', () => {
 
     it('venue: sends the vertical and links to the venue listing with the filters', async () => {
         // Arrange
+        listOneRow(listFetch);
         fetchMock.mockResolvedValue(
             sseResponse([
                 {
@@ -161,7 +175,8 @@ describe('ListingSearchChatPanel', () => {
         await ask('una parrilla en Colón');
 
         // Assert
-        const link = await screen.findByTestId('ai-search-results-link');
+        await screen.findByRole('link', { name: 'Fila' });
+        const link = screen.getByTestId('ai-search-results-link');
         expect(link.getAttribute('href')).toBe(
             `/es/comer-y-salir/?destinationId=${DESTINATION_ID}&type=PARRILLA`
         );
