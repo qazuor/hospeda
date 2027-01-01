@@ -26,6 +26,7 @@ import {
     resetListingNetwork,
     sentWrites
 } from './listing-network.harness';
+import { buildPhoto } from './photo.fixtures';
 import {
     click,
     DRAFT,
@@ -68,28 +69,8 @@ const pool = {
     sortOrder: 0,
     mediaIds: [uuid(41), uuid(43)]
 };
-const photo = (id: string, alt: string, sortOrder = 0) => ({
-    id,
-    accommodationId: ID,
-    url: `https://res.cloudinary.com/demo/image/upload/${alt}.jpg`,
-    alt,
-    caption: null,
-    description: null,
-    publicId: alt,
-    moderationState: 'APPROVED',
-    isFeatured: false,
-    isCoverProposal: false,
-    sortOrder,
-    state: 'visible',
-    archivedAt: null,
-    attribution: null,
-    createdAt: '2026-12-01T00:00:00.000Z',
-    updatedAt: '2026-12-01T00:00:00.000Z',
-    deletedAt: null,
-    createdById: null,
-    updatedById: null,
-    deletedById: null
-});
+const photo = (id: string, alt: string, sortOrder = 0) =>
+    buildPhoto({ id, accommodationId: ID, alt, sortOrder });
 const general = [
     photo(uuid(40), 'frente', 0),
     photo(uuid(41), 'pileta-dia', 1),
