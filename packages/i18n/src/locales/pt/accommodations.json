@@ -1369,7 +1369,26 @@
                 "withBeds": "Nenhuma opção tem tudo isso junto."
             },
             "noRoom": "Não há lugar para {{guests}} com esses filtros.",
-            "clearFilters": "Remover filtros"
+            "clearFilters": "Remover filtros",
+            "searchedLabel": "Da sua busca",
+            "withDates": "{{units}} com lugar nessas datas",
+            "capacityOnly": "Capacidade para {{count}}",
+            "dates": {
+                "title": "Para as suas datas: {{dates}}",
+                "sameMonth": "{{from}} a {{to}} de {{month}}",
+                "range": "{{from}} a {{to}}",
+                "remove": "Remover datas",
+                "checking": "Estamos verificando o que está livre nessas datas.",
+                "failed": "Não conseguimos verificar essas datas. Consulte o anfitrião."
+            },
+            "noFreeRoom": {
+                "plain": "Para essas datas não há mais lugar.",
+                "guests": "Para essas datas não há mais lugar para {{count}}.",
+                "withFilters": {
+                    "plain": "Para essas datas não há mais lugar com esses filtros.",
+                    "guests": "Para essas datas não há mais lugar para {{count}} com esses filtros."
+                }
+            }
         },
         "consult": {
             "title": "Consultar {{name}}",
