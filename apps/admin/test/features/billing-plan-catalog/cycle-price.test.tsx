@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { CyclePriceEditor } from '@/features/billing-plan-catalog/components/CyclePriceEditor';
 import { fetchApi } from '@/lib/api/client';
 import { ApiError } from '@/lib/errors';
+import { expectErrorLinks, fieldRejection } from '../../helpers/form-error-links';
 import { renderWithProviders } from '../../helpers/render-with-providers';
 
 vi.unmock('@/hooks/use-translations');
@@ -84,6 +85,15 @@ it('names the hidden API field and preserves the price after a rejected preview'
     );
     expect(amount).toHaveValue(1500000);
     expect(submit).toBeEnabled();
+});
+
+it('links both editable cycle-price fields', async () => {
+    const { amount, submit } = setup();
+    const paths = ['cycle', 'amount'];
+    vi.mocked(fetchApi).mockRejectedValueOnce(fieldRejection(paths));
+    fireEvent.change(amount, { target: { value: '1500000' } });
+    fireEvent.click(submit);
+    await expectErrorLinks(paths);
 });
 
 it('sends exact centavos only after confirmation and requires a fresh preview after a conflict', async () => {
