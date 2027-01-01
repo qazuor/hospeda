@@ -272,6 +272,28 @@ describe('without the plan', () => {
     });
 });
 
+describe('after disconnecting without the plan', () => {
+    it.each([
+        'GOOGLE_CALENDAR',
+        'AIRBNB'
+    ] as const)('does not offer to connect %s again', async (provider) => {
+        plan.canSync = false;
+        api.connected = { [LOFT]: [connection(provider)] };
+        const user = await renderPage();
+        await user.click(openButton('Loft'));
+        api.answer = ({ method }) => {
+            if (method === 'DELETE') api.connected = {};
+            return undefined;
+        };
+        await user.click(within(await row(provider)).getByRole('button', { name: 'Desconectar' }));
+        await user.click(screen.getByRole('button', { name: 'Dejarlas' }));
+        await screen.findByText(/Tus fechas ya sincronizadas quedan como están/);
+        const left = within(await row(provider));
+        expect(left.queryByRole('button')).not.toBeInTheDocument();
+        expect(left.queryByRole('textbox')).not.toBeInTheDocument();
+    });
+});
+
 describe('exporting a unit', () => {
     it('creates the link of that unit', async () => {
         const user = await openLoft();

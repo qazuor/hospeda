@@ -318,7 +318,6 @@ export function UnitCalendarSection({
                     locale={locale}
                     accommodationId={accommodationId}
                     occupancy={freshStay ?? stay}
-                    isGone={isReady && freshStay === null}
                     name={filter.units.find(({ id }) => id === stay.unitId)?.name ?? ''}
                     isDorm={calendar.dormIds.has(stay.unitId)}
                     onRemoved={finish}

@@ -64,7 +64,8 @@ describe('an occupancy', () => {
         server.onChange = async () => Promise.reject(new TypeError('Failed to fetch'));
         await user.click(button('Quitar, quedó libre'));
         expect(await screen.findByText(/No pudimos confirmar si se quitó/)).toBeInTheDocument();
-        await waitFor(() => expect(server.monthReads).toBe(2));
+        // The dates of the stay, and the month.
+        await waitFor(() => expect(server.monthReads).toBe(3));
         expect(server.changes).toHaveLength(1);
         // The bar that opened it was drawn again: the focus goes to its first day.
         await user.keyboard('{Escape}');
@@ -146,6 +147,43 @@ describe('an occupancy', () => {
         expect(await screen.findByText(/^Listo\. Loft quedó libre/)).toBeInTheDocument();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(server.changes).toHaveLength(1);
+    });
+
+    it('does not say that a long stay is free when only its first part was, without an answer', async () => {
+        const user = await renderCalendar({
+            stays: [{ unitId: LOFT, from: '2026-01-10', to: '2027-02-01' }]
+        });
+        const [bar] = screen.getAllByRole('button', { name: /^Loft/ });
+        if (!bar) throw new Error('no bar');
+        await user.click(bar);
+        server.onChange = async () => {
+            const body = server.changes.at(-1);
+            if (body) applyChange(body);
+            throw new TypeError('Failed to fetch');
+        };
+        await user.click(button('Quitar, quedó libre'));
+        expect(
+            await screen.findByText(/^Quitamos las fechas hasta el 11 de enero de 2027, pero/)
+        ).toBeInTheDocument();
+        await screen.findByRole('grid', { hidden: true });
+        expect(screen.queryByText(/^Listo/)).not.toBeInTheDocument();
+        expect(dialog('Loft')).toHaveTextContent('11 de enero de 2027');
+    });
+
+    it('names the other calendar when the answer that removed it was lost', async () => {
+        const stay = { unitId: LOFT, from: '2026-01-10', to: '2026-01-12' };
+        const user = await renderCalendar({ stays: [stay, { ...stay, source: AIRBNB }] });
+        await user.click(button(/^Loft, Cargada por vos/));
+        server.onChange = async () => {
+            const body = server.changes.at(-1);
+            if (body) applyChange(body);
+            throw new TypeError('Failed to fetch');
+        };
+        await user.click(button('Quitar, quedó libre'));
+        expect(
+            await screen.findByText(/Loft todavía tiene fechas tomadas por Airbnb\./)
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/Loft quedó libre/)).not.toBeInTheDocument();
     });
 
     it('shows the dates as they are now after reading the calendar again', async () => {

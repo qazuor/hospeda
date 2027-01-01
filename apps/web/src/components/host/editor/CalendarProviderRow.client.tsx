@@ -340,7 +340,7 @@ export function CalendarProviderRow({
                         />
                     )}
                 </div>
-            ) : isGoogle ? (
+            ) : isLocked ? null : isGoogle ? (
                 <button
                     type="button"
                     className={styles.primaryButton}
