@@ -115,17 +115,17 @@ describe('admin agreement acts', () => {
         expect(send).toHaveBeenCalledTimes(1);
     });
     it.each([
-        ['withdraw', h.offer, () => ['withdraw']],
-        ['end', h.active, () => ['end', { mode: 'IMMEDIATE' }]],
-        ['realign', h.active, () => ['realign-children']],
-        ['apply', applying, (id: string) => [`versions/${id}/apply`]],
-        ['abandon', applying, (id: string) => [`versions/${id}/abandon`]]
-    ] as const)('audits %s as ACC_28 with its author', async (act, seed, request) => {
+        { act: 'withdraw', seed: h.offer, path: () => 'withdraw' },
+        { act: 'end', seed: h.active, path: () => 'end', body: { mode: 'IMMEDIATE' } },
+        { act: 'realign', seed: h.active, path: () => 'realign-children' },
+        { act: 'apply', seed: applying, path: (id: string) => `versions/${id}/apply` },
+        { act: 'abandon', seed: applying, path: (id: string) => `versions/${id}/abandon` }
+    ])('audits $act as ACC_28 with its author', async ({ act, seed, path, body }) => {
         const f = await seed();
-        const [path, body] = request('applyingId' in f ? f.applyingId : '');
+        const suffix = path('applyingId' in f ? f.applyingId : '');
         const log = vi.spyOn(audit, 'auditLog');
 
-        expect((await h.post(`${f.agreementId}/${path}`, body)).status).toBe(200);
+        expect((await h.post(`${f.agreementId}/${suffix}`, body)).status).toBe(200);
 
         expect(log).toHaveBeenCalledWith(
             expect.objectContaining({
