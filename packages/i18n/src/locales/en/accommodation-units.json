@@ -565,6 +565,94 @@
                 "unread": "We couldn't check the group, so we didn't delete anything. Try again.",
                 "unconfirmed": "We couldn't confirm whether it was deleted. Try again."
             }
+        },
+        "areas": {
+            "title": "Common areas",
+            "help": "The shared bathroom and kitchen go here.",
+            "add": "Add space",
+            "empty": "You have not added any shared spaces yet.",
+            "emptyHint": "For example: pool, barbecue, shared kitchen or bathrooms.",
+            "full": "You reached {{max}} spaces, which is the maximum.",
+            "edit": "Edit",
+            "editNamed": "Edit {{name}}",
+            "deleteNamed": "Delete {{name}}",
+            "included": "Included",
+            "paidExtra": "Extra charge",
+            "saved": "Done. We saved the space.",
+            "deleted": "Done. We deleted the space.",
+            "leaveUnsaved": "If you leave now, what you have not saved is lost.",
+            "leaveUpload": "A photo is still uploading. If you leave now, it may be lost.",
+            "kinds": {
+                "POOL": "Pool",
+                "BARBECUE": "Barbecue area",
+                "GARDEN": "Garden",
+                "PLAYGROUND": "Playground",
+                "KITCHEN": "Shared kitchen",
+                "DINING_ROOM": "Dining room",
+                "LIVING_ROOM": "Living room",
+                "BATHROOM": "Shared bathroom",
+                "LAUNDRY": "Laundry",
+                "PARKING": "Parking",
+                "GYM": "Gym",
+                "SPA": "Spa",
+                "GAMES_ROOM": "Games room",
+                "COWORKING": "Workspace",
+                "BEACH": "Beach",
+                "OTHER": "Other"
+            },
+            "form": {
+                "createTitle": "New shared space",
+                "editTitle": "Edit shared space",
+                "kind": "What it is",
+                "chooseKind": "Choose an option",
+                "name": "Name",
+                "description": "Description",
+                "schedule": "Opening hours",
+                "scheduleHint": "For example: 9 am to 9 pm.",
+                "cost": "Cost",
+                "save": "Save",
+                "cancel": "Cancel",
+                "errors": {
+                    "kind": "Choose what it is.",
+                    "name": "Enter a name of up to 80 characters.",
+                    "description": "Enter up to 500 characters.",
+                    "schedule": "Enter up to 120 characters.",
+                    "isPaidExtra": "Choose whether it has a charge."
+                }
+            },
+            "photos": {
+                "title": "Photos",
+                "help": "Choose photos from your listing gallery or upload new ones. The ones you upload also stay in the gallery.",
+                "upload": "Upload photos",
+                "uploading": "Uploading photos…",
+                "none": "There are no photos to choose yet.",
+                "loadError": "We could not load the photos.",
+                "inOther": "It is in “{{name}}”",
+                "choose": "Photo {{number}}",
+                "state": {
+                    "PENDING": "Under review",
+                    "REJECTED": "Rejected"
+                },
+                "uploadError": "We could not upload “{{name}}”.",
+                "uploadUnconfirmed": "We could not confirm whether “{{name}}” was uploaded. Check the gallery before uploading it again."
+            },
+            "errors": {
+                "listUnread": "We could not check your spaces, so we saved nothing. What you typed is still here.",
+                "unconfirmed": "We could not confirm whether it was saved. What you typed is still here: save again to check.",
+                "notSaved": "We could not save. What you typed is still here: try again.",
+                "gone": "This space no longer exists. Close to see the updated list.",
+                "photos": "The space was saved, but we could not save all of its photos. Try again.",
+                "photosUnconfirmed": "The space was saved, but we could not confirm its photos. Save again to check."
+            },
+            "delete": {
+                "action": "Delete",
+                "title": "Delete “{{name}}”",
+                "description": "The space stops showing on your listing.",
+                "descriptionPhotos": "The space stops showing on your listing. Its photos are not deleted: they stay in the gallery, without this space.",
+                "confirm": "Delete space",
+                "error": "We could not delete the space. Try again.",
+                "unconfirmed": "We could not confirm whether it was deleted. Reload the page to check."
+            }
         }
     },
     "create": {

@@ -71,6 +71,10 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Nota: ['pt'],
     // HOS-4485 editor section of a complex: same word in Brazilian Portuguese.
     Unidades: ['pt'],
+    // HOS-4030 common areas: a loanword, and two phrases spelled the same in Brazilian Portuguese.
+    Spa: ['en', 'pt'],
+    'Sala de estar': ['pt'],
+    'Foto {{number}}': ['pt'],
     // HOS-3217 public stats page and its admin screen: same spelling in Brazilian Portuguese.
     Métrica: ['pt'],
     // Listing page heading: «Sobre» is the same word in Brazilian Portuguese.

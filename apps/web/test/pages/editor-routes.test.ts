@@ -71,6 +71,25 @@ describe('editor routes: the unit list of a complex or hotel (HOS-55)', () => {
     });
 });
 
+/** Not a section of a common listing either, so the registry of these tests does not have it. */
+const COMMON_AREAS_ROUTE = 'areas-comunes.astro';
+
+describe('editor routes: the common areas of a complex or hotel (HOS-55)', () => {
+    const page = readRoute(COMMON_AREAS_ROUTE);
+
+    it('goes through the same front door as every section, and loads its own component alone', () => {
+        expect(page).toContain('export const prerender = false');
+        expect(page).toContain("guardPublisherArea({ astro: Astro, area: 'accommodationEdit' })");
+        expect(page).toContain("sectionSlug: 'areas-comunes'");
+        expect(page).toMatch(/if \(resolution\.redirect\) return resolution\.redirect/);
+        expect(page).toContain('<EditorSectionLayout');
+        expect(page).not.toMatch(/\bfetch\(/);
+        expect(page).not.toMatch(/<h1[\s>]/);
+        for (const file of ROUTE_FILES.filter((file) => file !== COMMON_AREAS_ROUTE))
+            expect(readRoute(file), file).not.toContain('CommonAreasSection');
+    });
+});
+
 /** Section components that must appear on exactly one route each. */
 const SECTION_COMPONENTS: Readonly<Record<string, string>> = {
     PhotoSection: 'fotos.astro',
@@ -103,7 +122,8 @@ describe('editor routes — one file per section', () => {
     it('should have no route file without a matching registry section', () => {
         const known = new Set([
             ...ACCOMMODATION_EDITOR_REGISTRY.sections.map((section) => `${section.slug}.astro`),
-            'index.astro'
+            'index.astro',
+            COMMON_AREAS_ROUTE
         ]);
 
         for (const file of ROUTE_FILES) {

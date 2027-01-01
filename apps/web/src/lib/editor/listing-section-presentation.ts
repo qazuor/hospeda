@@ -321,12 +321,10 @@ const ACCOMMODATION_SECTION_PRESENTATION = {
         unitNounLabelKeyPrefix: 'accommodation-units.editor.sectionTitle',
         listedAfter: 'basicInfo'
     },
-    // Its page is not written yet.
     commonAreas: {
         slug: 'areas-comunes',
         saveModel: 'auto',
-        labelKey: 'host.properties.editor.section.commonAreas',
-        unreleased: true
+        labelKey: 'host.properties.editor.section.commonAreas'
     }
 } satisfies Record<ListingSectionId<'accommodation'>, ListingSectionPresentation>;
 

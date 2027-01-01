@@ -1,27 +1,10 @@
 /**
  * @file unit-editor-sections-released.test.ts
- * @description The editor as it will be once the common areas page ships too
- * (HOS-55: U7.5 dropped `unreleased` from the units, U7.9 drops the last one). The presentation is mocked without the
- * flag, so the family rule is tested on its own and not hidden behind it.
+ * @description The editor with the units and common areas pages shipped (HOS-55): the family
+ * decides who sees them and who can open them.
  */
 
 import { describe, expect, it, vi } from 'vitest';
-
-vi.mock('@/lib/editor/listing-section-presentation', async (importOriginal) => {
-    const actual =
-        await importOriginal<typeof import('@/lib/editor/listing-section-presentation')>();
-    return {
-        ...actual,
-        LISTING_SECTION_PRESENTATION: {
-            ...actual.LISTING_SECTION_PRESENTATION,
-            accommodation: Object.fromEntries(
-                Object.entries(actual.LISTING_SECTION_PRESENTATION.accommodation).map(
-                    ([id, { unreleased: _shipped, ...presentation }]) => [id, presentation]
-                )
-            )
-        }
-    };
-});
 
 const load = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/accommodation-editor-data', () => ({ loadAccommodationEditorData: load }));
@@ -50,7 +33,7 @@ function navSections(family: 'SINGLE' | 'COMPLEX' | 'HOTEL') {
     }).flatMap((group) => group.links.map((link) => link.sectionId));
 }
 
-describe('units and common areas once their pages ship', () => {
+describe('units and common areas pages', () => {
     it('never shows them in a common listing', () => {
         const sections = navSections('SINGLE');
 
@@ -80,9 +63,14 @@ describe('units and common areas once their pages ship', () => {
     });
 
     it.each([
-        [undefined, '/es/mi-cuenta/propiedades/acc-1/editar/'],
-        ['COMPLEX', undefined]
-    ])('opens the units page by family (%s)', async (family, redirectedTo) => {
+        ['unidades', undefined, '/es/mi-cuenta/propiedades/acc-1/editar/'],
+        ['unidades', 'COMPLEX', undefined],
+        // A common listing is sent back to the hub.
+        ['areas-comunes', undefined, '/es/mi-cuenta/propiedades/acc-1/editar/'],
+        ['areas-comunes', 'SINGLE', '/es/mi-cuenta/propiedades/acc-1/editar/'],
+        ['areas-comunes', 'COMPLEX', undefined],
+        ['areas-comunes', 'HOTEL', undefined]
+    ])('opens the %s page by family (%s)', async (slug, family, redirectedTo) => {
         load.mockResolvedValue({
             status: 'ok',
             data: { accommodation: { ownerId: 'u1', ...(family ? { family } : {}) } }
@@ -97,7 +85,7 @@ describe('units and common areas once their pages ship', () => {
 
         const resolution = await resolveEditorPage({
             astro: astro as unknown as Parameters<typeof resolveEditorPage>[0]['astro'],
-            sectionSlug: 'unidades'
+            sectionSlug: slug
         });
 
         expect(resolution.redirect?.headers.get('location') ?? undefined).toBe(redirectedTo);

@@ -565,6 +565,94 @@
                 "unread": "Não foi possível conferir o grupo, então não excluímos nada. Tente de novo.",
                 "unconfirmed": "Não foi possível confirmar se foi excluído. Tente de novo."
             }
+        },
+        "areas": {
+            "title": "Áreas comuns",
+            "help": "O banheiro e a cozinha compartilhados entram aqui.",
+            "add": "Adicionar área",
+            "empty": "Você ainda não cadastrou áreas comuns.",
+            "emptyHint": "Por exemplo: piscina, churrasqueira, cozinha ou banheiros compartilhados.",
+            "full": "Você chegou a {{max}} áreas, que é o máximo.",
+            "edit": "Editar",
+            "editNamed": "Editar {{name}}",
+            "deleteNamed": "Excluir {{name}}",
+            "included": "Incluída",
+            "paidExtra": "Com custo à parte",
+            "saved": "Pronto. Salvamos a área.",
+            "deleted": "Pronto. Excluímos a área.",
+            "leaveUnsaved": "Se você sair agora, perde o que não salvou.",
+            "leaveUpload": "Há uma foto sendo enviada. Se você sair agora, ela pode se perder.",
+            "kinds": {
+                "POOL": "Piscina",
+                "BARBECUE": "Churrasqueira",
+                "GARDEN": "Jardim",
+                "PLAYGROUND": "Parquinho",
+                "KITCHEN": "Cozinha compartilhada",
+                "DINING_ROOM": "Sala de jantar",
+                "LIVING_ROOM": "Sala de estar",
+                "BATHROOM": "Banheiro compartilhado",
+                "LAUNDRY": "Lavanderia",
+                "PARKING": "Estacionamento",
+                "GYM": "Academia",
+                "SPA": "Spa",
+                "GAMES_ROOM": "Sala de jogos",
+                "COWORKING": "Espaço de trabalho",
+                "BEACH": "Praia",
+                "OTHER": "Outra"
+            },
+            "form": {
+                "createTitle": "Nova área comum",
+                "editTitle": "Editar área comum",
+                "kind": "O que é",
+                "chooseKind": "Escolha uma opção",
+                "name": "Nome",
+                "description": "Descrição",
+                "schedule": "Horário",
+                "scheduleHint": "Por exemplo: das 9h às 21h.",
+                "cost": "Custo",
+                "save": "Salvar",
+                "cancel": "Cancelar",
+                "errors": {
+                    "kind": "Escolha o que é.",
+                    "name": "Escreva um nome de até 80 caracteres.",
+                    "description": "Escreva até 500 caracteres.",
+                    "schedule": "Escreva até 120 caracteres.",
+                    "isPaidExtra": "Escolha se tem custo."
+                }
+            },
+            "photos": {
+                "title": "Fotos",
+                "help": "Escolha fotos da galeria do seu anúncio ou envie novas. As que você enviar também ficam na galeria.",
+                "upload": "Enviar fotos",
+                "uploading": "Enviando fotos…",
+                "none": "Ainda não há fotos para escolher.",
+                "loadError": "Não conseguimos carregar as fotos.",
+                "inOther": "Está em “{{name}}”",
+                "choose": "Foto {{number}}",
+                "state": {
+                    "PENDING": "Em análise",
+                    "REJECTED": "Rejeitada"
+                },
+                "uploadError": "Não conseguimos enviar “{{name}}”.",
+                "uploadUnconfirmed": "Não conseguimos confirmar se “{{name}}” foi enviada. Confira a galeria antes de enviar de novo."
+            },
+            "errors": {
+                "listUnread": "Não conseguimos consultar suas áreas, então não salvamos nada. O que você escreveu continua aqui.",
+                "unconfirmed": "Não conseguimos confirmar se foi salvo. O que você escreveu continua aqui: salve de novo para conferir.",
+                "notSaved": "Não conseguimos salvar. O que você escreveu continua aqui: tente de novo.",
+                "gone": "Esta área não existe mais. Feche para ver a lista atualizada.",
+                "photos": "A área foi salva, mas não conseguimos salvar todas as fotos. Tente de novo.",
+                "photosUnconfirmed": "A área foi salva, mas não conseguimos confirmar as fotos. Salve de novo para conferir."
+            },
+            "delete": {
+                "action": "Excluir",
+                "title": "Excluir “{{name}}”",
+                "description": "A área deixa de aparecer no seu anúncio.",
+                "descriptionPhotos": "A área deixa de aparecer no seu anúncio. As fotos não são excluídas: ficam na galeria, sem esta área.",
+                "confirm": "Excluir área",
+                "error": "Não conseguimos excluir a área. Tente de novo.",
+                "unconfirmed": "Não conseguimos confirmar se foi excluída. Recarregue a página para conferir."
+            }
         }
     },
     "create": {

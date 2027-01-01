@@ -132,6 +132,7 @@
 {"anchor":"page:mi-cuenta/tablero-experiencias","kind":"pending-content","reason":"HOS-2476 owner dashboard; its help is the listing-stats article (HOS-2941), which cannot claim it in entryFor yet: @repo/portal-routes has no page key for it, so IL-1 has no link to require.","plannedArticle":"listing-stats"},
 {"anchor":"page:mi-cuenta/tablero-locales","kind":"pending-content","reason":"HOS-2475 owner dashboard; its help is the listing-stats article (HOS-2941), which cannot claim it in entryFor yet: @repo/portal-routes has no page key for it, so IL-1 has no link to require.","plannedArticle":"listing-stats"},
 {"anchor":"page:mi-cuenta/viajes","kind":"no-user-surface","reason":"Navigation hub of big links with no decision of its own (HOS-2756); each destination has its own article."},
+{"anchor":"section:accommodation.areas-comunes","kind":"out-of-scope","reason":"HOS-55: help does not mention complexes or hotels until their plans are turned on."},
 {"anchor":"section:accommodation.capacidad-precio","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"capacity-price"},
 {"anchor":"section:accommodation.contacto","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"accommodation-contact"},
 {"anchor":"section:accommodation.politicas","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"house-rules"},
