@@ -60,11 +60,14 @@ async function readGroupsMissing({
 }
 
 /**
- * The places of a family the owner's other listings hold, counted as the distribution of the cap
- * does (HOS-55): a hidden listing that cannot come back, because it or the group of the unit lacks
+ * The places of a family the owner's listings hold, counted as the distribution of the cap does
+ * (HOS-55): a hidden listing that cannot come back, because it or the group of the unit lacks
  * something, holds none.
+ *
+ * @param args.tx - The transaction to read the units and groups with
+ * @param args.exceptListingId - A listing to leave out, when there is one
  */
-async function countPlacesInUse({
+export async function countPlacesInUse({
     tx,
     ownerId,
     family,
@@ -73,7 +76,7 @@ async function countPlacesInUse({
     readonly tx: DrizzleClient;
     readonly ownerId: string;
     readonly family: UnitFamily;
-    readonly exceptListingId: string;
+    readonly exceptListingId?: string;
 }): Promise<number> {
     const units = (await accommodationUnitModel.findUsingCap({ ownerId, tx })).filter(
         (unit) => unit.family === family && unit.accommodationId !== exceptListingId

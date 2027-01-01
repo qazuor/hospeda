@@ -3,6 +3,7 @@ import {
     accommodationUnitModel,
     and,
     asc,
+    type DrizzleClient,
     eq,
     getDb,
     isNull,
@@ -32,6 +33,7 @@ import { getListingFeaturedPorts } from '../listing-featured/listing-featured-po
 import { apiLogger } from '../logger';
 import { getListingPublicationPorts } from './ports';
 import { archiveOwnerUnitPhotoSurplus } from './unit-photo-surplus-step';
+import { countPlacesInUse } from './unit-ports';
 
 /** The units of each family of an owner. Only accommodation has them. */
 async function summarizeUnits({
@@ -41,7 +43,7 @@ async function summarizeUnits({
 }: {
     readonly userId: string;
     readonly vertical: PublicationVertical;
-    readonly tx: Parameters<typeof accommodationUnitModel.summarizeCoverage>[0]['tx'];
+    readonly tx: DrizzleClient;
 }) {
     const none = { published: 0, stored: 0, usingCap: 0, hiddenListings: 0 };
     const units = { COMPLEX: none, HOTEL: none };
@@ -49,11 +51,8 @@ async function summarizeUnits({
     const rows = await accommodationUnitModel.summarizeCoverage({ ownerId: userId, tx });
     for (const { family, ...counts } of rows) {
         if (family === 'SINGLE') continue;
-        const usingCap = await accommodationUnitModel.countUsingCap({
-            ownerId: userId,
-            family,
-            tx
-        });
+        // The count of publishing: a listing that cannot come back must not look like a full cap.
+        const usingCap = await countPlacesInUse({ tx, ownerId: userId, family });
         units[family] = { ...counts, usingCap };
     }
     return units;

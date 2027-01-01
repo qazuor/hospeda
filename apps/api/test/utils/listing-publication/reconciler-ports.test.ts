@@ -7,15 +7,17 @@ const mocks = vi.hoisted(() => ({
     transaction: vi.fn(),
     summarizeOwnerListings: vi.fn(),
     summarizeCoverage: vi.fn(async () => [{ family: 'COMPLEX', published: 2, stored: 1 }]),
-    countUsingCap: vi.fn(async () => 2)
+    countPlacesInUse: vi.fn(async () => 2)
+}));
+vi.mock('../../../src/utils/listing-publication/unit-ports', () => ({
+    countPlacesInUse: mocks.countPlacesInUse
 }));
 vi.mock('@repo/db', () => ({
     getDb: () => ({ transaction: mocks.transaction }),
     listingPublicationModel: { summarizeOwnerListings: mocks.summarizeOwnerListings },
     planCatalogModel: {},
     accommodationUnitModel: {
-        summarizeCoverage: mocks.summarizeCoverage,
-        countUsingCap: mocks.countUsingCap
+        summarizeCoverage: mocks.summarizeCoverage
     },
     accommodations: {}
 }));

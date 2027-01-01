@@ -282,6 +282,76 @@ describe('a lost coverage notice (AC-16.11)', () => {
         ]);
     });
 
+    it('a hidden hotel that cannot come back does not keep the place from a stored room', async () => {
+        /** One room to give: a hidden incomplete hotel seems to hold it, and another waits. */
+        async function hotels() {
+            const ownerId = await ownerWithPlan({ [LimitKeyEnum.MAX_HOTEL_ROOMS]: 1 }, 'HOTEL');
+            const family = 'HOTEL' as const;
+            const hidden = await seedUnits({
+                ownerId,
+                family,
+                published: 1,
+                broken: 1,
+                status: UNPUBLISHED_BY_BILLING,
+                complete: false
+            });
+            const waiting = await seedUnits({ ownerId, family, published: 1, complete: true });
+            await store(waiting.published);
+            await settle(hidden.listingId);
+            await settle(waiting.listingId);
+            const shape = async () => {
+                const units = await unitsOf(ownerId);
+                const statusOf = (id: string | undefined) =>
+                    units.find((unit) => unit.id === id)?.status;
+                const listings = await Promise.all(
+                    [hidden, waiting].map(async ({ listingId }) => {
+                        const { publicationStatus, price, extraInfo } = await listingOf(listingId);
+                        return { publicationStatus, price, extraInfo };
+                    })
+                );
+                return {
+                    units: [statusOf(hidden.published[0]), statusOf(waiting.published[0])],
+                    listings
+                };
+            };
+            return { ownerId, shape };
+        }
+        const noticed = await hotels();
+        const stop = subscribeListingCoverageRecalculation();
+        await getCoverageNotices().emitCoverageChanged({
+            userId: noticed.ownerId,
+            vertical,
+            sourceType: 'SUBSCRIPTION',
+            change: 'CHANGED'
+        });
+        await drainListingCoverageRecalculations();
+        stop();
+        const lost = await hotels();
+
+        await reconcile();
+
+        const expected = await noticed.shape();
+        expect(expected.units).toEqual(['PUBLISHED', 'PUBLISHED']);
+        expect(await lost.shape()).toEqual(expected);
+
+        const state = async () => ({
+            units: await unitsOf(lost.ownerId),
+            shape: await lost.shape(),
+            mails: (await mailsOf(lost.ownerId)).length
+        });
+        const before = await state();
+        const second = await reconcile();
+
+        expect(second).toMatchObject({
+            lowered: 0,
+            restored: 0,
+            unitsStored: 0,
+            unitsReturned: 0,
+            derivedFixed: 0
+        });
+        expect(await state()).toEqual(before);
+    });
+
     it('hides an owner of complexes only who lost the coverage', async () => {
         const owner = await subscriber({ [COMPLEX]: 5 });
         const { listingId } = await seedUnits({ ownerId: owner.ownerId, published: 2 });
