@@ -221,13 +221,9 @@
                 "experience": "Excluir esta experiência? O conteúdo é apagado, ela sai do site e não pode ser recuperada."
             }
         },
-        "downloads": {
-            "label": "Baixar ficha",
-            "forListing": "Baixar ficha de {{name}}"
-        },
         "qrPage": {
-            "menuItem": "Código QR",
-            "menuItemUnpublished": "Código QR · quando você publicar",
+            "menuItem": "Ver QR para imprimir",
+            "menuItemUnpublished": "Ver QR para imprimir · quando publicar",
             "breadcrumb": "Código QR",
             "title": "Código QR de {{name}}",
             "description": "Imprima o adesivo, recorte e cole na porta, na vitrine ou no balcão: quem escanear chega à sua página.",
@@ -351,8 +347,9 @@
             },
             "views": {
                 "title": "Visualizações",
-                "unique": "únicos",
-                "total": "totais",
+                "listing": "Anúncio",
+                "unique": "Visitantes únicos",
+                "total": "Visualizações totais",
                 "error": "Não foi possível carregar suas visualizações. Tente novamente mais tarde.",
                 "locked": "As visualizações das suas fichas aparecem enquanto estão publicadas, com um plano ativo ou no período de teste.",
                 "chart": {
@@ -602,7 +599,6 @@
                 "emptyDescription": "Responder às dúvidas mais comuns ajuda seus hóspedes e o assistente do anúncio."
             },
             "noChanges": "Não há alterações para salvar",
-            "success": "Alterações salvas.",
             "error": "Não foi possível salvar as alterações. Tente novamente.",
             "errors": {
                 "sectionAbsent": "Essa seção não se aplica mais aos segmentos do seu estabelecimento."
@@ -683,9 +679,9 @@
                 "entryPriceFrom": "Preço a partir de (em pesos)",
                 "entryNoteLabel": "Nota sobre a entrada",
                 "entryNoteTranslationsHint": "Escreva em espanhol. As versões em inglês e português são editadas na seção Traduções.",
-                "dressCodeNoteLabel": "Nota sobre o código de vestimenta (es/en/pt)",
+                "dressCodeNoteLabel": "Nota sobre o código de vestimenta",
                 "notInformed": "Não informado",
-                "priceUpdatedAt": "Atualizado {{month}}",
+                "priceUpdatedAt": "Atualizado em {{month}}",
                 "localeEs": "Espanhol",
                 "localeEn": "Inglês",
                 "localePt": "Português",
@@ -698,7 +694,7 @@
                 },
                 "minAgeScopeFromLabel": "Vale a partir das",
                 "minAgeScopeFromHint": "Vale a partir desse horário até o fechamento, incluindo a madrugada depois da meia-noite. Só as horas do mesmo dia antes desse horário ficam de fora.",
-                "minAgeScopeAreaLabel": "Setor ou atividade, por exemplo \"pista\" ou \"show\" (es/en/pt)",
+                "minAgeScopeAreaLabel": "Setor ou atividade, por exemplo \"pista\" ou \"show\"",
                 "minAgeScopeHint": "Aparece ao lado da idade mínima no seu anúncio, e o assistente usa para responder."
             },
             "errorPage": {

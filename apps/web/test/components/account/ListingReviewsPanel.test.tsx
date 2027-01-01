@@ -68,6 +68,8 @@ describe.each(['venue', 'experience'] as const)('ListingReviewsPanel (%s)', (ver
 
         expect(await screen.findByText('Se come muy bien.')).toBeInTheDocument();
         expect(screen.getByText('Ana P.')).toBeInTheDocument();
+        // P-231: no visible card title under the page title; the h2 is for heading order only.
+        expect(screen.getByRole('heading', { level: 2 })).toHaveClass('sr-only');
         expect(api.listReceived).toHaveBeenCalledWith(
             expect.objectContaining({ vertical, listingId: LISTING_ID, unanswered: false })
         );

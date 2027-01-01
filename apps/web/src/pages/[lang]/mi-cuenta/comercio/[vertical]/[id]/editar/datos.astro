@@ -60,7 +60,7 @@ const listingIsPublished = isListingPublished({ publicationStatus: detail.public
 	currentSectionSlug="datos"
 	title={t('listing.owner.editor.sectionNav.basicInfo', 'Información básica')}
 >
-	<div class="slug-notice">
+	<div>
 	<Alert tone="info" locale={locale}>
 		{listingIsPublished
 			? t(
@@ -85,9 +85,3 @@ const listingIsPublished = isListingPublished({ publicationStatus: detail.public
 		destinationsLoadFailed={resolution.destinationsLoadFailed}
 	/>
 </ListingEditorSectionLayout>
-
-<style>
-	.slug-notice {
-		margin-block-end: var(--space-4);
-	}
-</style>

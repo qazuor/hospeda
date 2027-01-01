@@ -316,7 +316,8 @@ export function ListingTranslationsSection({
                     {t(`${KEY}.aiUnavailable`)}
                 </p>
             )}
-            {anyPending && (
+            {/* Nothing is running when the AI is unavailable. */}
+            {anyPending && !aiUnavailable && (
                 <div className={styles.refresh}>
                     <p className={styles.hint}>{t(`${KEY}.pendingHint`)}</p>
                     <Button

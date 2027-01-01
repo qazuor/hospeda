@@ -26,7 +26,6 @@ export interface VenueEventsPastGroupProps {
     readonly atMax: boolean;
     readonly locale: SupportedLocale;
     readonly t: TranslationFn;
-    readonly tPlural: (key: string, count: number, params?: Record<string, unknown>) => string;
     readonly onDuplicate: (index: number) => void;
     readonly onRemove: (index: number) => void;
     readonly onRemoveAll: () => void | Promise<void>;
@@ -44,7 +43,6 @@ export function VenueEventsPastGroup({
     atMax,
     locale,
     t,
-    tPlural,
     onDuplicate,
     onRemove,
     onRemoveAll
@@ -59,11 +57,7 @@ export function VenueEventsPastGroup({
         >
             <summary className={styles.pastSummary}>
                 {t('venue.owner.editor.venueEventsManager.pastTitle', 'Pasados')}
-                {' ('}
-                {tPlural('venue.owner.editor.venueEventsManager.pastCount', pastIndexes.length, {
-                    count: pastIndexes.length
-                })}
-                {')'}
+                {` (${pastIndexes.length})`}
             </summary>
             <p className={styles.intro}>
                 {t(

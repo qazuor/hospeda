@@ -80,7 +80,9 @@ describe('HostedVideoSection (HOS-2033)', () => {
         });
 
         expect(await screen.findByText('Subiendo video… 40%')).toBeTruthy();
-        expect(document.querySelector('progress')?.getAttribute('value')).toBe('40');
+        const bar = screen.getByRole('progressbar', { name: 'Subiendo video… 40%' });
+        expect(bar).toHaveAttribute('value', '40');
+        expect(bar).toHaveAttribute('max', '100');
 
         finish({ ok: true, data: VIDEO });
         expect(await screen.findByText(/En revisión/)).toBeTruthy();

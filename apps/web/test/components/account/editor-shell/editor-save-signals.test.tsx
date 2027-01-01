@@ -61,7 +61,7 @@ describe('EditorSaveBar', () => {
         expect(getEditorAutoSave().status).toBe('idle');
     });
 
-    it('reports saving, error with working retry, saved time and clean after the saved interval', async () => {
+    it('leaves a failed or saved result to the bar, not to the header chip (P-252/P-253)', async () => {
         vi.useFakeTimers();
         try {
             let finish: (result: { ok: boolean }) => void = () => undefined;
@@ -97,19 +97,18 @@ describe('EditorSaveBar', () => {
             fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
             expect(getEditorAutoSave().status).toBe('saving');
             await act(async () => finish({ ok: false }));
-            expect(getEditorAutoSave()).toMatchObject({
-                status: 'error',
-                retry: expect.any(Function)
-            });
-            fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+            expect(getEditorAutoSave().status).toBe('dirty');
+            expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+            expect(screen.getByRole('alert')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
             expect(onSave).toHaveBeenCalledTimes(2);
             expect(getEditorAutoSave().status).toBe('saving');
             await act(async () => finish({ ok: true }));
-            expect(getEditorAutoSave()).toMatchObject({
-                status: 'saved',
-                savedAt: expect.any(Date)
-            });
+            expect(getEditorAutoSave().status).toBe('clean');
             expect(screen.getByRole('region')).toHaveAttribute('data-status', 'saved');
+            // Nothing changed: nothing to save or discard.
+            expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
+            expect(screen.getByRole('button', { name: 'Descartar' })).toBeDisabled();
             act(() => vi.advanceTimersByTime(3000));
             expect(getEditorAutoSave().status).toBe('clean');
             expect(screen.queryByRole('region')).toBeNull();
