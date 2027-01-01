@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BaseAuditFields } from '../../common/audit.schema.js';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 import { UserIdSchema } from '../../common/id.schema.js';
 import { ModerationStatusEnumSchema } from '../../enums/moderation-status.schema.js';
 import {
@@ -152,6 +153,7 @@ export const ListingReviewReplyAdminItemSchema = z.object({
     reviewTitle: z.string().nullable(),
     reviewContent: z.string().nullable(),
     reviewAverageRating: z.number(),
-    reviewerName: z.string().nullable()
+    reviewerName: z.string().nullable(),
+    target: EntityRefSchema.optional()
 });
 export type ListingReviewReplyAdminItem = z.infer<typeof ListingReviewReplyAdminItemSchema>;

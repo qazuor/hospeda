@@ -1,3 +1,5 @@
+import type { EntityRef as EntityRefValue } from '@repo/schemas';
+import { EntityRef, EntityRefText } from '@/components/entity-ref/EntityRef';
 import { ReviewRepliesSection } from '@/components/review-replies/ReviewRepliesSection';
 import {
     useAccommodationReviewRepliesQueue,
@@ -10,7 +12,6 @@ import {
 } from '@/hooks/use-listing-review-reply-moderation';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatShortDate } from '@/lib/format-helpers';
-import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 function pendingFilters({ page }: { readonly page: number }) {
     return { page, pageSize: 20, moderationState: 'PENDING' } as const;
@@ -27,12 +28,13 @@ interface GlobalReplyQueueProps extends PageControls {
 
 function ReplyQueueContext({
     createdAt,
-    targetHref
+    target,
+    canOpenTarget
 }: {
     readonly createdAt: string | Date;
-    readonly targetHref?: string;
+    readonly target?: EntityRefValue;
+    readonly canOpenTarget: boolean;
 }) {
-    const { t } = useTranslations();
     return (
         <>
             <time
@@ -41,14 +43,8 @@ function ReplyQueueContext({
             >
                 {formatShortDate({ date: createdAt })}
             </time>
-            {targetHref ? (
-                <a
-                    className="text-xs underline"
-                    href={targetHref}
-                >
-                    {t('admin-pages.reviewQueue.target')}
-                </a>
-            ) : null}
+            {target &&
+                (canOpenTarget ? <EntityRef entity={target} /> : <EntityRefText entity={target} />)}
         </>
     );
 }
@@ -67,14 +63,8 @@ export function AccommodationRepliesQueue({ canOpenTarget, ...controls }: Global
             renderRowContext={(reply) => (
                 <ReplyQueueContext
                     createdAt={reply.createdAt}
-                    targetHref={
-                        canOpenTarget
-                            ? ADMIN_ROUTES.accommodations.detail.replace(
-                                  '$id',
-                                  reply.accommodationId
-                              )
-                            : undefined
-                    }
+                    target={reply.target}
+                    canOpenTarget={canOpenTarget}
                 />
             )}
             heading={
@@ -94,8 +84,6 @@ export function ListingRepliesQueue({
     const { tPlural } = useTranslations();
     const query = useListingReviewRepliesQueue(vertical, pendingFilters(controls));
     const moderate = useModerateListingReviewReply(vertical);
-    const targetPath =
-        vertical === 'venue' ? ADMIN_ROUTES.venues.detail : ADMIN_ROUTES.experiences.detail;
     return (
         <ReviewRepliesSection
             {...controls}
@@ -105,9 +93,8 @@ export function ListingRepliesQueue({
             renderRowContext={(reply) => (
                 <ReplyQueueContext
                     createdAt={reply.createdAt}
-                    targetHref={
-                        canOpenTarget ? targetPath.replace('$id', reply.listingId) : undefined
-                    }
+                    target={reply.target}
+                    canOpenTarget={canOpenTarget}
                 />
             )}
             heading={
