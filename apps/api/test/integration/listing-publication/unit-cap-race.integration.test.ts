@@ -175,8 +175,14 @@ describe('the cap', () => {
         const target = await seedUnits({ ownerId, published: 1, drafts: 1 });
         // 2 places: published, one of them out of service.
         await seedUnits({ ownerId, published: 2, broken: 1 });
-        // 3 places: down by billing, and every published unit is out of service.
-        await seedUnits({ ownerId, status: UNPUBLISHED_BY_BILLING, published: 3, broken: 3 });
+        // 3 places: down by billing, able to come back, and every published unit out of service.
+        await seedUnits({
+            ownerId,
+            status: UNPUBLISHED_BY_BILLING,
+            published: 3,
+            broken: 3,
+            complete: true
+        });
         // No place: down by billing with a unit that works, a draft, another family and owner.
         await seedUnits({ ownerId, status: UNPUBLISHED_BY_BILLING, published: 3, broken: 2 });
         await seedUnits({ ownerId, status: DRAFT, published: 2 });

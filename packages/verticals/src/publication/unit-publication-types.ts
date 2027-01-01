@@ -24,7 +24,8 @@ export interface UnitPublicationTransaction {
     /**
      * Counts the units that use the owner's cap of a family in every listing but one: the
      * published ones of published listings, in service or not, and the published ones of a
-     * listing that is down only because all of them are out of service.
+     * listing hidden or archived only because all of them are out of service, as long as it can
+     * come back. The same places the distribution of the cap keeps.
      */
     countPublishedUnits(args: {
         readonly ownerId: string;
