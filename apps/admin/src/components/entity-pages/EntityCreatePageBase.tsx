@@ -58,6 +58,11 @@ export interface EntityCreatePageBaseProps {
      */
     readonly toPayload?: (values: Record<string, unknown>) => Record<string, unknown>;
     /**
+     * Names the fields a refusal of the API is about, when its answer does not. The form shows each
+     * text next to its field.
+     */
+    readonly readRefusedFields?: (error: unknown) => Record<string, string> | undefined;
+    /**
      * Drops the values that are not allowed any more, because of another value or of something the
      * page learned. Runs on every render: it must return the same object when nothing changes.
      */
@@ -96,6 +101,7 @@ export function EntityCreatePageBase({
     formWrapper,
     zodSchema,
     toPayload,
+    readRefusedFields,
     reconcileValues,
     onValuesChange
 }: EntityCreatePageBaseProps) {
@@ -237,7 +243,7 @@ export function EntityCreatePageBase({
 
             let toastMessage = config.errorMessage;
             const apiBody = (error as { body?: unknown }).body;
-            const clientFieldErrors = readClientFieldErrors(error);
+            const clientFieldErrors = readClientFieldErrors(error) ?? readRefusedFields?.(error);
             const fieldErrors =
                 clientFieldErrors ?? parseApiValidationErrors({ error: apiBody, t: tAny });
 

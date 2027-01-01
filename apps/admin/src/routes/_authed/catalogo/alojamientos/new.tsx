@@ -2,7 +2,8 @@ import {
     AccommodationCreateInputSchema,
     type AccommodationFamily,
     AccommodationTypeEnum,
-    PermissionEnum
+    PermissionEnum,
+    withFamilyCreateRule
 } from '@repo/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
@@ -28,6 +29,12 @@ export const Route = createFileRoute('/_authed/catalogo/alojamientos/new')({
     pendingComponent: createPendingComponent()
 });
 
+/** With the rule the service applies too: a complex or hotel says how its units are called. */
+const CREATE_SCHEMA = withFamilyCreateRule({
+    schema: AccommodationCreateInputSchema,
+    derivedFields: []
+});
+
 function AccommodationCreatePage() {
     const navigate = useNavigate();
     const { t } = useTranslations();
@@ -45,27 +52,16 @@ function AccommodationCreatePage() {
         setFamily(readFormFamily(values));
     }, []);
 
-    /** Creates the listing. What the API refuses about a field is told next to that field. */
-    async function create(values: Record<string, unknown>): Promise<unknown> {
-        if (readFormFamily(values) !== 'SINGLE' && !values.unitNoun) {
-            const unitNoun = t('admin-pages.accommodations.family.nounRequired');
-            throw Object.assign(new Error('unitNoun'), { fieldErrors: { unitNoun } });
+    /** What the API refuses about the category or the class is told next to that field. */
+    function readRefusedFields(error: unknown): Record<string, string> | undefined {
+        const code = readApiRefusal(error)?.code;
+        if (code === 'TYPE_NOT_ALLOWED_FOR_FAMILY') {
+            return { type: translateAdminApiError({ error: { code }, t }) };
         }
-        try {
-            return await createMutation.mutateAsync(values);
-        } catch (error) {
-            const code = readApiRefusal(error)?.code;
-            const fieldErrors =
-                code === 'FAMILY_NOT_AVAILABLE'
-                    ? { family: t('admin-pages.accommodations.family.notAvailable') }
-                    : code === 'TYPE_NOT_ALLOWED_FOR_FAMILY'
-                      ? { type: translateAdminApiError({ error: { code }, t }) }
-                      : null;
-            if (!fieldErrors) throw error;
-            // The function changed for this owner since it was asked.
-            askAgain();
-            throw Object.assign(new Error(code), { fieldErrors });
-        }
+        if (code !== 'FAMILY_NOT_AVAILABLE') return undefined;
+        // The function changed for this owner since it was asked.
+        askAgain();
+        return { family: t('admin-pages.accommodations.family.notAvailable') };
     }
 
     const entityName = t('admin-entities.entities.accommodation.singular');
@@ -98,7 +94,7 @@ function AccommodationCreatePage() {
                 // (`requestBody` in apps/api/src/routes/accommodation/admin/create.ts):
                 // what the client accepts is what the API accepts, so a
                 // missing or short description fails here and never travels.
-                zodSchema={AccommodationCreateInputSchema}
+                zodSchema={CREATE_SCHEMA}
                 createConsolidatedConfig={() =>
                     createAccommodationMinimalCreateConfig(t, accommodationTypeOptions, {
                         includeOwner: true,
@@ -106,7 +102,8 @@ function AccommodationCreatePage() {
                         availability
                     })
                 }
-                createMutation={{ mutateAsync: create, isPending: createMutation.isPending }}
+                createMutation={createMutation}
+                readRefusedFields={readRefusedFields}
                 toPayload={toFamilyPayload}
                 reconcileValues={(values) =>
                     reconcileFamilyValues({

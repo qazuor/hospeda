@@ -1708,7 +1708,6 @@
             "nounHint": "Esa palabra aparece en la ficha, en el calendario y en las estadísticas. Se guarda aparte del resto del formulario.",
             "nounReadOnly": "Esa palabra aparece en la ficha, en el calendario y en las estadísticas.",
             "nounPlaceholder": "Elegí una palabra",
-            "nounRequired": "Elegí cómo se llaman las unidades.",
             "saveNoun": "Guardar palabra",
             "savingNoun": "Guardando...",
             "nounSaved": "Guardamos la palabra de las unidades.",
