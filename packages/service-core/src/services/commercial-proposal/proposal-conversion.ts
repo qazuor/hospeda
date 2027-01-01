@@ -1,9 +1,8 @@
 /**
  * @module services/commercial-proposal/proposal-conversion
  *
- * What an accepted proposal hands to the agreement wizard (HOS-3328, spec US-6
- * and section 18). It only reads: no private plan, account or agreement comes
- * out of it, and it does not count as activity.
+ * The read-only agreement wizard data (HOS-3328) and the transactional conversion
+ * port (HOS-3329). Reading never creates an account or counts as activity.
  *
  * Complements stay apart from the line's entitlements and limits. Folding them
  * is the agreement's arithmetic (HOS-2211), not this module's.
@@ -14,6 +13,7 @@ import type {
     SelectCommercialProposal,
     SelectCommercialProposalVersion
 } from '@repo/db';
+import { CommercialProposalModel, CommercialProposalVersionModel } from '@repo/db';
 import {
     COMMERCIAL_PROPOSAL_REASONS,
     type CommercialProposalConversion,
@@ -22,18 +22,69 @@ import {
     ServiceErrorCode
 } from '@repo/schemas';
 import { getLocalDateString } from '@repo/utils';
-import { ServiceError } from '../../types/index.js';
+import { type Actor, ServiceError } from '../../types/index.js';
+import type { AgreementOfferPorts } from '../billing/agreement/agreement-offer.service.js';
 import {
     PROVIDER_AMOUNT_CEILING_MINOR,
     PROVIDER_AMOUNT_FLOOR_MINOR
 } from '../billing/promo/provider-amount-floor.js';
 import { assertNotErased, proposalError } from './commercial-proposal.errors.js';
+import { assertCanConvertProposals } from './commercial-proposal.permissions.js';
 import type { ProposalCatalog } from './commercial-proposal.ports.js';
 import type { CommercialProposalServiceDeps } from './commercial-proposal.service.js';
 import { findRetiredCatalogEntries } from './proposal-catalog-warnings.js';
 import { resolveProposalStatus } from './proposal-status.js';
 
 const MS_PER_DAY = 86_400_000;
+
+/**
+ * Locks and validates a proposal inside the offer transaction. Existing customers must be
+ * locked first, consistently with account closure; proposal transitions never lock agreements.
+ * The returned writer must run before that transaction commits. No provider call occurs here.
+ */
+export const beginProposalConversion: NonNullable<
+    AgreementOfferPorts['beginProposalConversion']
+> = async ({ proposalId, actor, tx, now }) => {
+    assertCanConvertProposals(actor);
+    const model = new CommercialProposalModel();
+    const proposal = await model.lockById({ id: proposalId, tx });
+    if (!proposal) throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NOT_FOUND });
+    const versions = await new CommercialProposalVersionModel().listByProposal({ proposalId, tx });
+    assertConvertible({ proposal, versions, now });
+    return (offered) => markProposalConverted({ ...offered, proposalId, actor, tx, now });
+};
+
+/**
+ * Records the conversion and account link inside the caller's offer transaction.
+ * The caller must lock the customer and prepare the proposal before creating offer rows.
+ * Rechecks eligibility under the proposal lock and throws to roll back the whole offer on conflict.
+ */
+export async function markProposalConverted(input: {
+    readonly proposalId: string;
+    readonly agreementId: string;
+    readonly customerUserId: string;
+    readonly actor: Actor;
+    readonly tx: DrizzleClient;
+    readonly now: Date;
+}): Promise<void> {
+    const { proposalId, agreementId, customerUserId, actor, tx, now } = input;
+    assertCanConvertProposals(actor);
+    const model = new CommercialProposalModel();
+    const proposal = await model.lockById({ id: proposalId, tx });
+    if (!proposal) throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NOT_FOUND });
+    const versions = await new CommercialProposalVersionModel().listByProposal({ proposalId, tx });
+    assertConvertible({ proposal, versions, now });
+    const changed = await model.markConverted({
+        id: proposalId,
+        agreementId,
+        at: now,
+        by: actor.id,
+        tx
+    });
+    if (!changed)
+        throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_ALREADY_CONVERTED });
+    await model.setLinkedUser({ id: proposalId, linkedUserId: customerUserId, tx });
+}
 
 /** Argentine calendar days from `from` to `to`, never negative. */
 function calendarDaysBetween({ from, to }: { readonly from: Date; readonly to: Date }): number {

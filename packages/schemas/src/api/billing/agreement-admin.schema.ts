@@ -78,6 +78,7 @@ export const AgreementCreateRequestSchema = z
     .strictObject({
         ...agreementTermsShape,
         customer: AgreementCustomerSchema,
+        proposalId: z.string().uuid().optional(),
         tradeName: z.string().trim().min(1).max(120),
         internalNotes: z.string().max(2000).optional()
     })

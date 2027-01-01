@@ -1,5 +1,5 @@
 {
-  "contentHash": "82c5b8c3aabeb1e710f9c9f616f68c57cda8f8c4cee6f3e0db1b381498a16418",
+  "contentHash": "eae08577a292de9cbf3277965742c4e133d2d85dec3a1c8caaa64ef22d652557",
   "locales": {
     "es": [
       {
@@ -179,7 +179,8 @@
           "plan acordado",
           "acuerdo",
           "transferencia",
-          "autorizar"
+          "autorizar",
+          "propuesta"
         ],
         "locale": "es",
         "public": false,
@@ -187,23 +188,24 @@
           "change-plan",
           "addons"
         ],
-        "reviewedAt": "2026-12-31",
+        "reviewedAt": "2027-01-01",
         "sections": {
           "canDo": "Consultar los planes, complementos, importe y forma de pago de tu acuerdo en {{link:subscription|Suscripción}}.",
-          "expect": "Cuando el acuerdo se activa, la tarjeta destaca una vez «Tu acuerdo está activo». Ahí ves lo que ya está publicado y un enlace para cargar o terminar lo que falte en cada categoría incluida.\n\nSi todavía no podés activar el acuerdo porque tenés otro plan vigente, la tarjeta lo avisa y te mandamos un correo cuando quede libre. Mientras ese plan siga vigente no se muestra cómo pagar. Cuando termina, hasta que activás el acuerdo no tenés sus beneficios ni días de gracia.\n\nSi hay una cuota pendiente, la tarjeta indica hasta qué día podés pagar. Si el servicio está suspendido, vuelve cuando registramos el pago. Una cancelación programada muestra hasta cuándo sigue el servicio.",
+          "expect": "«Aceptar propuesta» abre el pago con tarjeta o las instrucciones para transferir. «Quiero ajustar algo» le manda tu pedido a nuestro equipo y la propuesta sigue disponible. «Seguir sin acuerdo» te muestra qué dejás de tener incluido y cómo se cobra cada servicio por separado; se aplica recién cuando confirmás.\n\nMientras la propuesta siga abierta no podés publicar algo que todavía no tengas cubierto, tampoco después de pedir un ajuste o de tocar «Me interesa». Se destraba cuando el acuerdo se activa, cuando seguís sin él o cuando la propuesta vence o se retira. Lo que ya publicaste y lo que ya pagás sigue igual.\n\nCuando el acuerdo se activa, la tarjeta destaca una vez «Tu acuerdo está activo». Ahí ves lo que ya está publicado y un enlace para cargar o terminar lo que falte en cada categoría incluida.\n\nSi todavía no podés activar el acuerdo porque tenés otro plan vigente, la tarjeta lo avisa y te mandamos un correo cuando quede libre. Con «Me interesa» le avisás a nuestro equipo, sin pagar nada. Mientras ese plan siga vigente no se muestra cómo pagar. Cuando termina, hasta que activás el acuerdo no tenés sus beneficios ni días de gracia.\n\nSi hay una cuota pendiente, la tarjeta indica hasta qué día podés pagar. Si el servicio está suspendido, vuelve cuando registramos el pago. Una cancelación programada muestra hasta cuándo sigue el servicio.",
           "howTo": {
             "after": "",
             "steps": [
               "Buscá la tarjeta «Plan acordado» en la pestaña «Plan».",
+              "Si tenés una propuesta sin responder, elegí «Aceptar propuesta», «Quiero ajustar algo» o «Seguir sin acuerdo».",
               "Si pagás con tarjeta, revisá el correo de tu cuenta de Mercado Pago y tocá «Autorizar». Si ya empezaste, usá «Continuar en Mercado Pago». «Usar otro email de Mercado Pago» abre un campo vacío para cambiarlo.",
               "Si pagás por transferencia, seguí las instrucciones de «Cómo pagar» y la fecha que muestra la cuota. Tu plan empieza cuando nuestro equipo registra el primer pago.",
               "Para dar de baja el acuerdo completo, tocá «Cancelar acuerdo» y leé la fecha de finalización antes de confirmar. Se cancelan todos los planes incluidos."
             ]
           },
           "notExpect": "No podés cancelar un plan incluido por separado ni cambiar las condiciones desde esta tarjeta. Para modificar el acuerdo, contactá a Hospeda. Las suscripciones comunes tienen su propio flujo para {{article:change-plan|cambiar de plan}}.",
-          "troubleshooting": "Si Mercado Pago rechaza el correo, corregilo y volvé a intentar. Si terminó el plazo de una transferencia o el botón «Autorizar» está deshabilitado, leé el motivo y contactá a Hospeda."
+          "troubleshooting": "Si Mercado Pago rechaza el correo, corregilo y volvé a intentar. Si terminó el plazo de una transferencia o el botón «Aceptar propuesta» está deshabilitado, leé el motivo y contactá a Hospeda."
         },
-        "summary": "Cómo autorizar, pagar y cancelar un plan acordado con Hospeda desde tu cuenta.",
+        "summary": "Cómo responder, autorizar, pagar y cancelar un plan acordado con Hospeda desde tu cuenta.",
         "title": "Tu plan acordado",
         "translation": null,
         "verticals": [

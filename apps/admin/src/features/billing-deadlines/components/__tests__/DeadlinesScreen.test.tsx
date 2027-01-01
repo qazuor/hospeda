@@ -100,7 +100,7 @@ describe('AC:1704:10 TEST:1704:9 DeadlinesScreen', () => {
         expect(await screen.findByTestId('deadline-row-1')).toBeInTheDocument();
         const section = await screen.findByTestId('deadlines-billing');
         expect(within(section).getByRole('alert')).toHaveTextContent(
-            es.deadlinesEditor.errors.load
+            'admin-common.listStates.loadDataError'
         );
     });
 

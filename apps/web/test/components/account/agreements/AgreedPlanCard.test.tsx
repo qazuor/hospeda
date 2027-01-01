@@ -2,10 +2,13 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgreedPlanCard } from '../../../../src/components/account/agreements/AgreedPlanCard.client';
 import {
-    agreementEntry,
     agreementPayer,
+    agreementEntry as baseEntry,
     openInstallment
 } from '../../../lib/billing/agreed-plan-fixture';
+
+const agreementEntry = (overrides: Parameters<typeof baseEntry>[0] = {}) =>
+    baseEntry({ canRespond: true, responseState: 'READY', ...overrides });
 
 const mocks = vi.hoisted(() => ({
     mine: vi.fn(),
@@ -51,6 +54,7 @@ describe('AgreedPlanCard', () => {
             />
         );
         const view = render(card({ ...entry, responseState: 'READY' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Aceptar propuesta' }));
         expect(screen.getByText('CBU de prueba')).toBeInTheDocument();
         expect(screen.queryByText(/no hay días de gracia/)).not.toBeInTheDocument();
         view.unmount();
@@ -104,7 +108,8 @@ describe('AgreedPlanCard', () => {
             />
         );
         const cards = screen.getAllByRole('article');
-        fireEvent.click(within(cards[1]).getByRole('button', { name: 'Autorizar' }));
+        fireEvent.click(within(cards[1]).getByRole('button', { name: 'Aceptar propuesta' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Autorizar' }));
         await waitFor(() =>
             expect(mocks.authorize).toHaveBeenCalledWith({
                 agreementId: next.agreementId,
@@ -112,6 +117,7 @@ describe('AgreedPlanCard', () => {
                 payerEmail: 'owner@mail.test'
             })
         );
+        fireEvent.click(screen.getByRole('button', { name: 'Volver a la propuesta' }));
         fireEvent.click(within(cards[0]).getByRole('button', { name: 'Cancelar acuerdo' }));
         await screen.findByTestId('self-cancel-end');
         expect(mocks.cancellationPreview).toHaveBeenCalledWith({
@@ -194,7 +200,7 @@ describe('AgreedPlanCard', () => {
         const card = within(screen.getByRole('article'));
         expect(card.getByText(/Estadía especial/)).toBeTruthy();
         expect(card.getByText('Más fotos × 2')).toBeTruthy();
-        expect(card.getByRole('button', { name: 'Autorizar' })).toBeTruthy();
+        expect(card.getByRole('button', { name: 'Aceptar propuesta' })).toBeTruthy();
         expect(card.queryByRole('button', { name: /Cancelar/ })).toBeNull();
     });
     it('AC-3.11 renders two distinct cards and blocks the next until the old end date', () => {
@@ -232,8 +238,11 @@ describe('AgreedPlanCard', () => {
             within(cards[1]).getByText('Disponible después del 1 de enero de 2027')
         ).toBeTruthy();
         expect(
-            (within(cards[1]).getByRole('button', { name: 'Autorizar' }) as HTMLButtonElement)
-                .disabled
+            (
+                within(cards[1]).getByRole('button', {
+                    name: 'Aceptar propuesta'
+                }) as HTMLButtonElement
+            ).disabled
         ).toBe(true);
     });
     it.each([
@@ -259,7 +268,8 @@ describe('AgreedPlanCard', () => {
         );
         expect(screen.getAllByText(message)).toHaveLength(1);
         expect(
-            (screen.getByRole('button', { name: 'Autorizar' }) as HTMLButtonElement).disabled
+            (screen.getByRole('button', { name: 'Aceptar propuesta' }) as HTMLButtonElement)
+                .disabled
         ).toBe(true);
     });
     it('AC-12.14 mounts manual payment instructions and no authorization', () => {
@@ -272,6 +282,7 @@ describe('AgreedPlanCard', () => {
                 accountEmail="owner@mail.test"
             />
         );
+        fireEvent.click(screen.getByRole('button', { name: 'Aceptar propuesta' }));
         expect(screen.getByText('Cómo pagar')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Autorizar' })).toBeNull();
     });

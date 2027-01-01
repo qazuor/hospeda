@@ -45,11 +45,29 @@ export const clientesSidebar: SidebarInput = {
                 },
                 {
                     type: 'link',
+                    id: 'subscribers',
+                    label: 'Suscriptores',
+                    icon: 'ListIcon',
+                    route: '/clientes/suscriptores',
+                    permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
                     id: 'subscriptions',
                     label: 'Suscripciones',
                     icon: 'ListIcon',
                     route: '/clientes/suscripciones',
                     permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'billing-agreements',
+                    label: 'Acuerdos',
+                    icon: 'FileTextIcon',
+                    route: '/clientes/acuerdos',
+                    permissions: ['BILLING_MANAGE_AGREEMENTS'],
                     onMissing: 'hide'
                 },
                 {

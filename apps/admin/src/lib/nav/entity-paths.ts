@@ -20,6 +20,11 @@ export const ADMIN_ROUTES = {
     accountProfile: {
         list: '/cuenta/perfil'
     },
+    agreements: {
+        list: '/clientes/acuerdos',
+        detail: '/clientes/acuerdos/$agreementId',
+        settings: '/clientes/acuerdos/ajustes'
+    },
     aiConversations: {
         list: '/ia/conversaciones',
         detail: '/ia/conversaciones/$id'
@@ -198,6 +203,7 @@ export const ADMIN_ROUTES = {
         edit: '/clientes/patrocinadores/$id/edit',
         create: '/clientes/patrocinadores/new'
     },
+    subscribers: { list: '/clientes/suscriptores' },
     subscriptions: {
         list: '/clientes/suscripciones',
         detail: '/clientes/suscripciones/$subscriptionId',

@@ -271,7 +271,9 @@ export class CommercialProposalModel {
                     .from(users)
                     .where(and(eq(users.id, input.id), isNull(users.deletedAt)))
                     .limit(1);
-                const rows = await (input.forUpdate ? query.for('update') : query);
+                // `no key update` still blocks a delete, and lets a proposal writer that already
+                // names this account recheck its foreign key instead of deadlocking.
+                const rows = await (input.forUpdate ? query.for('no key update') : query);
                 return rows.length > 0;
             }
         });

@@ -1344,6 +1344,32 @@
         }
     },
     "agreements": {
+        "response": {
+            "title": "Tenés una propuesta sin responder",
+            "body": "Antes de publicar algo que todavía no tenés cubierto, elegí cómo seguir. Lo que ya tenés cubierto sigue igual.",
+            "accept": "Aceptar propuesta",
+            "adjust": "Quiero ajustar algo",
+            "message": "Contanos qué cambiarías",
+            "send": "Enviar pedido",
+            "sent": "Tu pedido fue enviado al equipo. La propuesta sigue disponible.",
+            "continue": "Seguir sin acuerdo",
+            "confirm": "Confirmar y seguir sin acuerdo",
+            "interest": "Me interesa",
+            "interestSent": "Le avisamos al equipo. Tus planes siguen igual y todavía no se cobra el acuerdo.",
+            "forgone": "Estos planes, complementos y extras de tu propuesta no se incluyen al seguir sin acuerdo:",
+            "closing": "Estamos cerrando el intento de pago. Cuando termine vas a poder continuar desde Mi cuenta.",
+            "continued": "Ya podés continuar sin el acuerdo desde Mi cuenta.",
+            "contact": "Contactá a Hospeda para continuar con la propuesta.",
+            "back": "Volver a la propuesta",
+            "error": "No pudimos completar la acción. Intentá nuevamente.",
+            "signIn": "Entrá a tu cuenta para responder la propuesta.",
+            "consequences": {
+                "SEPARATE_SUBSCRIPTIONS": "Cada servicio tiene su suscripción y su cobro. Los cambios, las bajas y los problemas de tarjeta se resuelven por separado.",
+                "PUBLIC_PRICES_APPLY": "Te alcanzan los cambios de precio del plan público; el acuerdo tiene su propio precio.",
+                "BILLING_DATES_MAY_DIFFER": "Los cobros pueden caer en fechas distintas.",
+                "BILLING_DATES_DIFFER": "Tus cobros tienen fechas distintas."
+            }
+        },
         "cancel": {
             "open": "Cancelar acuerdo",
             "heading": "Cancelar el acuerdo {{plan}}",
@@ -1416,6 +1442,8 @@
             "AGREEMENT_VERSION_NOT_OFFERED": "Esta propuesta ya no está disponible. Consultá tu acuerdo actualizado.",
             "AGREEMENT_NOT_LIVE": "Este acuerdo ya no está disponible. Contactá a Hospeda.",
             "AGREEMENT_NOT_CARD": "Este acuerdo se paga por transferencia. Consultá las instrucciones de pago.",
+            "AGREEMENT_PAYMENT_UNRESOLVED": "Hay un pago del acuerdo en proceso. Cuando se confirme vas a ver el resultado en Mi cuenta. Si necesitás otra cosa, escribinos.",
+            "AGREEMENT_PAYER_AUTHORIZING": "Ya autorizaste el pago del acuerdo o lo estás autorizando en este momento. Recargá la página para ver cómo quedó.",
             "PREVIOUS_ATTEMPT_IN_PROGRESS": "Estamos procesando tu autorización anterior. Esperá un momento y volvé a consultar.",
             "PREVIOUS_ATTEMPT_CLOSING": "Estamos cerrando el intento anterior. Esperá un momento y volvé a consultar.",
             "COMMITMENT_TAKEN": "Ya hay una contratación en curso. Actualizá la página para consultarla.",

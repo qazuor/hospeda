@@ -17,7 +17,7 @@ const SEGMENTS = `
     accesos-permanentes actividad-mcp ajustes-de-cobro arreglos auditoria codigos-promocionales complementos conciliacion
     aliados alojamientos contactos direcciones-repetidas excepciones-de-ubicacion postulaciones tipos vinculos-whatsapp
     cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
-    categorias oficios patrocinadores patrocinios suscripciones usos
+    billing-insights categorias oficios patrocinadores patrocinios suscripciones usos
     ajustes avisos bajas consumo conversaciones correos credenciales gasto-whatsapp ia plantillas vista-previa
     activate activity acuerdos addon-catalog addons admin agreements ai alliance alliance-leads amenidades amenities
     analytics ancestors anchors announcements api approve approve-and-provision-partner
@@ -27,7 +27,7 @@ const SEGMENTS = `
     billing-prices billing-promo-codes billing-reconciliation billing-refunds billing-setup
     billing-subscription blog business business-lines by-beneficiary by-feature by-feature-model
     by-model by-preference by-provider by-user cache calendar callback campanas campaigns cancel
-    cancel-wait cancellation caracteristicas catalogo categories change-password check-recipients children clients
+    cancel-wait cancellation caracteristicas catalogo categories change-password check-recipients children claim-link clients customer payment-link
     close close-on-request cloudinary cloudinary-usage codigos-qr comentarios comer-y-salir comments
     commercial-proposals comunicacion config configuration confirm contact content content-moderation contenido conversations cost-report courtesy credentials critical
     cron daily daily-series dashboard data deadlines debug declaration-suspension

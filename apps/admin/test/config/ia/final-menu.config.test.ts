@@ -135,12 +135,14 @@ const FINAL_SECTIONS: Readonly<
         entries: [
             ['Personas', 'Usuarios', '/clientes/usuarios', ['USER_READ_ALL']],
             ['Cobros', 'Resumen del negocio', '/clientes/resumen', ['ANALYTICS_VIEW']],
+            ['Cobros', 'Suscriptores', '/clientes/suscriptores', ['BILLING_SUBSCRIPTION_INSPECT']],
             [
                 'Cobros',
                 'Suscripciones',
                 '/clientes/suscripciones',
                 ['BILLING_SUBSCRIPTION_INSPECT']
             ],
+            ['Cobros', 'Acuerdos', '/clientes/acuerdos', ['BILLING_MANAGE_AGREEMENTS']],
             ['Cobros', 'Propuestas', '/clientes/propuestas', ['COMMERCIAL_PROPOSAL_MANAGE']],
             ['Cobros', 'Conciliación', '/clientes/conciliacion', ['BILLING_SUBSCRIPTION_INSPECT']],
             ['Cobros', 'Devoluciones', '/clientes/devoluciones', ['BILLING_REFUND']],

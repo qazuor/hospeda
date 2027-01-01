@@ -5,9 +5,9 @@ import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { Button, Section } from '../ui';
 import { AgreedPlanSummary } from './AgreedPlanSummary';
-import { AgreementAuthorizeForm } from './AgreementAuthorizeForm.client';
 import { AgreementCancel } from './AgreementCancel.client';
 import { AgreementManualPayment } from './AgreementManualPayment';
+import { AgreementResponsePanel } from './AgreementResponsePanel.client';
 import { AgreementWelcome } from './AgreementWelcome.client';
 
 /** SSR-seeded account cards. An unknown read offers a quiet retry, never claims an agreement exists. */
@@ -77,7 +77,9 @@ export function AgreedPlanCard({
                 >
                     {entry.version.paymentMethod === 'MANUAL' &&
                         (entry.status !== 'OFFERED' ||
-                            resolveAgreedPlanView(entry) === 'MANUAL_PAYMENT_DUE') && (
+                            // Nobody can press accept here, so the instructions show by themselves.
+                            (readOnly &&
+                                resolveAgreedPlanView(entry) === 'MANUAL_PAYMENT_DUE')) && (
                             <AgreementManualPayment
                                 installment={entry.openInstallment}
                                 howToPay={entry.howToPay}
@@ -87,9 +89,9 @@ export function AgreedPlanCard({
                         )}
                     {!readOnly &&
                         entry.status === 'OFFERED' &&
-                        entry.version.paymentMethod === 'CARD' &&
-                        resolveAgreedPlanView(entry) !== 'OFFER_EXPIRED' && (
-                            <AgreementAuthorizeForm
+                        // The summary already says the offer is closing.
+                        entry.responseState !== 'CLOSING' && (
+                            <AgreementResponsePanel
                                 key={entry.version.versionId}
                                 entry={entry}
                                 locale={locale}
