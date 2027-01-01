@@ -2,14 +2,23 @@ import { z } from 'zod';
 import type { SupportedLocale } from '../i18n';
 import { createTranslations, toRegionalLocaleTag } from '../i18n';
 
-/** Optional booking fields; supplying a guest count also requires the listing capacity. */
+/**
+ * Optional booking fields; supplying a guest count also requires the listing capacity. A complex or
+ * hotel (HOS-55) has no such limit: it passes `units` instead, the units asked about already put
+ * into words, or `null` while the visitor does not know.
+ */
 export type BuildInquiryMessageInput = {
     readonly locale: SupportedLocale;
     readonly checkIn?: string;
     readonly checkOut?: string;
 } & (
-    | { readonly guests?: undefined; readonly capacity?: number }
-    | { readonly guests: number; readonly capacity: number }
+    | { readonly guests?: undefined; readonly capacity?: number; readonly units?: undefined }
+    | { readonly guests: number; readonly capacity: number; readonly units?: undefined }
+    | {
+          readonly guests?: number;
+          readonly capacity?: undefined;
+          readonly units: string | null;
+      }
 );
 
 /** Either a new draft or localized field errors; errors never replace the current draft. */
@@ -29,7 +38,8 @@ export function validateInquiryFields({
     checkIn,
     checkOut,
     guests,
-    capacity
+    capacity,
+    units
 }: BuildInquiryMessageInput): BuildInquiryMessageResult['errors'] {
     const { t } = createTranslations(locale);
     const errors: Partial<Record<'checkIn' | 'checkOut' | 'guests', string>> = {};
@@ -41,7 +51,11 @@ export function validateInquiryFields({
     } else if (checkIn && checkOut && !errors.checkIn && checkOut <= checkIn) {
         errors.checkOut = t('accommodations.detail.listingContact.errors.checkOutAfterCheckIn');
     }
-    if (guests !== undefined) {
+    if (guests !== undefined && units !== undefined) {
+        if (!Number.isInteger(guests) || guests < 1) {
+            errors.guests = t('accommodations.units.consult.guestsWhole');
+        }
+    } else if (guests !== undefined) {
         const limit = capacitySchema.safeParse(capacity);
         if (!limit.success) {
             errors.guests = t(
@@ -62,9 +76,9 @@ export function validateInquiryFields({
 export function buildInquiryMessage(input: BuildInquiryMessageInput): BuildInquiryMessageResult {
     const errors = validateInquiryFields(input);
     if (errors) return { errors };
-    const { locale, checkIn, checkOut, guests } = input;
+    const { locale, checkIn, checkOut, guests, units } = input;
     const { t, tPlural } = createTranslations(locale);
-    if (!checkIn && !checkOut && guests === undefined) {
+    if (!checkIn && !checkOut && guests === undefined && !units) {
         return { message: t('conversations.form.prefill.intro') };
     }
 
@@ -89,6 +103,16 @@ export function buildInquiryMessage(input: BuildInquiryMessageInput): BuildInqui
         dates = t('accommodations.detail.listingContact.inquiry.until', undefined, {
             checkOut: until
         });
+    }
+    if (units !== undefined) {
+        const root = 'accommodations.units.consult';
+        return {
+            message: [
+                guests === undefined ? t(`${root}.hello`) : tPlural(`${root}.helloGuests`, guests),
+                ...(units ? [t(`${root}.ask`, undefined, { units })] : []),
+                dates ? t(`${root}.roomDates`, undefined, { dates }) : t(`${root}.room`)
+            ].join(' ')
+        };
     }
     if (guests === undefined) {
         return {
