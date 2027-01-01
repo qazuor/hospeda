@@ -22,12 +22,14 @@ import type { AppBindings } from '../../../src/types';
 const getByOwnerMock = vi.fn();
 const getUnreadCountMock = vi.fn();
 const readOwnPlanStateMock = vi.fn();
+const readOwnAgreementTitlesMock = vi.fn(async () => ({ titles: [] }));
 
 vi.mock('@repo/service-core', async (importActual) => {
     const actual = await importActual<typeof import('@repo/service-core')>();
     return {
         ...actual,
         readOwnPlanState: (...args: unknown[]) => readOwnPlanStateMock(...args),
+        readOwnAgreementTitles: () => readOwnAgreementTitlesMock(),
         AccommodationService: class {
             getByOwner = getByOwnerMock;
         },
@@ -409,6 +411,7 @@ describe('GET /api/v1/protected/host/dashboard (SPEC-205)', () => {
                 name: 'Basic',
                 status: 'active',
                 subscriptionStatus: 'ACTIVE',
+                agreement: null,
                 serviceEndsAt: null,
                 isTrial: false
             });

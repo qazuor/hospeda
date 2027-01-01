@@ -1,6 +1,20 @@
 {
     "fila_viva": [
         {
+            "file": "packages/service-core/src/services/billing/agreement/agreement-continuation-preview.service.ts",
+            "symbol": "datesKnownToDiffer",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-4550 (AC-19.6): reads the next charge day of the customer's live subscriptions once, to state different billing dates only with evidence; it only reads."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/end-agreement.service.ts",
+            "symbol": "readEndState",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3389 (AC-8.8): the single live ACUERDO payer of the agreement decides the allowed end modes, before the locks and again under them."
+        },
+        {
             "file": "packages/db/src/models/agreement/agreement-own.reads.ts",
             "symbol": "readOwnAgreementRows",
             "row": null,

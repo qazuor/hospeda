@@ -112,6 +112,7 @@ describe('TEST:B5:11 AC:B5:20 AC:B5:21 the revocation by admin action 8', () => 
         const body = (await response.json()).data;
         expect(SubscriptionRevocationPreviewResponseSchema.parse(body)).toEqual({
             subscriptionId: seeded.subscriptionId,
+            subscription: expect.objectContaining({ id: seeded.subscriptionId, status: 'ok' }),
             origin: 'ACTIVE',
             payment: {
                 source: 'PAYMENT',

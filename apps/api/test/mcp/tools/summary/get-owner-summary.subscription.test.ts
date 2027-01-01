@@ -56,7 +56,8 @@ vi.mock('../../../../src/services/listing-publication/listing-publish-completene
 }));
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
-    readOwnPlanState: (...args: unknown[]) => planMocks.readOwnPlanState(...args)
+    readOwnPlanState: (...args: unknown[]) => planMocks.readOwnPlanState(...args),
+    readOwnAgreementTitles: (...args: unknown[]) => planMocks.readOwnAgreementTitles(...args)
 }));
 vi.mock('../../../../src/services/billing-addon/owner-recurring-addons.service', () => ({
     readOwnerAddonHoldings: (...args: unknown[]) => planMocks.readOwnerAddonHoldings(...args)
@@ -306,7 +307,9 @@ describe('get_owner_summary subscription block (HOS-2328)', () => {
             /import \{ readSubscriptionBlock \} from '\.\.\/plan\/my-plan-block';/
         );
         expect(block).toMatch(/import \{ readMyPlan \} from '\.\/my-plan-reader';/);
-        expect(reader).toMatch(/import \{ readOwnPlanState \} from '@repo\/service-core';/);
+        expect(reader).toMatch(
+            /import \{[^}]*\breadOwnPlanState\b[^}]*\} from '@repo\/service-core';/
+        );
         for (const source of [tool, summary, block]) {
             expect(source).not.toMatch(/readOwnPlanState|readTrialSummary|effectiveSet\(/);
         }

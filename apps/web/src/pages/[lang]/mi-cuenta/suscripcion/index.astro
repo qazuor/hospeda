@@ -144,7 +144,7 @@ const shownSubscriptions = ownSubscriptions && {
 const showSubscriptions = shouldShowMySubscriptions({
     readFailed: shownSubscriptions === null,
     hasOwnContent: shownSubscriptions !== null && hasOwnSubscriptionContent({ result: shownSubscriptions }),
-    hasAgreement,
+    hasAgreement: agreements === null ? null : hasAgreement,
     hasActiveTrial: activeTrials.length > 0
 });
 const audience = isOwnerAudience({ roles: user.roles }) ? 'owner' : 'tourist';

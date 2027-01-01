@@ -44,7 +44,13 @@ const destinationPath = `destinos/${slug}`;
     <ListingPageHeader slot="page-header" locale={locale} tagline={t(`${vertical}.listing.subtitle`)} title={heading} />
     <TopRatedListings vertical={vertical} items={topRatedItems} locale={locale} />
     {error ? <ErrorBanner locale={locale} error={error} entityName={label} /> : cards.length === 0 ? (
-        <EmptyState locale={locale} variant="empty" actionUrl={buildUrl({ locale, path: destinationPath })} />
+        <EmptyState
+            locale={locale}
+            variant="empty"
+            message={t(`${copy}.empty`, undefined, { destination: name })}
+            actionUrl={buildUrl({ locale, path: config.segment })}
+            actionLabel={t(`${copy}.emptyAction`)}
+        />
     ) : (
         <div class="discovery-listing__grid">
             {cards.map((card, index) => (

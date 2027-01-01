@@ -234,7 +234,7 @@
             "rescheduledBody": "{{venue}} has changed when {{event}} takes place.",
             "resumedBody": "{{venue}} has resumed {{event}}, which had been suspended.",
             "rearmCta": "Notify me for the next date",
-            "rearmNote": "If you do not tap the button, we understand you do not want more notices and we close your notice for this event.",
+            "rearmNote": "If you do not tap the button, we will not send you more notices about this event.",
             "cta": "See the event",
             "unsubscribe": "Stop receiving notices about this event",
             "footer": "You are getting this email because you asked to be notified about an event at {{venue}}."
@@ -418,6 +418,15 @@
         "paymentCard": "Payment method: card. It is charged automatically to the one you authorized in Mercado Pago.",
         "paymentManual": "Payment method: bank transfer or cash.",
         "nextInstallment": "Your next installment opens on {{opensOn}} and can be paid through {{lastPayableDay}}."
+    },
+    "agreementReady": {
+        "subject": "You can now activate your agreement",
+        "heading": "You can now activate your agreement",
+        "intro": "Nothing prevents activating your agreement {{tradeName}} anymore.",
+        "noCharge": "Nothing has been charged or activated yet: open My account to do it.",
+        "unclaimed": "If you cannot find the link to activate your account, contact us.",
+        "noCoverage": "Your previous plan has ended: until you activate the agreement you do not have that plan's benefits and there are no grace days.",
+        "cta": "Activate in My account"
     },
     "agreementLinkUsed": {
         "subject": "The link of your {{tradeName}} agreement was used",

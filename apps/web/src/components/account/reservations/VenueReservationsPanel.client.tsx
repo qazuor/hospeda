@@ -17,15 +17,17 @@
  * @module components/account/reservations/VenueReservationsPanel
  */
 
+import { ChevronLeftIcon, ChevronRightIcon } from '@repo/icons';
 import { EntitlementKeyEnum } from '@repo/schemas';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
     Button,
     EmptyState,
     ErrorState,
     LockedState,
     StatusPill,
-    Textarea
+    Textarea,
+    TextInput
 } from '@/components/account/ui';
 import { useListingPlanGate } from '@/hooks/useListingPlanGate';
 import { translateApiError } from '@/lib/api-errors';
@@ -85,6 +87,7 @@ const ACTION_KEY: Readonly<Record<OwnerAction, string>> = {
  */
 export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPanelProps) {
     const { t, tPlural } = createTranslations(locale);
+    const dayInputId = useId();
     const { gate } = useListingPlanGate({
         vertical: 'venue',
         entitlementKey: EntitlementKeyEnum.VENUE_RESERVATIONS
@@ -186,31 +189,46 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
 
             <div className={styles.dayBar}>
                 <Button
-                    size="sm"
+                    size="lg"
                     variant="secondary"
+                    aria-label={t('venue.reservations.panel.previousDay')}
                     onClick={() =>
                         setDate((current) => shiftServiceDate({ date: current, days: -1 }))
                     }
                 >
-                    {t('venue.reservations.panel.previousDay')}
+                    <ChevronLeftIcon
+                        size="sm"
+                        aria-hidden="true"
+                    />
+                    <span className={styles.dayButtonText}>
+                        {t('venue.reservations.panel.previousDay')}
+                    </span>
                 </Button>
-                <label className={styles.dayLabel}>
-                    <span>{t('venue.reservations.panel.day')}</span>
-                    <input
+                <div className={styles.dayLabel}>
+                    <label htmlFor={dayInputId}>{t('venue.reservations.panel.day')}</label>
+                    <TextInput
+                        id={dayInputId}
                         type="date"
                         className={styles.dayInput}
                         value={date}
                         onChange={(event) => event.target.value && setDate(event.target.value)}
                     />
-                </label>
+                </div>
                 <Button
-                    size="sm"
+                    size="lg"
                     variant="secondary"
+                    aria-label={t('venue.reservations.panel.nextDay')}
                     onClick={() =>
                         setDate((current) => shiftServiceDate({ date: current, days: 1 }))
                     }
                 >
-                    {t('venue.reservations.panel.nextDay')}
+                    <span className={styles.dayButtonText}>
+                        {t('venue.reservations.panel.nextDay')}
+                    </span>
+                    <ChevronRightIcon
+                        size="sm"
+                        aria-hidden="true"
+                    />
                 </Button>
             </div>
 

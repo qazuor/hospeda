@@ -70,10 +70,11 @@ export function shouldShowMySubscriptions({
 }: {
     readonly readFailed: boolean;
     readonly hasOwnContent: boolean;
-    readonly hasAgreement: boolean;
+    /** `null` when the agreements could not be read: their retry shows, never the empty state. */
+    readonly hasAgreement: boolean | null;
     readonly hasActiveTrial: boolean;
 }): boolean {
-    return readFailed || hasOwnContent || (!hasAgreement && !hasActiveTrial);
+    return readFailed || hasOwnContent || (hasAgreement === false && !hasActiveTrial);
 }
 
 interface LineInput {

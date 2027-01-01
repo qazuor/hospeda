@@ -181,3 +181,9 @@
         box-sizing: border-box;
     }
 }
+
+.statusNote {
+    margin: 0;
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}

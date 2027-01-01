@@ -709,16 +709,24 @@
                     "loading": "Carregando seus calendários...",
                     "loadError": "Não conseguimos ler seus calendários do Google. Tente novamente.",
                     "saveError": "Não conseguimos salvar o calendário escolhido. Tente novamente.",
-                    "save": "Usar este calendário",
+                    "save": "Salvar e sincronizar",
                     "saving": "Salvando e sincronizando...",
                     "cancel": "Cancelar",
-                    "change": "Alterar calendário",
+                    "change": "Alterar calendário ou eventos",
                     "currentLabel": "Calendário sincronizado:",
                     "primaryName": "Calendário principal",
                     "primaryBadge": "Primário",
                     "noReservations": "Não encontramos reservas neste calendário. É o correto?",
-                    "syncError": "Salvamos o calendário, mas não conseguimos sincronizá-lo. Tente novamente em instantes."
-                }
+                    "syncError": "Salvamos o calendário, mas não conseguimos sincronizá-lo. Tente novamente em instantes.",
+                    "unknownName": "Calendário do Google",
+                    "scopeTitle": "Quais eventos bloqueiam dias",
+                    "scopeAll": "Todos os eventos",
+                    "scopeBusyOnly": "Somente os marcados como Ocupado",
+                    "scopeHint": "Bloqueiam os eventos de dia inteiro ou que terminam em outro dia. Com «Todos os eventos» também contam os lembretes e aniversários de dia inteiro que você adicionou à mão. Os que o Google cria sozinho nunca bloqueiam.",
+                    "noReservationsBusyOnly": "Os eventos marcados como «Disponível» não são carregados.",
+                    "storedMissing": "O calendário que estava em uso não aparece mais na sua conta. Escolha qual usar."
+                },
+                "statusReconnect": "É preciso reconectar"
             },
             "group": {
                 "property": "A propriedade",
@@ -965,6 +973,7 @@
         "empty": "Você ainda não tem nenhuma promoção. Crie sua primeira oferta!",
         "createButton": "Nova promoção",
         "addButton": "Adicionar promoção",
+        "editTitle": "Editar promoção",
         "loading": "Carregando promoção...",
         "fields": {
             "title": "Título",
@@ -1091,11 +1100,11 @@
                 "error": "Erro ao carregar favoritos"
             },
             "responseRate": {
-                "title": "Tempo de resposta",
+                "title": "Consultas atendidas",
                 "empty": "Sem dados de resposta ainda",
-                "avgTime": "Média",
+                "avgTime": "Tempo médio de resposta",
                 "minutes": "min",
-                "notAvailable": "N/D",
+                "notAvailable": "Sem dados",
                 "error": "Erro ao carregar tempo de resposta"
             },
             "inquiries": {

@@ -72,6 +72,9 @@ export async function readAccountPlanSummary(input: {
             and(
                 eq(subscriptions.userId, userId),
                 eq(subscriptions.class, 'PRINCIPAL'),
+                // AC-3.14/3.20: an agreement child is never listed as an ordinary
+                // subscription; the card reads the agreement as its own thing.
+                ne(subscriptions.paymentMethod, 'AGREEMENT'),
                 inArray(subscriptions.status, LIVE_STATUSES),
                 or(
                     isNull(subscriptions.succeedsId),

@@ -1,4 +1,5 @@
 import type { AdminSubscriptionCancellationPreviewResponse } from '@repo/schemas';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatCancellationAmount, formatCancellationDate } from '../cancellation-format';
 import {
@@ -29,6 +30,13 @@ export function CancellationPreviewDetails({
     const effect = t(effectKey, date ? { date } : undefined);
     return (
         <div className="space-y-3">
+            <div data-testid="subscription-cancellation-subject">
+                <p>{t('admin-billing.subscriptionCancellation.subject')}</p>
+                <EntityRef
+                    entity={preview.subscription}
+                    variant="detail"
+                />
+            </div>
             <p data-testid="subscription-cancellation-origin">
                 {t('admin-billing.subscriptionCancellation.origin.label', {
                     state: t(CANCELLATION_ORIGIN_KEYS[preview.origin])

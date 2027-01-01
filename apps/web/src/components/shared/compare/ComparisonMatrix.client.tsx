@@ -333,7 +333,7 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
             label: t('accommodations.comparison.matrix.price', 'Precio'),
             render: (a) =>
                 a.price
-                    ? formatPrice({ amount: a.price.amount, currency: a.price.currency, locale })
+                    ? `${formatPrice({ amount: a.price.amount, currency: a.price.currency, locale })} ${t('home.accommodations.price.perNight', '/noche')}`
                     : na,
             getValue: (a) => a.price?.amount ?? null,
             bestValueIds: bestPriceIdSet
@@ -380,7 +380,7 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
                         aria-hidden="true"
                     />
                 ) : (
-                    na
+                    t('accommodations.comparison.matrix.no', 'No')
                 ),
             getValue: (a) => a.isFeatured
         },

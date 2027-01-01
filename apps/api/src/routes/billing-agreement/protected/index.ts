@@ -13,9 +13,11 @@ import { createRouter } from '../../../utils/create-app';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import { respondToAuthorizeProviderError } from '../../billing-subscription/provider-authorize-error';
 import { buildAuthorizeAgreementPorts } from '../authorize-ports';
+import { protectedAgreementContinuationPreviewRoute } from './continuation-preview';
 import { protectedAgreementContinueWithoutRoute } from './continue-without';
 import { protectedAgreementInterestRoute } from './interest';
 import { protectedAgreementAdjustmentRoute } from './responses';
+import { protectedAgreementWelcomeSeenRoute } from './welcome';
 
 /** List the agreements of the authenticated account (AC-3.11). */
 export const protectedReadOwnAgreementsRoute = createProtectedRoute({
@@ -30,6 +32,7 @@ export const protectedReadOwnAgreementsRoute = createProtectedRoute({
     handler: async (ctx) =>
         readOwnAgreements({
             userId: getActorFromContext(ctx).id,
+            impersonated: Boolean(ctx.get('actAs')),
             now: getClock().clock.now()
         })
 });
@@ -81,6 +84,8 @@ app.route('/', protectedAuthorizeAgreementRoute);
 app.route('/', protectedAgreementAdjustmentRoute);
 app.route('/', protectedAgreementInterestRoute);
 app.route('/', protectedAgreementContinueWithoutRoute);
+app.route('/', protectedAgreementContinuationPreviewRoute);
+app.route('/', protectedAgreementWelcomeSeenRoute);
 
 /** Protected agreement routes of My account. */
 export const protectedBillingAgreementRoutes = app;

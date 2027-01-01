@@ -209,8 +209,8 @@ describe('experience public page (HOS-2042)', () => {
             locale: 'es'
         });
         expect(block?.channels.map((channel) => channel.label)).toEqual([
-            '+5493442452345',
-            '+543442452345'
+            '+54 9 3442 45-2345',
+            '+54 3442 45-2345'
         ]);
         expect(code(read('src/lib/listing-contact/listing-contact-block.ts'))).toContain(
             "'experience.detail.contactLandlineAriaLabel'"

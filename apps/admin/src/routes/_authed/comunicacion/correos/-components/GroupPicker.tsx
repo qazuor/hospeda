@@ -15,6 +15,7 @@ import { useDirectEmailSegments } from './use-direct-email-segments';
 export interface GroupPickerProps {
     readonly segment: DirectEmailSegmentKey | null;
     readonly onChange: (segment: DirectEmailSegmentKey) => void;
+    readonly disabled?: boolean;
 }
 
 /**
@@ -22,7 +23,7 @@ export interface GroupPickerProps {
  *
  * @param props - GroupPickerProps
  */
-export function GroupPicker({ segment, onChange }: GroupPickerProps) {
+export function GroupPicker({ segment, onChange, disabled }: GroupPickerProps) {
     const { t } = useTranslations();
     const { data: segments, isPending, isError, error, refetch } = useDirectEmailSegments();
 
@@ -49,7 +50,10 @@ export function GroupPicker({ segment, onChange }: GroupPickerProps) {
             )}
             {segments?.length === 0 && <EmptyState messageKey="admin-direct-email.group.empty" />}
             {segments && segments.length > 0 && (
-                <fieldset className="space-y-2">
+                <fieldset
+                    className="space-y-2"
+                    disabled={disabled}
+                >
                     <legend className="mb-2 font-medium text-sm">
                         {t('admin-direct-email.group.listLabel')}
                     </legend>

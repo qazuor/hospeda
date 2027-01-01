@@ -5,7 +5,9 @@
 
 import type { TranslationKey } from '@repo/i18n';
 import type { StuckRefund } from '@repo/schemas';
-import { formatMinorUnits } from '@/lib/format-helpers';
+import { entityRefContext, entityRefTitle } from '@/components/entity-ref/entity-ref-text';
+import type { useTranslations } from '@/hooks/use-translations';
+import { formatDateWithTime, formatMinorUnits } from '@/lib/format-helpers';
 
 type Translate = (key: TranslationKey, params?: Record<string, unknown>) => string;
 
@@ -38,29 +40,40 @@ export function formatStuckRefundAge({
 }
 
 /**
- * The selector label of a stuck refund: amount · short payment id · age of its oldest unanswered
- * call (of the refund itself when every call has an answer).
+ * The selector label of a stuck refund: amount, person, email, plan, the payment it returns and when
+ * it was created. The amount and the dates tell apart two refunds of the same person.
  *
- * @param input - The refund, the current instant and the translator.
- * @returns For example «$ 100,00 · cccccccc · hace 30 h».
+ * @param input - The refund, the locale and the translator.
+ * @returns For example «Devolución de $ 100,00 · Ana Pérez · ana@example.com · Profesional · pago:
+ * $ 250,00 del 03/12/2026 · creada el 5/12/2026, 10:15».
  */
 export function stuckRefundOptionLabel({
     refund,
-    now,
+    locale,
     t
 }: {
     readonly refund: StuckRefund;
-    readonly now: Date;
-    readonly t: Translate;
+    readonly locale: string;
+    readonly t: ReturnType<typeof useTranslations>['t'];
 }): string {
-    const amount = formatMinorUnits({
-        amountMinor: refund.amountMinor,
-        currency: refund.currency
-    });
-    const age = formatStuckRefundAge({
-        since: refund.oldestUnansweredAt ?? refund.createdAt,
-        now,
-        t
-    });
-    return `${amount} · ${refund.payment.id.slice(0, 8)} · ${age}`;
+    const { ref } = refund.payment;
+    // Who and what only: an option is one line, and the list above shows the rest.
+    const context = ref.context.filter((part) => part.kind === 'person' || part.kind === 'text');
+    return [
+        t('admin-billing.proposedRefunds.refundOf', {
+            amount: formatMinorUnits({
+                amountMinor: refund.amountMinor,
+                currency: refund.currency
+            })
+        }),
+        ref.status === 'ok' ? entityRefContext({ entity: { ...ref, context }, t }) : '',
+        t('admin-billing.proposedRefunds.picker.payment', {
+            payment: entityRefTitle({ entity: ref, t })
+        }),
+        t('admin-billing.proposedRefunds.picker.createdAt', {
+            date: formatDateWithTime({ date: refund.createdAt, locale })
+        })
+    ]
+        .filter(Boolean)
+        .join(' · ');
 }

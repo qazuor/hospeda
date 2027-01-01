@@ -34,6 +34,13 @@ export const agreementsApi = {
                   }
               };
     },
+    /** Record that the welcome of an activated agreement was shown. */
+    welcomeSeen({ agreementId }: { readonly agreementId: string }): Promise<ApiResult<unknown>> {
+        return apiClient.postProtected<unknown>({
+            path: `${PROTECTED}/billing/agreements/${agreementId}/welcome-seen`,
+            body: {}
+        });
+    },
     /** Authorize the offered card agreement, optionally replacing the declared payer email. */
     async authorize(input: {
         readonly agreementId: string;

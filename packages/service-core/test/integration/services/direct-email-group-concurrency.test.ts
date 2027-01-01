@@ -146,7 +146,10 @@ describe('group send against PostgreSQL', () => {
         expect(await collisions()).toEqual([hit]);
         const [message, ...others] = await messages();
         expect(others).toEqual([]);
-        for (const { data } of results) expect(data).toEqual({ messageId: message?.id, total: 3 });
+        for (const { data } of results) {
+            expect(data).toMatchObject({ messageId: message?.id, total: 3 });
+        }
+        expect(results.map(({ data }) => data?.isReplay).sort()).toEqual([false, true]);
         expect(await recipients()).toHaveLength(3);
     });
 
@@ -198,8 +201,8 @@ describe('group send against PostgreSQL', () => {
             bodyJson: { type: 'doc', content: [{ type: 'text', text: 'Chau' }] }
         });
 
-        expect(first.data).toBeDefined();
-        expect(retry.data).toEqual(first.data);
+        expect(first.data?.isReplay).toBe(false);
+        expect(retry.data).toEqual({ ...first.data, isReplay: true });
         expect(changed.error?.reason).toBe('DIRECT_EMAIL_IDEMPOTENCY_KEY_CONFLICT');
         expect(await messages()).toHaveLength(1);
     });

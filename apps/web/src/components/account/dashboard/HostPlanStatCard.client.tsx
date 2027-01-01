@@ -56,6 +56,10 @@ export function HostPlanStatCard({ locale, planNames }: HostPlanStatCardProps) {
             t,
             showSubscriptionDates: true
         });
+        if (!plan) {
+            setState({ status: 'error', retry });
+            return;
+        }
         setViewAll(plan.viewAll);
         setState({ status: 'ready', data: plan.stat });
     }, [planNames, locale, t]);

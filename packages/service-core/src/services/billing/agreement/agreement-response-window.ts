@@ -21,6 +21,7 @@ import {
 import { AgreementVersionTermsSchema, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { readAgreementDefaults } from '../../platformSettings/agreement-settings.reader';
+import { enqueueAgreementReady } from './agreement-ready-notice.ts';
 import { checkAgreementAuthorizable } from './evaluate-agreement-authorize.ts';
 import type { AgreementBlockingRow } from './find-agreement-blockers.ts';
 import { readCustomerOpenAgreements } from './read-customer-open-agreements.ts';
@@ -223,7 +224,8 @@ export function agreementOfferExpired(): ServiceError {
 
 /**
  * Brings the stored clock of an offered `INITIAL` version up to date, creating its row when the
- * offer has none. A `DUE` or `CLOSING` version is left as it is.
+ * offer has none. A `DUE` or `CLOSING` version is left as it is. A release queues the readiness
+ * mail in the same transaction (HOS-4547), so no evaluator can consume it without telling.
  */
 export async function reevaluateAgreementResponseWindow(input: {
     readonly tx: DrizzleClient;
@@ -259,6 +261,7 @@ export async function reevaluateAgreementResponseWindow(input: {
                       })
             }
         });
+    if (!blocked && state?.waitingForTitles) await enqueueAgreementReady({ tx, terms, now });
     return blocked ? 'WAITING' : 'READY';
 }
 

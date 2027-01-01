@@ -94,7 +94,8 @@
             "highlightDifferences": "Destacar diferenças",
             "bestValue": "Melhor custo-benefício",
             "bestValueAriaLabel": "Melhor custo-benefício em {{attribute}}",
-            "scrollHint": "Deslize para ver mais →"
+            "scrollHint": "Deslize para ver mais →",
+            "no": "Não"
         },
         "detail": {
             "add": "Adicionar à comparação",
@@ -497,7 +498,9 @@
             "channels": {
                 "title": "Contato",
                 "website": "Site",
-                "social": "Redes sociais"
+                "social": "Redes sociais",
+                "phoneMain": "Ligar (principal)",
+                "phoneAlternative": "Ligar (alternativo)"
             },
             "fields": {
                 "checkIn": "Chegada",

@@ -37,6 +37,42 @@ describe('AgreedPlanCard', () => {
         expect(mocks.refresh).toHaveBeenCalledWith({ delayMs: 0 });
     });
 
+    it('shows how to pay only while the manual offer is not blocked', () => {
+        const entry = agreementEntry({
+            openInstallment: { ...openInstallment, first: true },
+            howToPay: 'CBU de prueba'
+        });
+        entry.version.paymentMethod = 'MANUAL';
+        const card = (value: typeof entry) => (
+            <AgreedPlanCard
+                initialEntries={[value]}
+                locale="es"
+                accountEmail="owner@mail.test"
+            />
+        );
+        const view = render(card({ ...entry, responseState: 'READY' }));
+        expect(screen.getByText('CBU de prueba')).toBeInTheDocument();
+        expect(screen.queryByText(/no hay días de gracia/)).not.toBeInTheDocument();
+        view.unmount();
+
+        render(card({ ...entry, responseState: 'WAITING_FOR_TITLES' }));
+        expect(screen.queryByText('CBU de prueba')).not.toBeInTheDocument();
+        expect(screen.getByText(/no hay días de gracia/)).toBeInTheDocument();
+    });
+
+    it('offers no authorization once a card offer expired', () => {
+        render(
+            <AgreedPlanCard
+                initialEntries={[agreementEntry({ responseState: 'EXPIRED' })]}
+                locale="es"
+                accountEmail="owner@mail.test"
+            />
+        );
+
+        expect(screen.queryByRole('button', { name: 'Autorizar' })).not.toBeInTheDocument();
+        expect(screen.getByText(/Terminó el plazo para activar/)).toBeInTheDocument();
+    });
+
     it('keeps each action bound to its own agreement and payer', async () => {
         const payer = agreementPayer('ACTIVE');
         const old = agreementEntry({ status: 'ACTIVE', payer, authorize: null });
@@ -118,6 +154,18 @@ describe('AgreedPlanCard', () => {
         finish({ ok: true, data: { agreements: [agreementEntry()] } });
         await waitFor(() => expect(screen.getByRole('article')).toBeTruthy());
         expect(mocks.refresh).toHaveBeenCalledWith({ delayMs: 0 });
+    });
+    it('refreshes SSR state when the retry finds no agreement, to bring the empty state back', async () => {
+        mocks.mine.mockResolvedValue({ ok: true, data: { agreements: [] } });
+        render(
+            <AgreedPlanCard
+                initialEntries={null}
+                locale="es"
+                accountEmail="owner@mail.test"
+            />
+        );
+        fireEvent.click(screen.getByRole('button'));
+        await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith({ delayMs: 0 }));
     });
     it('a repeated read failure remains retryable without an alarming error card', async () => {
         mocks.mine.mockResolvedValue({ ok: false, error: { status: 503 } });

@@ -10,7 +10,8 @@ import type { TranslationKey } from '@repo/i18n';
 import type {
     RefundProviderCallRetryCallOutcome,
     RefundProviderCallRetryResponse,
-    RetryRefundProviderCallsRejection
+    RetryRefundProviderCallsRejection,
+    StuckRefund
 } from '@repo/schemas';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -22,6 +23,7 @@ import { Action14Field } from '../../billing-reconciliation/components/action14-
 import { useRetryRefundProviderCalls } from '../hooks/useRetryRefundProviderCalls';
 import { type KnownRefundDecisionReason, refundDecisionErrorKey } from '../refund-decision-reasons';
 import { StuckRefundPicker, type StuckRefundPickerProps } from './StuckRefundPicker';
+import { StuckRefundText } from './StuckRefundText';
 
 const BASE = 'admin-billing.proposedRefunds.providerRetry';
 
@@ -96,12 +98,15 @@ export function retrySummaryKey({
  * Renders the «Retry with MP» form.
  *
  * @param props.picker - Picks the refund from the stuck-refund list; when absent the id is typed.
+ * @param props.listed - Without a picker: the loaded stuck refunds, to name a typed id found there.
  */
 export function RefundProviderCallRetryForm({
-    picker
+    picker,
+    listed
 }: {
     readonly picker?: StuckRefundPickerProps;
-} = {}) {
+    readonly listed?: readonly StuckRefund[];
+}) {
     const { t } = useTranslations();
     const mutation = useRetryRefundProviderCalls();
     const [refundId, setRefundId] = useState('');
@@ -118,6 +123,9 @@ export function RefundProviderCallRetryForm({
         setErrorKey(null);
     }, [pickedId]);
     const trimmedId = (picker ? picker.value : refundId).trim();
+    const refund = (picker?.refunds ?? listed)?.find(
+        (item) => item.refundId === trimmedId.toLowerCase()
+    );
     // The list refetching can empty the picked id while the confirm step shows: never confirm a blank id.
     const idIsValid = RefundIdSchema.safeParse(trimmedId).success;
     useEffect(() => {
@@ -151,9 +159,9 @@ export function RefundProviderCallRetryForm({
                         >
                             <p>{t(retrySummaryKey({ response: result }))}</p>
                             <ul className="list-disc pl-5 text-sm">
-                                {result.calls.map((call) => (
+                                {result.calls.map((call, index) => (
                                     <li key={call.idempotencyKey}>
-                                        <code>{call.idempotencyKey}</code>:{' '}
+                                        {t(`${BASE}.callNumber`, { number: index + 1 })}:{' '}
                                         {t(CALL_OUTCOME_KEYS[call.outcome])}
                                     </li>
                                 ))}
@@ -161,8 +169,9 @@ export function RefundProviderCallRetryForm({
                         </div>
                     ) : confirming ? (
                         <div className="space-y-2">
+                            <StuckRefundText refund={refund} />
                             <p data-testid="refund-provider-call-retry-confirmation">
-                                {t(`${BASE}.confirmText`, { refundId: trimmedId })}
+                                {t(`${BASE}.confirmText`)}
                             </p>
                             <div className="flex gap-2">
                                 <Button

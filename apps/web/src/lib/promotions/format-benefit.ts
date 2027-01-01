@@ -7,14 +7,12 @@ export function formatPromotionBenefit({
     discountType,
     discountValue,
     locale,
-    specialOfferText,
-    style = 'benefit'
+    specialOfferText
 }: {
     readonly discountType: string;
     readonly discountValue: number | null;
     readonly locale: SupportedLocale;
     readonly specialOfferText?: string | null;
-    readonly style?: 'summary' | 'benefit';
 }): string {
     if (discountType === 'special_offer') return specialOfferText ?? '';
     const { t } = createTranslations(locale);
@@ -22,16 +20,11 @@ export function formatPromotionBenefit({
         return t('host.promotions.discountTypes.free_night', 'Free night');
     if (discountValue === null) return '';
     if (discountType === 'percentage') {
-        const value = `${discountValue}%`;
-        return style === 'summary'
-            ? value
-            : `${value} ${t('accommodations.detail.promotions.discountOff', 'off')}`;
+        return `${discountValue}% ${t('accommodations.detail.promotions.discountOff', 'off')}`;
     }
     if (discountType === 'fixed') {
         const value = formatPrice({ amount: discountValue, locale });
-        return style === 'summary'
-            ? value
-            : `${value} ${t('accommodations.detail.promotions.discountOff', 'off')}`;
+        return `${value} ${t('accommodations.detail.promotions.discountOff', 'off')}`;
     }
     return '';
 }

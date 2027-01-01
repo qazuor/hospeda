@@ -27,7 +27,7 @@ covers:
   - "file:apps/web/src/components/account/agreements/AgreedPlanCard.client.tsx"
 entryFor:
   - "section:suscripcion.plan-acordado"
-reviewedAt: "2026-12-30"
+reviewedAt: "2026-12-31"
 ---
 
 ## Qué podés hacer
@@ -42,6 +42,10 @@ Consultar los planes, complementos, importe y forma de pago de tu acuerdo en {{l
 4. Para dar de baja el acuerdo completo, tocá «Cancelar acuerdo» y leé la fecha de finalización antes de confirmar. Se cancelan todos los planes incluidos.
 
 ## Qué esperar
+
+Cuando el acuerdo se activa, la tarjeta destaca una vez «Tu acuerdo está activo». Ahí ves lo que ya está publicado y un enlace para cargar o terminar lo que falte en cada categoría incluida.
+
+Si todavía no podés activar el acuerdo porque tenés otro plan vigente, la tarjeta lo avisa y te mandamos un correo cuando quede libre. Mientras ese plan siga vigente no se muestra cómo pagar. Cuando termina, hasta que activás el acuerdo no tenés sus beneficios ni días de gracia.
 
 Si hay una cuota pendiente, la tarjeta indica hasta qué día podés pagar. Si el servicio está suspendido, vuelve cuando registramos el pago. Una cancelación programada muestra hasta cuándo sigue el servicio.
 

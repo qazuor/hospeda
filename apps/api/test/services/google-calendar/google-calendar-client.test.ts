@@ -218,6 +218,13 @@ describe('google-calendar-client', () => {
             expect(mockFetch.mock.calls[0]?.[1].signal).toBeInstanceOf(AbortSignal);
         });
 
+        it('asks calendarList.list for hidden calendars too (HOS-4604)', async () => {
+            await listCalendars({ accessToken: 't' });
+
+            const url = String(vi.mocked(fetch).mock.calls.at(-1)?.[0]);
+            expect(new URL(url).searchParams.get('showHidden')).toBe('true');
+        });
+
         it('aborts calendarList.get through an AbortSignal and honours a short ceiling', async () => {
             mockFetch.mockResolvedValue(jsonResponse({ id: 'a@b.com', summary: 'A' }));
             await getCalendarListEntry({ accessToken: 't', calendarId: 'a@b.com', timeoutMs: 1 });

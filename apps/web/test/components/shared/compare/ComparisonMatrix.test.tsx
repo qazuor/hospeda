@@ -502,3 +502,26 @@ describe('ComparisonMatrix — mobile layer (HOS-85 T-009)', () => {
         expect(hint).toHaveTextContent('Deslizá para ver más →');
     });
 });
+
+describe('ComparisonMatrix — price unit and boolean false (P-440)', () => {
+    it('shows the price per night and reads «No» for a listing that is not featured', async () => {
+        setIds(['a', 'b']);
+        mockCompare.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    { id: 'a', name: 'Cabaña A', slug: 'cabana-a' },
+                    { id: 'b', name: 'Cabaña B', slug: 'cabana-b' }
+                ]
+            }
+        });
+
+        render(<ComparisonMatrix locale="es" />);
+
+        const priceRow = await screen.findByTestId('comparison-row-price');
+        expect(priceRow.textContent).toContain('$1000 /noche');
+        const featuredRow = screen.getByTestId('comparison-row-featured');
+        expect(featuredRow.textContent).toContain('No');
+        expect(featuredRow.textContent).not.toContain('N/D');
+    });
+});

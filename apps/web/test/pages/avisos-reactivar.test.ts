@@ -30,6 +30,11 @@ describe('avisos/reactivar confirmation page (GET never re-arms)', () => {
         expect(island).not.toMatch(/useEffect\([^)]*fetch/s);
     });
 
+    it('asks the question inside the island, so the outcome replaces it (P-403)', () => {
+        expect(page).not.toContain('description={pageDescription}\n        hideBlob');
+        expect(island).toContain("t('venue.noticeRearm.description')");
+    });
+
     it('is excluded from the sitemap', () => {
         const sitemap = read('../../src/lib/seo/static-sitemap-pages.ts');
         expect(sitemap).toContain("'/avisos/reactivar/': 'noindex'");

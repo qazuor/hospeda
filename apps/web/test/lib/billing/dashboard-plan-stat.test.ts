@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { resolvePlanStat } from '../../../src/components/account/dashboard/plan-stat';
 import {
     getActionStatusKey,
     parsePlanNames,
@@ -9,6 +12,19 @@ import {
     resolveDashboardTrialStat,
     statusNeedsAction
 } from '../../../src/lib/billing/dashboard-plan-stat';
+import { createT } from '../../../src/lib/i18n';
+
+const { listMine, agreementsMine } = vi.hoisted(() => ({
+    listMine: vi.fn(),
+    agreementsMine: vi.fn()
+}));
+vi.mock('@/lib/api/endpoints-protected', () => ({
+    billingSubscriptionApi: { listMine },
+    publishApi: { trialSummary: vi.fn(async () => ({ ok: false })) }
+}));
+vi.mock('@/lib/api/endpoints-protected-agreements', () => ({
+    agreementsApi: { mine: agreementsMine }
+}));
 
 const plan = {
     slug: 'owner-basico',
@@ -295,5 +311,233 @@ describe('HOS-2553 declined sign-up action copy', () => {
         const copy = at(readLocale(locale, namespace), key);
         expect(copy).not.toMatch(LOSE_PLAN[locale]);
         expect(copy).toMatch(RETRY[locale]);
+    });
+});
+
+describe('HOS-3460 account plan card with an agreed plan', () => {
+    async function card(
+        status: string,
+        subscriptions: readonly unknown[] = [],
+        {
+            paymentMethod = 'CARD',
+            nextChargeAt = null as string | null,
+            showSubscriptionDates = false,
+            declinedSignups = [] as readonly unknown[]
+        } = {}
+    ) {
+        listMine.mockResolvedValue({ ok: true, data: { subscriptions, declinedSignups } });
+        agreementsMine.mockResolvedValue({
+            ok: true,
+            data: {
+                agreements: [
+                    {
+                        status: 'ACTIVE',
+                        payer: {
+                            status,
+                            nextChargeAt,
+                            graceEndsAt: null,
+                            serviceEndsAt: null
+                        },
+                        version: {
+                            paymentMethod,
+                            lines: [{ vertical: 'venue', planName: 'Local acordado' }]
+                        }
+                    }
+                ]
+            }
+        });
+        const result = await resolvePlanStat({
+            stats: { plan: null, activeSubscriptionsCount: 0, subscriptions: [] } as never,
+            planNames: {},
+            locale: 'es',
+            t: createT('es'),
+            showSubscriptionDates
+        });
+        if (!result) throw new Error('expected a plan card');
+        const html = renderToStaticMarkup(createElement(Fragment, null, result.stat.value));
+        return { ...result, html };
+    }
+
+    it('says «Plan acordado» with the private plan name, never free', async () => {
+        const { html, viewAll } = await card('ACTIVE');
+
+        expect(html).toContain('Local acordado');
+        expect(html).toContain('Plan acordado');
+        expect(html).not.toContain('Suspendid');
+        expect(viewAll).toBe(false);
+    });
+
+    it('adds the payer state when the agreement is not simply active', async () => {
+        const { html } = await card('SUSPENDED');
+
+        expect(html).toContain(createT('es')('account.subscription.mine.status.SUSPENDED'));
+    });
+
+    it('lists it next to a subscription of another vertical', async () => {
+        const { html, viewAll } = await card('ACTIVE', [
+            {
+                id: 's1',
+                vertical: 'accommodation',
+                status: 'ACTIVE',
+                plan: { slug: 'x', name: 'Posada' }
+            }
+        ]);
+
+        expect(html).toContain('Posada');
+        expect(html).toContain('Local acordado');
+        expect(viewAll).toBe(true);
+    });
+
+    it.each([
+        ['CARD', true],
+        ['MANUAL', false]
+    ])('announces the next charge of a %s agreement: %s', async (paymentMethod, announced) => {
+        const { stat } = await card('ACTIVE', [], {
+            paymentMethod,
+            nextChargeAt: new Date(Date.now() + 10 * 86_400_000).toISOString(),
+            showSubscriptionDates: true
+        });
+
+        expect(stat.nextStep?.includes('cobro') ?? false).toBe(announced);
+    });
+
+    const t = createT('es');
+    const held = (status: string, extra: Record<string, unknown> = {}) => ({
+        id: status,
+        vertical: 'accommodation',
+        status,
+        plan: { slug: 'x', name: 'Posada' },
+        ...extra
+    });
+
+    const stat = (key: string) =>
+        renderToStaticMarkup(
+            createElement(Fragment, null, t(`account.pages.dashboard.stats.${key}` as never))
+        );
+    /** A declined signup as the server sends it: outside `subscriptions`. */
+    const declined = {
+        subscriptionId: 'declined-1',
+        vertical: 'accommodation',
+        plan: { slug: 'x', name: 'Posada' }
+    };
+    const grant = { vertical: 'venue', plan: { slug: 'g', name: 'Regalado' } };
+
+    function expectDeclined(html: string) {
+        expect(html).toContain(`Posada · ${stat('chargeDeclinedStatus')}`);
+        expect(html).toContain(stat('chargeDeclinedAction'));
+    }
+
+    it('lists a declined signup next to an agreement', async () => {
+        const { html, viewAll } = await card('ACTIVE', [], { declinedSignups: [declined] });
+
+        expectDeclined(html);
+        expect(viewAll).toBe(true);
+    });
+
+    async function withGrant({
+        agreements,
+        declinedSignups = []
+    }: {
+        readonly agreements: unknown;
+        readonly declinedSignups?: readonly unknown[];
+    }) {
+        listMine.mockResolvedValue({
+            ok: true,
+            data: { subscriptions: [], permanentGrants: [grant], declinedSignups }
+        });
+        agreementsMine.mockResolvedValue(agreements);
+        const result = await resolvePlanStat({
+            stats: { plan: null, activeSubscriptionsCount: 0, subscriptions: [] } as never,
+            planNames: {},
+            locale: 'es',
+            t
+        });
+        if (!result) throw new Error('expected a plan card');
+        const html = renderToStaticMarkup(createElement(Fragment, null, result.stat.value));
+        return { ...result, html };
+    }
+
+    it('lists a declined signup next to a permanent grant', async () => {
+        const { html, viewAll } = await withGrant({
+            agreements: { ok: true, data: { agreements: [] } },
+            declinedSignups: [declined]
+        });
+
+        expectDeclined(html);
+        expect(viewAll).toBe(true);
+    });
+
+    it('still shows a permanent grant when the agreements cannot be read', async () => {
+        const { html } = await withGrant({ agreements: { ok: false } });
+
+        expect(html).toContain('Regalado');
+    });
+
+    it('shows a declined signup, never «free», when the agreements cannot be read', async () => {
+        listMine.mockResolvedValue({
+            ok: true,
+            data: { subscriptions: [], declinedSignups: [declined] }
+        });
+        agreementsMine.mockResolvedValue({ ok: false });
+
+        const result = await resolvePlanStat({
+            stats: { plan: null, activeSubscriptionsCount: 0, subscriptions: [] } as never,
+            planNames: {},
+            locale: 'es',
+            t
+        });
+
+        expectDeclined(
+            renderToStaticMarkup(createElement(Fragment, null, result?.stat.value as never))
+        );
+    });
+
+    it.each([
+        ['SUSPENDED', 'suspendedStatus', null],
+        ['PENDING_AUTHORIZATION', 'pendingAuthorizationStatus', 'pendingAuthorizationAction']
+    ])('keeps the %s state of a subscription next to it', async (status, label, action) => {
+        const { html } = await card('ACTIVE', [held(status)]);
+
+        const text = (key: string) =>
+            renderToStaticMarkup(
+                createElement(Fragment, null, t(`account.pages.dashboard.stats.${key}` as never))
+            );
+        expect(html).toContain(`Posada · ${text(label)}`);
+        if (action) expect(html).toContain(text(action));
+    });
+
+    it('does not list a plan-change checkout as a second subscription', async () => {
+        const { html } = await card('ACTIVE', [
+            held('PENDING_AUTHORIZATION', { predecessorId: 's0' })
+        ]);
+
+        expect(html).not.toContain('Posada');
+    });
+
+    async function unread(stats: Record<string, unknown>) {
+        listMine.mockResolvedValue({ ok: true, data: { subscriptions: [] } });
+        agreementsMine.mockResolvedValue({ ok: false });
+        return resolvePlanStat({
+            stats: { plan: null, activeSubscriptionsCount: 0, ...stats } as never,
+            planNames: {},
+            locale: 'es',
+            t
+        });
+    }
+
+    it('says nothing, never «free», when the agreements cannot be read', async () => {
+        expect(await unread({ subscriptions: [] })).toBeNull();
+    });
+
+    it('still shows the subscriptions when the agreements cannot be read', async () => {
+        const row = { slug: 'x', name: 'Posada', status: 'ACTIVE', vertical: 'accommodation' };
+
+        const result = await unread({
+            plan: row,
+            activeSubscriptionsCount: 1,
+            subscriptions: [row]
+        });
+
+        expect(result?.stat.value).toBe('Posada');
     });
 });

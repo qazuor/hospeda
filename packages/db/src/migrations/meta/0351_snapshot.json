@@ -1,6 +1,6 @@
 {
-  "id": "ee175a5f-662a-41ec-8612-d7761b29d1c7",
-  "prevId": "7dcb50ed-0cdd-4698-968e-93c3a6b22715",
+  "id": "77330a6d-2cbf-418a-b2ad-438630776408",
+  "prevId": "d4b1fb12-7090-413b-bab7-8ba91d0099de",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2389,6 +2389,26 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "event_scope": {
+          "name": "event_scope",
+          "type": "calendar_event_scope_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ALL'"
+        },
+        "external_calendar_name": {
+          "name": "external_calendar_name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_error_kind": {
+          "name": "last_error_kind",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -50867,7 +50887,6 @@
         "billing.pauseSubscription",
         "billing.changeSubscriptionPlan",
         "billing.manageReferrals",
-        "billing.manageAgreements",
         "commercialProposal.manage",
         "user.update.self",
         "ai.settings.manage",
@@ -51502,6 +51521,14 @@
       "values": [
         "visible",
         "archived"
+      ]
+    },
+    "public.calendar_event_scope_enum": {
+      "name": "calendar_event_scope_enum",
+      "schema": "public",
+      "values": [
+        "ALL",
+        "BUSY_ONLY"
       ]
     }
   },

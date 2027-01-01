@@ -1,6 +1,6 @@
 import type { DirectEmailMessage, DirectEmailMessageListItem } from '@repo/schemas';
 import { DirectEmailRecipientStatusEnum } from '@repo/schemas';
-import { and, count, desc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, isNull } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { getDb } from '../../client.ts';
 import { directEmailMessages } from '../../schemas/direct-email/direct_email_message.dbschema.ts';
@@ -123,10 +123,12 @@ export class DirectEmailMessageModel extends BaseModelImpl<DirectEmailMessage> {
                 db
                     .select({
                         message: HISTORY_COLUMNS,
-                        recipientCount: sql<number>`(
-                            select count(*)::int from ${directEmailRecipients}
-                            where ${directEmailRecipients.messageId} = ${directEmailMessages.id}
-                        )`
+                        // `$count` keeps the table names. A plain sql`` loses them in a select
+                        // from one table, so `id` meant the recipient's (HOS-4606).
+                        recipientCount: db.$count(
+                            directEmailRecipients,
+                            eq(directEmailRecipients.messageId, directEmailMessages.id)
+                        )
                     })
                     .from(directEmailMessages)
                     .where(where)

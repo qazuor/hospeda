@@ -116,9 +116,15 @@ export {
     type AbandonAgreementVersionResult,
     abandonAgreementVersion
 } from './billing/agreement/abandon-agreement-version.service.ts';
+export { readAgreementContinuationPreview } from './billing/agreement/agreement-continuation-preview.service';
 export type { AgreementResponsePorts } from './billing/agreement/agreement-customer-response';
 export type { AgreementExitStatus } from './billing/agreement/agreement-exit';
 export { readAgreementPublicationBlock } from './billing/agreement/agreement-publication-policy';
+export {
+    AGREEMENT_READY_TEMPLATE,
+    hasAgreementReadyCoverageGap,
+    isAgreementReadyNoticeCurrent
+} from './billing/agreement/agreement-ready-notice';
 export { AgreementVersionRaceError } from './billing/agreement/agreement-version-race-error.ts';
 export {
     type ApplyAgreementVersionResult,
@@ -128,6 +134,10 @@ export {
     type ContinueWithoutAgreementPorts,
     continueWithoutAgreement
 } from './billing/agreement/continue-without-agreement.service';
+export {
+    endAgreement,
+    previewAgreementEndModes
+} from './billing/agreement/end-agreement.service';
 export { failAgreementVersionInTx } from './billing/agreement/fail-agreement-version.ts';
 export {
     AGREEMENT_LINK_NO_LONGER_VALID,
@@ -242,7 +252,14 @@ export {
 export { lockCustomerRow } from './billing/agreement/lock-customer-row';
 export { promoteAgreementVersionInTx } from './billing/agreement/promote-agreement-version.ts';
 export { readAgreementOpenInstallment } from './billing/agreement/read-agreement-open-installment.ts';
+export { acknowledgeAgreementWelcome } from './billing/agreement/read-agreement-welcome.service';
+export type {
+    AgreementTitleStatus,
+    OwnAgreementTitle
+} from './billing/agreement/read-own-agreement-titles';
+export { readOwnAgreementTitles } from './billing/agreement/read-own-agreement-titles';
 export { recordAgreementInterest } from './billing/agreement/record-agreement-interest.service';
+export { reevaluateAgreementReadiness } from './billing/agreement/reevaluate-agreement-readiness.service';
 export { requestAgreementAdjustment } from './billing/agreement/request-agreement-adjustment.service';
 export {
     resolveAgreementPayer,
@@ -592,6 +609,8 @@ export { computeReviewAverageRating } from './destinationReview/destinationRevie
 export * from './destinationReview/destinationReview.service';
 export type { DestinationReviewHookState } from './destinationReview/destinationReview.types';
 export * from './direct-email';
+// The admin reference of a subscription, by person and plan (HOS-4573)
+export { buildSubscriptionEntityRef } from './entity-ref/subscription-entity-ref.js';
 export * from './entityComment/entityComment.service';
 export * from './entityInteraction/index.js';
 export * from './entityView/index.js';

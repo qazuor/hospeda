@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, or } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import {
     agreements,
@@ -6,6 +6,7 @@ import {
     agreementVersionLines,
     agreementVersions
 } from '../../schemas/vertical/agreement.dbschema.ts';
+import { agreementResponseStates } from '../../schemas/vertical/agreement-response.dbschema.ts';
 import { idempotencyKeys } from '../../schemas/vertical/idempotency-key.dbschema.ts';
 import { plans, planVersions } from '../../schemas/vertical/plan-catalog.dbschema.ts';
 import {
@@ -24,6 +25,22 @@ export async function readOwnAgreementRows(input: {
     readonly tx?: DrizzleClient;
 }) {
     const db = input.tx ?? getDb();
+    // An offer withdrawn while a preapproval may still charge stays visible until that is over.
+    const closing = and(
+        eq(agreements.status, 'WITHDRAWN'),
+        exists(
+            db
+                .select({ id: agreementResponseStates.agreementVersionId })
+                .from(agreementResponseStates)
+                .where(
+                    and(
+                        eq(agreementResponseStates.agreementVersionId, agreementVersions.id),
+                        isNotNull(agreementResponseStates.exitRequestedAt),
+                        isNull(agreementResponseStates.exitCompletedAt)
+                    )
+                )
+        )
+    );
     const entries = await db
         .select({ agreement: agreements, version: agreementVersions, payer: subscriptions })
         .from(agreements)
@@ -33,7 +50,8 @@ export async function readOwnAgreementRows(input: {
                 eq(agreementVersions.agreementId, agreements.id),
                 or(
                     and(eq(agreements.status, 'OFFERED'), eq(agreementVersions.status, 'OFFERED')),
-                    and(eq(agreements.status, 'ACTIVE'), eq(agreementVersions.status, 'ACTIVE'))
+                    and(eq(agreements.status, 'ACTIVE'), eq(agreementVersions.status, 'ACTIVE')),
+                    closing
                 )
             )
         )
@@ -50,7 +68,8 @@ export async function readOwnAgreementRows(input: {
                 eq(agreements.customerUserId, input.userId),
                 or(
                     eq(agreements.status, 'OFFERED'),
-                    and(eq(agreements.status, 'ACTIVE'), isNotNull(subscriptions.id))
+                    and(eq(agreements.status, 'ACTIVE'), isNotNull(subscriptions.id)),
+                    eq(agreements.status, 'WITHDRAWN')
                 )
             )
         )
@@ -63,7 +82,8 @@ export async function readOwnAgreementRows(input: {
             versionId: agreementVersionLines.agreementVersionId,
             vertical: agreementVersionLines.vertical,
             planVersionId: agreementVersionLines.planVersionId,
-            planName: plans.name
+            planName: plans.name,
+            planSlug: plans.slug
         })
         .from(agreementVersionLines)
         .innerJoin(planVersions, eq(planVersions.id, agreementVersionLines.planVersionId))

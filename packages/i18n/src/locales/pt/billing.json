@@ -1355,7 +1355,16 @@
             "title": "Plano acordado",
             "CARD": "Cartão",
             "MANUAL": "Transferência",
-            "availableAfter": "Disponível após {{date}}"
+            "availableAfter": "Disponível após {{date}}",
+            "waitingGap": "Se você tem um plano vigente, a partir do momento em que ele terminar e até você ativar este acordo você não terá os benefícios desse plano: não há dias de carência."
+        },
+        "welcome": {
+            "title": "Seu acordo está ativo",
+            "published": "Já publicado",
+            "add": "Adicionar {{vertical}}",
+            "complete": "Concluir o cadastro de {{vertical}}: {{name}}",
+            "tourist": "Usar seus benefícios",
+            "partner": "Completar seu perfil de parceiro"
         },
         "card": {
             "OFFERED": "Seu plano acordado está pronto para autorizar",
@@ -1363,10 +1372,13 @@
             "CHECKOUT_PENDING": "Conclua a autorização no Mercado Pago",
             "MANUAL_PAYMENT_DUE": "Você tem uma parcela a pagar",
             "MANUAL_OFFER_EXPIRED": "O prazo para pagar terminou. Fale com a Hospeda para continuar.",
+            "OFFER_EXPIRED": "O prazo para ativar este acordo terminou. Fale com a Hospeda para continuar.",
             "ACTIVE": "Seu plano acordado está ativo",
             "GRACE_PERIOD": "Você tem um pagamento pendente",
             "SUSPENDED": "Seu plano acordado está suspenso",
             "CANCEL_SCHEDULED": "Seu plano acordado tem uma data de encerramento",
+            "WAITING_FOR_TITLES": "Você ainda não pode ativar este acordo",
+            "CLOSING": "Estamos encerrando a tentativa de pagamento. Quando terminar, você poderá continuar pela Minha conta.",
             "PENDING_PRICE": "Estamos confirmando o novo preço do seu acordo"
         },
         "link": {

@@ -16,6 +16,7 @@ import { agreementFixtureNow } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { capAt, ordinary } from './support/agreement-dry-run-fixtures.js';
 import {
+    closeLeftoverOffers,
     day,
     endTitle,
     jobFor,
@@ -36,7 +37,10 @@ import { seedPermanentGrant } from './support/permanent-grant-fixtures.js';
 import { noTouristVip } from './support/tourist-vip.js';
 
 const customers: string[] = [];
-beforeAll(seedBillingDeadlines);
+beforeAll(async () => {
+    await seedBillingDeadlines();
+    await closeLeftoverOffers();
+});
 afterEach(async () => {
     vi.restoreAllMocks();
     // Revoked, not deleted: the grant rows of these throwaway users stay.

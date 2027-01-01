@@ -175,7 +175,7 @@
         "AGREEMENT_RESPONSE_REQUIRED": "Tenés una propuesta sin responder. Antes de publicar algo que todavía no tenés cubierto, elegí cómo seguir desde Mi cuenta. Lo que ya tenés cubierto sigue igual.",
         "AGREEMENT_RESPONSE_CONFLICT": "Este pedido ya se envió con otro texto. Recargá la página antes de enviarlo de nuevo.",
         "AGREEMENT_OFFER_EXPIRED": "La propuesta venció. Recargá la página para ver cómo seguir.",
-        "AGREEMENT_RESPONSE_CLOSING": "Estamos cerrando el intento de pago. Te avisamos cuando puedas continuar.",
+        "AGREEMENT_RESPONSE_CLOSING": "Estamos cerrando el intento de pago. Cuando termine vas a poder continuar desde Mi cuenta.",
         "PROMO_CODE_NOT_FOUND": "No encontramos ese código.",
         "PROMO_CODE_NOT_A_TRIAL_EXTENSION": "Este código no extiende una prueba gratis.",
         "PROMO_CODE_NOT_FOR_VERTICAL": "Este código no está disponible para esta vertical.",

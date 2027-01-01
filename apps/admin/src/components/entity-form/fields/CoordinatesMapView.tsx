@@ -87,6 +87,13 @@ export function CoordinatesMapView({
         onMoveRef.current = onMove;
     }, [onMove]);
 
+    // The click handler is registered once at mount, so it reads the latest
+    // `disabled` through a ref: a disabled map must not drop the pin (HOS-4569).
+    const disabledRef = React.useRef(disabled);
+    React.useEffect(() => {
+        disabledRef.current = disabled;
+    }, [disabled]);
+
     const hasValue = lat !== null && lng !== null;
     const initialCenter = hasValue ? [lat, lng] : [fallbackCenter.lat, fallbackCenter.lng];
     const initialZoom = hasValue ? zoomFilled : zoomEmpty;
@@ -130,6 +137,7 @@ export function CoordinatesMapView({
         L.tileLayer(url, { attribution, maxZoom: 19 }).addTo(map);
 
         map.on('click', (e: L.LeafletMouseEvent) => {
+            if (disabledRef.current) return;
             onMoveRef.current(e.latlng.lat, e.latlng.lng);
         });
 
@@ -212,6 +220,8 @@ export function CoordinatesMapView({
             map.boxZoom.enable();
             map.keyboard.enable();
             tap?.enable();
+            // The zoom control was removed on disable; bring it back.
+            map.zoomControl?.addTo(map);
             if (markerRef.current) markerRef.current.dragging?.enable();
         }
     }, [disabled]);

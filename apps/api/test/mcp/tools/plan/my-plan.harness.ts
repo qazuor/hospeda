@@ -5,7 +5,7 @@
  * `includes` exactly as it would in production (AC-C14).
  *
  * The suites mock these modules with the `mocks` below:
- * - `@repo/service-core` → `readOwnPlanState`;
+ * - `@repo/service-core` → `readOwnPlanState`, `readOwnAgreementTitles`;
  * - `services/billing-addon/owner-recurring-addons.service` → `readOwnerAddonHoldings`;
  * - `services/listing-notices/listing-notices.service` → `readTrialSummary`, `readOwnTrialPlan`;
  * - `services/plan-catalog/plan-of-version.service` → `readPlanOfVersion`;
@@ -34,6 +34,7 @@ export const context = { channel: 'mcp' } as const;
 
 export const mocks = {
     readOwnPlanState: vi.fn(),
+    readOwnAgreementTitles: vi.fn(),
     readOwnerAddonHoldings: vi.fn(),
     readTrialSummary: vi.fn(),
     readOwnTrialPlan: vi.fn(),
@@ -273,6 +274,7 @@ export function resetWorld(): void {
     catalog.clear();
     coverageByVertical.clear();
     extraSources.clear();
+    mocks.readOwnAgreementTitles.mockReset().mockResolvedValue({ titles: [] });
     mocks.readOwnPlanState.mockReset().mockResolvedValue({
         subscriptions: [],
         deferredCourtesies: []

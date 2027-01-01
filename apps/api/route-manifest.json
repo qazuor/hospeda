@@ -1207,6 +1207,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/admin/direct-emails/group"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/admin/direct-emails/preview"
         },
         {
@@ -3602,12 +3606,20 @@
             "path": "/api/v1/protected/billing/agreements/:agreementId/authorize"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/billing/agreements/:agreementId/continuation-preview"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/billing/agreements/:agreementId/continue-without"
         },
         {
             "method": "POST",
             "path": "/api/v1/protected/billing/agreements/:agreementId/interest"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/billing/agreements/:agreementId/welcome-seen"
         },
         {
             "method": "GET",

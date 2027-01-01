@@ -3,6 +3,11 @@
  * so the early-hydrating menu islands do not pull the protected API client.
  */
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
+import {
+    type AgreementTitle,
+    agreementGivesService,
+    readAgreementTitles
+} from '@/lib/billing/agreement-titles';
 import { readTouristCatalog } from '@/lib/billing/gate-plan-names';
 import { resolvePaidBenefit, touristBadgeCatalog } from '@/lib/billing/plan-badge';
 import { resolveTouristVipBenefitKeys } from '@/lib/billing/tourist-vip-benefits';
@@ -31,28 +36,46 @@ const isBusinessVertical = (vertical: string): vertical is MenuBusinessPlan['ver
     BUSINESS_VERTICALS.includes(vertical);
 
 /** The business plans that give service today: a customer pause or a suspension gives none. */
-function businessPlansOf(mine: OwnSubscriptionsRead | null): readonly MenuBusinessPlan[] {
-    if (!mine?.ok) return [];
+function businessPlansOf(
+    mine: OwnSubscriptionsRead | null,
+    agreed: readonly AgreementTitle[]
+): readonly MenuBusinessPlan[] {
+    const fromAgreements = agreed
+        .filter(agreementGivesService)
+        .flatMap(({ vertical, planName }) =>
+            isBusinessVertical(vertical) ? [{ vertical, name: planName }] : []
+        );
+    if (!mine?.ok) return fromAgreements;
     const inForce = mine.data.subscriptions.filter(
         (row) =>
             ['ACTIVE', 'CANCEL_SCHEDULED', 'GRACE_PERIOD'].includes(row.status) ||
             (row.status === 'PAUSED' && row.pause?.reason === 'COURTESY')
     );
-    return [...inForce, ...(mine.data.permanentGrants ?? [])].flatMap(({ vertical, plan }) =>
+    const held = [...inForce, ...(mine.data.permanentGrants ?? [])].flatMap(({ vertical, plan }) =>
         isBusinessVertical(vertical) ? [{ vertical, name: plan.name }] : []
     );
+    return [...held, ...fromAgreements];
 }
 
 /** Read the signed-in account's plans for the navigation menu: tourist line and business plans. */
 export async function readMenuPlan(): Promise<MenuPlan | null> {
-    const [result, situation, mine] = await Promise.all([
+    const [result, situation, mine, agreed] = await Promise.all([
         readTouristCatalog(),
         billingSubscriptionApi.pricingSituation({ vertical: 'tourist', cookieHeader: undefined }),
-        billingSubscriptionApi.listMine({}).catch(() => null)
+        billingSubscriptionApi.listMine({}).catch(() => null),
+        readAgreementTitles()
     ]);
-    const plan = resolveTouristPlan({ result, situation, mine });
+    const titles = agreed ?? [];
+    const plan = resolveTouristPlan({ result, situation, mine, agreed: titles });
+    const businessPlans = businessPlansOf(mine, titles);
+    // Unread agreements: never claim the free floor nor offer a purchase. Paid business
+    // plans are still named (the empty name is not printed next to them).
+    if (agreed === null && !plan?.paid) {
+        return businessPlans.length > 0
+            ? { name: '', paid: false, until: null, upgrade: null, businessPlans }
+            : null;
+    }
     if (!plan) return null;
-    const businessPlans = businessPlansOf(mine);
     return businessPlans.length > 0 ? { ...plan, businessPlans } : plan;
 }
 
@@ -60,11 +83,13 @@ export async function readMenuPlan(): Promise<MenuPlan | null> {
 function resolveTouristPlan({
     result,
     situation,
-    mine
+    mine,
+    agreed
 }: {
     readonly result: Awaited<ReturnType<typeof readTouristCatalog>>;
     readonly situation: Awaited<ReturnType<typeof billingSubscriptionApi.pricingSituation>>;
     readonly mine: OwnSubscriptionsRead | null;
+    readonly agreed: readonly AgreementTitle[];
 }): MenuPlan | null {
     if (!situation.ok) return null;
     const { floor, plans } = touristBadgeCatalog({ result });
@@ -94,8 +119,21 @@ function resolveTouristPlan({
             upgrade: null
         };
     }
-    // HOS-3443: a live agreement has no menu line yet; the agreed plan name arrives in A5.10.
-    if (state.situation === 'AGREEMENT') return null;
+    if (state.situation === 'AGREEMENT') {
+        // HOS-3460: the agreed plan by its private name, never an upgrade offer. Nothing is
+        // claimed before activation, while suspended or when the agreement cannot be read.
+        const held = agreed.find((title) => title.vertical === 'tourist');
+        if (!held || !agreementGivesService(held)) return null;
+        return {
+            name: held.planName,
+            paid: true,
+            until:
+                held.status === 'CANCEL_SCHEDULED'
+                    ? held.serviceEndsAt
+                    : (held.nextCharge?.at ?? null),
+            upgrade: null
+        };
+    }
     if (state.situation !== 'CHECKOUT' && state.situation !== 'NO_PLANS') return null;
     const upgrade =
         state.situation === 'CHECKOUT'

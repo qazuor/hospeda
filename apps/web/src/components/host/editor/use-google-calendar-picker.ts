@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useState } from 'react';
-import type { GoogleCalendarOption } from '@/lib/api/endpoints-protected';
+import type { CalendarEventScope, GoogleCalendarOption } from '@/lib/api/endpoints-protected';
 import { accommodationCalendarSyncApi } from '@/lib/api/endpoints-protected';
 import type { TranslationFn } from '@/lib/i18n';
 import { webLogger } from '@/lib/logger';
@@ -29,9 +29,17 @@ export interface UseGoogleCalendarPickerResult {
     readonly isLoading: boolean;
     readonly isSaving: boolean;
     readonly calendars: readonly GoogleCalendarOption[];
-    /** The calendar currently highlighted (primary preselected on first open). */
+    /**
+     * The calendar currently highlighted: the stored one, else the primary, and
+     * nothing when the stored one is no longer listed.
+     */
     readonly draftId: string | null;
     readonly error: string | null;
+    /** The stored calendar is no longer in the account (HOS-4604). */
+    readonly isStoredMissing: boolean;
+    /** The event scope the host picked, `null` while the stored one is untouched. */
+    readonly draftScope: CalendarEventScope | null;
+    readonly selectScope: (scope: CalendarEventScope) => void;
     readonly open: () => Promise<void>;
     readonly close: () => void;
     readonly select: (calendarId: string) => void;
@@ -50,16 +58,25 @@ export function useGoogleCalendarPicker({
     const [calendars, setCalendars] = useState<readonly GoogleCalendarOption[]>([]);
     const [draftId, setDraftId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [draftScope, setDraftScope] = useState<CalendarEventScope | null>(null);
+    const [isStoredMissing, setIsStoredMissing] = useState(false);
 
     const open = useCallback(async () => {
         setIsOpen(true);
         setIsLoading(true);
         setError(null);
+        setDraftScope(null);
+        setIsStoredMissing(false);
         const result = await accommodationCalendarSyncApi.googleCalendars({ id: accommodationId });
         if (result.ok) {
             const list = result.data.calendars;
             setCalendars(list);
-            setDraftId(result.data.selectedCalendarId ?? list.find((c) => c.primary)?.id ?? null);
+            const missing = result.data.storedCalendarMissing === true;
+            const primaryId = list.find((c) => c.primary)?.id ?? null;
+            setIsStoredMissing(missing);
+            // HOS-4604: preselecting the primary here would let a save switch
+            // calendars (and purge) without the host having chosen it.
+            setDraftId(result.data.selectedCalendarId ?? (missing ? null : primaryId));
         } else {
             webLogger.warn('[GoogleCalendarPicker] list failed:', result.error);
             setCalendars([]);
@@ -84,7 +101,8 @@ export function useGoogleCalendarPicker({
         setError(null);
         const result = await accommodationCalendarSyncApi.selectGoogleCalendar({
             id: accommodationId,
-            calendarId: draftId
+            calendarId: draftId,
+            ...(draftScope === null ? {} : { eventScope: draftScope })
         });
         if (!result.ok) {
             webLogger.warn('[GoogleCalendarPicker] select failed:', result.error);
@@ -112,7 +130,7 @@ export function useGoogleCalendarPicker({
         }
         setIsOpen(false);
         await onSaved();
-    }, [accommodationId, draftId, onSaved, t]);
+    }, [accommodationId, draftId, draftScope, onSaved, t]);
 
     return {
         isOpen,
@@ -121,6 +139,9 @@ export function useGoogleCalendarPicker({
         calendars,
         draftId,
         error,
+        isStoredMissing,
+        draftScope,
+        selectScope: setDraftScope,
         open,
         close,
         select: setDraftId,

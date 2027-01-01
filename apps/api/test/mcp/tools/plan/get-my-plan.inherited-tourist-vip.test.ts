@@ -30,7 +30,8 @@ import {
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
-    readOwnPlanState: (...args: unknown[]) => mocks.readOwnPlanState(...args)
+    readOwnPlanState: (...args: unknown[]) => mocks.readOwnPlanState(...args),
+    readOwnAgreementTitles: (...args: unknown[]) => mocks.readOwnAgreementTitles(...args)
 }));
 vi.mock('../../../../src/services/billing-addon/owner-recurring-addons.service', () => ({
     readOwnerAddonHoldings: (...args: unknown[]) => mocks.readOwnerAddonHoldings(...args)

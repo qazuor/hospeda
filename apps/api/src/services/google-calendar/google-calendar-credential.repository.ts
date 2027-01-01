@@ -30,7 +30,7 @@
  */
 
 import { accommodationCalendarSyncModel } from '@repo/db';
-import { OccupancySourceEnum } from '@repo/schemas';
+import { CalendarEventScopeEnum, OccupancySourceEnum } from '@repo/schemas';
 import { decryptSecret, encryptSecret } from '../../utils/oauth-vault.js';
 
 /** The `provider` value for all Google Calendar connection rows. */
@@ -56,6 +56,8 @@ export interface GoogleCredential {
     readonly expiresAt: Date | null;
     /** The external Google Calendar id (e.g. `'primary'`), or `null` before first connect. */
     readonly externalCalendarId: string | null;
+    /** Which events block days (HOS-4604). */
+    readonly eventScope: CalendarEventScopeEnum;
     /** The Google Calendar incremental sync token (`nextSyncToken`), or `null` before first sync. */
     readonly syncToken: string | null;
     /** Whether this connection is currently active. */
@@ -158,6 +160,7 @@ export async function getGoogleCredential(params: {
         refreshToken,
         expiresAt: row.tokenExpiresAt ?? null,
         externalCalendarId: row.externalCalendarId ?? null,
+        eventScope: row.eventScope ?? CalendarEventScopeEnum.ALL,
         syncToken: row.syncToken ?? null,
         isActive: row.isActive,
         createdById: row.createdById

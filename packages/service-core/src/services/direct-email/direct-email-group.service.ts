@@ -20,6 +20,7 @@ import type {
     SendDirectEmailGroupResponse
 } from '@repo/schemas';
 import {
+    DIRECT_EMAIL_AUDIENCE_CHANGED_REASON,
     DIRECT_EMAIL_GROUP_MAX_RECIPIENTS,
     DirectEmailGroupRecipientSearchSchema,
     SendDirectEmailGroupRequestSchema,
@@ -66,6 +67,12 @@ export interface DirectEmailGroupServiceOptions {
     readonly messageModel?: DirectEmailMessageModel;
     readonly recipientModel?: DirectEmailRecipientModel;
     readonly groupSendModel?: DirectEmailGroupSendModel;
+}
+
+/** A group send waiting in the queue. */
+export interface EnqueuedDirectEmailGroup extends SendDirectEmailGroupResponse {
+    /** `true` when a repeated key answered the send it had already created. */
+    readonly isReplay: boolean;
 }
 
 /** Page of the people of a group send. */
@@ -131,13 +138,13 @@ export class DirectEmailGroupService extends BaseService {
      * @param actor - The admin actor (its email becomes Reply-To, its name the From name)
      * @param input - Group, content, and the count and revision of the preview they saw
      * @param ctx - Optional service context
-     * @returns The message id and how many people it reaches
+     * @returns The message id, how many people it reaches and whether it already existed
      */
     public async enqueue(
         actor: Actor,
         input: z.input<typeof SendDirectEmailGroupRequestSchema>,
         ctx?: ServiceContext
-    ): Promise<ServiceOutput<SendDirectEmailGroupResponse>> {
+    ): Promise<ServiceOutput<EnqueuedDirectEmailGroup>> {
         return this.runWithLoggingAndValidation({
             methodName: 'enqueue',
             input: { actor, ...input },
@@ -198,7 +205,7 @@ export class DirectEmailGroupService extends BaseService {
                             ServiceErrorCode.ALREADY_EXISTS,
                             'The people in the group changed since the preview.',
                             details,
-                            'DIRECT_EMAIL_AUDIENCE_CHANGED'
+                            DIRECT_EMAIL_AUDIENCE_CHANGED_REASON
                         )
                     );
                 }
@@ -226,7 +233,7 @@ export class DirectEmailGroupService extends BaseService {
                         })),
                         tx
                     });
-                    return { messageId: id, total };
+                    return { messageId: id, total, isReplay: false };
                 } catch (error) {
                     const cause = extractPostgresErrorCause(error);
                     if (cause?.code !== '23505' || !REPEATED_SEND_INDEXES.has(cause.constraint)) {
@@ -355,7 +362,7 @@ export class DirectEmailGroupService extends BaseService {
         readonly actor: Actor;
         readonly request: z.infer<typeof SendDirectEmailGroupRequestSchema>;
         readonly tx: ServiceContext['tx'];
-    }): Promise<SendDirectEmailGroupResponse | null> {
+    }): Promise<EnqueuedDirectEmailGroup | null> {
         const { actor, request, tx } = input;
         const existing = await this.messageModel.findSendIdentity({
             idempotencyKey: request.idempotencyKey,
@@ -375,6 +382,6 @@ export class DirectEmailGroupService extends BaseService {
                 'DIRECT_EMAIL_IDEMPOTENCY_KEY_CONFLICT'
             );
         }
-        return { messageId: existing.id, total: existing.audienceTotal ?? 0 };
+        return { messageId: existing.id, total: existing.audienceTotal ?? 0, isReplay: true };
     }
 }

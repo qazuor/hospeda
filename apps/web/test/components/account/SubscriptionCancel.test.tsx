@@ -358,6 +358,40 @@ describe('SubscriptionCancel island', () => {
         ).toBeInTheDocument();
     });
 
+    it('HOS-3461 words the agreement refusal of a cancellation', async () => {
+        vi.mocked(billingSubscriptionApi.cancellationPreview).mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptionId: id,
+                vertical: 'accommodation',
+                paymentMethod: 'CARD',
+                origin: 'ACTIVE',
+                serviceEndsAt: '2026-11-05T03:00:00.000Z',
+                addons: []
+            }
+        } as never);
+        vi.mocked(billingSubscriptionApi.cancel).mockResolvedValue({
+            ok: false,
+            error: { status: 409, reason: 'AGREEMENT_CHILD_ACT_ON_PAYER' }
+        } as never);
+        render(
+            <SubscriptionCancel
+                subscriptionId={id}
+                locale="es"
+                planName="Básico"
+                verticalLabel="Gastronomía"
+            />
+        );
+        fireEvent.click(screen.getByTestId('self-cancel-open'));
+        await screen.findByTestId('self-cancel-confirm');
+        fireEvent.click(screen.getByTestId('self-cancel-confirm'));
+        expect(
+            await screen.findByText(
+                'Esta opción forma parte de tu plan acordado. Gestioná el acuerdo completo.'
+            )
+        ).toBeInTheDocument();
+    });
+
     it('TEST:1762:4 names the subscription and ties the confirmation to its heading', async () => {
         // Arrange
         vi.mocked(billingSubscriptionApi.cancellationPreview).mockResolvedValue({

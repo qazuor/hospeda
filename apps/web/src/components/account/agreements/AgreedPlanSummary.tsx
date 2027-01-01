@@ -44,7 +44,9 @@ export function AgreedPlanSummary({
                 }
                 priceLabel={t('account.subscription.mine.facts.price')}
                 price={
-                    state === 'MANUAL_OFFER_EXPIRED' ? undefined : money(entry.version.amountMinor)
+                    state === 'MANUAL_OFFER_EXPIRED' || state === 'OFFER_EXPIRED'
+                        ? undefined
+                        : money(entry.version.amountMinor)
                 }
                 scope={`${t(`billing.common.${entry.version.cycle}`)} · ${t(`billing.agreements.summary.${entry.version.paymentMethod}`)}`}
             >
@@ -92,6 +94,9 @@ export function AgreedPlanSummary({
                             {t('billing.agreements.card.PENDING_PRICE')}:{' '}
                             {money(entry.pendingVersion.amountMinor)}
                         </p>
+                    )}
+                    {entry.status === 'OFFERED' && entry.responseState === 'WAITING_FOR_TITLES' && (
+                        <p>{t('billing.agreements.summary.waitingGap')}</p>
                     )}
                     {blocked && (
                         <div className={styles.details}>

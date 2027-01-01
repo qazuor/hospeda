@@ -227,7 +227,8 @@ describe('AC-19.7 an expired offer closes through the safe closure', () => {
 
         const result = await runAgreementConsistencyCheck(
             { now: day(20), dryRun: false },
-            { offerExit: o.ports }
+            // Another suite of this worker may leave a stale decrease behind, which needs its reads.
+            { offerExit: o.ports, providerReads: o.ports }
         );
 
         expect(result.offerExpiry?.agreementIds).toContain(o.agreementId);

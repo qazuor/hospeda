@@ -10,7 +10,14 @@ import type { OwnSubscriptionsResponseSchema } from '@repo/schemas';
 import type { z } from 'zod';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 
-type Row = z.infer<typeof OwnSubscriptionsResponseSchema>['subscriptions'][number];
+type Subscription = z.infer<typeof OwnSubscriptionsResponseSchema>['subscriptions'][number];
+
+/** What the line needs, from a subscription or from an agreed plan (HOS-3460). */
+type Row = Pick<Subscription, 'serviceEndsAt' | 'graceEndsAt'> & {
+    readonly vertical: string;
+    readonly status: string;
+    readonly nextCharge?: { readonly at: string } | null;
+};
 
 const DAY_MS = 86_400_000;
 
@@ -26,7 +33,7 @@ function daysUntil({ iso, now }: { readonly iso: string | null; readonly now: nu
  * (scheduled cancellation or grace period) or, when it renews, the next charge.
  * Prefers the accommodation subscription, then any.
  *
- * @param input.rows - The owner's own subscription rows.
+ * @param input.rows - The owner's own subscription rows and agreed plans.
  * @param input.locale - Active locale.
  * @param input.now - Injected current time (ms).
  * @returns The localized line, or `null` when no row carries a usable future date.

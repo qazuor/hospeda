@@ -9,6 +9,7 @@ const { SUBSCRIPTION_STATUSES } =
 
 const rowsRef: { current: unknown[] } = { current: [] };
 const inArraySpy = vi.fn();
+const neSpy = vi.fn();
 
 vi.mock('@repo/db', async () => {
     const { LIVE_SUBSCRIPTION_STATUSES } =
@@ -24,7 +25,10 @@ vi.mock('@repo/db', async () => {
         asc: (column: unknown) => column,
         eq: (...args: unknown[]) => args,
         isNull: (...args: unknown[]) => args,
-        ne: (...args: unknown[]) => args,
+        ne: (...args: unknown[]) => {
+            neSpy(...args);
+            return args;
+        },
         or: (...args: unknown[]) => args,
         inArray: (...args: unknown[]) => {
             inArraySpy(...args);
@@ -32,7 +36,13 @@ vi.mock('@repo/db', async () => {
         },
         plans: table,
         planVersions: table,
-        subscriptions: { ...table, status: 'status', class: 'class', userId: 'userId' }
+        subscriptions: {
+            ...table,
+            status: 'status',
+            class: 'class',
+            userId: 'userId',
+            paymentMethod: 'paymentMethod'
+        }
     };
 });
 
@@ -67,6 +77,7 @@ beforeEach(() => {
     rowsRef.current = [];
     candidatesRef.current = [];
     inArraySpy.mockClear();
+    neSpy.mockClear();
 });
 
 describe('readAccountPlanSummary', () => {
@@ -75,6 +86,14 @@ describe('readAccountPlanSummary', () => {
             (value) => !(SUBSCRIPTION_STATUSES as readonly string[]).includes(value)
         );
         expect(unknown).toEqual([]);
+    });
+
+    it('never lists an agreement child as an ordinary subscription (HOS-3460)', async () => {
+        // Act
+        await readAccountPlanSummary({ userId: 'u1', now: NOW });
+
+        // Assert
+        expect(neSpy).toHaveBeenCalledWith('paymentMethod', 'AGREEMENT');
     });
 
     it('counts a PAUSED principal as live (it is queried and accepted)', async () => {

@@ -8,6 +8,7 @@
 import { defineOutboxEntry } from '../define-entry.js';
 import type { EmailCatalogEntry } from '../types.js';
 import { AGREEMENT_SAMPLE } from './agreement-sample.js';
+import { OUTBOX_AGREEMENT_READY_ENTRIES } from './outbox-agreement-ready.js';
 import { OUTBOX_AGREEMENT_RESPONSE_ENTRIES } from './outbox-agreement-responses.js';
 
 const SUBSCRIPTION_ID = '00000000-0000-4000-8000-000000000211';
@@ -126,6 +127,7 @@ export const OUTBOX_BILLING_SIGNUP_ENTRIES: readonly EmailCatalogEntry[] = [
             }
         ]
     }),
+    ...OUTBOX_AGREEMENT_READY_ENTRIES,
     defineOutboxEntry({
         template: 'billing.signup-declined',
         name: 'Alta rechazada',

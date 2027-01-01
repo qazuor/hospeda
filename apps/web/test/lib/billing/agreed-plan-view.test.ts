@@ -68,4 +68,32 @@ describe('resolveAgreedPlanView', () => {
         entry.version.paymentMethod = 'MANUAL';
         expect(resolveAgreedPlanView(entry)).toBe(status);
     });
+
+    it('tells a waiting manual offer apart from a lapsed installment, and shows a closing one', () => {
+        const manual = agreementEntry().version;
+        const version = { ...manual, paymentMethod: 'MANUAL' as const };
+        const waiting = agreementEntry({ version, responseState: 'WAITING_FOR_TITLES' });
+
+        expect(resolveAgreedPlanView(waiting)).toBe('WAITING_FOR_TITLES');
+        expect(resolveAgreedPlanView({ ...waiting, installmentLapsed: true })).toBe(
+            'MANUAL_OFFER_EXPIRED'
+        );
+        expect(
+            resolveAgreedPlanView(agreementEntry({ status: 'WITHDRAWN', responseState: 'CLOSING' }))
+        ).toBe('CLOSING');
+    });
+
+    it('closes the payment door of a blocked manual offer and of an expired card offer', () => {
+        const version = { ...agreementEntry().version, paymentMethod: 'MANUAL' as const };
+        const blocked = agreementEntry({
+            version,
+            openInstallment: { ...openInstallment, first: true },
+            responseState: 'WAITING_FOR_TITLES'
+        });
+
+        expect(resolveAgreedPlanView(blocked)).toBe('WAITING_FOR_TITLES');
+        expect(resolveAgreedPlanView(agreementEntry({ responseState: 'EXPIRED' }))).toBe(
+            'OFFER_EXPIRED'
+        );
+    });
 });

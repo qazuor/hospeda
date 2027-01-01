@@ -13,6 +13,7 @@ import {
     agreementNoticeLinesWithComplements,
     agreementNoticeText
 } from './agreement-notice-copy.js';
+import { renderAgreementReady } from './agreement-ready-renderer.js';
 import type { OutboxMailRenderer } from './email-outbox-delivery.service.js';
 
 const civilDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -203,6 +204,7 @@ export function createBillingAgreementRenderers(input: {
         'billing.agreement-confirmed': ({ row }) =>
             renderAgreementConfirmed(row.payload, input.siteUrl),
         'billing.agreement-link-used': ({ row }) => renderAgreementLinkUsed(row.payload),
+        'billing.agreement-ready': ({ row }) => renderAgreementReady(row.payload, input.siteUrl),
         'billing.agreement-price-decreased': ({ row }) =>
             renderAgreementPriceDecreased(row.payload, input.siteUrl)
     };

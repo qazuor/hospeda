@@ -161,6 +161,53 @@ describe('continue without an agreement while an attempt is unresolved', () => {
     });
 });
 
+describe('the own read and the public link while an offer waits', () => {
+    it('projects the response only to its owner', async () => {
+        const f = await getDb().transaction((tx) => offered(tx));
+        const viewer = (id: string) =>
+            actorHeaders({ id, permissions: [PermissionEnum.BILLING_VIEW_OWN] });
+        const read = async (userId: string) =>
+            readResponse(
+                await app.request('/api/v1/protected/billing/agreements/mine', {
+                    headers: viewer(userId)
+                })
+            );
+        const own = await read(f.userId);
+        expect(own.status).toBe(200);
+        expect(own.body.data).toMatchObject({
+            agreements: [{ responseState: 'READY', canRespond: true, existingTitles: [] }]
+        });
+        const stranger = await read(crypto.randomUUID());
+        expect(stranger.body.data).toEqual({ agreements: [] });
+
+        const preview = (userId: string, versionId: string) =>
+            app.request(
+                `/api/v1/protected/billing/agreements/${f.agreementId}/continuation-preview?versionId=${versionId}`,
+                { headers: viewer(userId) }
+            );
+        const seen = await readResponse(await preview(f.userId, f.versionId));
+        expect(seen.status).toBe(200);
+        expect(seen.body.data).toMatchObject({ versionId: f.versionId, comparison: null });
+        expect((await preview(crypto.randomUUID(), f.versionId)).status).toBe(404);
+        expect((await preview(f.userId, crypto.randomUUID())).status).toBe(409);
+    });
+});
+
+describe('the welcome acknowledgement route', () => {
+    it('answers 409 before activation and 404 to another account', async () => {
+        const f = await getDb().transaction((tx) => offered(tx));
+        const post = (userId: string) =>
+            app.request(`/api/v1/protected/billing/agreements/${f.agreementId}/welcome-seen`, {
+                method: 'POST',
+                headers: actorHeaders({ id: userId }),
+                body: '{}'
+            });
+
+        expect((await post(f.userId)).status).toBe(409);
+        expect((await post(crypto.randomUUID())).status).toBe(404);
+    });
+});
+
 describe('who is told about a response', () => {
     async function account(effect?: 'grant' | 'deny') {
         const [row] = await getDb()

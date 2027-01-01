@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
+import { agreementRefusalKey } from '@/lib/billing/agreement-refusal';
 import { parsePausePreview, pauseDate } from '@/lib/billing/pause-offer';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
@@ -102,11 +103,13 @@ export function PauseOffer({
             )}
             {state === 'error' && (
                 <p role="alert">
-                    {errorReason && Object.hasOwn(PAUSE_REASON_KEYS, errorReason)
-                        ? t(
-                              `account.subscription.mine.pause.reason.${errorReason as keyof typeof PAUSE_REASON_KEYS}`
-                          )
-                        : t('account.subscription.mine.pause.error')}
+                    {agreementRefusalKey({ reason: errorReason })
+                        ? t(agreementRefusalKey({ reason: errorReason }) as string)
+                        : errorReason && Object.hasOwn(PAUSE_REASON_KEYS, errorReason)
+                          ? t(
+                                `account.subscription.mine.pause.reason.${errorReason as keyof typeof PAUSE_REASON_KEYS}`
+                            )
+                          : t('account.subscription.mine.pause.error')}
                 </p>
             )}
             {state === 'error' && back}
@@ -117,7 +120,8 @@ export function PauseOffer({
                               date: pauseDate(preview.courtesyEndsAt, locale)
                           })
                         : t(
-                              `account.subscription.mine.pause.reason.${Object.hasOwn(PAUSE_REASON_KEYS, preview.reason) ? (preview.reason as keyof typeof PAUSE_REASON_KEYS) : 'other'}`
+                              agreementRefusalKey({ reason: preview.reason }) ??
+                                  `account.subscription.mine.pause.reason.${Object.hasOwn(PAUSE_REASON_KEYS, preview.reason) ? (preview.reason as keyof typeof PAUSE_REASON_KEYS) : 'other'}`
                           )}
                 </p>
             )}

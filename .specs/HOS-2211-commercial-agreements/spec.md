@@ -2689,7 +2689,7 @@ to create forbidden `en/admin-*` or `pt/admin-*` files. Customer panels retain a
 | response.higherPrice | Con los planes públicos comparados pagarías {{amount}} más por {{cycle}}. | With the compared public plans, you would pay {{amount}} more per {{cycle}}. | Com os planos públicos comparados, você pagaria {{amount}} a mais por {{cycle}}. |
 | admin setting: linkExpiryDays | Vigencia del enlace y de la oferta (días) | Link and offer validity (days) | Validade do link e da oferta (dias) |
 | response.gap | Cuando termine tu plan actual, no habrá cobertura hasta que se active el acuerdo. | When your current plan ends, there is no coverage until the agreement activates. | Quando seu plano atual terminar, não haverá cobertura até o acordo ser ativado. |
-| response.closing | Estamos cerrando el intento de pago. Te avisamos cuando puedas continuar. | We are closing the payment attempt. We will let you know when you can continue. | Estamos encerrando a tentativa de pagamento. Avisaremos quando você puder continuar. |
+| response.closing | Estamos cerrando el intento de pago. Cuando termine vas a poder continuar desde Mi cuenta. | We are closing the payment attempt. Once it is done you can continue from My account. | Estamos encerrando a tentativa de pagamento. Quando terminar, você poderá continuar pela Minha conta. |
 | account claim pending proposal | Tenés una propuesta sin responder. Después de activar tu cuenta, entrá a Mi cuenta para elegir cómo seguir. Tus borradores esperan; no se inicia una prueba. | You have a proposal awaiting your response. After activating your account, open My account to choose how to continue. Your drafts stay pending; no trial starts. | Você tem uma proposta aguardando sua resposta. Após ativar sua conta, acesse Minha conta para escolher como continuar. Seus rascunhos ficam pendentes; nenhum teste é iniciado. |
 | ready email subject | Ya podés activar tu acuerdo | You can now activate your agreement | Você já pode ativar seu acordo |
 | welcome.title | Tu acuerdo está activo | Your agreement is active | Seu acordo está ativo |
@@ -2728,33 +2728,33 @@ already landed here. Coordinator integration of that dependency is an explicit g
 
 ### Data Model Changes
 
-Structural changes go in Drizzle migrations **0349** (private plans) and **0350** (agreements), both
-from `pnpm db:generate`. The new permission value goes in its own migration **0351** (pattern
+Structural changes go in Drizzle migrations **0350** (private plans) and **0351** (agreements), both
+from `pnpm db:generate`. The new permission value goes in its own migration **0352** (pattern
 `0223_hos1612_migrate_plan_permission.sql`: `ALTER TYPE ... ADD VALUE` cannot share a
-transaction with its use). The event of a charge that gave service goes in **0353** (0352 belongs to
+transaction with its use). The event of a charge that gave service goes in **0354** (0353 belongs to
 HOS-3250). Triggers go in extras **072-075**. The role grant goes in seed
 data-migration **0266** (pattern `0176-hos1612-migrate-plan-permission.ts`). These are the
 landed numbers.
 
 | Table | Change | Carril |
 |---|---|---|
-| `plan` | `visibility`, `origin_plan_id` + CHECKs + `uq_plan_id_visibility` | 0349 |
-| `plan_version` | `visibility` + composite FK + unique + rank index change | 0349 |
-| `private_plan_complement` | new | 0349 |
+| `plan` | `visibility`, `origin_plan_id` + CHECKs + `uq_plan_id_visibility` | 0350 |
+| `plan_version` | `visibility` + composite FK + unique + rank index change | 0350 |
+| `private_plan_complement` | new | 0350 |
 | `plan`, `plan_version` | visibility and origin immutable, origin always PUBLIC; `billing_option` insert refused on PRIVATE | extras 072 |
-| `agreement`, `agreement_version`, `agreement_version_line`, `agreement_version_item` | new | 0350 |
+| `agreement`, `agreement_version`, `agreement_version_line`, `agreement_version_item` | new | 0351 |
 | `private_plan_complement` | terms immutable | extras 073 |
 | `agreement_version`, `agreement_version_line`, `agreement_version_item` | terms immutable | extras 074 |
-| `agreement_link` | new | 0350 |
-| `subscription` | class `ACUERDO`, method `AGREEMENT`, `payer_subscription_id`, `agreement_version_id`, CHECKs, indexes | 0350 |
+| `agreement_link` | new | 0351 |
+| `subscription` | class `ACUERDO`, method `AGREEMENT`, `payer_subscription_id`, `agreement_version_id`, CHECKs, indexes | 0351 |
 | `subscription`, `provider_link` | agreement shape triggers | extras 075 |
-| `reconciliation_mark` | `ck_reconciliation_mark_reason` regenerated with MOT:25-29 (it is built from `RECONCILIATION_MARK_REASONS` through `quotedList`, `reconciliation-mark.dbschema.ts:52-55`, so `db:generate` emits the drop and re-add) | 0350 |
-| `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0350 |
-| `domain_event` | `DOMAIN_EVENT_TYPES` gains `agreement_payment.gave_service` (AC-5.8), CHECK regenerated | 0353 |
-| `permission_enum` | `billing.manageAgreements` | 0351 |
+| `reconciliation_mark` | `ck_reconciliation_mark_reason` regenerated with MOT:25-29 (it is built from `RECONCILIATION_MARK_REASONS` through `quotedList`, `reconciliation-mark.dbschema.ts:52-55`, so `db:generate` emits the drop and re-add) | 0351 |
+| `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0351 |
+| `domain_event` | `DOMAIN_EVENT_TYPES` gains `agreement_payment.gave_service` (AC-5.8), CHECK regenerated | 0354 |
+| `permission_enum` | `billing.manageAgreements` | 0352 |
 | `role_permission` | grant of `billing.manageAgreements` to SUPER_ADMIN only (D46) | seed 0266 |
-| `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0350 |
-| `integration_event`, `integration_client` | `integration_event_type_check` and `integration_client_event_types_check` regenerated with `agreement.version_changed` ("CRM feed (D41)") | 0350 |
+| `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0351 |
+| `integration_event`, `integration_client` | `integration_event_type_check` and `integration_client_event_types_check` regenerated with `agreement.version_changed` ("CRM feed (D41)") | 0351 |
 | `subscription`, `plan_version` | integration capture lists: `agreement_version_id` watched, `visibility` in the keys | extras 061 (edited) |
 | `plan_version_entitlement`, `plan_version_limit` | a PRIVATE version admits a signalled raise in place (D45) | extras 041 (edited) |
 | `platform_settings` | keys `billing.agreementDefaults`, `billing.manualPaymentInstructions` (rows written by the app) | none |
@@ -2979,7 +2979,7 @@ state machine and children never run it) and no pause (D15), so:
 - `ck_agreement_version_closed_at`: `(status IN ('SUPERSEDED','WITHDRAWN','FAILED','ENDED')) =
   (closed_at IS NOT NULL)`; `ck_agreement_version_activated_at`: `(status IN
   ('ACTIVE','SUPERSEDED','ENDED')) = (activated_at IS NOT NULL)` (`SUPERSEDED` and `ENDED` are
-  reached only from `ACTIVE`; `WITHDRAWN` and `FAILED` never were active). Both in 0350; they
+  reached only from `ACTIVE`; `WITHDRAWN` and `FAILED` never were active). Both in 0351; they
   pin the AV timestamp rule.
 - `uq_agreement_version_one_offered ... WHERE status = 'OFFERED'`,
   `uq_agreement_version_one_applying ... WHERE status = 'APPLYING'`,
@@ -3244,7 +3244,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   `admin-billing.reconciliationMarks.reasons.*` keys in `packages/i18n` es/en/pt) and the
   summary copy (`packages/notifications/src/templates/billing/reconciliation-summary-enrichment.ts:107`).
 - `packages/db/test/integration/reconciliation-mark-from-empty.test.ts:115` (CHECK literals
-  equal the list; passes once 0350 regenerates the CHECK) and
+  equal the list; passes once 0351 regenerates the CHECK) and
   `packages/service-core/test/services/billing/reconciliation/actionable-marks.test.ts:9`
   (`it.each` over the reasons, picks up the new ones).
 - The "MOT:1–MOT:24" docblocks (`reconciliation-mark.dbschema.ts:23`,
@@ -3254,7 +3254,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   requires catalog literals at every S14 call: the new call sites pass the literals.
 - `04-catalogos.md` gains MOT:25-29.
 
-**Migrations needed**: 0349, 0350, 0351, 0353, extras 072-075, seed 0266. The from-empty suites in
+**Migrations needed**: 0350, 0351, 0352, 0354, extras 072-075, seed 0266. The from-empty suites in
 `packages/db/test/integration/` (for example `migrate-from-scratch-single-transaction.test.ts`)
 build with all of them; `check-catalog-sql` (G18) stays green.
 
@@ -4067,7 +4067,7 @@ never AV5 without AV4 or AV9), and the flow answers as on a re-validation mismat
 their own rule: child UPDATEs inside the propagation MARK and never abort (propagation rule 1),
 and the funnel's payer UPDATE treats 0 rows as the resolved no-op (AC-5.7). Invariant: an
 `ACTIVE` agreement has exactly one `ACTIVE` version: at most one by
-`uq_agreement_version_one_active` (0350), at least one because AG2 commits with AV3, AV5 never
+`uq_agreement_version_one_active` (0351), at least one because AG2 commits with AV3, AV5 never
 commits without AV4 or AV9, and AG4 leaves `ACTIVE` together with AV8.
 
 #### Writers that must refuse an AGREEMENT child or the payer
@@ -5793,7 +5793,7 @@ raise. PUBLIC versions keep the rule they have, and adding an absent key needs n
 
 `propagateAdditionsToPrivatePlans` sets the signal to `private-plans:<launchKey>` and resets it to empty
 before returning. The function reads `plan_version.visibility`, so the edited file ships with migration
-0349 or later.
+0350 or later.
 
 #### Each path, and how a launch opts out
 
@@ -6781,7 +6781,7 @@ All new codes go to `apps/api/docs/error-contract.md`; a 4xx is never `INTERNAL_
 ### Permissions and administrative action
 
 - `PermissionEnum.BILLING_MANAGE_AGREEMENTS = 'billing.manageAgreements'` (camelCase family;
-  naming guard green); migration 0351 adds the enum value. `rolePermissions.seed.ts` and seed 0266
+  naming guard green); migration 0352 adds the enum value. `rolePermissions.seed.ts` and seed 0266
   grant it to SUPER_ADMIN only, as `0253-hos-3216-tracking-mode-permission.ts` does for another
   permission.
 - **Permission, never role (D46).** It is in NO SUPER_ADMIN-exclusive list, and neither is `ACC_28`
@@ -7177,10 +7177,10 @@ there. It is an operational gate the owner checks, not a CI check.
 
 ### Phase 1: Schema and private plans
 
-1. [ ] Migrations 0349 and 0350 (incl. `agreement_version.payment_method`, `agreement_version_item`,
+1. [ ] Migrations 0350 and 0351 (incl. `agreement_version.payment_method`, `agreement_version_item`,
    `private_plan_complement`, `plan.origin_plan_id`, `referral.first_charge_manual_payment_id` and
    `agreement_version.failed` in `DOMAIN_EVENT_TYPES`, and `agreement.version_changed` in the
-   integration event types, whose two CHECKs move with it), 0351,
+   integration event types, whose two CHECKs move with it), 0352,
    extras 072-075, seed 0266 + `rolePermissions.seed.ts`.
 2. [ ] `@repo/schemas`: enums, admin subscription schema (incl. `agreementId`, AC-10.1),
    the two settings keys with their per-key read and write gate, and the permission, with the
@@ -7195,7 +7195,7 @@ there. It is an operational gate the owner checks, not a CI check.
    `GET /private-plans`, `POST /private-plans`, `POST /private-plans/:planId/versions` with the
    `plan` row lock, AC-2.1 to AC-2.12, with the plan of origin and the complements folded into its
    keys and limits, US-14), gated by
-   `BILLING_MANAGE_AGREEMENTS` (0351 lands in this phase) and bound to `ACC_28`; a private plan
+   `BILLING_MANAGE_AGREEMENTS` (0352 lands in this phase) and bound to `ACC_28`; a private plan
    alone sells nothing, so this does not break the "no agreement before Phase 6" rule.
 
 ### Phase 2: Payer and children core
@@ -7603,7 +7603,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-8.11 | PERIOD comparison for an INITIAL version uses the payer's `created_at` as `effective_from` (CARD); `agreementAmountAt` with a `period_start` earlier than a MANUAL payer's `created_at` answers the `INITIAL` amount, never `NO_VERSION` (unit, integration) |
 | AC-11.5, AC-11.6 | activation through each of the four sites yields exactly one `SUBSCRIPTION_ACTIVATED` (payer, `ACUERDO`) and none for children; a 3-line agreement entering grace yields exactly one `GRACE_STARTED` in total (`line_count: 3`) (integration) |
 | Notices (verticals) | grace started/reminder, arrears and chargeback suspension, renewal, cancellation confirmed, first charge declined, paid after cancellation (S7 to `CANCEL_SCHEDULED`), signup incomplete and the before-cancel kinds list the verticals for a payer and never send a NULL vertical (email template render, integration) |
-| Mark catalog | MOT:25-29 in `RECONCILIATION_MARK_REASONS`, the schemas vocabulary, admin labels, enrichment labels; recount tests 24 -> 29, `refundConfirmation` count 9 -> 10, `defaultProposal` counts `REFUND` 8 -> 9 and `NONE` 14 -> 18; migration 0350 CHECK accepts 25-29 (unit, integration) |
+| Mark catalog | MOT:25-29 in `RECONCILIATION_MARK_REASONS`, the schemas vocabulary, admin labels, enrichment labels; recount tests 24 -> 29, `refundConfirmation` count 9 -> 10, `defaultProposal` counts `REFUND` 8 -> 9 and `NONE` 14 -> 18; migration 0351 CHECK accepts 25-29 (unit, integration) |
 | AC-5.6 | declined payer with a `DEFERRED` cancel (fake keeps the preapproval live): re-authorize -> 409 `PREVIOUS_ATTEMPT_CLOSING`, one before-cancel notice and one fake cancel, nothing written; next press after the fake reports `cancelled` -> P2 created; never two live preapprovals; the same through a regenerated link, while P1's consumed link answers 410 `USED`; a standalone PRINCIPAL declined (cancel deferred) between step 2b and step 3 -> 409 `PREVIOUS_ATTEMPT_CLOSING`, nothing written (integration, fake) |
 | AC-5.7 | two activations of one pending payer run concurrently (notice and credited-pending sweep): exactly one activation, the other returns `{ activated: false, terminal: true }`; zero fake cancels, zero MOT:26, version and agreement `ACTIVE`, one `SUBSCRIPTION_ACTIVATED`; activation of an `ABANDONED` payer on a still-`OFFERED` version -> no-op, no AV3/AG2, links untouched, no email (integration, fake) |
 | AC-5.8 | withdraw with a failed fake cancel, then the fake charges and the charge is credited: the payment hangs on MOT:2 on the payer, the mark cannot be lifted while it is unresolved, staff refund from the mark resolves it; the same after an AC-5.5 abandon (a second, later charge), on a payer `CHARGE_DECLINED` by S16 with a `DEFERRED` and with a `FAILED` cancel, and on one `CANCELLED` by S36 with a failed cancel; a `PRINCIPAL` row in each of those cases keeps today's `NONE`; a repeated notice of a charge that gave service (`ACTIVE`, S5, S7, S51) marks nothing after any end; one credited suspended (paused authorization, S23) or in grace (S24) that returned nothing, one whose S51 was lost before S12, one charged after S11 and one credited after the end are marked on their next notice, once; one S36 is returning is not, and is when that refund `FAILED` or is partial (unit on `cancellation-crossing-rule.ts`, integration, fake) |

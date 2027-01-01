@@ -61,6 +61,25 @@ describe('AC:B9b:12 HOS-1591 TEST:B9b:12 (support) — promo redemption island',
         expect(await screen.findByText(new RegExp(message))).toBeInTheDocument();
     });
 
+    it('HOS-3461 words the agreement refusal of a code', async () => {
+        vi.mocked(promoCodeApi.redeem).mockResolvedValue({
+            ok: false,
+            error: { status: 409, code: 'TEST', message: 'x', reason: 'AGREEMENT_MANAGED' }
+        } as never);
+        render(
+            <PromoCodeRedeem
+                vertical="venue"
+                locale="es"
+                offer="SUBSCRIPTION"
+            />
+        );
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'CODE' } });
+        fireEvent.click(screen.getByRole('button', { name: /canjear/i }));
+        expect(await screen.findByTestId('promo-redeem-error')).toHaveTextContent(
+            'Para cambiar tu plan acordado, contactá a Hospeda.'
+        );
+    });
+
     it.each([
         'success',
         'request failed',

@@ -38,6 +38,21 @@ describe('buildExperienceChannels', () => {
         expect(channels.at(-1)).toMatchObject({ external: true, text: 'ejemplo.com/tour' });
     });
 
+    it('formats the numbers and tells the main one from the alternative (P-414, P-417)', () => {
+        const channels = buildExperienceChannels({
+            contactInfo: {
+                ...contact,
+                mobilePhone: '+5493447451230',
+                workPhone: '+543442421234'
+            }
+        });
+
+        expect(channels.map(({ href, text, phoneRole }) => [href, text, phoneRole])).toEqual([
+            ['tel:+5493447451230', '+54 9 3447 45-1230', 'main'],
+            ['tel:+543442421234', '+54 3442 42-1234', 'alternative']
+        ]);
+    });
+
     it('renders one phone row when mobile and landline are the same number', () => {
         const channels = buildExperienceChannels({
             contactInfo: { ...contact, mobilePhone: '+54 3442 421234', workPhone: '+543442-421234' }
@@ -47,7 +62,7 @@ describe('buildExperienceChannels', () => {
             {
                 kind: 'phone',
                 href: 'tel:+543442421234',
-                text: '+54 3442 421234',
+                text: '+54 3442 42-1234',
                 external: false,
                 interactionKind: 'PHONE_CLICK'
             }

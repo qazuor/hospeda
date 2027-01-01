@@ -337,7 +337,7 @@
     },
     "noticeRearm": {
         "title": "Me avise na próxima data",
-        "description": "Se você confirmar, avisaremos sobre a próxima data deste evento. Se não confirmar, encerramos o seu aviso.",
+        "description": "Se você confirmar, avisaremos sobre a próxima data deste evento. Se não confirmar, não vamos avisar você.",
         "confirmButton": "Sim, me avise",
         "confirming": "Processando...",
         "doneTitle": "Pronto, avisaremos sobre a próxima data.",
@@ -853,7 +853,7 @@
         },
         "panel": {
             "title": "Reservas em {{name}}",
-            "description": "Responda às solicitações e registre a presença de cada noite.",
+            "description": "Responda às solicitações e registre a presença de cada dia.",
             "breadcrumb": "Reservas recebidas",
             "errorTitle": "Não conseguimos carregar as reservas",
             "errorDescription": "Tente novamente em alguns minutos.",

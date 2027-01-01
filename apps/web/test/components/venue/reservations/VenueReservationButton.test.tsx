@@ -252,6 +252,26 @@ describe('VenueReservationButton: sending the request', () => {
         expect(api.requestReservation).not.toHaveBeenCalled();
     });
 
+    it('marks every invalid field at once and focuses the first one (P-388)', () => {
+        renderIsland();
+        open();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+
+        const date = screen.getByLabelText(/^Fecha/);
+        expect(date).toHaveFocus();
+        for (const field of [
+            date,
+            screen.getByLabelText(/^Hora de llegada/),
+            screen.getByLabelText(/^Teléfono de contacto/)
+        ]) {
+            expect(field).toHaveAttribute('aria-invalid', 'true');
+        }
+        expect(screen.getByLabelText(/^Personas/)).toHaveAttribute('aria-invalid', 'false');
+        expect(screen.getAllByRole('alert')).toHaveLength(3);
+        expect(api.requestReservation).not.toHaveBeenCalled();
+    });
+
     it('sends an unauthenticated 401 answer to the sign-in page', async () => {
         // Arrange
         const assign = vi.fn();

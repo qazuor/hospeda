@@ -160,6 +160,9 @@ const ENQUEUE_SITES: Readonly<
     'packages/service-core/src/services/billing/agreement/agreement-link-used-notice.ts': [
         'billing.agreement-link-used'
     ],
+    'packages/service-core/src/services/billing/agreement/agreement-ready-notice.ts': [
+        'billing.agreement-ready'
+    ],
     'packages/service-core/src/services/billing/agreement/agreement-price-decreased-notice.ts': [
         'billing.agreement-price-decreased'
     ],

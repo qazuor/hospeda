@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { PromotionCard } from '@/components/host/PromotionCard';
 
 describe('shared owner promotion card', () => {
-    it('renders the benefit as the headline and secondary facts as labelled values', () => {
+    it('renders the promotion name as the headline and the benefit under it', () => {
         render(
             <ul>
                 <PromotionCard
@@ -18,8 +18,8 @@ describe('shared owner promotion card', () => {
                 />
             </ul>
         );
-        expect(screen.getByRole('heading', { name: '20%' })).toBeInTheDocument();
-        expect(screen.getByText('Temporada baja')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Temporada baja' })).toBeInTheDocument();
+        expect(screen.getByText('20%').tagName).toBe('P');
         expect(screen.getByText('Estado').tagName).toBe('DT');
         expect(screen.getByText('Vigencia').tagName).toBe('DT');
         expect(screen.getByText('Activa').tagName).toBe('DD');

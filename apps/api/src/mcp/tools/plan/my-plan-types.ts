@@ -86,6 +86,11 @@ export interface MyPlanItem {
     readonly trialState: 'TRIAL_ACTIVE' | null;
     /** Owner-facing status label. */
     readonly statusLabel: string;
+    /**
+     * Present only for a plan agreed directly with Hospeda (HOS-3452): its owner-facing
+     * label. Such a plan has no self-service plan change.
+     */
+    readonly agreedPlanLabel?: string;
     /** Next automatic charge (active card subscriptions only); `null` otherwise. */
     readonly nextChargeAt: string | null;
     /** When the service ends (a cancellation already asked for); `null` otherwise. */

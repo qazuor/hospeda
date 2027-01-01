@@ -7,9 +7,17 @@
 
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getStats = vi.fn();
+const agreementsMine = vi.fn();
+vi.mock('@/lib/api/endpoints-protected-agreements', () => ({
+    agreementsApi: {
+        get mine() {
+            return agreementsMine;
+        }
+    }
+}));
 const getReviews = vi.fn();
 const trialSummary = vi.fn();
 
@@ -19,6 +27,9 @@ vi.mock('@/lib/api/endpoints-protected', () => ({
     },
     get publishApi() {
         return { trialSummary };
+    },
+    billingSubscriptionApi: {
+        listMine: async () => ({ ok: true, data: { subscriptions: [] } })
     }
 }));
 
@@ -31,6 +42,12 @@ const STATS = {
 };
 const card = (container: HTMLElement, id: string) =>
     container.querySelector(`[data-widget="${id}"]`) as HTMLElement;
+
+const NO_AGREEMENTS = { ok: true, data: { agreements: [] } };
+
+beforeEach(() => {
+    agreementsMine.mockResolvedValue(NO_AGREEMENTS);
+});
 
 afterEach(() => {
     vi.clearAllMocks();
@@ -206,5 +223,24 @@ describe('GeneralDashboardStats (HOS-2473)', () => {
         const sub = card(container, 'subscription');
         expect(within(sub).queryByTestId('subscription-action')).toBeNull();
         expect(within(sub).getByRole('link', { name: 'Ver mi suscripción' })).toBeInTheDocument();
+    });
+
+    it('errors the plan card, never «free», when the agreements cannot be read', async () => {
+        getStats.mockResolvedValue({
+            ok: true,
+            data: { ...STATS, plan: null, activeSubscriptionsCount: 0 }
+        });
+        getReviews.mockResolvedValue({ ok: true, data: { totals: { total: 0 } } });
+        agreementsMine.mockResolvedValue({ ok: false });
+        const { container } = render(
+            <GeneralDashboardStats
+                locale="es"
+                planNames={{}}
+            />
+        );
+        await waitFor(() =>
+            expect(card(container, 'subscription')).toHaveAttribute('data-state', 'error')
+        );
+        expect(screen.queryByText('Plan Gratuito')).not.toBeInTheDocument();
     });
 });

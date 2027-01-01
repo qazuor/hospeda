@@ -35,6 +35,14 @@ function validAgreement(overrides: Record<string, unknown> = {}) {
         openInstallment: null,
         howToPay: null,
         authorize: { allowed: true },
+        responseState: 'READY',
+        responseExpiresAt: '2026-01-15T00:00:00.000Z',
+        interestRecorded: false,
+        adjustmentRequests: [],
+        existingTitles: [],
+        canRespond: true,
+        installmentLapsed: false,
+        welcome: null,
         ...overrides
     };
 }
@@ -213,7 +221,7 @@ describe('agreement customer schemas', () => {
         ).toBe(false);
     });
 
-    it('allows at most two agreements', () => {
+    it('carries withdrawn offers still closing next to the live two', () => {
         expect(
             AgreementsMineResponseSchema.safeParse({
                 agreements: [validAgreement(), validAgreement()]
@@ -221,7 +229,16 @@ describe('agreement customer schemas', () => {
         ).toBe(true);
         expect(
             AgreementsMineResponseSchema.safeParse({
-                agreements: [validAgreement(), validAgreement(), validAgreement()]
+                agreements: [
+                    validAgreement({ status: 'ACTIVE', responseState: null }),
+                    validAgreement(),
+                    validAgreement({ status: 'WITHDRAWN', responseState: 'CLOSING' })
+                ]
+            }).success
+        ).toBe(true);
+        expect(
+            AgreementsMineResponseSchema.safeParse({
+                agreements: [validAgreement({ status: 'ENDED' })]
             }).success
         ).toBe(false);
     });

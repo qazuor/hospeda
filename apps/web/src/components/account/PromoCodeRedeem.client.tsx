@@ -3,6 +3,7 @@ import { type PublishVerticalSlug, promoCodeApi } from '@/lib/api/endpoints-prot
 import {
     parseRedeemResult,
     readRedeemRejection,
+    redeemRejectionKey,
     resolveRedeemNotice
 } from '@/lib/billing/promo-redeem';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
@@ -35,7 +36,7 @@ export function PromoCodeRedeem({ vertical, locale, offer, subscriptionId }: Pro
             readonly params?: Readonly<Record<string, string | number>>;
         }[]
     >([]);
-    const [reason, setReason] = useState<string | null>(null);
+    const [reason, setReason] = useState<ReturnType<typeof readRedeemRejection>>(null);
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -147,7 +148,7 @@ export function PromoCodeRedeem({ vertical, locale, offer, subscriptionId }: Pro
                         </div>
                     )}
                     {state === 'rejected' && reason && (
-                        <p data-testid="promo-redeem-error">{t(`common.apiError.${reason}`)}</p>
+                        <p data-testid="promo-redeem-error">{t(redeemRejectionKey({ reason }))}</p>
                     )}
                     {state === 'error' && (
                         <p data-testid="promo-redeem-error">

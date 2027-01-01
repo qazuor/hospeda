@@ -278,12 +278,16 @@ describe('public agreement link resolve', () => {
         privateBody(json, f);
     });
 
-    it('MANUAL without its future installment implementation answers EXPIRED', async () => {
+    it('AC-21.6 a MANUAL offer with nothing issued yet answers BLOCKED, not EXPIRED', async () => {
         const f = await fixture({ manual: true });
         const { response, json } = await call({ token: f.token });
-        expect(response.status).toBe(410);
-        expect(json.error.details).toEqual({ cause: 'EXPIRED' });
-        privateBody(json, f);
+        expect(response.status).toBe(200);
+        expect(json.data.state).toBe('BLOCKED');
+        // The offered terms are shown; no id, private cause or subscription title is.
+        for (const secret of [f.userId, f.versionId, f.agreementId]) {
+            expect(JSON.stringify(json)).not.toContain(secret);
+        }
+        expect(json.data).not.toHaveProperty('existingTitles');
     });
 
     it.each([

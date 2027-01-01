@@ -7,7 +7,7 @@
  * - `directEmailSuppressionAdminRoutes` at `/api/v1/admin/direct-email-suppressions`
  *
  * In the messages router the fixed paths (`/preview`, `/test-send`, `/check-recipients`,
- * `/segments`) are mounted before `/{id}`, so they are never read as an id.
+ * `/segments`, `/group`) are mounted before `/{id}`, so they are never read as an id.
  *
  * @module routes/direct-email/admin
  */
@@ -17,6 +17,7 @@ import {
     adminGetDirectEmailGroupProgressRoute,
     adminListDirectEmailGroupRecipientsRoute
 } from './group-progress';
+import { adminSendDirectEmailGroupRoute } from './group-send';
 import { adminStopDirectEmailGroupRoute } from './group-stop';
 import {
     adminCheckDirectEmailRecipientsRoute,
@@ -50,6 +51,7 @@ export const directEmailAdminRoutes = createRouter()
     .route('/', adminCheckDirectEmailRecipientsRoute)
     .route('/', adminListDirectEmailSegmentsRoute)
     .route('/', adminPreviewDirectEmailAudienceRoute)
+    .route('/', adminSendDirectEmailGroupRoute)
     .route('/', adminListDirectEmailsRoute)
     .route('/', adminSendDirectEmailRoute)
     .route('/', adminGetDirectEmailGroupProgressRoute)

@@ -65,7 +65,7 @@ export function ResponseRateWidget({
             <div className={rootClass}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>
-                        {t('host.dashboard.analytics.responseRate.title', 'Tiempo de respuesta')}
+                        {t('host.dashboard.analytics.responseRate.title', 'Consultas respondidas')}
                     </h3>
                 </div>
                 <div
@@ -83,7 +83,7 @@ export function ResponseRateWidget({
             <div className={rootClass}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>
-                        {t('host.dashboard.analytics.responseRate.title', 'Tiempo de respuesta')}
+                        {t('host.dashboard.analytics.responseRate.title', 'Consultas respondidas')}
                     </h3>
                 </div>
                 <div
@@ -105,7 +105,7 @@ export function ResponseRateWidget({
             <div className={rootClass}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>
-                        {t('host.dashboard.analytics.responseRate.title', 'Tiempo de respuesta')}
+                        {t('host.dashboard.analytics.responseRate.title', 'Consultas respondidas')}
                     </h3>
                 </div>
                 <div className={styles.empty}>
@@ -130,14 +130,14 @@ export function ResponseRateWidget({
     const offset = CIRCUMFERENCE - (pct / 100) * CIRCUMFERENCE;
     const avgTime =
         data.avgResponseTimeMinutes == null
-            ? t('host.dashboard.analytics.responseRate.notAvailable', 'N/A')
+            ? t('host.dashboard.analytics.responseRate.notAvailable', 'Sin datos')
             : `${data.avgResponseTimeMinutes} ${t('host.dashboard.analytics.responseRate.minutes', 'min')}`;
 
     return (
         <div className={rootClass}>
             <div className={styles.header}>
                 <h3 className={styles.title}>
-                    {t('host.dashboard.analytics.responseRate.title', 'Tiempo de respuesta')}
+                    {t('host.dashboard.analytics.responseRate.title', 'Consultas respondidas')}
                 </h3>
             </div>
             <div className={styles.content}>
@@ -166,7 +166,10 @@ export function ResponseRateWidget({
                 </div>
                 <div className={styles.meta}>
                     <span className={styles.avgLabel}>
-                        {t('host.dashboard.analytics.responseRate.avgTime', 'Promedio')}
+                        {t(
+                            'host.dashboard.analytics.responseRate.avgTime',
+                            'Tiempo promedio de respuesta'
+                        )}
                     </span>
                     <span className={styles.avgValue}>{avgTime}</span>
                 </div>

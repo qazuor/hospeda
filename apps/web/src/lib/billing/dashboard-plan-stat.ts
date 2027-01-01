@@ -27,6 +27,16 @@ const STATUS_KEY_BY_STATUS = {
     PENDING_AUTHORIZATION: 'pending-authorization'
 } as const satisfies Record<OwnPlanStatus, DashboardStatusKey>;
 
+/**
+ * The card label key of an exact subscription status.
+ *
+ * @param input.status - The subscription status.
+ * @returns Its label key.
+ */
+export function getStatusKey(input: { readonly status: OwnPlanStatus }): DashboardStatusKey {
+    return STATUS_KEY_BY_STATUS[input.status];
+}
+
 /** Most subscriptions the `/mi-cuenta/` card lists before it offers "Ver todas" (HOS-2553). */
 export const MAX_CARD_SUBSCRIPTIONS = 3;
 

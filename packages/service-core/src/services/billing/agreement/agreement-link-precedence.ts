@@ -33,6 +33,10 @@ export type AgreementLinkFacts = {
     /** Status of the live payer of THIS version, or null when there is none. */
     readonly livePayerStatus: string | null;
     readonly checkoutPending: boolean;
+    /** MANUAL only: no payer was ever issued, so the offer waits for titles (AC-21.6). */
+    readonly neverIssued?: boolean;
+    /** MANUAL only: a title or a term problem would refuse the registration (AC-21.6). */
+    readonly activationBlocked?: boolean;
 };
 
 /**
@@ -135,7 +139,8 @@ export function decideAgreementLinkDeadEnd(input: {
  *
  * @param input.facts - The gathered facts of one token.
  * @param input.blocked - Whether the authorize dry run refused (row 7).
- * @returns The state to answer, or `{ gone: 'EXPIRED' }` for a MANUAL version with no pending payer.
+ * @returns The state to answer, or `{ gone: 'EXPIRED' }` for a MANUAL version whose issued attempt
+ *   lapsed. A waiting MANUAL offer is `BLOCKED`.
  */
 export function decideAgreementLinkState(input: {
     readonly facts: AgreementLinkFacts;
@@ -145,9 +150,9 @@ export function decideAgreementLinkState(input: {
 
     if (facts.paymentMethod === 'MANUAL') {
         // The payment window is open only while the payer is PENDING_AUTHORIZATION (AC-12.10).
-        return facts.livePayerStatus === 'PENDING_AUTHORIZATION'
-            ? 'MANUAL_PAYMENT_DUE'
-            : { gone: 'EXPIRED' };
+        if (facts.livePayerStatus === 'PENDING_AUTHORIZATION')
+            return facts.activationBlocked ? 'BLOCKED' : 'MANUAL_PAYMENT_DUE';
+        return facts.neverIssued ? 'BLOCKED' : { gone: 'EXPIRED' };
     }
 
     // Row 7: the authorize dry run refuses -> BLOCKED.

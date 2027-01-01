@@ -75,6 +75,7 @@ const NO_ACCOUNT_SCENARIOS: readonly string[] = [
     'outbox.account.claim-invite / es-agreement',
     'outbox.account.claim-invite / es-agreement-listings',
     'outbox.account.claim-invite / pt-agreement',
+    'outbox.billing.agreement-ready / pt',
     'outbox.billing.payment-credited / agreement-unclaimed'
 ];
 
@@ -106,6 +107,7 @@ const LOCALIZED_LAYOUT_KEYS: readonly string[] = [
     'outbox.billing.agreement-features-added',
     'outbox.billing.agreement-link-used',
     'outbox.billing.agreement-price-decreased',
+    'outbox.billing.agreement-ready',
     'outbox.billing.attempt-not-completed',
     'outbox.billing.manual-installment-opened',
     'outbox.billing.one-time-addon-activated',

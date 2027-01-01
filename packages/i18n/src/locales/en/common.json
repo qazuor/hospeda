@@ -175,7 +175,7 @@
         "AGREEMENT_RESPONSE_REQUIRED": "You have a proposal awaiting your response. Before publishing something not already covered, choose how to continue in My account. Your existing coverage stays the same.",
         "AGREEMENT_RESPONSE_CONFLICT": "This request was already sent with different text. Reload the page before sending it again.",
         "AGREEMENT_OFFER_EXPIRED": "The proposal has expired. Reload the page to see how to continue.",
-        "AGREEMENT_RESPONSE_CLOSING": "We are closing the payment attempt. We will let you know when you can continue.",
+        "AGREEMENT_RESPONSE_CLOSING": "We are closing the payment attempt. Once it is done you can continue from My account.",
         "PROMO_CODE_NOT_FOUND": "We couldn’t find that code.",
         "PROMO_CODE_NOT_A_TRIAL_EXTENSION": "This code does not extend a trial.",
         "PROMO_CODE_NOT_FOR_VERTICAL": "This code isn’t available for this category.",

@@ -88,7 +88,9 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
     // owner's read of what a plan change does declares READ_OWN and no PermissionEnum value is read.
     // HOS-3363 added one more (66), `billing-agreement/protected/index.ts`: the customer's own
     // agreements declare READ_OWN and read BILLING_VIEW_OWN, already in the list below.
-    it('instruments the current 66 declarations and six route-read permissions', () => {
+    // HOS-4550 added one more (67), `billing-agreement/protected/continuation-preview.ts`: the
+    // customer's own offered agreement declares READ_OWN and reads BILLING_VIEW_OWN.
+    it('instruments the current 67 declarations and six route-read permissions', () => {
         const permissions = [
             ...new Set(
                 closedListRows.flatMap(({ text }) =>
@@ -98,7 +100,7 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
                 )
             )
         ].sort();
-        expect(closedListRows).toHaveLength(66);
+        expect(closedListRows).toHaveLength(67);
         expect(closedListRows.map(({ file }) => file)).toEqual(
             expect.arrayContaining([
                 'accommodation/protected/getPhotoAllowance.ts',

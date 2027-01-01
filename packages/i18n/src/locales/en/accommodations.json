@@ -94,7 +94,8 @@
             "highlightDifferences": "Highlight differences",
             "bestValue": "Best value",
             "bestValueAriaLabel": "Best value for {{attribute}}",
-            "scrollHint": "Swipe to see more →"
+            "scrollHint": "Swipe to see more →",
+            "no": "No"
         },
         "detail": {
             "add": "Add to comparison",
@@ -497,7 +498,9 @@
             "channels": {
                 "title": "Contact",
                 "website": "Website",
-                "social": "Social media"
+                "social": "Social media",
+                "phoneMain": "Call (main)",
+                "phoneAlternative": "Call (alternative)"
             },
             "fields": {
                 "checkIn": "Check-in",

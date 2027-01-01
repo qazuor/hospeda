@@ -106,6 +106,16 @@ export async function withAgreementResponse<T>(
         });
 }
 
+/** Refuses an act on an offer whose payment attempt is still being closed. */
+export function agreementResponseClosing(): ServiceError {
+    return new ServiceError(
+        ServiceErrorCode.ALREADY_EXISTS,
+        'Response is closing',
+        undefined,
+        'AGREEMENT_RESPONSE_CLOSING'
+    );
+}
+
 /** Validate an outstanding version without treating an absent response-state row as acceptance. */
 export async function prepareAgreementResponse(input: {
     readonly tx: DrizzleClient;
@@ -121,13 +131,7 @@ export async function prepareAgreementResponse(input: {
         throw agreementVersionNotOffered();
     }
     const window = await reevaluateAgreementResponseWindow({ tx, terms, now });
-    if (window === 'CLOSING')
-        throw new ServiceError(
-            ServiceErrorCode.ALREADY_EXISTS,
-            'Response is closing',
-            undefined,
-            'AGREEMENT_RESPONSE_CLOSING'
-        );
+    if (window === 'CLOSING') throw agreementResponseClosing();
     // The publication block's predicate: a live checkout or installment defers the expiry.
     if (
         window === 'DUE' &&

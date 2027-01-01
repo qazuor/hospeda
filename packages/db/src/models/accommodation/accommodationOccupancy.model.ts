@@ -1,4 +1,4 @@
-import type { AccommodationOccupancy } from '@repo/schemas';
+import type { AccommodationOccupancy, CalendarEventScopeEnum } from '@repo/schemas';
 import { OccupancySourceEnum } from '@repo/schemas';
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
@@ -291,15 +291,25 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
              * the OLD calendar's days, and past rows are never deleted again.
              */
             onlyIfCalendarId?: string;
+            /**
+             * HOS-4604: the event scope the caller filtered with. Checked under the
+             * same row lock as `onlyIfCalendarId`, so a run that started before the
+             * host changed the scope cannot write with the old one.
+             */
+            onlyIfEventScope?: CalendarEventScopeEnum;
         },
         tx?: DrizzleClient
     ): Promise<{ removed: number; inserted: number; aborted?: true }> {
         const { accommodationId, source, fromDate, rows, createdById, onlyIfCalendarId } = params;
+        const { onlyIfEventScope } = params;
 
         return withTransaction(async (txClient) => {
             if (onlyIfCalendarId !== undefined) {
                 const [connection] = await txClient
-                    .select({ externalCalendarId: accommodationCalendarSync.externalCalendarId })
+                    .select({
+                        externalCalendarId: accommodationCalendarSync.externalCalendarId,
+                        eventScope: accommodationCalendarSync.eventScope
+                    })
                     .from(accommodationCalendarSync)
                     .where(
                         and(
@@ -310,7 +320,8 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                     .for('update');
                 if (
                     connection === undefined ||
-                    connection.externalCalendarId !== onlyIfCalendarId
+                    connection.externalCalendarId !== onlyIfCalendarId ||
+                    (onlyIfEventScope !== undefined && connection.eventScope !== onlyIfEventScope)
                 ) {
                     return { removed: 0, inserted: 0, aborted: true as const };
                 }

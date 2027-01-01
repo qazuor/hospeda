@@ -68,6 +68,10 @@ export function GeneralDashboardStats({ locale, planNames }: GeneralDashboardSta
             return;
         }
         const plan = await resolvePlanStat({ stats: stats.data, planNames, locale, t });
+        if (!plan) {
+            setPlanState({ status: 'error', retry });
+            return;
+        }
         setPlanViewAll(plan.viewAll);
         setPlanState({ status: 'ready', data: plan.stat });
     }, [planNames, locale, t]);

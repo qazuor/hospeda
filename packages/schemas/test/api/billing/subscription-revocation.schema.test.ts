@@ -19,6 +19,13 @@ const REFUND_ID = '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f';
 
 const preview = {
     subscriptionId: SUBSCRIPTION_ID,
+    subscription: {
+        type: 'subscription',
+        id: SUBSCRIPTION_ID,
+        name: 'Ana Pérez · Profesional',
+        context: [{ kind: 'text', value: 'ana@example.test' }],
+        status: 'ok'
+    },
     origin: 'ACTIVE',
     payment: {
         source: 'PAYMENT',
@@ -65,6 +72,13 @@ describe('SubscriptionRevocationPreviewResponseSchema', () => {
         expect(
             SubscriptionRevocationPreviewResponseSchema.safeParse({ ...preview, origin }).success
         ).toBe(true);
+    });
+
+    it('rejects a preview that does not say whose subscription it is (HOS-4573)', () => {
+        const { subscription: _subscription, ...anonymous } = preview;
+        expect(SubscriptionRevocationPreviewResponseSchema.safeParse(anonymous).success).toBe(
+            false
+        );
     });
 
     it('accepts a manual payment of a predecessor with no currency and no authorization to cancel', () => {

@@ -234,7 +234,7 @@
             "rescheduledBody": "{{venue}} mudou quando acontece {{event}}.",
             "resumedBody": "{{venue}} retomou {{event}}, que estava suspenso.",
             "rearmCta": "Me avise na próxima data",
-            "rearmNote": "Se você não tocar no botão, entendemos que não quer mais avisos e encerramos o seu aviso deste evento.",
+            "rearmNote": "Se você não tocar no botão, não vamos mais avisar você sobre este evento.",
             "cta": "Ver o evento",
             "unsubscribe": "Parar de receber avisos deste evento",
             "footer": "Você recebe este e-mail porque pediu para ser avisado sobre um evento de {{venue}}."
@@ -418,6 +418,15 @@
         "paymentCard": "Forma de pagamento: cartão. A cobrança é automática no cartão que você autorizou no Mercado Pago.",
         "paymentManual": "Forma de pagamento: transferência ou dinheiro.",
         "nextInstallment": "A próxima parcela abre em {{opensOn}} e pode ser paga até {{lastPayableDay}}."
+    },
+    "agreementReady": {
+        "subject": "Você já pode ativar seu acordo",
+        "heading": "Você já pode ativar seu acordo",
+        "intro": "Nada mais impede a ativação do seu acordo {{tradeName}}.",
+        "noCharge": "Ainda não houve cobrança nem ativação: acesse Minha conta para fazer isso.",
+        "unclaimed": "Se você não encontrar o link para ativar sua conta, fale conosco.",
+        "noCoverage": "Seu plano anterior terminou: até você ativar o acordo, você não tem os benefícios desse plano nem dias de carência.",
+        "cta": "Ativar na Minha conta"
     },
     "agreementLinkUsed": {
         "subject": "O link do seu acordo {{tradeName}} foi usado",

@@ -1295,11 +1295,9 @@
         }
     },
     "ownerPromotions": {
-        "ownerDeleted": "Usuario eliminado",
-        "ownerUnnamed": "Usuario sin nombre",
-        "entityDeleted": "Ficha eliminada",
         "description": "Gestiona promociones especiales ofrecidas por propietarios de alojamientos",
         "confirmDelete": "¿Estás seguro de eliminar la promoción",
+        "confirmDeleteOwner": "Es de:",
         "columns": {
             "title": "Título",
             "owner": "Propietario",
@@ -2222,6 +2220,7 @@
         "alreadyCancelled": "Esta suscripción ya está cancelada. No hay nada más que revocar.",
         "title": "Revocar una suscripción (derecho de arrepentimiento)",
         "motive": "Motivo: revocación del derecho de arrepentimiento.",
+        "subject": "Vas a revocar la suscripción de:",
         "loading": "Revisando el último cobro de la suscripción…",
         "notFound": "Esta suscripción no existe.",
         "forbidden": "No podés revocar esta suscripción: es tuya o es de una cuenta del sistema. La revoca otra persona del equipo con el permiso.",
@@ -2513,7 +2512,8 @@
                 "CHARGEBACK_OUTCOME_REQUIRED": "Para levantar una marca de contracargo hay que indicar cómo terminó.",
                 "CHARGEBACK_OUTCOME_NOT_ALLOWED": "Sólo una marca de contracargo registra cómo terminó."
             }
-        }
+        },
+        "eventsError": "No se pudo cargar el historial de la marca."
     },
     "refundAmountField": {
         "understood": "Vas a registrar {{amount}}",
@@ -2594,7 +2594,7 @@
             "reference": "ID de la devolución en el panel de MP",
             "note": "Nota (opcional)",
             "review": "Revisar",
-            "confirmText": "Se registra que devolviste {{amount}} a mano desde el panel de MP (referencia {{reference}}) para la devolución {{refundId}}. La devolución se cierra a tu nombre.",
+            "confirmText": "Se registra que devolviste {{amount}} a mano desde el panel de MP (referencia {{reference}}). La devolución se cierra a tu nombre.",
             "confirm": "Registrar el resto",
             "back": "Volver",
             "success": "Devolución cerrada. MP había aceptado {{accepted}} y se registró el resto de {{remainder}}.",
@@ -2615,7 +2615,7 @@
             "description": "Para una devolución confirmada que quedó trabada porque MP no contestó una llamada (timeout, error o respuesta vacía), o que MP aceptó pero todavía no figura acreditada. Antes de reenviar, se lee el cobro en MP: si la devolución ya está ahí, se la toma y no se reenvía nada. Solo si no aparece se reenvía la llamada, con su misma clave de idempotencia.",
             "refundId": "ID de la devolución",
             "review": "Revisar",
-            "confirmText": "Se lee el cobro en Mercado Pago para la devolución {{refundId}}. Si la devolución ya figura, se la toma sin reenviar; si no, se reenvía cada llamada sin respuesta con su misma clave. Si MP la muestra acreditada, la devolución se cierra.",
+            "confirmText": "Se lee el cobro en Mercado Pago. Si la devolución ya figura, se la toma sin reenviar. Si no, se reenvía cada llamada sin respuesta. Si MP la muestra acreditada, la devolución se cierra.",
             "confirm": "Reintentar con MP",
             "back": "Volver",
             "summary": {
@@ -2637,7 +2637,8 @@
                 "REFUND_PAST_PROVIDER_WINDOW": "Pasaron más de 180 días del cobro: MP rechazaría cualquier llamada sin decir si la primera salió. Revisá el panel de MP a mano (runbook de devoluciones, §8).",
                 "REFUND_RETRY_IN_PROGRESS": "Ya hay un reintento de esta devolución en curso. Esperá a que termine y mirá el resultado.",
                 "REFUND_CALL_TOO_OLD_TO_RETRY": "El llamado sin respuesta se envió hace más de 24 horas y el cobro no muestra ninguna devolución para atarlo, así que no se reenvía (no se envió ni se registró nada). Revisá el cobro en el panel de Mercado Pago, devolvé desde ahí lo que siga faltando y registralo con la acción 14 en «Asentar el resto» de esta misma pantalla: la devolución se cierra y el llamado queda respondido (runbook de devoluciones, §8 paso 0)."
-            }
+            },
+            "callNumber": "Llamada {{number}}"
         },
         "stuck": {
             "title": "Devoluciones trabadas",
@@ -2664,15 +2665,22 @@
         "picker": {
             "label": "Devolución trabada",
             "placeholder": "Elegí una devolución",
-            "empty": "No hay devoluciones trabadas para elegir. Si la tuya no aparece, usá «Operar por ID» al final."
+            "empty": "No hay devoluciones trabadas para elegir. Si la tuya no aparece, usá «Operar por ID» al final.",
+            "payment": "pago: {{payment}}",
+            "createdAt": "creada el {{date}}",
+            "loadFailed": "No se pudieron cargar las devoluciones trabadas. Usá «Reintentar» en la lista de arriba."
         },
         "operateById": {
             "title": "Operar por ID",
-            "description": "Para una devolución que la lista no muestra: pegá su ID a mano."
-        }
+            "description": "Para una devolución que la lista no muestra: pegá su ID a mano.",
+            "unlisted": "Esta devolución no está en la lista de arriba, así que no podemos decirte de quién es. Antes de confirmar, verificá en el panel de Mercado Pago la persona, el monto y la fecha del pago."
+        },
+        "refundedPayment": "Pago que se devuelve",
+        "refundOf": "Devolución de {{amount}}"
     },
     "subscriptionCancellation": {
         "title": "Dar de baja una suscripción (sin devolución)",
+        "subject": "Suscripción de:",
         "loading": "Revisando la suscripción…",
         "loadError": "No pudimos revisar la suscripción. Volvé a intentar.",
         "retry": "Reintentar",

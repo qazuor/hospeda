@@ -38,6 +38,10 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // Listing page heading: «Sobre» is the same word in Brazilian Portuguese.
     'Sobre {{name}}': ['pt'],
     Métricas: ['pt'],
+    // P-440 comparator boolean: "No" is the same word in English.
+    No: ['en'],
+    // P-438 map sheet button: identical wording in Brazilian Portuguese.
+    'Mostrando {{shown}} de {{total}}': ['pt'],
     Mínimo: ['pt'],
     Filtros: ['pt'],
     'aprox.': ['pt'],

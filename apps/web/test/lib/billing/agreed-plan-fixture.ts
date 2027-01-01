@@ -29,6 +29,14 @@ export function agreementEntry(overrides: Partial<AgreedPlanEntry> = {}): Agreed
         openInstallment: null,
         howToPay: null,
         authorize: { allowed: true },
+        responseState: null,
+        responseExpiresAt: null,
+        interestRecorded: false,
+        adjustmentRequests: [],
+        existingTitles: [],
+        canRespond: false,
+        installmentLapsed: false,
+        welcome: null,
         ...overrides
     };
 }

@@ -23,6 +23,7 @@ import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { KNOWN_REVOCATION_REASONS } from '../../revocation-reasons';
 import { SubscriptionRevocationScreen } from '../SubscriptionRevocationScreen';
 
@@ -73,6 +74,7 @@ const PAYMENT_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 const READY: SubscriptionRevocationPreviewResponse = {
     subscriptionId: SUBSCRIPTION_ID,
+    subscription: SUBSCRIPTION_ENTITY_REF,
     origin: 'ACTIVE',
     payment: {
         source: 'PAYMENT',

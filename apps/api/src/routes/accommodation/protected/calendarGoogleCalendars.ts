@@ -73,7 +73,8 @@ export const protectedCalendarGoogleCalendarsRoute = createProtectedRoute({
         }
         return {
             calendars: [...result.calendars],
-            selectedCalendarId: result.selectedCalendarId
+            selectedCalendarId: result.selectedCalendarId,
+            storedCalendarMissing: result.storedCalendarMissing
         };
     }
 });
