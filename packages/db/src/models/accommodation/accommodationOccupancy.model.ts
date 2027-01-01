@@ -6,7 +6,8 @@ import { withTransaction } from '../../client.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import { accommodationOccupancy } from '../../schemas/accommodation/accommodationOccupancy.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
-import { type CredentialMark, holdsCredential } from './calendar-sync-unit-queries.ts';
+import { isStillTheSource } from './calendar-sync-state-queries.ts';
+import type { CredentialMark } from './calendar-sync-unit-queries.ts';
 import { deleteFutureSyncOccupancy } from './occupancy-unit-queries.ts';
 import { lockCalendarScope, matchesUnit, shareListingForCalendarWrite } from './unit-scope.ts';
 
@@ -352,11 +353,12 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
              * host changed the scope cannot write with the old one.
              */
             onlyIfEventScope?: CalendarEventScopeEnum;
+            /** HOS-4102: when the run began. One that began later and already ended wins. */
+            runStartedAt?: Date;
         },
         tx?: DrizzleClient
     ): Promise<{ removed: number; inserted: number; aborted?: true; unitDeleted?: true }> {
         const { accommodationId, unitId, source, fromDate, rows, createdById } = params;
-        const { onlyIfCalendarId, credentialMark, onlyIfEventScope } = params;
 
         return withTransaction(async (txClient) => {
             // Lock order: listing, unit, connection. The insert below shares the listing anyway
@@ -369,33 +371,21 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                     unitDeleted: true as const
                 };
             }
-            if (
-                onlyIfCalendarId !== undefined ||
-                onlyIfEventScope !== undefined ||
-                credentialMark !== undefined
-            ) {
+            const stillTheSource = isStillTheSource(params);
+            if (stillTheSource !== undefined) {
                 const [connection] = await txClient
-                    .select({
-                        externalCalendarId: accommodationCalendarSync.externalCalendarId,
-                        eventScope: accommodationCalendarSync.eventScope
-                    })
+                    .select({ id: accommodationCalendarSync.id })
                     .from(accommodationCalendarSync)
                     .where(
                         and(
                             eq(accommodationCalendarSync.accommodationId, accommodationId),
                             matchesUnit({ column: accommodationCalendarSync.unitId, unitId }),
                             eq(accommodationCalendarSync.provider, source),
-                            credentialMark && eq(accommodationCalendarSync.isActive, true),
-                            credentialMark && holdsCredential(credentialMark)
+                            stillTheSource
                         )
                     )
                     .for('update');
-                if (
-                    connection === undefined ||
-                    (onlyIfCalendarId !== undefined &&
-                        connection.externalCalendarId !== onlyIfCalendarId) ||
-                    (onlyIfEventScope !== undefined && connection.eventScope !== onlyIfEventScope)
-                ) {
+                if (connection === undefined) {
                     return { removed: 0, inserted: 0, aborted: true as const };
                 }
             }
