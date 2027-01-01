@@ -91,6 +91,7 @@ export const useUpdateFeatureMutation = (id: string) => {
 
     return useMutation({
         mutationFn: (data: Partial<Feature>) => updateFeature(id, data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedData) => {
             // Update the cache with new data
             queryClient.setQueryData(featureQueryKeys.detail(id), updatedData);
@@ -108,6 +109,7 @@ export const useCreateFeatureMutation = () => {
 
     return useMutation({
         mutationFn: (data: Partial<Feature>) => createFeature(data),
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             // Invalidate list queries to refetch
             queryClient.invalidateQueries({ queryKey: featureQueryKeys.lists() });
@@ -123,6 +125,7 @@ export const useDeleteFeatureMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => deleteFeature(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: featureQueryKeys.detail(id) });

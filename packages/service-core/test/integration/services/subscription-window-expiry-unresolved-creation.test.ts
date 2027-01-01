@@ -29,11 +29,12 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-/** One day after the fixture's window closes (2027-01-01). */
+const WINDOW_ENDS_AT = new Date('2027-01-01T00:00:00.000Z');
+/** One day after the seeded window closes. */
 const AFTER_WINDOW = new Date('2027-01-02T00:00:00.000Z');
 
 async function expiredRowWithKey(result: Record<string, unknown>) {
-    const row = await seedPendingCreation();
+    const row = await seedPendingCreation({ authorizationWindowEndsAt: WINDOW_ENDS_AT });
     await getServiceTestDb()
         .update(idempotencyKeys)
         .set({ result, completedAt: new Date('2026-12-31T00:00:00.000Z') })

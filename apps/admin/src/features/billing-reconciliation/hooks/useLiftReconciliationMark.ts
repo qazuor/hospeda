@@ -62,6 +62,7 @@ export function useLiftReconciliationMarkMutation() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () =>
             queryClient.invalidateQueries({ queryKey: ['billing-reconciliation', 'marks'] })
     });

@@ -193,6 +193,7 @@ export function useListingMediaAdd(vertical: ListingMediaVertical, entityId: str
             }
             return media;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             invalidateAfterMediaMutation(queryClient, vertical, entityId);
         }
@@ -247,6 +248,7 @@ export function useListingMediaAddFeatured(vertical: ListingMediaVertical, entit
             }
             return { media, previousFeatured: body.data?.previousFeatured ?? null };
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             invalidateAfterMediaMutation(queryClient, vertical, entityId);
         }
@@ -277,6 +279,7 @@ export function useListingMediaRemove(vertical: ListingMediaVertical, entityId: 
             });
             return mediaId;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             invalidateAfterMediaMutation(queryClient, vertical, entityId);
         }
@@ -316,6 +319,7 @@ export function useListingMediaSetFeatured(vertical: ListingMediaVertical, entit
             }
             return media;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             invalidateAfterMediaMutation(queryClient, vertical, entityId);
         }

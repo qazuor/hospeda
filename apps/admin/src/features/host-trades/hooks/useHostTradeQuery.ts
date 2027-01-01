@@ -81,6 +81,7 @@ export const useCreateHostTradeMutation = () => {
 
     return useMutation({
         mutationFn: (data: CreateHostTrade) => createHostTrade(data),
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: hostTradeQueryKeys.lists() });
         }
@@ -96,6 +97,7 @@ export const useUpdateHostTradeMutation = (id: string) => {
 
     return useMutation({
         mutationFn: (data: UpdateHostTrade) => updateHostTrade(id, data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedData) => {
             queryClient.setQueryData(hostTradeQueryKeys.detail(id), updatedData);
             queryClient.invalidateQueries({ queryKey: hostTradeQueryKeys.lists() });
@@ -112,6 +114,7 @@ export const useDeleteHostTradeMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => deleteHostTrade(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             queryClient.removeQueries({ queryKey: hostTradeQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: hostTradeQueryKeys.lists() });

@@ -107,6 +107,7 @@ export function useUpdateUserSettings({ userId }: { readonly userId: string | un
 
             return apiResponse.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedUser) => {
             queryClient.setQueryData(userProfileQueryKeys.detail(userId ?? ''), updatedUser);
             queryClient.invalidateQueries({
@@ -195,6 +196,7 @@ export function useUpdateUserProfile({ userId }: { readonly userId: string | und
 
             return apiResponse.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedUser) => {
             queryClient.setQueryData(userProfileQueryKeys.detail(userId ?? ''), updatedUser);
             queryClient.invalidateQueries({

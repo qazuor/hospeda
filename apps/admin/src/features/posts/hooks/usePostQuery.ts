@@ -64,17 +64,6 @@ async function createPost(data: Partial<Post>) {
 }
 
 /**
- * Delete a post (soft delete)
- */
-async function deletePost(id: string) {
-    await fetchApi<{ success: boolean }>({
-        path: `/api/v1/admin/posts/${id}`,
-        method: 'DELETE'
-    });
-    return true;
-}
-
-/**
  * Restore a deleted post. The API answers 200 too when somebody else had already
  * restored it (HOS-3816).
  */
@@ -106,6 +95,7 @@ export const useUpdatePostMutation = (id: string) => {
 
     return useMutation({
         mutationFn: (data: Partial<Post>) => updatePost(id, data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (updatedData) => {
             adminLogger.debug('[PostMutation] Post updated successfully', {
                 id,
@@ -131,6 +121,7 @@ export const useCreatePostMutation = () => {
 
     return useMutation({
         mutationFn: (data: Partial<Post>) => createPost(data),
+        meta: { errorNotice: 'silent' },
         onSuccess: (data) => {
             adminLogger.debug('[PostMutation] Post created successfully', data);
 
@@ -139,28 +130,6 @@ export const useCreatePostMutation = () => {
         },
         onError: (error) => {
             adminLogger.error('[PostMutation] Failed to create post', error);
-        }
-    });
-};
-
-/**
- * Hook to delete a post
- */
-export const useDeletePostMutation = () => {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: (id: string) => deletePost(id),
-        onSuccess: (_data, id) => {
-            adminLogger.debug('[PostMutation] Post deleted successfully', { id });
-
-            // Remove from cache
-            queryClient.removeQueries({ queryKey: postQueryKeys.detail(id) });
-            // Invalidate list queries
-            queryClient.invalidateQueries({ queryKey: postQueryKeys.lists() });
-        },
-        onError: (error, id) => {
-            adminLogger.error('[PostMutation] Failed to delete post', { id, error });
         }
     });
 };

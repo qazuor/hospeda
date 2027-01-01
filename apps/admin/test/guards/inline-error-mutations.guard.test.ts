@@ -6,8 +6,8 @@
  * A mutation declared `silent` whose screen shows nothing is worse: it fails in silence.
  *
  * Both directions are read from the source, use by use:
- * - the screen shows the error and the mutation is not silent: fails, unless it is in the
- *   list of the ones still to declare, which only shrinks;
+ * - the screen shows the error and the mutation is not silent: fails. There is no list of
+ *   exceptions (HOS-3916): a new mutation declares it from the start;
  * - the mutation is silent and a screen that uses it does not show the error: fails.
  *
  * What counts as showing an error, and what the scan cannot see, is in
@@ -20,7 +20,6 @@ import ts from 'typescript';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { raisesErrorToast } from '../helpers/mutation-error-notice/evidence';
 import { type SourceFiles, walk } from '../helpers/mutation-error-notice/module-graph';
-import { PENDING_SILENT_MUTATIONS } from '../helpers/mutation-error-notice/pending';
 import {
     ENTITY_SAVE_SCREEN,
     type MutationUse,
@@ -30,16 +29,6 @@ import {
 const SRC_DIR = resolve(__dirname, '../../src');
 /** Time budget for the full-tree scan; the vitest default (5s) is too tight on CI. */
 const SCAN_TIMEOUT_MS = 60_000;
-/** The size of the list when it was created. Lower it as the list shrinks; never raise it. */
-const PENDING_CEILING = 90;
-/** The files whose mutations this leaf declared: none may be waiting. */
-const DECLARED_FILES = [
-    'lib/factories/createEntityHooks.ts',
-    'features/listing/hooks/createListingEntityHooks.ts',
-    'hooks/use-internal-tags.ts',
-    'hooks/use-system-tags.ts',
-    'hooks/use-post-tags.ts'
-];
 
 /** Every source file of the panel that ships. */
 function readPanel(): SourceFiles {
@@ -68,7 +57,6 @@ const muted = (uses: readonly MutationUse[]): string[] =>
 describe('mutations that show their own error (HOS-3906)', () => {
     let panel: SourceFiles;
     let uses: readonly MutationUse[];
-    const pending: readonly string[] = Object.values(PENDING_SILENT_MUTATIONS).flat();
 
     beforeAll(() => {
         panel = readPanel();
@@ -80,29 +68,14 @@ describe('mutations that show their own error (HOS-3906)', () => {
     });
 
     it('should declare silent every mutation whose screen shows the error', () => {
-        const missing = undeclared(uses).filter((action) => !pending.includes(action));
         expect(
-            missing,
+            undeclared(uses),
             "These screens show the error: add `meta: { errorNotice: 'silent' }` to the mutation"
         ).toEqual([]);
     });
 
     it('should not silence a mutation in a screen that does not show the error', () => {
         expect(muted(uses), 'Show the error in the screen, or remove `silent`').toEqual([]);
-    });
-
-    it('should keep the list of the ones to declare exact and shrinking', () => {
-        const current = undeclared(uses);
-        expect(
-            pending.filter((action) => !current.includes(action)),
-            'Already declared or gone: delete them from the list'
-        ).toEqual([]);
-        expect(new Set(pending).size).toBe(pending.length);
-        expect(pending.length).toBeLessThanOrEqual(PENDING_CEILING);
-    });
-
-    it('should not leave a mutation of the shared factories and tags waiting', () => {
-        expect(pending.filter((a) => DECLARED_FILES.includes(a.split('#')[0] ?? ''))).toEqual([]);
     });
 
     it('should trust the entity edit form only while it shows the failure of the save', () => {
@@ -208,6 +181,26 @@ const HIDDEN: Readonly<Record<string, string>> = {
         const run = async () => { try { await save.mutateAsync(); } catch { setError(null); } };
     }`
 };
+
+describe('a new mutation of the panel', () => {
+    const screen = (meta: string): string => `${IMPORT}
+        export function NewScreen() {
+            const save = useMutation({ mutationFn: send, ${meta} });
+            return save.isError ? <p role="alert">x</p> : null;
+        }`;
+
+    it.each([
+        ['fails when it does not declare its error', '', ['routes/new-screen.tsx#NewScreen']],
+        ['passes when it declares it', SILENT, []]
+    ])(
+        '%s',
+        (_name, meta, expected) => {
+            const files = new Map([...readPanel(), ['routes/new-screen.tsx', screen(meta)]]);
+            expect(undeclared(scanMutationUses({ files }))).toEqual(expected);
+        },
+        SCAN_TIMEOUT_MS
+    );
+});
 
 describe('scan of invented screens', () => {
     it.each(Object.entries(SHOWN))('should ask for silent when the screen %s', (_name, screen) => {

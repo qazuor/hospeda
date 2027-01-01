@@ -251,18 +251,6 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
                                                 )}
                                             </p>
                                         ) : null}
-                                        {error ? (
-                                            <p role="alert">
-                                                {t(
-                                                    error === 'PAYER_EMAIL_UNDECLARED'
-                                                        ? 'admin-billing.subscriptionPlanChange.payerEmailUndeclared'
-                                                        : error ===
-                                                            'PARTNER_PLAN_CHANGE_UNSUPPORTED'
-                                                          ? 'admin-billing.subscriptionPlanChange.partnerUnsupported'
-                                                          : 'admin-billing.subscriptionPlanChange.error'
-                                                )}
-                                            </p>
-                                        ) : null}
                                         <Button
                                             type="button"
                                             disabled={!selected || action.isPending}
@@ -289,6 +277,18 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
                     ) : (
                         <p>{t('admin-billing.subscriptionPlanChange.invalidId')}</p>
                     )}
+                    {/* Outside the form: the refetch after a refusal may leave no form to show. */}
+                    {error && !result ? (
+                        <p role="alert">
+                            {t(
+                                error === 'PAYER_EMAIL_UNDECLARED'
+                                    ? 'admin-billing.subscriptionPlanChange.payerEmailUndeclared'
+                                    : error === 'PARTNER_PLAN_CHANGE_UNSUPPORTED'
+                                      ? 'admin-billing.subscriptionPlanChange.partnerUnsupported'
+                                      : 'admin-billing.subscriptionPlanChange.error'
+                            )}
+                        </p>
+                    ) : null}
                 </CardContent>
             </Card>
         </PermissionGate>

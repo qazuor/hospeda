@@ -181,6 +181,7 @@ describe('admin sentry.config', () => {
             );
 
             expect(event).toEqual({
+                fingerprint: ['API 404 GET /api/v1/admin/users/:x'],
                 exception: {
                     values: [{ type: 'ApiError', value: 'API 404 GET /api/v1/admin/users/:x' }]
                 }
