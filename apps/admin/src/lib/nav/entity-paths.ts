@@ -203,6 +203,7 @@ export const ADMIN_ROUTES = {
         edit: '/clientes/patrocinadores/$id/edit',
         create: '/clientes/patrocinadores/new'
     },
+    subscribers: { list: '/clientes/suscriptores' },
     subscriptions: {
         list: '/clientes/suscripciones',
         detail: '/clientes/suscripciones/$subscriptionId',
