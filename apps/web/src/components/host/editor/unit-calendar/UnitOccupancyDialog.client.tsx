@@ -82,13 +82,13 @@ export function UnitOccupancyDialog({
         : { key: 'event', label: t(`${COMMON_ROOT}.eventDetails.eventLabel`), value: title };
 
     /**
-     * What the unit has now from a day to the end of this stay. The month on screen cannot tell: it
-     * loses sight of a long stay whose first part was freed. `null` when it could not be read.
+     * What the unit has now in the dates of this stay. The month on screen cannot tell: it loses
+     * sight of a long stay whose first part was freed. `null` when it could not be read.
      */
-    async function readFrom(from: DateKey): Promise<readonly AccommodationOccupancy[] | null> {
+    async function readStay(): Promise<readonly AccommodationOccupancy[] | null> {
         const read = await accommodationOccupancyApi.list({
             id: accommodationId,
-            from,
+            from: startKey,
             to: checkOutKey
         });
         return read.ok ? read.data.occupancy.filter((row) => row.unitId === unitId) : null;
@@ -119,7 +119,7 @@ export function UnitOccupancyDialog({
             to: checkOutKey
         });
         const isUnsure = !result.ok && mayHaveHappened(result.error);
-        const left = isUnsure && !result.ok ? await readFrom(result.freedUntil ?? startKey) : null;
+        const left = isUnsure ? await readStay() : null;
         isSavingRef.current = false;
         setIsSaving(false);
         if (!result.ok) {

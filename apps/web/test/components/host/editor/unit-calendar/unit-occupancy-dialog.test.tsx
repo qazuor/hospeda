@@ -186,6 +186,30 @@ describe('an occupancy', () => {
         expect(screen.queryByText(/Loft quedó libre/)).not.toBeInTheDocument();
     });
 
+    it('looks at the whole stay when it is the answer of its second part that was lost', async () => {
+        const user = await renderCalendar({
+            stays: [
+                { unitId: LOFT, from: '2026-01-10', to: '2027-02-01' },
+                { unitId: LOFT, from: '2026-03-10', to: '2026-03-12', source: AIRBNB }
+            ]
+        });
+        const [bar] = screen.getAllByRole('button', { name: /^Loft/ });
+        if (!bar) throw new Error('no bar');
+        await user.click(bar);
+        server.onChange = async () => {
+            const body = server.changes.at(-1);
+            if (!body) throw new Error('no body');
+            const answer = applyChange(body);
+            if (server.changes.length === 1) return answer;
+            throw new TypeError('Failed to fetch');
+        };
+        await user.click(button('Quitar, quedó libre'));
+        expect(
+            await screen.findByText(/Loft todavía tiene fechas tomadas por Airbnb\./)
+        ).toBeInTheDocument();
+        expect(server.changes).toHaveLength(2);
+    });
+
     it('shows the dates as they are now after reading the calendar again', async () => {
         const user = await renderCalendar({
             stays: [{ unitId: LOFT, from: '2026-01-12', to: '2026-01-17' }]
