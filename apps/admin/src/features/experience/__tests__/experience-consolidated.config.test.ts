@@ -213,15 +213,13 @@ describe('createExperienceConsolidatedConfig — owner field-gating', () => {
     // HOS-1385: `ExperienceAdminCreateInputSchema` requires `ownerId` and the create
     // page validates with it, so a form that hides the field cannot be submitted.
     // Mirrors accommodation's `ownerId` (required, view/edit/create).
-    it('ownerId in identity section is required and available in view, edit and create modes', () => {
+    it('ownerId is required on create and read-only afterwards: its own action changes it', () => {
         const config = createExperienceConsolidatedConfig(t as never);
         const identitySection = config.sections[0];
         const ownerField = identitySection?.fields.find((f) => f.id === 'ownerId');
         expect(ownerField).toBeDefined();
         expect(ownerField?.required).toBe(true);
-        expect(ownerField?.modes).toContain('view');
-        expect(ownerField?.modes).toContain('edit');
-        expect(ownerField?.modes).toContain('create');
+        expect(ownerField?.modes).toEqual(['view', 'create']);
     });
 });
 
