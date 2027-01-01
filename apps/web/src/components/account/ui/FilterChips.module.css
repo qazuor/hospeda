@@ -48,3 +48,33 @@
     font: var(--app-caption);
     opacity: 0.85;
 }
+
+/* One line that scrolls inside itself. The padding keeps the focus ring in view. */
+.scroll {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px;
+    margin-inline: -4px;
+}
+
+.scroll > .chip {
+    flex: 0 0 auto;
+}
+
+.media {
+    padding-block: var(--space-1);
+    padding-inline: var(--space-1) var(--space-4);
+    text-align: start;
+}
+
+.thumbnail {
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.lines {
+    display: flex;
+    flex-direction: column;
+}

@@ -10,7 +10,9 @@
  *   «All» chip) is pressed while nothing else is, and pressing it clears the
  *   selection.
  *
- * The row wraps; it never scrolls the page sideways.
+ * The row wraps; it never scrolls the page sideways. With `layout="scroll"` it
+ * stays in one line that scrolls inside itself. An item with a `thumbnail` or a
+ * `detail` line is a two-line chip with its picture (HOS-55).
  *
  * Pure presentation: every string arrives translated.
  *
@@ -29,6 +31,12 @@ export interface FilterChipItem {
     readonly label: ReactNode;
     /** Optional count shown after the label. */
     readonly count?: number;
+    /** Decorative picture before the text. */
+    readonly thumbnail?: string;
+    /** Translated second line, under the label. */
+    readonly detail?: ReactNode;
+    /** `data-*` attributes of the button, for a caller that finds chips in the DOM. */
+    readonly dataAttributes?: Readonly<Record<`data-${string}`, string>>;
     /** An item that cannot be unselected by pressing it again (the «All» chip). */
     readonly exclusive?: boolean;
 }
@@ -42,6 +50,8 @@ type FilterChipsBase = {
     readonly className?: string;
     /** Optional help anchor rendered as `data-help`. */
     readonly helpId?: HelpAnchor;
+    /** `wrap` (default) or `scroll`: one line that scrolls sideways. */
+    readonly layout?: 'wrap' | 'scroll';
 };
 
 /** Props of {@link FilterChips}. */
@@ -121,22 +131,44 @@ function press({
  * @returns A `<fieldset>` group of toggle buttons.
  */
 export function FilterChips(props: FilterChipsProps) {
-    const { label, items, className, helpId } = props;
+    const { label, items, className, helpId, layout } = props;
     return (
         <fieldset
             {...helpAttr({ helpId })}
             aria-label={label}
-            className={cx(styles.root, className)}
+            className={cx(styles.root, layout === 'scroll' && styles.scroll, className)}
         >
             {items.map((item) => (
                 <button
                     key={item.value}
+                    {...item.dataAttributes}
                     type="button"
-                    className={styles.chip}
+                    className={cx(
+                        styles.chip,
+                        (item.thumbnail !== undefined || item.detail !== undefined) && styles.media
+                    )}
                     aria-pressed={isPressed({ item, props })}
                     onClick={() => press({ item, props })}
                 >
-                    <span>{item.label}</span>
+                    {item.thumbnail === undefined ? null : (
+                        <img
+                            className={styles.thumbnail}
+                            src={item.thumbnail}
+                            alt=""
+                            width="40"
+                            height="40"
+                            loading="lazy"
+                            decoding="async"
+                        />
+                    )}
+                    {item.detail === undefined ? (
+                        <span>{item.label}</span>
+                    ) : (
+                        <span className={styles.lines}>
+                            <span>{item.label}</span>{' '}
+                            <span className={styles.count}>{item.detail}</span>
+                        </span>
+                    )}
                     {item.count === undefined ? null : (
                         <span className={styles.count}>{item.count}</span>
                     )}
