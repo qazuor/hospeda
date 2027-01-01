@@ -64,7 +64,7 @@ export function readListingUnits({
 
 /** A `###` heading with an owner's name, which cannot declare a section anchor of its own. */
 function ownerHeading(name: string): string {
-    return `### ${escapeMarkdownText({ text: name }).trim().replaceAll('{#', '{\\#')}`;
+    return `### ${escapeMarkdownText({ text: name }).trim().replaceAll('{', '\\{')}`;
 }
 
 /** The blocks of one group or area, without the empty ones. */

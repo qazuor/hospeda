@@ -224,4 +224,23 @@ describe('owner texts cannot break the twin', () => {
         expect(html).not.toMatch(/<script|<\/script|<b>|href="javascript/);
         expect(html).not.toContain('<table');
     });
+
+    it.each([
+        'Coral {#precios}',
+        'Coral {: #precios}',
+        'Coral { .x #precios }'
+    ])('a group called "%s" declares no anchor', async (name) => {
+        const units = complexUnits({
+            unitGroups: [unitGroup({ name })],
+            commonAreas: [commonArea({ name })]
+        });
+
+        const document = await twin(multiple(units));
+        const named = document.split('\n').filter((line) => line.startsWith('### Coral'));
+
+        expect(named).toHaveLength(2);
+        for (const line of named) expect(line).not.toMatch(/(?<!\\)\{/);
+        // A reader still sees the name as it was written.
+        expect(marked.parse(named[0] ?? '', { async: false })).toContain(name);
+    });
 });
