@@ -11,6 +11,9 @@
  * emitted value.
  */
 
+import type { AccommodationPublicUnitFields } from '@repo/schemas';
+import { resolveUnitPriceRange } from '../units/unit-page-facts';
+
 /** Translator shape compatible with `createTranslations().t`. */
 type Translate = (key: string, fallback?: string) => string;
 
@@ -175,4 +178,45 @@ export function buildLodgingPriceRange({
     const currency = price.currency?.trim().toUpperCase();
     const formatted = `${currency && /^[A-Z]{3}$/.test(currency) ? currency : 'ARS'} ${amount}`;
     return formatted.length < 100 ? formatted : undefined;
+}
+
+/**
+ * The price block `priceRange` is built from (HOS-55). A complex or hotel gives the range of its
+ * group prices and never the columns derived from them; a common listing gives its own price.
+ *
+ * @param input.units - The public unit fields; absent for a common listing.
+ * @param input.price - The listing's own price block.
+ * @returns The block, or nothing when there is no price to inform.
+ */
+export function resolveLodgingPrice({
+    units,
+    price
+}: {
+    readonly units?: AccommodationPublicUnitFields | undefined;
+    readonly price?: LodgingPriceInput | null | undefined;
+}): LodgingPriceInput | null | undefined {
+    if (!units) return price;
+    const range = resolveUnitPriceRange({ unitGroups: units.unitGroups });
+    if (!range) return null;
+    const { from, to, currency } = range;
+    return { price: from, currency, priceFrom: from, priceTo: to };
+}
+
+/**
+ * Builds schema.org `numberOfRooms` (HOS-55). A complex or hotel informs its operative units (a
+ * dorm is one room, never its beds); a common listing keeps informing its bedrooms.
+ *
+ * @param input.units - The public unit fields; absent for a common listing.
+ * @param input.bedrooms - The listing's own bedrooms.
+ * @returns The count, or `undefined` when there is none to inform.
+ */
+export function buildLodgingNumberOfRooms({
+    units,
+    bedrooms
+}: {
+    readonly units?: AccommodationPublicUnitFields | undefined;
+    readonly bedrooms?: number | null | undefined;
+}): number | undefined {
+    if (!units) return bedrooms ?? undefined;
+    return units.unitCount > 0 ? units.unitCount : undefined;
 }

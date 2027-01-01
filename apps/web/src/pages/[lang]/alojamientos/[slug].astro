@@ -90,8 +90,10 @@ import { translateAmenityName } from '@/lib/catalog-names';
 import {
 	buildLodgingAmenityNames,
 	buildLodgingGeo,
+	buildLodgingNumberOfRooms,
 	buildLodgingPriceRange,
-	buildLodgingTelephone
+	buildLodgingTelephone,
+	resolveLodgingPrice
 } from '@/lib/seo/lodging-jsonld';
 import { pickLocalizedSeo, resolveSeoDescription } from '@/lib/seo';
 import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
@@ -596,13 +598,17 @@ const lodgingAggregateRating =
           }
         : undefined;
 
-const lodgingNumberOfRooms =
-    accommodation.extraInfo?.bedrooms != null ? accommodation.extraInfo.bedrooms : undefined;
+// HOS-55: a complex or hotel informs its real units, not its derived bedrooms.
+const lodgingNumberOfRooms = buildLodgingNumberOfRooms({
+    units: accommodation.units,
+    bedrooms: accommodation.extraInfo?.bedrooms
+});
 
-// HOS-878: point price formatted as "<currency> <amount>" (e.g. "ARS 15000"),
-// see buildLodgingPriceRange for why this isn't a $/$$/$$$ indicator or a
-// real min-max range.
-const lodgingPriceRange = buildLodgingPriceRange({ price: accommodation.price });
+// HOS-878: "<currency> <amount>" or "<currency> <from>-<to>", see buildLodgingPriceRange for why
+// this isn't a $/$$/$$$ indicator. A complex or hotel gives the range of its group prices (HOS-55).
+const lodgingPriceRange = buildLodgingPriceRange({
+    price: resolveLodgingPrice({ units: accommodation.units, price: accommodation.price })
+});
 // HOS-2060: petsAllowed / checkinTime / checkoutTime / paymentAccepted come
 // from the house rules; see `buildListingPolicyStructuredData`.
 const lodgingPolicyData = buildListingPolicyStructuredData({ policies: accommodation.policies, t });
