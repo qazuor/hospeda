@@ -48,20 +48,6 @@ export const createLocationConsolidatedSection = (): ConsolidatedSectionConfig =
             typeConfig: {}
         },
         {
-            id: 'location.city',
-            type: FieldTypeEnum.TEXT,
-            required: false,
-            modes: ['view', 'edit', 'create'],
-            label: 'Ciudad',
-            description: 'Ciudad del destino',
-            placeholder: 'Concepción del Uruguay',
-            permissions: {
-                view: [PermissionEnum.DESTINATION_VIEW_ALL],
-                edit: [PermissionEnum.DESTINATION_UPDATE]
-            },
-            typeConfig: {}
-        },
-        {
             id: 'location.zipCode',
             type: FieldTypeEnum.TEXT,
             required: false,
@@ -96,7 +82,7 @@ export const createLocationConsolidatedSection = (): ConsolidatedSectionConfig =
             typeConfig: {
                 type: 'COORDINATES',
                 addressFields: {
-                    cityContext: 'location.city'
+                    cityContext: 'name'
                 },
                 geocodingCountryCodes: ['ar']
             }
