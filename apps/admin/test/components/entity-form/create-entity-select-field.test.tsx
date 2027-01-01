@@ -81,7 +81,9 @@ describe.each(PICKERS)('$name', ({ name, Field, base }) => {
                 const query = url.searchParams.get('q') ?? '';
                 const items = ROWS.filter((row) => row.label.includes(query));
                 const payload = { items: items.slice(0, Number(url.searchParams.get('limit'))) };
-                return { data: base.endsWith('/destinations') ? { data: payload } : payload };
+                return {
+                    data: base === '/api/v1/admin/destinations' ? { data: payload } : payload
+                };
             }
             const stored = { id: 'id-140', name: 'Opción 140' };
             if (url.pathname === `${base}/batch`) return { data: { data: [stored] } };

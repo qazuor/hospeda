@@ -56,7 +56,7 @@ interface CreateOptionsSelectUtilsOptions {
      * Base endpoint used for the single-item fallback in loadByIds when no
      * batchEndpoint is provided.  e.g. `/api/v1/admin/accommodations`.
      */
-    readonly baseEndpoint?: string;
+    readonly baseEndpoint: string;
     /** Log prefix for error messages. */
     readonly entityName: string;
 }
@@ -132,11 +132,10 @@ export function createOptionsSelectUtils(
             }
 
             // Fallback: N parallel getById requests.
-            const resolvedBase = baseEndpoint ?? optionsEndpoint.replace('/options', '');
             const fetchOne = async (id: string): Promise<OptionsItem | null> => {
                 try {
                     const r = await fetchApi<SingleResponse<OptionsItem>>({
-                        path: `${resolvedBase}/${id}`,
+                        path: `${baseEndpoint}/${id}`,
                         method: 'GET'
                     });
                     return r.data?.data ?? null;

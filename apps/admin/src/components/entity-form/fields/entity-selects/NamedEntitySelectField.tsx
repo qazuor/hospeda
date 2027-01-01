@@ -11,18 +11,22 @@ import { createOptionsSelectUtils } from './utils/create-select-utils';
 const sources = {
     post: createOptionsSelectUtils({
         optionsEndpoint: '/api/v1/admin/posts/options',
+        baseEndpoint: '/api/v1/admin/posts',
         entityName: 'posts'
     }),
     venue: createOptionsSelectUtils({
         optionsEndpoint: '/api/v1/admin/venues/options',
+        baseEndpoint: '/api/v1/admin/venues',
         entityName: 'venues'
     }),
     experience: createOptionsSelectUtils({
         optionsEndpoint: '/api/v1/admin/experiences/options',
+        baseEndpoint: '/api/v1/admin/experiences',
         entityName: 'experiences'
     }),
     hostTrade: createOptionsSelectUtils({
         optionsEndpoint: '/api/v1/admin/host-trades/options',
+        baseEndpoint: '/api/v1/admin/host-trades',
         entityName: 'host trades'
     })
 };
