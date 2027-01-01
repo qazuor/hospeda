@@ -3070,6 +3070,83 @@
             "refunds": "Reembolsos",
             "noPermissions": "No tenés permisos para operar esta suscripción."
         },
+        "manualInstallments": {
+            "title": "Pagos manuales",
+            "empty": "No hay cuotas manuales.",
+            "noData": "Sin datos",
+            "previewLoading": "Leyendo la vista previa…",
+            "previewError": "No se pudo leer la vista previa.",
+            "proof": "Comprobante (opcional)",
+            "close": "Cerrar",
+            "confirm": "Confirmar",
+            "uncertain": "No sabemos si la operación se completó. Revisá el estado actualizado antes de tomar otra acción.",
+            "statuses": {
+                "AWAITING": "Esperando pago",
+                "REGISTERED": "Registrada",
+                "DECLARED_UNPAID": "Declarada impaga"
+            },
+            "register": {
+                "title": "Registrar pago",
+                "description": "Revisá el efecto antes de confirmar el pago de esta cuota.",
+                "effects": {
+                    "S29": "Al registrar el pago, la suscripción se activa.",
+                    "S5": "Al registrar el pago, la suscripción sale del período de gracia y vuelve a estar activa.",
+                    "S19": "El pago queda retenido por la sucesión en curso. Este registro no reactiva la suscripción.",
+                    "NONE": "El pago se registra sin cambiar el estado de la suscripción."
+                },
+                "nextCharge": "Próximo cobro: {date}",
+                "success": "Pago registrado."
+            },
+            "declare": {
+                "title": "Declarar impaga",
+                "description": "Revisá el efecto antes de declarar impaga esta cuota.",
+                "effect": "La suscripción se suspende al confirmar. Se intentará avisar al cliente. Si paga después, el pago se registra como tardío.",
+                "noticeSent": "Cuota declarada impaga. La suscripción se suspendió y se envió el aviso al cliente.",
+                "noticeFailed": "Cuota declarada impaga. La suscripción se suspendió, pero no se pudo enviar el aviso al cliente.",
+                "noticeNoRecipient": "Cuota declarada impaga. La suscripción se suspendió, pero no había destinatario para el aviso."
+            },
+            "unallocated": {
+                "title": "Anotar transferencia suelta",
+                "description": "No cambia el servicio: la transferencia queda en un caso de Conciliación. No cuenta como ingreso hasta resolverse.",
+                "duplicate": "Ya hay un pago para este período.",
+                "afterCancellation": "La suscripción ya estaba dada de baja.",
+                "opened": "Transferencia anotada. Se abrió un caso en Conciliación.",
+                "accumulated": "Transferencia anotada en el caso de Conciliación existente.",
+                "reconciliation": "Ir a Conciliación",
+                "late": "Ir al registro de pago tardío"
+            },
+            "rejections": {
+                "SUBSCRIPTION_NOT_FOUND": "La suscripción ya no está disponible.",
+                "MANUAL_PAYMENT_NOT_FOUND": "No se encontró la cuota en esta suscripción.",
+                "FORBIDDEN": "No tenés permiso para realizar esta acción.",
+                "EMAIL_NOT_VERIFIED": "Verificá el correo de tu cuenta para operar en el panel.",
+                "MANUAL_PAYMENT_NOT_MANUAL": "La suscripción no se paga por transferencia manual.",
+                "MANUAL_PAYMENT_NOT_AWAITING": "La cuota ya no está esperando un pago.",
+                "MANUAL_PAYMENT_NOT_IN_GRACE": "La suscripción ya no está en período de gracia.",
+                "SUCCESSION_IN_PROGRESS": "Hay una sucesión en curso; no se puede declarar impaga la cuota.",
+                "RETAINED_PAYMENT": "Hay un pago retenido pendiente de resolución; la suscripción no se puede suspender por impago.",
+                "MANUAL_PAYMENT_STATE_NOT_ALLOWED": "El estado de la suscripción no permite registrar este pago.",
+                "MANUAL_PAYMENT_CONDITION_FAILED": "La configuración de cobro o el estado de la sucesión no permiten registrar el pago.",
+                "MANUAL_PAYMENT_COVERAGE_CONFLICT": "Ya hay un pago que cubre este período.",
+                "LOST_RACE": "La suscripción cambió mientras se procesaba la solicitud. Revisá su estado actualizado.",
+                "RETAINED_PAYMENT_NOT_FOUND": "No se encontró el pago que debía quedar retenido.",
+                "MANUAL_PAYMENT_NO_PERIOD": "No se encontró un período para asociar a la transferencia.",
+                "MANUAL_PAYMENT_OPEN_INSTALLMENT": "Hay una cuota a la que corresponde registrar el pago; no se puede anotar como transferencia suelta.",
+                "MANUAL_PAYMENT_PERIOD_NOT_COVERED": "No hay un pago que cubra este período para anotar la transferencia como duplicada.",
+                "MANUAL_PAYMENT_NOT_ALLOCATABLE": "El estado de la última cuota no permite anotar una transferencia suelta.",
+                "MARK_INPUT_INVALID": "Los datos del caso de Conciliación no son válidos.",
+                "MARK_REASON_NOT_IN_CATALOG": "El motivo del caso no está disponible en Conciliación.",
+                "MARK_SUBJECT_REASON_MISMATCH": "El motivo de Conciliación no corresponde a esta suscripción.",
+                "MARK_SUBJECT_NOT_FOUND": "No se encontró la suscripción para abrir el caso en Conciliación.",
+                "MARK_OPEN_CONTENDED": "El caso de Conciliación cambió mientras se procesaba la transferencia.",
+                "MARK_PAYMENT_ALREADY_HUNG": "El pago ya está asociado a un caso de Conciliación.",
+                "UNAUTHORIZED": "La sesión ya no está activa.",
+                "NOT_FOUND": "No se encontró el recurso solicitado.",
+                "VALIDATION_ERROR": "Los datos de la solicitud no son válidos.",
+                "ALREADY_EXISTS": "El estado actual no admite esta operación.",
+                "QUOTA_EXCEEDED": "Se alcanzó el límite de solicitudes."
+            }
+        },
         "lateManualPayment": {
             "title": "Cuotas declaradas impagas",
             "description": "Registrá acá una transferencia que llegó después de declarar el impago (MP4). Antes de confirmar vas a ver qué paga, qué devuelve la reapertura y qué no.",

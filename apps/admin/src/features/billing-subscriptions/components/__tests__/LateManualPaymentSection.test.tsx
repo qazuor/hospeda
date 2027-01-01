@@ -74,26 +74,24 @@ function arrangeApi(preview: Record<string, unknown>) {
         async ({ path, method }: { path: string; method?: string }) => {
             if (path === LIST_PATH)
                 return {
-                    data: {
-                        data: [
-                            {
-                                id: DECLARED,
-                                periodStart: '2026-08-03T12:00:00.000Z',
-                                status: 'DECLARED_UNPAID',
-                                registeredBy: null,
-                                registeredAt: null,
-                                proofRef: null
-                            },
-                            {
-                                id: AWAITING,
-                                periodStart: '2026-09-03T12:00:00.000Z',
-                                status: 'AWAITING',
-                                registeredBy: null,
-                                registeredAt: null,
-                                proofRef: null
-                            }
-                        ]
-                    }
+                    data: [
+                        {
+                            id: DECLARED,
+                            periodStart: '2026-08-03T12:00:00.000Z',
+                            status: 'DECLARED_UNPAID',
+                            registeredBy: null,
+                            registeredAt: null,
+                            proofRef: null
+                        },
+                        {
+                            id: AWAITING,
+                            periodStart: '2026-09-03T12:00:00.000Z',
+                            status: 'AWAITING',
+                            registeredBy: null,
+                            registeredAt: null,
+                            proofRef: null
+                        }
+                    ]
                 };
             if (path === MP4_PATH && method === 'POST')
                 return {
