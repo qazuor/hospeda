@@ -79,7 +79,7 @@ import {
 import { NotificationType } from '@repo/notifications';
 import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { env } from '../../utils/env.js';
-import { hideQueryValues } from '../../utils/hide-query-values.js';
+import { hideQueryValues, nameFailure } from '../../utils/hide-query-values.js';
 import { apiLogger } from '../../utils/logger.js';
 import { sendNotification } from '../../utils/notification-helper.js';
 import { completeFeedDigest } from '../calendar-sync/calendar-duplicate-check.js';
@@ -225,7 +225,7 @@ function notifyHostOfBrokenFeed(params: {
                 unitId,
                 provider,
                 kind,
-                error: hideQueryValues({ error: notificationError }).message
+                error: nameFailure({ error: notificationError })
             },
             'ical-calendar-sync: failed to send broken-feed host notification (non-fatal)'
         );

@@ -23,7 +23,7 @@
  * @module services/calendar-sync/calendar-sync-runner
  */
 import type { AccommodationCalendarSync } from '@repo/schemas';
-import { hideQueryValues } from '../../utils/hide-query-values.js';
+import { nameFailure } from '../../utils/hide-query-values.js';
 
 /** No sync starts after this long since the job began. Below the 300 s of the jobs. */
 export const CALENDAR_SYNC_BUDGET_MS = 240_000;
@@ -115,9 +115,7 @@ async function syncWithinLimit(
     } catch (error) {
         // The syncs do not throw for operational failures, so this is a bug or the database.
         // Any other message could quote a calendar: only its class is told.
-        const safe = hideQueryValues({ error });
-        const detail = safe === error ? safe.name : safe.message;
-        return { status: 'error', kind: `threw (${detail})` };
+        return { status: 'error', kind: `threw (${nameFailure({ error })})` };
     } finally {
         clearTimeout(giveUp);
         clearTimeout(abandon);

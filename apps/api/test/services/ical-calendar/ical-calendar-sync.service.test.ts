@@ -50,6 +50,7 @@ import type {
     IcalCredential,
     IcalProvider
 } from '../../../src/services/ical-calendar/ical-credential.repository.js';
+import { apiLogger } from '../../../src/utils/logger.js';
 
 // ---------------------------------------------------------------------------
 // Hoisted mocks
@@ -443,7 +444,7 @@ describe('ical-calendar-sync.service', () => {
                 kind: 'fetch_error',
                 message: 'DNS resolution failed'
             });
-            mockSendNotification.mockRejectedValue(new Error('email transport down'));
+            mockSendNotification.mockRejectedValue(new Error('cannot send to host@example.com'));
 
             // Act
             const result = await syncAccommodationIcalCalendar({
@@ -451,6 +452,11 @@ describe('ical-calendar-sync.service', () => {
                 unitId: null,
                 provider: OccupancySourceEnum.AIRBNB
             });
+
+            // The log says what failed, never to whom (HOS-4102).
+            await vi.waitFor(() => expect(apiLogger.warn).toHaveBeenCalled());
+            expect(vi.mocked(apiLogger.warn).mock.calls[0]?.[0]).toMatchObject({ error: 'Error' });
+            expect(JSON.stringify(vi.mocked(apiLogger.warn).mock.calls)).not.toContain('@');
 
             // Assert — the sync's own error result is unaffected.
             expect(result).toEqual({

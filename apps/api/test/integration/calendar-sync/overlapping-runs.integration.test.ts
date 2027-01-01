@@ -11,7 +11,8 @@ import {
     accommodationOccupancy,
     accommodationOccupancyModel,
     eq,
-    getDb
+    getDb,
+    sql
 } from '@repo/db';
 import { CalendarEventScopeEnum, OccupancySourceEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -278,7 +279,26 @@ describe.each(PLACES)('overlapping runs of %s (HOS-4102)', (place) => {
         await ical.connect();
         const runs = [await startRun(ical.sync), await startRun(ical.sync)];
 
-        await Promise.all(runs.map((run) => run.finish('fails')));
+        // Both failures arrive at the row while it is held, so both saw it before either wrote.
+        const { id } = await readRow();
+        let finished: Promise<string[]> | undefined;
+        await getDb().transaction(async (tx) => {
+            await tx
+                .select({ id: accommodationCalendarSync.id })
+                .from(accommodationCalendarSync)
+                .where(eq(accommodationCalendarSync.id, id))
+                .for('update');
+            finished = Promise.all(runs.map((run) => run.finish('fails')));
+            await vi.waitFor(async () => {
+                const { rows } = await getDb().execute(
+                    sql`SELECT count(*)::int AS waiting FROM pg_stat_activity
+                        WHERE datname = current_database() AND wait_event_type = 'Lock'`
+                );
+                expect(rows[0]?.waiting).toBe(2);
+            });
+        });
+        // The one that began first may be told it is late; neither is lost.
+        expect(await finished).toContain('error');
 
         await expectEmails(1);
     });
