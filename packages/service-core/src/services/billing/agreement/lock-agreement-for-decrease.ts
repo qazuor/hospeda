@@ -1,11 +1,13 @@
 import { agreementModel, agreements, type DrizzleClient, eq } from '@repo/db';
 import type { AgreementVersionTerms } from '@repo/schemas';
+import type { Actor } from '../../../types';
 import {
     agreementChangeRequiresNewAgreement,
     agreementNotLive,
     agreementVersionNoChange
 } from './agreement-errors.ts';
 import { lockAgreementScope } from './agreement-scope-lock.ts';
+import { assertNotOwnAgreement } from './assert-agreement-staff-access';
 import { classifyAgreementVersionChange } from './classify-agreement-version-change.ts';
 import { readAgreementVersionTerms } from './read-agreement-version-terms.ts';
 
@@ -21,15 +23,18 @@ export async function lockAgreementForDecrease(input: {
     readonly tx: DrizzleClient;
     readonly agreementId: string;
     readonly terms: AgreementVersionTerms;
+    readonly actor: Actor;
 }) {
     const { tx, agreementId, terms } = input;
     await lockAgreementScope({ tx, agreementId });
     const versions = await agreementModel.findVersions({ tx, agreementId });
     const active = versions.find((version) => version.status === 'ACTIVE');
     const [agreement] = await tx
-        .select({ status: agreements.status })
+        .select({ status: agreements.status, customerUserId: agreements.customerUserId })
         .from(agreements)
         .where(eq(agreements.id, agreementId));
+    if (agreement)
+        assertNotOwnAgreement({ actor: input.actor, customerUserId: agreement.customerUserId });
     if (agreement?.status !== 'ACTIVE' || !active) throw agreementNotLive();
     const change = classifyAgreementVersionChange({
         current: await readAgreementVersionTerms({ tx, versionId: active.id }),

@@ -37,6 +37,7 @@ async function lockAndValidate(input: {
     readonly tx: DrizzleClient;
     readonly replacement: Replacement;
     readonly now: Date;
+    readonly actor: Actor;
 }): Promise<{
     readonly scopeLock: AgreementScopeLock;
     readonly versionNumber: number;
@@ -45,6 +46,7 @@ async function lockAndValidate(input: {
     const { tx, now } = input;
     const { agreementId, customerUserId, versionId, terms } = input.replacement;
     const scopeLock = await lockAgreementScope({ tx, agreementId });
+    await readAgreementForVersionAct({ db: tx, actor: input.actor, agreementId, terms });
     const { offered, versions } = await readOfferedVersion({ tx, agreementId });
     if (offered?.id !== versionId) throw agreementPayerAuthorizing();
     const { warnings } = await assertAgreementOfferable({
@@ -104,7 +106,7 @@ export async function replaceAgreementOffer(
     // Refusals come before the provider hears anything (AC-8.15).
     await db
         .transaction(async (tx) => {
-            await lockAndValidate({ tx, replacement, now: ports.clock.now() });
+            await lockAndValidate({ tx, replacement, now: ports.clock.now(), actor });
         })
         .catch((error: unknown) => mapAgreementQueryError(error));
     const payer = await readLiveVersionPayer({ tx: db, versionId: offered.id });
@@ -125,6 +127,7 @@ export async function replaceAgreementOffer(
             const { scopeLock, versionNumber, warned } = await lockAndValidate({
                 tx,
                 replacement,
+                actor,
                 now
             });
             // With titles still to settle, a MANUAL offer waits: no family, no installment (D52).

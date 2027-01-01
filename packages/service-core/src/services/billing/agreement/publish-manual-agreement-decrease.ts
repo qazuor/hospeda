@@ -29,7 +29,7 @@ async function replaceActiveVersion(input: {
     readonly clock: Clock;
 }): Promise<string> {
     const { tx, agreementId, actor, terms } = input;
-    const { versions, active } = await lockAgreementForDecrease({ tx, agreementId, terms });
+    const { versions, active } = await lockAgreementForDecrease({ tx, agreementId, terms, actor });
     const payerId = await agreementBlockersReads.findLivePayerIdForVersion({
         versionId: active.id,
         tx
