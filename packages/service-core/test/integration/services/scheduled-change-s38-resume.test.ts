@@ -1,4 +1,4 @@
-import { eq, subscriptionPauses, subscriptions } from '@repo/db';
+import { eq, subscriptionPauses, subscriptionScheduledChanges, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import type { CoverageNotices } from '../../../src/services/billing/payment/payment-ports.js';
 import { applyDueScheduledChanges } from '../../../src/services/billing/subscription/apply-due-scheduled-changes.service.js';
@@ -100,6 +100,56 @@ describe('TEST:B8b:15 S38 on S10 return', () => {
             expect(notices).toEqual(['ADDED:ACTIVE', 'CHANGED:ACTIVE']);
         });
     }
+
+    it('applies the choice before any notice: the listener recalculates without it (HOS-4114)', async () => {
+        const harness = adjustablePauseHarness();
+        const principal = await seedPausePrincipal({ harness, paymentMethod: 'MANUAL' });
+        created.push(principal.subscriptionId);
+        const now = harness.clock.now();
+        await getServiceTestDb()
+            .update(subscriptions)
+            .set({ status: 'PAUSED' })
+            .where(eq(subscriptions.id, principal.subscriptionId));
+        await getServiceTestDb()
+            .insert(subscriptionPauses)
+            .values({
+                subscriptionId: principal.subscriptionId,
+                reason: 'CUSTOMER_REQUEST',
+                startsAt: new Date(now.getTime() - 3 * 86_400_000),
+                expectedEndAt: new Date(now.getTime() + 365 * 86_400_000),
+                requestedMonths: 2
+            });
+        await seedScheduledChange({
+            subscriptionId: principal.subscriptionId,
+            effectiveAt: new Date(now.getTime() - 86_400_000)
+        });
+        await getServiceTestDb()
+            .update(subscriptionScheduledChanges)
+            .set({ keepSelection: { max_complex_units: ['chosen'] } })
+            .where(eq(subscriptionScheduledChanges.subscriptionId, principal.subscriptionId));
+        const order: string[] = [];
+
+        await resumeSubscription(
+            { subscriptionId: principal.subscriptionId, cause: 'TERM' },
+            {
+                provider: harness.provider,
+                clock: harness.clock,
+                complements: emptyComplements,
+                coverageNotices: {
+                    async emitCoverageChanged({ change }) {
+                        order.push(change);
+                    }
+                },
+                surplusStep: {
+                    async reconcile({ keepUnitIds }) {
+                        order.push(`keep:${keepUnitIds.join()}`);
+                    }
+                }
+            }
+        );
+
+        expect(order).toEqual(['keep:chosen', 'ADDED', 'CHANGED']);
+    });
 
     it('leaves a change dated after the return queued', async () => {
         const harness = adjustablePauseHarness();
