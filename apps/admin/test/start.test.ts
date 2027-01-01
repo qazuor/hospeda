@@ -44,7 +44,8 @@ describe('startInstance (HOS-33 T-005/T-006 — createStart migration)', () => {
         const options = await startInstance.getOptions();
 
         // Assert
-        expect(options.requestMiddleware).toEqual([cspMiddleware]);
+        expect(options.requestMiddleware).toHaveLength(2);
+        expect(options.requestMiddleware?.[0]).toBe(cspMiddleware);
     });
 
     it('does not register any functionMiddleware (cspMiddleware fully migrated off type: function)', async () => {

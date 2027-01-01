@@ -91,9 +91,9 @@ describe('AdminEnvSchema', () => {
             expect(result.success).toBe(false);
         });
 
-        it('should reject missing VITE_ADMIN_URL (SPEC-182)', () => {
+        it('should allow missing VITE_ADMIN_URL without disabling the panel', () => {
             const result = AdminEnvSchema.safeParse(createValidEnv({ VITE_ADMIN_URL: undefined }));
-            expect(result.success).toBe(false);
+            expect(result.success).toBe(true);
         });
 
         it('should reject invalid VITE_ADMIN_URL (not a URL)', () => {

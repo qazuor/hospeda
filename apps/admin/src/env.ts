@@ -111,7 +111,7 @@ export const validateAdminEnv = (): AdminEnv => {
         const envData = {
             VITE_API_URL: import.meta.env.VITE_API_URL,
             VITE_SITE_URL: import.meta.env.VITE_SITE_URL,
-            VITE_ADMIN_URL: import.meta.env.VITE_ADMIN_URL,
+            VITE_ADMIN_URL: orUndefinedIfBlank(import.meta.env.VITE_ADMIN_URL),
             HOSPEDA_API_URL: import.meta.env.HOSPEDA_API_URL ?? process.env.HOSPEDA_API_URL,
             // HOS-1153. Guarded by `hasProcessEnv()` rather than written as the
             // `import.meta.env` / `process.env` fallback shape used just above.

@@ -83,9 +83,10 @@ export const AdminEnvSchema = z.object({
     // API Configuration
     VITE_API_URL: requiredUrl('VITE_API_URL').describe('API base URL'),
     VITE_SITE_URL: requiredUrl('VITE_SITE_URL').describe('Public web app URL'),
-    // Admin's own public URL. Used to build the absolute callbackUrl when the
-    // _authed guard redirects unauthenticated users to the web signin (SPEC-182).
-    VITE_ADMIN_URL: requiredUrl('VITE_ADMIN_URL').describe('Admin dashboard own public URL'),
+    // Public origin for server-function CSRF and the password-reset callback.
+    VITE_ADMIN_URL: requiredUrl('VITE_ADMIN_URL')
+        .optional()
+        .describe('Admin dashboard own public URL'),
 
     // Server-side API URL used by TanStack Start server functions (e.g. auth-session.ts).
     // Must be set as a plain process.env variable (no VITE_ prefix) since it is never
