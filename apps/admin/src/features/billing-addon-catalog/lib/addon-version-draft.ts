@@ -29,6 +29,23 @@ export const addonVersionFormSchema = addonVersionFieldsSchema
     }))
     .pipe(z.object({ content: AddonVersionContentSchema, price: z.number() }));
 
+/** Maps version errors to the displayed rows, ignoring blanks omitted from the payload. */
+export function addonVersionFieldPath({
+    path,
+    draft
+}: {
+    readonly path: string;
+    readonly draft: AddonVersionDraft;
+}): string {
+    return submittedRowPath({
+        path,
+        rows: {
+            entitlements: draft.entitlements.map((key) => Boolean(key.trim())),
+            limits: draft.limits.map(({ key }) => Boolean(key.trim()))
+        }
+    });
+}
+
 /** One catalog row returned by the action 20 read endpoint. */
 export type CatalogAddon = AdminAddonCatalogResponse['items'][number];
 /** One immutable version returned by the action 20 read endpoint. */
@@ -132,3 +149,5 @@ export function diffAddonVersion({
             ];
         });
 }
+
+import { submittedRowPath } from '@/lib/forms/submitted-row-path';

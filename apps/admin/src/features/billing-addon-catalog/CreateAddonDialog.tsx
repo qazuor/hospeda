@@ -22,6 +22,7 @@ import { AddonVersionFields } from './AddonVersionFields';
 import { useCreateAddon, useCreateAddonProduct } from './hooks/useAddonCatalog';
 import { addonCatalogErrorMessage } from './lib/addon-catalog-error';
 import {
+    addonVersionFieldPath,
     addonVersionFieldsSchema,
     toAddonVersionContent,
     toAddonVersionDraft
@@ -95,12 +96,16 @@ export function CreateAddonDialog({
     };
     const { form, formProps, noticeProps, errors, isSubmitting, clearNotice } = useAppForm({
         schema: createAddonSchema,
-        fieldPath: (path) =>
-            path
+        fieldPath: (path, values) => {
+            const field = path
                 .replace(/^(?:addon|product)\./, '')
                 .replace(/^firstVersion\./, 'version.')
-                .replace(/^compatibleVerticals$/, 'verticals')
-                .replace(/^price$/, 'version.price'),
+                .replace(/^(?:compatibleVerticals|verticals)(?:\[\d+\]|\.\d+)?$/, 'verticals')
+                .replace(/^price$/, 'version.price');
+            return field.startsWith('version.')
+                ? `version.${addonVersionFieldPath({ path: field.slice('version.'.length), draft: values.version })}`
+                : field;
+        },
         defaultValues,
         onSave: async ({ addon, product }) => {
             productAttempted.current = Boolean(created);

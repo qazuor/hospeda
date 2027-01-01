@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
 import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
+import { submittedRowPath } from '@/lib/forms/submitted-row-path';
 import { usePreviewPlanVersion } from '../hooks/usePlanCatalog';
 import { type PlanVersionDraft, toContent, toDraft } from '../lib/plan-version-draft';
 import { PlanVersionCyclePrices } from './PlanVersionCyclePrices';
@@ -87,12 +88,21 @@ export function PlanVersionForm({
     const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
         schema: planVersionSchema({ priced: plan.role === null }),
         fieldPath: (path, values) => {
-            const index = /^prices(?:\[(\d+)\]|\.(\d+))\.amount$/.exec(path);
-            if (!index) return path;
-            const cycle = values.cycles.filter((item) => values.prices[item]?.trim())[
-                Number(index[1] ?? index[2])
-            ];
-            return cycle ? `prices.${cycle}` : path;
+            if (/^cycles(?:\[\d+\]|\.\d+)$/.test(path)) return 'cycles';
+            const index = /^prices(?:\[(\d+)\]|\.(\d+))\.(?:amount|cycle)$/.exec(path);
+            if (index) {
+                const cycle = values.cycles.filter((item) => values.prices[item]?.trim())[
+                    Number(index[1] ?? index[2])
+                ];
+                return cycle ? `prices.${cycle}` : path;
+            }
+            return submittedRowPath({
+                path,
+                rows: {
+                    entitlements: values.entitlements.map(({ key }) => Boolean(key.trim())),
+                    limits: values.limits.map(({ key }) => Boolean(key.trim()))
+                }
+            });
         },
         defaultValues: initial,
         resetOnSuccess: false,
@@ -192,6 +202,7 @@ export function PlanVersionForm({
                         {(draft) => (
                             <PlanVersionKeyRows
                                 draft={draft}
+                                errors={errors}
                                 setDraft={(value) => {
                                     form.setFieldValue('entitlements', value.entitlements);
                                     form.setFieldValue('limits', value.limits);

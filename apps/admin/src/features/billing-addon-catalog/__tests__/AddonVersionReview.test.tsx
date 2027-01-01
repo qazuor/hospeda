@@ -170,6 +170,10 @@ describe('TEST:B13b:3 AC:B13b:3 publishing a version shows changes and keeps pri
                 body: { error: { reason: 'ADDON_PRODUCT_HAS_LIVE_INSTANCES' } }
             })
         );
+        const price = 1500049;
+        fetchApi.mockResolvedValueOnce({
+            data: { data: { ...confirmation, proposed: { ...confirmation.proposed, price } } }
+        });
         withQuery(
             <AddonVersionForm
                 addon={addon}
@@ -178,7 +182,7 @@ describe('TEST:B13b:3 AC:B13b:3 publishing a version shows changes and keeps pri
             />
         );
         fireEvent.change(screen.getByLabelText(es.addonCatalogEditor.price), {
-            target: { value: '120' }
+            target: { value: String(price) }
         });
         expect(
             screen.getByText(
@@ -193,5 +197,16 @@ describe('TEST:B13b:3 AC:B13b:3 publishing a version shows changes and keeps pri
         expect(await screen.findByRole('alert')).toHaveTextContent(
             es.addonCatalogEditor.livePriceConflict.replace('{count}', '3')
         );
+        expect(screen.getByLabelText(es.addonCatalogEditor.price)).toHaveValue(price);
+        fireEvent.click(screen.getByTestId('addon-version-preview'));
+        await screen.findByText(es.addonCatalogEditor.anchoredNote, { exact: false });
+        const request = {
+            path: `/api/v1/admin/billing-addon-products/${addon.product?.id}/version-publication/preview`,
+            method: 'POST',
+            body: { addonVersionId: confirmation.proposed.versionId, price }
+        };
+        expect(fetchApi).toHaveBeenCalledTimes(3);
+        expect(fetchApi).toHaveBeenNthCalledWith(2, request);
+        expect(fetchApi).toHaveBeenNthCalledWith(3, request);
     });
 });

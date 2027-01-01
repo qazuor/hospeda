@@ -10,6 +10,7 @@ import { AddonVersionFields } from './AddonVersionFields';
 import { AddonVersionReview } from './AddonVersionReview';
 import { useCreateAddonVersion, usePreviewAddonVersion } from './hooks/useAddonCatalog';
 import {
+    addonVersionFieldPath,
     addonVersionFormSchema,
     type CatalogAddon,
     toAddonVersionDraft
@@ -42,7 +43,8 @@ export function AddonVersionForm({
     } | null>(null);
     const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
         schema: addonVersionFormSchema,
-        fieldPath: (path) => path.replace(/^content\./, ''),
+        fieldPath: (path, draft) =>
+            addonVersionFieldPath({ path: path.replace(/^content\./, ''), draft }),
         resetOnSuccess: false,
         defaultValues: toAddonVersionDraft({
             version: current ?? null,
