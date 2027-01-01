@@ -35,7 +35,7 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/acuerdo/`;
 ---
 
-<StandaloneLayout locale={locale} analytics={false}>
+<StandaloneLayout locale={locale} analytics={false} actAsBar={false}>
 	<SEOHead
 		slot="head"
 		title={t('billing.agreements.summary.title')}

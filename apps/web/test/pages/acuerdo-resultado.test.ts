@@ -24,7 +24,7 @@ describe('acuerdo/resultado page', () => {
     it('is noindex, no-referrer, without analytics, recorder or session', () => {
         expect(source).toMatch(/\bnoindex\s+nofollow\b/);
         expect(source).toContain("set('Referrer-Policy', 'no-referrer')");
-        expect(source).toContain('analytics={false}');
+        expect(source).toContain('analytics={false} actAsBar={false}');
         expect(source).not.toMatch(/Astro\.(locals\.(user|session)|cookies|request)/);
         expect(NON_SITEMAP_STATIC_PAGES['/acuerdo/resultado/']).toBe('noindex');
         expect(isRecordingExcludedPath({ pathname: '/es/acuerdo/resultado/' })).toBe(true);

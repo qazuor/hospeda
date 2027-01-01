@@ -38,7 +38,7 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/acuerdo/resultado/`;
 ---
 
-<StandaloneLayout locale={locale} analytics={false}>
+<StandaloneLayout locale={locale} analytics={false} actAsBar={false}>
 	<StripMercadoPagoReturnParams slot="head-early" />
 	<SEOHead
 		slot="head"

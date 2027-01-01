@@ -68,9 +68,16 @@ interface Props {
 	 * add to the numbers it shows). Static per page, so it stays session-blind.
 	 */
 	readonly analytics?: boolean;
+	/**
+	 * Whether the page mounts the operator bar (HOS-354), which reads the visitor's
+	 * session in the browser. Default `true`. A page passes `false` when it must not
+	 * consult any session: the agreement link pages are opened by whoever holds the
+	 * link, signed in or not (HOS-3464, AC-4.6).
+	 */
+	readonly actAsBar?: boolean;
 }
 
-const { locale, analytics = true } = Astro.props;
+const { locale, analytics = true, actAsBar = true } = Astro.props;
 ---
 
 <!doctype html>
@@ -149,7 +156,7 @@ const { locale, analytics = true } = Astro.props;
 			<slot />
 		</main>
 		{/* HOS-354: renders nothing except for an operator inside a customer's account. */}
-		<ActAsBar client:idle locale={locale} />
+		{actAsBar && <ActAsBar client:idle locale={locale} />}
 
 		<script>
 			import { initScrollReveal } from '@/lib/scroll-reveal';

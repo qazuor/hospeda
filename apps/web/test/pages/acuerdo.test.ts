@@ -19,7 +19,9 @@ describe('acuerdo page', () => {
     });
 
     it('loads no analytics and no recorder', () => {
-        expect(source).toContain('<StandaloneLayout locale={locale} analytics={false}>');
+        expect(source).toContain(
+            '<StandaloneLayout locale={locale} analytics={false} actAsBar={false}>'
+        );
         expect(isRecordingExcludedPath({ pathname: '/es/acuerdo/' })).toBe(true);
         expect(isReplayExcludedPath('/es/acuerdo/')).toBe(true);
     });

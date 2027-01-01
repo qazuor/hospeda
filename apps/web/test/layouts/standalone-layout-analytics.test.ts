@@ -4,7 +4,7 @@
  * Source-level (an `.astro` cannot be rendered in vitest here).
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -24,5 +24,31 @@ describe('StandaloneLayout analytics prop', () => {
 
     it('is not turned off by any other standalone page', () => {
         for (const source of standalonePages) expect(source).not.toContain('analytics={false}');
+    });
+});
+
+describe('StandaloneLayout session readers (HOS-3464)', () => {
+    /** Every component the layout mounts, by the module it is imported from. */
+    const imports = [...layout.matchAll(/^import (?:\{ (\w+) \}|(\w+)) from '@\/([^']+)';$/gm)].map(
+        ([, named, byDefault, path]) => ({ name: named ?? byDefault ?? '', path: path ?? '' })
+    );
+    const sourceOf = (path: string) => {
+        const base = resolve(__dirname, '../../src', path);
+        const file = [base, `${base}.tsx`, `${base}.ts`].find((candidate) => existsSync(candidate));
+        return file ? readFileSync(file, 'utf8') : '';
+    };
+    const sessionReaders = imports.filter(({ path }) =>
+        /auth-cache|auth-client|useSession|act-as-state/.test(sourceOf(path))
+    );
+
+    it('mounts a single session reader, which a page can leave out', () => {
+        expect(sessionReaders.map(({ name }) => name)).toEqual(['ActAsBar']);
+        expect(layout).toMatch(/actAsBar = true/);
+        expect(layout.match(/<ActAsBar\b/g)).toHaveLength(1);
+        expect(layout).toContain('{actAsBar && <ActAsBar client:idle locale={locale} />}');
+    });
+
+    it('keeps the operator bar on every other standalone page', () => {
+        for (const source of standalonePages) expect(source).not.toContain('actAsBar={false}');
     });
 });
