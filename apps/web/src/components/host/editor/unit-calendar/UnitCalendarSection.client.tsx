@@ -28,6 +28,7 @@ import { readUnitWords } from '../units/unit-words';
 import { BlockUnitsDialog } from './BlockUnitsDialog.client';
 import { UnitCalendarGrid } from './UnitCalendarGrid';
 import styles from './UnitCalendarSection.module.css';
+import { UnitConnectionsSummary } from './UnitConnectionsSummary.client';
 import { UnitDayDialog } from './UnitDayDialog.client';
 import { UnitOccupancyDialog } from './UnitOccupancyDialog.client';
 import { UnitOriginMark } from './UnitOriginMark';
@@ -52,6 +53,8 @@ export interface UnitCalendarSectionProps {
     readonly unitNoun: UnitNoun;
     /** The status of the listing: it decides which units make a day full. */
     readonly publicationStatus: string;
+    /** The name of the listing. */
+    readonly listingName?: string;
 }
 
 /** The day that is open. `occupancies` is what it had the last time the month was read. */
@@ -70,7 +73,8 @@ export function UnitCalendarSection({
     accommodationId,
     family,
     unitNoun,
-    publicationStatus
+    publicationStatus,
+    listingName
 }: UnitCalendarSectionProps) {
     const { t } = createTranslations(locale);
     const month = useUnitOccupancyMonth({ accommodationId });
@@ -283,6 +287,17 @@ export function UnitCalendarSection({
             >
                 {isReady ? monthLabel : ''}
             </p>
+
+            {groups ? (
+                <UnitConnectionsSummary
+                    locale={locale}
+                    accommodationId={accommodationId}
+                    listingName={listingName}
+                    units={groups.flatMap(({ units }) => units)}
+                    words={words}
+                    onSynced={month.reload}
+                />
+            ) : null}
 
             {day ? (
                 <UnitDayDialog
