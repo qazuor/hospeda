@@ -28,6 +28,22 @@ export async function offered(over: Partial<Parameters<typeof offerRequest>[0]> 
     return { userId, actor, agreementId, versionId, ...jobFor(agreementId) };
 }
 
+/**
+ * The hourly job walks every offer of the database, and the files of one worker share it: closes
+ * what earlier files left offered or half closed, so a suite only sees its own.
+ */
+export async function closeLeftoverOffers(): Promise<void> {
+    const states = db.agreementResponseStates;
+    await getServiceTestDb()
+        .update(states)
+        .set({ exitCompletedAt: states.exitRequestedAt })
+        .where(db.and(db.isNotNull(states.exitRequestedAt), db.isNull(states.exitCompletedAt)));
+    await getServiceTestDb()
+        .update(db.agreements)
+        .set({ status: 'WITHDRAWN', endReason: 'WITHDRAWN', endedAt: agreementFixtureNow })
+        .where(db.eq(db.agreements.status, 'OFFERED'));
+}
+
 export function jobFor(agreementId: string) {
     const clock = agreementClock();
     const provider = untouchedProvider;
