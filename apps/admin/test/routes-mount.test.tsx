@@ -70,6 +70,7 @@ const routeLoaders = import.meta.glob<RouteModule>('../src/routes/_authed/**/*.t
 
 /** [route module under routes/_authed, page-specific heading text or null]. */
 const MODULES: ReadonlyArray<readonly [string, string | null]> = [
+    ['plataforma/errores', 'Errores'],
     ['pendientes/fotos/index', 'admin-pages.photoQueue.title'],
     ['plataforma/permisos', 'admin-pages.titles.accessPermissions'],
     ['plataforma/roles', 'admin-pages.titles.accessRoles'],

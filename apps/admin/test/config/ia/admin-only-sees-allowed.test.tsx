@@ -23,6 +23,7 @@ import { Route as AiPlaygroundRoute } from '@/routes/_authed/ia/playground';
 import { Route as AiPromptsRoute } from '@/routes/_authed/ia/prompts';
 import { Route as CriticalRoute } from '@/routes/_authed/plataforma/ajustes-criticos/index';
 import { Route as CloudinaryRoute } from '@/routes/_authed/plataforma/cloudinary';
+import { Route as SentryIssuesRoute } from '@/routes/_authed/plataforma/errores';
 import { Route as FlagRoute } from '@/routes/_authed/plataforma/flags/$id';
 import { Route as FlagEditRoute } from '@/routes/_authed/plataforma/flags/$id_.edit';
 import { Route as FlagsRoute } from '@/routes/_authed/plataforma/flags/index';
@@ -74,6 +75,7 @@ const RESTRICTED = [
     '/plataforma/tareas',
     '/plataforma/logs',
     '/plataforma/cloudinary',
+    '/plataforma/errores',
     '/plataforma/roles',
     '/plataforma/permisos',
     '/ia/ajustes',
@@ -187,6 +189,7 @@ describe('an address typed by hand (HOS-4497)', () => {
         ['/plataforma/flags/$id', FlagRoute],
         ['/plataforma/flags/$id/edit', FlagEditRoute],
         ['/plataforma/cloudinary', CloudinaryRoute],
+        ['/plataforma/errores', SentryIssuesRoute],
         ['/plataforma/tareas', CronRoute],
         ['/plataforma/logs', AppLogsRoute]
     ])('%s says «sin permiso» to an ADMIN and opens for SUPER_ADMIN', (_address, route) => {
