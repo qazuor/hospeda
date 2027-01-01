@@ -53,7 +53,12 @@ export function resolveAgreementAuthorizeError({
     const retryAfterMs = agreementRetryDelay({ value: error.retryAfter, now });
     const base = { retryAfterMs, autoRetry: false, retryable: true };
     if (error.status === 429)
-        return { ...base, kind: 'processing', messageKey: 'billing.agreements.processing.title' };
+        return {
+            ...base,
+            retryAfterMs: retryAfterMs || (surface === 'link' ? 60_000 : 0),
+            kind: 'processing',
+            messageKey: 'billing.agreements.processing.title'
+        };
     if (
         error.status === 409 &&
         (error.reason === 'PREVIOUS_ATTEMPT_IN_PROGRESS' ||

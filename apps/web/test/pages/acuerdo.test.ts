@@ -9,6 +9,8 @@ import { NON_SITEMAP_STATIC_PAGES } from '@/lib/seo/static-sitemap-pages';
 const read = (path: string) => readFileSync(resolve(__dirname, '../../src', path), 'utf8');
 const source = read('pages/[lang]/acuerdo/index.astro');
 const island = read('components/agreement-link/AgreementLinkPage.client.tsx');
+const form = read('components/agreement-link/AgreementLinkAuthorize.client.tsx');
+const hook = read('hooks/use-agreement-authorize.ts');
 
 describe('acuerdo page', () => {
     it('is noindex, nofollow, no-referrer and out of the sitemap', () => {
@@ -28,8 +30,10 @@ describe('acuerdo page', () => {
 
     it('reads no session and keeps the token out of storage and logs', () => {
         expect(source).not.toMatch(/Astro\.(locals\.(user|session)|cookies|request)/);
-        expect(island).not.toMatch(
-            /localStorage|sessionStorage|console\.|webLogger|auth-client|useSession/
-        );
+        for (const code of [island, form, hook]) {
+            expect(code).not.toMatch(
+                /localStorage|sessionStorage|console\.|webLogger|auth-client|useSession|useRememberedPayerEmail|accountEmail/
+            );
+        }
     });
 });

@@ -99,9 +99,8 @@ describe('AgreementLinkPage', () => {
         expect(container.textContent).toContain('12.345,00');
         expect(container.textContent).toContain('Mensual');
         expect(container.textContent).toContain('Este enlace vence el 14 de enero de 2027.');
-        // Authorizing belongs to A5.14: no dead control meanwhile.
-        expect(screen.queryByRole('button')).toBeNull();
-        expect(screen.queryByRole('textbox')).toBeNull();
+        expect(screen.getAllByRole('button').length).toBeGreaterThan(0);
+        expect(Boolean(screen.queryByRole('textbox'))).toBe(state === 'AUTHORIZABLE');
     });
 
     it('BLOCKED shows the terms and the generic copy, with no button or field', async () => {

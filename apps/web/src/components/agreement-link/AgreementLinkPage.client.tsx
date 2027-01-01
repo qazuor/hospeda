@@ -18,6 +18,7 @@ import type { ApiError } from '@/lib/api/types';
 import { agreementRetryDelay } from '@/lib/billing/agreement-authorize-error';
 import { formatDate, formatPrice } from '@/lib/format-utils';
 import { createT, type SupportedLocale } from '@/lib/i18n';
+import { AgreementLinkAuthorize } from './AgreementLinkAuthorize.client';
 import styles from './AgreementLinkPage.module.css';
 
 /** Window of the resolve limit, used when `Retry-After` cannot be read. */
@@ -54,6 +55,8 @@ export function AgreementLinkPage({ locale }: AgreementLinkPageProps) {
     const request = useRef(0);
     const [state, setState] = useState<State>({ kind: 'loading' });
     const [waiting, setWaiting] = useState(false);
+    const readToken = useCallback(() => token.current ?? '', []);
+    const onGone = useCallback(() => setState({ kind: 'gone' }), []);
 
     const resolve = useCallback(async () => {
         const current = ++request.current;
@@ -187,6 +190,14 @@ export function AgreementLinkPage({ locale }: AgreementLinkPageProps) {
                     }}
                     howToPay={terms.howToPay}
                     locale={locale}
+                />
+            )}
+            {card && (
+                <AgreementLinkAuthorize
+                    pending={terms.state === 'CHECKOUT_PENDING'}
+                    locale={locale}
+                    readToken={readToken}
+                    onGone={onGone}
                 />
             )}
             {card && (
