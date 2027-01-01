@@ -71,9 +71,7 @@
 import {
     accommodationCalendarSyncModel,
     accommodationModel,
-    accommodationOccupancyModel,
     accommodationUnitModel,
-    type CredentialMark,
     userModel
 } from '@repo/db';
 import { NotificationType } from '@repo/notifications';
@@ -88,6 +86,11 @@ import {
     getMonthStartInMarketTimezone,
     getTodayInMarketTimezone
 } from '../calendar-sync/date-range.js';
+import {
+    type SavedCalendar,
+    type SyncRunOrigin,
+    saveSyncedCalendar
+} from '../calendar-sync/save-synced-calendar.js';
 import { getIcalCredential, type IcalProvider } from './ical-credential.repository.js';
 import {
     fetchAndParseIcsFeed,
@@ -239,13 +242,6 @@ interface ConnectionRef {
     readonly connectionId: string;
 }
 
-/** What a run read. The address of a feed is its credential, so the mark covers it too. */
-interface RunSource {
-    readonly credentialMark: CredentialMark;
-    /** When the run began. */
-    readonly lastSyncAt: Date;
-}
-
 /** What {@link recordFailure} wrote. */
 interface RecordedFailure {
     readonly result: IcalCalendarSyncResult;
@@ -267,7 +263,7 @@ const DISCARDED = { status: 'skipped', reason: 'credential-changed' } as const;
  */
 const recordFailure = async (
     connection: ConnectionRef,
-    source: RunSource,
+    source: SyncRunOrigin,
     kind: IcalParseFailure['kind'] | 'unknown',
     message: string
 ): Promise<RecordedFailure> => {
@@ -355,6 +351,7 @@ export const syncAccommodationIcalCalendar = async (params: {
         return { status: 'skipped', reason: 'inactive' };
     }
     const { connectionId, credentialMark } = credential;
+    // The address of a feed is its credential, so the mark covers it too.
     const source = { credentialMark, lastSyncAt: runStartedAt };
     const connection = { accommodationId, provider, connectionId };
 
@@ -392,43 +389,32 @@ export const syncAccommodationIcalCalendar = async (params: {
         return result;
     }
 
-    let removed: number;
-    let inserted: number;
+    let written: SavedCalendar;
     try {
-        const written = await accommodationOccupancyModel.replaceFutureSyncOccupancy({
-            accommodationId,
-            unitId,
-            source: provider,
-            fromDate,
-            // Map the parser's `title` onto the model's `eventTitle` column (HOS-175).
-            rows: parseResult.rows.map((row) => ({
-                date: row.date,
-                externalEventId: row.externalEventId,
-                eventTitle: row.title
-            })),
-            createdById: credential.createdById,
-            credentialMark,
-            runStartedAt
+        written = await saveSyncedCalendar({
+            connectionId,
+            origin: source,
+            days: {
+                accommodationId,
+                unitId,
+                source: provider,
+                fromDate,
+                // Map the parser's `title` onto the model's `eventTitle` column (HOS-175).
+                rows: parseResult.rows.map((row) => ({
+                    date: row.date,
+                    externalEventId: row.externalEventId,
+                    eventTitle: row.title
+                })),
+                createdById: credential.createdById
+            }
         });
-        if (written.aborted === true) {
-            return {
-                status: 'skipped',
-                reason: written.unitDeleted === true ? 'unit-deleted' : 'credential-changed'
-            };
-        }
-        ({ removed, inserted } = written);
     } catch (error) {
         const { message } = hideQueryValues({ error });
         return (await recordFailure(connection, source, 'unknown', message)).result;
     }
-
-    const synced = await accommodationCalendarSyncModel.updateSyncState({
-        ...source,
-        connectionId,
-        lastSyncStatus: CalendarSyncStatusEnum.OK,
-        lastErrorMessage: null
-    });
-    if (synced === null) return DISCARDED;
+    if (!written.saved) {
+        return written.unitDeleted ? { status: 'skipped', reason: 'unit-deleted' } : DISCARDED;
+    }
 
     if (!credential.hasFeedDigest) {
         await completeFeedDigest({
@@ -439,5 +425,5 @@ export const syncAccommodationIcalCalendar = async (params: {
         });
     }
 
-    return { status: 'ok', removed, inserted };
+    return { status: 'ok', removed: written.removed, inserted: written.inserted };
 };

@@ -2,14 +2,13 @@
  * Two syncs of one connection that overlap (HOS-4102).
  *
  * A run that began before and ends after another one must not hide what that one recorded, be it
- * an error or a success, nor warn the owner. The rows and the locks are real; only the providers
- * and the sending of the email are fake.
+ * an error or a success, nor warn the owner, nor leave its nights under the outcome of the other.
+ * The rows and the locks are real; only the providers and the sending of the email are fake.
  */
 import {
     accommodationCalendarSync,
     accommodationCalendarSyncModel,
     accommodationOccupancy,
-    accommodationOccupancyModel,
     eq,
     getDb,
     sql
@@ -30,17 +29,20 @@ import {
     seedComplex
 } from './unit-calendars.helpers';
 
-type Answer = 'works' | 'fails';
+/** What a provider answers: a version of the calendar, with its own night, or a failure. */
+type Answer = 'old' | 'new' | 'fails';
 const fakes = vi.hoisted(() => ({
-    answer: async (): Promise<'works' | 'fails'> => 'works',
+    answer: async (): Promise<'old' | 'new' | 'fails'> => 'old',
     send: vi.fn(async (_payload: unknown) => undefined)
 }));
 vi.mock('@repo/utils/safe-fetch', async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    safeExternalFetch: async () =>
-        (await fakes.answer()) === 'works'
-            ? { ok: true, status: 200, body: 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR' }
-            : { ok: false, status: 0, error: 'unreachable', blocked: true }
+    safeExternalFetch: async () => {
+        const version = await fakes.answer();
+        return version === 'fails'
+            ? { ok: false, status: 0, error: 'unreachable', blocked: true }
+            : { ok: true, status: 200, body: icsOf(version) };
+    }
 }));
 vi.mock('../../../src/utils/notification-helper', async (importOriginal) => ({
     ...(await importOriginal<object>()),
@@ -48,6 +50,28 @@ vi.mock('../../../src/utils/notification-helper', async (importOriginal) => ({
 }));
 
 const { AIRBNB } = OccupancySourceEnum;
+
+const inDays = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+/** The only night each version of the calendar has, and its check-out. */
+const NIGHTS = {
+    old: { start: inDays(10), end: inDays(11) },
+    new: { start: inDays(20), end: inDays(21) }
+} as const;
+
+const icsOf = (version: 'old' | 'new'): string =>
+    [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//test//EN',
+        'BEGIN:VEVENT',
+        `UID:${version}`,
+        `DTSTART;VALUE=DATE:${NIGHTS[version].start.replaceAll('-', '')}`,
+        `DTEND;VALUE=DATE:${NIGHTS[version].end.replaceAll('-', '')}`,
+        'SUMMARY:Reserved',
+        'END:VEVENT',
+        'END:VCALENDAR'
+    ].join('\r\n');
 let restoreIndexes: () => Promise<void>;
 let ownerId: string;
 let scope: { accommodationId: string; unitId: string | null };
@@ -77,6 +101,38 @@ const readRow = async () => {
     return row;
 };
 
+/** The nights the calendar of the scope has now. */
+const readNights = async (): Promise<string[]> =>
+    (
+        await getDb()
+            .select({ date: accommodationOccupancy.date })
+            .from(accommodationOccupancy)
+            .where(eq(accommodationOccupancy.accommodationId, scope.accommodationId))
+    ).map(({ date }) => date);
+
+/** Waits until that many queries wait for a lock. */
+const untilWaiting = (count: number) =>
+    vi.waitFor(async () => {
+        const { rows } = await getDb().execute(
+            sql`SELECT count(*)::int AS waiting FROM pg_stat_activity
+                WHERE datname = current_database() AND wait_event_type = 'Lock'`
+        );
+        expect(rows[0]?.waiting).toBe(count);
+    });
+
+/** Runs something once, after a sync wrote its nights and before it records its outcome. */
+function betweenTheWrites(act: () => Promise<unknown>): void {
+    const record = accommodationCalendarSyncModel.updateSyncState.bind(
+        accommodationCalendarSyncModel
+    );
+    vi.spyOn(accommodationCalendarSyncModel, 'updateSyncState').mockImplementationOnce(
+        async (...args) => {
+            await act();
+            return record(...args);
+        }
+    );
+}
+
 const pause = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 /** Checks how many emails went out. They are sent in the background, hence the wait. */
@@ -86,11 +142,14 @@ async function expectEmails(count: number): Promise<void> {
     expect(fakes.send).toHaveBeenCalledTimes(count);
 }
 
-/** Starts a sync and waits until it asks the provider. */
-async function startRun(sync: () => Promise<{ readonly status: string }>) {
+/** Starts a sync, at an exact millisecond if given, and waits until it asks the provider. */
+async function startRun(sync: () => Promise<{ readonly status: string }>, at?: Date) {
     const request = heldRequest();
     requests.push(request);
+    // A run reads the clock before anything else, so only its first step is frozen.
+    if (at !== undefined) vi.useFakeTimers({ toFake: ['Date'], now: at });
     const result = sync();
+    vi.useRealTimers();
     await request.arrived;
     // The start of a run is stored to the millisecond.
     await pause();
@@ -177,9 +236,12 @@ beforeEach(async () => {
             throw new Error('Unexpected outbound request');
         }
         if (!String(url).includes('/events')) return Response.json({ id: 'main@example.test' });
-        return (await fakes.answer()) === 'works'
-            ? Response.json({ items: [] })
-            : new Response('', { status: 503 });
+        const version = await fakes.answer();
+        if (version === 'fails') return new Response('', { status: 503 });
+        const { start, end } = NIGHTS[version];
+        return Response.json({
+            items: [{ id: version, start: { date: start }, end: { date: end } }]
+        });
     });
 });
 
@@ -207,9 +269,11 @@ describe.each(PLACES)('overlapping runs of %s (HOS-4102)', (place) => {
 
     describe.each(Object.entries(CHANGES))('after changing %s', (_name, { provider, change }) => {
         it.each([
-            ['success', 'works', 'fails', 'ERROR'],
-            ['failure', 'fails', 'works', 'OK']
-        ] as const)('a late %s does not hide the new run', async (_late, old, fresh, status) => {
+            ['success', 'old', 'fails', 'ERROR', []],
+            ['failure', 'fails', 'new', 'OK', [NIGHTS.new.start]],
+            ['success', 'old', 'new', 'OK', [NIGHTS.new.start]]
+        ] as const)('a late %s (%s) does not hide the new run (%s)', async (...row) => {
+            const [, old, fresh, status, nights] = row;
             await provider.connect();
             const late = await startRun(provider.sync);
             await change();
@@ -221,35 +285,38 @@ describe.each(PLACES)('overlapping runs of %s (HOS-4102)', (place) => {
             expect(await late.finish(old)).toBe('skipped');
 
             expect(await readRow()).toEqual(recorded);
+            expect(await readNights()).toEqual(nights);
             await expectEmails(provider === ical && fresh === 'fails' ? 1 : 0);
         });
 
-        it('a change between the days and the outcome leaves it pending', async () => {
+        it('a change between the nights and the outcome waits for both', async () => {
             await provider.connect();
-            const original = accommodationOccupancyModel.replaceFutureSyncOccupancy.bind(
-                accommodationOccupancyModel
-            );
-            vi.spyOn(
-                accommodationOccupancyModel,
-                'replaceFutureSyncOccupancy'
-            ).mockImplementationOnce(async (...args) => {
-                const written = await original(...args);
-                await change();
-                return written;
+            let changed: Promise<unknown> | undefined;
+            betweenTheWrites(async () => {
+                changed = change();
+                await untilWaiting(1);
             });
 
-            expect(await (await startRun(provider.sync)).finish('works')).toBe('skipped');
+            expect(await (await startRun(provider.sync)).finish('old')).toBe('ok');
+            await changed;
 
-            expect(await readRow()).toMatchObject({ lastSyncStatus: 'PENDING', lastSyncAt: null });
+            expect(await readRow()).toMatchObject({
+                lastSyncStatus: 'PENDING',
+                lastSyncAt: expect.any(Date)
+            });
+            // And what the connection keeps does not hold back its first sync.
+            expect(await (await startRun(provider.sync)).finish('new')).toBe('ok');
+            expect(await readNights()).toEqual([NIGHTS.new.start]);
         });
     });
 
     describe.each(Object.entries(PROVIDERS))('%s, without any change', (_name, provider) => {
         it.each([
-            ['success', 'works', 'fails', 'ERROR'],
-            ['failure', 'fails', 'works', 'OK']
-        ] as const)('a %s of the first run that ends last says nothing', async (...row) => {
-            const [, first, second, status] = row;
+            ['success', 'old', 'fails', 'ERROR', []],
+            ['failure', 'fails', 'new', 'OK', [NIGHTS.new.start]],
+            ['success', 'old', 'new', 'OK', [NIGHTS.new.start]]
+        ] as const)('a %s (%s) of the first run that ends last says nothing (%s)', async (...row) => {
+            const [, first, second, status, nights] = row;
             await provider.connect();
             const late = await startRun(provider.sync);
             const current = await startRun(provider.sync);
@@ -260,6 +327,7 @@ describe.each(PLACES)('overlapping runs of %s (HOS-4102)', (place) => {
             expect(await late.finish(first)).toBe('skipped');
 
             expect(await readRow()).toEqual(recorded);
+            expect(await readNights()).toEqual(nights);
             await expectEmails(provider === ical && second === 'fails' ? 1 : 0);
         });
 
@@ -268,10 +336,67 @@ describe.each(PLACES)('overlapping runs of %s (HOS-4102)', (place) => {
             const first = await startRun(provider.sync);
             const second = await startRun(provider.sync);
 
-            expect(await first.finish('works')).toBe('ok');
+            expect(await first.finish('old')).toBe('ok');
             expect(await second.finish('fails')).toBe('error');
 
             expect((await readRow()).lastSyncStatus).toBe('ERROR');
+        });
+
+        it('the first run cannot write its nights before the outcome of the second', async () => {
+            await provider.connect();
+            const late = await startRun(provider.sync);
+            const current = await startRun(provider.sync);
+            let lateResult: Promise<string> | undefined;
+            betweenTheWrites(async () => {
+                lateResult = late.finish('old');
+                // It must wait for the second run. If it does not, it ends here.
+                await Promise.race([lateResult, untilWaiting(1)]);
+            });
+
+            expect(await current.finish('new')).toBe('ok');
+            expect(await lateResult).toBe('skipped');
+
+            expect(await readNights()).toEqual([NIGHTS.new.start]);
+            expect((await readRow()).lastSyncStatus).toBe('OK');
+        });
+
+        it.each([
+            ['new', 'fails', 'ok', 'OK', NIGHTS.new.start],
+            ['fails', 'new', 'error', 'ERROR', NIGHTS.old.start]
+        ] as const)('of two that began at once, the first to save wins (%s, %s)', async (...row) => {
+            const [first, second, result, status, night] = row;
+            await provider.connect();
+            await (await startRun(provider.sync)).finish('old');
+            const at = new Date();
+            const winner = await startRun(provider.sync, at);
+            const loser = await startRun(provider.sync, at);
+
+            expect(await winner.finish(first)).toBe(result);
+            const recorded = await readRow();
+            expect(recorded).toMatchObject({ lastSyncStatus: status, lastSyncAt: at });
+            expect(await loser.finish(second)).toBe('skipped');
+
+            expect(await readRow()).toEqual(recorded);
+            expect(await readNights()).toEqual([night]);
+            await expectEmails(provider === ical && first === 'fails' ? 1 : 0);
+        });
+
+        it.each([
+            ['fails', 'error', 'ERROR'],
+            ['is refused', 'skipped', 'OK']
+        ])('the nights stay as they were if recording the outcome %s', async (...row) => {
+            const [how, result, status] = row;
+            await provider.connect();
+            await (await startRun(provider.sync)).finish('old');
+            const run = await startRun(provider.sync);
+            const record = vi.spyOn(accommodationCalendarSyncModel, 'updateSyncState');
+            if (how === 'fails') record.mockRejectedValueOnce(new Error('connection reset'));
+            else record.mockResolvedValueOnce(null);
+
+            expect(await run.finish('new')).toBe(result);
+
+            expect(await readNights()).toEqual([NIGHTS.old.start]);
+            expect((await readRow()).lastSyncStatus).toBe(status);
         });
     });
 
@@ -289,13 +414,7 @@ describe.each(PLACES)('overlapping runs of %s (HOS-4102)', (place) => {
                 .where(eq(accommodationCalendarSync.id, id))
                 .for('update');
             finished = Promise.all(runs.map((run) => run.finish('fails')));
-            await vi.waitFor(async () => {
-                const { rows } = await getDb().execute(
-                    sql`SELECT count(*)::int AS waiting FROM pg_stat_activity
-                        WHERE datname = current_database() AND wait_event_type = 'Lock'`
-                );
-                expect(rows[0]?.waiting).toBe(2);
-            });
+            await untilWaiting(2);
         });
         // The one that began first may be told it is late; neither is lost.
         expect(await finished).toContain('error');

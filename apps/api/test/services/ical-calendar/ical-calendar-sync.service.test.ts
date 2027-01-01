@@ -94,7 +94,10 @@ vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
     buildGoogleFeedDigest: ({ calendarId }: { calendarId: string }) => `digest:${calendarId}`
 }));
 
+/** The transaction that both writes of a good sync share. */
+const TX = vi.hoisted(() => ({ name: 'tx' }));
 vi.mock('@repo/db', () => ({
+    withTransaction: async (run: (tx: unknown) => Promise<unknown>) => run(TX),
     accommodationCalendarSyncModel: {
         updateSyncState: mockUpdateSyncState
     },
@@ -209,7 +212,8 @@ describe('ical-calendar-sync.service', () => {
                 })
             ).toEqual({ status: 'skipped', reason: 'credential-changed' });
             expect(mockUpdateSyncState).toHaveBeenCalledWith(
-                expect.objectContaining({ credentialMark: buildCredential().credentialMark })
+                expect.objectContaining({ credentialMark: buildCredential().credentialMark }),
+                TX
             );
             expect(mockCompleteFeedDigest).not.toHaveBeenCalled();
         });
@@ -268,30 +272,38 @@ describe('ical-calendar-sync.service', () => {
                 fromDate: `${todayFromDate.slice(0, 7)}-01`,
                 today: todayFromDate
             });
-            expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith({
-                accommodationId: ACCOMMODATION_ID,
-                unitId: null,
-                source: 'AIRBNB',
-                fromDate: todayFromDate,
-                // The service maps the parser's `title` onto the model's `eventTitle` (HOS-175).
-                rows: [
-                    {
-                        date: todayFromDate,
-                        externalEventId: 'evt-1@airbnb.com',
-                        eventTitle: 'Reserved'
-                    },
-                    { date: '2026-08-01', externalEventId: 'evt-2@airbnb.com', eventTitle: null }
-                ],
-                createdById: 'host-1',
-                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: null },
-                runStartedAt: expect.any(Date)
-            });
+            expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith(
+                {
+                    accommodationId: ACCOMMODATION_ID,
+                    unitId: null,
+                    source: 'AIRBNB',
+                    fromDate: todayFromDate,
+                    // The service maps the parser's `title` onto the model's `eventTitle` (HOS-175).
+                    rows: [
+                        {
+                            date: todayFromDate,
+                            externalEventId: 'evt-1@airbnb.com',
+                            eventTitle: 'Reserved'
+                        },
+                        {
+                            date: '2026-08-01',
+                            externalEventId: 'evt-2@airbnb.com',
+                            eventTitle: null
+                        }
+                    ],
+                    createdById: 'host-1',
+                    credentialMark: { accessTokenIv: 'iv', refreshTokenIv: null },
+                    runStartedAt: expect.any(Date)
+                },
+                TX
+            );
             expect(mockUpdateSyncState).toHaveBeenCalledWith(
                 expect.objectContaining({
                     connectionId: 'conn-1',
                     lastSyncStatus: 'OK',
                     lastErrorMessage: null
-                })
+                }),
+                TX
             );
             expect(result).toEqual({ status: 'ok', removed: 1, inserted: 2 });
             expect(mockSendNotification).not.toHaveBeenCalled();
@@ -312,7 +324,8 @@ describe('ical-calendar-sync.service', () => {
             });
 
             expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith(
-                expect.objectContaining({ source: provider })
+                expect.objectContaining({ source: provider }),
+                TX
             );
             expect(mockGetIcalCredential).toHaveBeenCalledWith({
                 accommodationId: ACCOMMODATION_ID,

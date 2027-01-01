@@ -77,16 +77,11 @@
 
 import {
     accommodationCalendarSyncModel,
-    accommodationOccupancyModel,
     type CredentialMark,
     fillProviderAccountDigest,
     getDb
 } from '@repo/db';
-import {
-    type CalendarEventScopeEnum,
-    CalendarSyncStatusEnum,
-    OccupancySourceEnum
-} from '@repo/schemas';
+import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { addCalendarMonths } from '@repo/utils';
 import { hideQueryValues } from '../../utils/hide-query-values.js';
 import { apiLogger } from '../../utils/logger.js';
@@ -102,6 +97,11 @@ import {
     markerToDate
 } from '../calendar-sync/date-range.js';
 import { buildProviderAccountDigest } from '../calendar-sync/provider-account-digest.js';
+import {
+    type SavedCalendar,
+    type SyncRunOrigin,
+    saveSyncedCalendar
+} from '../calendar-sync/save-synced-calendar.js';
 import {
     GoogleCalendarApiError,
     type GoogleCalendarEvent,
@@ -272,15 +272,6 @@ interface ConnectionRef {
     readonly connectionId: string;
 }
 
-/** What a run read: its outcome is recorded only while the connection is still that. */
-interface RunSource {
-    readonly credentialMark: CredentialMark;
-    readonly onlyIfCalendarId: string;
-    readonly onlyIfEventScope: CalendarEventScopeEnum;
-    /** When the run began. */
-    readonly lastSyncAt: Date;
-}
-
 /** The outcome of a run whose credential the host replaced or closed meanwhile (HOS-4082). */
 const DISCARDED = { status: 'skipped', reason: 'credential-changed' } as const;
 
@@ -297,7 +288,7 @@ const DISCARDED = { status: 'skipped', reason: 'credential-changed' } as const;
  */
 const recordFailure = async (
     connection: ConnectionRef,
-    source: RunSource,
+    source: SyncRunOrigin,
     kind: 'terminal' | 'transient' | 'api' | 'unknown',
     message: string
 ): Promise<CalendarSyncResult> => {
@@ -419,7 +410,7 @@ export const syncAccommodationCalendar = async (params: {
     const calendarId = credential.externalCalendarId;
     const connection = { accommodationId, connectionId: credential.connectionId };
     const { eventScope } = credential;
-    const sourceWith = (credentialMark: CredentialMark): RunSource => ({
+    const sourceWith = (credentialMark: CredentialMark): SyncRunOrigin => ({
         credentialMark,
         onlyIfCalendarId: calendarId,
         onlyIfEventScope: eventScope,
@@ -558,50 +549,38 @@ export const syncAccommodationCalendar = async (params: {
 
     // 5. Atomically replace all future GOOGLE_CALENDAR rows with the desired
     //    set (never touches MANUAL rows).
-    let removed: number;
-    let inserted: number;
+    //    The OK goes in the same transaction. No syncToken: incremental sync is
+    //    intentionally dropped (see module doc).
+    let written: SavedCalendar;
     try {
-        const written = await accommodationOccupancyModel.replaceFutureSyncOccupancy({
-            accommodationId,
-            unitId,
-            source: PROVIDER,
-            fromDate,
-            rows,
-            createdById: credential.createdById,
-            // HOS-3112: only write if the host did not switch calendar while this
-            // run was fetching; otherwise the old calendar's days would be
+        written = await saveSyncedCalendar({
+            connectionId: credential.connectionId,
+            // HOS-3112, HOS-4604: nothing is written if the host switched calendar or scope
+            // while this run was fetching; otherwise the old calendar's days would be
             // re-inserted and (past rows being append-only) kept forever.
-            onlyIfCalendarId: calendarId,
-            credentialMark,
-            // HOS-4604: same protection for a scope change mid-run.
-            onlyIfEventScope: eventScope,
-            runStartedAt
+            origin: source,
+            days: {
+                accommodationId,
+                unitId,
+                source: PROVIDER,
+                fromDate,
+                rows,
+                createdById: credential.createdById
+            },
+            ...(fetched.calendarName === undefined
+                ? {}
+                : // Only fills an empty name. Cut by code point to `varchar(255)`.
+                  { fallbackCalendarName: Array.from(fetched.calendarName).slice(0, 255).join('') })
         });
-        if (written.aborted === true) {
-            return {
-                status: 'skipped',
-                reason: written.unitDeleted === true ? 'unit-deleted' : 'calendar-changed'
-            };
-        }
-        ({ removed, inserted } = written);
     } catch (error) {
         return recordFailure(connection, source, 'unknown', hideQueryValues({ error }).message);
     }
-
-    // 6. Persist success. No syncToken — incremental sync is intentionally
-    //    dropped (see module doc).
-    const synced = await accommodationCalendarSyncModel.updateSyncState({
-        ...source,
-        connectionId: credential.connectionId,
-        lastSyncStatus: CalendarSyncStatusEnum.OK,
-        lastErrorMessage: null,
-        lastErrorKind: null,
-        ...(fetched.calendarName === undefined
-            ? {}
-            : // Only fills an empty name. Cut by code point to `varchar(255)`.
-              { fallbackCalendarName: Array.from(fetched.calendarName).slice(0, 255).join('') })
-    });
-    if (synced === null) return DISCARDED;
+    if (!written.saved) {
+        return {
+            status: 'skipped',
+            reason: written.unitDeleted ? 'unit-deleted' : 'calendar-changed'
+        };
+    }
 
     if (!credential.hasFeedDigest) {
         await completeFeedDigest({
@@ -617,8 +596,8 @@ export const syncAccommodationCalendar = async (params: {
         status: 'ok',
         eventsProcessed: fetched.events.length,
         eventsExcluded: excludedCount,
-        datesUpserted: inserted,
-        datesRemoved: removed,
+        datesUpserted: written.inserted,
+        datesRemoved: written.removed,
         fullSync: true
     };
 };
