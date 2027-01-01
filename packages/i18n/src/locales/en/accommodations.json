@@ -1371,6 +1371,25 @@
             "noRoom": "There is no room for {{guests}} with those filters.",
             "clearFilters": "Clear filters"
         },
+        "consult": {
+            "title": "Ask {{name}}",
+            "label": "Which one are you asking about?",
+            "notSure": "I don't know yet",
+            "optional": "{{field}} (optional)",
+            "note": "The host will confirm whether there is room.",
+            "unavailable": "Something you chose is no longer part of this listing. Choose another option and send it again. Your message is still here.",
+            "guestsWhole": "Enter a whole number, starting at 1.",
+            "guestsOverMax": "The most this field takes is {{max}}. There are more of you, so make sure your message says so.",
+            "messageOutdated": "You changed your choice after writing the message. Check that it says the same.",
+            "addition": "We will add at the end: {{text}}",
+            "additionTooLong": "With what we will add, your message goes over {{max}} characters. Shorten it to send it.",
+            "hello": "Hello.",
+            "helloGuests_one": "Hello, it is for {{count}} person.",
+            "helloGuests_other": "Hello, there are {{count}} of us.",
+            "ask": "I would like to ask about {{units}}.",
+            "room": "Do you have room?",
+            "roomDates": "Do you have room {{dates}}?"
+        },
         "commonAreas": {
             "title": "Common areas",
             "included": "Included",

@@ -346,6 +346,8 @@ export interface VerificationEmailPayload {
     readonly checkIn?: string | null;
     readonly checkOut?: string | null;
     readonly guests?: number | null;
+    /** Units asked about in a complex or hotel (HOS-55), with the names copied from it. */
+    readonly requestedUnits?: readonly ConversationRequestedUnit[] | null;
 }
 
 /**
@@ -2073,7 +2075,8 @@ export class ConversationService extends BaseService {
                           guestPhone: inquiry.guestPhone,
                           checkIn: inquiry.checkIn,
                           checkOut: inquiry.checkOut,
-                          guests: inquiry.guests
+                          guests: inquiry.guests,
+                          requestedUnits: inquiry.requestedUnits
                       }
                     : {})
             });

@@ -230,6 +230,7 @@
         "CALENDAR_ALREADY_CONNECTED": "That calendar is already connected to another unit.",
         "FAMILY_LOCKED": "You cannot change the category of a listing that is already published.",
         "LAST_OPERATIVE_UNIT": "You cannot remove the listing's last available unit.",
+        "LAST_UNIT_OF_GROUP": "It is the last unit of the group: deleting it deletes the group too. Refresh the page and try again.",
         "CONVERSION_NOT_ACCEPTED": "This conversion has not been accepted yet.",
         "CONVERSION_STALE": "The conversion changed since you saw it. Review it again.",
         "CONVERSION_ALREADY_APPLIED": "This conversion has already been applied.",

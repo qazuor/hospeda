@@ -15,8 +15,9 @@ import { useCallback } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
 import type { AccommodationEditData } from '@/lib/api/types';
 import { readFamilyReadiness } from '@/lib/editor/publish-ready-prompt';
-import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildListingPoliciesPatch, setListingPolicy } from '@/lib/listing/listing-policies';
+import { resolveUnitListing } from '@/lib/publish/unit-listing';
 import {
     AccommodationCapacityPricingSchema,
     AccommodationPoliciesSchema
@@ -200,6 +201,10 @@ export function CapacityPricingForm({
                 accommodationId={accommodationId}
                 startsTrial={prompt.startsTrial}
                 trialDays={trialDays}
+                unitListing={resolveUnitListing({
+                    listing: initialData,
+                    t: createTranslations(locale).t
+                })}
             />
         </form>
     );

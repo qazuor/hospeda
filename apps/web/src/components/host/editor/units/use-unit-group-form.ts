@@ -54,6 +54,8 @@ export interface UseUnitGroupFormOptions {
     readonly initialSharedAmenityIds: readonly string[];
     /** A photo is being saved: the page cannot be loaded again now. */
     readonly isPhotoBusy: RefObject<boolean>;
+    /** A name of a unit is not saved, or one of them is being changed: the same. */
+    readonly hasUnitWork: RefObject<boolean>;
     readonly words: UnitWords;
     readonly t: TranslationFn;
 }
@@ -107,6 +109,7 @@ export function useUnitGroupForm({
     currency,
     initialSharedAmenityIds,
     isPhotoBusy,
+    hasUnitWork,
     words,
     t
 }: UseUnitGroupFormOptions): UnitGroupFormState {
@@ -166,6 +169,15 @@ export function useUnitGroupForm({
             if (isPhotoBusy.current) {
                 // Loading the page now would cut the upload. What was typed stays until then.
                 addToast({ type: 'info', message: t('accommodation-units.editor.photos.wait') });
+                return;
+            }
+            if (hasUnitWork.current) {
+                addToast({
+                    type: 'info',
+                    message: t('accommodation-units.editor.units.wait', undefined, {
+                        nouns: words.nouns
+                    })
+                });
                 return;
             }
             // What this form has as saved is old: only the server knows the rest.
@@ -328,7 +340,8 @@ export function useUnitGroupForm({
         const nextValues = toUnitGroupFormValues({ group: next, locale });
         const typedMeanwhile = !isSameUnitGroupForm({ values: latest.current, saved: sentValues });
         // The title of the page and the menu come from the server.
-        if (next.name !== current.name && !typedMeanwhile && !isPhotoBusy.current) {
+        const canLeave = !typedMeanwhile && !isPhotoBusy.current && !hasUnitWork.current;
+        if (next.name !== current.name && canLeave) {
             return leaveFor({
                 href: buildUnitGroupUrl({ locale, accommodationId, groupId: next.id }),
                 message: t(`${ROOT}.saved`)

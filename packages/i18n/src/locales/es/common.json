@@ -230,6 +230,7 @@
         "CALENDAR_ALREADY_CONNECTED": "Ese calendario ya está conectado a otra unidad.",
         "FAMILY_LOCKED": "No podés cambiar la categoría de una ficha que ya se publicó.",
         "LAST_OPERATIVE_UNIT": "No podés quitar la última unidad disponible de la ficha.",
+        "LAST_UNIT_OF_GROUP": "Es la última unidad del grupo: si la borrás, se borra también el grupo. Actualizá la página y probá de nuevo.",
         "CONVERSION_NOT_ACCEPTED": "Esta conversión todavía no fue aceptada.",
         "CONVERSION_STALE": "La conversión cambió desde que la viste. Revisala de nuevo.",
         "CONVERSION_ALREADY_APPLIED": "Esta conversión ya se aplicó.",

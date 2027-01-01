@@ -160,6 +160,22 @@ describe('ConversationVerify inquiry summary (HOS-2568)', () => {
         expect(html).toContain('Huéspedes: 4');
     });
 
+    it('names the units of a complex, and none for a general or common inquiry (HOS-55)', () => {
+        const html = (requestedUnits?: ConversationVerifyProps['requestedUnits']) =>
+            renderToStaticMarkup(
+                ConversationVerify({ ...baseProps, message: 'Hola', requestedUnits })
+            );
+
+        expect(
+            html([
+                { name: 'Cabaña Coral', count: 2 },
+                { name: 'Loft', count: 1 }
+            ])
+        ).toMatch(/Unidades:.*2 Cabaña Coral, 1 Loft/);
+        expect(html(null)).toBe(html());
+        expect(html()).not.toContain('Unidades');
+    });
+
     it('omits the summary when there is no message', () => {
         const html = renderToStaticMarkup(ConversationVerify(baseProps));
 

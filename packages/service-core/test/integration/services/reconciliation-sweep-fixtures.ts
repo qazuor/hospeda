@@ -164,6 +164,9 @@ async function anchors(
     return { userId: user.id, versionId, optionId };
 }
 
+/** Most suites sweep on the real clock: by default the window never closes while they run. */
+const OPEN_WINDOW_ENDS_AT = new Date('2099-01-01T00:00:00.000Z');
+
 export async function seedSubscription(
     options: {
         status?: string;
@@ -174,6 +177,7 @@ export async function seedSubscription(
         vertical?: 'accommodation' | 'tourist';
         amountMinor?: number;
         declaredPayerEmail?: string;
+        authorizationWindowEndsAt?: Date;
     } = {}
 ) {
     const amountMinor = options.amountMinor ?? 250000;
@@ -184,7 +188,7 @@ export async function seedSubscription(
         planVersionId: choice.versionId,
         billingOptionId: choice.optionId,
         authorizationWindowDeadlineVersion: 1,
-        authorizationWindowEndsAt: new Date('2027-01-01T00:00:00.000Z'),
+        authorizationWindowEndsAt: options.authorizationWindowEndsAt ?? OPEN_WINDOW_ENDS_AT,
         declaredPayerEmail: options.declaredPayerEmail
     });
     const id = pending.subscription.id;
@@ -222,10 +226,13 @@ export async function seedSubscription(
 }
 
 /** Fixture for AC:B11:23: one fresh pending creation with its durable key and recipient. */
-export async function seedPendingCreation(options: { declaredPayerEmail?: string } = {}) {
+export async function seedPendingCreation(
+    options: { declaredPayerEmail?: string; authorizationWindowEndsAt?: Date } = {}
+) {
     const seeded = await seedSubscription({
         status: 'PENDING_AUTHORIZATION',
-        declaredPayerEmail: options.declaredPayerEmail
+        declaredPayerEmail: options.declaredPayerEmail,
+        authorizationWindowEndsAt: options.authorizationWindowEndsAt
     });
     const [user] = await getServiceTestDb()
         .select({ email: users.email })

@@ -7,13 +7,14 @@
 import {
     type AccommodationFamily,
     type OwnerUnitGroup,
+    type OwnerUnitGroupWithUnits,
     type ResoldField,
     resolveUnitNoun,
     UNIT_GROUP_TEXT_LIMITS,
     type UnitGroupFormValues,
     type UnitNoun
 } from '@repo/schemas';
-import { type ReactNode, useCallback, useEffect, useRef } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
 import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import { Field } from '@/components/account/ui/Field';
@@ -23,6 +24,7 @@ import { TextInput } from '@/components/account/ui/TextInput';
 import { TextLink } from '@/components/account/ui/TextLink';
 import type { AmenityData } from '@/lib/api/types';
 import { focusFirstInvalidField } from '@/lib/forms/focus-first-invalid-field';
+import { useUnsavedChangesGuard } from '@/lib/forms/use-unsaved-changes-guard';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
@@ -30,6 +32,7 @@ import { UnitGroupAmenities } from './UnitGroupAmenities.client';
 import { UnitGroupBeds } from './UnitGroupBeds';
 import styles from './UnitGroupForm.module.css';
 import { UnitGroupPhotos } from './UnitGroupPhotos.client';
+import { UnitRows } from './UnitRows.client';
 import { readUnitWords } from './unit-words';
 import { useUnitGroupForm } from './use-unit-group-form';
 
@@ -43,7 +46,9 @@ export interface UnitGroupFormProps {
     readonly family: AccommodationFamily;
     readonly unitNoun: UnitNoun;
     /** The group to edit. `null` to create one. */
-    readonly group: OwnerUnitGroup | null;
+    readonly group: OwnerUnitGroupWithUnits | null;
+    /** The status of the listing: its units are shown only while it is `PUBLISHED`. */
+    readonly publicationStatus: string;
     /** The groups the listing already has. */
     readonly knownGroupIds: readonly string[];
     /** The currency of the prices of the listing: every group shares it. */
@@ -79,6 +84,7 @@ export function UnitGroupForm({
     family,
     unitNoun: listingNoun,
     group,
+    publicationStatus,
     knownGroupIds,
     currency,
     amenities,
@@ -88,8 +94,14 @@ export function UnitGroupForm({
     const unitNoun = resolveUnitNoun({ family, unitNoun: listingNoun });
     const words = readUnitWords({ unitNoun, t });
     const isPhotoBusy = useRef(false);
+    const [isSavingPhotos, setIsSavingPhotos] = useState(false);
     const tellPhotoBusy = useCallback((isBusy: boolean) => {
         isPhotoBusy.current = isBusy;
+        setIsSavingPhotos(isBusy);
+    }, []);
+    const hasUnitWork = useRef(false);
+    const tellUnitWork = useCallback((hasWork: boolean) => {
+        hasUnitWork.current = hasWork;
     }, []);
     const form = useUnitGroupForm({
         locale,
@@ -100,10 +112,22 @@ export function UnitGroupForm({
         currency,
         initialSharedAmenityIds: sharedAmenityIds,
         isPhotoBusy,
+        hasUnitWork,
         words,
         t
     });
     const { values, fieldErrors, isByBed, toReview, change } = form;
+
+    // Leaving now would cut the photos that are going up.
+    useUnsavedChangesGuard({
+        isDirty: isSavingPhotos,
+        message: t('accommodation-units.editor.units.leaveUpload'),
+        title: t('common.confirmations.unsavedChanges.title'),
+        confirmLabel: t('common.confirmations.unsavedChanges.confirm'),
+        cancelLabel: t('common.confirmations.unsavedChanges.cancel'),
+        guardsSaves: false,
+        locale
+    });
 
     // The unit list links to the field that is missing.
     useEffect(() => {
@@ -304,7 +328,19 @@ export function UnitGroupForm({
                 onChange={(amenityIds) => change({ amenityIds })}
             />
 
-            {/* A saved group goes on here with its units (U7.8). */}
+            {group ? (
+                <UnitRows
+                    locale={locale}
+                    accommodationId={accommodationId}
+                    family={family}
+                    unitNoun={unitNoun}
+                    groupId={group.id}
+                    initialUnits={group.units}
+                    publicationStatus={publicationStatus}
+                    isPhotoBusy={isSavingPhotos}
+                    onWorkChange={tellUnitWork}
+                />
+            ) : null}
 
             <EditorSaveBar
                 locale={locale}

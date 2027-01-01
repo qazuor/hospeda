@@ -17,7 +17,7 @@
  */
 
 import { WhatsappIcon } from '@repo/icons';
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 import { useId } from 'react';
 import { useListingWhatsapp } from '@/hooks/use-listing-whatsapp';
 import { WebEvents } from '@/lib/analytics/events';
@@ -36,6 +36,8 @@ export interface WhatsAppContactProps {
     readonly accommodationName: string;
     /** Sign-in URL that returns to this page, for anonymous visitors. */
     readonly signInHref: string;
+    /** Called when the visitor leaves for the sign-in page through this link. */
+    readonly onSignIn?: MouseEventHandler<HTMLAnchorElement>;
     readonly locale: SupportedLocale;
     readonly origin?: 'panel' | 'sidebar';
     /** Embed the compact channel in a form layout, keeping its protected lookup here. */
@@ -58,6 +60,7 @@ export function WhatsAppContact({
     accommodationId,
     accommodationName,
     signInHref,
+    onSignIn,
     locale,
     origin = 'sidebar',
     renderLayout
@@ -102,6 +105,7 @@ export function WhatsAppContact({
                     <a
                         className={styles.plansLink}
                         href={signInHref}
+                        onClick={onSignIn}
                     >
                         {t('accommodations.detail.whatsapp.signInCta')}
                     </a>
@@ -114,6 +118,7 @@ export function WhatsAppContact({
                     <a
                         className={styles.upsellCta}
                         href={signInHref}
+                        onClick={onSignIn}
                     >
                         {t('accommodations.detail.whatsapp.signInCta')}
                     </a>

@@ -118,7 +118,8 @@
     cursor: not-allowed;
 }
 
-.missingFields {
+.missingFields,
+.messageAddition {
     margin: 0;
     color: var(--core-foreground);
     font: var(--app-meta);

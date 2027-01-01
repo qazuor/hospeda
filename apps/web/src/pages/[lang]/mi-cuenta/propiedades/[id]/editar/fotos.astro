@@ -24,6 +24,7 @@ import { resolveGenericOwnerTrialDays } from '@/lib/billing/generic-trial-days';
 import { readFamilyReadiness } from '@/lib/editor/publish-ready-prompt';
 import { resolveEditorPage } from '@/lib/editor/resolve-editor-page';
 import { createTranslations } from '@/lib/i18n';
+import { resolveUnitListing } from '@/lib/publish/unit-listing';
 
 import { guardPublisherArea } from '@/lib/account/publisher-access';
 
@@ -56,6 +57,7 @@ const publishContext = {
 	...readFamilyReadiness({ accommodation: data.accommodation }),
 	isDraft: data.accommodation.publicationStatus === 'DRAFT',
 	trialDays,
+	unitListing: resolveUnitListing({ listing: data.accommodation, t }),
 };
 ---
 

@@ -51,6 +51,7 @@ export interface UnitCoverView {
 /** One card: a group of identical units. A `null` label is not drawn. */
 export interface UnitGroupCardView {
     readonly id: string;
+    readonly saleMode: PublicUnitGroup['saleMode'];
     readonly name: OwnerText;
     readonly description: OwnerText | null;
     readonly cover: UnitCoverView | null;
@@ -237,6 +238,7 @@ function buildCard({
     const { bedroomsLabel, ...sale } = describeSale({ group, context });
     return {
         id: group.id,
+        saleMode: group.saleMode,
         name,
         description: resolveOwnerText({
             text: group.description,

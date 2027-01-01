@@ -168,6 +168,8 @@ export function UnitFinder({ data, panelId, locale }: UnitFinderProps) {
             ref={rootRef}
             className={styles.finder}
             data-unit-finder
+            // The «Consultar» of a card reads it from here.
+            data-unit-guests={guests || undefined}
         >
             {maxGuests > 0 && (
                 <div className={styles.row}>

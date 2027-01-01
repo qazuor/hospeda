@@ -138,6 +138,7 @@ function renderForm(props: Partial<UnitGroupFormProps> = {}) {
             family="COMPLEX"
             unitNoun="CABIN"
             group={null}
+            publicationStatus="PUBLISHED"
             knownGroupIds={[id(1)]}
             currency={'ARS' as UnitGroupFormProps['currency']}
             amenities={[]}
@@ -653,6 +654,57 @@ describe('editing a group', () => {
         );
         await discard();
         expect(hardNavigate).toHaveBeenCalledWith({ href: `${PAGES}/${id(1)}/`, replace: true });
+    });
+
+    /** Whether the browser would ask before closing the page. */
+    const asksToLeave = () =>
+        !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+    it('asks before leaving while a photo is being uploaded', async () => {
+        let finish: (image: unknown) => void = () => {};
+        uploadEntityImage.mockReturnValue(
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+        );
+        answers[PHOTOS.replace('GET', 'POST')] = fail(409, 'CONFLICT');
+        renderForm(editing);
+        const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+        await waitFor(() => expect(input).toBeEnabled());
+        expect(asksToLeave()).toBe(false);
+        await userEvent.upload(
+            input as HTMLInputElement,
+            new File(['x'], 'a.jpg', { type: 'image/jpeg' })
+        );
+        await waitFor(() => expect(asksToLeave()).toBe(true));
+        finish({ url: 'https://example.com/a.jpg', publicId: 'a', width: 1, height: 1 });
+        await waitFor(() => expect(asksToLeave()).toBe(false));
+    });
+
+    it('does not lose the name of a unit that is not saved', async () => {
+        const unitName = /^Cómo la llamás Coral 1$/;
+        answers[UPDATE] = ok(saved({ name: 'Ceibo', version: 4 }));
+        renderForm(editing);
+        await type(unitName, 'La del río');
+        expect(asksToLeave()).toBe(true);
+        await type(/^Nombre/, 'Ceibo');
+        await save();
+        await waitFor(() =>
+            expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull()
+        );
+        expect(hardNavigate).not.toHaveBeenCalled();
+
+        answers[UPDATE] = fail(409, 'STALE_VERSION', { currentVersion: 6 });
+        await type(/Personas, máximo/, '5');
+        await save();
+        await screen.findByText(/Alguien cambió esta/);
+        await userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+        expect(hardNavigate).not.toHaveBeenCalled();
+        expect(addToast).toHaveBeenLastCalledWith({
+            type: 'info',
+            message: expect.stringMatching(/^Hay cambios sin terminar en la lista de cabañas\./)
+        });
+        expect(field(unitName)).toHaveValue('La del río');
     });
 
     it('opens at the photos when the list pointed to them', () => {

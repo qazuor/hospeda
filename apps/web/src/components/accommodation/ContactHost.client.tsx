@@ -12,7 +12,7 @@
  */
 
 import { AnalyticsEvents } from '@repo/analytics';
-import type { CreateConversationAnon } from '@repo/schemas';
+import type { CreateConversationAnon, RequestedUnitInput } from '@repo/schemas';
 import {
     CONVERSATION_LISTING_KEYS,
     type ConversationVertical,
@@ -34,6 +34,7 @@ import type { ContactOrigin } from '@/lib/listing-contact/listing-contact-events
 import { buildUrl } from '@/lib/urls';
 import { useAccommodationConversation } from '@/store/accommodation-conversation-store';
 import styles from './ContactHost.module.css';
+import { ContactMessageAddition, joinMessageAddition } from './ContactMessageAddition';
 import {
     ContactPanelDraftContext,
     emptyContactDraft,
@@ -78,6 +79,8 @@ export interface ContactHostInquiry {
     readonly checkIn?: string;
     readonly checkOut?: string;
     readonly guests?: number;
+    /** Units of a complex or hotel (HOS-55). */
+    readonly requestedUnits?: readonly RequestedUnitInput[];
 }
 
 interface ContactHostProps {
@@ -102,6 +105,12 @@ interface ContactHostProps {
     readonly inquiry?: ContactHostInquiry;
     /** Panel coordination: notify on the visitor's first message edit. Defaults to no notification. */
     readonly onMessageEdited?: () => void;
+    /** Panel coordination (HOS-55): a requested unit is no longer part of the listing. */
+    readonly onUnitsUnavailable?: () => void;
+    /** Show the form although a conversation exists: the message joins it. Defaults to the link. */
+    readonly allowFollowUp?: boolean;
+    /** Shown under the message and added to its end; `null` when there is nothing to add yet. */
+    readonly messageAddition?: string | null;
     readonly sourcePage?: string;
     readonly origin?: ContactOrigin;
 }
@@ -196,6 +205,9 @@ export function ContactHost({
     initialMessageInvalid,
     inquiry,
     onMessageEdited,
+    onUnitsUnavailable,
+    allowFollowUp = false,
+    messageAddition,
     sourcePage = 'accommodation_detail',
     origin
 }: ContactHostProps) {
@@ -224,7 +236,7 @@ export function ContactHost({
     }
 
     // --- Mode C: authenticated user with an existing conversation ---
-    if (user && existingConversationId) {
+    if (user && existingConversationId && !allowFollowUp) {
         const threadUrl = buildUrl({
             locale,
             path: `mi-cuenta/consultas/${existingConversationId}`
@@ -256,6 +268,8 @@ export function ContactHost({
             initialMessageInvalid={initialMessageInvalid}
             inquiry={inquiry}
             onMessageEdited={onMessageEdited}
+            onUnitsUnavailable={onUnitsUnavailable}
+            messageAddition={messageAddition}
             sourcePage={sourcePage}
             origin={origin}
         />
@@ -282,6 +296,8 @@ function ContactForm({
     initialMessageInvalid,
     inquiry,
     onMessageEdited,
+    onUnitsUnavailable,
+    messageAddition,
     sourcePage,
     origin
 }: ContactFormProps) {
@@ -292,6 +308,7 @@ function ContactForm({
     const { name, email, phone, editedMessage } = panelDraft?.draft ?? localDraft;
     const setDraft = panelDraft?.setDraft ?? setLocalDraft;
     const message = editedMessage ?? initialMessage ?? '';
+    const sentMessage = joinMessageAddition({ message, addition: messageAddition });
     const formId = useId();
     const nameId = `${formId}-name`;
     const emailId = `${formId}-email`;
@@ -312,8 +329,8 @@ function ContactForm({
         t
     });
 
-    const showCounter = message.length >= MAX_MESSAGE_LENGTH * 0.9;
-    const isOverLimit = message.length > MAX_MESSAGE_LENGTH;
+    const showCounter = sentMessage.length >= MAX_MESSAGE_LENGTH * 0.9;
+    const isOverLimit = sentMessage.length > MAX_MESSAGE_LENGTH;
     const missingFields = [
         !isAuthenticated && !name.trim() ? t('conversations.form.name') : null,
         !isAuthenticated && !email.trim() ? t('conversations.form.email') : null,
@@ -326,6 +343,14 @@ function ContactForm({
         missingFields.length > 0 ||
         submitState.phase === 'submitting' ||
         submitState.phase === 'rateLimit';
+
+    /** The panel explains it next to the units; the form keeps everything that was written. */
+    function reportUnitsUnavailable(error: ApiErrorShape | undefined): boolean {
+        if (error?.code !== 'UNIT_GROUP_NOT_IN_LISTING' || !onUnitsUnavailable) return false;
+        setSubmitState({ phase: 'idle' });
+        onUnitsUnavailable();
+        return true;
+    }
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -348,11 +373,14 @@ function ContactForm({
 
         // Only the fields the visitor actually filled; the message text still carries
         // them too, so the inquiry reads complete even without the columns.
-        const inquiryFields: ContactHostInquiry = {
+        const inquiryFields: Omit<ContactHostInquiry, 'requestedUnits'> = {
             ...(inquiry?.checkIn ? { checkIn: inquiry.checkIn } : {}),
             ...(inquiry?.checkOut ? { checkOut: inquiry.checkOut } : {}),
             ...(inquiry?.guests === undefined ? {} : { guests: inquiry.guests })
         };
+        const unitFields: Pick<CreateConversationAnon, 'requestedUnits'> = inquiry?.requestedUnits
+            ? { requestedUnits: [...inquiry.requestedUnits] }
+            : {};
 
         // Mode A (anonymous): validate against the same schema the API
         // validates the request body with — catches an invalid email format,
@@ -364,13 +392,14 @@ function ContactForm({
                 guestName: name.trim(),
                 guestEmail: email.trim(),
                 guestPhone: phone.trim() || undefined,
-                message: message.trim()
+                message: sentMessage.trim()
             });
             if (!parsed.success) return;
             anonPayload = {
                 [CONVERSATION_LISTING_KEYS[vertical]]: accommodation.id,
                 ...parsed.data,
-                ...inquiryFields
+                ...inquiryFields,
+                ...unitFields
             };
         }
 
@@ -401,8 +430,9 @@ function ContactForm({
                     credentials: 'include',
                     body: JSON.stringify({
                         [CONVERSATION_LISTING_KEYS[vertical]]: accommodation.id,
-                        message: message.trim(),
-                        ...inquiryFields
+                        message: sentMessage.trim(),
+                        ...inquiryFields,
+                        ...unitFields
                     })
                 });
 
@@ -426,6 +456,7 @@ function ContactForm({
                         ...bookingProps,
                         failure_reason: `http_${res.status}`
                     });
+                    if (reportUnitsUnavailable(body.error)) return;
                     setSubmitState({
                         phase: 'error',
                         message: resolveInitiateFailureMessage({
@@ -497,6 +528,7 @@ function ContactForm({
                         ...bookingProps,
                         failure_reason: 'http_422'
                     });
+                    if (reportUnitsUnavailable(body.error)) return;
                     setSubmitState({
                         phase: 'fieldError',
                         field: 'message',
@@ -565,6 +597,7 @@ function ContactForm({
 
     const messageDescId = `${formId}-message-desc`;
     const messageErrorId = `${formId}-message-error`;
+    const messageAdditionId = `${formId}-message-addition`;
 
     return (
         <div
@@ -807,6 +840,7 @@ function ContactForm({
                             aria-describedby={
                                 [
                                     showCounter ? messageDescId : null,
+                                    messageAddition ? messageAdditionId : null,
                                     submitState.phase === 'fieldError'
                                         ? messageErrorId
                                         : fieldErrors.message
@@ -817,6 +851,14 @@ function ContactForm({
                                     .join(' ') || undefined
                             }
                         />
+                        {messageAddition !== undefined && (
+                            <ContactMessageAddition
+                                id={messageAdditionId}
+                                addition={messageAddition}
+                                exceededLimit={isOverLimit ? MAX_MESSAGE_LENGTH : undefined}
+                                locale={locale}
+                            />
+                        )}
                         {showCounter && (
                             <span
                                 id={messageDescId}
@@ -824,7 +866,7 @@ function ContactForm({
                                 aria-live="polite"
                             >
                                 {t('conversations.form.charCount', undefined, {
-                                    current: message.length,
+                                    current: sentMessage.length,
                                     max: MAX_MESSAGE_LENGTH
                                 })}
                             </span>

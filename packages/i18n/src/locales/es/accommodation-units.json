@@ -292,7 +292,8 @@
             "title": "Comodidades",
             "help": "Marcá solo lo propio. La pileta, el WiFi y lo que es de todos ya está en Servicios y comodidades.",
             "shared": "Ya está para todos",
-            "nowShared": "Ya está para todos: {{names}}. Si cambiás otra comodidad, deja de figurar como propio y se sigue viendo en tu ficha.",
+            "nowShared_one": "Ya está para todos: {{names}}. Si cambiás otra comodidad, deja de figurar como propio y se sigue viendo en tu ficha.",
+            "nowShared_other": "Ya están para todos: {{names}}. Si cambiás otra comodidad, dejan de figurar como propios y se siguen viendo en tu ficha.",
             "empty": "No pudimos cargar las comodidades. Actualizá la página para verlas."
         },
         "calendar": {
@@ -391,6 +392,139 @@
                     "save": "No pudimos guardar. Probá de nuevo.",
                     "unconfirmed": "No pudimos confirmar si se guardó. Mirá el calendario antes de guardar otra vez."
                 }
+            }
+        },
+        "units": {
+            "help": {
+                "feminine": "Poneles nombre para reconocerlas en el calendario. El turista no los ve.",
+                "masculine": "Poneles nombre para reconocerlos en el calendario. El turista no los ve."
+            },
+            "name": {
+                "feminine": "Cómo la llamás",
+                "masculine": "Cómo lo llamás"
+            },
+            "saveName": "Guardar nombre",
+            "saveNameOf": "Guardar nombre de {{name}}",
+            "cancelNameOf": "Cancelar el nombre nuevo de {{name}}",
+            "nameSaved": "Listo. Guardamos el nombre.",
+            "calendar": {
+                "connected": {
+                    "feminine": "Conectada con {{sources}}",
+                    "masculine": "Conectado con {{sources}}"
+                },
+                "connectedOther": {
+                    "feminine": "Conectada con otro calendario",
+                    "masculine": "Conectado con otro calendario"
+                },
+                "failed": "{{source}}: la última actualización falló",
+                "failedOther": "Otro calendario: la última actualización falló",
+                "choose": "Google Calendar: falta elegir el calendario",
+                "none": "Sin calendario conectado"
+            },
+            "repair": "En arreglo",
+            "repairOn": "Listo. {{name}} no se muestra mientras esté en arreglo.",
+            "repairOff": "Listo. {{name}} ya no está en arreglo.",
+            "hide": "Ocultar",
+            "hideOf": "Ocultar {{name}}",
+            "shown": "Listo. {{name}} ya se ve en tu ficha.",
+            "publishedInRepair": {
+                "feminine": "Listo. {{name}} quedó publicada. Se va a ver cuando salga de arreglo.",
+                "masculine": "Listo. {{name}} quedó publicado. Se va a ver cuando salga de arreglo."
+            },
+            "hidden": "Listo. {{name}} ya no se ve en tu ficha.",
+            "swapped": "Listo. Publicaste {{name}} y ocultaste {{other}}.",
+            "add": {
+                "feminine": "Agregar otra igual",
+                "masculine": "Agregar otro igual"
+            },
+            "added": "Listo. Agregaste {{name}}. Está sin publicar.",
+            "gone": "Este grupo ya no está. Lo borraron desde otra pestaña.",
+            "refresh": "Actualizar la lista",
+            "wait": "Hay cambios sin terminar en la lista de {{nouns}}. Guardalos y tocá Descartar otra vez.",
+            "leaveUpload": "Todavía estamos guardando tus fotos. Si salís ahora, pueden perderse.",
+            "error": {
+                "emptyName": "Escribí un nombre.",
+                "taken": {
+                    "feminine": "Ya tenés otra con ese nombre en esta ficha.",
+                    "masculine": "Ya tenés otro con ese nombre en esta ficha."
+                },
+                "save": "No pudimos guardar el cambio. Probá de nuevo.",
+                "add": {
+                    "feminine": "No pudimos agregarla. Probá de nuevo.",
+                    "masculine": "No pudimos agregarlo. Probá de nuevo."
+                },
+                "incomplete": "Para publicar, completá y guardá: {{fields}}.",
+                "listing": "Primero tenés que publicar la ficha.",
+                "unconfirmed": "No pudimos confirmar si se hizo. Actualizá la lista antes de seguir.",
+                "unconfirmedAdd": {
+                    "feminine": "No pudimos confirmar si se agregó. Actualizá la lista antes de agregar otra.",
+                    "masculine": "No pudimos confirmar si se agregó. Actualizá la lista antes de agregar otro."
+                },
+                "refresh": "No pudimos actualizar la lista. Probá de nuevo."
+            },
+            "limit": {
+                "title": "Llegaste al tope de tu plan",
+                "full": {
+                    "feminine_one": "Tu plan incluye una sola publicada. No se apaga nada: para sumar otra, ocultá una o cambiá de plan.",
+                    "feminine_other": "Ya publicaste las {{count}} que incluye tu plan. No se apaga nada: para sumar otra, ocultá una o cambiá de plan.",
+                    "masculine_one": "Tu plan incluye uno solo publicado. No se apaga nada: para sumar otro, ocultá uno o cambiá de plan.",
+                    "masculine_other": "Ya publicaste los {{count}} que incluye tu plan. No se apaga nada: para sumar otro, ocultá uno o cambiá de plan."
+                },
+                "noPlanTitle": "Te falta un plan",
+                "noPlan": {
+                    "COMPLEX": "Para publicar un complejo necesitás un plan de complejos.",
+                    "HOTEL": "Para publicar un hotel necesitás un plan de hoteles."
+                },
+                "plans": "Ver planes",
+                "question": "¿Cuál ocultás para publicar {{name}}?",
+                "notEnough": "Con ocultar {{name}} no alcanza.",
+                "swap": "Ocultar y publicar"
+            },
+            "last": {
+                "title": "¿Despublicar la ficha?",
+                "hide": {
+                    "feminine": "Es la única que se ve. Si la ocultás, tu ficha queda vacía. ¿Querés despublicar la ficha?",
+                    "masculine": "Es el único que se ve. Si lo ocultás, tu ficha queda vacía. ¿Querés despublicar la ficha?"
+                },
+                "repair": {
+                    "feminine": "Es la única que se ve. Si la ponés en arreglo, tu ficha queda vacía. ¿Querés despublicar la ficha?",
+                    "masculine": "Es el único que se ve. Si lo ponés en arreglo, tu ficha queda vacía. ¿Querés despublicar la ficha?"
+                },
+                "delete": {
+                    "feminine": "Es la única que se ve. Si la borrás, tu ficha queda vacía. Primero despublicá la ficha y después borrala.",
+                    "masculine": "Es el único que se ve. Si lo borrás, tu ficha queda vacía. Primero despublicá la ficha y después borralo."
+                },
+                "confirm": "Despublicar la ficha",
+                "done": "Listo. Tu ficha ya no se ve en Hospeda."
+            },
+            "delete": {
+                "action": "Borrar",
+                "actionOf": "Borrar {{name}}",
+                "title": "¿Borrar {{name}}?",
+                "help": {
+                    "feminine": "Se borra con su calendario. Las demás no cambian.",
+                    "masculine": "Se borra con su calendario. Los demás no cambian."
+                },
+                "lastOfGroup": {
+                    "feminine": "Es la última de este grupo. Si la borrás, se borra también el grupo con sus datos y sus fotos.",
+                    "masculine": "Es el último de este grupo. Si lo borrás, se borra también el grupo con sus datos y sus fotos."
+                },
+                "photosBusy": "Todavía estamos guardando tus fotos. Esperá a que termine para borrar el grupo.",
+                "dates": "{{name}} tiene fechas ocupadas:",
+                "changed": "Las fechas ocupadas cambiaron. Revisalas antes de borrar.",
+                "partial": "Son {{total}} en total. Acá ves las primeras {{shown}}.",
+                "disconnects": {
+                    "feminine": "Si la borrás, se desconecta de {{sources}}. No cancelamos las reservas que tengas ahí.",
+                    "masculine": "Si lo borrás, se desconecta de {{sources}}. No cancelamos las reservas que tengas ahí."
+                },
+                "reservations": "No cancelamos las reservas de esas fechas.",
+                "confirm": "Borrar",
+                "confirmAnyway": "Borrar igual",
+                "done": "Listo. Borramos {{name}}.",
+                "doneGroup": "Listo. Borramos {{name}} y su grupo.",
+                "error": "No pudimos borrar. Probá de nuevo.",
+                "unread": "No pudimos revisar el grupo, así que no borramos nada. Probá de nuevo.",
+                "unconfirmed": "No pudimos confirmar si se borró. Probá de nuevo."
             }
         }
     },

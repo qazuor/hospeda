@@ -21,6 +21,8 @@ import {
 import { noTouristVip } from './support/tourist-vip.js';
 
 const start = new Date('2027-01-02T00:00:00.000Z');
+/** Already closed at `start`. */
+const CLOSED_WINDOW_ENDS_AT = new Date('2027-01-01T00:00:00.000Z');
 let current = start;
 const clock = { now: () => current };
 const vipIds: string[] = [];
@@ -67,7 +69,10 @@ function notice(answer: Awaited<ReturnType<BeforeCancelNotice['beforeCancel']>>)
 
 /** A card PENDING_AUTHORIZATION row whose window ended, linked to a pending authorization. */
 async function seedExpiredCardWindow(fake: FakePaymentProvider) {
-    const seeded = await seedSubscription({ status: 'PENDING_AUTHORIZATION' });
+    const seeded = await seedSubscription({
+        status: 'PENDING_AUTHORIZATION',
+        authorizationWindowEndsAt: CLOSED_WINDOW_ENDS_AT
+    });
     const { authorizationId } = await fake.authorize({
         reference: seeded.subscription.id,
         amount: { amountMinor: 250000, currency: 'ARS' },
@@ -117,7 +122,8 @@ describe('HOS-1603 AC:B11:6 our transitions record their decision to cancel', ()
         const { provider } = newFake();
         const seeded = await seedSubscription({
             status: 'PENDING_AUTHORIZATION',
-            paymentMethod: 'MANUAL'
+            paymentMethod: 'MANUAL',
+            authorizationWindowEndsAt: CLOSED_WINDOW_ENDS_AT
         });
         seededSubscriptionIds.add(seeded.subscription.id);
         const summary = await withSeededSubscriptionSweep(20, () =>
