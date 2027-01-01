@@ -43,8 +43,15 @@ export function useAgreementOffer() {
         meta: SHOWN_INLINE
     });
     const recover = useMutation({
-        // No idempotency contract exists for POST /. Never repeat an uncertain write.
-        mutationFn: async (body: AgreementCreateRequest) => {
+        // Reads only. `previousId` is the agreement the customer already had before the offer:
+        // finding that one again says nothing about the lost answer.
+        mutationFn: async ({
+            body,
+            previousId
+        }: {
+            readonly body: AgreementCreateRequest;
+            readonly previousId: string | null;
+        }) => {
             let userId = body.customer.kind === 'EXISTING' ? body.customer.userId : null;
             if (body.customer.kind === 'NEW') {
                 const { data } = await fetchApi({
@@ -60,7 +67,8 @@ export function useAgreementOffer() {
                 path: `/api/v1/admin/billing/agreements/customers/${userId}/eligibility`,
                 schema: AdminAgreementEligibilityResponseSchema
             });
-            return data.currentAgreement?.agreementId ?? null;
+            const found = data.currentAgreement?.agreementId ?? null;
+            return found === previousId ? null : found;
         },
         meta: SHOWN_INLINE
     });

@@ -36,7 +36,8 @@ export function CustomerStep({
     onChange,
     onNext,
     onDirty,
-    initialEligibility
+    initialEligibility,
+    initialName = ''
 }: {
     readonly draft: AgreementWizardDraft;
     readonly actorId: string;
@@ -45,17 +46,19 @@ export function CustomerStep({
     readonly readEligibility: (userId: string) => Promise<AdminAgreementEligibilityResponse>;
     readonly onChange: (
         patch: Partial<AgreementWizardDraft>,
-        eligibility?: AdminAgreementEligibilityResponse | null
+        eligibility?: AdminAgreementEligibilityResponse | null,
+        name?: string
     ) => void;
     readonly onNext: () => void;
     readonly onDirty: () => void;
     readonly initialEligibility?: AdminAgreementEligibilityResponse;
+    readonly initialName?: string;
 }) {
     const { t } = useTranslations();
     const [query, setQuery] = useState('');
     const [options, setOptions] = useState<SelectOption[]>([]);
     const [nobody, setNobody] = useState(false);
-    const [chosen, setChosen] = useState('');
+    const [chosen, setChosen] = useState(initialName);
     const [match, setMatch] = useState<AgreementCustomerLookupResponse>();
     const [email, setEmail] = useState(draft.customer?.kind === 'NEW' ? draft.customer.email : '');
     const [eligibility, setEligibility] = useState<AdminAgreementEligibilityResponse | undefined>(
@@ -111,7 +114,11 @@ export function CustomerStep({
         setEmail('');
         setChosen('');
         setError('');
-        onChange({ customer: null, ...(had ? { tradeName: '', internalNotes: '' } : {}) }, null);
+        onChange(
+            { customer: null, ...(had ? { tradeName: '', internalNotes: '' } : {}) },
+            null,
+            ''
+        );
     };
     const select = async ({ userId, name }: { userId: string; name: string }) => {
         if (userId === actorId) {
@@ -127,7 +134,7 @@ export function CustomerStep({
             if (request !== generation.current) return;
             setEligibility(result);
             setChosen(name);
-            onChange({ customer: { kind: 'EXISTING', userId } }, result);
+            onChange({ customer: { kind: 'EXISTING', userId } }, result, name);
         } catch (cause) {
             if (request === generation.current)
                 setError(agreementErrorMessage({ error: cause, t }));

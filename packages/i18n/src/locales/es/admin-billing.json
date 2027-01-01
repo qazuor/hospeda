@@ -163,9 +163,11 @@
             "grace": "Días de gracia: {{days}}",
             "manualStarts": "Al ofrecer se abre la primera cuota. El acuerdo comienza cuando registrás ese pago.",
             "manualWaits": "La primera cuota espera a que se resuelvan los servicios actuales. El acuerdo comienza cuando registrás el primer pago.",
-            "uncertain": "No pudimos confirmar la respuesta. Consultá si se creó el acuerdo antes de hacer otra oferta; no lo vamos a enviar de nuevo.",
+            "uncertain": "No pudimos confirmar la respuesta. Consultá si se creó el acuerdo antes de volver a ofrecerlo.",
             "recover": "Consultar el resultado",
-            "notFound": "Todavía no encontramos un acuerdo. Volvé a consultar o revisá la lista antes de iniciar otra oferta."
+            "notFound": "No encontramos un acuerdo nuevo para este cliente. Podés volver a ofrecerlo: si el anterior llegó a crearse, te avisamos y no se duplica.",
+            "found": "El cliente tiene un acuerdo que no estaba cuando lo elegiste. Abrilo y comprobá que sea el que acabás de ofrecer.",
+            "openFound": "Abrir el acuerdo"
         },
         "customer": {
             "manageAccounts": "Administrar cuentas y corregir el correo",

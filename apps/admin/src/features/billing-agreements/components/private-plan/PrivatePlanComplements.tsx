@@ -23,6 +23,7 @@ export function PrivatePlanComplements({
     const { t } = useTranslations();
     const [removed, setRemoved] = useState(false);
     const result = privatePlanResult({ draft, options });
+    const finite = result?.ok && result.limits.every((row) => Number.isFinite(row.value));
     const redundant = result?.ok
         ? draft.complements.filter((selected) => {
               const without = privatePlanResult({
@@ -163,7 +164,7 @@ export function PrivatePlanComplements({
                 </div>
             )}
             <h3>{t('admin-billing.agreements.privatePlan.total')}</h3>
-            {result?.ok ? (
+            {result?.ok && finite ? (
                 <ul>
                     {result.limits.map((row) => (
                         <li key={row.key}>
@@ -180,9 +181,11 @@ export function PrivatePlanComplements({
                     ))}
                 </ul>
             ) : (
-                <p role="alert">
-                    {t('admin-billing.agreements.reasons.PRIVATE_PLAN_INVALID_VALUES')}
-                </p>
+                result && (
+                    <p role="alert">
+                        {t('admin-billing.agreements.reasons.PRIVATE_PLAN_INVALID_VALUES')}
+                    </p>
+                )
             )}
         </section>
     );

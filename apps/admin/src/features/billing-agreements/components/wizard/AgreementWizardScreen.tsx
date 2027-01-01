@@ -36,6 +36,9 @@ import { LinesStep } from './LinesStep';
 import { ReviewStep } from './ReviewStep';
 
 const STEPS = ['customerStep', 'linesStep', 'itemsStep', 'chargingStep', 'reviewStep'] as const;
+/** The same account or the same email: correcting a name is not another customer. */
+const customerIdentity = (customer: AgreementWizardDraft['customer']) =>
+    customer?.kind === 'EXISTING' ? customer.userId : (customer?.email ?? null);
 const conflictSchema = z.object({
     error: z.object({
         reason: z.literal('AGREEMENT_CUSTOMER_EXISTS'),
@@ -65,6 +68,8 @@ function Wizard() {
     const [conflict, setConflict] = useState<string | null>(null);
     const [uncertain, setUncertain] = useState(false);
     const [notFound, setNotFound] = useState(false);
+    const [found, setFound] = useState<string | null>(null);
+    const [customerName, setCustomerName] = useState('');
     const [switchingCustomer, setSwitchingCustomer] = useState(false);
     const completed = useRef(false);
     const locked = useRef(false);
@@ -106,6 +111,7 @@ function Wizard() {
         locked.current = true;
         setError(undefined);
         setConflict(null);
+        setNotFound(false);
         try {
             finish((await acts.offer.mutateAsync(request)).agreementId);
         } catch (cause) {
@@ -113,6 +119,8 @@ function Wizard() {
             const parsed = isApiError(cause) ? conflictSchema.safeParse(cause.body) : null;
             if (parsed?.success) setConflict(parsed.data.error.details.userId);
             else if (!isApiError(cause) || cause.status >= 500) setUncertain(true);
+            // The reviewed answer is stale once the server refuses: ask for it again.
+            else setPreview(null);
         } finally {
             locked.current = false;
         }
@@ -179,7 +187,11 @@ function Wizard() {
                 <Button
                     variant="outline"
                     disabled={busy}
-                    onClick={() => setStep(step - 1)}
+                    onClick={() => {
+                        setError(undefined);
+                        setNotFound(false);
+                        setStep(step - 1);
+                    }}
                 >
                     {t('admin-billing.agreements.wizard.back')}
                 </Button>
@@ -189,6 +201,7 @@ function Wizard() {
                     key={customerRevision}
                     draft={draft}
                     initialEligibility={eligibility ?? undefined}
+                    initialName={customerName}
                     actorId={user?.id ?? ''}
                     lookup={(input) => lookup.mutateAsync(input)}
                     searchUsers={searchUsers}
@@ -198,10 +211,10 @@ function Wizard() {
                             staleTime: 0
                         })
                     }
-                    onChange={(patch, current) => {
+                    onChange={(patch, current, name) => {
                         if (
-                            'customer' in patch &&
-                            JSON.stringify(patch.customer) !== JSON.stringify(draft.customer)
+                            patch.customer !== undefined &&
+                            customerIdentity(patch.customer) !== customerIdentity(draft.customer)
                         ) {
                             if (draft.lines.length || draft.items.length || draft.paymentMethod)
                                 setCustomerChanged(true);
@@ -214,6 +227,7 @@ function Wizard() {
                             itemsForm.reset({ items: [] });
                         } else change(patch);
                         if (current !== undefined) setEligibility(current);
+                        if (name !== undefined) setCustomerName(name);
                     }}
                     onDirty={() => setDirty(true)}
                     onNext={() => setStep(1)}
@@ -221,11 +235,7 @@ function Wizard() {
             </div>
             <div hidden={step !== 1}>
                 <LinesStep
-                    key={
-                        draft.customer?.kind === 'EXISTING'
-                            ? draft.customer.userId
-                            : (draft.customer?.email ?? 'none')
-                    }
+                    key={customerIdentity(draft.customer) ?? 'none'}
                     active={step === 1}
                     lines={draft.lines}
                     eligibility={eligibility}
@@ -287,11 +297,7 @@ function Wizard() {
                 )}
                 {defaults.data && instructions.data && (
                     <ChargingStep
-                        key={
-                            draft.customer?.kind === 'EXISTING'
-                                ? draft.customer.userId
-                                : (draft.customer?.email ?? 'none')
-                        }
+                        key={customerIdentity(draft.customer) ?? 'none'}
                         draft={draft}
                         defaults={defaults.data.row?.value ?? AGREEMENT_DEFAULTS}
                         instructions={instructions.data.row?.value.text ?? ''}
@@ -317,6 +323,7 @@ function Wizard() {
                             preview={preview}
                             busy={busy}
                             uncertain={uncertain}
+                            customerName={customerName}
                             onOffer={() => void offer()}
                         />
                     )}
@@ -332,8 +339,12 @@ function Wizard() {
                                         ...agreementEligibilityQuery({ userId: conflict }),
                                         staleTime: 0
                                     });
+                                    if (draft.customer?.kind === 'NEW')
+                                        setCustomerName(draft.customer.email);
                                     change({
                                         ...createAgreementWizardDraft(),
+                                        tradeName: draft.tradeName,
+                                        internalNotes: draft.internalNotes,
                                         customer: { kind: 'EXISTING', userId: conflict }
                                     });
                                     setEligibility(current);
@@ -363,10 +374,18 @@ function Wizard() {
                             {t('admin-billing.agreements.reasons.ADMINISTRATIVE_ACTION_FORBIDDEN')}
                         </p>
                     )}
+                    {notFound && (
+                        <p role="status">{t('admin-billing.agreements.review.notFound')}</p>
+                    )}
                     {uncertain && (
                         <div role="alert">
                             <p>{t('admin-billing.agreements.review.uncertain')}</p>
-                            {notFound && <p>{t('admin-billing.agreements.review.notFound')}</p>}
+                            {found && <p>{t('admin-billing.agreements.review.found')}</p>}
+                            {found && (
+                                <Button onClick={() => finish(found)}>
+                                    {t('admin-billing.agreements.review.openFound')}
+                                </Button>
+                            )}
                             <Button
                                 disabled={busy}
                                 onClick={async () => {
@@ -374,9 +393,19 @@ function Wizard() {
                                     if (!request || locked.current) return;
                                     locked.current = true;
                                     try {
-                                        const id = await acts.recover.mutateAsync(request);
-                                        if (id) finish(id);
-                                        else setNotFound(true);
+                                        const id = await acts.recover.mutateAsync({
+                                            body: request,
+                                            previousId:
+                                                eligibility?.currentAgreement?.agreementId ?? null
+                                        });
+                                        setError(undefined);
+                                        setFound(id);
+                                        // Offering again is safe: the server holds one pending
+                                        // offer per customer and refuses the second.
+                                        if (!id) {
+                                            setNotFound(true);
+                                            setUncertain(false);
+                                        }
                                     } catch (cause) {
                                         setError(cause);
                                     } finally {

@@ -30,7 +30,7 @@ function Harness({
     prefilled = false,
     replacing = false
 }: {
-    current?: AdminAgreementEligibilityResponse;
+    current?: AdminAgreementEligibilityResponse | null;
     prefilled?: boolean;
     replacing?: boolean;
 }) {
@@ -60,6 +60,10 @@ describe('verticals step', () => {
         view.rerender(<Harness />);
         expect(screen.queryByText(/Partner sugerido/)).toBeNull();
         expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+    });
+    it('warns about the missing Partner profile for a customer without an account', () => {
+        renderWithProviders(<Harness current={null} />);
+        expect(screen.getByText(/todavía no tiene un perfil de Partner/)).toBeVisible();
     });
     it.each(['prefilled', 'replacing'] as const)('does not suggest Partner for %s', (mode) => {
         renderWithProviders(<Harness {...{ [mode]: true }} />);

@@ -1,4 +1,4 @@
-import { type AgreementLineInput, VerticalEnum } from '@repo/schemas';
+import { type AgreementLineInput, type PrivatePlanListResponse, VerticalEnum } from '@repo/schemas';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
@@ -22,7 +22,9 @@ export function AgreementLineRow({
 }) {
     const { t } = useTranslations();
     const plans = usePrivatePlans({ vertical: line.vertical });
-    const [editor, setEditor] = useState<'create' | 'publish' | null>(null);
+    const [editor, setEditor] = useState<{
+        plan?: PrivatePlanListResponse['plans'][number];
+    } | null>(null);
     const selected = plans.data?.plans.find(
         (plan) => plan.currentVersion.planVersionId === line.planVersionId
     );
@@ -67,7 +69,7 @@ export function AgreementLineRow({
             <Button
                 type="button"
                 variant="outline"
-                onClick={() => setEditor('create')}
+                onClick={() => setEditor({})}
             >
                 {t('admin-billing.agreements.privatePlan.create')}
             </Button>
@@ -75,7 +77,7 @@ export function AgreementLineRow({
                 <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setEditor('publish')}
+                    onClick={() => setEditor({ plan: selected })}
                 >
                     {t('admin-billing.agreements.privatePlan.publish')}
                 </Button>
@@ -90,7 +92,7 @@ export function AgreementLineRow({
             {editor && (
                 <PrivatePlanDialog
                     vertical={line.vertical}
-                    plan={editor === 'publish' ? selected : undefined}
+                    plan={editor.plan}
                     onClose={() => setEditor(null)}
                     onSaved={(result) => {
                         onChange({ ...line, planVersionId: result.planVersionId });

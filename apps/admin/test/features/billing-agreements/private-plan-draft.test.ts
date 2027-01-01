@@ -1,6 +1,7 @@
 import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
+    complementHasCapabilities,
     privatePlanContent,
     privatePlanDraft,
     privatePlanResult
@@ -66,6 +67,38 @@ describe('private plan own values', () => {
             limits: [{ key: 'max_photos_per_venue', value: 10 }],
             entitlements: [{ key: 'featured_listing', planQuota: null }]
         });
+    });
+    it('offers a complement only when the plan or a chosen complement grants the capability it needs', () => {
+        const draft = privatePlanDraft({ base: options.basePlans[0]! })!;
+        const candidate = {
+            ...options.complements[0]!,
+            grants: {
+                entitlements: [],
+                limits: [{ key: 'max_active_promotions' as const, value: 20 }]
+            }
+        };
+        const granting = {
+            ...options.complements[1]!,
+            grants: { entitlements: ['create_promotions' as const], limits: [] }
+        };
+        const all = { ...options, complements: [candidate, granting] };
+        const can = (value: typeof draft) =>
+            complementHasCapabilities({ draft: value, options: all, candidate });
+        expect(can(draft)).toBe(false);
+        expect(
+            can({
+                ...draft,
+                entitlements: [
+                    { rowId: 'x', key: 'create_promotions', planQuota: '', trialQuota: '' }
+                ]
+            })
+        ).toBe(true);
+        expect(
+            can({
+                ...draft,
+                complements: [{ addonVersionId: granting.addonVersionId, quantity: 1 }]
+            })
+        ).toBe(true);
     });
     it('never guesses private own values from options when the private read is missing', () => {
         expect(

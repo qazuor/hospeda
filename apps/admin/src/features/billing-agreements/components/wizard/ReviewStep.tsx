@@ -13,12 +13,14 @@ export function ReviewStep({
     preview,
     busy,
     uncertain = false,
+    customerName,
     onOffer
 }: {
     readonly request: AgreementCreateRequest;
     readonly preview: AdminAgreementPreviewResponse;
     readonly busy: boolean;
     readonly uncertain?: boolean;
+    readonly customerName: string;
     readonly onOffer: () => void;
 }) {
     const { t } = useTranslations();
@@ -37,6 +39,16 @@ export function ReviewStep({
                 </div>
             )}
             <h3>{request.tradeName}</h3>
+            {request.customer.kind === 'NEW' ? (
+                <>
+                    <p>
+                        {request.customer.name} · {request.customer.email}
+                    </p>
+                    <p>{t('admin-billing.agreements.customer.willBeCreated')}</p>
+                </>
+            ) : (
+                <p>{t('admin-billing.agreements.wizard.chosen', { name: customerName })}</p>
+            )}
             <ul>
                 {request.lines.map((line) => {
                     const plan = plans.data?.plans.find(
@@ -86,6 +98,8 @@ export function ReviewStep({
                 <ul role="alert">
                     {preview.problems.map((problem) => (
                         <li key={`${problem.code}-${problem.vertical}`}>
+                            {problem.vertical &&
+                                `${t(`admin-billing.subscriptionAdmin.verticals.${problem.vertical}`)}: `}
                             {t(`admin-billing.agreements.reasons.${problem.code}`, problem.params)}
                         </li>
                     ))}

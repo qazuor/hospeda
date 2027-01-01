@@ -112,6 +112,7 @@ export function PrivatePlanDialog({
     const change = (next: PrivatePlanDraft) => {
         setDirty(true);
         setConfirmed(false);
+        setError(undefined);
         setDraft(next);
     };
     return (
