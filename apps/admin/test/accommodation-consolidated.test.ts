@@ -106,9 +106,10 @@ describe('AccommodationConsolidatedConfig', () => {
             // import-from-url is positioned first so admins can prefill before editing
             expect(editSections[0].id).toBe('import-from-url');
 
-            // All fields must be present in edit mode
+            // Verification is changed through its dedicated endpoint, not the edit form.
             const editBasicInfo = editSections.find((s) => s.id === 'basic-info');
-            expect(editBasicInfo?.fields).toHaveLength(8);
+            expect(editBasicInfo?.fields).toHaveLength(7);
+            expect(editBasicInfo?.fields.map(({ id }) => id)).not.toContain('isVerified');
         });
 
         it('should filter sections correctly for create mode', () => {

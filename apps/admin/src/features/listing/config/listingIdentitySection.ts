@@ -186,7 +186,7 @@ export function createListingIdentitySection(
                 id: 'ownerId',
                 type: FieldTypeEnum.USER_SELECT,
                 required: true,
-                modes: ['view', 'edit', 'create'],
+                modes: ['view', 'create'],
                 label: t('fields.listingOwnerId.label'),
                 description: t('fields.listingOwnerId.description'),
                 placeholder: t('fields.listingOwnerId.placeholder'),
@@ -208,7 +208,7 @@ export function createListingIdentitySection(
             },
 
             // ------------------------------------------------------------------
-            // Moderation notes (view/edit only). The listing's state is not a
+            // Moderation notes (view only). The listing's state is not a
             // form field: it is one `publicationStatus`, written only by the
             // publication transitions (HOS-1641).
             // ------------------------------------------------------------------
@@ -216,13 +216,13 @@ export function createListingIdentitySection(
                 id: 'moderationNotes',
                 type: FieldTypeEnum.TEXTAREA,
                 required: false,
-                modes: ['view', 'edit'],
+                modes: ['view'],
+                readonly: true,
                 label: 'Notas de Moderación',
                 description: 'Comentarios del proceso de moderación (solo admin)',
                 placeholder: 'Agregar notas sobre la moderación…',
                 permissions: {
-                    view: [permissions.view],
-                    edit: [permissions.moderateReview]
+                    view: [permissions.view]
                 },
                 typeConfig: {
                     minRows: 2,
@@ -233,13 +233,13 @@ export function createListingIdentitySection(
                 id: 'rejectionReason',
                 type: FieldTypeEnum.TEXTAREA,
                 required: false,
-                modes: ['view', 'edit'],
+                modes: ['view'],
+                readonly: true,
                 label: 'Motivo de Rechazo',
                 description: 'Razón del rechazo (si aplica)',
                 placeholder: 'Especificar el motivo…',
                 permissions: {
-                    view: [permissions.view],
-                    edit: [permissions.moderateReview]
+                    view: [permissions.view]
                 },
                 typeConfig: {
                     minRows: 2,
