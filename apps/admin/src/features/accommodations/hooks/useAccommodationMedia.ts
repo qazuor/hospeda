@@ -133,6 +133,7 @@ export function useAccommodationMediaAdd(accommodationId: string) {
             }
             return media;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             invalidateAfterMediaMutation(queryClient, accommodationId);
         }
@@ -189,6 +190,7 @@ export function useAccommodationMediaAddFeatured(accommodationId: string) {
             }
             return { media, previousFeatured: body.data?.previousFeatured ?? null };
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             invalidateAfterMediaMutation(queryClient, accommodationId);
         }
@@ -218,6 +220,7 @@ export function useAccommodationMediaRemove(accommodationId: string) {
             });
             return mediaId;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             invalidateAfterMediaMutation(queryClient, accommodationId);
         }
@@ -256,6 +259,7 @@ export function useAccommodationMediaSetFeatured(accommodationId: string) {
             }
             return media;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             invalidateAfterMediaMutation(queryClient, accommodationId);
         }
@@ -313,6 +317,7 @@ export function useAccommodationMediaUpdateText(accommodationId: string) {
             }
             return media;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             invalidateAfterMediaMutation(queryClient, accommodationId);
         }

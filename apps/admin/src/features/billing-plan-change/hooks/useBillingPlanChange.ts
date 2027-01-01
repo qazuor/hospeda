@@ -63,6 +63,7 @@ export function useBillingPlanChangeAction() {
                 }
             });
             return response.data.data;
-        }
+        },
+        meta: { errorNotice: 'silent' }
     });
 }
