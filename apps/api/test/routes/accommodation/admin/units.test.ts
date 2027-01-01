@@ -89,6 +89,7 @@ const {
 const services = {
     listUnits: vi.spyOn(shared.unitReadService, 'list'),
     listAreas: vi.spyOn(shared.commonAreaService, 'list'),
+    listPhotos: vi.spyOn(shared.unitReadService, 'listGroupPhotos'),
     setUnitNoun: vi.spyOn(shared.unitGroupService, 'setUnitNoun'),
     createGroup: vi.spyOn(shared.unitGroupService, 'create'),
     orderGroups: vi.spyOn(shared.unitGroupService, 'reorder'),
@@ -122,7 +123,8 @@ const night = { from: '2099-01-10', to: '2099-01-11' };
 /** Every route: what it asks for, a body it takes, and what it calls. */
 const READS: readonly [string, string, undefined, PermissionEnum, Service][] = [
     ['GET', '/units', undefined, ACCOMMODATION_VIEW_ALL, 'listUnits'],
-    ['GET', '/common-areas', undefined, ACCOMMODATION_VIEW_ALL, 'listAreas']
+    ['GET', '/common-areas', undefined, ACCOMMODATION_VIEW_ALL, 'listAreas'],
+    ['GET', `/unit-groups/${GROUP}/media`, undefined, ACCOMMODATION_VIEW_ALL, 'listPhotos']
 ];
 const WRITES: readonly [string, string, unknown, PermissionEnum, Service][] = [
     ['PUT', '/unit-noun', { unitNoun: 'CABIN' }, ACCOMMODATION_UPDATE_ANY, 'setUnitNoun'],

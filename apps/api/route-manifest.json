@@ -226,6 +226,10 @@
             "path": "/api/v1/admin/accommodations/:id/unit-groups/:groupId"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/accommodations/:id/unit-groups/:groupId/media"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/accommodations/:id/unit-groups/:groupId/media"
         },
@@ -308,6 +312,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/accommodations/conversions/:conversionId/send"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/accommodations/family-availability"
         },
         {
             "method": "GET",

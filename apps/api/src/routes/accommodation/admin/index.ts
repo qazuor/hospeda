@@ -12,6 +12,7 @@ import { adminArchiveMediaRoute } from './archiveMedia';
 import { adminBatchAccommodationsRoute } from './batch';
 import { adminAccommodationConversionRoutes } from './conversions';
 import { adminCreateAccommodationRoute } from './create';
+import { adminAccommodationFamilyAvailabilityRoute } from './familyAvailability';
 import { adminGetAccommodationByIdRoute } from './getById';
 import { adminGetFaqsRoute } from './getFaqs';
 import { adminGetMediaRoute } from './getMedia';
@@ -62,6 +63,10 @@ app.route('/reviews', adminAccommodationReviewRoutes);
 // GET /options - Lightweight relation-selector lookup (SPEC-169 §5.5)
 // Registered before /{id} so Hono does not resolve "options" as a UUID param
 app.route('/', adminAccommodationOptionsRoute);
+
+// GET /family-availability - whether an owner can have a complex or hotel (HOS-4048)
+// Registered before /{id} so "family-availability" is not resolved as a UUID param
+app.route('/', adminAccommodationFamilyAvailabilityRoute);
 
 // GET /location-duplicates - one-address report (HOS-1810)
 // Registered before /{id} so "location-duplicates" is not resolved as a UUID param

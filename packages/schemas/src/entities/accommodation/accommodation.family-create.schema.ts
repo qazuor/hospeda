@@ -29,6 +29,15 @@ export const AccommodationFamilyCreateShape = {
         .optional()
 } as const;
 
+/** Query of `GET /admin/accommodations/family-availability`: the account that would own the listing. */
+export const AccommodationFamilyAvailabilityQuerySchema = z.object({
+    ownerId: z.uuid({ message: 'zodError.common.id.invalidUuid' })
+});
+
+/** Whether an account can have a complex or hotel created in its name. */
+export const AccommodationFamilyAvailabilitySchema = z.object({ isAvailable: z.boolean() });
+export type AccommodationFamilyAvailability = z.infer<typeof AccommodationFamilyAvailabilitySchema>;
+
 /** One field that does not fit the family. */
 export interface AccommodationFamilyCreateProblem {
     readonly field: string;
