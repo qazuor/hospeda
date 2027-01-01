@@ -16,7 +16,7 @@ export function InsightCustomer({
     subscriptionId,
     stale
 }: {
-    readonly customer: TrialRow['customer'];
+    readonly customer: Omit<TrialRow['customer'], 'email'> & { readonly email: string | null };
     readonly subscriptionId?: string;
     readonly stale: boolean;
 }) {
