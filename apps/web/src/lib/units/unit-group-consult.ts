@@ -17,15 +17,14 @@ export interface UnitConsultItem {
     readonly count: number;
 }
 
-/** The people chosen in the finder of the section a card belongs to, when there are any. */
-function readFinderGuests({ link }: { readonly link: HTMLAnchorElement }): string | undefined {
-    return link.closest('section')?.querySelector<HTMLElement>('[data-unit-finder]')?.dataset
-        .unitGuests;
+/** What is set in the finder of the section a link belongs to: people and dates, if any. */
+function readFinder({ link }: { readonly link: HTMLAnchorElement }): DOMStringMap {
+    return link.closest('section')?.querySelector<HTMLElement>('[data-unit-finder]')?.dataset ?? {};
 }
 
 /**
  * Reads what a «Consultar» asks about: the items of a combination, or one unit of its card, with a
- * bed for each person in a dorm. The event checks the shape before the panel receives it.
+ * bed for each person in a dorm, for the people and the dates on show in the finder. The event checks the shape before the panel receives it.
  */
 function readConsultedUnits({
     link
@@ -33,11 +32,15 @@ function readConsultedUnits({
     readonly link: HTMLAnchorElement;
 }): ListingContactPanelOpen['units'] {
     const { unitGroupId, unitItems, unitSaleMode } = link.dataset;
-    const chosen = link.dataset.unitGuests ?? (unitGroupId ? readFinderGuests({ link }) : '');
-    if (!unitGroupId && !unitItems && !chosen) return undefined;
+    const finder = readFinder({ link });
+    const chosen = link.dataset.unitGuests ?? (unitGroupId ? finder.unitGuests : undefined);
+    const { unitCheckIn: checkIn, unitCheckOut: checkOut } = finder;
+    const stay = checkIn && checkOut ? { checkIn, checkOut } : undefined;
+    if (!unitGroupId && !unitItems && !chosen && !stay) return undefined;
     const guests = chosen ? Number(chosen) : undefined;
     return {
         ...(guests ? { guests } : {}),
+        ...stay,
         items: unitItems
             ? JSON.parse(unitItems)
             : unitGroupId

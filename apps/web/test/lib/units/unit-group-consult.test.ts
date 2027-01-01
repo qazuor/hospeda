@@ -9,6 +9,7 @@ vi.mock('../../../src/lib/listing-contact/listing-contact-events', () => ({
 }));
 
 const PANEL_ID = 'panel';
+const STAY = { checkIn: '2027-01-10', checkOut: '2027-01-14' };
 let window: JSDOM['window'];
 
 beforeEach(() => {
@@ -30,6 +31,15 @@ beforeEach(() => {
             <div data-unit-finder></div>
             <a id="lone-dorm" data-unit-group-consult data-panel-id="${PANEL_ID}"
                 data-unit-group-id="g2" data-unit-sale-mode="BED"></a>
+        </section>
+        <section>
+            <div data-unit-finder data-unit-check-in="2027-01-10" data-unit-check-out="2027-01-14">
+                <a id="dated-option" data-unit-group-consult data-panel-id="${PANEL_ID}"
+                    data-unit-guests="8" data-unit-items='[{"groupId":"g1","count":2}]'></a>
+                <a id="dated-anyway" data-unit-group-consult data-panel-id="${PANEL_ID}"></a>
+            </div>
+            <a id="dated-card" data-unit-group-consult data-panel-id="${PANEL_ID}"
+                data-unit-group-id="g1" data-unit-sale-mode="UNIT"></a>
         </section>`
     ).window;
     vi.stubGlobal('Element', window.Element);
@@ -66,7 +76,10 @@ it.each([
     ['#anyway', { guests: 25, items: [] }],
     ['#cabin', { guests: 3, items: [{ groupId: 'g1', count: 1 }] }],
     ['#dorm', { guests: 3, items: [{ groupId: 'g2', count: 3 }] }],
-    ['#lone-dorm', { items: [{ groupId: 'g2', count: 1 }] }]
+    ['#lone-dorm', { items: [{ groupId: 'g2', count: 1 }] }],
+    ['#dated-option', { guests: 8, ...STAY, items: [{ groupId: 'g1', count: 2 }] }],
+    ['#dated-anyway', { ...STAY, items: [] }],
+    ['#dated-card', { ...STAY, items: [{ groupId: 'g1', count: 1 }] }]
 ])('tells the panel what %s asks about', (selector, units) => {
     const clear = markListingContactPanelReady({ panelId: PANEL_ID });
 

@@ -108,6 +108,7 @@ function ListingContactSheet({
     const [unitsUnavailable, setUnitsUnavailable] = useState(false);
     const unitsRef = useRef<HTMLSelectElement>(null);
     const areGuestsTyped = useRef(false);
+    const areDatesTyped = useRef(false);
     const unitChoice = readUnitChoice({ next: values, nextChoice: choice });
     const unitsInWords = unitChoice?.chosen.items.length ? unitChoice.chosen.label : null;
     const isOverMaxGuests = Boolean(units) && (readGuests(values) ?? 0) > INQUIRY_MAX_GUESTS;
@@ -182,12 +183,15 @@ function ListingContactSheet({
         if (!units) return;
         setSuggestions(readUnitSuggestions({ document }));
         if (!opening.units) return;
-        // Only a number the visitor typed outlives the opening it was for.
+        // Only what the visitor typed outlives the opening it was for.
         const { guests = areGuestsTyped.current ? values.guests : '' } = opening.units;
+        const { checkIn = '', checkOut = '' } =
+            opening.units.checkIn || !areDatesTyped.current ? opening.units : values;
         if (opening.units.guests) areGuestsTyped.current = false;
+        if (opening.units.checkIn) areDatesTyped.current = false;
         setUnitsUnavailable(false);
         applyFields({
-            next: { ...values, guests: String(guests) },
+            next: { checkIn, checkOut, guests: String(guests) },
             nextChoice: resolveUnitChoice({ units, requested: opening.units })
         });
     });
@@ -202,6 +206,7 @@ function ListingContactSheet({
                 origin: request?.origin ?? 'summary',
                 values,
                 areGuestsTyped: areGuestsTyped.current,
+                areDatesTyped: areDatesTyped.current,
                 items: [...unitChoice.chosen.items],
                 ...(editedMessage === undefined
                     ? {}
@@ -219,6 +224,7 @@ function ListingContactSheet({
         setRequest({ origin, focus: 'whatsapp', units: requested });
         setSuggestions(readUnitSuggestions({ document }));
         areGuestsTyped.current = pending.areGuestsTyped;
+        areDatesTyped.current = pending.areDatesTyped;
         applyFields({ next, nextChoice: resolveUnitChoice({ units, requested }) });
         if (!written) return;
         setContactDraft({ ...emptyContactDraft, editedMessage: written.message });
@@ -247,6 +253,9 @@ function ListingContactSheet({
             guests: guests?.value ?? ''
         };
         if (next.guests !== values.guests) areGuestsTyped.current = true;
+        if (next.checkIn !== values.checkIn || next.checkOut !== values.checkOut) {
+            areDatesTyped.current = true;
+        }
         applyFields({
             next,
             nextChoice,
@@ -319,6 +328,7 @@ function ListingContactSheet({
             setChoice(GENERAL_INQUIRY);
             setUnitsUnavailable(false);
             areGuestsTyped.current = false;
+            areDatesTyped.current = false;
             for (const field of fields) {
                 const control = controls.current[field];
                 if (control) control.value = '';
