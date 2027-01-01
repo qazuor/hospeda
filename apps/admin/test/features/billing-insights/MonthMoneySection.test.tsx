@@ -36,7 +36,8 @@ beforeEach(() => {
     vi.setSystemTime(new Date('2027-01-01T01:00:00Z'));
     vi.mocked(fetchApi).mockReset();
     vi.mocked(fetchApi).mockImplementation(async ({ path }) => {
-        if (path.endsWith('/mrr')) return new Promise(() => {});
+        if (!path.includes('/collected?') && !path.endsWith('/expected'))
+            return new Promise(() => {});
         return { status: 200, data: path.endsWith('/expected') ? forecast : actual };
     });
 });
@@ -94,7 +95,8 @@ it('selects a past month through the URL and does not request expected for that 
 it('keeps actuals visible on expectation failure and retries only the failed read', async () => {
     let attempts = 0;
     vi.mocked(fetchApi).mockImplementation(async ({ path }) => {
-        if (path.endsWith('/mrr')) return new Promise(() => {});
+        if (!path.includes('/collected?') && !path.endsWith('/expected'))
+            return new Promise(() => {});
         if (path.endsWith('/expected') && attempts++ === 0) throw new Error('Offline');
         return { status: 200, data: path.endsWith('/expected') ? forecast : actual };
     });
