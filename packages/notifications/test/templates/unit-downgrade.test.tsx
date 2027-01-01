@@ -30,6 +30,7 @@ const namesOf = (
             {
                 name: `Unidad ${id}`,
                 listingId: listings[0] ?? '',
+                status: id.startsWith('s') ? 'STORED' : 'PUBLISHED',
                 outOfService: outOfService.includes(id)
             }
         ])
@@ -170,7 +171,15 @@ describe('units that stayed and units that were stored', () => {
             names: {
                 listings: new Map([['A', { name: '<b>Ficha</b>', noun: CABIN }]]),
                 units: new Map([
-                    ['s1', { name: '<img src=x>', listingId: 'A', outOfService: false }]
+                    [
+                        's1',
+                        {
+                            name: '<img src=x>',
+                            listingId: 'A',
+                            status: 'STORED',
+                            outOfService: false
+                        }
+                    ]
                 ])
             }
         });
@@ -188,8 +197,14 @@ describe('units that stayed and units that were stored', () => {
                 names: {
                     listings: new Map([['A', { name: 'Complejo', noun: CABIN }]]),
                     units: new Map([
-                        ['s1', { name: 'Uno', listingId: 'A', outOfService: false }],
-                        ['foreign', { name: 'Ajena', listingId: 'Z', outOfService: false }]
+                        [
+                            's1',
+                            { name: 'Uno', listingId: 'A', status: 'STORED', outOfService: false }
+                        ],
+                        [
+                            'foreign',
+                            { name: 'Ajena', listingId: 'Z', status: 'STORED', outOfService: false }
+                        ]
                     ])
                 }
             }
@@ -236,6 +251,31 @@ describe('units that stayed and units that were stored', () => {
         expect(html).toContain(
             'no se ve, por estar fuera de servicio, 1 cabaña:</strong> Unidad r1.'
         );
+    });
+
+    it('leaves out what moved again before the mail went out', async () => {
+        const names = namesOf(['k1', 'k2', 's1', 's2']);
+        const units = new Map(names.units);
+        for (const [id, status] of [
+            ['k1', 'STORED'],
+            ['s1', 'PUBLISHED']
+        ] as const) {
+            const unit = units.get(id);
+            if (unit) units.set(id, { ...unit, status });
+        }
+        const payload = applied(
+            {},
+            { publishedUnitIds: ['k1', 'k2'], storedUnitIds: ['s1', 's2'] }
+        );
+        const { html } = await render(APPLIED, payload, { names: { ...names, units } });
+        expect(html).toContain('Sigue en tu ficha 1 cabaña:</strong> Unidad k2.');
+        expect(html).toContain('Se guardó 1 cabaña:</strong> Unidad s2.');
+        expect(html).not.toMatch(/Unidad (k1|s1)/);
+
+        units.delete('s2');
+        await expect(
+            render(APPLIED, payload, { names: { ...names, units } })
+        ).rejects.toBeInstanceOf(OutboxMailObsoleteError);
     });
 
     it('with every changed unit gone there is nothing to send', async () => {

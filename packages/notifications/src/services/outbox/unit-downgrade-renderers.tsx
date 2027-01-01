@@ -34,6 +34,8 @@ export type UnitNoticeNamesReader = (input: {
         {
             readonly name: string;
             readonly listingId: string;
+            /** Its status now; `null` when it is not known, as in the preview. */
+            readonly status: 'DRAFT' | 'PUBLISHED' | 'STORED' | null;
             /** Guests do not see it now, even when it holds a place of the plan. */
             readonly outOfService: boolean;
         }
@@ -76,7 +78,7 @@ const reminderSchema = z.object({ scheduledChangeId: z.string().min(1) });
 /**
  * Renderers of the two unit notices (HOS-55): what a plan change left on each listing, and the
  * reminder to choose before it. The payloads carry ids only, so the mail says what is true when it
- * goes out, and a notice with nothing left to say is dropped with {@link OutboxMailObsoleteError}.
+ * goes out (a unit that moved again is left out), and a notice with nothing left to say is dropped with {@link OutboxMailObsoleteError}.
  *
  * @param input.siteUrl - Site URL for the links
  * @param input.readUnitNames - Names of the owner's listings and units
@@ -107,14 +109,21 @@ export function createUnitDowngradeRenderers(input: {
                     const shown = family.listings.flatMap((listing) => {
                         const found = names.listings.get(listing.listingId);
                         if (!found) return [];
-                        const unitsOf = (ids: readonly string[]) =>
+                        /** One that moved again before the mail went out is left out. */
+                        const unitsIn = (status: 'PUBLISHED' | 'STORED', ids: readonly string[]) =>
                             ids.flatMap((id) => {
                                 const unit = names.units.get(id);
-                                return unit?.listingId === listing.listingId ? [unit] : [];
+                                return unit?.listingId === listing.listingId &&
+                                    (unit.status ?? status) === status
+                                    ? [unit]
+                                    : [];
                             });
+                        const stored = unitsIn('STORED', listing.storedUnitIds);
                         /** A unit out of service holds its place, but guests do not see it. */
                         const seen = (ids: readonly string[]) =>
-                            unitsOf(ids).flatMap((one) => (one.outOfService ? [] : [one.name]));
+                            unitsIn('PUBLISHED', ids).flatMap((one) =>
+                                one.outOfService ? [] : [one.name]
+                            );
                         const back = new Set(listing.returnedUnitIds);
                         return [
                             {
@@ -123,13 +132,15 @@ export function createUnitDowngradeRenderers(input: {
                                     listing.publishedUnitIds.filter((id) => !back.has(id))
                                 ),
                                 returned: seen(listing.returnedUnitIds),
-                                outOfService: unitsOf(listing.publishedUnitIds).flatMap((one) =>
-                                    one.outOfService ? [one.name] : []
-                                ),
+                                outOfService: unitsIn(
+                                    'PUBLISHED',
+                                    listing.publishedUnitIds
+                                ).flatMap((one) => (one.outOfService ? [one.name] : [])),
                                 hasChanged:
-                                    unitsOf([...listing.returnedUnitIds, ...listing.storedUnitIds])
-                                        .length > 0,
-                                stored: unitsOf(listing.storedUnitIds).map(({ name }) => name)
+                                    stored.length +
+                                        unitsIn('PUBLISHED', listing.returnedUnitIds).length >
+                                    0,
+                                stored: stored.map(({ name }) => name)
                             }
                         ].filter(
                             (one) =>

@@ -190,6 +190,20 @@ describe('the email of an applied change', () => {
         expect(html).toContain('La ficha no se ve mientras');
     });
 
+    it('sent late, leaves out a unit that moved again', async () => {
+        const { ownerId } = await ownerWithQueued({ target: { [COMPLEX]: 2 }, hours: -1 });
+        const { published } = await agedUnits({ ownerId, published: 4 });
+        await runJob();
+        await getDb()
+            .update(accommodationUnits)
+            .set({ status: 'PUBLISHED', storedAt: null })
+            .where(eq(accommodationUnits.id, published[3] ?? ''));
+
+        const { html } = await render((await mailsOf(ownerId, APPLIED))[0]);
+        expect(html).toContain('Siguen en tu ficha 2 cabañas:');
+        expect(html).toContain('Se guardó 1 cabaña:');
+    });
+
     it('with a choice, the step, the listener and a later recalculation send one', async () => {
         const { ownerId, changeId } = await ownerWithQueued({
             target: { [COMPLEX]: 2 },

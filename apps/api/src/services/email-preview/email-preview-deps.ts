@@ -97,6 +97,7 @@ export const previewReadUnitNames: UnitNoticeNamesReader = async ({ listingIds, 
                 {
                     name: `Cabaña ${index + 1}`,
                     listingId: lastUnits.get(id) ?? firstListing,
+                    status: null,
                     outOfService: false
                 }
             ])

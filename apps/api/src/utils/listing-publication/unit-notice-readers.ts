@@ -56,7 +56,8 @@ export const readUnitNoticeNames: UnitNoticeNamesReader = async ({
                       id: accommodationUnits.id,
                       name: accommodationUnits.name,
                       listingId: accommodationUnits.accommodationId,
-                      outOfService: accommodationUnits.outOfService
+                      outOfService: accommodationUnits.outOfService,
+                      status: accommodationUnits.status
                   })
                   .from(accommodationUnits)
                   .innerJoin(
