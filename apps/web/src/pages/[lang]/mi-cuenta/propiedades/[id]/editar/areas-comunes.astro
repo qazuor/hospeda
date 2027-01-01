@@ -1,0 +1,62 @@
+---
+/**
+ * @file areas-comunes.astro
+ * @description Common areas of a complex or hotel in the editor (HOS-55, U7.9).
+ *
+ * A common listing has no common areas: `resolveEditorPage` sends it back to the hub.
+ */
+
+import { CommonAreasSection } from '@/components/host/editor/units/CommonAreasSection.client';
+import EditorSectionLayout from '@/layouts/EditorSectionLayout.astro';
+import { guardPublisherArea } from '@/lib/account/publisher-access';
+import { commonAreasApi } from '@/lib/api/common-area-endpoints';
+import { accommodationMediaApi } from '@/lib/api/endpoints-protected';
+import { resolveEditorPage } from '@/lib/editor/resolve-editor-page';
+import { createTranslations } from '@/lib/i18n';
+
+export const prerender = false;
+const denied = guardPublisherArea({ astro: Astro, area: 'accommodationEdit' });
+if (denied) return denied;
+
+const resolution = await resolveEditorPage({
+	astro: Astro,
+	sectionSlug: 'areas-comunes',
+	need: ['translations'],
+});
+
+if (resolution.redirect) return resolution.redirect;
+
+const { data, locale, accommodationId, sectionId } = resolution;
+const { t } = createTranslations(locale);
+const cookieHeader = Astro.request.headers.get('cookie') ?? undefined;
+
+const family = data.accommodation.family === 'HOTEL' ? 'HOTEL' : 'COMPLEX';
+// Every complex and hotel has a word; the fallback only satisfies the type.
+const unitNoun = data.accommodation.unitNoun ?? 'ROOM';
+
+const [areas, photos] = await Promise.all([
+	commonAreasApi.list({ accommodationId, cookieHeader }),
+	accommodationMediaApi.listMedia({ id: accommodationId, cookieHeader }),
+]);
+---
+
+<EditorSectionLayout
+	locale={locale}
+	accommodationId={accommodationId}
+	accommodationName={data.accommodation.name}
+	accommodation={data.accommodation}
+	currentSectionId={sectionId}
+	currentSectionSlug="areas-comunes"
+	hasTranslations={data.translations !== null}
+	title={t('host.properties.editor.section.commonAreas')}
+>
+	<CommonAreasSection
+		locale={locale}
+		accommodationId={accommodationId}
+		family={family}
+		unitNoun={unitNoun}
+		initialAreas={areas.ok ? areas.data.commonAreas : null}
+		initialPhotos={photos.ok ? photos.data.media : null}
+		client:load
+	/>
+</EditorSectionLayout>

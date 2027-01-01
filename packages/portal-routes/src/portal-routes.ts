@@ -255,8 +255,7 @@ export const EDITOR_SECTION_TEMPLATE_BY_VERTICAL = {
  * - No venue section remains unreleased after HOS-2271.
  */
 export const UNRELEASED_EDITOR_SECTIONS = {
-    // HOS-55: the common areas of a complex or hotel.
-    accommodation: ['commonAreas'],
+    accommodation: [],
     // HOS-2274: `guestList` has no editor page; its panel lives inside the events page.
     venue: ['guestList'],
     experience: []
@@ -284,7 +283,8 @@ export const EDITOR_SECTION_SLUGS = {
         calendar: 'calendario',
         translations: 'traducciones',
         externalReputation: 'reputacion',
-        units: 'unidades'
+        units: 'unidades',
+        commonAreas: 'areas-comunes'
     },
     venue: {
         basicInfo: 'datos',
