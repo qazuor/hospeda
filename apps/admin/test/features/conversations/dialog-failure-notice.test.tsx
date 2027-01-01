@@ -117,6 +117,10 @@ describe('conversation dialogs when the API fails', () => {
 
         await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        if (entry.name === 'block') {
+            fireEvent.click(screen.getByRole('button', { name: entry.open }));
+            expect(within(screen.getByRole('alertdialog')).getByRole('textbox')).toHaveValue('');
+        }
     });
 
     it.each(CASES)('should not close the $name dialog while the request runs', async (entry) => {
