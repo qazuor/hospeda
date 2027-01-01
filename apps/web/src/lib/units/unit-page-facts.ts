@@ -45,7 +45,7 @@ export interface UnitPageFacts {
 }
 
 /** Which kind of place the visitor is looking at. */
-function placeOf({
+export function placeOf({
     family,
     type
 }: {

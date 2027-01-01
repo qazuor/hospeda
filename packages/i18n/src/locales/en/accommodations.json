@@ -1296,7 +1296,20 @@
             "perBedAndNight": "per bed, per night",
             "consultAbout": "Inquire about {{name}}",
             "amenities": "Amenities of {{name}}",
-            "photoAlt": "Photo of {{name}}"
+            "photoAlt": "Photo of {{name}}",
+            "viewPhotos": "See its photos",
+            "viewPhotosOf": "See its photos: {{name}}"
+        },
+        "gallery": {
+            "label": "Show photos of",
+            "all": "All",
+            "photos_one": "{{count}} photo",
+            "photos_other": "{{count}} photos",
+            "place": {
+                "complex": "The complex",
+                "hotel": "The hotel",
+                "hostel": "The hostel"
+            }
         },
         "bed": {
             "SINGLE": {

@@ -24,7 +24,19 @@ const headingId = `unit-group-${group.id}`;
 ---
 
 <article class={styles.card} aria-labelledby={headingId} data-unit-group-id={group.id}>
-    {group.cover && <UnitCover cover={group.cover} locale={locale} />}
+    {group.cover && (
+        <UnitCover cover={group.cover} locale={locale}>
+            {group.photos && (
+                <button
+                    type="button"
+                    class={styles.photos}
+                    aria-label={group.photos.ariaLabel}
+                    data-unit-photos={group.id}
+                    hidden
+                >{group.photos.label}</button>
+            )}
+        </UnitCover>
+    )}
     <div class={styles.body}>
         {group.kindLabel && <p class={styles.kind} data-unit-kind>{group.kindLabel}</p>}
         <h3 id={headingId} class={styles.name} lang={group.name.lang}>{group.name.text}</h3>

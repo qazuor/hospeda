@@ -20,16 +20,17 @@ import { createTranslations } from '@/lib/i18n';
 import type { PhotoCreditParts } from '@/lib/photo-credit.types';
 import { CoverPlusGridVariant } from './gallery/CoverPlusGridVariant';
 import { GalleryCellImage } from './gallery/GalleryCellImage';
+import { GalleryFilterChips } from './gallery/GalleryFilterChips';
 import { GalleryHeroPreload } from './gallery/GalleryHeroPreload';
 import { GalleryLightbox } from './gallery/GalleryLightbox';
 import { consumePendingGalleryTap, findLoadedCellSrc } from './gallery/gallery-hydration-bridge';
 import { buildCellSources, DESKTOP_GALLERY_MEDIA } from './gallery/gallery-image-sources';
 import { warmGalleryOnIdle } from './gallery/gallery-preload';
+import { type UnitPhotoChoices, useUnitPhotoFilter } from './gallery/useUnitPhotoFilter';
 import styles from './ImageGallery.module.css';
 import { ImageGalleryMobileTrack } from './ImageGalleryMobileTrack.client';
 import mobileStyles from './ImageGalleryMobileTrack.module.css';
 
-// Moved to ./gallery/CoverPlusGridVariant (HOS-2520); re-exported for existing callers.
 export { getCoverExtrasCountKey, getVisibleExtrasCount } from './gallery/CoverPlusGridVariant';
 
 /**
@@ -92,6 +93,8 @@ interface ImageGalleryProps {
      * viewAllHref={`/${locale}/alojamientos/${slug}/fotos/`}
      */
     readonly viewAllHref?: string;
+    /** Photos of the units (HOS-55): adds the chips to the `detail` variant. */
+    readonly unitPhotos?: UnitPhotoChoices<GalleryImage>;
 }
 
 // ─── Detail variant ──────────────────────────────────────────────────────────
@@ -138,6 +141,8 @@ interface DetailVariantProps {
      * a "Ver todas las fotos" link is rendered below the mosaic grid.
      */
     readonly viewAllHref?: string;
+    /** Every photo, whatever the filter: what the photo page holds. */
+    readonly pageCount: number;
 }
 
 function DetailVariant({
@@ -146,6 +151,7 @@ function DetailVariant({
     t,
     tPlural,
     viewAllHref,
+    pageCount,
     locale,
     mobileTrack = false
 }: DetailVariantProps) {
@@ -164,7 +170,7 @@ function DetailVariant({
     // The "Ver todas las fotos" CTA is shown only when a href is provided AND
     // total images exceed the 4 visible inline slots (count >= 5). At count < 5
     // all images are already visible in the grid, so the link adds no value.
-    const showViewAll = Boolean(viewAllHref) && count >= 5;
+    const showViewAll = Boolean(viewAllHref) && pageCount >= 5;
 
     return (
         <>
@@ -396,7 +402,8 @@ export function ImageGallery({
     locale,
     className,
     viewAllHref,
-    mobileTrack
+    mobileTrack,
+    unitPhotos
 }: ImageGalleryProps) {
     const { t, tPlural } = createTranslations(locale);
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -410,21 +417,29 @@ export function ImageGallery({
         setLightboxIndex(null);
     }, []);
 
+    const { filters, activeId, select, visible, total } = useUnitPhotoFilter({
+        images,
+        unitPhotos,
+        locale,
+        rootRef,
+        onFilter: closeLightbox
+    });
+
     // HOS-2520: a photo tapped before hydration opens now, once, unless the tap went
     // stale (over 8s old, or the page scrolled since): then only its spinner clears.
     // See gallery/GalleryTapBridge.astro for the inline half of the bridge.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per mount; a later change of `images` must not replay a tap that is already consumed.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per mount; a later change of the photos must not replay a tap that is already consumed.
     useEffect(() => {
         const root = rootRef.current;
         if (!root) return;
-        const { index } = consumePendingGalleryTap({ root, count: images.length });
+        const { index } = consumePendingGalleryTap({ root, count: visible.length });
         if (index !== null) setLightboxIndex(index);
     }, []);
 
     // HOS-2520: warm the lightbox once the page is idle (first photos + thumbnails).
     useEffect(
-        () => warmGalleryOnIdle({ win: window, imageUrls: images.map((img) => img.url) }).cleanup,
-        [images]
+        () => warmGalleryOnIdle({ win: window, imageUrls: visible.map((img) => img.url) }).cleanup,
+        [visible]
     );
 
     const resolvePlaceholder = useCallback((index: number): string | undefined => {
@@ -432,7 +447,7 @@ export function ImageGallery({
         return root ? findLoadedCellSrc({ root, index }).src : undefined;
     }, []);
 
-    if (images.length === 0) return null;
+    if (visible.length === 0) return null;
 
     return (
         <div
@@ -442,9 +457,20 @@ export function ImageGallery({
             // The inline tap bridge may stamp `data-gallery-pending` before hydration.
             suppressHydrationWarning
         >
+            {variant === 'detail' && filters.length > 0 && (
+                <GalleryFilterChips
+                    filters={filters}
+                    value={activeId}
+                    onSelect={select}
+                    locale={locale}
+                />
+            )}
             {variant === 'detail' ? (
                 <DetailVariant
-                    images={images}
+                    // A new filter starts at its first photo.
+                    key={activeId}
+                    images={visible}
+                    pageCount={total}
                     onOpen={openLightbox}
                     t={t}
                     tPlural={tPlural}
@@ -454,7 +480,7 @@ export function ImageGallery({
                 />
             ) : (
                 <CoverPlusGridVariant
-                    images={images}
+                    images={visible}
                     onOpen={openLightbox}
                     t={t}
                 />
@@ -462,7 +488,7 @@ export function ImageGallery({
 
             {lightboxIndex !== null && (
                 <GalleryLightbox
-                    images={images}
+                    images={visible}
                     initialIndex={lightboxIndex}
                     onClose={closeLightbox}
                     t={t}
