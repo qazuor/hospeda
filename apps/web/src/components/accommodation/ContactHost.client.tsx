@@ -34,6 +34,7 @@ import type { ContactOrigin } from '@/lib/listing-contact/listing-contact-events
 import { buildUrl } from '@/lib/urls';
 import { useAccommodationConversation } from '@/store/accommodation-conversation-store';
 import styles from './ContactHost.module.css';
+import { ContactMessageAddition, joinMessageAddition } from './ContactMessageAddition';
 import {
     ContactPanelDraftContext,
     emptyContactDraft,
@@ -108,6 +109,8 @@ interface ContactHostProps {
     readonly onUnitsUnavailable?: () => void;
     /** Show the form although a conversation exists: the message joins it. Defaults to the link. */
     readonly allowFollowUp?: boolean;
+    /** Shown under the message and added to its end; `null` when there is nothing to add yet. */
+    readonly messageAddition?: string | null;
     readonly sourcePage?: string;
     readonly origin?: ContactOrigin;
 }
@@ -204,6 +207,7 @@ export function ContactHost({
     onMessageEdited,
     onUnitsUnavailable,
     allowFollowUp = false,
+    messageAddition,
     sourcePage = 'accommodation_detail',
     origin
 }: ContactHostProps) {
@@ -265,6 +269,7 @@ export function ContactHost({
             inquiry={inquiry}
             onMessageEdited={onMessageEdited}
             onUnitsUnavailable={onUnitsUnavailable}
+            messageAddition={messageAddition}
             sourcePage={sourcePage}
             origin={origin}
         />
@@ -292,6 +297,7 @@ function ContactForm({
     inquiry,
     onMessageEdited,
     onUnitsUnavailable,
+    messageAddition,
     sourcePage,
     origin
 }: ContactFormProps) {
@@ -302,6 +308,7 @@ function ContactForm({
     const { name, email, phone, editedMessage } = panelDraft?.draft ?? localDraft;
     const setDraft = panelDraft?.setDraft ?? setLocalDraft;
     const message = editedMessage ?? initialMessage ?? '';
+    const sentMessage = joinMessageAddition({ message, addition: messageAddition });
     const formId = useId();
     const nameId = `${formId}-name`;
     const emailId = `${formId}-email`;
@@ -322,8 +329,8 @@ function ContactForm({
         t
     });
 
-    const showCounter = message.length >= MAX_MESSAGE_LENGTH * 0.9;
-    const isOverLimit = message.length > MAX_MESSAGE_LENGTH;
+    const showCounter = sentMessage.length >= MAX_MESSAGE_LENGTH * 0.9;
+    const isOverLimit = sentMessage.length > MAX_MESSAGE_LENGTH;
     const missingFields = [
         !isAuthenticated && !name.trim() ? t('conversations.form.name') : null,
         !isAuthenticated && !email.trim() ? t('conversations.form.email') : null,
@@ -385,7 +392,7 @@ function ContactForm({
                 guestName: name.trim(),
                 guestEmail: email.trim(),
                 guestPhone: phone.trim() || undefined,
-                message: message.trim()
+                message: sentMessage.trim()
             });
             if (!parsed.success) return;
             anonPayload = {
@@ -423,7 +430,7 @@ function ContactForm({
                     credentials: 'include',
                     body: JSON.stringify({
                         [CONVERSATION_LISTING_KEYS[vertical]]: accommodation.id,
-                        message: message.trim(),
+                        message: sentMessage.trim(),
                         ...inquiryFields,
                         ...unitFields
                     })
@@ -590,6 +597,7 @@ function ContactForm({
 
     const messageDescId = `${formId}-message-desc`;
     const messageErrorId = `${formId}-message-error`;
+    const messageAdditionId = `${formId}-message-addition`;
 
     return (
         <div
@@ -832,6 +840,7 @@ function ContactForm({
                             aria-describedby={
                                 [
                                     showCounter ? messageDescId : null,
+                                    messageAddition ? messageAdditionId : null,
                                     submitState.phase === 'fieldError'
                                         ? messageErrorId
                                         : fieldErrors.message
@@ -842,6 +851,14 @@ function ContactForm({
                                     .join(' ') || undefined
                             }
                         />
+                        {messageAddition !== undefined && (
+                            <ContactMessageAddition
+                                id={messageAdditionId}
+                                addition={messageAddition}
+                                exceededLimit={isOverLimit ? MAX_MESSAGE_LENGTH : undefined}
+                                locale={locale}
+                            />
+                        )}
                         {showCounter && (
                             <span
                                 id={messageDescId}
@@ -849,7 +866,7 @@ function ContactForm({
                                 aria-live="polite"
                             >
                                 {t('conversations.form.charCount', undefined, {
-                                    current: message.length,
+                                    current: sentMessage.length,
                                     max: MAX_MESSAGE_LENGTH
                                 })}
                             </span>

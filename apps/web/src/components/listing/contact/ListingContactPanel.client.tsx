@@ -8,7 +8,6 @@ import {
     useContactSubmission
 } from '@/components/accommodation/contact-panel-draft';
 import { Dialog, DialogBody, DialogHeader } from '@/components/shared/ui/Dialog.client';
-import { GradientButton } from '@/components/ui/GradientButtonReact';
 import { useListingConversationAction } from '@/hooks/use-listing-conversation-action';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -31,12 +30,15 @@ import {
     resolveUnitChoice,
     toRequestedUnits
 } from '@/lib/units/requested-units-draft';
+import { buildUnitInquiryAddition } from '@/lib/units/unit-inquiry-addition';
+import { ExistingConversationLink } from './ExistingConversationLink';
 import type { FieldControls, FieldValues } from './ListingContactFields';
 import { emptyFields, fields, ListingContactFields, readGuests } from './ListingContactFields';
 import styles from './ListingContactPanel.module.css';
 import { ListingInquiryLayout } from './ListingInquiryLayout';
 import { markListingContactPanelReady } from './listing-contact-readiness';
 import { RequestedUnitsField, UnitInquiryNotices } from './RequestedUnitsField';
+import { useOpeningFocus } from './use-opening-focus';
 
 /** The panel receives public listing data; the viewer's WhatsApp access resolves inside WhatsAppContact. */
 export interface ListingContactPanelProps {
@@ -107,22 +109,39 @@ function ListingContactSheet({
     const unitsRef = useRef<HTMLSelectElement>(null);
     const areGuestsTyped = useRef(false);
     const unitChoice = readUnitChoice({ next: values, nextChoice: choice });
+    const unitsInWords = unitChoice?.chosen.items.length ? unitChoice.chosen.label : null;
     const isOverMaxGuests = Boolean(units) && (readGuests(values) ?? 0) > INQUIRY_MAX_GUESTS;
+    // A thread already exists, but what was just chosen on the page still has to reach the host: the
+    // server keeps the first inquiry's, so it goes at the end of a message that does not say it.
+    const isFollowUp = Boolean(units && request?.units);
+    const validValues: FieldValues = {
+        checkIn: errors?.checkIn ? '' : values.checkIn,
+        checkOut: errors?.checkOut ? '' : values.checkOut,
+        guests: errors?.guests ? '' : values.guests
+    };
+    const messageAddition =
+        unitChoice && isFollowUp && action.hasConversation
+            ? buildUnitInquiryAddition({
+                  checkIn: validValues.checkIn,
+                  checkOut: validValues.checkOut,
+                  guests: readGuests(validValues),
+                  units: unitsInWords,
+                  editedMessage: contactDraft.editedMessage,
+                  locale
+              })
+            : undefined;
     // A change after the visitor wrote never touches their text: it is pointed out instead.
     const selection = JSON.stringify([values, unitChoice?.chosen.label]);
     const [writtenFor, setWrittenFor] = useState(selection);
     const isMessageOutdated =
-        Boolean(units) && contactDraft.editedMessage !== undefined && writtenFor !== selection;
-    // A thread already exists, but what was just chosen on the page still has to reach the host.
-    const isFollowUp = Boolean(units && request?.units);
+        Boolean(units) &&
+        !messageAddition &&
+        contactDraft.editedMessage !== undefined &&
+        writtenFor !== selection;
     // HOS-2534: the booking fields travel as columns only while they validate.
     const inquiry = unitChoice
         ? {
-              ...toInquiryFields({
-                  checkIn: errors?.checkIn ? '' : values.checkIn,
-                  checkOut: errors?.checkOut ? '' : values.checkOut,
-                  guests: errors?.guests || isOverMaxGuests ? '' : values.guests
-              }),
+              ...toInquiryFields(isOverMaxGuests ? { ...validValues, guests: '' } : validValues),
               requestedUnits: toRequestedUnits(unitChoice.chosen)
           }
         : errors
@@ -218,27 +237,7 @@ function ListingContactSheet({
         };
     }, [panelId]);
 
-    useEffect(() => {
-        const target =
-            request?.focus === 'whatsapp'
-                ? whatsappRef.current
-                : request?.focus === 'form'
-                  ? formRef.current
-                  : null;
-        if (!target) return;
-        // Dialog queues its default focus in the opening frame. Let it finish first.
-        let focusFrame = 0;
-        const openingFrame = requestAnimationFrame(() => {
-            focusFrame = requestAnimationFrame(() => {
-                target.scrollIntoView?.({ block: 'nearest' });
-                target.focus({ preventScroll: true });
-            });
-        });
-        return () => {
-            cancelAnimationFrame(openingFrame);
-            cancelAnimationFrame(focusFrame);
-        };
-    }, [request]);
+    useOpeningFocus({ request, whatsappRef, formRef });
 
     function syncFields(nextChoice?: string) {
         const { checkIn, checkOut, guests } = controls.current;
@@ -347,8 +346,8 @@ function ListingContactSheet({
                         ? {
                               accommodationId: accommodation.id,
                               // The WhatsApp message asks about whatever is named here.
-                              accommodationName: unitChoice?.chosen.items.length
-                                  ? `${accommodationName}: ${unitChoice.chosen.label}`
+                              accommodationName: unitsInWords
+                                  ? `${accommodationName}: ${unitsInWords}`
                                   : accommodationName,
                               signInHref: whatsappSignInHref,
                               onSignIn: keepForSignIn,
@@ -376,20 +375,11 @@ function ListingContactSheet({
                     }}
                 >
                     {action.hasConversation && (
-                        <>
-                            <p>
-                                {t(
-                                    'accommodations.detail.listingContact.card.existingConversation'
-                                )}
-                            </p>
-                            <GradientButton
-                                href={action.href}
-                                label={action.label}
-                                variant="accent"
-                                flat
-                                size="md"
-                            />
-                        </>
+                        <ExistingConversationLink
+                            href={action.href}
+                            label={action.label}
+                            locale={locale}
+                        />
                     )}
                     {(!action.hasConversation || isFollowUp) && (
                         <>
@@ -451,6 +441,7 @@ function ListingContactSheet({
                                     inquiry={inquiry}
                                     onMessageEdited={() => setMessageEdited(true)}
                                     allowFollowUp={isFollowUp}
+                                    messageAddition={messageAddition}
                                     onUnitsUnavailable={() => {
                                         setUnitsUnavailable(true);
                                         unitsRef.current?.focus();

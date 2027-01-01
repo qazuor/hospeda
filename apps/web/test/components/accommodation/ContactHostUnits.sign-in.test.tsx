@@ -118,7 +118,9 @@ describe('signing in to see the WhatsApp of a complex (AC-10.8)', () => {
         expect(panel().queryByText(/Cambiaste lo que elegiste/)).toBeNull();
         choose(panel(), DORM);
         expect(messageOf(panel())).toHaveValue('Mi consulta');
-        expect(panel().getByText(/Cambiaste lo que elegiste/)).toBeVisible();
+        // The line to add says what is chosen now, so nothing else has to point at it.
+        expect(panel().getByText(/Vamos a sumar al final: 8 camas/)).toBeVisible();
+        expect(panel().queryByText(/Cambiaste lo que elegiste/)).toBeNull();
     });
 
     it('asks about the whole place when the unit is gone, and points at the text', () => {

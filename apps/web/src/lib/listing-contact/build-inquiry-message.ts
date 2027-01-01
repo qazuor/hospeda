@@ -72,6 +72,32 @@ export function validateInquiryFields({
     return Object.keys(errors).length > 0 ? errors : undefined;
 }
 
+/** Words valid dates, `del 9/1 al 11/1`, or returns `undefined` when there are none. */
+export function describeInquiryDates({
+    locale,
+    checkIn,
+    checkOut
+}: {
+    readonly locale: SupportedLocale;
+    readonly checkIn?: string;
+    readonly checkOut?: string;
+}): string | undefined {
+    const { t } = createTranslations(locale);
+    const formatter = new Intl.DateTimeFormat(toRegionalLocaleTag({ locale }), {
+        day: 'numeric',
+        month: 'numeric',
+        timeZone: 'UTC'
+    });
+    const from = checkIn ? formatter.format(new Date(checkIn)) : undefined;
+    const until = checkOut ? formatter.format(new Date(checkOut)) : undefined;
+    const root = 'accommodations.detail.listingContact.inquiry';
+    if (from && until) {
+        return t(`${root}.dates`, undefined, { checkIn: from, checkOut: until });
+    }
+    if (from) return t(`${root}.from`, undefined, { checkIn: from });
+    return until ? t(`${root}.until`, undefined, { checkOut: until }) : undefined;
+}
+
 /** Builds a localized inquiry from valid booking fields without changing visitor input. */
 export function buildInquiryMessage(input: BuildInquiryMessageInput): BuildInquiryMessageResult {
     const errors = validateInquiryFields(input);
@@ -82,28 +108,7 @@ export function buildInquiryMessage(input: BuildInquiryMessageInput): BuildInqui
         return { message: t('conversations.form.prefill.intro') };
     }
 
-    const formatter = new Intl.DateTimeFormat(toRegionalLocaleTag({ locale }), {
-        day: 'numeric',
-        month: 'numeric',
-        timeZone: 'UTC'
-    });
-    const from = checkIn ? formatter.format(new Date(checkIn)) : undefined;
-    const until = checkOut ? formatter.format(new Date(checkOut)) : undefined;
-    let dates: string | undefined;
-    if (from && until) {
-        dates = t('accommodations.detail.listingContact.inquiry.dates', undefined, {
-            checkIn: from,
-            checkOut: until
-        });
-    } else if (from) {
-        dates = t('accommodations.detail.listingContact.inquiry.from', undefined, {
-            checkIn: from
-        });
-    } else if (until) {
-        dates = t('accommodations.detail.listingContact.inquiry.until', undefined, {
-            checkOut: until
-        });
-    }
+    const dates = describeInquiryDates({ locale, checkIn, checkOut });
     if (units !== undefined) {
         const root = 'accommodations.units.consult';
         return {

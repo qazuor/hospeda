@@ -1381,6 +1381,8 @@
             "guestsWhole": "Informe um número inteiro, a partir de 1.",
             "guestsOverMax": "O máximo deste campo é {{max}}. Como vocês são mais, confira se a mensagem diz isso.",
             "messageOutdated": "Você mudou sua escolha depois de escrever a mensagem. Confira se ela diz o mesmo.",
+            "addition": "Vamos acrescentar no final: {{text}}",
+            "additionTooLong": "Com o que vamos acrescentar, sua mensagem passa de {{max}} caracteres. Encurte-a para poder enviar.",
             "hello": "Olá.",
             "helloGuests_one": "Olá, é para {{count}} pessoa.",
             "helloGuests_other": "Olá, somos {{count}}.",
