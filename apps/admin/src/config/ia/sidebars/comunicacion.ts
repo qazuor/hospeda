@@ -105,6 +105,15 @@ export const comunicacionSidebar: SidebarInput = {
         },
         {
             type: 'link',
+            id: 'outgoing-mail',
+            label: 'Correo saliente',
+            icon: 'MailIcon',
+            route: '/comunicacion/correo-saliente',
+            permissions: ['DIRECT_EMAIL_VIEW'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
             id: 'email-previews',
             label: 'Vista previa de correos',
             icon: 'MailIcon',

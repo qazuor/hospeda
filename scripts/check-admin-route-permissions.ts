@@ -119,6 +119,10 @@ export const EXPECTED_ROUTES: Readonly<Record<string, ExpectedRoute>> = {
         permission: 'BILLING_SUBSCRIPTION_INSPECT',
         renders: '<ChargesScreen'
     },
+    '_authed/comunicacion/correo-saliente.tsx': {
+        permission: 'DIRECT_EMAIL_VIEW',
+        renders: '<ScreenShell'
+    },
     '_authed/clientes/complementos.tsx': {
         permission: 'BILLING_PUBLISH_ADDON_VERSION',
         renders: '<AddonCatalogScreen'
