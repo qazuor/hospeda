@@ -18,16 +18,19 @@ import type {
     RevalidationTrigger
 } from '@repo/schemas';
 import {
+    EntityRefTypeSchema,
     RevalidationEntityTypeEnum,
     RevalidationStatusEnum,
     RevalidationTriggerEnum
 } from '@repo/schemas';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useEntityRefs } from '@/hooks/use-entity-refs';
 import { useTranslations } from '@/hooks/use-translations';
 import { REVALIDATION_QUERY_KEYS, useRevalidationLogsFiltered } from '@/hooks/useRevalidation';
 import { formatDateWithTime } from '@/lib/format-helpers';
@@ -55,6 +58,11 @@ const ENTITY_TYPE_OPTIONS = RevalidationEntityTypeEnum.options;
 
 /** Default page size for the logs table */
 const DEFAULT_PAGE_SIZE = 20;
+
+function logIdentity({ entityType, entityId }: RevalidationLog) {
+    const type = EntityRefTypeSchema.safeParse(entityType);
+    return type.success && entityId ? { type: type.data, id: entityId } : null;
+}
 
 /** Common select styling matching the billing notification-logs page */
 const SELECT_CLASS =
@@ -188,6 +196,7 @@ export function LogsTab({ locale }: LogsTabProps) {
     } = useRevalidationLogsFiltered({ filters });
 
     const logs: readonly RevalidationLog[] = logPage?.data ?? [];
+    const names = useEntityRefs({ refs: logs.map(logIdentity).filter((ref) => ref !== null) });
     const total = logPage?.total ?? 0;
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -466,59 +475,75 @@ export function LogsTab({ locale }: LogsTabProps) {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {sortedLogs.map((log) => (
-                                            <tr
-                                                key={log.id}
-                                                className="border-b hover:bg-muted/50"
-                                            >
-                                                <td className="max-w-xs truncate px-4 py-3 font-mono text-xs">
-                                                    {log.target}
-                                                </td>
-                                                <td className="px-4 py-3 text-muted-foreground text-xs">
-                                                    {t(
-                                                        `revalidation.entityType.${log.entityType}` as TranslationKey
-                                                    )}
-                                                    {log.entityId ? (
-                                                        <span className="ml-1 opacity-60">
-                                                            ({log.entityId.slice(0, 8)}&hellip;)
-                                                        </span>
-                                                    ) : null}
-                                                </td>
-                                                <td className="px-4 py-3 text-center">
-                                                    <Badge
-                                                        variant="outline"
-                                                        aria-label={`Trigger: ${log.trigger}`}
-                                                    >
+                                        {sortedLogs.map((log) => {
+                                            const identity = logIdentity(log);
+                                            const entity = identity
+                                                ? names.refFor(identity)
+                                                : undefined;
+                                            return (
+                                                <tr
+                                                    key={log.id}
+                                                    className="border-b hover:bg-muted/50"
+                                                >
+                                                    <td className="max-w-xs truncate px-4 py-3 font-mono text-xs">
+                                                        {log.target}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-muted-foreground text-xs">
                                                         {t(
-                                                            `revalidation.trigger.${log.trigger}` as TranslationKey
+                                                            `revalidation.entityType.${log.entityType}` as TranslationKey
                                                         )}
-                                                    </Badge>
-                                                </td>
-                                                <td className="px-4 py-3 text-center">
-                                                    <Badge
-                                                        variant={
-                                                            STATUS_VARIANTS[log.status] ?? 'outline'
-                                                        }
-                                                        aria-label={`Status: ${log.status}`}
-                                                    >
-                                                        {t(
-                                                            `revalidation.status.${log.status}` as TranslationKey
-                                                        )}
-                                                    </Badge>
-                                                </td>
-                                                <td className="px-4 py-3 text-right text-muted-foreground text-xs">
-                                                    {log.durationMs == null
-                                                        ? '\u2014'
-                                                        : `${log.durationMs} ms`}
-                                                </td>
-                                                <td className="px-4 py-3 text-muted-foreground text-xs">
-                                                    {formatDateWithTime({
-                                                        date: log.createdAt,
-                                                        locale
-                                                    })}
-                                                </td>
-                                            </tr>
-                                        ))}
+                                                        {identity &&
+                                                            (names.loadError ? (
+                                                                <EntityRef
+                                                                    loadError={names.loadError}
+                                                                />
+                                                            ) : entity ? (
+                                                                <EntityRef entity={entity} />
+                                                            ) : (
+                                                                <div>
+                                                                    {t(
+                                                                        'admin-common.listStates.loading'
+                                                                    )}
+                                                                </div>
+                                                            ))}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-center">
+                                                        <Badge
+                                                            variant="outline"
+                                                            aria-label={`Trigger: ${log.trigger}`}
+                                                        >
+                                                            {t(
+                                                                `revalidation.trigger.${log.trigger}` as TranslationKey
+                                                            )}
+                                                        </Badge>
+                                                    </td>
+                                                    <td className="px-4 py-3 text-center">
+                                                        <Badge
+                                                            variant={
+                                                                STATUS_VARIANTS[log.status] ??
+                                                                'outline'
+                                                            }
+                                                            aria-label={`Status: ${log.status}`}
+                                                        >
+                                                            {t(
+                                                                `revalidation.status.${log.status}` as TranslationKey
+                                                            )}
+                                                        </Badge>
+                                                    </td>
+                                                    <td className="px-4 py-3 text-right text-muted-foreground text-xs">
+                                                        {log.durationMs == null
+                                                            ? '\u2014'
+                                                            : `${log.durationMs} ms`}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-muted-foreground text-xs">
+                                                        {formatDateWithTime({
+                                                            date: log.createdAt,
+                                                            locale
+                                                        })}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
                                     </tbody>
                                 </table>
                             </div>
