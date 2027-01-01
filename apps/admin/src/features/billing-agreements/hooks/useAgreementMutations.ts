@@ -3,7 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchApi, noContent } from '@/lib/api/client';
 import { agreementKeys } from './useAgreements';
 
-/** Recovered from ffbf59b700, limited to the actions consumed by the detail. */
+/** The block that fires the act says why it failed; the global notice would repeat it, vaguer. */
+const SHOWN_INLINE = { errorNotice: 'silent' } as const;
+
+/** The acts the agreement detail offers today. */
 export function useAgreementMutations({ agreementId }: { readonly agreementId: string }) {
     const client = useQueryClient();
     const invalidate = () => client.invalidateQueries({ queryKey: agreementKeys.all });
@@ -16,7 +19,8 @@ export function useAgreementMutations({ agreementId }: { readonly agreementId: s
                     schema: AgreementClaimLinkResponseSchema
                 })
             ).data,
-        onSuccess: invalidate
+        onSuccess: invalidate,
+        meta: SHOWN_INLINE
     });
     const revokeLink = useMutation({
         mutationFn: async () =>
@@ -27,7 +31,8 @@ export function useAgreementMutations({ agreementId }: { readonly agreementId: s
                     schema: noContent
                 })
             ).data,
-        onSuccess: invalidate
+        onSuccess: invalidate,
+        meta: SHOWN_INLINE
     });
     const issueLink = useMutation({
         // Resolve void: a bearer URL must never enter the mutation or query cache.
@@ -51,7 +56,8 @@ export function useAgreementMutations({ agreementId }: { readonly agreementId: s
             onIssued(data);
         },
         gcTime: 0,
-        onSuccess: invalidate
+        onSuccess: invalidate,
+        meta: SHOWN_INLINE
     });
     return { claimLink, revokeLink, issueLink };
 }

@@ -60,7 +60,9 @@ export function AgreementLinkBlock({
     });
     if (version.status !== 'OFFERED') return null;
     const error = issueLink.error ?? revokeLink.error;
-    const expiresAt = issued?.expiresAt ?? detail.link.expiresAt;
+    // A used, revoked or lapsed link has no deadline left to announce.
+    const expiresAt =
+        issued?.expiresAt ?? (detail.link.state === 'OPEN' ? detail.link.expiresAt : null);
     async function copy() {
         if (!issued) return;
         try {
@@ -71,12 +73,12 @@ export function AgreementLinkBlock({
         }
     }
     function confirm() {
-        setIssued(null);
         setFeedback(null);
         if (confirmation === 'issue') void form.handleSubmit();
         else {
             issueLink.reset();
-            revokeLink.mutate();
+            // Until the server confirms it the link still works, so it stays on screen.
+            revokeLink.mutate(undefined, { onSuccess: () => setIssued(null) });
         }
         setConfirmation(null);
     }

@@ -150,6 +150,64 @@ describe('AgreementLinkBlock', () => {
         );
         expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     });
+    const generate = async (detail = agreementDetail()) => {
+        const view = show(detail);
+        fireEvent.click(screen.getByRole('button', { name: 'Generar enlace' }));
+        await screen.findByDisplayValue(link.url);
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'Revocar enlace' })).toBeEnabled()
+        );
+        return view;
+    };
+    const confirm = (action: string) => {
+        fireEvent.click(screen.getByRole('button', { name: action }));
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    };
+    const refuse = (status: number) =>
+        http.mockImplementation(
+            async () => new Response(JSON.stringify({ error: {} }), { status })
+        );
+    it('drops the shown link once it is revoked', async () => {
+        await generate();
+        http.mockImplementation(async () => new Response(null, { status: 204 }));
+        confirm('Revocar enlace');
+        await waitFor(() => expect(screen.queryByDisplayValue(link.url)).toBeNull());
+    });
+    it('keeps the shown link while it still works because revoking failed', async () => {
+        await generate();
+        refuse(500);
+        confirm('Revocar enlace');
+        expect(await screen.findByRole('alert')).toBeVisible();
+        expect(screen.getByDisplayValue(link.url)).toBeVisible();
+    });
+    it('drops the previous link even when regenerating fails', async () => {
+        await generate();
+        refuse(409);
+        confirm('Regenerar enlace');
+        expect(await screen.findByRole('alert')).toBeVisible();
+        expect(screen.queryByDisplayValue(link.url)).toBeNull();
+    });
+    it('says the link was not copied when the clipboard refuses', async () => {
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }
+        });
+        await generate();
+        fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace de pago' }));
+        expect(await screen.findByText(/No se pudo copiar/)).toBeVisible();
+        expect(screen.queryByText('Enlace copiado.')).toBeNull();
+    });
+    it.each([
+        ['OPEN', true],
+        ['CONSUMED', false],
+        ['REVOKED', false],
+        ['EXPIRED', false]
+    ] as const)('announces a deadline for %s: %s', (state, shown) => {
+        const detail = agreementDetail();
+        detail.link = { ...detail.link, state, expiresAt: link.expiresAt };
+        show(detail);
+        expect(screen.queryAllByText(/Vence el/)).toHaveLength(shown ? 1 : 0);
+    });
     it('cancels revocation without sending a request', () => {
         const detail = agreementDetail();
         detail.link.state = 'OPEN';

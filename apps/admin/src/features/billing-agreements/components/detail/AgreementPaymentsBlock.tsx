@@ -1,7 +1,7 @@
 import type { AdminAgreementDetailResponse } from '@repo/schemas';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
-import { formatAgreementAmount } from '../../lib/agreement-format';
+import { formatAgreementAmount, formatMarketDay } from '../../lib/agreement-format';
 
 /** Read-only installment slot; payment actions are implemented by the following leaves. */
 export function AgreementPaymentsBlock({
@@ -9,7 +9,7 @@ export function AgreementPaymentsBlock({
 }: {
     readonly installment: AdminAgreementDetailResponse['openInstallment'];
 }) {
-    const { t } = useTranslations();
+    const { t, locale } = useTranslations();
     return (
         <Card>
             <CardHeader>
@@ -21,7 +21,7 @@ export function AgreementPaymentsBlock({
                         <p>{formatAgreementAmount({ amountMinor: installment.amountMinor })}</p>
                         <p>
                             {t('admin-billing.agreements.detail.lastPayableDay', {
-                                date: installment.lastPayableDay
+                                date: formatMarketDay({ day: installment.lastPayableDay, locale })
                             })}
                         </p>
                     </>

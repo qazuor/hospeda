@@ -45,6 +45,24 @@ describe('agreement detail mutations', () => {
         expect(client.getQueryState(agreementKeys.list({}))?.isInvalidated).toBe(true);
         client.clear();
     });
+    it.each([
+        'claimLink',
+        'revokeLink',
+        'issueLink'
+    ] as const)('%s leaves its refusal to the block that fired it', async (name) => {
+        http.mockResolvedValue(new Response(JSON.stringify({ error: {} }), { status: 403 }));
+        const { client, result } = setup();
+        await act(async () => {
+            const act =
+                name === 'issueLink'
+                    ? result.current.issueLink.mutateAsync({ locale: 'es', onIssued: vi.fn() })
+                    : result.current[name].mutateAsync();
+            await expect(act).rejects.toThrow();
+        });
+        // `createAdminQueryClient` skips its global notice on exactly this mark.
+        expect(client.getMutationCache().getAll()[0]?.meta).toEqual({ errorNotice: 'silent' });
+        client.clear();
+    });
     it('delivers the URL once, returns void and invalidates reads', async () => {
         const link = {
             url: 'https://example.test/en/acuerdo/#t=test-only',

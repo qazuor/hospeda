@@ -24,6 +24,21 @@ export function formatAgreementDay({
     });
 }
 
+/** A calendar day that already is the market's (`YYYY-MM-DD`): shifting its zone would move it. */
+export function formatMarketDay({
+    day,
+    locale
+}: {
+    readonly day: string;
+    readonly locale: string;
+}): string {
+    return formatDate({
+        date: `${day}T00:00:00.000Z`,
+        locale,
+        options: { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' }
+    });
+}
+
 /** A persisted subscription status, as the admin contracts list them. */
 export type SubscriptionStatus = (typeof AdminSubscriptionStatusSchema.options)[number];
 

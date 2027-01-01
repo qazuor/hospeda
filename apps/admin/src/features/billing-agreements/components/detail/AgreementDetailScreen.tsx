@@ -2,12 +2,13 @@ import { PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { Button } from '@/components/ui/button';
+import { RECONCILIATION_REASON_KEYS } from '@/features/billing-reconciliation/reconciliation-labels';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAgreement } from '../../hooks/useAgreements';
 import { agreementErrorMessage } from '../../lib/agreement-error-message';
-import { subscriptionStatusKey } from '../../lib/agreement-format';
+import { formatAgreementDay, subscriptionStatusKey } from '../../lib/agreement-format';
 import { AgreementStatusBadges } from '../AgreementStatusBadges';
 import { AgreementTermsSummary } from '../AgreementTermsSummary';
 import { AgreementVersionsTable } from '../AgreementVersionsTable';
@@ -26,24 +27,24 @@ export function AgreementDetailScreen({ agreementId }: { readonly agreementId: s
 }
 
 function AgreementDetail({ agreementId }: { readonly agreementId: string }) {
-    const { t } = useTranslations();
+    const { t, locale } = useTranslations();
     const query = useAgreement({ agreementId });
     if (query.isPending) return <p role="status">{t('admin-billing.agreements.detail.loading')}</p>;
-    if (query.isError)
-        return (
-            <div role="alert">
-                <p>
-                    {isApiError(query.error) && query.error.status === 404
-                        ? t('admin-billing.agreements.detail.notFound')
-                        : agreementErrorMessage({ error: query.error, t })}
-                </p>
-                <Button onClick={() => void query.refetch()}>
-                    {t('admin-billing.agreements.settings.retry')}
-                </Button>
-            </div>
-        );
+    // A failed reread keeps the page: unmounting it would drop a link that is shown only once.
+    const readError = query.isError && (
+        <div role="alert">
+            <p>
+                {isApiError(query.error) && query.error.status === 404
+                    ? t('admin-billing.agreements.detail.notFound')
+                    : agreementErrorMessage({ error: query.error, t })}
+            </p>
+            <Button onClick={() => void query.refetch()}>
+                {t('admin-billing.agreements.settings.retry')}
+            </Button>
+        </div>
+    );
     const detail = query.data;
-    if (!detail) return null;
+    if (!detail) return readError || null;
     const current =
         detail.versions.find((version) => version.status === 'ACTIVE') ??
         detail.versions.find((version) => version.status === 'OFFERED') ??
@@ -51,6 +52,7 @@ function AgreementDetail({ agreementId }: { readonly agreementId: string }) {
     const offered = detail.versions.find((version) => version.status === 'OFFERED');
     return (
         <div className="space-y-6">
+            {readError}
             <header>
                 <h1 className="font-bold text-2xl">{detail.tradeName}</h1>
                 <AgreementStatusBadges status={detail.status} />
@@ -58,6 +60,13 @@ function AgreementDetail({ agreementId }: { readonly agreementId: string }) {
                     <p>{t(`admin-billing.agreements.endReason.${detail.endReason}`)}</p>
                 )}
             </header>
+            {detail.endedAt && (
+                <p>
+                    {t('admin-billing.agreements.detail.endedOn', {
+                        date: formatAgreementDay({ date: detail.endedAt, locale })
+                    })}
+                </p>
+            )}
             <AgreementCustomerCard
                 key={agreementId}
                 agreementId={agreementId}
@@ -100,7 +109,13 @@ function AgreementDetail({ agreementId }: { readonly agreementId: string }) {
                                     params={{ subscriptionId: mark.subscriptionId }}
                                     className="text-primary underline"
                                 >
-                                    {mark.reason}
+                                    {t(
+                                        Object.hasOwn(RECONCILIATION_REASON_KEYS, mark.reason)
+                                            ? RECONCILIATION_REASON_KEYS[
+                                                  mark.reason as keyof typeof RECONCILIATION_REASON_KEYS
+                                              ]
+                                            : 'admin-billing.agreements.detail.unknownMark'
+                                    )}
                                 </Link>
                             </li>
                         ))}
@@ -110,10 +125,12 @@ function AgreementDetail({ agreementId }: { readonly agreementId: string }) {
             {current?.paymentMethod === 'MANUAL' && (
                 <AgreementPaymentsBlock installment={detail.openInstallment} />
             )}
-            <p>
-                {t('admin-billing.agreements.detail.link')}:{' '}
-                {t(`admin-billing.agreements.linkState.${detail.link.state}`)}
-            </p>
+            {!offered && (
+                <p>
+                    {t('admin-billing.agreements.detail.link')}:{' '}
+                    {t(`admin-billing.agreements.linkState.${detail.link.state}`)}
+                </p>
+            )}
             {offered && (
                 <AgreementLinkBlock
                     key={`${agreementId}-${offered.versionId}`}

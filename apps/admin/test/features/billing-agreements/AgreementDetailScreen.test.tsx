@@ -1,6 +1,6 @@
 import { VerticalEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgreementDetailScreen } from '@/features/billing-agreements/components/detail/AgreementDetailScreen';
@@ -9,6 +9,8 @@ import { agreementDetail } from './detail-fixture';
 
 vi.unmock('@/hooks/use-translations');
 const query = vi.hoisted(() => vi.fn());
+const http = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/admin-fetch', () => ({ adminFetch: http }));
 vi.mock('@/features/billing-agreements/hooks/useAgreements', () => ({
     useAgreement: query,
     agreementKeys: { all: ['agreements'] }
@@ -37,16 +39,24 @@ vi.mock('@tanstack/react-router', async (original) => ({
         </a>
     )
 }));
-function show() {
-    return render(
-        <QueryClientProvider client={new QueryClient()}>
-            <AgreementDetailScreen agreementId="agreement" />
-        </QueryClientProvider>
-    );
-}
+const page = (client = new QueryClient()) => (
+    <QueryClientProvider client={client}>
+        <AgreementDetailScreen agreementId="agreement" />
+    </QueryClientProvider>
+);
+const show = () => render(page());
 beforeEach(() =>
     query.mockReturnValue({ data: agreementDetail(), isPending: false, isError: false })
 );
+
+const INSTALLMENT = {
+    manualPaymentId: '77777777-7777-4777-8777-777777777777',
+    amountMinor: 1_234_567,
+    periodStart: '2027-01-01T03:00:00.000Z',
+    dueAt: '2027-01-01T03:00:00.000Z',
+    lastPayableDay: '2027-01-10',
+    first: true
+};
 
 describe('AgreementDetailScreen', () => {
     it.each([
@@ -96,17 +106,21 @@ describe('AgreementDetailScreen', () => {
                 openMarkId: 'mark'
             }
         ];
-        detail.openMarks = [{ markId: 'mark', reason: 'MOT:25', subscriptionId: 'child' }];
+        detail.openMarks = [
+            { markId: 'mark', reason: 'HIJA_DE_ACUERDO_DESALINEADA', subscriptionId: 'child' },
+            { markId: 'other', reason: 'SOMETHING_NEW', subscriptionId: 'child' }
+        ];
         query.mockReturnValue({ data: detail });
         show();
         expect(screen.getByRole('link', { name: 'Activa' })).toHaveAttribute(
             'href',
             '/clientes/suscripciones/payer'
         );
-        expect(screen.getByRole('link', { name: 'MOT:25' })).toHaveAttribute(
-            'href',
-            '/clientes/suscripciones/child'
-        );
+        expect(screen.queryByText(/HIJA_DE_ACUERDO|SOMETHING_NEW/)).toBeNull();
+        expect(
+            screen.getByRole('link', { name: 'Suscripción hija desalineada con el acuerdo' })
+        ).toHaveAttribute('href', '/clientes/suscripciones/child');
+        expect(screen.getByRole('link', { name: 'Marca sin descripción' })).toBeVisible();
         expect(screen.getByText('Estado desalineado con el pagador')).toBeInTheDocument();
     });
     it('shows Payments only for MANUAL', () => {
@@ -115,6 +129,64 @@ describe('AgreementDetailScreen', () => {
         query.mockReturnValue({ data: detail });
         show();
         expect(screen.getByRole('heading', { name: 'Pagos' })).toBeInTheDocument();
+    });
+    it('shows the open installment in pesos and its last day as the market calendar has it', () => {
+        const detail = agreementDetail();
+        detail.versions[0]!.paymentMethod = 'MANUAL';
+        detail.openInstallment = INSTALLMENT;
+        query.mockReturnValue({ data: detail });
+        show();
+        expect(screen.getByText('Último día para pagar: 10/01/2027')).toBeVisible();
+        expect(screen.getByText(/12\.345,67 ARS/)).toBeVisible();
+    });
+    it('tells when the agreement ended, and its link state once', () => {
+        const detail = agreementDetail();
+        detail.endedAt = '2027-01-02T01:00:00.000Z';
+        query.mockReturnValue({ data: detail });
+        show();
+        expect(screen.getByText('Terminó el 01/01/2027')).toBeVisible();
+        expect(screen.getAllByText(/Sin enlace/)).toHaveLength(1);
+    });
+    describe('a link that is shown only once', () => {
+        const url = 'https://example.test/pt/acuerdo/#t=test-only';
+        const generate = async () => {
+            vi.stubEnv('VITE_API_URL', 'https://api.example.test');
+            http.mockImplementation(
+                async () =>
+                    new Response(
+                        JSON.stringify({
+                            success: true,
+                            data: { url, expiresAt: '2027-02-01T12:00:00.000Z', locale: 'pt' }
+                        }),
+                        { status: 201 }
+                    )
+            );
+            const client = new QueryClient();
+            const view = render(page(client));
+            fireEvent.click(screen.getByRole('button', { name: 'Generar enlace' }));
+            await screen.findByDisplayValue(url);
+            return () => view.rerender(page(client));
+        };
+        it('survives a failed reread of the agreement', async () => {
+            const rerender = await generate();
+            query.mockReturnValue({
+                data: agreementDetail(),
+                isError: true,
+                error: new ApiError('private', { status: 500 })
+            });
+            rerender();
+            expect(screen.getByRole('button', { name: 'Reintentar' })).toBeVisible();
+            expect(screen.getByDisplayValue(url)).toBeVisible();
+        });
+        it('does not pass to another offered version', async () => {
+            const rerender = await generate();
+            const next = agreementDetail();
+            next.versions[0]!.versionId = '99999999-9999-4999-8999-999999999999';
+            query.mockReturnValue({ data: next });
+            rerender();
+            expect(screen.getByRole('button', { name: 'Generar enlace' })).toBeVisible();
+            expect(screen.queryByDisplayValue(url)).toBeNull();
+        });
     });
     it('shows loading', () => {
         query.mockReturnValue({ isPending: true });

@@ -21,7 +21,7 @@ export function AgreementCustomerCard({
                 <CardTitle>{t('admin-billing.agreements.list.columns.customer')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-                <p>{customer.displayName}</p>
+                {customer.displayName && <p>{customer.displayName}</p>}
                 <p>{customer.email}</p>
                 {!customer.claimed && (
                     <>
