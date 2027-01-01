@@ -6,8 +6,7 @@ import {
 } from '@/lib/api/endpoints-protected-agreements';
 import type { ApiError } from '@/lib/api/types';
 import type { AgreedPlanEntry } from '@/lib/billing/agreed-plan-view';
-import { resolveAgreementAuthorizeError } from '@/lib/billing/agreement-authorize-error';
-import { agreementRefusalKey } from '@/lib/billing/agreement-refusal';
+import { agreementResponseErrorKey } from '@/lib/billing/agreement-refusal';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { Button } from '../ui';
@@ -31,6 +30,7 @@ export function AgreementResponsePanel({
     const [dialog, setDialog] = useState<'accept' | 'adjust' | 'continue' | null>(null);
     const [busy, setBusy] = useState(false);
     const working = useRef(false);
+    const [authorizing, setAuthorizing] = useState(false);
     const [message, setMessage] = useState('');
     const [sent, setSent] = useState(entry.adjustmentRequests.length > 0);
     const [interested, setInterested] = useState(entry.interestRecorded);
@@ -48,11 +48,8 @@ export function AgreementResponsePanel({
     const manual = entry.version.paymentMethod === 'MANUAL';
     const acceptBlocked = !manual && entry.authorize?.allowed !== true;
     function showError(failure: ApiError) {
-        setError(
-            agreementRefusalKey({ reason: failure.reason }) ??
-                resolveAgreementAuthorizeError({ error: failure, surface: 'account' }).messageKey
-        );
-        if (failure.reason === 'PREVIOUS_ATTEMPT_CLOSING') {
+        setError(agreementResponseErrorKey(failure));
+        if (failure.reason === 'AGREEMENT_RESPONSE_CLOSING') {
             setClosing(true);
             setDialog(null);
         }
@@ -91,7 +88,7 @@ export function AgreementResponsePanel({
         });
     }
     const close = () => {
-        if (!working.current) {
+        if (!working.current && !authorizing) {
             setDialog(null);
             setError(null);
         }
@@ -108,6 +105,9 @@ export function AgreementResponsePanel({
         <div className={styles.blocks}>
             <h3>{t('billing.agreements.response.title')}</h3>
             <p>{t('billing.agreements.response.body')}</p>
+            {entry.payer?.rejectionCause && !waiting && (
+                <p role="alert">{t('billing.checkout.signup.rejection.providerRejected')}</p>
+            )}
             {sent && <p role="status">{t('billing.agreements.response.sent')}</p>}
             {interested && <p role="status">{t('billing.agreements.response.interestSent')}</p>}
             {error && !dialog && <p role="alert">{t(error)}</p>}
@@ -157,8 +157,8 @@ export function AgreementResponsePanel({
             <Dialog
                 isOpen={dialog !== null}
                 onClose={close}
-                closeOnEscape={!busy}
-                closeOnOverlayClick={!busy}
+                closeOnEscape={!busy && !authorizing}
+                closeOnOverlayClick={!busy && !authorizing}
                 ariaLabel={t(
                     dialog === 'adjust'
                         ? 'billing.agreements.response.adjust'
@@ -192,6 +192,7 @@ export function AgreementResponsePanel({
                                 entry={entry}
                                 locale={locale}
                                 accountEmail={accountEmail}
+                                onInFlightChange={setAuthorizing}
                             />
                         ))}
                     {dialog === 'adjust' && (
@@ -291,7 +292,7 @@ export function AgreementResponsePanel({
                     {error && <p role="alert">{t(error)}</p>}
                     <Button
                         variant="ghost"
-                        disabled={busy}
+                        disabled={busy || authorizing}
                         onClick={close}
                     >
                         {t('billing.agreements.response.back')}

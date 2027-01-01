@@ -14,12 +14,15 @@ export function AgreementAuthorizeForm({
     entry,
     locale,
     accountEmail,
-    onAuthorized
+    onAuthorized,
+    onInFlightChange
 }: {
     readonly entry: AgreedPlanEntry;
     readonly locale: SupportedLocale;
     readonly accountEmail: string;
     readonly onAuthorized?: (url: string) => void;
+    /** Whether a request is running or its checkout is opening: unmounting then loses the answer. */
+    readonly onInFlightChange?: (inFlight: boolean) => void;
 }) {
     const t = createT(locale);
     const { rememberedEmail } = useRememberedPayerEmail();
@@ -47,6 +50,8 @@ export function AgreementAuthorizeForm({
     useEffect(() => {
         if (replacing) flow.emailInputRef.current?.focus();
     }, [replacing, flow.emailInputRef]);
+    const inFlight = flow.status === 'submitting' || flow.status === 'redirecting';
+    useEffect(() => onInFlightChange?.(inFlight), [inFlight, onInFlightChange]);
     const storedCause = attempted ? null : entry.payer?.rejectionCause;
     const refused =
         flow.error?.kind === 'email_rejected'

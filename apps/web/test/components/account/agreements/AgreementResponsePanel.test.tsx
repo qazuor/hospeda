@@ -259,4 +259,161 @@ describe('AgreementResponsePanel', () => {
             screen.getByRole('button', { name: 'Confirmar y seguir sin acuerdo' })
         ).toBeEnabled();
     });
+    it('keeps the adjustment identity on a retry and renews it when the text changes', async () => {
+        api.adjustment.mockResolvedValue({ ok: false, error: { status: 503, message: '' } });
+        show();
+        fireEvent.click(screen.getByRole('button', { name: 'Quiero ajustar algo' }));
+        const text = screen.getByLabelText('Contanos qué cambiarías');
+        const send = () => screen.getByRole('button', { name: 'Enviar pedido' });
+        for (const [times, value] of [
+            [1, 'Otra fecha'],
+            [2, 'Otra fecha'],
+            [3, 'Otro precio']
+        ] as const) {
+            if (times !== 2) fireEvent.change(text, { target: { value } });
+            fireEvent.click(send());
+            await waitFor(() => expect(api.adjustment).toHaveBeenCalledTimes(times));
+            await waitFor(() => expect(send()).toBeEnabled());
+        }
+        const [first, retry, edited] = api.adjustment.mock.calls.map(([call]) => call.requestId);
+        expect(retry).toBe(first);
+        expect(edited).not.toBe(first);
+        expect(text).toHaveValue('Otro precio');
+    });
+    it.each([
+        ['AGREEMENT_PAYMENT_UNRESOLVED', /Hay un pago del acuerdo en proceso/],
+        ['AGREEMENT_PAYER_AUTHORIZING', /Ya autorizaste el pago del acuerdo/],
+        ['AGREEMENT_OFFER_EXPIRED', /La propuesta venció/],
+        ['AGREEMENT_VERSION_NOT_OFFERED', /Esta propuesta ya no está disponible/],
+        ['PREVIOUS_ATTEMPT_IN_PROGRESS', /Estamos procesando tu autorización anterior/],
+        ['SOMETHING_NEW', /No pudimos completar la acción/]
+    ])('tells the owner what %s means for going on without the agreement', async (reason, copy) => {
+        api.continueWithout.mockResolvedValue({
+            ok: false,
+            error: { status: 409, message: '', reason }
+        });
+        show();
+        fireEvent.click(screen.getByRole('button', { name: 'Seguir sin acuerdo' }));
+        fireEvent.click(
+            await screen.findByRole('button', { name: 'Confirmar y seguir sin acuerdo' })
+        );
+        expect(await screen.findByRole('alert')).toHaveTextContent(copy);
+    });
+    it('says an adjustment sent with other text has to start over', async () => {
+        api.adjustment.mockResolvedValue({
+            ok: false,
+            error: { status: 409, message: '', reason: 'AGREEMENT_RESPONSE_CONFLICT' }
+        });
+        show();
+        fireEvent.click(screen.getByRole('button', { name: 'Quiero ajustar algo' }));
+        fireEvent.change(screen.getByLabelText('Contanos qué cambiarías'), {
+            target: { value: 'Otra fecha' }
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }));
+        expect(await screen.findByRole('alert')).toHaveTextContent(/ya se envió con otro texto/);
+    });
+    it('stops offering answers when the server is already closing the offer', async () => {
+        api.continuationPreview.mockResolvedValue({
+            ok: false,
+            error: { status: 409, message: '', reason: 'AGREEMENT_RESPONSE_CLOSING' }
+        });
+        show();
+        fireEvent.click(screen.getByRole('button', { name: 'Seguir sin acuerdo' }));
+        await screen.findByText(/Estamos cerrando el intento de pago/);
+        expect(screen.queryAllByRole('button')).toHaveLength(0);
+    });
+    it('does not confirm a preview of other terms', async () => {
+        api.continuationPreview.mockResolvedValue({
+            ok: true,
+            data: { ...preview(), versionId: '99999999-9999-4999-8999-999999999999' }
+        });
+        show();
+        fireEvent.click(screen.getByRole('button', { name: 'Seguir sin acuerdo' }));
+        expect(await screen.findByRole('alert')).toHaveTextContent(/ya no está disponible/);
+        expect(screen.queryByRole('button', { name: 'Confirmar y seguir sin acuerdo' })).toBeNull();
+    });
+    it('sends a lapsed transfer to contact even while other plans block the agreement', () => {
+        const value = entry();
+        value.version.paymentMethod = 'MANUAL';
+        show({
+            ...value,
+            authorize: null,
+            installmentLapsed: true,
+            openInstallment: null,
+            responseState: 'WAITING_FOR_TITLES'
+        });
+        expect(screen.queryByRole('button', { name: 'Me interesa' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Aceptar propuesta' }));
+        expect(screen.getByRole('link', { name: /Contactá/ })).toBeVisible();
+    });
+    it('shows a stored payment refusal before opening the payment', () => {
+        show({
+            ...entry(),
+            payer: {
+                ...agreementPayer('PENDING_AUTHORIZATION'),
+                rejectionCause: 'PAYER_EMAIL_NOT_ACCEPTED'
+            }
+        });
+        expect(screen.getByRole('alert')).toHaveTextContent(/Mercado Pago/);
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    it('cannot be closed while the authorization is in flight, and shows its failure', async () => {
+        let finish!: (value: unknown) => void;
+        api.authorize.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+        );
+        show();
+        fireEvent.click(screen.getByRole('button', { name: 'Aceptar propuesta' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Autorizar' }));
+        const back = screen.getByRole('button', { name: 'Volver a la propuesta' });
+        await waitFor(() => expect(back).toBeDisabled());
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+        expect(screen.getByRole('dialog')).toBeVisible();
+        await act(async () =>
+            finish({
+                ok: false,
+                error: { status: 409, message: '', reason: 'AGREEMENT_VERSION_NOT_OFFERED' }
+            })
+        );
+        expect(screen.getByRole('alert')).toHaveTextContent(/ya no está disponible/);
+        expect(back).toBeEnabled();
+    });
+    it('says once on the card that the offer is closing, with nothing to answer', () => {
+        render(
+            <AgreedPlanCard
+                initialEntries={[{ ...entry(), responseState: 'CLOSING' }]}
+                locale="es"
+                accountEmail="owner@example.test"
+            />
+        );
+        expect(
+            screen.getAllByText(/Cuando termine vas a poder continuar desde Mi cuenta/)
+        ).toHaveLength(1);
+        expect(screen.queryByRole('button', { name: 'Seguir sin acuerdo' })).toBeNull();
+    });
+    it('shows staff how the customer pays by transfer, without any answer to press', () => {
+        const value = entry();
+        value.version.paymentMethod = 'MANUAL';
+        render(
+            <AgreedPlanCard
+                initialEntries={[
+                    {
+                        ...value,
+                        authorize: null,
+                        canRespond: false,
+                        openInstallment,
+                        howToPay: 'Transfer reference 543'
+                    }
+                ]}
+                locale="es"
+                accountEmail="owner@example.test"
+                readOnly
+            />
+        );
+        expect(screen.getByText('Transfer reference 543')).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Aceptar propuesta' })).toBeNull();
+    });
 });

@@ -20,3 +20,31 @@ export function agreementRefusalKey({ reason }: { readonly reason: unknown }): s
         ? (AGREEMENT_REFUSAL_KEYS[reason] as string)
         : null;
 }
+
+const OFFER_RESPONSE_KEYS: Readonly<Record<string, string>> = {
+    AGREEMENT_VERSION_NOT_OFFERED: 'billing.agreements.errors.AGREEMENT_VERSION_NOT_OFFERED',
+    PREVIOUS_ATTEMPT_IN_PROGRESS: 'billing.agreements.errors.PREVIOUS_ATTEMPT_IN_PROGRESS',
+    AGREEMENT_PAYMENT_UNRESOLVED: 'billing.agreements.errors.AGREEMENT_PAYMENT_UNRESOLVED',
+    AGREEMENT_PAYER_AUTHORIZING: 'billing.agreements.errors.AGREEMENT_PAYER_AUTHORIZING',
+    AGREEMENT_OFFER_EXPIRED: 'common.apiError.AGREEMENT_OFFER_EXPIRED',
+    AGREEMENT_RESPONSE_CONFLICT: 'common.apiError.AGREEMENT_RESPONSE_CONFLICT',
+    AGREEMENT_RESPONSE_CLOSING: 'common.apiError.AGREEMENT_RESPONSE_CLOSING'
+};
+
+/**
+ * The translation key for a failed answer to an offer: adjust, interest or go on without it. Not
+ * the authorization map: an unknown reason there speaks of starting a subscription.
+ */
+export function agreementResponseErrorKey({
+    status,
+    reason
+}: {
+    readonly status: number;
+    readonly reason?: string;
+}): string {
+    if (reason !== undefined && Object.hasOwn(OFFER_RESPONSE_KEYS, reason))
+        return OFFER_RESPONSE_KEYS[reason] as string;
+    return status === 404
+        ? 'billing.agreements.errors.AGREEMENT_NOT_LIVE'
+        : 'billing.agreements.response.error';
+}

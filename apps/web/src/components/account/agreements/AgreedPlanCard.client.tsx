@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { agreementsApi } from '@/lib/api/endpoints-protected-agreements';
-import type { AgreedPlanEntry } from '@/lib/billing/agreed-plan-view';
+import { type AgreedPlanEntry, resolveAgreedPlanView } from '@/lib/billing/agreed-plan-view';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { Button, Section } from '../ui';
@@ -75,16 +75,22 @@ export function AgreedPlanCard({
                     entry={entry}
                     locale={locale}
                 >
-                    {entry.version.paymentMethod === 'MANUAL' && entry.status === 'ACTIVE' && (
-                        <AgreementManualPayment
-                            installment={entry.openInstallment}
-                            howToPay={entry.howToPay}
-                            locale={locale}
-                            suspended={entry.payer?.status === 'SUSPENDED'}
-                        />
-                    )}
+                    {entry.version.paymentMethod === 'MANUAL' &&
+                        (entry.status !== 'OFFERED' ||
+                            // Nobody can press accept here, so the instructions show by themselves.
+                            (readOnly &&
+                                resolveAgreedPlanView(entry) === 'MANUAL_PAYMENT_DUE')) && (
+                            <AgreementManualPayment
+                                installment={entry.openInstallment}
+                                howToPay={entry.howToPay}
+                                locale={locale}
+                                suspended={entry.payer?.status === 'SUSPENDED'}
+                            />
+                        )}
                     {!readOnly &&
-                        (entry.status === 'OFFERED' || entry.responseState === 'CLOSING') && (
+                        entry.status === 'OFFERED' &&
+                        // The summary already says the offer is closing.
+                        entry.responseState !== 'CLOSING' && (
                             <AgreementResponsePanel
                                 key={entry.version.versionId}
                                 entry={entry}

@@ -1442,6 +1442,8 @@
             "AGREEMENT_VERSION_NOT_OFFERED": "Esta propuesta ya no está disponible. Consultá tu acuerdo actualizado.",
             "AGREEMENT_NOT_LIVE": "Este acuerdo ya no está disponible. Contactá a Hospeda.",
             "AGREEMENT_NOT_CARD": "Este acuerdo se paga por transferencia. Consultá las instrucciones de pago.",
+            "AGREEMENT_PAYMENT_UNRESOLVED": "Hay un pago del acuerdo en proceso. Cuando se confirme vas a ver el resultado en Mi cuenta. Si necesitás otra cosa, escribinos.",
+            "AGREEMENT_PAYER_AUTHORIZING": "Ya autorizaste el pago del acuerdo o lo estás autorizando en este momento. Recargá la página para ver cómo quedó.",
             "PREVIOUS_ATTEMPT_IN_PROGRESS": "Estamos procesando tu autorización anterior. Esperá un momento y volvé a consultar.",
             "PREVIOUS_ATTEMPT_CLOSING": "Estamos cerrando el intento anterior. Esperá un momento y volvé a consultar.",
             "COMMITMENT_TAKEN": "Ya hay una contratación en curso. Actualizá la página para consultarla.",
