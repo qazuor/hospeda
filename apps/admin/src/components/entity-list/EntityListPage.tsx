@@ -3,7 +3,7 @@ import { AddIcon } from '@repo/icons';
 import { PermissionEnum } from '@repo/schemas';
 import type { NavigateOptions, RegisteredRouter } from '@tanstack/react-router';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import type { DataTableColumn, DataTableSort } from '@/components/table/DataTable';
 import { DataTableToolbar } from '@/components/table/DataTableToolbar';
@@ -67,6 +67,10 @@ const DEFAULT_PAGINATION_CONFIG = {
  * is the sensible shared default. A config can override it per entity.
  */
 const DEFAULT_SORT_CONFIG: SortConfig = { id: 'createdAt', desc: true };
+
+function UnscopedResults({ children }: { readonly children: ReactNode }) {
+    return children;
+}
 
 /**
  * Creates a complete entity list page with all functionality
@@ -283,6 +287,7 @@ export const createEntityListPage = <TData extends { id: string }>(
         }, [error]);
 
         const rows: Row[] = (data?.data ?? []) as Row[];
+        const ResultsScope = config.ResultsScope ?? UnscopedResults;
         const total = data?.total ?? 0;
 
         // Peek drawer state: holds the row whose own-entity link was clicked in table view
@@ -583,32 +588,34 @@ export const createEntityListPage = <TData extends { id: string }>(
                         )}
                     </div>
 
-                    <EntityListResults<Row>
-                        view={search.view}
-                        rows={rows}
-                        total={total}
-                        columns={columns}
-                        loading={isLoading}
-                        stale={isPlaceholderData}
-                        error={error}
-                        onRetry={() => void refetch()}
-                        hasActiveFilters={filterState.hasActiveFilters || Boolean(search.q)}
-                        onClearFilters={handleClearFilters}
-                        page={search.page}
-                        pageSize={search.pageSize}
-                        onPageChange={handlePageChange}
-                        onPageSizeChange={handlePageSizeChange}
-                        pageSizeOptions={paginationConfig.allowedPageSizes}
-                        sort={parsedSort}
-                        onSortChange={handleSortChange}
-                        columnVisibility={currentViewVisibility}
-                        onColumnVisibilityChange={handleColsChange}
-                        gridConfig={viewConfig.gridConfig}
-                        renderCard={config.viewConfig?.gridConfig?.renderCard}
-                        onPeek={setPeekRow}
-                        onEdit={handleEdit}
-                        highlightedRowId={peekRow?.id}
-                    />
+                    <ResultsScope rows={rows}>
+                        <EntityListResults<Row>
+                            view={search.view}
+                            rows={rows}
+                            total={total}
+                            columns={columns}
+                            loading={isLoading}
+                            stale={isPlaceholderData}
+                            error={error}
+                            onRetry={() => void refetch()}
+                            hasActiveFilters={filterState.hasActiveFilters || Boolean(search.q)}
+                            onClearFilters={handleClearFilters}
+                            page={search.page}
+                            pageSize={search.pageSize}
+                            onPageChange={handlePageChange}
+                            onPageSizeChange={handlePageSizeChange}
+                            pageSizeOptions={paginationConfig.allowedPageSizes}
+                            sort={parsedSort}
+                            onSortChange={handleSortChange}
+                            columnVisibility={currentViewVisibility}
+                            onColumnVisibilityChange={handleColsChange}
+                            gridConfig={viewConfig.gridConfig}
+                            renderCard={config.viewConfig?.gridConfig?.renderCard}
+                            onPeek={setPeekRow}
+                            onEdit={handleEdit}
+                            highlightedRowId={peekRow?.id}
+                        />
+                    </ResultsScope>
                 </div>
 
                 {/* Peek drawer: shows a summary of the selected row in table view.

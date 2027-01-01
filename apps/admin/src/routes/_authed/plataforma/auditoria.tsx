@@ -14,6 +14,7 @@ import {
     AuditChangeCell,
     auditChangeColumns
 } from '@/features/audit-logs/components/AuditChangeCell';
+import { AuditReferences } from '@/features/audit-logs/components/AuditReferences';
 import {
     auditSearchDefaults,
     auditSearchSchema,
@@ -211,26 +212,31 @@ function AuditChangesPage() {
                                 ))}
                             </tr>
                         </thead>
-                        <tbody>
-                            {rows.map((row) => (
-                                <tr
-                                    key={row.id}
-                                    className={stale ? 'border-t opacity-50' : 'border-t'}
-                                >
-                                    {auditChangeColumns.map((column) => (
-                                        <td
-                                            key={column}
-                                            className="p-3"
-                                        >
-                                            <AuditChangeCell
-                                                row={row}
-                                                column={column}
-                                            />
-                                        </td>
-                                    ))}
-                                </tr>
-                            ))}
-                        </tbody>
+                        <AuditReferences
+                            rows={rows}
+                            includeActors={false}
+                        >
+                            <tbody>
+                                {rows.map((row) => (
+                                    <tr
+                                        key={row.id}
+                                        className={stale ? 'border-t opacity-50' : 'border-t'}
+                                    >
+                                        {auditChangeColumns.map((column) => (
+                                            <td
+                                                key={column}
+                                                className="p-3"
+                                            >
+                                                <AuditChangeCell
+                                                    row={row}
+                                                    column={column}
+                                                />
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </AuditReferences>
                     </table>
                 </div>
             </QueryState>

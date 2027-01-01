@@ -15,6 +15,7 @@ import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
+import { AuditReferences } from '../components/AuditReferences';
 import { createAuditLogsColumns } from './audit-logs.columns';
 
 /** Inferred item type from the canonical schema. */
@@ -66,7 +67,8 @@ function makeAuditLogsConfig(input: AuditLogsConfigInput): EntityConfig<AuditLog
 
         paginationConfig: {
             defaultPageSize: 50,
-            allowedPageSizes: [20, 50, 100]
+            // A row can resolve both an actor and a target in the 100-reference batch.
+            allowedPageSizes: [20, 50]
         },
 
         // Default sort: newest first
@@ -114,7 +116,8 @@ function makeAuditLogsConfig(input: AuditLogsConfigInput): EntityConfig<AuditLog
             ]
         },
 
-        createColumns: createAuditLogsColumns
+        createColumns: createAuditLogsColumns,
+        ResultsScope: AuditReferences
     };
 }
 
