@@ -1,9 +1,8 @@
 /**
- * Entity list configuration for the admin audit & security log viewers (SPEC-162).
+ * Entity list configuration for the security log viewer (SPEC-162).
  *
- * Both viewers share one table (`audit_log_entries`) and one column set; they
- * differ only in API endpoint, route, permission (enforced server-side), and
- * page title. A small factory produces the two configs from the shared base.
+ * Admin-change auditing uses an enriched response and its own screen. The
+ * security viewer keeps its existing filters and security-event columns.
  *
  * Only `loggedAt` and `severity` are sortable — those are the only fields
  * whitelisted by the API routes. Search is disabled (entries are not
@@ -119,14 +118,6 @@ function makeAuditLogsConfig(input: AuditLogsConfigInput): EntityConfig<AuditLog
     };
 }
 
-/** EntityConfig for the audit-log viewer (admin actions). */
-export const auditLogsConfig: EntityConfig<AuditLogItem> = makeAuditLogsConfig({
-    name: 'auditLogs',
-    entityKey: 'auditLog',
-    apiEndpoint: '/api/v1/admin/audit-logs',
-    basePath: ADMIN_ROUTES.auditLogs.list
-});
-
 /** EntityConfig for the security-log viewer (auth events). */
 export const securityLogsConfig: EntityConfig<AuditLogItem> = makeAuditLogsConfig({
     name: 'securityLogs',
@@ -135,10 +126,7 @@ export const securityLogsConfig: EntityConfig<AuditLogItem> = makeAuditLogsConfi
     basePath: ADMIN_ROUTES.securityLogs.list
 });
 
-const auditPage = createEntityListPage(auditLogsConfig);
 const securityPage = createEntityListPage(securityLogsConfig);
 
-export const AuditLogsPageComponent = auditPage.component;
-export const AuditLogsRoute = auditPage.route;
 export const SecurityLogsPageComponent = securityPage.component;
 export const SecurityLogsRoute = securityPage.route;
