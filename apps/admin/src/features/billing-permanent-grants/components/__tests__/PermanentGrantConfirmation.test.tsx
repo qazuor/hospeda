@@ -1,12 +1,16 @@
 import es from '@repo/i18n/locales/es/admin-billing.json';
+import common from '@repo/i18n/locales/es/admin-common.json';
 import { type PermanentGrantPreviewResponse, VerticalEnum } from '@repo/schemas';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { plainText, VISIBLE_UUID } from '../../../../../test/helpers/payment-entity-ref';
+import { BENEFICIARY_REF, GRANT_PLAN_REF } from '../../../../../test/helpers/permanent-grant-refs';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { PermanentGrantConfirmation } from '../PermanentGrantConfirmation';
 
 function translate(key: string, params?: Record<string, unknown>) {
-    let node: unknown = es;
-    for (const part of key.replace('admin-billing.', '').split('.'))
+    let node: unknown = key.startsWith('admin-common.') ? common : es;
+    for (const part of key.replace(/^admin-(billing|common)\./, '').split('.'))
         node =
             typeof node === 'object' && node ? (node as Record<string, unknown>)[part] : undefined;
     if (typeof node !== 'string') return key;
@@ -23,6 +27,8 @@ vi.mock('@/hooks/use-translations', () => ({
 }));
 
 const empty: PermanentGrantPreviewResponse = {
+    beneficiary: BENEFICIARY_REF,
+    plans: [GRANT_PLAN_REF],
     stoppedCharges: [],
     endingCourtesies: [],
     closedDeferredBalances: [],
@@ -52,12 +58,18 @@ describe('AC:B13a:6 — grant and anchor confirmations (support for TEST:B13a:5)
             stoppedCharges: [
                 {
                     subscriptionId: withEmail,
+                    subscription: { ...SUBSCRIPTION_ENTITY_REF, id: withEmail },
                     vertical: VerticalEnum.ACCOMMODATION,
                     status: 'ACTIVE',
                     providerEmail: true
                 },
                 {
                     subscriptionId: withoutEmail,
+                    subscription: {
+                        ...SUBSCRIPTION_ENTITY_REF,
+                        id: withoutEmail,
+                        name: 'Ana Pérez · Local'
+                    },
                     vertical: VerticalEnum.VENUE,
                     status: 'ACTIVE',
                     providerEmail: false
@@ -66,10 +78,53 @@ describe('AC:B13a:6 — grant and anchor confirmations (support for TEST:B13a:5)
         });
 
         const section = within(screen.getByTestId('permanent-grant-stopped-charges'));
-        expect(section.getByText(new RegExp(withEmail))).toHaveTextContent(/correo del proveedor/);
-        expect(section.getByText(new RegExp(withoutEmail))).not.toHaveTextContent(
+        expect(section.getByText('Ana Pérez · Profesional').closest('p')).toHaveTextContent(
             /correo del proveedor/
         );
+        expect(section.getByText('Ana Pérez · Local').closest('p')).not.toHaveTextContent(
+            /correo del proveedor/
+        );
+    });
+
+    it.each([
+        'grant',
+        'anchor'
+    ] as const)('%s: names the person, the plan and what stops being charged, never an id (HOS-4576)', (action) => {
+        renderPreview(
+            {
+                ...empty,
+                stoppedCharges: [
+                    {
+                        subscriptionId: SUBSCRIPTION_ENTITY_REF.id,
+                        subscription: SUBSCRIPTION_ENTITY_REF,
+                        vertical: VerticalEnum.ACCOMMODATION,
+                        status: 'ACTIVE',
+                        providerEmail: false
+                    }
+                ]
+            },
+            action
+        );
+
+        const subject = plainText(screen.getByTestId('permanent-grant-subject'));
+        expect(subject).toContain('Persona: Ana Pérez · ana@example.test');
+        expect(subject).toContain('Plan: Profesional · ');
+        const stopped = plainText(screen.getByTestId('permanent-grant-stopped-charges'));
+        expect(stopped).toContain('Ana Pérez · Profesional · ana@example.test');
+        expect(stopped).toContain('Deja de cobrarse.');
+        expect(plainText(document.body)).not.toMatch(VISIBLE_UUID);
+    });
+
+    it('says in words that the person closed the account or that the plan is gone', () => {
+        renderPreview({
+            ...empty,
+            beneficiary: { ...BENEFICIARY_REF, name: null, context: [], status: 'deleted' },
+            plans: [{ ...GRANT_PLAN_REF, name: null, context: [], status: 'missing' }]
+        });
+
+        const subject = screen.getByTestId('permanent-grant-subject');
+        expect(subject).toHaveTextContent('Persona: Cuenta borrada');
+        expect(subject).toHaveTextContent('Plan: Plan que ya no existe');
     });
 
     it('says a current courtesy ends on its date and the provider emails only when flagged', () => {

@@ -143,13 +143,13 @@ describe('retired admin routes', () => {
     });
 
     it('AC-F3-3.3: opens the full accommodations list without redirecting', async () => {
-        const router = renderAt({ path: '/accommodations' });
+        const router = renderAt({ path: '/catalogo/alojamientos' });
 
         await waitFor(() => {
-            expect(router.state.matches.at(-1)?.routeId).toBe('/_authed/accommodations/');
+            expect(router.state.matches.at(-1)?.routeId).toBe('/_authed/catalogo/alojamientos/');
             expect(router.state.matches.at(-1)?.status).toBe('success');
         });
-        expect(router.state.location.pathname).toBe('/accommodations');
+        expect(router.state.location.pathname).toBe('/catalogo/alojamientos');
     });
 
     it('still opens sponsor administration as SUPER_ADMIN', async () => {

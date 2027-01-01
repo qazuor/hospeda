@@ -258,6 +258,7 @@ export type {
     OwnAgreementTitle
 } from './billing/agreement/read-own-agreement-titles';
 export { readOwnAgreementTitles } from './billing/agreement/read-own-agreement-titles';
+export { realignAgreementChildren } from './billing/agreement/realign-agreement-children.service';
 export { recordAgreementInterest } from './billing/agreement/record-agreement-interest.service';
 export { reevaluateAgreementReadiness } from './billing/agreement/reevaluate-agreement-readiness.service';
 export { requestAgreementAdjustment } from './billing/agreement/request-agreement-adjustment.service';
@@ -641,6 +642,7 @@ export * from './hostTrade/host-trade-review.service';
 export * from './hostTrade/host-trade-review-reply.service';
 export * from './hostTrade/host-trade-usage.permissions';
 export * from './hostTrade/host-trade-usage.service';
+export * from './hostTrade/name-host-trade-reviews';
 export * from './integration';
 export * from './listing';
 export type { ListingHookState } from './listing/listing.types';

@@ -1,5 +1,7 @@
 import type { TranslationKey } from '@repo/i18n';
 import type { PlanMigrationDetailRow } from '@repo/schemas';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { usePlanMigrationDetail } from '../hooks/usePlanMigrationReads';
@@ -7,7 +9,7 @@ import { PlanMigrationCancelDialog } from './PlanMigrationCancelDialog';
 
 const states = ['PARA_RESOLVER', 'PENDIENTE', 'APLICADA', 'FUERA', 'CANCELADA'] as const;
 
-/** Shows scope states with unresolved customers first and server-supplied age. */
+/** Shows scope states, naming each customer, with unresolved ones first and server-supplied age. */
 export function PlanMigrationDetail({
     id,
     onClose
@@ -28,7 +30,9 @@ export function PlanMigrationDetail({
                     className="border-t"
                     data-testid="plan-migration-detail-row"
                 >
-                    <td className="p-2">{row.subscriptionId}</td>
+                    <td className="p-2">
+                        <EntityRef entity={row.subscription} />
+                    </td>
                     <td
                         className="p-2"
                         data-testid="plan-migration-row-age"
@@ -43,7 +47,9 @@ export function PlanMigrationDetail({
                 className="border-t"
                 data-testid="plan-migration-detail-row"
             >
-                <td className="p-2">{row.subscriptionId}</td>
+                <td className="p-2">
+                    <EntityRef entity={row.subscription} />
+                </td>
                 <td className="p-2">{row.applicationDate ?? tr('notAvailable')}</td>
                 <td className="p-2">{reason ?? tr('notAvailable')}</td>
             </tr>
@@ -62,7 +68,13 @@ export function PlanMigrationDetail({
                 {tr('detail.back')}
             </Button>
             {detail.isLoading ? <p role="status">{tr('detail.loading')}</p> : null}
-            {detail.isError ? <p role="alert">{tr('errors.generic')}</p> : null}
+            {detail.isError ? (
+                <QueryErrorState
+                    error={detail.error}
+                    title={tr('detail.loadError')}
+                    onRetry={() => void detail.refetch()}
+                />
+            ) : null}
             {detail.data ? (
                 <>
                     <header className="space-y-2">

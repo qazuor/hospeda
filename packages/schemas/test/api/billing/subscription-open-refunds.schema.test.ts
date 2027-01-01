@@ -8,7 +8,22 @@ const item = {
     providerRejection: null,
     reason: 'REVOCATION',
     requestedAt: '2026-10-19T12:00:00.000Z',
-    payment: { source: 'PAYMENT', id: '9e8d7c6b-5a49-4382-9716-05f4e3d2c1b0' },
+    payment: {
+        source: 'PAYMENT',
+        id: '9e8d7c6b-5a49-4382-9716-05f4e3d2c1b0',
+        ref: {
+            type: 'payment',
+            id: '9e8d7c6b-5a49-4382-9716-05f4e3d2c1b0',
+            name: {
+                kind: 'payment',
+                amountMinor: 10000,
+                currency: 'ARS',
+                paidAt: '2026-10-01T13:00:00.000Z'
+            },
+            context: [{ kind: 'text', value: 'ana@example.test' }],
+            status: 'ok'
+        }
+    },
     providerRefundWindow: { open: true, closesAt: '2027-04-17T12:00:00.000Z' }
 } as const;
 
@@ -33,6 +48,7 @@ describe('TEST:1711:8 AC:1711:10 SubscriptionOpenRefundsResponseSchema', () => {
         for (const invalid of [
             { ...item, refundAmount: 0 },
             { ...item, payment: { ...item.payment, source: 'ADDON' } },
+            { ...item, payment: { ...item.payment, ref: undefined } },
             { ...item, requestedAt: 'not-a-date' },
             { ...item, refundId: 'not-a-uuid' },
             { ...item, providerRefundWindow: { open: true, closesAt: 'invalid' } }

@@ -26,6 +26,8 @@ describe('isRecordingExcludedPath (HOS-2347)', () => {
         '/es/contacto/',
         '/es/partners/reclamar/',
         '/es/cuenta/reclamar/',
+        '/es/acuerdo/',
+        '/en/acuerdo/resultado/',
         '/es/newsletter/confirmado',
         '/es/alojamientos/casa/preview/?t=x'
     ])('AC-R1: excludes %s', (pathname) => {
@@ -127,8 +129,8 @@ describe('RECORDING_EXCLUDED_ROUTE_PREFIXES guard (HOS-2347 AC-R4)', () => {
         );
     });
 
-    it('holds the eleven agreed route families, without duplicates', () => {
-        expect(RECORDING_EXCLUDED_ROUTE_PREFIXES).toHaveLength(11);
-        expect(new Set(RECORDING_EXCLUDED_ROUTE_PREFIXES).size).toBe(11);
+    it('holds the twelve agreed route families, without duplicates', () => {
+        expect(RECORDING_EXCLUDED_ROUTE_PREFIXES).toHaveLength(12);
+        expect(new Set(RECORDING_EXCLUDED_ROUTE_PREFIXES).size).toBe(12);
     });
 });

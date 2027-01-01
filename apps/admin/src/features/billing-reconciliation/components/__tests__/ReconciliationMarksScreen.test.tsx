@@ -2,7 +2,11 @@ import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { plainText, VISIBLE_UUID } from '../../../../../test/helpers/payment-entity-ref';
+import {
+    PAYMENT_ENTITY_REF,
+    plainText,
+    VISIBLE_UUID
+} from '../../../../../test/helpers/payment-entity-ref';
 import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { ReconciliationMarksScreen } from '../ReconciliationMarksScreen';
 
@@ -50,7 +54,8 @@ const payment = (id: string) => ({
     currency: 'ARS',
     status: 'SUCCEEDED',
     hungAt: '2026-01-01T00:00:00.000Z',
-    resolvedAt: null
+    resolvedAt: null,
+    ref: { ...PAYMENT_ENTITY_REF, id }
 });
 const marks = [
     {
@@ -151,7 +156,11 @@ describe('TEST:1620:9 actionable reconciliation marks screen', () => {
         );
         const payments = reasonSeven.getAllByTestId('reconciliation-mark-payment');
         expect(payments).toHaveLength(2);
-        for (const item of payments) expect(item).toHaveTextContent(/· Acreditado ·/);
+        for (const item of payments) {
+            expect(item).toHaveTextContent(/· Acreditado ·/);
+            expect(plainText(item)).toContain('$ 12.500,00 del 03/12/2026');
+            expect(plainText(item)).toContain('Ana Pérez · ana@example.test · Profesional');
+        }
         expect(reasonSeven.getByTestId('reconciliation-mark-payment-count')).toHaveTextContent('2');
         expect(reasonSeven.getByTestId('reconciliation-mark-total')).toHaveTextContent('250,00');
         expect(reasonSeven.getByTestId('reconciliation-mark-proposal')).toHaveTextContent(

@@ -209,6 +209,7 @@ export const AGREEMENT_STAFF_GATE_DECISIONS: Readonly<Record<string, StaffGateDe
     adminSubscriptionOpenRefundsRoute: read('open refunds of the detail'),
     adminListManualPaymentsRoute: read('installment list of the detail'),
     adminListStuckRefundsRoute: read('refund listing'),
+    adminReadStuckRefundRoute: read('one row of that listing; the acts on it are gated'),
     adminListProposedRefundsRoute: read('refund listing'),
     listReconciliationMarksRoute: read('mark listing (AC-10.3)'),
     readReconciliationMarkEventsRoute: read('history of one mark'),

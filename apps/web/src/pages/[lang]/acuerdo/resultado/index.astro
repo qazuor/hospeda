@@ -1,0 +1,70 @@
+---
+/**
+ * @file acuerdo/resultado/index.astro
+ * @description The single return page of every agreement authorization (HOS-3462, AC-3.13).
+ * It reads no state: the outcome is confirmed by Mercado Pago's notice, not by this visit.
+ *
+ * `StripMercadoPagoReturnParams` removes the `preapproval_id` the provider appends, without
+ * reading it, before anything else on the page runs.
+ *
+ * Unlisted: `noindex,nofollow`, `Referrer-Policy: no-referrer`, no analytics, no recorder.
+ * Session-blind.
+ *
+ * @route /{lang}/acuerdo/resultado/
+ * @rendering SSR + Cloudflare cache (static class)
+ */
+
+import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
+import SEOHead from '@/components/seo/SEOHead.astro';
+import StripMercadoPagoReturnParams from '@/components/billing/StripMercadoPagoReturnParams.astro';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { getSiteUrl } from '@/lib/env';
+import { CACHE_TAG_SITE_CONFIG } from '@repo/cache-tags';
+import { applyCacheHeaders } from '@/lib/cache/response-cache';
+
+const locale = Astro.locals.locale as SupportedLocale;
+const { t } = createTranslations(locale);
+
+applyCacheHeaders({
+	locals: Astro.locals,
+	headers: Astro.response.headers,
+	cacheable: true,
+	cacheClass: 'static',
+	tags: [CACHE_TAG_SITE_CONFIG]
+});
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+
+const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/acuerdo/resultado/`;
+---
+
+<StandaloneLayout locale={locale} analytics={false} actAsBar={false}>
+	<StripMercadoPagoReturnParams slot="head-early" />
+	<SEOHead
+		slot="head"
+		title={t('billing.agreements.summary.title')}
+		description={t('billing.agreements.result.confirming')}
+		canonical={canonical}
+		locale={locale}
+		noindex
+		nofollow
+	/>
+	<meta slot="head" name="referrer" content="no-referrer" />
+	<section class="agreement-result">
+		<h1>{t('billing.agreements.result.confirming')}</h1>
+	</section>
+</StandaloneLayout>
+
+<style>
+	.agreement-result {
+		max-width: 40rem;
+		margin: 0 auto;
+		padding: var(--space-6) var(--space-4);
+		text-align: center;
+	}
+	.agreement-result h1 {
+		margin: 0;
+		font-family: var(--font-heading);
+		color: var(--core-foreground);
+	}
+</style>

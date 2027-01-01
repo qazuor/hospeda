@@ -35,7 +35,7 @@
  *    - `apps/e2e` and `apps/web/src` are looked at only where an address is joined to a
  *      panel base (`ADMIN_URL`, `adminUrl`, `adminBaseUrl`) or written as a whole URL of
  *      the panel host or its local port (`http://localhost:3000/...`, review H3):
- *      `/accommodations` in the web is another page, but `` `${ADMIN_URL}/accommodations` ``
+ *      `/accommodations` in the web is another page, but `` `${ADMIN_URL}/catalogo/alojamientos` ``
  *      is the panel's.
  *    - Guides (`docs/`, `apps/admin/docs`, `apps/admin/CLAUDE.md`, `.claude/`) are looked
  *      at line by line (review M2) for whole quoted addresses, template addresses and
@@ -143,6 +143,15 @@ export const MIN_BASE_PATH_ADDRESSES = 20;
  * too.
  */
 export const RETIRED_PREFIXES: readonly string[] = [
+    '/accommodations',
+    '/ai/whatsapp-link-reviews',
+    '/content/fix-requests',
+    '/platform/location-duplicates',
+    '/platform/location-exception-requests',
+    '/content/partner-types',
+    '/partners',
+    '/platform/alliance-leads',
+    '/platform/partner-applications',
     '/billing/subscriptions',
     '/content/host-trade-categories',
     '/platform/host-trades',

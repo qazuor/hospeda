@@ -6,7 +6,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
-import { Route } from '@/routes/_authed/accommodations/$id_.reviews';
+import { Route } from '@/routes/_authed/catalogo/alojamientos/$id_.reviews';
 import { renderWithProviders } from '../../../helpers/render-with-providers';
 
 const { fetchApi } = vi.hoisted(() => ({ fetchApi: vi.fn() }));

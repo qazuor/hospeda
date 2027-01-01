@@ -28,7 +28,9 @@ export const RECORDING_EXCLUDED_ROUTE_PREFIXES = [
     'colaborar',
     'contacto',
     'partners/reclamar',
-    'newsletter'
+    'newsletter',
+    // Signed agreement links: the URL carries a bearer token in its fragment (HOS-3464).
+    'acuerdo'
 ] as const;
 
 /** One excluded route prefix. */

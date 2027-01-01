@@ -165,8 +165,8 @@ function deriveRoutePath(relativePath: string): string | null {
  * Builds the complete set of real route path patterns from the filesystem,
  * normalising them so they can be matched against sidebar link routes.
  *
- * Returns a `Set<string>` of patterns like `/accommodations`, `/accommodations/$id`,
- * `/accommodations/$id/edit`, etc.
+ * Returns a `Set<string>` of patterns like `/catalogo/alojamientos`, `/catalogo/alojamientos/$id`,
+ * `/catalogo/alojamientos/$id/edit`, etc.
  */
 async function buildRealRouteSet(): Promise<Set<string>> {
     const files = await collectRouteFiles(ROUTES_DIR);
@@ -255,7 +255,7 @@ function stripQuery(route: string): string {
  * Splits a URL path into its segments, filtering empty strings.
  *
  * @example
- * pathSegments('/accommodations/$id/edit') // ['accommodations', '$id', 'edit']
+ * pathSegments('/catalogo/alojamientos/$id/edit') // ['accommodations', '$id', 'edit']
  */
 function pathSegments(path: string): string[] {
     return path.split('/').filter(Boolean);
@@ -277,11 +277,11 @@ function isDynamic(segment: string): boolean {
  * 2. **Dynamic match**: the route segments match a real route pattern when
  *    `$param` segments in the real pattern are treated as wildcards.
  *
- * A static link `/accommodations` resolves if the real route set contains
- * `/accommodations` (from `accommodations/index.tsx`).
+ * A static link `/catalogo/alojamientos` resolves if the real route set contains
+ * `/catalogo/alojamientos` (from `accommodations/index.tsx`).
  *
- * A static link `/accommodations/new` resolves if the set contains
- * `/accommodations/new` (from `accommodations/new.tsx`).
+ * A static link `/catalogo/alojamientos/new` resolves if the set contains
+ * `/catalogo/alojamientos/new` (from `accommodations/new.tsx`).
  *
  * @param linkRoute  - The route from the sidebar config (query-stripped)
  * @param realRoutes - Set of real route patterns from the filesystem

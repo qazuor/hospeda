@@ -88,6 +88,7 @@ export function usePartnerManualPayments(partnerId: string, ownerUserId: string)
             });
             return response.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: async () => {
             await Promise.all([
                 queryClient.invalidateQueries({

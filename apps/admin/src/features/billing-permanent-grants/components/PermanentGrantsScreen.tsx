@@ -9,10 +9,11 @@ import {
 } from '@repo/schemas';
 import { useState } from 'react';
 import { z } from 'zod';
+import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
+import { OwnerSelect } from '@/components/selects/OwnerSelect';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/hooks/use-translations';
 import {
     useLivePermanentGrant,
@@ -30,23 +31,30 @@ import {
     PermanentGrantRevocationConfirmation,
     PermanentGrantRevocationResult
 } from './PermanentGrantRevocationConfirmation';
+import { PermanentGrantSubject, type PermanentGrantSubjectValue } from './PermanentGrantSubject';
 
 type Action = 'grant' | 'anchor' | 'revoke' | null;
-type Result =
+/** An act that was done, with the person and plans its confirmation named. */
+type Result = { readonly subject: PermanentGrantSubjectValue } & (
     | { kind: 'grant'; value: PermanentGrantCreateResponse }
     | { kind: 'anchor'; value: PermanentGrantAnchorResponse }
-    | { kind: 'revoke'; value: PermanentGrantRevocationResponse };
+    | { kind: 'revoke'; value: PermanentGrantRevocationResponse }
+);
 
+/**
+ * Looks up a person by name or email and grants, anchors or revokes their permanent access.
+ *
+ * @param props.initialUserId - The person chosen, from the address of the page.
+ * @param props.onSearch - Another person was chosen, or none (`undefined`).
+ */
 export function PermanentGrantsScreen({
     initialUserId,
     onSearch
 }: {
     initialUserId?: string;
-    onSearch: (userId: string) => void;
+    onSearch: (userId: string | undefined) => void;
 }) {
     const { t } = useTranslations();
-    const [input, setInput] = useState(initialUserId ?? '');
-    const [invalid, setInvalid] = useState(false);
     const [action, setAction] = useState<Action>(null);
     const [grantBody, setGrantBody] = useState<PermanentGrantCreateRequest | null>(null);
     const [anchorBody, setAnchorBody] = useState<PermanentGrantAnchorBody | null>(null);
@@ -78,17 +86,10 @@ export function PermanentGrantsScreen({
         setResult(null);
         setAction(next);
     };
-    const search = (event: React.FormEvent) => {
-        event.preventDefault();
-        setInvalid(false);
+    const choose = (next: string) => {
         clear();
         setResult(null);
-        const parsed = z.uuid().safeParse(input.trim());
-        if (!parsed.success) {
-            setInvalid(true);
-            return;
-        }
-        onSearch(parsed.data);
+        onSearch(next || undefined);
     };
     const submit = async () => {
         setActError(null);
@@ -96,7 +97,7 @@ export function PermanentGrantsScreen({
             if (action === 'grant' && grantBody && grantPreview.data) {
                 const body = PermanentGrantCreateRequestSchema.parse(grantBody);
                 const value = await grant.mutateAsync(body);
-                setResult({ kind: 'grant', value });
+                setResult({ kind: 'grant', value, subject: grantPreview.data });
                 clear();
             } else if (
                 action === 'anchor' &&
@@ -110,66 +111,58 @@ export function PermanentGrantsScreen({
                     userId,
                     body
                 });
-                setResult({ kind: 'anchor', value });
+                setResult({ kind: 'anchor', value, subject: anchorPreview.data });
                 clear();
             }
         } catch (error) {
             setActError(error);
         }
     };
+    const revocation = revocationPreview.data;
     const currentPreview = action === 'grant' ? grantPreview : anchorPreview;
     return (
         <Card data-testid="permanent-grants-screen">
             <CardContent className="space-y-5 pt-6">
-                <form
-                    onSubmit={search}
-                    className="flex items-end gap-2"
-                >
-                    <div className="flex-1 space-y-2">
-                        <Label htmlFor="beneficiary-id">
-                            {t('admin-billing.permanentGrants.beneficiary')}
-                        </Label>
-                        <Input
-                            id="beneficiary-id"
-                            value={input}
-                            onChange={(event) => {
-                                setInput(event.target.value);
-                                setInvalid(false);
-                            }}
-                            data-testid="permanent-grant-beneficiary-id"
-                        />
-                    </div>
-                    <Button
-                        type="submit"
-                        data-testid="permanent-grant-search"
-                    >
-                        {t('admin-billing.permanentGrants.search')}
-                    </Button>
-                </form>
-                {invalid ? (
-                    <p role="alert">{t('admin-billing.permanentGrants.invalidUserId')}</p>
-                ) : null}
+                <OwnerSelect
+                    value={userId || undefined}
+                    onValueChange={choose}
+                    disabled={grant.isPending || anchor.isPending}
+                    searchField={{
+                        id: 'permanent-grant-beneficiary',
+                        type: FieldTypeEnum.USER_SELECT,
+                        label: t('admin-billing.permanentGrants.beneficiary'),
+                        placeholder: t('admin-billing.permanentGrants.beneficiaryPlaceholder'),
+                        required: true,
+                        modes: ['create']
+                    }}
+                />
                 {validId && live.isLoading ? (
                     <p>{t('admin-billing.permanentGrants.loading')}</p>
                 ) : null}
-                {live.error ? <GrantRefusal error={live.error} /> : null}
-                {live.data ? (
+                {live.error ? (
+                    <GrantRefusal
+                        error={live.error}
+                        onRetry={() => void live.refetch()}
+                    />
+                ) : null}
+                {live.data && !live.error ? (
                     <section
                         data-testid="permanent-grant-live"
                         className="space-y-3"
                     >
+                        <EntityRef
+                            entity={live.data.beneficiary}
+                            variant="detail"
+                        />
                         {live.data.grant ? (
                             <>
                                 <h2 className="font-semibold">
                                     {t('admin-billing.permanentGrants.liveGrant')}
                                 </h2>
-                                <p>{live.data.grant.permanentGrantId}</p>
                                 <ul>
                                     {live.data.grant.anchors.map((row) => (
                                         <li key={row.vertical}>
-                                            {t(
-                                                `admin-billing.permanentGrants.verticals.${row.vertical}` as 'admin-billing.permanentGrants.verticals.accommodation'
-                                            )}
+                                            <EntityRef entity={row.plan} />
                                         </li>
                                     ))}
                                 </ul>
@@ -194,13 +187,15 @@ export function PermanentGrantsScreen({
                         ) : (
                             <>
                                 <p>{t('admin-billing.permanentGrants.noGrant')}</p>
-                                <Button
-                                    type="button"
-                                    onClick={() => select('grant')}
-                                    data-testid="permanent-grant-grant-action"
-                                >
-                                    {t('admin-billing.permanentGrants.grant')}
-                                </Button>
+                                {live.data.beneficiary.status === 'missing' ? null : (
+                                    <Button
+                                        type="button"
+                                        onClick={() => select('grant')}
+                                        data-testid="permanent-grant-grant-action"
+                                    >
+                                        {t('admin-billing.permanentGrants.grant')}
+                                    </Button>
+                                )}
                             </>
                         )}
                     </section>
@@ -226,7 +221,10 @@ export function PermanentGrantsScreen({
                             </p>
                         ) : null}
                         {currentPreview.error ? (
-                            <GrantRefusal error={currentPreview.error} />
+                            <GrantRefusal
+                                error={currentPreview.error}
+                                onRetry={() => void currentPreview.refetch()}
+                            />
                         ) : null}
                         {currentPreview.data && !currentPreview.isFetching ? (
                             <PermanentGrantConfirmation
@@ -245,15 +243,18 @@ export function PermanentGrantsScreen({
                             <p>{t('admin-billing.permanentGrants.loading')}</p>
                         ) : null}
                         {revocationPreview.error ? (
-                            <GrantRefusal error={revocationPreview.error} />
+                            <GrantRefusal
+                                error={revocationPreview.error}
+                                onRetry={() => void revocationPreview.refetch()}
+                            />
                         ) : null}
-                        {revocationPreview.data && !revocationPreview.isFetching ? (
+                        {revocation && !revocationPreview.isFetching ? (
                             <PermanentGrantRevocationConfirmation
-                                preview={revocationPreview.data}
+                                preview={revocation}
                                 userId={userId}
                                 onBack={clear}
                                 onCompleted={(value) => {
-                                    setResult({ kind: 'revoke', value });
+                                    setResult({ kind: 'revoke', value, subject: revocation });
                                     clear();
                                 }}
                             />
@@ -262,21 +263,22 @@ export function PermanentGrantsScreen({
                 ) : null}
                 {actError ? <GrantRefusal error={actError} /> : null}
                 {result?.kind === 'revoke' ? (
-                    <PermanentGrantRevocationResult result={result.value} />
+                    <PermanentGrantRevocationResult
+                        result={result.value}
+                        subject={result.subject}
+                    />
                 ) : null}
-                {result?.kind === 'grant' ? (
-                    <p data-testid="permanent-grant-result">
-                        {t('admin-billing.permanentGrants.resultGrant', {
-                            id: result.value.permanentGrantId
-                        })}
-                    </p>
-                ) : null}
-                {result?.kind === 'anchor' ? (
-                    <p data-testid="permanent-grant-result">
-                        {t('admin-billing.permanentGrants.resultAnchor', {
-                            id: result.value.anchorId
-                        })}
-                    </p>
+                {result?.kind === 'grant' || result?.kind === 'anchor' ? (
+                    <div data-testid="permanent-grant-result">
+                        <p>
+                            {t(
+                                result.kind === 'grant'
+                                    ? 'admin-billing.permanentGrants.resultGrant'
+                                    : 'admin-billing.permanentGrants.resultAnchor'
+                            )}
+                        </p>
+                        <PermanentGrantSubject {...result.subject} />
+                    </div>
                 ) : null}
             </CardContent>
         </Card>

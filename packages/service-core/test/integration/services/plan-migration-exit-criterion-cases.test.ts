@@ -173,6 +173,11 @@ describe('TEST:B12:8 AC:B12:8 el criterio de salida de B12 — los que no se toc
             {
                 id: scope.id,
                 subscriptionId: seeded.predecessor.id,
+                subscription: expect.objectContaining({
+                    type: 'subscription',
+                    id: seeded.predecessor.id,
+                    status: 'ok'
+                }),
                 ownerUserId: seeded.user.id,
                 status: 'PARA_RESOLVER',
                 outReason: null,

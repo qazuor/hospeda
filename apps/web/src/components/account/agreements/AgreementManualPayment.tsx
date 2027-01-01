@@ -11,7 +11,10 @@ export function AgreementManualPayment({
     locale,
     suspended = false
 }: {
-    readonly installment: AgreedPlanEntry['openInstallment'];
+    readonly installment: Pick<
+        NonNullable<AgreedPlanEntry['openInstallment']>,
+        'amountMinor' | 'lastPayableDay' | 'first'
+    > | null;
     readonly howToPay: string | null;
     readonly locale: SupportedLocale;
     readonly suspended?: boolean;

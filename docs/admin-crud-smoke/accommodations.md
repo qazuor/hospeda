@@ -8,7 +8,7 @@
 
 > **Pre-requisites validated in this smoke:**
 >
-> - M-1 (admin plan-limit bypass) — `/accommodations/new` loads as SUPER_ADMIN without the limit gate. ✅
+> - M-1 (admin plan-limit bypass) — `/catalogo/alojamientos/new` loads as SUPER_ADMIN without the limit gate. ✅
 > - A-6 (accommodations/{id} detail) — not exercised because Create failed.
 > - D-RELATIONS.1 — partially fixed under this branch (`ownerId` USER_SELECT, `destinationId` DESTINATION_SELECT both confirmed working: ownerId server-search returned `Admin User`, destinationId client-search returned 27 destinations including `Concepción del Uruguay`). ✅
 
@@ -41,7 +41,7 @@
 
 - **Symptom:** React hydration error logged on first page render:
   `A tree hydrated but some attributes of the server rendered HTML didn't match the client properties` — diff is on the `<input type="file" id="input-{uuid}">` inside ImageField. Server-rendered uuid differs from client-generated one.
-- **Surface:** `/accommodations/new` Gallery section, "Imagen Principal" file input. Likely also affects every form with an `ImageField`.
+- **Surface:** `/catalogo/alojamientos/new` Gallery section, "Imagen Principal" file input. Likely also affects every form with an `ImageField`.
 - **Suspected root cause:** `ImageField.tsx` uses `crypto.randomUUID()` or `useId()` incorrectly — the uuid is generated at render time without being seeded to the same value across SSR and client.
 - **Fix direction:** use React's `useId()` hook (deterministic across SSR/client) or derive the id from a stable field config key.
 - **Impact:** cosmetic in console; the file input still works because hydration mismatch warnings are non-fatal in current React. Out of scope for a Phase 6 blocker but worth filing.

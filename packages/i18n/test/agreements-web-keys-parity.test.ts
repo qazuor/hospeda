@@ -21,7 +21,15 @@ const groups = {
         'PENDING_PRICE'
     ],
     blocked: [...AgreementAuthorizeBlockReasonSchema.options, 'AGREEMENT_NOT_AVAILABLE'],
-    link: ['loading', 'valid', 'manualPaymentDue', 'noLongerValid', 'blocked'],
+    link: [
+        'loading',
+        'valid',
+        'manualPaymentDue',
+        'noLongerValid',
+        'blocked',
+        'expires',
+        'readFailed'
+    ],
     checkout: ['authorize', 'continue', 'useAnotherEmail'],
     manual: [
         'startsOnPayment',

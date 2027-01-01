@@ -112,13 +112,13 @@ describe('LocationExceptionRequestsPage', () => {
 
         expect(screen.getByText('Cabana Sol').closest('a')).toHaveAttribute(
             'href',
-            '/accommodations/aaaaaaaa-0000-4000-8000-000000000001'
+            '/catalogo/alojamientos/aaaaaaaa-0000-4000-8000-000000000001'
         );
         expect(screen.getByText('Ana Duena')).toBeInTheDocument();
         expect(screen.getByText('ana@example.com')).toBeInTheDocument();
         expect(screen.getByText('Cabana Luna').closest('a')).toHaveAttribute(
             'href',
-            '/accommodations/bbbbbbbb-0000-4000-8000-000000000002'
+            '/catalogo/alojamientos/bbbbbbbb-0000-4000-8000-000000000002'
         );
         expect(screen.getByText(/"street":"Mitre"/)).toBeInTheDocument();
         expect(mocks.queryArgs).toHaveBeenCalledWith(

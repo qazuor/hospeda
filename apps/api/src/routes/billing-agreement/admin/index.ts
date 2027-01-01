@@ -1,5 +1,12 @@
 import { createRouter } from '../../../utils/create-app.js';
 import {
+    adminAbandonAgreementVersionRoute,
+    adminApplyAgreementVersionRoute,
+    adminEndAgreementRoute,
+    adminRealignAgreementChildrenRoute,
+    adminWithdrawAgreementRoute
+} from './acts.js';
+import {
     adminAgreementCustomerClaimRoute,
     adminLookupAgreementCustomerRoute
 } from './customers.js';
@@ -11,6 +18,10 @@ import {
 import { adminIssueAgreementLinkRoute, adminRevokeAgreementLinkRoute } from './payment-link.js';
 import { adminPrivatePlanRoutes } from './private-plans.js';
 import { adminGetAgreementRoute, adminListAgreementsRoute } from './read.js';
+import {
+    adminPreviewAgreementVersionRoute,
+    adminPublishAgreementVersionRoute
+} from './versions.js';
 
 /**
  * Admin routes of commercial agreements (HOS-2211), administrative action 28.
@@ -27,6 +38,13 @@ router.route('/', adminAgreementCustomerClaimRoute);
 router.route('/', adminAgreementEligibilityRoute);
 router.route('/', adminPreviewAgreementRoute);
 router.route('/', adminCreateAgreementRoute);
+router.route('/', adminPreviewAgreementVersionRoute);
+router.route('/', adminPublishAgreementVersionRoute);
+router.route('/', adminApplyAgreementVersionRoute);
+router.route('/', adminAbandonAgreementVersionRoute);
+router.route('/', adminWithdrawAgreementRoute);
+router.route('/', adminEndAgreementRoute);
+router.route('/', adminRealignAgreementChildrenRoute);
 router.route('/', adminListAgreementsRoute);
 router.route('/', adminGetAgreementRoute);
 

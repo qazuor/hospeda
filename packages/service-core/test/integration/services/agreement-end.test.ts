@@ -184,12 +184,12 @@ describe('refusals write nothing', () => {
     });
 
     it.each([
-        ['with a pending payer', 'CARD', 'PENDING'],
-        ['MANUAL, active', 'MANUAL', 'ACTIVE']
-    ] as const)('offers no mode for an agreement %s', async (_name, paymentMethod, state) => {
+        'CARD',
+        'MANUAL'
+    ] as const)('offers no mode for a %s agreement with a pending payer', async (paymentMethod) => {
         const actor = await staffActor();
         const f = await getServiceTestDb().transaction((tx) =>
-            seedAgreement({ tx, paymentMethod, state })
+            seedAgreement({ tx, paymentMethod, state: 'PENDING' })
         );
         const { ports } = await endableAgreement();
 

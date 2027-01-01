@@ -8,7 +8,7 @@ export type CancellationAuthority =
     | { readonly allowed: false; readonly reason: 'FORBIDDEN' | 'NOT_VISIBLE' };
 
 /**
- * Resolve S11 authority from identity and ACC_8 permission, without consulting roles.
+ * Resolve S11 authority from identity, ACC_8 or an agreement payer's ACC_28, without roles.
  *
  * @param input.actor - The authenticated actor making the request
  * @param input.subjectUserId - Owner read under the subscription lock
@@ -17,6 +17,8 @@ export type CancellationAuthority =
 export function resolveCancellationAuthority(input: {
     readonly actor: Actor;
     readonly subjectUserId: string | null;
+    /** Class read under the subscription lock; ACC_28 may end an agreement payer through S11. */
+    readonly subjectClass?: string;
 }): CancellationAuthority {
     if (isSystemActor(input.actor)) return { allowed: false, reason: 'FORBIDDEN' };
     if (input.actor.id === input.subjectUserId) return { allowed: true, as: 'OWNER' };
@@ -24,11 +26,17 @@ export function resolveCancellationAuthority(input: {
         action: 'ACC_8',
         actorPermissions: input.actor.permissions
     });
+    const agreementAct =
+        input.subjectClass === 'ACUERDO' &&
+        isAdministrativeActionPermitted({
+            action: 'ACC_28',
+            actorPermissions: input.actor.permissions
+        });
     const step = resolveAdministrativeActionStep({
-        action: 'ACC_8',
+        action: agreementAct ? 'ACC_28' : 'ACC_8',
         actorId: input.actor.id,
         subjectId: input.subjectUserId,
-        permitted,
+        permitted: permitted || agreementAct,
         isSystemActor: false
     });
     return step.allowed

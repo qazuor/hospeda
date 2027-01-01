@@ -132,11 +132,11 @@ The `useParams()` hook returns **typed** parameters based on your route definiti
 Routes can have multiple dynamic segments:
 
 ```tsx
-// src/routes/accommodations/$accommodationId/reviews/$reviewId.tsx
+// src/routes/_authed/catalogo/alojamientos/$accommodationId/reviews/$reviewId.tsx
 import { createFileRoute } from '@tanstack/react-router';
 
 export const Route = createFileRoute(
-  '/accommodations/$accommodationId/reviews/$reviewId'
+  '/catalogo/alojamientos/$accommodationId/reviews/$reviewId'
 )({
   component: ReviewDetail,
 });
@@ -1054,7 +1054,7 @@ export const Route = createFileRoute('/users/')({
 
 See working examples in:
 
-- `apps/admin/src/routes/accommodations/` - Full CRUD routes
+- `apps/admin/src/routes/_authed/catalogo/alojamientos/` - Full CRUD routes
 - `apps/admin/src/routes/users/` - User management routes
 - `apps/admin/src/routes/_authenticated/` - Protected route layout
 

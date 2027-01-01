@@ -125,11 +125,10 @@ describe('DestinationConsolidatedConfig — Climate section (SPEC-215)', () => {
             expect(field?.type).toBe(FieldTypeEnum.SELECT);
         });
 
-        it('is required', () => {
-            const section = getClimateSection();
-            const field = section.fields.find((f) => f.id === 'climate.bestSeason');
+        it('has no required field: a destination may have no climate (HOS-4607)', () => {
+            const required = getClimateSection().fields.filter((f) => f.required);
 
-            expect(field?.required).toBe(true);
+            expect(required.map((f) => f.id)).toEqual([]);
         });
 
         it('offers spring, summer, autumn, winter as options', () => {

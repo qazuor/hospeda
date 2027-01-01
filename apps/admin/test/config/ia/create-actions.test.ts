@@ -63,7 +63,7 @@ describe('createActions', () => {
         ['Nueva locación', '/contenido/lugares/new'],
         ['Nuevo post tag', '/contenido/etiquetas/blog/new'],
         ['Nuevo sponsor', '/clientes/patrocinadores/new'],
-        ['Nuevo partner', '/partners/new'],
+        ['Nuevo partner', '/clientes/aliados/new'],
         ['Nuevo tag de sistema', '/contenido/etiquetas/sistema/new'],
         ['Nuevo tag interno', '/contenido/etiquetas/internas/new']
     ])('the search finds «%s» by its old name', (name, route) => {
@@ -147,8 +147,8 @@ describe('createActions', () => {
     });
 
     describe('canonical action routes', () => {
-        it('newAccommodation should point to /accommodations/new', () => {
-            expect(createActions.newAccommodation.route).toBe('/accommodations/new');
+        it('newAccommodation should point to /catalogo/alojamientos/new', () => {
+            expect(createActions.newAccommodation.route).toBe('/catalogo/alojamientos/new');
         });
 
         it('newPost should point to /contenido/blog/new', () => {

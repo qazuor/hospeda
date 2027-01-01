@@ -102,9 +102,9 @@ export function StuckRefundsWorkspace() {
                 </p>
                 <div className="space-y-6">
                     <PermissionGate permissions={[PermissionEnum.BILLING_SETTLE_EXTERNAL]}>
-                        <RefundRemainderSettlementForm listed={items} />
+                        <RefundRemainderSettlementForm />
                     </PermissionGate>
-                    <RefundProviderCallRetryForm listed={items} />
+                    <RefundProviderCallRetryForm />
                 </div>
             </details>
         </>

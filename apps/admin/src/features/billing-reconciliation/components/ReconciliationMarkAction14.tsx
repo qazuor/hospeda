@@ -39,17 +39,15 @@ function RefundAction({ mark }: { readonly mark: Mark }) {
             testId="reconciliation-mark-action14"
             dataReason={mark.reason}
             subject={<MarkSubjectText subject={mark.subject} />}
-            payments={mark.payments.map(({ paymentId, source, amountMinor }) => ({
+            payments={mark.payments.map(({ paymentId, source, amountMinor, ref }) => ({
                 paymentId,
                 source,
-                amountMinor
+                amountMinor,
+                ref
             }))}
             defaultChannel="BANK_TRANSFER"
-            describeSuccess={({ response }) =>
-                t('admin-billing.reconciliationMarks.action14.refundSuccess', {
-                    refundId: response.refundId,
-                    status: response.status
-                })
+            describeSuccess={({ amount }) =>
+                t('admin-billing.reconciliationMarks.action14.refundSuccess', { amount })
             }
         />
     );
@@ -70,7 +68,7 @@ function ChargeAction({ mark }: { readonly mark: Mark }) {
             const response = await mutation.mutateAsync(body);
             setResult(
                 t('admin-billing.reconciliationMarks.action14.chargeSuccess', {
-                    paymentId: response.paymentId,
+                    chargeId,
                     reception: response.reception
                 })
             );

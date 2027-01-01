@@ -3495,7 +3495,9 @@
             "doneText": "La cuenta y todo lo que se preparó ya no existen. Perdón por la molestia.",
             "keep": "No, quiero conservar la cuenta",
             "keptTitle": "No borramos nada",
-            "keptText": "Cuando quieras activarla, usá el enlace del correo que te mandamos."
+            "keptText": "Cuando quieras activarla, usá el enlace del correo que te mandamos.",
+            "agreementTitle": "No borramos la cuenta",
+            "agreementText": "Esta cuenta tiene un acuerdo con Hospeda. Escribinos."
         }
     }
 }

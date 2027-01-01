@@ -316,12 +316,18 @@ describe('ACC_10 admin plan change screen', () => {
 });
 
 describe('HOS-2238 admin plan change refusals', () => {
-    async function confirmChange(postError: unknown) {
-        setup({});
+    async function confirmChange(
+        postError: unknown,
+        current: object = inspection,
+        onPost?: () => void
+    ) {
+        setup({}, undefined, 'DOWN', current);
         const post = fetchApi.getMockImplementation();
-        fetchApi.mockImplementation((input: { method?: string; path: string }) =>
-            input.method === 'POST' ? Promise.reject(postError) : post?.(input)
-        );
+        fetchApi.mockImplementation((input: { method?: string; path: string }) => {
+            if (input.method !== 'POST') return post?.(input);
+            onPost?.();
+            return Promise.reject(postError);
+        });
         await screen.findByText('Cliente: Cliente Uno');
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
             target: { value: targetId }
@@ -351,5 +357,18 @@ describe('HOS-2238 admin plan change refusals', () => {
     it('keeps the generic error for any other refusal', async () => {
         await confirmChange(new ApiError('Conflict', { status: 409, body: { error: {} } }));
         expect(await screen.findByRole('alert')).toHaveTextContent(es.subscriptionPlanChange.error);
+    });
+
+    it('keeps the error when the subscription is no longer ACTIVE after the refusal', async () => {
+        const current = { ...inspection };
+        await confirmChange(
+            new ApiError('Conflict', { status: 409, body: { error: {} } }),
+            current,
+            () => {
+                current.status = 'PAST_DUE';
+            }
+        );
+        expect(await screen.findByText(es.subscriptionPlanChange.unavailable)).toBeTruthy();
+        expect(screen.getByRole('alert')).toHaveTextContent(es.subscriptionPlanChange.error);
     });
 });

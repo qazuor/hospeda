@@ -151,6 +151,19 @@ export const entityRefModel = {
             .where(inArray(hostTrades.id, [...ids]));
     },
 
+    /** Plans of the catalog, with the vertical they sell in. */
+    async findPlans({ ids, tx }: FindInput) {
+        return (tx ?? getDb())
+            .select({
+                id: plans.id,
+                planName: plans.name,
+                planSlug: plans.slug,
+                vertical: plans.vertical
+            })
+            .from(plans)
+            .where(inArray(plans.id, [...ids]));
+    },
+
     /** Partners, with their type in Spanish. */
     async findPartners({ ids, tx }: FindInput) {
         return (tx ?? getDb())

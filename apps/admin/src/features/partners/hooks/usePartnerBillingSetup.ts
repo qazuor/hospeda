@@ -62,6 +62,7 @@ export function usePartnerBillingSetupMutation(partnerId: string) {
             });
             return PartnerBillingSetupResponseSchema.parse(result.data.data);
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: async () => {
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: partnerQueryKeys.detail(partnerId) }),

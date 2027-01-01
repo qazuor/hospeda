@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { Route as HostTrades } from '@/routes/_authed/clientes/oficios/moderacion';
 import { Route as Comments } from '@/routes/_authed/contenido/comentarios';
-import { Route as FixRequests } from '@/routes/_authed/content/fix-requests';
+import { Route as FixRequests } from '@/routes/_authed/pendientes/arreglos';
 import { mountListRoute } from './mount-list-route';
 
 vi.unmock('@tanstack/react-router');
@@ -147,8 +147,8 @@ it('pushes fix request filters, resets the page and retains an overdue deep link
     const validate = FixRequests.options.validateSearch;
     if (typeof validate !== 'function') throw new Error('Missing fix request search validator');
     const history = mountListRoute({
-        path: '/content/fix-requests/',
-        url: '/content/fix-requests?ownerReported=yes&overdue=true&page=2',
+        path: '/pendientes/arreglos/',
+        url: '/pendientes/arreglos?ownerReported=yes&overdue=true&page=2',
         component: FixRequests.options.component,
         validateSearch: (search) =>
             validate({ ...search, __TSearchSchemaInput__: 'TSearchSchemaInput' })

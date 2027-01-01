@@ -55,7 +55,7 @@ async function insertApplyingVersion(input: {
     readonly now: Date;
 }): Promise<PublishedDecrease> {
     const { tx, agreementId, actor, terms, now } = input;
-    const { versions, active } = await lockAgreementForDecrease({ tx, agreementId, terms });
+    const { versions, active } = await lockAgreementForDecrease({ tx, agreementId, terms, actor });
     // `publishAgreementVersion` sends a MANUAL decrease to its own single transaction.
     if (terms.paymentMethod === 'MANUAL')
         throw new Error('A MANUAL decrease is published by publishManualAgreementDecrease');

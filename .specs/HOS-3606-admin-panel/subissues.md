@@ -792,3 +792,4 @@ Generado desde Linear el 26/12/2026. El estado vive en Linear, no acá.
 | HOS-4597 | F8.28: El CI frena un UUID crudo nuevo en el panel | MVP | 3 | F8.1 |
 | HOS-4602 | F8.29: Todo diálogo de confirmación declara sobre quién actúa | MVP | 3 | F8.2, F8.5, F8.7, F8.8, F8.10, F8.15 |
 | HOS-4601 | F8.30: Las pantallas que faltaba revisar tampoco muestran UUID | MVP | 3 | F8.1 |
+| HOS-4608 | F8.31: Operar una devolución por ID dice siempre de quién es | MVP | 2 | F8.5 |

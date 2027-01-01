@@ -250,5 +250,15 @@ export const ENTITY_REF_FINDERS: Readonly<Record<EntityRefType, Finder>> = {
                 ]),
                 status: 'ok' as const
             }))
+        ),
+    plan: async (input) =>
+        Promise.all(
+            (await entityRefModel.findPlans(input)).map(async (row) => ({
+                type: 'plan' as const,
+                id: row.id,
+                name: await describeEntityRefPlan(row),
+                context: entityRefContextOf([{ kind: 'vertical', value: row.vertical }]),
+                status: 'ok' as const
+            }))
         )
 };

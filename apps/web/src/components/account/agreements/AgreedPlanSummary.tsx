@@ -5,6 +5,7 @@ import { formatDate, formatPrice } from '@/lib/format-utils';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { PlanSummary, StatusPill } from '../ui';
 import styles from './AgreedPlanCard.module.css';
+import { AgreementTerms } from './AgreementTerms';
 
 /** Read-only agreement contents, shared by all account card states. */
 export function AgreedPlanSummary({
@@ -51,44 +52,11 @@ export function AgreedPlanSummary({
                 scope={`${t(`billing.common.${entry.version.cycle}`)} · ${t(`billing.agreements.summary.${entry.version.paymentMethod}`)}`}
             >
                 <div className={styles.blocks}>
-                    <ul className={styles.lines}>
-                        {entry.version.lines.map((line) => (
-                            <li key={line.vertical}>
-                                <strong>
-                                    {t(
-                                        resolveMySubscriptionVerticalLabelKey({
-                                            vertical: line.vertical
-                                        })
-                                    )}
-                                    : {line.planName}
-                                </strong>
-                                {line.complements.length > 0 && (
-                                    <>
-                                        <p>{t('billing.agreements.terms.complements')}</p>
-                                        <ul className={styles.list}>
-                                            {line.complements.map((item) => (
-                                                <li key={item.slug}>
-                                                    {item.name}
-                                                    {item.quantity > 1 ? ` × ${item.quantity}` : ''}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                    {entry.version.items.length > 0 && (
-                        <div className={styles.details}>
-                            <h4>{t('billing.agreements.terms.items')}</h4>
-                            <ul className={styles.list}>
-                                {entry.version.items.map((item, index) => (
-                                    // biome-ignore lint/suspicious/noArrayIndexKey: Immutable version items have no IDs and may repeat; order is part of the saved terms.
-                                    <li key={`${index}-${item}`}>{item}</li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
+                    <AgreementTerms
+                        lines={entry.version.lines}
+                        items={entry.version.items}
+                        locale={locale}
+                    />
                     {entry.pendingVersion && (
                         <p>
                             {t('billing.agreements.card.PENDING_PRICE')}:{' '}

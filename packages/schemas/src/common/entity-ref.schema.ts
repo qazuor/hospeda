@@ -31,7 +31,8 @@ export const EntityRefTypeSchema = z.enum([
     'addonInstance',
     'payment',
     'manualPayment',
-    'refund'
+    'refund',
+    'plan'
 ]);
 /** One type of {@link EntityRefTypeSchema}. */
 export type EntityRefType = z.infer<typeof EntityRefTypeSchema>;

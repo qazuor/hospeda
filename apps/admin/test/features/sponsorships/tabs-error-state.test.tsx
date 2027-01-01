@@ -9,6 +9,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { createTestQueryClient } from '../../helpers/create-test-query-client';
+import { entityRefFixture } from '../../helpers/entity-ref-fixture';
 
 const { queryMocks, router } = vi.hoisted(() => {
     const makeQuery = (): {
@@ -133,7 +134,10 @@ describe.each([
                 {
                     id: 'row-1',
                     lifecycleState: 'ACTIVE',
-                    sponsorshipStatus: 'ACTIVE'
+                    sponsorshipStatus: 'ACTIVE',
+                    sponsor: entityRefFixture(),
+                    target: entityRefFixture({ type: 'event', name: 'Fiesta de la Playa' }),
+                    level: { name: 'Oro', tier: 'gold' }
                 }
             ],
             pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 }

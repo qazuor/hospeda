@@ -86,6 +86,7 @@ export function useCreatePromoCodeMutation() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: promoCodesQueryKey })
     });
 }
@@ -105,6 +106,7 @@ export function useClosePromoCodeMutation() {
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: promoCodesQueryKey })
     });
 }

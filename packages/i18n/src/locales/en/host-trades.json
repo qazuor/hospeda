@@ -294,11 +294,14 @@
     "moderation": {
         "title": "Provider moderation",
         "subtitle": "Two queues with different meanings: a pending reply blocks a provider, a pending review blocks nobody.",
+        "provider": "Provider",
         "replies": {
             "title": "Pending answers",
             "help": "A provider cannot answer a complaint about their own business until this is approved. This queue comes first.",
             "empty": "No answers are waiting for review.",
-            "onReview": "Answers review {{id}}",
+            "answered": "Review being answered",
+            "author": "Wrote the answer",
+            "reviewDeleted": "This review is deleted.",
             "editedAfterReply": "The host edited their review after this answer."
         },
         "reviews": {
@@ -307,7 +310,9 @@
             "empty": "No reviews to look at.",
             "benefitYes": "Honoured the benefit",
             "benefitNo": "Did NOT honour the benefit",
-            "noContent": "No written comment."
+            "noContent": "No written comment.",
+            "author": "Wrote the review",
+            "rating": "Rating: {{rating}} out of 5"
         },
         "filters": {
             "stateLabel": "Moderation state",

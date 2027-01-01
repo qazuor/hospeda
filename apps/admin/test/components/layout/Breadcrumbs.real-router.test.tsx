@@ -194,10 +194,12 @@ describe('no real route falls back to the raw segment (HOS-4241)', () => {
                 );
             }
         }
-        // `/platform` is shared by several sections: it follows the screen —
-        // the location duplicates page reads «Pendientes», never «Clientes y cobros».
-        const shared = getLabelForPath('/platform', undefined, '/platform/location-duplicates');
-        expect(shared).toEqual({ type: 'text', value: 'Pendientes' });
+        const section = getLabelForPath(
+            '/pendientes',
+            undefined,
+            '/pendientes/direcciones-repetidas'
+        );
+        expect(section).toEqual({ type: 'text', value: 'Bandeja' });
         expect(failures).toEqual([]);
     });
 
@@ -214,8 +216,8 @@ describe('no real route falls back to the raw segment (HOS-4241)', () => {
             '/clientes/suscripciones/:param/pause'
         );
         expect(addressPatternOf('pendientes/index.tsx')).toBe('/pendientes');
-        expect(collectRouteFiles(join(ROUTES_ROOT, 'ai'), 'ai/')).toContain(
-            'ai/whatsapp-link-reviews/index.tsx'
+        expect(collectRouteFiles(join(ROUTES_ROOT, 'pendientes'), 'pendientes/')).toContain(
+            'pendientes/vinculos-whatsapp/index.tsx'
         );
         expect(addressPatternOf('clientes/usuarios/$id_.edit.tsx')).toBe(
             '/clientes/usuarios/:param/edit'

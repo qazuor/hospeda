@@ -2178,16 +2178,22 @@
             "avgTempMaxC": {
                 "int": "A temperatura máxima deve ser um número inteiro",
                 "max": "A temperatura máxima não pode exceder {{max}}°C",
-                "min": "A temperatura máxima não pode ser inferior a {{min}}°C"
+                "min": "A temperatura máxima não pode ser inferior a {{min}}°C",
+                "required": "Informe a temperatura máxima"
             },
             "avgTempMinC": {
                 "int": "A temperatura mínima deve ser um número inteiro",
                 "max": "A temperatura mínima não pode exceder {{max}}°C",
-                "min": "A temperatura mínima não pode ser inferior a {{min}}°C"
+                "min": "A temperatura mínima não pode ser inferior a {{min}}°C",
+                "required": "Informe a temperatura mínima"
             },
             "bestMonths": {
                 "max": "Os meses recomendados não podem exceder {{max}} caracteres",
-                "min": "Os meses recomendados devem ter pelo menos {{min}} caracteres"
+                "min": "Os meses recomendados devem ter pelo menos {{min}} caracteres",
+                "required": "Escolha o primeiro e o último mês"
+            },
+            "bestSeason": {
+                "required": "Escolha a melhor estação ou apague os outros dados do clima"
             },
             "rainfallMm": {
                 "int": "A precipitação deve ser um número inteiro",

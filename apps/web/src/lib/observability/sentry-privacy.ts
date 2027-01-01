@@ -168,7 +168,7 @@ export function scrubSentrySpan<T extends ScrubbableSpan>(span: T): T {
  * `window.location.assign`), and form inputs are masked everywhere.
  */
 const REPLAY_EXCLUDED_PATH =
-    /^\/(?:es|en|pt)\/(?:estadisticas|newsletter\/confirma-tu-email|auth)(?:\/|$)/;
+    /^\/(?:es|en|pt)\/(?:acuerdo|estadisticas|newsletter\/confirma-tu-email|auth)(?:\/|$)/;
 
 /**
  * True when session replay must not run on `pathname`. Replay stores every URL it

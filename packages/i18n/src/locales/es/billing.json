@@ -1386,7 +1386,9 @@
             "valid": "Este es tu plan acordado con Hospeda",
             "manualPaymentDue": "Pagá la primera cuota para activar tu acuerdo",
             "noLongerValid": "Este enlace ya no está disponible. Contactá a Hospeda.",
-            "blocked": "Por ahora no se puede autorizar este acuerdo. Contactá a Hospeda."
+            "blocked": "Por ahora no se puede autorizar este acuerdo. Contactá a Hospeda.",
+            "expires": "Este enlace vence el {{date}}.",
+            "readFailed": "No pudimos consultar tu acuerdo. Probá de nuevo en unos minutos."
         },
         "checkout": {
             "authorize": "Autorizar",

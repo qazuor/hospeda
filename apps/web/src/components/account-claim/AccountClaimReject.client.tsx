@@ -26,8 +26,20 @@ export interface AccountClaimRejectProps {
 export function AccountClaimReject({ locale }: AccountClaimRejectProps) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
     const token = useClaimToken();
-    const [state, setState] = useState<'ask' | 'busy' | 'removed' | 'kept' | 'invalid' | 'error'>(
-        'ask'
+    const [state, setState] = useState<
+        'ask' | 'busy' | 'removed' | 'kept' | 'agreement' | 'invalid' | 'error'
+    >('ask');
+
+    const contact = (
+        <div className={styles.actions}>
+            <GradientButton
+                as="a"
+                href={buildUrl({ locale, path: 'contacto' })}
+                label={t('account.claim.contact')}
+                variant="primary"
+                shape="rounded"
+            />
+        </div>
     );
 
     if (token === null || state === 'invalid') {
@@ -37,15 +49,7 @@ export function AccountClaimReject({ locale }: AccountClaimRejectProps) {
                 title={t('account.claim.invalid.title')}
                 text={t('account.claim.reject.invalid')}
             >
-                <div className={styles.actions}>
-                    <GradientButton
-                        as="a"
-                        href={buildUrl({ locale, path: 'contacto' })}
-                        label={t('account.claim.contact')}
-                        variant="primary"
-                        shape="rounded"
-                    />
-                </div>
+                {contact}
             </ClaimMessage>
         );
     }
@@ -69,11 +73,26 @@ export function AccountClaimReject({ locale }: AccountClaimRejectProps) {
         );
     }
 
+    // The account stays, with its listings and its agreement; the emailed link keeps working.
+    if (state === 'agreement') {
+        return (
+            <ClaimMessage
+                tone="warning"
+                title={t('account.claim.reject.agreementTitle')}
+                text={t('account.claim.reject.agreementText')}
+            >
+                {contact}
+            </ClaimMessage>
+        );
+    }
+
     const remove = async (): Promise<void> => {
         if (!token || state === 'busy') return;
         setState('busy');
         const result = await accountClaimApi.reject({ token });
         if (result.ok) setState('removed');
+        else if (result.error.status === 409 && result.error.reason === 'ACCOUNT_HAS_AGREEMENT')
+            setState('agreement');
         else setState(result.error.status === 404 ? 'invalid' : 'error');
     };
 

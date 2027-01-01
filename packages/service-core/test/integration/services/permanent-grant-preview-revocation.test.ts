@@ -1,4 +1,10 @@
-import { addonInstances, eq, permanentGrants, subscriptions } from '@repo/db';
+import {
+    addonInstances,
+    eq,
+    permanentGrants,
+    permanentGrantVerticals,
+    subscriptions
+} from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { applyA5 } from '../../../src/services/billing/addon/addon-instance-a5.js';
 import { previewPermanentGrantRevocation } from '../../../src/services/billing/grant/permanent-grant-preview.js';
@@ -64,6 +70,7 @@ describe('AC:B13a:6 (support) — revocation preview', () => {
         );
         expect(preview).toMatchObject({
             permanentGrantId: s.grant.permanentGrantId,
+            beneficiaryUserId: s.userId,
             verticalsLosingService: [s.vertical],
             trialReturns: false,
             oldDebitResumes: false
@@ -74,6 +81,21 @@ describe('AC:B13a:6 (support) — revocation preview', () => {
                 addonName: expect.any(String)
             }
         ]);
+        const [anchor] = await db()
+            .select({ planId: permanentGrantVerticals.planId })
+            .from(permanentGrantVerticals)
+            .where(eq(permanentGrantVerticals.permanentGrantId, s.grant.permanentGrantId));
+        expect(preview.planIds).toEqual([anchor?.planId]);
+        const complementStatus = async () =>
+            (
+                await db()
+                    .select({ status: subscriptions.status })
+                    .from(subscriptions)
+                    .where(eq(subscriptions.id, s.addon?.complementId as string))
+            )[0]?.status;
+        // The grant cancelled the complement when it titled the addon: nothing is left to stop.
+        expect(await complementStatus()).toBe('CANCELLED');
+        expect(preview.stoppedSubscriptionIds).toEqual([]);
         const [grantBefore] = await db()
             .select({ revokedAt: permanentGrants.revokedAt })
             .from(permanentGrants)

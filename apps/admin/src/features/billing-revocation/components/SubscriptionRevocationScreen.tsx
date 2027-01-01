@@ -23,6 +23,7 @@
 
 import { AlertCircleIcon, LoaderIcon } from '@repo/icons';
 import {
+    type EntityRef,
     PermissionEnum,
     SubscriptionRevocationParamsSchema,
     type SubscriptionRevocationResponse
@@ -67,10 +68,11 @@ const FORBIDDEN_STATUS = 403;
 /** Longest note the act accepts. */
 const NOTE_MAX_LENGTH = 2000;
 
-/** A successful act and the currency of the payment it refunded. */
+/** A successful act, and the currency and name of the payment it refunded. */
 interface RevocationOutcome {
     readonly result: SubscriptionRevocationResponse;
     readonly currency: string | null;
+    readonly payment: EntityRef;
 }
 
 /** Props for {@link SubscriptionRevocationScreen}. RO-RO pattern. */
@@ -132,6 +134,7 @@ function RevocationBody({ subscriptionId }: SubscriptionRevocationScreenProps) {
             <RevocationResultDetails
                 result={outcome.result}
                 currency={outcome.currency}
+                payment={outcome.payment}
             />
         );
     }
@@ -153,7 +156,11 @@ function RevocationBody({ subscriptionId }: SubscriptionRevocationScreenProps) {
                     ? { subscriptionId, expectedPaymentId: current.payment.id, note: trimmedNote }
                     : { subscriptionId, expectedPaymentId: current.payment.id }
             );
-            setOutcome({ result, currency: current.payment.currency });
+            setOutcome({
+                result,
+                currency: current.payment.currency,
+                payment: current.payment.ref
+            });
             addToast({
                 title: t('admin-billing.subscriptionRevocation.successTitle'),
                 message: t('admin-billing.subscriptionRevocation.result.title'),

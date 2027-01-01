@@ -21,7 +21,12 @@
  * providers. The API refuses to sum them and so does this.
  */
 
-import type { HostTradeReviewAdmin, HostTradeReviewReplyAdmin } from '@repo/schemas';
+import type {
+    HostTradeReviewAdmin,
+    HostTradeReviewAdminListItem,
+    HostTradeReviewReplyAdmin,
+    HostTradeReviewReplyAdminListItem
+} from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
 
@@ -146,9 +151,9 @@ function buildQuery(filters: object): string {
 
 async function fetchReviews(
     filters: HostTradeReviewFilters
-): Promise<AdminListResponse<HostTradeReviewAdmin>['data']> {
+): Promise<AdminListResponse<HostTradeReviewAdminListItem>['data']> {
     const query = buildQuery(filters);
-    const result = await fetchApi<AdminListResponse<HostTradeReviewAdmin>>({
+    const result = await fetchApi<AdminListResponse<HostTradeReviewAdminListItem>>({
         path: `/api/v1/admin/host-trades/reviews${query ? `?${query}` : ''}`
     });
     return result.data.data;
@@ -156,9 +161,9 @@ async function fetchReviews(
 
 async function fetchReplies(
     filters: HostTradeReplyFilters
-): Promise<AdminListResponse<HostTradeReviewReplyAdmin>['data']> {
+): Promise<AdminListResponse<HostTradeReviewReplyAdminListItem>['data']> {
     const query = buildQuery(filters);
-    const result = await fetchApi<AdminListResponse<HostTradeReviewReplyAdmin>>({
+    const result = await fetchApi<AdminListResponse<HostTradeReviewReplyAdminListItem>>({
         path: `/api/v1/admin/host-trades/replies${query ? `?${query}` : ''}`
     });
     return result.data.data;

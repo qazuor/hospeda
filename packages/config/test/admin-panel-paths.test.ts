@@ -47,10 +47,10 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
     it('should keep the current address of each screen', () => {
         expect(PATHS).toEqual({
             aiSettings: '/ia/ajustes',
-            allianceLeads: '/platform/alliance-leads',
+            allianceLeads: '/clientes/aliados/contactos',
             billingSettings: '/clientes/ajustes-de-cobro',
             cloudinaryUsage: '/plataforma/cloudinary',
-            partner: `/partners/${ID}`,
+            partner: `/clientes/aliados/${ID}`,
             pendingPhotos: '/pendientes/fotos',
             pendingReviews: '/pendientes/resenas',
             pendingVideos: '/pendientes/videos',
@@ -104,7 +104,7 @@ describe('buildAdminPanelUrl', () => {
     it('should not repeat the slash when the panel URL ends with one or more', () => {
         for (const adminUrl of [`${ADMIN_URL}/`, `${ADMIN_URL}//`])
             expect(buildAdminPanelUrl({ adminUrl, target: { screen: 'allianceLeads' } })).toBe(
-                `${ADMIN_URL}/platform/alliance-leads`
+                `${ADMIN_URL}/clientes/aliados/contactos`
             );
     });
 

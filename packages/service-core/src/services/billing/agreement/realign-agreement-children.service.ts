@@ -18,6 +18,7 @@ import { liftReconciliationMark } from '../reconciliation/lift-reconciliation-ma
 import { agreementNoPayer, agreementPayerStateUnsupported } from './agreement-errors';
 import { lockAgreementScopeWithCustomer } from './agreement-scope-lock';
 import { assertAgreementChildrenCanReturn } from './assert-agreement-children-can-return';
+import { assertAgreementStaffAccess, assertNotOwnAgreement } from './assert-agreement-staff-access';
 import { emitAgreementCoverageChanges } from './emit-agreement-coverage-changes';
 import {
     type AgreementSubscriptionState,
@@ -105,6 +106,10 @@ export async function realignAgreementChildren(
     input: RealignAgreementChildrenInput,
     ports: RealignAgreementChildrenPorts = {}
 ): Promise<RealignAgreementChildrenResult> {
+    assertAgreementStaffAccess({
+        actor: input.actor,
+        subject: { class: 'ACUERDO', payerSubscriptionId: null }
+    });
     const db = input.db ?? getDb();
     const now = input.now;
     const clock = { now: () => now };
@@ -116,6 +121,7 @@ export async function realignAgreementChildren(
             tx,
             agreementId: input.agreementId
         });
+        assertNotOwnAgreement({ actor: input.actor, customerUserId });
         const payer = await resolveAgreementPayer({ agreementId: input.agreementId, tx });
         if (!payer) throw agreementNoPayer();
         const [lockedPayer] = await tx

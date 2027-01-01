@@ -3,7 +3,7 @@ import type { PlanMigrationLaunchResponse, PlanMigrationPreview } from '@repo/sc
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 
-/** Confirms the previewed cohort and reports the persisted action 17 result. */
+/** Confirms the previewed cohort and reports the persisted action 17 result, naming its plans. */
 export function PlanMigrationConfirm({
     preview,
     pending,
@@ -33,8 +33,9 @@ export function PlanMigrationConfirm({
                     data-testid="plan-migration-result"
                     role="status"
                 >
-                    {tr('result', {
-                        id: result.planMigrationId,
+                    {tr(`result.${result.reason}`, {
+                        source: preview.source.name,
+                        target: preview.target.name,
                         rows: result.rows.length,
                         excluded: result.excluded.length
                     })}

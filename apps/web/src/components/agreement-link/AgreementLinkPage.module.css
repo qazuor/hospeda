@@ -1,0 +1,41 @@
+.card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    inline-size: 100%;
+    max-inline-size: 40rem;
+    min-inline-size: 0;
+    margin-inline: auto;
+    padding: var(--space-6) var(--space-4);
+    overflow-wrap: anywhere;
+    color: var(--core-foreground);
+}
+
+.heading,
+.name,
+.price,
+.note,
+.card p {
+    margin: 0;
+}
+
+.heading {
+    font-family: var(--font-heading);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    inline-size: 100%;
+}
+
+.price {
+    font: var(--app-card-title);
+}
+
+.price span,
+.note {
+    color: var(--core-muted-foreground);
+}

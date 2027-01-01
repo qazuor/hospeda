@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { Route } from '@/routes/_authed/platform/location-exception-requests/index';
+import { Route } from '@/routes/_authed/pendientes/excepciones-de-ubicacion/index';
 import { mountListRoute } from '../features/mount-list-route';
 
 vi.unmock('@tanstack/react-router');
@@ -17,7 +17,7 @@ vi.mock('@/components/layout/SidebarPageLayout', () => ({
     SidebarPageLayout: ({ children }: { children: ReactNode }) => <div>{children}</div>
 }));
 
-const PATH = '/platform/location-exception-requests';
+const PATH = '/pendientes/excepciones-de-ubicacion';
 const tab = (vertical: string) =>
     screen.findByRole('button', {
         name: `admin-pages.locationExceptionRequests.verticals.${vertical}`

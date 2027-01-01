@@ -32,11 +32,15 @@ const RENAMED = [
     ],
     ['routes/_authed/clientes/promociones.tsx', '/clientes/promociones', 'Promociones'],
     [
-        'routes/_authed/platform/partner-applications/index.tsx',
-        '/platform/partner-applications',
+        'routes/_authed/clientes/aliados/postulaciones/index.tsx',
+        '/clientes/aliados/postulaciones',
         'Postulaciones'
     ],
-    ['routes/_authed/content/partner-types/index.tsx', '/content/partner-types', 'Tipos de aliado'],
+    [
+        'routes/_authed/clientes/aliados/tipos/index.tsx',
+        '/clientes/aliados/tipos',
+        'Tipos de aliado'
+    ],
     [
         'routes/_authed/clientes/oficios/categorias/index.tsx',
         '/clientes/oficios/categorias',
@@ -46,7 +50,7 @@ const RENAMED = [
     ['routes/_authed/ia/ajustes.tsx', '/ia/ajustes', 'Ajustes'],
     [
         'features/alliance-leads/components/AllianceLeadInbox.tsx',
-        '/platform/alliance-leads',
+        '/clientes/aliados/contactos',
         'Contactos de aliados'
     ]
 ] as const;

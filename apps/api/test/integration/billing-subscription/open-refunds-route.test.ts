@@ -1,7 +1,7 @@
 /** Exact subscription scoping and ordering of open RF1 requests (AC:1711:10). */
-import { and, eq, getDb, idempotencyKeys, refunds } from '@repo/db';
+import { and, entityRefModel, eq, getDb, idempotencyKeys, refunds } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
@@ -75,6 +75,15 @@ async function seedRefund(input: {
     return row.id;
 }
 
+/** The reference that names the payment of a listed refund. */
+const paymentRef = ({ source, id }: { source: 'PAYMENT' | 'MANUAL_PAYMENT'; id: string }) =>
+    expect.objectContaining({
+        type: source === 'PAYMENT' ? 'payment' : 'manualPayment',
+        id,
+        status: 'ok',
+        context: expect.arrayContaining([expect.objectContaining({ kind: 'person' })])
+    });
+
 async function expectedItem(
     refundId: string,
     payment: { source: 'PAYMENT' | 'MANUAL_PAYMENT'; id: string }
@@ -91,7 +100,7 @@ async function expectedItem(
         status: 'REQUESTED',
         providerRejection: null,
         requestedAt: row.createdAt.toISOString(),
-        payment,
+        payment: { ...payment, ref: paymentRef(payment) },
         providerRefundWindow:
             payment.source === 'PAYMENT'
                 ? {
@@ -155,7 +164,11 @@ describe('TEST:1711:10 AC:1711:10 subscription open-refunds contents', () => {
                     status: 'REQUESTED',
                     providerRejection: null,
                     requestedAt: created.createdAt.toISOString(),
-                    payment: { source: 'PAYMENT', id: seeded.paymentId },
+                    payment: {
+                        source: 'PAYMENT',
+                        id: seeded.paymentId,
+                        ref: paymentRef({ source: 'PAYMENT', id: seeded.paymentId })
+                    },
                     providerRefundWindow: {
                         open: true,
                         closesAt: new Date(CHARGED_AT.getTime() + 180 * DAY_MS).toISOString()
@@ -319,6 +332,24 @@ describe('TEST:1711:10 AC:1711:10 subscription open-refunds contents', () => {
         expect((await secondResponse.json()).data).toEqual({
             items: [await expectedItem(secondOnly, { source: 'PAYMENT', id: second.paymentId })]
         });
+    });
+
+    it('names every payment with one query, and fails when the names cannot be read', async () => {
+        const seeded = await seedRevocable();
+        const other = await seedCreditedPayment({ subscriptionId: seeded.subscriptionId });
+        await seedRefund({ paymentId: seeded.paymentId, status: 'REQUESTED' });
+        await seedRefund({ paymentId: other, status: 'REQUESTED' });
+        const find = vi.spyOn(entityRefModel, 'findPayments');
+        try {
+            const response = await read(seeded.subscriptionId);
+            expect((await response.json()).data.items).toHaveLength(2);
+            expect(find).toHaveBeenCalledTimes(1);
+
+            find.mockRejectedValue(new Error('names unavailable'));
+            expect((await read(seeded.subscriptionId)).status).toBe(500);
+        } finally {
+            find.mockRestore();
+        }
     });
 
     it('AC:B6:7 reports a closed provider window for a payment from 181 days ago', async () => {

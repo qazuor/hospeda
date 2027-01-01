@@ -10,6 +10,7 @@ import { routeTree } from '@/routeTree.gen';
 import { alliesCases } from './moved-allies.fixtures';
 import { billingAndOperationsCases } from './moved-billing-ops.fixtures';
 import { communicationAndAiCases } from './moved-communication-ai.fixtures';
+import { pendingCases } from './moved-pending.fixtures';
 import { platformAndAccountCases } from './moved-platform-account.fixtures';
 import { subscriptionCases } from './moved-subscriptions.fixtures';
 import { userCases } from './moved-users.fixtures';
@@ -52,6 +53,12 @@ vi.mock('@/lib/auth-session', () => ({
 const listings = ['', '/new', '/$id', '/$id/edit', '/$id/gallery', '/$id/reviews', '/$id/seo'];
 const crud = ['', '/new', '/$id', '/$id/edit'];
 const families = [
+    [
+        'accommodations',
+        '/catalogo/alojamientos',
+        'aloj-list',
+        [...listings, '/$id/amenities', '/$id/faqs', '/$id/occupancy', '/$id/pricing']
+    ],
     ['venues', '/catalogo/comer-y-salir', 'venue-list', listings],
     ['destinations', '/catalogo/destinos', 'destinos-list', [...crud, '/$id/faqs', '/$id/seo']],
     ['content/accommodation-amenities', '/catalogo/amenidades', 'amenidades', crud],
@@ -107,7 +114,8 @@ const screenCases = [
     ...billingAndOperationsCases,
     ...alliesCases,
     ...subscriptionCases,
-    ...userCases
+    ...userCases,
+    ...pendingCases
 ];
 
 describe('screen route migration', () => {
