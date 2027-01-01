@@ -14,11 +14,14 @@ import {
     OwnerUnitVisibilitySchema,
     UnitDeletionResponseSchema,
     type UnitGroupPatchHttpBody,
+    type UnitNoun,
+    UnitNounHttpBodySchema,
     type UnitUpdateInput,
     type UnitVisibilityHttpBody
 } from '@repo/schemas';
 import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
+import { withTimeLimit } from '@/lib/api/time-limit';
 import { UnitWriteError } from '../utils/unit-write-error';
 import {
     invalidateAccommodationDetail,
@@ -94,7 +97,7 @@ export async function fetchAccommodationUnits({
         path: `/api/v1/admin/accommodations/${accommodationId}/units`,
         schema: OwnerUnitsSchema,
         route: '/api/v1/admin/accommodations/:id/units',
-        signal
+        signal: withTimeLimit({ signal })
     });
     return data;
 }
@@ -139,7 +142,8 @@ export function useUpdateUnitGroup({ accommodationId, reason }: UnitWriteOptions
                 headers: reasonHeaders(reason),
                 body: changes,
                 schema: OwnerUnitGroupSchema,
-                route: '/api/v1/admin/accommodations/:id/unit-groups/:groupId'
+                route: '/api/v1/admin/accommodations/:id/unit-groups/:groupId',
+                signal: withTimeLimit()
             });
             return data;
         },
@@ -167,7 +171,8 @@ export function useUpdateUnit({ accommodationId, reason }: UnitWriteOptions) {
                 headers: reasonHeaders(reason),
                 body: changes,
                 schema: OwnerUnitSchema,
-                route: '/api/v1/admin/accommodations/:id/units/:unitId'
+                route: '/api/v1/admin/accommodations/:id/units/:unitId',
+                signal: withTimeLimit()
             });
             return data;
         },
@@ -189,7 +194,8 @@ export function useUnitVisibility({ accommodationId, reason }: UnitWriteOptions)
                 headers: reasonHeaders(reason),
                 body,
                 schema: OwnerUnitVisibilitySchema,
-                route: '/api/v1/admin/accommodations/:id/units/visibility'
+                route: '/api/v1/admin/accommodations/:id/units/visibility',
+                signal: withTimeLimit()
             });
             return data;
         },
@@ -222,7 +228,8 @@ export function useDeleteUnit({ accommodationId, reason }: UnitWriteOptions) {
                 method: 'DELETE',
                 headers: reasonHeaders(reason),
                 schema: UnitDeletionResponseSchema,
-                route: '/api/v1/admin/accommodations/:id/units/:unitId'
+                route: '/api/v1/admin/accommodations/:id/units/:unitId',
+                signal: withTimeLimit()
             });
             return data;
         },
@@ -243,7 +250,31 @@ export function useDeleteUnitGroup({ accommodationId, reason }: UnitWriteOptions
                 method: 'DELETE',
                 headers: reasonHeaders(reason),
                 schema: UnitDeletionResponseSchema,
-                route: '/api/v1/admin/accommodations/:id/unit-groups/:groupId'
+                route: '/api/v1/admin/accommodations/:id/unit-groups/:groupId',
+                signal: withTimeLimit()
+            });
+            return data;
+        },
+        onSettled
+    });
+}
+
+/** Changes the word for the units of a complex or hotel. Repeating it changes nothing else. */
+export function useSetUnitNoun({ accommodationId, reason }: UnitWriteOptions) {
+    const onSettled = useRefreshUnits(accommodationId);
+    return useMutation({
+        meta: { errorNotice: 'silent' },
+        networkMode: 'always',
+        onMutate: requireConnection,
+        mutationFn: async (unitNoun: UnitNoun) => {
+            const { data } = await fetchApi({
+                path: `/api/v1/admin/accommodations/${accommodationId}/unit-noun`,
+                method: 'PUT',
+                headers: reasonHeaders(reason),
+                body: { unitNoun },
+                schema: UnitNounHttpBodySchema,
+                route: '/api/v1/admin/accommodations/:id/unit-noun',
+                signal: withTimeLimit()
             });
             return data;
         },

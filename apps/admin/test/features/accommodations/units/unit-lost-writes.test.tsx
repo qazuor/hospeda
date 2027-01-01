@@ -270,7 +270,11 @@ it('does not let a deletion on its way look cancelled', async () => {
     let finish: (response: Response) => void = () => undefined;
     vi.stubGlobal(
         'fetch',
-        vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)))
+        vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
+            init?.method && init.method !== 'GET'
+                ? new Promise<Response>((resolve) => (finish = resolve))
+                : ok(listed)
+        )
     );
     click('Eliminar Uno');
     submit('Eliminar');
@@ -292,7 +296,11 @@ it.each([
     let finish: (response: Response) => void = () => undefined;
     vi.stubGlobal(
         'fetch',
-        vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)))
+        vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
+            init?.method && init.method !== 'GET'
+                ? new Promise<Response>((resolve) => (finish = resolve))
+                : ok(listed)
+        )
     );
     click(name);
     type(label, value);

@@ -226,21 +226,24 @@ export function UnitGroupFormDialog({
                         </div>
                     ) : null}
                     <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => handleOpenChange(false)}
-                        >
-                            {t(`${PANEL}.cancel`)}
-                        </Button>
                         <form.Subscribe selector={(state) => state.isSubmitting}>
                             {(isSaving) => (
-                                <Button
-                                    type="submit"
-                                    disabled={isSaving || failure?.isStale === true}
-                                >
-                                    {t(`${PANEL}.${isSaving ? 'saving' : 'save'}`)}
-                                </Button>
+                                <>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={isSaving}
+                                        onClick={() => handleOpenChange(false)}
+                                    >
+                                        {t(`${PANEL}.cancel`)}
+                                    </Button>
+                                    <Button
+                                        type="submit"
+                                        disabled={isSaving || failure?.isStale === true}
+                                    >
+                                        {t(`${PANEL}.${isSaving ? 'saving' : 'save'}`)}
+                                    </Button>
+                                </>
                             )}
                         </form.Subscribe>
                     </DialogFooter>

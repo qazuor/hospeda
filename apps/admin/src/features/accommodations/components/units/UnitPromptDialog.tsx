@@ -113,23 +113,26 @@ export function UnitPromptDialog({
                         )}
                     </form.Field>
                     <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => handleOpenChange(false)}
-                        >
-                            {t('admin-pages.accommodations.units.form.cancel')}
-                        </Button>
                         <form.Subscribe selector={(state) => state.isSubmitting}>
                             {(isSaving) => (
-                                <Button
-                                    type="submit"
-                                    disabled={isSaving}
-                                >
-                                    {t(
-                                        `admin-pages.accommodations.units.form.${isSaving ? 'saving' : 'save'}`
-                                    )}
-                                </Button>
+                                <>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={isSaving}
+                                        onClick={() => handleOpenChange(false)}
+                                    >
+                                        {t('admin-pages.accommodations.units.form.cancel')}
+                                    </Button>
+                                    <Button
+                                        type="submit"
+                                        disabled={isSaving}
+                                    >
+                                        {t(
+                                            `admin-pages.accommodations.units.form.${isSaving ? 'saving' : 'save'}`
+                                        )}
+                                    </Button>
+                                </>
                             )}
                         </form.Subscribe>
                     </DialogFooter>

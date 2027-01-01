@@ -91,7 +91,13 @@ export function describeUnitError({
         extra: Partial<Omit<UnitFailure, 'message'>> = {}
     ): UnitFailure => ({ message, fieldErrors: {}, isStale: false, ...extra });
 
-    if (error instanceof UnitWriteError) return tell(t(`${ROOT}.${error.kind}`, error.params));
+    if (error instanceof UnitWriteError) {
+        const key =
+            error.kind === 'areaAlreadyCreated'
+                ? (`admin-pages.accommodations.commonAreas.errors.${error.kind}` as const)
+                : (`${ROOT}.${error.kind}` as const);
+        return tell(t(key, error.params));
+    }
     if (mayHaveHappened(error)) return tell(t(`${ROOT}.unconfirmed`));
 
     const refusal = readApiRefusal(error);
