@@ -52,6 +52,17 @@ export function classifyOutboxTemplate(input: { readonly template: string }): {
     return { emailClass: mapped ?? 'transactional' };
 }
 
+/**
+ * Thrown by a renderer when what the mail says stopped being true while it waited (HOS-55): the
+ * sender closes the row as suppressed, with no retry and no escalation.
+ */
+export class OutboxMailObsoleteError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'OutboxMailObsoleteError';
+    }
+}
+
 /** Facts the sender read about one outbox row before deciding. */
 export interface OutboxSuppressionFacts {
     /** Class of the row's template. */

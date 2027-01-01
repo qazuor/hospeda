@@ -35,7 +35,8 @@ import type { PreferenceService } from '../preference.service.js';
 import {
     classifyOutboxTemplate,
     evaluateOutboxSuppression,
-    type OutboxEmailClass
+    type OutboxEmailClass,
+    OutboxMailObsoleteError
 } from './email-outbox-suppression.js';
 
 /**
@@ -56,7 +57,8 @@ const OUTBOX_LAST_ERROR_MARKERS = {
     ACCOUNT_DELETED: 'suppressed:account_deleted',
     OPT_OUT: 'suppressed:opt_out',
     DAILY_CAP: 'suppressed:daily_cap',
-    RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted'
+    RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted',
+    OBSOLETE: 'suppressed:obsolete'
 } as const;
 
 export { OUTBOX_LAST_ERROR_MARKERS };
@@ -349,7 +351,8 @@ const SUPPRESSION_MARKER = {
     account_deleted: OUTBOX_LAST_ERROR_MARKERS.ACCOUNT_DELETED,
     opt_out: OUTBOX_LAST_ERROR_MARKERS.OPT_OUT,
     daily_cap: OUTBOX_LAST_ERROR_MARKERS.DAILY_CAP,
-    recipient_not_allowlisted: OUTBOX_LAST_ERROR_MARKERS.RECIPIENT_NOT_ALLOWLISTED
+    recipient_not_allowlisted: OUTBOX_LAST_ERROR_MARKERS.RECIPIENT_NOT_ALLOWLISTED,
+    obsolete: OUTBOX_LAST_ERROR_MARKERS.OBSOLETE
 } as const;
 
 /** Fails a suppressed row without counting an attempt, records it, and escalates when asked. */
@@ -396,7 +399,7 @@ async function sendRow(input: {
     const { deps, row, owner, now, emailClass } = input.ctx;
     let subject = row.template;
     let messageId: string;
-    let skipped = false;
+    let skipped: 'recipient_not_allowlisted' | 'obsolete' | null = null;
     try {
         const mail = await deps.render({ row });
         subject = mail.subject;
@@ -417,19 +420,22 @@ async function sendRow(input: {
         if (result.skipped) {
             // HOS-2751: the allowlist refused the recipient. A handled outcome: close the row
             // like any suppression (no attempt counted, no retry, no escalation).
-            skipped = true;
+            skipped = 'recipient_not_allowlisted';
             messageId = '';
         } else {
             messageId = result.messageId;
         }
     } catch (error) {
-        return handleSendFailure({ ctx: input.ctx, subject, error });
+        if (!(error instanceof OutboxMailObsoleteError))
+            return handleSendFailure({ ctx: input.ctx, subject, error });
+        skipped = 'obsolete';
+        messageId = '';
     }
 
     if (skipped) {
         const escalated = await suppressRow({
             ctx: input.ctx,
-            cause: 'recipient_not_allowlisted',
+            cause: skipped,
             escalate: false
         });
         return { outcome: 'suppressed', escalated };

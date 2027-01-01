@@ -7,6 +7,8 @@ export interface ListingRestitutionProps {
     readonly restoredNames: readonly string[];
     readonly notRestoredNames: readonly string[];
     readonly accountUrl: string;
+    /** Which kinds of listing the notice names: units come back in another order (HOS-55). */
+    readonly kinds?: 'COMMON' | 'UNITS' | 'BOTH';
 }
 
 /**
@@ -18,7 +20,8 @@ export interface ListingRestitutionProps {
 export function ListingRestitution({
     restoredNames,
     notRestoredNames,
-    accountUrl
+    accountUrl,
+    kinds = 'COMMON'
 }: ListingRestitutionProps) {
     return (
         <EmailLayout previewText="Tus fichas volvieron a publicarse">
@@ -29,9 +32,25 @@ export function ListingRestitution({
             {notRestoredNames.length > 0 ? (
                 <Text>Estas fichas no entraron: {notRestoredNames.join(', ')}.</Text>
             ) : null}
-            <Text>
-                Vuelven primero las fichas que publicaste más recientemente, hasta llenar el cupo.
-            </Text>
+            {kinds === 'COMMON' ? (
+                <Text>
+                    Vuelven primero las fichas que publicaste más recientemente, hasta llenar el
+                    cupo.
+                </Text>
+            ) : null}
+            {kinds === 'BOTH' ? (
+                <Text>
+                    Entre las fichas de un solo alojamiento, vuelven primero las que publicaste más
+                    recientemente, hasta llenar el cupo.
+                </Text>
+            ) : null}
+            {kinds === 'COMMON' ? null : (
+                <Text>
+                    En los complejos y hoteles, el cupo cuenta unidades: primero van las que
+                    elegiste, después las que no estaban guardadas y, entre ellas, las que
+                    publicaste hace más tiempo.
+                </Text>
+            )}
             {notRestoredNames.length > 0 ? (
                 <Text>Las fichas que no entraron siguen ahí: no se borra ninguna.</Text>
             ) : null}
