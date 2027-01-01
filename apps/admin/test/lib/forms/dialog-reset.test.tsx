@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { CreatePlanDialog } from '@/features/billing-plan-catalog/components/CreatePlanDialog';
 import { fetchApi } from '@/lib/api/client';
+import { ApiError } from '@/lib/errors';
 import { renderWithProviders } from '../../helpers/render-with-providers';
 
 vi.unmock('@/hooks/use-translations');
@@ -44,6 +45,53 @@ function setup() {
 
 beforeEach(() => {
     vi.mocked(fetchApi).mockReset();
+});
+
+it('announces both missing plan fields and focuses the first one', async () => {
+    const { open } = setup();
+    await open();
+    const save = screen.getByRole('button', { name: copy.createPlan.submit });
+    save.focus();
+    fireEvent.click(save);
+    expect(
+        await screen.findByText('Revisá los campos marcados: hay 2 para corregir.')
+    ).toBeVisible();
+    expect(slug()).toHaveFocus();
+    expect(name()).toHaveAttribute('aria-invalid', 'true');
+    expect(fetchApi).not.toHaveBeenCalled();
+});
+
+it('names a hidden API field and keeps the plan draft available for retry', async () => {
+    vi.mocked(fetchApi).mockRejectedValue(
+        new ApiError('Invalid', {
+            status: 400,
+            body: {
+                error: {
+                    code: 'VALIDATION_ERROR',
+                    messageKey: 'validationError.validation.failed',
+                    details: [
+                        {
+                            field: 'hiddenField',
+                            messageKey: 'zodError.whatsappLinkReview.reason.min',
+                            code: 'TOO_SMALL'
+                        }
+                    ]
+                }
+            }
+        })
+    );
+    const { user, open } = setup();
+    await open();
+    await user.type(slug(), 'new-plan');
+    await user.type(name(), 'New plan');
+    const save = screen.getByRole('button', { name: copy.createPlan.submit });
+    fireEvent.click(save);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+        'El dato "hiddenField" (no está en esta pantalla)'
+    );
+    expect(name()).toHaveValue('New plan');
+    expect(save).toBeEnabled();
+    expect(fetchApi).toHaveBeenCalledOnce();
 });
 
 it('keeps the draft when staying, then resets it after confirmed discard', async () => {

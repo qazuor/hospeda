@@ -5,30 +5,64 @@ import type {
     PlanVersionContentInput,
     PublishedPlanVersion
 } from '@repo/schemas';
-import { PlanVersionContentSchema } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { BillingCycleSchema, PlanVersionContentSchema } from '@repo/schemas';
+import { useId, useState } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
+import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import { usePreviewPlanVersion } from '../hooks/usePlanCatalog';
 import { type PlanVersionDraft, toContent, toDraft } from '../lib/plan-version-draft';
 import { PlanVersionCyclePrices } from './PlanVersionCyclePrices';
 import { PlanVersionKeyRows } from './PlanVersionKeyRows';
 import { PlanVersionReview } from './PlanVersionReview';
 
-/** Creates the form of a plan version. Its type is {@link PlanVersionFormApi}. */
-function usePlanVersionForm({
-    defaultValues,
-    onSubmit
-}: {
-    readonly defaultValues: PlanVersionDraft;
-    readonly onSubmit: (input: { readonly value: PlanVersionDraft }) => Promise<void>;
-}) {
-    return useForm({ defaultValues, onSubmit });
+function planVersionSchema({ priced }: { readonly priced: boolean }) {
+    const numberText = z
+        .string()
+        .trim()
+        .min(1, 'admin-billing.planCatalogEditor.errors.emptyRequiredNumber');
+    return z
+        .object({
+            rank: numberText,
+            trialDays: numberText,
+            graceDays: numberText,
+            sellable: z.boolean(),
+            allowsPause: z.boolean(),
+            inheritsTouristVip: z.boolean(),
+            cycles: z.array(BillingCycleSchema),
+            prices: z.partialRecord(BillingCycleSchema, z.string()),
+            entitlements: z.array(
+                z.object({
+                    rowId: z.string(),
+                    key: z.string(),
+                    planQuota: z.string(),
+                    trialQuota: z.string()
+                })
+            ),
+            limits: z.array(z.object({ rowId: z.string(), key: z.string(), value: z.string() }))
+        })
+        .superRefine((draft, ctx) => {
+            if (!priced || !draft.sellable) return;
+            const message = 'admin-billing.planCatalogEditor.errors.missingPrice';
+            if (draft.cycles.length === 0)
+                ctx.addIssue({ code: 'custom', path: ['cycles'], message });
+            for (const cycle of draft.cycles) {
+                if (!draft.prices[cycle]?.trim())
+                    ctx.addIssue({ code: 'custom', path: ['prices', cycle], message });
+            }
+        })
+        .transform(
+            (value): z.input<typeof PlanVersionContentSchema> =>
+                toContent({ draft: priced ? value : { ...value, prices: {} } })
+        )
+        .pipe(PlanVersionContentSchema);
 }
 
-type PlanVersionFormApi = ReturnType<typeof usePlanVersionForm>;
+type PlanVersionFormApi = ReturnType<
+    typeof useAppForm<PlanVersionDraft, PlanVersionContentInput>
+>['form'];
 
 /** Edits a plan version, previews the full payload, and hosts its review step. */
 export function PlanVersionForm({
@@ -50,55 +84,30 @@ export function PlanVersionForm({
         content: PlanVersionContentInput;
         confirmation: PlanPublicationConfirmation;
     } | null>(null);
-    const [error, setError] = useState<string | null>(null);
-    const form = usePlanVersionForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: planVersionSchema({ priced: plan.role === null }),
+        fieldPath: (path, values) => {
+            const index = /^prices(?:\[(\d+)\]|\.(\d+))\.amount$/.exec(path);
+            if (!index) return path;
+            const cycle = values.cycles.filter((item) => values.prices[item]?.trim())[
+                Number(index[1] ?? index[2])
+            ];
+            return cycle ? `prices.${cycle}` : path;
+        },
         defaultValues: initial,
-        onSubmit: async ({ value }) => {
-            setError(null);
-            // A plan that is never sold carries no prices, and the API rejects them.
-            const draft = plan.role === null ? value : { ...value, prices: {} };
-            const content = toContent({ draft });
-            const parsed = PlanVersionContentSchema.safeParse(content);
-            const emptyRequiredNumber = [value.rank, value.trialDays, value.graceDays].some(
-                (item) => !item.trim()
-            );
-            const missingPrice =
-                value.sellable &&
-                plan.role === null &&
-                (value.cycles.length === 0 ||
-                    value.cycles.some((cycle) => !value.prices[cycle]?.trim()));
-            if (missingPrice) {
-                setError(tr(`${root}errors.missingPrice`));
-                return;
+        resetOnSuccess: false,
+        onSave: async (content) => {
+            const confirmation = await preview.mutateAsync({ planId: plan.planId, content });
+            setReview({ content, confirmation });
+        },
+        onSaveError: ({ error: reason }) => {
+            if (isApiError(reason) && reason.status === 403) return tr(`${root}errors.forbidden`);
+            if (isApiError(reason) && (reason.status === 400 || reason.status === 409)) {
+                return tr(`${root}errors.rejected`, { message: reason.message });
             }
-            if (!parsed.success || emptyRequiredNumber) {
-                setError(
-                    tr(`${root}errors.invalid`, {
-                        message: parsed.success
-                            ? tr(`${root}errors.emptyRequiredNumber`)
-                            : (parsed.error.issues[0]?.message ?? '')
-                    })
-                );
-                return;
-            }
-            try {
-                const confirmation = await preview.mutateAsync({
-                    planId: plan.planId,
-                    content: parsed.data
-                });
-                setReview({ content: parsed.data, confirmation });
-            } catch (reason) {
-                setError(errorMessage(reason));
-            }
+            return tr(`${root}errors.generic`);
         }
     });
-    const errorMessage = (reason: unknown) => {
-        if (isApiError(reason) && reason.status === 403) return tr(`${root}errors.forbidden`);
-        if (isApiError(reason) && (reason.status === 400 || reason.status === 409)) {
-            return tr(`${root}errors.rejected`, { message: reason.message });
-        }
-        return tr(`${root}errors.generic`);
-    };
     return (
         <section
             data-testid={`plan-version-form-${plan.planId}`}
@@ -114,32 +123,30 @@ export function PlanVersionForm({
                     confirmation={review.confirmation}
                     onBack={() => {
                         setReview(null);
-                        setError(null);
                     }}
                     onPublished={onPublished}
                 />
             ) : (
                 <form
                     className="space-y-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        void form.handleSubmit();
-                    }}
+                    {...formProps}
                 >
                     <div className="grid gap-4 sm:grid-cols-2">
                         <FormNumberField
                             form={form}
+                            errors={errors}
                             name="rank"
                             label={tr(`${root}columns.rank`)}
                         />
                         <FormNumberField
                             form={form}
+                            errors={errors}
                             name="trialDays"
                             label={tr(`${root}columns.trialDays`)}
                         />
                         <FormNumberField
                             form={form}
+                            errors={errors}
                             name="graceDays"
                             label={tr(`${root}columns.graceDays`)}
                         />
@@ -147,16 +154,19 @@ export function PlanVersionForm({
                     <div className="flex flex-wrap gap-5">
                         <FormBooleanField
                             form={form}
+                            errors={errors}
                             name="sellable"
                             label={tr(`${root}columns.sellable`)}
                         />
                         <FormBooleanField
                             form={form}
+                            errors={errors}
                             name="allowsPause"
                             label={tr(`${root}columns.allowsPause`)}
                         />
                         <FormBooleanField
                             form={form}
+                            errors={errors}
                             name="inheritsTouristVip"
                             label={tr(`${root}columns.inheritsTouristVip`)}
                         />
@@ -169,6 +179,7 @@ export function PlanVersionForm({
                     >
                         {({ cycles, prices }) => (
                             <PlanVersionCyclePrices
+                                errors={errors}
                                 cycles={cycles}
                                 prices={prices}
                                 onCyclesChange={(next) => form.setFieldValue('cycles', next)}
@@ -189,7 +200,7 @@ export function PlanVersionForm({
                             />
                         )}
                     </form.Subscribe>
-                    {error ? <p role="alert">{error}</p> : null}
+                    <SubmitNotice {...noticeProps} />
                     <div className="flex gap-2">
                         <Button
                             type="button"
@@ -200,7 +211,7 @@ export function PlanVersionForm({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={preview.isPending}
+                            disabled={isSubmitting || preview.isPending}
                         >
                             {tr(`${root}form.review`)}
                         </Button>
@@ -213,24 +224,39 @@ export function PlanVersionForm({
 
 function FormNumberField({
     form,
+    errors,
     name,
     label
 }: {
     readonly form: PlanVersionFormApi;
+    readonly errors: Readonly<Record<string, string>>;
     readonly name: 'rank' | 'trialDays' | 'graceDays';
     readonly label: string;
 }) {
+    const id = useId();
     return (
         <form.Field name={name}>
             {(field) => (
-                <label className="space-y-1 text-sm">
+                <label
+                    htmlFor={id}
+                    className="space-y-1 text-sm"
+                >
                     {label}
-                    <input
-                        className="h-10 w-full rounded-md border bg-background px-3"
-                        type="number"
-                        value={field.state.value}
-                        onChange={(event) => field.handleChange(event.target.value)}
-                    />
+                    <FieldNotice
+                        name={field.name}
+                        errors={errors}
+                    >
+                        {(props) => (
+                            <input
+                                {...props}
+                                id={id}
+                                className="h-10 w-full rounded-md border bg-background px-3"
+                                type="number"
+                                value={field.state.value}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                            />
+                        )}
+                    </FieldNotice>
                 </label>
             )}
         </form.Field>
@@ -239,22 +265,37 @@ function FormNumberField({
 
 function FormBooleanField({
     form,
+    errors,
     name,
     label
 }: {
     readonly form: PlanVersionFormApi;
+    readonly errors: Readonly<Record<string, string>>;
     readonly name: 'sellable' | 'allowsPause' | 'inheritsTouristVip';
     readonly label: string;
 }) {
+    const id = useId();
     return (
         <form.Field name={name}>
             {(field) => (
-                <label className="flex items-center gap-2">
-                    <input
-                        type="checkbox"
-                        checked={field.state.value}
-                        onChange={(event) => field.handleChange(event.target.checked)}
-                    />
+                <label
+                    htmlFor={id}
+                    className="flex items-center gap-2"
+                >
+                    <FieldNotice
+                        name={field.name}
+                        errors={errors}
+                    >
+                        {(props) => (
+                            <input
+                                {...props}
+                                id={id}
+                                type="checkbox"
+                                checked={field.state.value}
+                                onChange={(event) => field.handleChange(event.target.checked)}
+                            />
+                        )}
+                    </FieldNotice>
                     {label}
                 </label>
             )}
