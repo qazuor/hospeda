@@ -2,11 +2,28 @@ import es from '@repo/i18n/locales/es/admin-billing.json';
 import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReferralsScreen } from '../ReferralsScreen';
 
 const state = vi.hoisted(() => ({ permissions: [] as string[] }));
 const fetchApi = vi.hoisted(() => vi.fn());
+vi.mock('@/components/entity-form/fields/entity-selects/NamedEntitySelectField', () => ({
+    NamedEntitySelectField: ({
+        onChange,
+        value
+    }: {
+        onChange: (id: string) => void;
+        value?: string;
+    }) => (
+        <button
+            type="button"
+            onClick={() => onChange(base.referrerUserId)}
+        >
+            {value ? 'host@example.test' : 'Elegir persona'}
+        </button>
+    )
+}));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: () => state.permissions }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ isLoading: false }) }));
@@ -92,8 +109,18 @@ function renderScreen() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
         <QueryClientProvider client={client}>
-            <ReferralsScreen />
+            <TestScreen />
         </QueryClientProvider>
+    );
+}
+
+function TestScreen() {
+    const [id, setId] = useState<string>();
+    return (
+        <ReferralsScreen
+            referrerUserId={id}
+            onReferrerChange={setId}
+        />
     );
 }
 
@@ -182,30 +209,25 @@ describe('HOS-3059 ReferralsScreen', () => {
         expect(dialog).toHaveTextContent('Reintentar premio');
     });
 
-    it('sends the status filter and only a well-formed referrer id to the list endpoint', async () => {
+    it('sends the status filter and selected referrer id to the list endpoint', async () => {
         renderScreen();
         await screen.findAllByTestId('referral-row');
         fireEvent.change(screen.getByTestId('referral-filter-status'), {
             target: { value: 'QUALIFIED' }
-        });
-        fireEvent.change(screen.getByTestId('referral-filter-referrer'), {
-            target: { value: 'not-a-uuid' }
         });
         await waitFor(() =>
             expect(fetchApi).toHaveBeenCalledWith(
                 expect.objectContaining({ path: expect.stringContaining('status=QUALIFIED') })
             )
         );
-        expect(screen.getByTestId('referral-filter-referrer-hint')).toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('UUID del usuario')).not.toBeInTheDocument();
         const lastList = fetchApi.mock.calls
             .map(([arg]) => arg.path as string)
             .filter((path) => !path.includes('/program'))
             .at(-1);
         expect(lastList).not.toContain('referrerUserId');
-        fireEvent.change(screen.getByTestId('referral-filter-referrer'), {
-            target: { value: base.referrerUserId }
-        });
-        expect(screen.queryByTestId('referral-filter-referrer-hint')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Elegir persona' }));
+        expect(screen.getByRole('button', { name: 'host@example.test' })).toBeInTheDocument();
         await waitFor(() =>
             expect(fetchApi).toHaveBeenCalledWith(
                 expect.objectContaining({

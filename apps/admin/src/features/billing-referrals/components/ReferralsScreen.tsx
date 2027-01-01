@@ -8,10 +8,11 @@ import {
 import { MARKET_TIMEZONE } from '@repo/utils';
 import { useEffect, useRef, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
+import { NamedEntitySelectField } from '@/components/entity-form/fields/entity-selects/NamedEntitySelectField';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/hooks/use-translations';
 import { useReferrals } from '../hooks/useReferrals';
@@ -23,7 +24,10 @@ import {
 import { ReferralVoidDialog, type ReferralVoidTarget } from './ReferralVoidDialog';
 
 const PAGE_SIZE = 20;
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+interface ReferrerFilterProps {
+    readonly referrerUserId?: string;
+    readonly onReferrerChange: (id: string | undefined) => void;
+}
 /** Statuses an admin can still void a referral from. */
 const VOIDABLE: readonly ReferralStatus[] = ['SIGNED_UP', 'QUALIFYING', 'QUALIFIED'];
 
@@ -31,7 +35,7 @@ const VOIDABLE: readonly ReferralStatus[] = ['SIGNED_UP', 'QUALIFYING', 'QUALIFI
  * Referral admin: program values, filtered list, void actions (HOS-3059) and the
  * two actions on a stuck reward, mark applied and retry (HOS-3105).
  */
-export function ReferralsScreen() {
+export function ReferralsScreen(filter: ReferrerFilterProps) {
     // Announces hydration with `data-hydrated`, same pattern as PromoCodesScreen (HOS-1889).
     const screenRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
@@ -46,7 +50,7 @@ export function ReferralsScreen() {
         >
             <PermissionGate permissions={[PermissionEnum.BILLING_MANAGE_REFERRALS]}>
                 <ReferralProgramCard />
-                <ReferralsBody />
+                <ReferralsBody {...filter} />
             </PermissionGate>
         </div>
     );
@@ -59,18 +63,13 @@ function formatDate(value: string, locale: string): string {
     }).format(new Date(value));
 }
 
-function ReferralsBody() {
+function ReferralsBody({ referrerUserId, onReferrerChange }: ReferrerFilterProps) {
     const { t, tPlural, locale } = useTranslations();
     const key = (value: string) => t(value as TranslationKey);
     const [page, setPage] = useState(1);
     const [status, setStatus] = useState<ReferralStatus | ''>('');
-    const [referrerInput, setReferrerInput] = useState('');
     const [voiding, setVoiding] = useState<ReferralVoidTarget | null>(null);
     const [resolving, setResolving] = useState<ReferralStuckRewardTarget | null>(null);
-    const referrerUserId = UUID_PATTERN.test(referrerInput.trim())
-        ? referrerInput.trim()
-        : undefined;
-    const referrerInvalid = referrerInput.trim() !== '' && referrerUserId === undefined;
     const query = useReferrals({
         page,
         pageSize: PAGE_SIZE,
@@ -111,32 +110,19 @@ function ReferralsBody() {
                         </select>
                     </div>
                     <div className="space-y-1">
-                        <Label htmlFor="referral-filter-referrer">
-                            {key('admin-billing.referrals.filters.referrer')}
-                        </Label>
-                        <Input
-                            id="referral-filter-referrer"
-                            data-testid="referral-filter-referrer"
-                            placeholder={key('admin-billing.referrals.filters.referrerPlaceholder')}
-                            value={referrerInput}
-                            onChange={(event) => {
-                                setReferrerInput(event.target.value);
+                        <NamedEntitySelectField
+                            kind="user"
+                            config={{
+                                id: 'referral-filter-referrer',
+                                type: FieldTypeEnum.USER_SELECT,
+                                label: key('admin-billing.referrals.filters.referrer')
+                            }}
+                            value={referrerUserId}
+                            onChange={(id) => {
+                                onReferrerChange(id);
                                 setPage(1);
                             }}
-                            aria-invalid={referrerInvalid}
-                            aria-describedby={
-                                referrerInvalid ? 'referral-filter-referrer-hint' : undefined
-                            }
                         />
-                        {referrerInvalid ? (
-                            <p
-                                id="referral-filter-referrer-hint"
-                                data-testid="referral-filter-referrer-hint"
-                                className="text-destructive text-xs"
-                            >
-                                {key('admin-billing.referrals.filters.referrerInvalid')}
-                            </p>
-                        ) : null}
                     </div>
                 </div>
                 {query.isLoading ? <p>{key('admin-billing.referrals.loading')}</p> : null}
@@ -190,16 +176,28 @@ function ReferralsBody() {
                                         t={key}
                                         tPlural={tPlural as (k: string, c: number) => string}
                                         onVoidReferral={() =>
-                                            setVoiding({ kind: 'referral', id: referral.id })
+                                            setVoiding({
+                                                kind: 'referral',
+                                                id: referral.id,
+                                                referrerEmail: referral.referrerEmail,
+                                                refereeEmail: referral.refereeEmail
+                                            })
                                         }
                                         onVoidReward={() =>
                                             referral.reward &&
-                                            setVoiding({ kind: 'reward', id: referral.reward.id })
+                                            setVoiding({
+                                                kind: 'reward',
+                                                id: referral.reward.id,
+                                                referrerEmail: referral.referrerEmail,
+                                                refereeEmail: referral.refereeEmail
+                                            })
                                         }
                                         onResolveStuck={(operation) =>
                                             referral.reward &&
                                             setResolving({
                                                 rewardId: referral.reward.id,
+                                                referrerEmail: referral.referrerEmail,
+                                                refereeEmail: referral.refereeEmail,
                                                 operation
                                             })
                                         }
@@ -279,8 +277,12 @@ function ReferralRow({
             data-referral-id={referral.id}
             className="border-b align-top"
         >
-            <td className="p-2">{referral.referrerEmail ?? referral.referrerUserId}</td>
-            <td className="p-2">{referral.refereeEmail ?? referral.refereeUserId}</td>
+            <td className="p-2">
+                {referral.referrerEmail ?? t('admin-billing.referrals.personUnavailable')}
+            </td>
+            <td className="p-2">
+                {referral.refereeEmail ?? t('admin-billing.referrals.personUnavailable')}
+            </td>
             <td className="p-2 font-medium">{referral.code}</td>
             <td className="p-2">
                 {t(`admin-billing.referrals.status.${referral.status}`)}
