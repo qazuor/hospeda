@@ -1,7 +1,7 @@
 ---
 id: agreed-plan
 title: "Tu plan acordado"
-summary: "Cómo autorizar, pagar y cancelar un plan acordado con Hospeda desde tu cuenta."
+summary: "Cómo responder, autorizar, pagar y cancelar un plan acordado con Hospeda desde tu cuenta."
 audiences:
   - host
   - venue
@@ -15,6 +15,7 @@ keywords:
   - "acuerdo"
   - "transferencia"
   - "autorizar"
+  - "propuesta"
 destinations:
   - kind: subscription
     label: "Suscripción"
@@ -37,15 +38,21 @@ Consultar los planes, complementos, importe y forma de pago de tu acuerdo en {{l
 ## Cómo se hace
 
 1. Buscá la tarjeta «Plan acordado» en la pestaña «Plan».
-2. Si pagás con tarjeta, revisá el correo de tu cuenta de Mercado Pago y tocá «Autorizar». Si ya empezaste, usá «Continuar en Mercado Pago». «Usar otro email de Mercado Pago» abre un campo vacío para cambiarlo.
-3. Si pagás por transferencia, seguí las instrucciones de «Cómo pagar» y la fecha que muestra la cuota. Tu plan empieza cuando nuestro equipo registra el primer pago.
-4. Para dar de baja el acuerdo completo, tocá «Cancelar acuerdo» y leé la fecha de finalización antes de confirmar. Se cancelan todos los planes incluidos.
+2. Si tenés una propuesta sin responder, elegí cómo seguir:
+   - «Aceptar propuesta» abre el pago con tarjeta o las instrucciones para transferir.
+   - «Quiero ajustar algo» le manda tu pedido a nuestro equipo. La propuesta sigue disponible.
+   - «Seguir sin acuerdo» te muestra qué dejás de tener incluido y cómo se cobra cada servicio por separado. Recién se aplica cuando confirmás.
+3. Si pagás con tarjeta, revisá el correo de tu cuenta de Mercado Pago y tocá «Autorizar». Si ya empezaste, usá «Continuar en Mercado Pago». «Usar otro email de Mercado Pago» abre un campo vacío para cambiarlo.
+4. Si pagás por transferencia, seguí las instrucciones de «Cómo pagar» y la fecha que muestra la cuota. Tu plan empieza cuando nuestro equipo registra el primer pago.
+5. Para dar de baja el acuerdo completo, tocá «Cancelar acuerdo» y leé la fecha de finalización antes de confirmar. Se cancelan todos los planes incluidos.
 
 ## Qué esperar
 
+Mientras no respondas la propuesta no podés publicar algo que todavía no tengas cubierto. Lo que ya publicaste y lo que ya pagás sigue igual.
+
 Cuando el acuerdo se activa, la tarjeta destaca una vez «Tu acuerdo está activo». Ahí ves lo que ya está publicado y un enlace para cargar o terminar lo que falte en cada categoría incluida.
 
-Si todavía no podés activar el acuerdo porque tenés otro plan vigente, la tarjeta lo avisa y te mandamos un correo cuando quede libre. Mientras ese plan siga vigente no se muestra cómo pagar. Cuando termina, hasta que activás el acuerdo no tenés sus beneficios ni días de gracia.
+Si todavía no podés activar el acuerdo porque tenés otro plan vigente, la tarjeta lo avisa y te mandamos un correo cuando quede libre. Con «Me interesa» le avisás a nuestro equipo, sin pagar nada. Mientras ese plan siga vigente no se muestra cómo pagar. Cuando termina, hasta que activás el acuerdo no tenés sus beneficios ni días de gracia.
 
 Si hay una cuota pendiente, la tarjeta indica hasta qué día podés pagar. Si el servicio está suspendido, vuelve cuando registramos el pago. Una cancelación programada muestra hasta cuándo sigue el servicio.
 
