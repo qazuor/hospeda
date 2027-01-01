@@ -1,6 +1,7 @@
 import { PermissionEnum } from '@repo/schemas';
 import { MARKET_TIMEZONE, startOfMarketDay } from '@repo/utils';
 import { Filter } from '@/components/screen-shell/Filter';
+import { InsightPagination } from '@/components/screen-shell/InsightPagination';
 import { QueryState } from '@/components/screen-shell/QueryState';
 import { ReadTable } from '@/components/screen-shell/ReadTable';
 import { ScreenShell } from '@/components/screen-shell/ScreenShell';
@@ -15,7 +16,6 @@ import {
     useUnpaid
 } from '../hooks/useUnpaid';
 import { InsightCustomer, insightLabel } from './InsightCustomer';
-import { InsightPagination } from './InsightPagination';
 import { useInsightFormatting } from './insight-format';
 
 const states = {

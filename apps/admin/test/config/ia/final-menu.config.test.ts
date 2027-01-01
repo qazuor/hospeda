@@ -122,6 +122,7 @@ const FINAL_SECTIONS: Readonly<
             ],
             ['Correos directos', 'Bajas', '/comunicacion/correos/bajas', ['DIRECT_EMAIL_VIEW']],
             [null, 'Avisos globales', '/comunicacion/avisos', ['MAINTENANCE_MODE_WRITE']],
+            [null, 'Correo saliente', '/comunicacion/correo-saliente', ['DIRECT_EMAIL_VIEW']],
             [
                 null,
                 'Vista previa de correos',

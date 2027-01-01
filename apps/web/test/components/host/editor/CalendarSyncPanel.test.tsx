@@ -410,6 +410,30 @@ describe('CalendarSyncPanel', () => {
         );
     });
 
+    // HOS-4609: disconnecting makes the synced days releasable, so the
+    // calendar behind the panel has to reload.
+    it('tells the calendar to reload after disconnecting', async () => {
+        mockStatus.mockResolvedValue({
+            ok: true,
+            data: { connections: [connectionRow({ provider: 'BOOKING' })] }
+        });
+        mockDisconnect.mockResolvedValue({ ok: true, data: { disconnected: true } });
+        const onSynced = vi.fn();
+        const user = userEvent.setup({ delay: null });
+
+        render(
+            <CalendarSyncPanel
+                locale="es"
+                accommodationId={ACC_ID}
+                onSynced={onSynced}
+            />
+        );
+        const bookingRow = within(await screen.findByTestId('calendar-provider-row-BOOKING'));
+        await user.click(bookingRow.getByText('Desconectar'));
+
+        await waitFor(() => expect(onSynced).toHaveBeenCalled());
+    });
+
     // HOS-1377: an iCal feed's export URL cannot be revoked by us, so the host
     // is told to rotate it; Google's grant is revoked server-side, so it is not.
     it('asks the host to regenerate the export link after disconnecting an iCal provider', async () => {

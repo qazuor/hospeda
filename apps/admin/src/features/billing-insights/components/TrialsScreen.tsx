@@ -1,6 +1,7 @@
 import { PermissionEnum, VerticalEnum } from '@repo/schemas';
 import { MARKET_TIMEZONE } from '@repo/utils';
 import { Filter } from '@/components/screen-shell/Filter';
+import { InsightPagination } from '@/components/screen-shell/InsightPagination';
 import { QueryState } from '@/components/screen-shell/QueryState';
 import { ReadTable } from '@/components/screen-shell/ReadTable';
 import { ScreenShell } from '@/components/screen-shell/ScreenShell';
@@ -15,7 +16,6 @@ import {
     useTrials
 } from '../hooks/useTrials';
 import { InsightCustomer } from './InsightCustomer';
-import { InsightPagination } from './InsightPagination';
 import { useInsightFormatting, useInsightVerticalLabel } from './insight-format';
 import { TrialConversionTable } from './TrialConversionTable';
 

@@ -8,8 +8,9 @@
  * The host marks days occupied with a "click start, click end" range
  * interaction (see `use-occupancy-selection.ts`) and applies the change via
  * the batch endpoint. Sync-sourced days (Google Calendar / Airbnb / Booking,
- * Phase 2/3) render as occupied with their origin but are never togglable
- * from this UI (US-3) — only `source=MANUAL` rows can be created/removed here.
+ * Phase 2/3) render as occupied with their origin and are not togglable while
+ * their calendar is connected (US-3); once it is disconnected they can be
+ * freed from the day cells and the event dialog (HOS-4609).
  *
  * Click-drag was considered and rejected: it requires tracking pointer
  * move across many small cells (fragile on touch), has no natural keyboard
@@ -70,7 +71,8 @@ export function CalendarSection({ locale, accommodationId }: CalendarSectionProp
         accommodationId,
         t,
         setOccupancyByDate: month.setOccupancyByDate,
-        reload: month.reload
+        reload: month.reload,
+        occupancyByDate: month.occupancyByDate
     });
     const { occupancyByDate } = month;
 
@@ -205,7 +207,13 @@ export function CalendarSection({ locale, accommodationId }: CalendarSectionProp
                         onNoteChange={selection.setNote}
                         isSubmitting={selection.isSubmitting}
                         submitError={selection.submitError}
-                        onBlock={() => void selection.handleApply(true)}
+                        onBlock={() => void selection.handleBlock()}
+                        isReleasing={selection.isReleasingSelection}
+                        onRelease={
+                            selection.releasableSources.length > 0
+                                ? () => void selection.handleReleaseSelection()
+                                : undefined
+                        }
                         onCancel={selection.handleCancelSelection}
                     />
                 )}
@@ -236,6 +244,7 @@ export function CalendarSection({ locale, accommodationId }: CalendarSectionProp
                                   startKey: viewingEvent.startKey,
                                   endKey: viewingEvent.endKey,
                                   title: viewingEvent.title,
+                                  isReleasable: viewingEvent.isReleasable,
                                   sourceLabel: t(
                                       `host.properties.editor.calendar.source.${sourceKeySuffix(viewingEvent.source)}`,
                                       sourceFallbackLabel(viewingEvent.source)
@@ -245,6 +254,9 @@ export function CalendarSection({ locale, accommodationId }: CalendarSectionProp
                     }
                     formatDateKey={formatOccupancyDateKey}
                     onClose={() => selection.setViewingEvent(null)}
+                    onRelease={() => void selection.handleRelease()}
+                    isReleasing={selection.releaseSubmitting}
+                    releaseError={selection.releaseError}
                 />
             </Section>
 

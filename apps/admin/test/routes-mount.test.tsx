@@ -19,6 +19,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from './helpers/render-with-providers';
 
 vi.mock('@tanstack/react-router', () => ({
+    stripSearchParams: vi.fn(),
     useRouter: () => ({
         navigate: vi.fn(),
         history: { push: vi.fn(), replace: vi.fn() }
@@ -78,6 +79,7 @@ const MODULES: ReadonlyArray<readonly [string, string | null]> = [
     ['clientes/pruebas', 'admin-billing.insights.trials.title'],
     ['clientes/pagos-manuales', 'admin-billing.insights.unpaid.title'],
     ['clientes/resumen', 'Resumen del negocio'],
+    ['comunicacion/correo-saliente', 'admin-pages.outgoingMail.title'],
     ['clientes/usuarios/$id_.edit', null],
     ['clientes/usuarios/$id_.permissions', null],
     ['clientes/usuarios/index', 'admin-entities.list.title'],

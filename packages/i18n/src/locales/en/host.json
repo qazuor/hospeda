@@ -602,6 +602,8 @@
                 "nextMonth": "Next month",
                 "statusFree": "Free",
                 "statusSelected": "Selected for blocking",
+                "reconnectedError": "That calendar is connected again, so those days were not freed.",
+                "statusSelectedRelease": "Selected to free",
                 "statusOccupied": "Occupied",
                 "statusCheckout": "Check-out",
                 "today": "Today",
@@ -643,7 +645,9 @@
                     "datesLabel": "Dates",
                     "dateRange": "{{from}} to {{to}}",
                     "untitled": "No title in the source calendar",
-                    "help": "This block came from a calendar you connected, so it cannot be edited here — the next sync would just recreate it. To free these days, delete or change the event in the source calendar, or disconnect that calendar."
+                    "help": "This block came from a calendar you connected, so it cannot be edited here — the next sync would just recreate it. To free these days, delete or change the event in the source calendar, or disconnect that calendar.",
+                    "helpDisconnected": "This block came from a calendar that is no longer connected. You can free these days here.",
+                    "releaseError": "We could not free these days. Please try again."
                 },
                 "legend": {
                     "title": "Legend",

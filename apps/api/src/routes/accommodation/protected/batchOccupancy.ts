@@ -16,7 +16,8 @@
 import {
     AccommodationIdSchema,
     AccommodationOccupancyBatchInputSchema,
-    AccommodationOccupancySchema,
+    type OccupancySourceEnum,
+    OwnerAccommodationOccupancySchema,
     VerticalEnum
 } from '@repo/schemas';
 import { batchToggleOccupancy } from '@repo/service-core';
@@ -27,15 +28,15 @@ import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 const BatchOccupancyResponseSchema = z.object({
-    occupancy: z.array(AccommodationOccupancySchema)
+    occupancy: z.array(OwnerAccommodationOccupancySchema)
 });
 
 /**
  * PATCH /api/v1/protected/accommodations/:id/occupancy/batch
  *
  * `isBlocked: true` idempotently upserts MANUAL rows for every date;
- * `isBlocked: false` deletes only the MANUAL rows for those dates (sync rows
- * are never removable here). Returns the post-operation state for exactly
+ * `isBlocked: false` deletes only the MANUAL rows, or the origins named in
+ * `sources` (synced ones only once their calendar is disconnected). Returns the post-operation state for exactly
  * the requested dates.
  */
 export const protectedBatchOccupancyRoute = createProtectedRoute({
@@ -51,7 +52,8 @@ export const protectedBatchOccupancyRoute = createProtectedRoute({
     summary: 'Batch block/unblock days on the occupancy calendar (owner)',
     description:
         'Toggles a set of dates blocked/unblocked. isBlocked=true idempotently upserts ' +
-        'source=MANUAL rows; isBlocked=false deletes only the MANUAL rows for those dates. ' +
+        'source=MANUAL rows; isBlocked=false deletes the MANUAL rows, or the origins ' +
+        'named in sources (synced ones only once their calendar is disconnected). ' +
         'Requires ACCOMMODATION_OCCUPANCY_MANAGE, ownership, and a live CAN_USE_CALENDAR ' +
         "entitlement on the accommodation owner's plan.",
     tags: ['Accommodations'],
@@ -67,15 +69,16 @@ export const protectedBatchOccupancyRoute = createProtectedRoute({
     ) => {
         const actor = getActorFromContext(ctx);
         const accommodationId = params.id as string;
-        const { dates, isBlocked, note } = body as {
+        const { dates, isBlocked, note, sources } = body as {
             dates: string[];
             isBlocked: boolean;
             note?: string | null;
+            sources?: OccupancySourceEnum[];
         };
 
         const occupancy = await batchToggleOccupancy({
             actor,
-            input: { accommodationId, dates, isBlocked, note }
+            input: { accommodationId, dates, isBlocked, note, sources }
         });
 
         return { occupancy };
