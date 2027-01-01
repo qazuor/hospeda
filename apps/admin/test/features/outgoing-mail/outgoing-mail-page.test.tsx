@@ -9,6 +9,9 @@ import { mailPage, mountMail, queuedMail } from './outgoing-mail-fixtures';
 vi.unmock('@tanstack/react-router');
 vi.unmock('@/hooks/use-translations');
 vi.mock('@/lib/api/client', () => ({ fetchApi: vi.fn() }));
+vi.mock('@/features/outgoing-mail/components/MailStatusSummary', () => ({
+    MailStatusSummary: () => null
+}));
 vi.mock('@/components/layout/SidebarPageLayout', () => ({
     SidebarPageLayout: ({ children }: { readonly children: React.ReactNode }) => children
 }));
