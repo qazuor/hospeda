@@ -49,6 +49,7 @@ import { fetchAccommodationFilterCatalog } from '@/lib/filters/accommodation-fil
 import { toAccommodationCardProps } from '@/lib/api/transforms';
 import { COMPLEX_FILTER_PARAM } from '@/lib/accommodation-listing-filters/listing-filter-params';
 import { parseAccommodationListingFilters } from '@/lib/accommodation-listing-filters/parse-listing-filters';
+import { buildUnitSearchFragment } from '@/lib/units/search-carryover';
 import { buildAccommodationPassthroughFilters } from '@/lib/accommodation-listing-filters/passthrough-filters';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -141,6 +142,8 @@ const {
 	poiIdRaw, poiSlugRaw, hasGeoRadius, checkIn, checkOut, adults,
 	childrenCount, hasPoiRadius, paginationParams
 } = parsedFilters;
+// HOS-55: what the card of a complex carries to its page, as a fragment.
+const unitSearch = buildUnitSearchFragment({ query: parsedFilters.apiQuery });
 
 // `distance` is only meaningful when the geo filter is active; degrade to the
 // default otherwise (the backend would silently drop it too).
@@ -485,7 +488,7 @@ const collectionPageUrl = `${siteOrigin}${canonicalPath}`;
 		<div class="acc-grid">
 			{cards.map((card, i) => (
 				<div data-reveal="up" data-stagger-index={Math.min(i, 6)} data-stagger-step="100">
-					<AccommodationCard data={card} locale={locale} />
+					<AccommodationCard data={card} locale={locale} unitSearch={unitSearch} />
 				</div>
 			))}
 		</div>
