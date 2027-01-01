@@ -25,7 +25,10 @@ vi.mock('@repo/db', async (importActual) => {
             findByAccommodation: findOccupancy,
             findByAccommodationAndRange: findOccupancy
         },
-        accommodationCalendarSyncModel: { findByAccommodationAndProvider: findCalendar }
+        accommodationCalendarSyncModel: {
+            findByAccommodationAndProvider: findCalendar,
+            findAllByAccommodation: vi.fn(async () => [])
+        }
     };
 });
 

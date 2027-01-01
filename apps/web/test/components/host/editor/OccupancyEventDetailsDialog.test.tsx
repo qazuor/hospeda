@@ -156,3 +156,21 @@ describe('OccupancyEventDetailsDialog', () => {
         expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     });
 });
+
+describe('OccupancyEventDetailsDialog, connected vs disconnected (HOS-4609)', () => {
+    it('offers no release for a connected calendar and keeps its help text', () => {
+        renderDialog();
+
+        expect(screen.queryByRole('button', { name: 'Liberar' })).not.toBeInTheDocument();
+        expect(screen.getByText(/desconectá ese calendario/)).toBeInTheDocument();
+    });
+
+    it('offers to free the event of a disconnected calendar', async () => {
+        const onRelease = vi.fn();
+        renderDialog({ event: { ...birthday, isReleasable: true }, onRelease });
+
+        expect(screen.getByText(/ya no está conectado/)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Liberar' }));
+        expect(onRelease).toHaveBeenCalledOnce();
+    });
+});

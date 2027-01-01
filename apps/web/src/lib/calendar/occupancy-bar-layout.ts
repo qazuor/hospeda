@@ -24,7 +24,7 @@
  * when both are absent (Airbnb/Booking feeds that expose no summary).
  */
 
-import type { AccommodationOccupancy } from '@repo/schemas';
+import type { OwnerAccommodationOccupancy } from '@repo/schemas';
 import { OccupancySourceEnum } from '@repo/schemas';
 import { type DateKey, parseDateKey, toDateKey } from './occupancy-calendar-grid';
 
@@ -46,6 +46,8 @@ export interface OccupancyEvent {
      * `null` for `MANUAL` blocks, whose last day is a real blocked day.
      */
     readonly checkoutKey: DateKey | null;
+    /** Synced from a calendar no longer connected: the host may free it (HOS-4609). */
+    readonly isReleasable: boolean;
 }
 
 /**
@@ -94,8 +96,8 @@ function buildEvent({
     first,
     last
 }: {
-    readonly first: AccommodationOccupancy;
-    readonly last: AccommodationOccupancy;
+    readonly first: OwnerAccommodationOccupancy;
+    readonly last: OwnerAccommodationOccupancy;
 }): OccupancyEvent {
     return {
         source: first.source,
@@ -103,6 +105,7 @@ function buildEvent({
         title: first.eventTitle ?? first.note,
         startKey: first.date,
         endKey: last.date,
+        isReleasable: first.isReleasable === true,
         checkoutKey: first.source === OccupancySourceEnum.MANUAL ? null : nextDayKey(last.date)
     };
 }
@@ -140,9 +143,9 @@ export function collectCheckoutKeys({
 export function buildOccupancyEvents({
     rows
 }: {
-    readonly rows: readonly AccommodationOccupancy[];
+    readonly rows: readonly OwnerAccommodationOccupancy[];
 }): readonly OccupancyEvent[] {
-    const groups = new Map<string, AccommodationOccupancy[]>();
+    const groups = new Map<string, OwnerAccommodationOccupancy[]>();
     for (const row of rows) {
         const groupKey = `${row.source}|${row.externalEventId ?? `m:${row.note ?? ''}`}`;
         const bucket = groups.get(groupKey);
