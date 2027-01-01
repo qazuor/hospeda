@@ -29,11 +29,16 @@ export function AgreementLinkAuthorize({
     const flow = useAgreementAuthorize({
         surface: 'link',
         ...(onAuthorized ? { redirect: onAuthorized } : {}),
-        authorize: () =>
-            agreementLinksApi.authorize({
+        authorize: async () => {
+            const result = await agreementLinksApi.authorize({
                 token: readToken(),
                 ...(!pending || replacing || flow.showEmail ? { payerEmail: email.trim() } : {})
-            })
+            });
+            // Before this form draws anything: the dead-link notice never sits next to the terms.
+            if (!result.ok && (result.error.status === 404 || result.error.status === 410))
+                onGone();
+            return result;
+        }
     });
     const showEmail = !pending || replacing || flow.showEmail;
     useEffect(() => {
@@ -42,9 +47,6 @@ export function AgreementLinkAuthorize({
     useEffect(() => {
         if (replacing) flow.emailInputRef.current?.focus();
     }, [replacing, flow.emailInputRef]);
-    useEffect(() => {
-        if (flow.error?.messageKey === 'billing.agreements.link.noLongerValid') onGone();
-    }, [flow.error, onGone]);
     const refused =
         flow.error?.kind === 'email_rejected'
             ? flow.error.messageKey.endsWith('payerSiteMismatch')

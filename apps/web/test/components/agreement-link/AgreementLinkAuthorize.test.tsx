@@ -150,6 +150,18 @@ describe('AgreementLinkAuthorize', () => {
         expect(screen.queryByText('Private terms')).toBeNull();
         expect(screen.queryByRole('button')).toBeNull();
     });
+    it('AC-4.12 reports a dead link before drawing its notice next to the terms', async () => {
+        authorize.mockResolvedValue({ ok: false, error: { status: 410, message: '' } });
+        const { onGone } = mount(true);
+        const notice = () => screen.queryByText(t('billing.agreements.link.noLongerValid'));
+        let drawnBefore: boolean | null = null;
+        onGone.mockImplementation(() => {
+            drawnBefore = notice() !== null;
+        });
+        press(true);
+        await waitFor(() => expect(onGone).toHaveBeenCalledTimes(1));
+        expect(drawnBefore).toBe(false);
+    });
     it.each([
         ['3', 3000],
         [undefined, 60000]
