@@ -1,4 +1,4 @@
-import { PermissionEnum } from '@repo/schemas';
+import { AgreementIssueLinkResponseSchema, PermissionEnum } from '@repo/schemas';
 import { issueAgreementLink, revokeAgreementLinksByStaff } from '@repo/service-core';
 import { z } from 'zod';
 import { readAgreementForStaff } from '../../../services/billing-agreement/agreement-customers.js';
@@ -35,11 +35,7 @@ export const adminIssueAgreementLinkRoute = createAdminRoute({
     requiredPermissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS],
     requestParams: { id: z.string().uuid() },
     requestBody: z.strictObject({ locale: z.enum(['es', 'en', 'pt']).optional() }),
-    responseSchema: z.strictObject({
-        url: z.string().url(),
-        expiresAt: z.string().datetime(),
-        locale: z.enum(['es', 'en', 'pt'])
-    }),
+    responseSchema: AgreementIssueLinkResponseSchema,
     handler: async (ctx, params, body) => {
         ctx.header('Cache-Control', 'private, no-store');
         const actor = getActorFromContext(ctx);

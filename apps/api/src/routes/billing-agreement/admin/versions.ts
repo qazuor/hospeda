@@ -1,5 +1,6 @@
 import {
     AdminAgreementPreviewResponseSchema,
+    AgreementVersionPublicationResponseSchema,
     AgreementVersionTermsSchema,
     PermissionEnum
 } from '@repo/schemas';
@@ -14,27 +15,6 @@ import { AuditEventType, auditLog } from '../../../utils/audit-logger.js';
 import { getClock } from '../../../utils/clock.js';
 import { createAdminRoute } from '../../../utils/route-factory.js';
 import { buildSelfCancellationPorts } from '../../billing-subscription/cancellation-ports.js';
-
-const publicationSchema = z.union([
-    z.strictObject({
-        versionId: z.uuid(),
-        changeKind: z.literal('INITIAL'),
-        applied: z.literal(true),
-        status: z.literal('OFFERED')
-    }),
-    z.strictObject({
-        versionId: z.uuid(),
-        changeKind: z.literal('DECREASE'),
-        applied: z.literal(true),
-        status: z.literal('ACTIVE')
-    }),
-    z.strictObject({
-        versionId: z.uuid(),
-        changeKind: z.literal('DECREASE'),
-        applied: z.literal(false),
-        status: z.literal('APPLYING')
-    })
-]);
 
 /** Preview a replacement using the same domain checks as publication, without writes. */
 export const adminPreviewAgreementVersionRoute = createAdminRoute({
@@ -66,11 +46,12 @@ export const adminPublishAgreementVersionRoute = createAdminRoute({
     tags: ['Billing'],
     summary: 'Publish agreement terms',
     description: 'Replaces a pending offer or decreases the price of an active agreement.',
-    successStatusCode: (result) => (publicationSchema.parse(result).applied ? 201 : 202),
+    successStatusCode: (result) =>
+        AgreementVersionPublicationResponseSchema.parse(result).applied ? 201 : 202,
     requiredPermissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS],
     requestParams: { id: z.uuid() },
     requestBody: AgreementVersionTermsSchema,
-    responseSchema: publicationSchema,
+    responseSchema: AgreementVersionPublicationResponseSchema,
     handler: async (ctx, params, body) => {
         ctx.header('Cache-Control', 'private, no-store');
         const actor = getActorFromContext(ctx);

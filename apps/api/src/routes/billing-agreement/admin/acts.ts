@@ -1,7 +1,11 @@
 import {
-    AdminSubscriptionStatusSchema,
+    AgreementAbandonResponseSchema,
+    AgreementApplyResponseSchema,
     AgreementEndInputSchema,
+    AgreementEndResponseSchema,
+    AgreementRealignResponseSchema,
     AgreementVersionApplyInputSchema,
+    AgreementWriteResponseSchema,
     PermissionEnum
 } from '@repo/schemas';
 import {
@@ -51,7 +55,7 @@ export const adminApplyAgreementVersionRoute = createAdminRoute({
     requestParams: { id: z.uuid(), versionId: z.uuid() },
     requestBody: AgreementVersionApplyInputSchema,
     requestBodyRequired: false,
-    responseSchema: z.strictObject({ versionId: z.uuid(), status: z.enum(['ACTIVE', 'APPLYING']) }),
+    responseSchema: AgreementApplyResponseSchema,
     handler: async (ctx, params, body) => {
         ctx.header('Cache-Control', 'private, no-store');
         const actor = getActorFromContext(ctx);
@@ -80,7 +84,7 @@ export const adminAbandonAgreementVersionRoute = createAdminRoute({
     successStatusCode: 200,
     requiredPermissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS],
     requestParams: { id: z.uuid(), versionId: z.uuid() },
-    responseSchema: z.strictObject({ versionId: z.uuid(), status: z.literal('FAILED') }),
+    responseSchema: AgreementAbandonResponseSchema,
     handler: async (ctx, params) => {
         ctx.header('Cache-Control', 'private, no-store');
         const actor = getActorFromContext(ctx);
@@ -104,7 +108,7 @@ export const adminWithdrawAgreementRoute = createAdminRoute({
     successStatusCode: 200,
     requiredPermissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS],
     requestParams: { id: z.uuid() },
-    responseSchema: z.strictObject({ agreementId: z.uuid(), versionId: z.uuid() }),
+    responseSchema: AgreementWriteResponseSchema,
     handler: async (ctx, params) => {
         ctx.header('Cache-Control', 'private, no-store');
         const actor = getActorFromContext(ctx);
@@ -129,7 +133,7 @@ export const adminEndAgreementRoute = createAdminRoute({
     requiredPermissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS],
     requestParams: { id: z.uuid() },
     requestBody: AgreementEndInputSchema,
-    responseSchema: z.strictObject({ serviceEndsAt: z.iso.datetime() }),
+    responseSchema: AgreementEndResponseSchema,
     handler: async (ctx, params, body) => {
         ctx.header('Cache-Control', 'private, no-store');
         const actor = getActorFromContext(ctx);
@@ -160,15 +164,7 @@ export const adminRealignAgreementChildrenRoute = createAdminRoute({
     successStatusCode: 200,
     requiredPermissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS],
     requestParams: { id: z.uuid() },
-    responseSchema: z.strictObject({
-        realigned: z.array(
-            z.strictObject({
-                childId: z.uuid(),
-                from: AdminSubscriptionStatusSchema,
-                to: AdminSubscriptionStatusSchema
-            })
-        )
-    }),
+    responseSchema: AgreementRealignResponseSchema,
     handler: async (ctx, params) => {
         ctx.header('Cache-Control', 'private, no-store');
         const actor = getActorFromContext(ctx);

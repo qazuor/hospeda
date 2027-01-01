@@ -2,6 +2,7 @@ import {
     AdminAgreementEligibilityResponseSchema,
     AdminAgreementPreviewResponseSchema,
     AgreementCreateRequestSchema,
+    AgreementWriteResponseSchema,
     PermissionEnum
 } from '@repo/schemas';
 import {
@@ -55,10 +56,7 @@ export const adminCreateAgreementRoute = createAdminRoute({
     description: 'Creates an agreement and its initial version.',
     requiredPermissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS],
     requestBody: AgreementCreateRequestSchema,
-    responseSchema: z.strictObject({
-        agreementId: z.string().uuid(),
-        versionId: z.string().uuid()
-    }),
+    responseSchema: AgreementWriteResponseSchema,
     handler: async (ctx, _params, body) => {
         ctx.header('Cache-Control', 'private, no-store');
         const actor = getActorFromContext(ctx);

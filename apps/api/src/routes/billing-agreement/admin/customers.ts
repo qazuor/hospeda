@@ -1,5 +1,6 @@
 import {
     AccountAccessEmailSchema,
+    AgreementClaimLinkResponseSchema,
     AgreementCustomerLookupResponseSchema,
     PermissionEnum
 } from '@repo/schemas';
@@ -44,7 +45,7 @@ export const adminAgreementCustomerClaimRoute = createAdminRoute({
     description: 'Sends the customer claim invitation at most once per quiet period.',
     requiredPermissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS],
     requestParams: { id: z.string().uuid() },
-    responseSchema: z.strictObject({ accepted: z.boolean() }),
+    responseSchema: AgreementClaimLinkResponseSchema,
     handler: async (ctx, params) => {
         ctx.header('Cache-Control', 'private, no-store');
         const actor = getActorFromContext(ctx);
