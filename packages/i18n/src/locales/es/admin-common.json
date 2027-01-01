@@ -110,7 +110,8 @@
     },
     "errors": {
         "errorLoading": "Error al cargar {{name}}",
-        "errorLoadingPage": "Error al cargar la página"
+        "errorLoadingPage": "Error al cargar la página",
+        "recordNotFound": "No encontramos esta ficha. Puede que la hayan borrado."
     },
     "errorBoundary": {
         "notFound": {

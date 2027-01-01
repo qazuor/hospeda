@@ -55,6 +55,7 @@ export function useChangeVenueBusinessLinesMutation() {
             });
             return response.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, variables) => {
             queryClient.invalidateQueries({ queryKey: venueQueryKeys.detail(variables.id) });
             queryClient.invalidateQueries({ queryKey: venueQueryKeys.lists() });

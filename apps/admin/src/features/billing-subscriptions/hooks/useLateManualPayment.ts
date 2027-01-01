@@ -196,6 +196,7 @@ export function useRegisterLateManualPayment({
             });
             return response.data.data;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: async () => {
             await refresh();
         },

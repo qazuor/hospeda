@@ -82,6 +82,7 @@ export function usePermanentGrant() {
                     body
                 })
             ).data.data,
+        meta: { errorNotice: 'silent' },
         onSuccess: (_result, body) => {
             client.invalidateQueries({ queryKey: previewKey(body) });
             client.invalidateQueries({ queryKey: liveKey(body.beneficiaryUserId) });
@@ -132,6 +133,7 @@ export function usePermanentGrantAnchor() {
                     body
                 })
             ).data.data,
+        meta: { errorNotice: 'silent' },
         onSuccess: (_result, { permanentGrantId, body, userId }) => {
             client.invalidateQueries({ queryKey: anchorPreviewKey(permanentGrantId, body) });
             client.invalidateQueries({ queryKey: liveKey(userId) });
@@ -178,6 +180,7 @@ export function usePermanentGrantRevocation() {
                     body: { reason: reason.trim() }
                 })
             ).data.data,
+        meta: { errorNotice: 'silent' },
         onSuccess: (_result, { permanentGrantId, userId }) => {
             client.invalidateQueries({ queryKey: revocationPreviewKey(permanentGrantId) });
             client.invalidateQueries({ queryKey: liveKey(userId) });

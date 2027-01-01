@@ -156,6 +156,7 @@ export function useContentMediaAdd(entity: ContentMediaEntity, entityId: string)
             }
             return media;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             queryClient.invalidateQueries({
                 queryKey: contentMediaQueryKeys.list(entity, entityId)
@@ -188,6 +189,7 @@ export function useContentMediaRemove(entity: ContentMediaEntity, entityId: stri
             });
             return mediaId;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             queryClient.invalidateQueries({
                 queryKey: contentMediaQueryKeys.list(entity, entityId)
@@ -229,6 +231,7 @@ export function useContentMediaSetFeatured(entity: ContentMediaEntity, entityId:
             }
             return media;
         },
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             queryClient.invalidateQueries({
                 queryKey: contentMediaQueryKeys.list(entity, entityId)
