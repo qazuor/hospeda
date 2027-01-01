@@ -197,7 +197,7 @@ describe('A6.26 money exceptions through the agreement detail', () => {
         const posts = show(action);
         fireEvent.click(
             await screen.findByRole('button', {
-                name: action === 'unpaid' ? 'Declarar impaga' : 'Registrar pago sin imputar'
+                name: action === 'unpaid' ? 'Declarar impaga' : 'Anotar transferencia suelta'
             })
         );
         const dialog = within(screen.getByRole('dialog'));
@@ -219,7 +219,7 @@ describe('A6.26 money exceptions through the agreement detail', () => {
         show(action, false);
         await screen.findByRole('heading', { name: 'Pagos' });
         expect(screen.queryByRole('button', { name: 'Declarar impaga' })).toBeNull();
-        expect(screen.queryByRole('button', { name: 'Registrar pago sin imputar' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Anotar transferencia suelta' })).toBeNull();
         expect(screen.queryByTestId('late-manual-payment-section')).toBeNull();
     });
     it('shows the late-payment return for both lines, period and next installment before confirming', async () => {
@@ -262,7 +262,7 @@ describe('A6.26 money exceptions through the agreement detail', () => {
     });
     it('sends proof and shows an accumulated transfer outcome', async () => {
         const posts = show('unallocated', true, { outcome: 'ACCUMULATED' });
-        fireEvent.click(await screen.findByRole('button', { name: 'Registrar pago sin imputar' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Anotar transferencia suelta' }));
         fireEvent.change(await screen.findByLabelText('Comprobante (opcional)'), {
             target: { value: ' proof-42 ' }
         });
@@ -272,7 +272,7 @@ describe('A6.26 money exceptions through the agreement detail', () => {
     });
     it('blocks a second unallocated POST after a lost response, including after closing', async () => {
         const posts = show('unallocated', true, { failure: 'lost' });
-        fireEvent.click(await screen.findByRole('button', { name: 'Registrar pago sin imputar' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Anotar transferencia suelta' }));
         await screen.findByLabelText('Comprobante (opcional)');
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
         expect(await screen.findByText(/No sabemos si la operación se completó/)).toBeVisible();
@@ -283,7 +283,7 @@ describe('A6.26 money exceptions through the agreement detail', () => {
             ).toBeGreaterThan(1)
         );
         fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[0]!);
-        expect(screen.getByRole('button', { name: 'Registrar pago sin imputar' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Anotar transferencia suelta' })).toBeDisabled();
         expect(posts).toHaveLength(1);
     });
     it.each([
@@ -291,7 +291,7 @@ describe('A6.26 money exceptions through the agreement detail', () => {
         'unallocated'
     ] as const)('rereads on %s refusal and clears the old error on reopening', async (action) => {
         show(action, true, { failure: 'refused' });
-        const name = action === 'unpaid' ? 'Declarar impaga' : 'Registrar pago sin imputar';
+        const name = action === 'unpaid' ? 'Declarar impaga' : 'Anotar transferencia suelta';
         fireEvent.click(await screen.findByRole('button', { name }));
         await waitFor(() =>
             expect(screen.getByRole('button', { name: 'Confirmar' })).toBeEnabled()

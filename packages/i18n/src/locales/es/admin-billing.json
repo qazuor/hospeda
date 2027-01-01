@@ -2,14 +2,10 @@
     "agreements": {
         "payments": {
             "declareUnpaid": "Declarar impaga",
-            "unallocated": "Registrar pago sin imputar",
+            "unallocated": "Anotar transferencia suelta",
             "unpaidPermission": "Declarar cuotas manuales impagas",
             "inspectPermission": "Consultar suscripciones para elegir una cuota impaga",
             "unpaidWarning": "Se suspenderá el servicio en todas las verticales del acuerdo. Confirmá sólo si esta cuota no se pagó.",
-            "unallocatedWarning": "El pago quedará sin imputar y se abrirá una marca para revisarlo. No activa ni extiende la cobertura. Confirmá sólo si recibiste esta transferencia.",
-            "duplicateMark": "La transferencia se revisará como un cobro duplicado.",
-            "afterEndMark": "La transferencia se revisará como un cobro posterior a la baja.",
-            "exceptionSaved": "La operación quedó registrada.",
             "register": "Registrar pago",
             "confirm": "Confirmar registro",
             "confirmation": "Confirmá sólo si recibiste el pago. El registro genera un recibo y no se puede deshacer desde acá.",
