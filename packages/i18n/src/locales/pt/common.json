@@ -557,6 +557,7 @@
             "bedrooms": "Quartos",
             "beds": "Leitos",
             "bathrooms": "Banheiros",
+            "price": "Preço",
             "priceFrom": "A partir de",
             "perNight": "por noite",
             "priceRange": "Faixa de preço",

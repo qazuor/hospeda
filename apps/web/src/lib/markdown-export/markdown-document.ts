@@ -29,6 +29,8 @@ export const MARKDOWN_SECTION_ANCHORS = {
     description: 'descripcion',
     location: 'ubicacion',
     details: 'detalles',
+    units: 'unidades',
+    commonAreas: 'areas-comunes',
     services: 'servicios',
     prices: 'precios',
     hours: 'horarios',

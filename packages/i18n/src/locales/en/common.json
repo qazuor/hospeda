@@ -557,6 +557,7 @@
             "bedrooms": "Bedrooms",
             "beds": "Beds",
             "bathrooms": "Bathrooms",
+            "price": "Price",
             "priceFrom": "From",
             "perNight": "per night",
             "priceRange": "Price range",

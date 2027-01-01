@@ -19,7 +19,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
-    AccommodationPublicSchema,
+    AccommodationPublicDetailSchema,
     DestinationPublicSchema,
     EventPublicSchema,
     ExperiencePublicSchema,
@@ -63,6 +63,31 @@ const FROZEN: Readonly<Record<MarkdownEntityType, readonly string[]>> = {
         'price.currency',
         'amenities.slug',
         'features.slug',
+        'family',
+        'unitNoun',
+        'unitCount',
+        'unitGroups.name',
+        'unitGroups.nameI18n',
+        'unitGroups.description',
+        'unitGroups.descriptionI18n',
+        'unitGroups.saleMode',
+        'unitGroups.price',
+        'unitGroups.currency',
+        'unitGroups.capacity',
+        'unitGroups.bedrooms',
+        'unitGroups.bathrooms',
+        'unitGroups.bathroomKind',
+        'unitGroups.beds.kind',
+        'unitGroups.beds.count',
+        'unitGroups.areaM2',
+        'unitGroups.operativeCount',
+        'unitGroups.amenities.slug',
+        'commonAreas.name',
+        'commonAreas.nameI18n',
+        'commonAreas.description',
+        'commonAreas.descriptionI18n',
+        'commonAreas.schedule',
+        'commonAreas.isPaidExtra',
         'faqs.question',
         'faqs.answer',
         'faqs.questionI18n',
@@ -176,7 +201,8 @@ const FROZEN: Readonly<Record<MarkdownEntityType, readonly string[]>> = {
 };
 
 const PUBLIC_SCHEMAS: Readonly<Record<MarkdownEntityType, { readonly shape: object }>> = {
-    accommodation: AccommodationPublicSchema,
+    // The detail schema: the unit fields (HOS-55) are only there.
+    accommodation: AccommodationPublicDetailSchema,
     venue: VenuePublicSchema,
     experience: ExperiencePublicSchema,
     destination: DestinationPublicSchema,
@@ -332,9 +358,12 @@ const AI_CONTEXT: Readonly<
  * - `slug`: the URL itself, not content.
  * - `destination`: a reference to another PUBLIC entity (its name and its own
  *   public URL), shown on every card of the site.
+ * - `family` and the unit fields (HOS-55, AC-8.13): the page of a complex or
+ *   hotel shows them and the spec asks the twin for them; the chat does not
+ *   read them yet (docs/05 section 5). Move them to the evidence when it does.
  */
 const AI_EXEMPT: Readonly<Record<keyof typeof AI_CONTEXT, readonly string[]>> = {
-    accommodation: ['slug'],
+    accommodation: ['slug', 'family', 'unitNoun', 'unitCount', 'unitGroups', 'commonAreas'],
     venue: ['slug', 'destination'],
     experience: ['slug', 'destination']
 };
