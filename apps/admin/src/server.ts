@@ -41,38 +41,9 @@ try {
 }
 
 /**
- * SPEC-209 T-002: cheap container healthcheck endpoint.
- *
- * TanStack Start >= 1.132.0 replaces the curried `createStartHandler({
- * createRouter })` + `defineHandlerCallback` pattern with a direct-callback
- * API. `createStartHandler(cb)` returns a plain `(request: Request) =>
- * Promise<Response>` function (verified against the installed
- * `@tanstack/react-start` 1.168.27 source: `requestHandler()` in
- * `dist/esm/server.js` wraps the resolver as `(request, requestOpts) =>
- * ...`), so the exported default handler is now called directly with the
- * Web API `Request`, not a `{ request }`-wrapped event object.
- *
- * `/healthz` is intercepted HERE — before `createStartHandler`'s resolver
- * runs — so no React tree is built and no QZPayBilling instance is
- * constructed. Because it bypasses `createStartHandler` entirely, it also
- * bypasses `cspMiddleware` (`../middleware.ts`) — so `healthcheckResponse`
- * applies the H-170 baseline security headers itself, directly, rather than
- * relying on that middleware. This is a container-internal probe (Coolify's
- * Docker healthcheck), not a browser-facing response, so the headers carry
- * no real security value here — they are added purely for response
- * consistency across the app's surfaces, at zero risk: the status/body/
- * content-type this endpoint is depended on for are untouched.
- *
- * Background: TanStack Start 1.131.26 + @tanstack/router-generator 1.131.26
- * compile `server.handlers.GET` into the SSR bundle correctly, but the
- * route generator never emits `serverRouteTree` from `routeTree.gen.ts`.
- * The SSR dispatch code short-circuits on `t.serverRouteTree && …`, so
- * `server.handlers` is permanently a no-op in this version. Intercepting
- * at the renderer level is the correct workaround.
- *
- * HOS-33 note: re-verify whether `server.handlers` routes are still a no-op
- * on 1.168.27 before converting this to a proper server route — that
- * re-evaluation is out of scope for this task (tracked separately).
+ * The container probe bypasses Start so it does not load the router or SSR
+ * tree per request. It applies baseline headers itself because the request
+ * middleware is not involved (SPEC-209, H-170).
  */
 
 const HEALTHCHECK_PATH = '/healthz';
@@ -132,39 +103,14 @@ export function missingAssetResponse(request: Request): Response | null {
 }
 
 /**
- * `defaultStreamHandler` already matches the `({ request, router,
- * responseHeaders }) => Response | Promise<Response>` shape
- * `createStartHandler` expects, and TanStack Start's own generated
- * default-entry (`@tanstack/react-start/server-entry`) uses it exactly this
- * way (`createStartHandler(defaultStreamHandler)`) with no manual router
- * construction. `createStartHandler` builds and fully loads the router
- * itself (via the auto-discovered router entry from `router.tsx`) BEFORE
- * invoking the callback, so calling `createRouter()` again here would
- * produce a second, unloaded router instance instead of reusing the
- * framework-managed one — verified by reading `createStartHandler`'s
- * bundled source (`executeRouter` awaits `routerInstance.load()` and
- * `dehydrate()` prior to calling `cb`).
+ * Reuse Start's streaming handler and the router instance Start loads for
+ * the request rather than creating a second router here.
  */
 const startHandler = createStartHandler(defaultStreamHandler);
 
 /**
- * HOS-33 T-014 fix: the default export MUST be an object with a `fetch`
- * method, not a bare function. Verified by reading the framework's own
- * generated default entry source
- * (`@tanstack/react-start/dist/default-entry/esm/server.js`):
- *
- *   var fetch = createStartHandler(defaultStreamHandler);
- *   var server_default = createServerEntry({ fetch });
- *
- * A bare-function default export builds and typechecks fine (nothing in the
- * type surface enforces the `.fetch` shape), and even worked under the
- * plain Vite SSR build we had before wiring the Nitro plugin -- but Nitro's
- * runtime dispatcher (`.output/server/_chunks/ssr-renderer.mjs`) calls
- * `entry.fetch(request)` on whatever this module exports, so a bare
- * function throws `TypeError: n.fetch is not a function` on every request.
- * `createServerEntry` itself is a trivial identity wrapper (just re-exposes
- * whatever `.fetch` it's given), used here only for parity with the
- * framework's own convention.
+ * Nitro dispatches through the default entry's `fetch` method, so keep the
+ * entry object even though the wrapped Start handler is a function.
  */
 export default createServerEntry({
     async fetch(request: Request): Promise<Response> {
