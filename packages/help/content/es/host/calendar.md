@@ -40,7 +40,7 @@ covers:
   - "entitlement:can_sync_external_calendar"
 entryFor:
   - "section:accommodation.calendario"
-reviewedAt: "2026-12-31"
+reviewedAt: "2027-01-01"
 ---
 
 ## Qué podés hacer
@@ -55,7 +55,7 @@ Bloquear y liberar fechas, y conectar calendarios externos, desde {{link:section
 4. Con Google Calendar, tocá «Conectar Google Calendar» y aprobá el acceso de solo lectura. Con Airbnb, Booking.com u otro, pegá la URL de exportación en formato iCal (.ics) y tocá «Conectar».
 5. Con Google Calendar podés elegir qué calendario usar y, en «Qué eventos bloquean días», si bloquean «Todos los eventos» (la opción por defecto) o «Sólo los marcados como Ocupado». Para cambiarlo, tocá «Cambiar calendario o eventos».
 6. Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar.
-7. Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen o desconectalo.
+7. Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen.
 8. El calendario y la sincronización dependen de tu plan: si no los incluye, el editor lo avisa y te lleva a mejorar el plan.
 
 ## Qué esperar
@@ -88,4 +88,4 @@ Si se perdió el acceso a tu Google Calendar, tocá «Reconectar» y aprobá el 
 
 ### Un día sincronizado no se puede liberar {#sincronizado}
 
-Cambiá el evento en el calendario de origen o desconectalo.
+Cambiá el evento en el calendario de origen antes de desconectarlo: al desconectar, el día queda bloqueado.
