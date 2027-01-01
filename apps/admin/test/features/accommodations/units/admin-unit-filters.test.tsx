@@ -182,6 +182,21 @@ describe('the gallery by owner', () => {
         });
     });
 
+    it('saves no order when a photo left the area meanwhile', async () => {
+        await openGallery();
+        await screen.findByRole('option', { name: 'Pileta' });
+        choose(POOL);
+        await waitFor(() => expect(shownPhotos()).toHaveLength(2));
+        click('Mover antes la foto 2');
+        // Somebody else takes one of them out of the area. It is still in the gallery.
+        onGet('/common-areas', () => ok({ commonAreas: [{ ...pool, mediaIds: [uuid(43)] }] }));
+
+        click('Guardar orden');
+
+        await waitFor(() => expect(shownPhotos()).toEqual(['pileta-noche']));
+        expect(sentWrites()).toHaveLength(0);
+    });
+
     it('reads the order before telling that a lost answer failed', async () => {
         onSend(() => {
             onGet(`/unit-groups/${GROUP}/media`, () =>

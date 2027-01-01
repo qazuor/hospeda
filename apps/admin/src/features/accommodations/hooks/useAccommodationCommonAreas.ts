@@ -33,7 +33,7 @@ export const commonAreasQueryKeys = {
     all: (accommodationId: string) => ['accommodationCommonAreas', accommodationId] as const
 };
 
-async function fetchCommonAreas({
+export async function fetchCommonAreas({
     accommodationId,
     signal
 }: {

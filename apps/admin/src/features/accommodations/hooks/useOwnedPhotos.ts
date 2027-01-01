@@ -17,7 +17,7 @@ import { withTimeLimit } from '@/lib/api/time-limit';
 import { isApiError } from '@/lib/errors';
 import { mayHaveHappened } from '../utils/unit-write-error';
 import { invalidateAccommodationDetail } from './accommodationQueryKeys';
-import { commonAreasQueryKeys } from './useAccommodationCommonAreas';
+import { commonAreasQueryKeys, fetchCommonAreas } from './useAccommodationCommonAreas';
 import { accommodationMediaQueryKeys } from './useAccommodationMedia';
 import { accommodationUnitsQueryKeys, requireConnection } from './useAccommodationUnits';
 
@@ -170,8 +170,14 @@ export function useSavePhotoOrder(accommodationId: string) {
             });
             return;
         }
-        // The whole gallery travels, so it is read now: the one on the screen may be old.
-        const photos = await fetchGeneralPhotos({ accommodationId });
+        // The whole gallery travels, so it is read now: the one on the screen may be old. A photo
+        // that left the area is still in the gallery, and only the areas tell.
+        const [photos, areas] = await Promise.all([
+            fetchGeneralPhotos({ accommodationId }),
+            fetchCommonAreas({ accommodationId })
+        ]);
+        const ofArea = areas.find(({ id }) => id === owner.id)?.mediaIds ?? [];
+        if (!mediaIds.every((id) => ofArea.includes(id))) throw new PhotoOrderError('changed');
         const gallery = photos.filter((photo) => !photo.isCoverProposal).map(({ id }) => id);
         const orderedIds = mergeAreaOrder({ gallery, mediaIds });
         if (!orderedIds) throw new PhotoOrderError('changed');
