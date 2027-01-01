@@ -8,6 +8,7 @@ import {
     subscriptions,
     users
 } from '@repo/db';
+import { PermissionEnum } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { lockAgreementScope } from '../../../src/services/billing/agreement/agreement-scope-lock.ts';
 import { realignAgreementChildren } from '../../../src/services/billing/agreement/realign-agreement-children.service.ts';
@@ -20,7 +21,7 @@ import { waitForBlockedBackends } from './support/lock-waiters.ts';
 afterAll(closeServiceTestPool);
 
 const STAFF_ID = '22222222-2222-4222-8222-222222222222';
-const actor = { id: STAFF_ID, roles: [], permissions: [] };
+const actor = { id: STAFF_ID, roles: [], permissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS] };
 
 async function seedStaff(tx: DrizzleClient) {
     await tx

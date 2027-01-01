@@ -214,7 +214,8 @@ export async function cancelActiveSubscription(
             throw cancelActiveRejection('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
         const authority = resolveCancellationAuthority({
             actor: parsed.actor,
-            subjectUserId: subscription.userId
+            subjectUserId: subscription.userId,
+            subjectClass: subscription.class
         });
         if (!authority.allowed) {
             if (authority.reason === 'FORBIDDEN')

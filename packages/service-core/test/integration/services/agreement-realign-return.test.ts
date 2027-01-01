@@ -3,7 +3,7 @@
  * applied to AC-6.12): the act is refused with a typed reason and writes nothing.
  */
 import { eq, reconciliationMarks, subscriptions, users, venues } from '@repo/db';
-import type { VerticalValue } from '@repo/schemas';
+import { PermissionEnum, type VerticalValue } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { realignAgreementChildren } from '../../../src/services/billing/agreement/realign-agreement-children.service.js';
 import { openReconciliationMark } from '../../../src/services/billing/reconciliation/open-reconciliation-mark.service.js';
@@ -26,7 +26,7 @@ import { seedPermanentGrant } from './support/permanent-grant-fixtures.js';
 import { seedComplement, seedScopedAddon } from './support/scoped-complement-fixtures.js';
 
 const STAFF_ID = '22222222-2222-4222-8222-222222222233';
-const actor = { id: STAFF_ID, roles: [], permissions: [] };
+const actor = { id: STAFF_ID, roles: [], permissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS] };
 
 beforeAll(async () => {
     await seedPurchaseDeadlines();

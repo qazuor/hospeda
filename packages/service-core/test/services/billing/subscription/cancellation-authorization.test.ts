@@ -8,6 +8,28 @@ function actor(id: string, permissions: readonly PermissionEnum[] = [], system =
 }
 
 describe('resolveCancellationAuthority', () => {
+    it('allows ACC_28 to schedule an agreement payer end without ACC_8', () => {
+        expect(
+            resolveCancellationAuthority({
+                actor: actor('staff', [PermissionEnum.BILLING_MANAGE_AGREEMENTS]),
+                subjectUserId: 'customer',
+                subjectClass: 'ACUERDO'
+            })
+        ).toEqual({ allowed: true, as: 'ADMIN' });
+    });
+    it.each([
+        'PRINCIPAL',
+        'COMPLEMENTO',
+        undefined
+    ])('ACC_28 does not authorize another class (%s)', (subjectClass) => {
+        expect(
+            resolveCancellationAuthority({
+                actor: actor('staff', [PermissionEnum.BILLING_MANAGE_AGREEMENTS]),
+                subjectUserId: 'customer',
+                subjectClass
+            })
+        ).toEqual({ allowed: false, reason: 'NOT_VISIBLE' });
+    });
     it('allows the subject as owner', () => {
         expect(
             resolveCancellationAuthority({ actor: actor('owner'), subjectUserId: 'owner' })

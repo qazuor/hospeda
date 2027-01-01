@@ -258,6 +258,7 @@ export type {
     OwnAgreementTitle
 } from './billing/agreement/read-own-agreement-titles';
 export { readOwnAgreementTitles } from './billing/agreement/read-own-agreement-titles';
+export { realignAgreementChildren } from './billing/agreement/realign-agreement-children.service';
 export { recordAgreementInterest } from './billing/agreement/record-agreement-interest.service';
 export { reevaluateAgreementReadiness } from './billing/agreement/reevaluate-agreement-readiness.service';
 export { requestAgreementAdjustment } from './billing/agreement/request-agreement-adjustment.service';
