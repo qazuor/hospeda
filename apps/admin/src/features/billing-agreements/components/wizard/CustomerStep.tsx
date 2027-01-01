@@ -35,7 +35,8 @@ export function CustomerStep({
     readEligibility,
     onChange,
     onNext,
-    onDirty
+    onDirty,
+    initialEligibility
 }: {
     readonly draft: AgreementWizardDraft;
     readonly actorId: string;
@@ -48,6 +49,7 @@ export function CustomerStep({
     ) => void;
     readonly onNext: () => void;
     readonly onDirty: () => void;
+    readonly initialEligibility?: AdminAgreementEligibilityResponse;
 }) {
     const { t } = useTranslations();
     const [query, setQuery] = useState('');
@@ -56,7 +58,9 @@ export function CustomerStep({
     const [chosen, setChosen] = useState('');
     const [match, setMatch] = useState<AgreementCustomerLookupResponse>();
     const [email, setEmail] = useState(draft.customer?.kind === 'NEW' ? draft.customer.email : '');
-    const [eligibility, setEligibility] = useState<AdminAgreementEligibilityResponse>();
+    const [eligibility, setEligibility] = useState<AdminAgreementEligibilityResponse | undefined>(
+        initialEligibility
+    );
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const generation = useRef(0);

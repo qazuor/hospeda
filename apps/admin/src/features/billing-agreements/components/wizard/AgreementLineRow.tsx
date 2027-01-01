@@ -1,0 +1,103 @@
+import { type AgreementLineInput, VerticalEnum } from '@repo/schemas';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { useTranslations } from '@/hooks/use-translations';
+import { usePrivatePlans } from '../../hooks/usePrivatePlans';
+import { agreementErrorMessage } from '../../lib/agreement-error-message';
+import { PrivatePlanDialog } from '../private-plan/PrivatePlanDialog';
+
+/** One line, without an implicit commercial plan choice. */
+export function AgreementLineRow({
+    line,
+    suggested,
+    noPartnerProfile,
+    onChange,
+    onRemove
+}: {
+    readonly line: AgreementLineInput;
+    readonly suggested: boolean;
+    readonly noPartnerProfile: boolean;
+    readonly onChange: (line: AgreementLineInput) => void;
+    readonly onRemove: () => void;
+}) {
+    const { t } = useTranslations();
+    const plans = usePrivatePlans({ vertical: line.vertical });
+    const [editor, setEditor] = useState<'create' | 'publish' | null>(null);
+    const selected = plans.data?.plans.find(
+        (plan) => plan.currentVersion.planVersionId === line.planVersionId
+    );
+    return (
+        <section className="space-y-3 rounded border p-4">
+            <h3>{t(`admin-billing.subscriptionAdmin.verticals.${line.vertical}`)}</h3>
+            {suggested && <p>{t('admin-billing.agreements.wizard.partner.suggested')}</p>}
+            {line.vertical === VerticalEnum.PARTNER && noPartnerProfile && (
+                <p>{t('admin-billing.agreements.wizard.partner.noProfile')}</p>
+            )}
+            {plans.isPending && <p role="status">{t('admin-billing.agreements.wizard.loading')}</p>}
+            {plans.error && (
+                <div role="alert">
+                    <p>{agreementErrorMessage({ error: plans.error, t })}</p>
+                    <Button onClick={() => void plans.refetch()}>
+                        {t('admin-billing.agreements.settings.retry')}
+                    </Button>
+                </div>
+            )}
+            <label>
+                {t('admin-billing.agreements.privatePlan.choose')}
+                <select
+                    value={line.planVersionId}
+                    onChange={(event) => onChange({ ...line, planVersionId: event.target.value })}
+                >
+                    <option value="">{t('admin-billing.agreements.privatePlan.choose')}</option>
+                    {line.planVersionId && !selected && (
+                        <option value={line.planVersionId}>
+                            {t('admin-billing.agreements.privatePlan.saved')}
+                        </option>
+                    )}
+                    {plans.data?.plans.map((plan) => (
+                        <option
+                            key={plan.planId}
+                            value={plan.currentVersion.planVersionId}
+                        >
+                            {plan.name}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditor('create')}
+            >
+                {t('admin-billing.agreements.privatePlan.create')}
+            </Button>
+            {selected && (
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setEditor('publish')}
+                >
+                    {t('admin-billing.agreements.privatePlan.publish')}
+                </Button>
+            )}
+            <Button
+                type="button"
+                variant="outline"
+                onClick={onRemove}
+            >
+                {t('admin-billing.agreements.wizard.removeLine')}
+            </Button>
+            {editor && (
+                <PrivatePlanDialog
+                    vertical={line.vertical}
+                    plan={editor === 'publish' ? selected : undefined}
+                    onClose={() => setEditor(null)}
+                    onSaved={(result) => {
+                        onChange({ ...line, planVersionId: result.planVersionId });
+                        setEditor(null);
+                    }}
+                />
+            )}
+        </section>
+    );
+}

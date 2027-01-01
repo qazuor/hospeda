@@ -128,7 +128,11 @@
             "customerStep": "Cliente",
             "itemsStep": "Beneficios sin cargo",
             "chargingStep": "Pago",
-            "incomplete": "El borrador queda sólo en esta pantalla. Todavía falta elegir las verticales y revisar la oferta; aún no podés ofrecer el acuerdo.",
+            "linesStep": "Verticales",
+            "reviewStep": "Revisar y ofrecer",
+            "addLine": "Agregar {{vertical}}",
+            "removeLine": "Quitar vertical",
+            "customerChanged": "Cambiaste el cliente. Quitamos las verticales, los beneficios y las condiciones del cliente anterior; revisá la nueva oferta.",
             "itemsHint": "El cliente ve estos beneficios y el equipo los cumple. El sistema no hace seguimiento.",
             "item": "Beneficio {{number}}",
             "addItem": "Agregar beneficio",
@@ -147,9 +151,21 @@
             "howToPay": "Cómo pagar",
             "emptyInstructions": "No hay instrucciones de pago configuradas. El equipo deberá enviarle los datos al cliente.",
             "partner": {
-                "suggested": "Sugerido por el perfil de Partner del cliente",
+                "suggested": "Partner sugerido: elegí un plan o quitá esta vertical",
                 "noProfile": "El cliente todavía no tiene un perfil de Partner. El acuerdo no lo crea: completá el perfil por separado."
             }
+        },
+        "review": {
+            "offer": "Ofrecer",
+            "offering": "Ofreciendo…",
+            "confirm": "Revisé las condiciones y confirmo que quiero ofrecer este acuerdo al cliente.",
+            "warnings": "Servicios que hay que resolver antes de activar",
+            "grace": "Días de gracia: {{days}}",
+            "manualStarts": "Al ofrecer se abre la primera cuota. El acuerdo comienza cuando registrás ese pago.",
+            "manualWaits": "La primera cuota espera a que se resuelvan los servicios actuales. El acuerdo comienza cuando registrás el primer pago.",
+            "uncertain": "No pudimos confirmar la respuesta. Consultá si se creó el acuerdo antes de hacer otra oferta; no lo vamos a enviar de nuevo.",
+            "recover": "Consultar el resultado",
+            "notFound": "Todavía no encontramos un acuerdo. Volvé a consultar o revisá la lista antes de iniciar otra oferta."
         },
         "customer": {
             "manageAccounts": "Administrar cuentas y corregir el correo",
@@ -164,6 +180,33 @@
         },
         "missingPermission": "Necesitás el permiso {{permission}} para hacer esta acción.",
         "privatePlan": {
+            "create": "Crear plan privado",
+            "saved": "Plan publicado",
+            "publish": "Publicar una nueva versión",
+            "description": "Editá los valores propios del plan. Los complementos se suman una sola vez y se aplican a todos los anuncios de la vertical.",
+            "name": "Nombre del plan",
+            "descriptionField": "Descripción (si la dejás vacía, se copia la del plan base)",
+            "slug": "Identificador del plan",
+            "base": "Plan base",
+            "choose": "Elegí un plan",
+            "vip": "Incluye Turista VIP",
+            "quantity": "Cantidad de {{name}}",
+            "retained": "Al quitar el complemento, estos beneficios quedan en el plan. Quitalos a mano si no querés conservarlos:",
+            "unavailable": "Este complemento ya no está disponible. Quitalo antes de publicar.",
+            "total": "Resultado con complementos",
+            "noEffect": "{{name}} no agrega beneficios a los que ya tiene este plan.",
+            "unlimited": "Sin límite",
+            "confirm": "Confirmo la publicación de este plan reutilizable. Los acuerdos existentes conservan su versión.",
+            "save": "Publicar plan",
+            "saving": "Publicando…",
+            "refusals": {
+                "USER_SCOPE": "Este complemento es de la cuenta y no se puede incluir en un plan.",
+                "VERTICAL_NOT_COMPATIBLE": "El complemento no corresponde a esta vertical.",
+                "NOT_ON_SALE": "Esta versión del complemento ya no está a la venta. Actualizá las opciones.",
+                "QUANTITY_NOT_ALLOWED": "Este complemento admite una sola unidad porque otorga una función.",
+                "MISSING_CAPABILITY": "Al plan le falta la función necesaria para usar este complemento.",
+                "NEEDS_EVENT": "Este complemento necesita un evento elegido y no se puede incluir en un plan."
+            },
             "changedSinceOpened": "El plan cambió desde que abriste el editor. Actualizá la página y revisá los cambios antes de publicar."
         },
         "decrease": {

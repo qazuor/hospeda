@@ -1,23 +1,35 @@
 import { AGREEMENT_DEFAULTS, PermissionEnum } from '@repo/schemas';
-import { act, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgreementWizardScreen } from '@/features/billing-agreements/components/wizard/AgreementWizardScreen';
 import { renderWithProviders } from '../../helpers/render-with-providers';
+import { BASE, PLAN, privatePlan, VERSION } from './private-plan-fixture';
 
 vi.unmock('@/hooks/use-translations');
-const USER = '11111111-1111-4111-8111-111111111111';
 const state = vi.hoisted(() => ({
     permissions: [] as string[],
     dirty: (): boolean => false,
-    lookup: vi.fn(),
-    http: vi.fn()
+    http: vi.fn(),
+    navigate: vi.fn(),
+    preview: {
+        valid: true,
+        problems: [] as unknown[],
+        blocking: [] as unknown[],
+        warnings: [] as unknown[]
+    },
+    offerMode: 'success'
 }));
 vi.mock('@/lib/api/admin-fetch', () => ({ adminFetch: state.http }));
 vi.mock('@/components/entity-form/fields/entity-selects/utils/user-api.utils', () => ({
-    searchUsers: async () => [{ value: USER, label: 'Client', description: 'client' }]
+    searchUsers: async () => [{ value: BASE, label: 'Client', description: 'client' }]
 }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: () => state.permissions }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ user: { id: 'staff' } }) }));
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+    useNavigate: () => state.navigate,
+    Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span>
+}));
 vi.mock('@/components/shared/UnsavedChangesGuard', () => ({
     UnsavedChangesGuard: ({ isDirty }: { isDirty: () => boolean }) => {
         state.dirty = isDirty;
@@ -37,110 +49,260 @@ vi.mock('@/hooks/use-platform-setting', () => ({
         refetch: vi.fn()
     })
 }));
-vi.mock('@/features/billing-agreements/hooks/useAgreementCustomerLookup', () => ({
-    useAgreementCustomerLookup: () => ({ mutateAsync: state.lookup })
-}));
-afterEach(() => {
-    state.lookup.mockReset();
-    state.permissions = [];
-});
-const submit = async (button: HTMLElement) => {
-    await act(async () => fireEvent.submit(button.closest('form') as HTMLFormElement));
+const eligibility = {
+    accountLocale: 'es',
+    claimed: true,
+    hasPartnerProfile: false,
+    warnings: [],
+    blocking: [],
+    currentAgreement: null
 };
-describe('partial wizard container', () => {
-    it('does not mount customer controls without permission', () => {
-        renderWithProviders(<AgreementWizardScreen />);
-        expect(screen.queryByLabelText('Buscá por correo o nombre')).not.toBeInTheDocument();
+const response = (data: unknown) => new Response(JSON.stringify({ success: true, data }));
+beforeEach(() => {
+    vi.stubEnv('VITE_API_URL', 'https://api.example.test');
+    state.permissions = [PermissionEnum.BILLING_MANAGE_AGREEMENTS];
+    state.navigate.mockReset();
+    state.http.mockReset();
+    state.offerMode = 'success';
+    state.preview = { valid: true, problems: [], blocking: [], warnings: [] };
+    state.http.mockImplementation(async ({ url, init }: { url: string; init: RequestInit }) => {
+        if (url.endsWith('/customers/lookup'))
+            return response(
+                state.offerMode === 'recover'
+                    ? {
+                          found: true,
+                          userId: BASE,
+                          displayName: 'Guest Name',
+                          claimed: false,
+                          available: true
+                      }
+                    : { found: false }
+            );
+        if (url.endsWith('/eligibility'))
+            return response(
+                state.offerMode === 'recover'
+                    ? {
+                          ...eligibility,
+                          currentAgreement: {
+                              agreementId: PLAN,
+                              status: 'OFFERED',
+                              payerStatus: null,
+                              serviceEndsAt: null
+                          }
+                      }
+                    : eligibility
+            );
+        if (url.includes('/private-plans'))
+            return response({ plans: [{ ...privatePlan, vertical: 'partner' }] });
+        if (url.endsWith('/preview')) return response(state.preview);
+        if (url.endsWith('/agreements') && init.method === 'POST') {
+            if (state.offerMode === 'lost') throw new TypeError('Response lost');
+            if (state.offerMode === 'conflict')
+                return new Response(
+                    JSON.stringify({
+                        error: { reason: 'AGREEMENT_CUSTOMER_EXISTS', details: { userId: BASE } }
+                    }),
+                    { status: 409 }
+                );
+            return response({ agreementId: PLAN, versionId: VERSION });
+        }
+        throw new Error(`Unexpected request: ${url}`);
     });
-    it('keeps the draft in memory, guards leaving and ends honestly before offering', async () => {
-        state.permissions = [PermissionEnum.BILLING_MANAGE_AGREEMENTS];
-        state.lookup.mockResolvedValue({ found: false });
-        const view = renderWithProviders(<AgreementWizardScreen />);
-        expect(state.dirty()).toBe(false);
-        fireEvent.change(screen.getByLabelText('Buscá por correo o nombre'), {
-            target: { value: 'guest@example.com' }
-        });
-        fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+});
+const next = async () => {
+    const button = screen.getByRole('button', { name: 'Siguiente' });
+    await act(async () => {
+        const form = button.closest('form');
+        if (form) fireEvent.submit(form);
+        else fireEvent.click(button);
+    });
+};
+async function customer(kind: 'NEW' | 'EXISTING' = 'NEW') {
+    renderWithProviders(<AgreementWizardScreen />);
+    fireEvent.change(screen.getByLabelText('Buscá por correo o nombre'), {
+        target: { value: kind === 'NEW' ? 'guest@example.com' : 'Client' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+    if (kind === 'NEW') {
         await screen.findByText(/No hay una cuenta con ese correo/);
-        expect(state.dirty()).toBe(true);
-        fireEvent.change(screen.getByLabelText('Nombre comercial'), {
-            target: { value: 'Business' }
-        });
         fireEvent.change(screen.getByLabelText('Nombre del cliente'), {
             target: { value: 'Guest Name' }
         });
         fireEvent.click(screen.getByLabelText('El cliente pidió que creemos su cuenta.'));
-        await submit(screen.getByRole('button', { name: 'Siguiente' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Agregar beneficio' }));
-        expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
-        fireEvent.change(screen.getByLabelText('Beneficio 1'), {
-            target: { value: 'Photo session' }
-        });
-        await submit(screen.getByRole('button', { name: 'Siguiente' }));
-        fireEvent.click(screen.getByLabelText('Manual (transferencia o efectivo)'));
-        fireEvent.change(screen.getByLabelText('Importe en pesos enteros'), {
-            target: { value: '12.5' }
-        });
-        expect(screen.getByText(/Todavía falta elegir las verticales/)).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Siguiente' })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Ofrecer' })).not.toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Anterior' }));
-        expect(screen.getByLabelText('Beneficio 1')).toHaveValue('Photo session');
-        await submit(screen.getByRole('button', { name: 'Siguiente' }));
-        expect(screen.getByLabelText('Importe en pesos enteros')).toHaveValue('12.5');
-        fireEvent.click(screen.getByRole('button', { name: 'Anterior' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Anterior' }));
-        expect(screen.getByLabelText('Nombre comercial')).toHaveValue('Business');
-        view.unmount();
-        renderWithProviders(<AgreementWizardScreen />);
-        expect(screen.getByLabelText('Nombre comercial')).toHaveValue('');
-        expect(state.dirty()).toBe(false);
-        expect(state.lookup).toHaveBeenCalledTimes(1);
-    });
-    it.each([
-        ['CANCEL_SCHEDULED', true],
-        [null, false]
-    ] as const)('refuses a manual charge only while the previous agreement ends (%s)', async (payerStatus, refused) => {
-        vi.stubEnv('VITE_API_URL', 'https://api.example.test');
-        state.permissions = [PermissionEnum.BILLING_MANAGE_AGREEMENTS];
-        state.http.mockImplementation(
-            async () =>
-                new Response(
-                    JSON.stringify({
-                        success: true,
-                        data: {
-                            accountLocale: 'es',
-                            claimed: true,
-                            hasPartnerProfile: false,
-                            warnings: [],
-                            blocking: [],
-                            currentAgreement: payerStatus && {
-                                agreementId: USER,
-                                status: 'ACTIVE',
-                                payerStatus,
-                                serviceEndsAt: null
-                            }
-                        }
-                    })
-                )
-        );
-        renderWithProviders(<AgreementWizardScreen />);
-        fireEvent.change(screen.getByLabelText('Buscá por correo o nombre'), {
-            target: { value: 'Client' }
-        });
-        fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+    } else {
         fireEvent.click(await screen.findByRole('button', { name: 'Client · client' }));
         await screen.findByText('Cliente elegido: Client · client');
-        fireEvent.change(screen.getByLabelText('Nombre comercial'), {
-            target: { value: 'Business' }
+    }
+    fireEvent.change(screen.getByLabelText('Nombre comercial'), { target: { value: 'Business' } });
+    await next();
+}
+async function review(method: 'CARD' | 'MANUAL') {
+    await customer(method === 'CARD' ? 'EXISTING' : 'NEW');
+    await screen.findByRole('option', { name: 'Plan negociado' });
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Elegí un plan'), { target: { value: VERSION } });
+    await next();
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar beneficio' }));
+    fireEvent.change(screen.getByLabelText('Beneficio 1'), { target: { value: 'Photo session' } });
+    await next();
+    fireEvent.click(
+        screen.getByLabelText(
+            method === 'CARD' ? 'Tarjeta (Mercado Pago)' : 'Manual (transferencia o efectivo)'
+        )
+    );
+    fireEvent.change(screen.getByLabelText('Importe en pesos enteros'), {
+        target: { value: '1000' }
+    });
+    await next();
+    await screen.findByRole('button', { name: 'Ofrecer' });
+}
+const writes = () =>
+    state.http.mock.calls.filter(
+        ([input]) => input.url.endsWith('/agreements') && input.init.method === 'POST'
+    );
+describe('complete agreement wizard', () => {
+    it('clears the prior customer terms with a visible notice', async () => {
+        await review('CARD');
+        for (let index = 0; index < 4; index++)
+            fireEvent.click(screen.getByRole('button', { name: 'Anterior' }));
+        fireEvent.change(screen.getByLabelText('Buscá por correo o nombre'), {
+            target: { value: 'new@example.com' }
         });
-        await submit(screen.getByRole('button', { name: 'Siguiente' }));
-        expect(screen.getByRole('heading', { name: 'Beneficios sin cargo' })).toHaveFocus();
-        await submit(screen.getByRole('button', { name: 'Siguiente' }));
-        fireEvent.click(screen.getByLabelText('Manual (transferencia o efectivo)'));
-        expect(screen.getByText('Test account 42')).toBeVisible();
-        expect(screen.queryAllByText(/El acuerdo anterior todavía no terminó/)).toHaveLength(
-            refused ? 1 : 0
+        expect(screen.getByText(/Cambiaste el cliente/)).toBeVisible();
+        fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+        await screen.findByText(/No hay una cuenta con ese correo/);
+        fireEvent.change(screen.getByLabelText('Nombre del cliente'), {
+            target: { value: 'New Customer' }
+        });
+        fireEvent.change(screen.getByLabelText('Nombre comercial'), {
+            target: { value: 'New business' }
+        });
+        fireEvent.click(screen.getByLabelText('El cliente pidió que creemos su cuenta.'));
+        await next();
+        expect(screen.getByLabelText('Elegí un plan')).toHaveValue('');
+        fireEvent.change(screen.getByLabelText('Elegí un plan'), { target: { value: VERSION } });
+        await next();
+        expect(screen.queryByLabelText('Beneficio 1')).toBeNull();
+        await next();
+        expect(screen.getByLabelText('Importe en pesos enteros')).toHaveValue('');
+        expect(screen.getByLabelText('Tarjeta (Mercado Pago)')).not.toBeChecked();
+    });
+    it('recovers a committed offer by rereading and navigates without a second write', async () => {
+        state.offerMode = 'lost';
+        await review('MANUAL');
+        fireEvent.click(screen.getByLabelText(/Revisé las condiciones/));
+        fireEvent.click(screen.getByRole('button', { name: 'Ofrecer' }));
+        await screen.findByRole('button', { name: 'Consultar el resultado' });
+        state.offerMode = 'recover';
+        fireEvent.click(screen.getByRole('button', { name: 'Consultar el resultado' }));
+        await waitFor(() =>
+            expect(state.navigate).toHaveBeenCalledWith({
+                to: '/clientes/acuerdos/$agreementId',
+                params: { agreementId: PLAN }
+            })
         );
+        expect(writes()).toHaveLength(1);
+        expect(state.dirty()).toBe(false);
+    });
+    it('does not mount customer controls without permission', () => {
+        state.permissions = [];
+        renderWithProviders(<AgreementWizardScreen />);
+        expect(screen.queryByLabelText('Buscá por correo o nombre')).toBeNull();
+    });
+    it.each([
+        'CARD',
+        'MANUAL'
+    ] as const)('offers %s once after review with exact terms and leaves without the dirty warning', async (method) => {
+        await review(method);
+        expect(writes()).toHaveLength(0);
+        expect(screen.getByText('Photo session')).toBeVisible();
+        expect(screen.getByText(/Veinte fotos × 2/)).toBeVisible();
+        if (method === 'MANUAL')
+            expect(screen.getByText(/Al ofrecer se abre la primera cuota/)).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Ofrecer' })).toBeDisabled();
+        fireEvent.click(screen.getByLabelText(/Revisé las condiciones/));
+        const button = screen.getByRole('button', { name: 'Ofrecer' });
+        fireEvent.click(button);
+        fireEvent.click(button);
+        await waitFor(() => expect(state.navigate).toHaveBeenCalledOnce());
+        expect(writes()).toHaveLength(1);
+        expect(JSON.parse(writes()[0]![0].init.body)).toMatchObject({
+            paymentMethod: method,
+            amountMinor: 100000,
+            lines: [{ vertical: 'partner', planVersionId: VERSION }],
+            items: ['Photo session'],
+            customer:
+                method === 'CARD'
+                    ? { kind: 'EXISTING', userId: BASE }
+                    : {
+                          kind: 'NEW',
+                          email: 'guest@example.com',
+                          name: 'Guest Name',
+                          customerAsked: true
+                      }
+        });
+        expect(state.dirty()).toBe(false);
+    });
+    it('shows every problem and blocks offering, while warnings alone permit offering', async () => {
+        state.preview = {
+            valid: false,
+            problems: [
+                { code: 'AGREEMENT_TOURIST_VIP_REDUNDANT', vertical: 'tourist' },
+                { code: 'AGREEMENT_NO_LINES', vertical: null }
+            ],
+            blocking: [],
+            warnings: []
+        };
+        await review('CARD');
+        expect(screen.getByText(/Turista VIP/)).toBeVisible();
+        expect(screen.getByText(/Agregá al menos/)).toBeVisible();
+        fireEvent.click(screen.getByLabelText(/Revisé las condiciones/));
+        expect(screen.getByRole('button', { name: 'Ofrecer' })).toBeDisabled();
+    });
+    it('shows manual warning-only terms as deferred, without blocking the offer', async () => {
+        state.preview.warnings = [
+            {
+                reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
+                row: {
+                    kind: 'SUBSCRIPTION',
+                    id: BASE,
+                    vertical: 'partner',
+                    status: 'ACTIVE',
+                    paymentMethod: 'CARD'
+                },
+                serviceEndsAt: null
+            }
+        ];
+        await review('MANUAL');
+        expect(screen.getByText(/La primera cuota espera/)).toBeVisible();
+        fireEvent.click(screen.getByLabelText(/Revisé las condiciones/));
+        expect(screen.getByRole('button', { name: 'Ofrecer' })).toBeEnabled();
+    });
+    it('recovers a taken email through the existing account and rereads its eligibility', async () => {
+        state.offerMode = 'conflict';
+        await review('MANUAL');
+        fireEvent.click(screen.getByLabelText(/Revisé las condiciones/));
+        fireEvent.click(screen.getByRole('button', { name: 'Ofrecer' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Usar la cuenta existente' }));
+        await waitFor(() =>
+            expect(screen.getByLabelText('Buscá por correo o nombre')).toBeVisible()
+        );
+        expect(
+            state.http.mock.calls.some(([input]) =>
+                input.url.includes(`/customers/${BASE}/eligibility`)
+            )
+        ).toBe(true);
+        expect(screen.queryByLabelText('Nombre del cliente')).toBeNull();
+        expect(screen.getByText(/Cambiaste el cliente/)).toBeVisible();
+    });
+    it('never repeats a write after a lost response, even when recovery finds no account yet', async () => {
+        state.offerMode = 'lost';
+        await review('MANUAL');
+        fireEvent.click(screen.getByLabelText(/Revisé las condiciones/));
+        fireEvent.click(screen.getByRole('button', { name: 'Ofrecer' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Consultar el resultado' }));
+        await screen.findByText(/Todavía no encontramos un acuerdo/);
+        expect(screen.getByRole('button', { name: 'Ofrecer' })).toBeDisabled();
+        expect(writes()).toHaveLength(1);
     });
 });

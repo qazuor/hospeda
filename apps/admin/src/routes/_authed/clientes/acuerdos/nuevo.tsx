@@ -4,7 +4,7 @@ import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { AgreementWizardScreen } from '@/features/billing-agreements/components/wizard/AgreementWizardScreen';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-/** In-memory agreement draft; offering is enabled in the review delivery. */
+/** Permission-gated agreement wizard; terms remain in memory until staff offers them. */
 export const Route = createFileRoute('/_authed/clientes/acuerdos/nuevo')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.BILLING_MANAGE_AGREEMENTS),

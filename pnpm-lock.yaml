@@ -252,6 +252,9 @@ importers:
       '@repo/utils':
         specifier: workspace:*
         version: link:../../packages/utils
+      '@repo/verticals':
+        specifier: workspace:*
+        version: link:../../packages/verticals
       '@sentry/react':
         specifier: ^11.9.0
         version: 11.9.0(react@19.2.7)

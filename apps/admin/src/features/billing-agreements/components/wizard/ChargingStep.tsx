@@ -1,5 +1,6 @@
 import {
     AGREEMENT_CYCLE_MIN_DAYS,
+    type AgreementCreateRequest,
     type AgreementDefaultsValue,
     PROVIDER_AMOUNT_FLOOR_MINOR
 } from '@repo/schemas';
@@ -37,7 +38,7 @@ export function ChargingStep({
     readonly instructions: string;
     readonly previousNotEnded: boolean;
     readonly onChange: (patch: Partial<AgreementWizardDraft>) => void;
-    readonly onNext?: () => void;
+    readonly onNext: (request: AgreementCreateRequest) => void;
 }) {
     const { t } = useTranslations();
     const [amountBlurred, setAmountBlurred] = useState(false);
@@ -61,7 +62,7 @@ export function ChargingStep({
             });
             if (result.valid && parsed) {
                 onChange(parsed);
-                onNext?.();
+                onNext(parsed);
             }
         }
     });
@@ -259,18 +260,12 @@ export function ChargingStep({
                                     )}
                                 </section>
                             )}
-                            {onNext ? (
-                                <Button
-                                    type="submit"
-                                    disabled={!result.valid}
-                                >
-                                    {t('admin-billing.agreements.wizard.next')}
-                                </Button>
-                            ) : (
-                                <p role="status">
-                                    {t('admin-billing.agreements.wizard.incomplete')}
-                                </p>
-                            )}
+                            <Button
+                                type="submit"
+                                disabled={!result.valid}
+                            >
+                                {t('admin-billing.agreements.wizard.next')}
+                            </Button>
                         </>
                     );
                 }}

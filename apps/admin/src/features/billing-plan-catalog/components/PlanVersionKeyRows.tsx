@@ -6,14 +6,16 @@ import { useTranslations } from '@/hooks/use-translations';
 import type { PlanVersionDraft } from '../lib/plan-version-draft';
 
 /** Renders editable entitlement and limit rows for a plan version. */
-export function PlanVersionKeyRows({
+export function PlanVersionKeyRows<T extends Pick<PlanVersionDraft, 'entitlements' | 'limits'>>({
     draft,
     setDraft,
-    trialRole
+    trialRole,
+    privatePlan = false
 }: {
-    readonly draft: PlanVersionDraft;
-    readonly setDraft: (draft: PlanVersionDraft) => void;
+    readonly draft: T;
+    readonly setDraft: (draft: T) => void;
     readonly trialRole: boolean;
+    readonly privatePlan?: boolean;
 }) {
     const { t } = useTranslations();
     const tr = (key: string) => t(key as TranslationKey);
@@ -46,7 +48,7 @@ export function PlanVersionKeyRows({
                                     key={key}
                                     value={key}
                                 >
-                                    {key}
+                                    {privatePlan ? tr(`billing.entitlement.${key}`) : key}
                                 </option>
                             ))}
                         </select>
@@ -60,16 +62,18 @@ export function PlanVersionKeyRows({
                                 setDraft({ ...draft, entitlements: next });
                             }}
                         />
-                        <Input
-                            aria-label={tr(`${formKey}trialQuota`)}
-                            inputMode="numeric"
-                            value={row.trialQuota}
-                            onChange={(event) => {
-                                const next = [...draft.entitlements];
-                                next[index] = { ...row, trialQuota: event.target.value };
-                                setDraft({ ...draft, entitlements: next });
-                            }}
-                        />
+                        {!privatePlan && (
+                            <Input
+                                aria-label={tr(`${formKey}trialQuota`)}
+                                inputMode="numeric"
+                                value={row.trialQuota}
+                                onChange={(event) => {
+                                    const next = [...draft.entitlements];
+                                    next[index] = { ...row, trialQuota: event.target.value };
+                                    setDraft({ ...draft, entitlements: next });
+                                }}
+                            />
+                        )}
                         <Button
                             type="button"
                             variant="outline"
@@ -86,7 +90,9 @@ export function PlanVersionKeyRows({
                         </Button>
                     </div>
                 ))}
-                <p className="text-muted-foreground text-sm">{tr(`${formKey}quotasHelp`)}</p>
+                {!privatePlan && (
+                    <p className="text-muted-foreground text-sm">{tr(`${formKey}quotasHelp`)}</p>
+                )}
                 {trialRole ? <p>{tr(`${formKey}trialNote`)}</p> : null}
                 <Button
                     type="button"
@@ -132,7 +138,7 @@ export function PlanVersionKeyRows({
                                     key={key}
                                     value={key}
                                 >
-                                    {key}
+                                    {privatePlan ? tr(`billing.comparison.limitLabel.${key}`) : key}
                                 </option>
                             ))}
                         </select>
