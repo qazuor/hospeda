@@ -145,7 +145,7 @@ const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
         id: 'host.misAlojamientos',
         roles: ['HOST'],
         kind: 'contextual',
-        route: '/accommodations',
+        route: '/catalogo/alojamientos',
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,

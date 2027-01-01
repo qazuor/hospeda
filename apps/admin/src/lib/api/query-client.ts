@@ -6,9 +6,11 @@
 
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import {
+    isApiContractError,
     isApiError,
     isNetworkError,
     reportApiError,
+    reportError,
     reportNetworkError,
     showErrorToast
 } from '@/lib/errors';
@@ -22,7 +24,8 @@ const isServer = (): boolean => typeof window === 'undefined';
  */
 function reportRequestFailure(error: unknown): void {
     if (isServer()) return;
-    if (isApiError(error)) reportApiError(error);
+    if (isApiContractError(error)) reportError({ error });
+    else if (isApiError(error)) reportApiError(error);
     else if (isNetworkError(error)) reportNetworkError(error);
 }
 
@@ -37,12 +40,14 @@ function reportRequestFailure(error: unknown): void {
  * @returns A new client with an empty cache
  */
 export function createAdminQueryClient(): QueryClient {
-    return new QueryClient({
+    const client = new QueryClient({
         // Runs once per failed fetch, after the last retry.
         queryCache: new QueryCache({ onError: reportRequestFailure }),
         mutationCache: new MutationCache({
             onError: (error, _variables, _context, mutation) => {
                 reportRequestFailure(error);
+                // The write may have succeeded. Refresh active reads, never the write itself.
+                if (isApiContractError(error)) void client.invalidateQueries();
                 if (isServer() || mutation.meta?.errorNotice === 'silent') return;
                 // The client lives above `ToastProvider`, so this goes through the module
                 // bridge. `showErrorToast` skips the cancelled requests.
@@ -54,6 +59,7 @@ export function createAdminQueryClient(): QueryClient {
                 staleTime: 5 * 60 * 1000, // 5 minutes - data considered fresh
                 gcTime: 30 * 60 * 1000, // 30 minutes - cache garbage collection time
                 retry: (failureCount, error) => {
+                    if (isApiContractError(error)) return false;
                     // Skip retries on any response that carries a status code.
                     // 4xx (including 429 rate-limit) and 5xx will not succeed on
                     // retry in this admin: 4xx is permanent per the request, and
@@ -77,4 +83,5 @@ export function createAdminQueryClient(): QueryClient {
             }
         }
     });
+    return client;
 }

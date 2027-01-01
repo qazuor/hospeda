@@ -43,7 +43,7 @@ vi.mock('@/hooks/use-translations', () => ({
     })
 }));
 vi.mock('@tanstack/react-router', () => ({
-    Link: ({ children }: { children: ReactNode }) => <a href="/partners/test">{children}</a>
+    Link: ({ children }: { children: ReactNode }) => <a href="/clientes/aliados/test">{children}</a>
 }));
 
 const oldId = '00000000-0000-4000-8000-000000000001';

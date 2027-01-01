@@ -58,7 +58,7 @@ describe('EntityRef (HOS-4574)', () => {
 
         expect(screen.getByRole('link', { name: 'Cabaña Pepe' })).toHaveAttribute(
             'href',
-            `/accommodations/${ID}`
+            `/catalogo/alojamientos/${ID}`
         );
         expect(screen.getByText('Concepción del Uruguay · Ana Pérez')).toBeVisible();
         expect(shown()).not.toContain(ID);

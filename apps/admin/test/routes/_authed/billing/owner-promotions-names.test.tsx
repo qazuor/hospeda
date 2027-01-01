@@ -71,7 +71,7 @@ function mount(overrides: Partial<OwnerPromotion>) {
 }
 
 it.each([
-    ['accommodation', '/accommodations/listing'],
+    ['accommodation', '/catalogo/alojamientos/listing'],
     ['venue', '/catalogo/comer-y-salir/listing'],
     ['experience', '/catalogo/experiencias/listing']
 ] as const)('links an active owner and a %s listing', async (entityType, href) => {

@@ -111,6 +111,10 @@ export const EXPECTED_ROUTES: Readonly<Record<string, ExpectedRoute>> = {
         permission: 'MAINTENANCE_MODE_WRITE',
         renders: '<DeadlinesScreen'
     },
+    '_authed/clientes/suscriptores.tsx': {
+        permission: 'BILLING_SUBSCRIPTION_INSPECT',
+        renders: '<SubscribersScreen'
+    },
     '_authed/clientes/complementos.tsx': {
         permission: 'BILLING_PUBLISH_ADDON_VERSION',
         renders: '<AddonCatalogScreen'
@@ -131,11 +135,11 @@ export const EXPECTED_ROUTES: Readonly<Record<string, ExpectedRoute>> = {
         permission: 'BILLING_SUBSCRIPTION_INSPECT',
         renders: '<SubscriptionDetailScreen'
     },
-    '_authed/content/fix-requests/index.tsx': {
+    '_authed/pendientes/arreglos/index.tsx': {
         permission: 'LISTING_MODERATE',
         renders: '<FixRequestsScreen'
     },
-    '_authed/platform/partner-applications/index.tsx': {
+    '_authed/clientes/aliados/postulaciones/index.tsx': {
         permission: 'PARTNER_RESOLVE_APPLICATION',
         renders: '<PartnerApplicationPanelScreen'
     }

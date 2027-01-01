@@ -42,7 +42,7 @@ const SANITIZE_BASE_ORIGIN = 'https://admin.invalid';
  *
  * @example
  * ```ts
- * sanitizeSigninRedirect({ redirect: '/accommodations' }); // '/accommodations'
+ * sanitizeSigninRedirect({ redirect: '/catalogo/alojamientos' }); // '/catalogo/alojamientos'
  * sanitizeSigninRedirect({ redirect: '//evil.com' }); // ADMIN_HOME_PATH
  * sanitizeSigninRedirect({ redirect: '/\t/evil.com' }); // ADMIN_HOME_PATH
  * ```

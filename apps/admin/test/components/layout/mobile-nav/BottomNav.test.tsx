@@ -1,25 +1,12 @@
-/**
- * Tests for BottomNav Component (SPEC-154 T-026).
- *
- * Covers:
- * - Returns null when no role config (unauthenticated / unknown role).
- * - Returns null when roleConfig.mobile.bottomNav is null.
- * - Renders bottomNav section links in order.
- * - Active section gets aria-current="page".
- * - Section with 0 user-accessible items in its sidebar is hidden.
- * - FAB renders when mobile.fab is set and user has permission.
- * - FAB is hidden when user lacks the required permission.
- * - FAB is absent when mobile.fab is null.
- * - Component is mobile-only (renders with md:hidden class).
- *
- * @see apps/admin/src/components/layout/mobile-nav/BottomNav.tsx
- * @see SPEC-154 T-026
- */
-
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    commandPaletteStore,
+    isCommandPaletteOpen
+} from '@/components/search/command-palette-store';
 import type { RoleConfig, Section } from '@/config/ia/schema';
+import { validatedConfig } from '@/config/ia/validate';
 
 // ---------------------------------------------------------------------------
 // Mock TanStack Router
@@ -108,6 +95,18 @@ vi.mock('@/hooks/use-current-section', () => ({
 vi.mock('@/config/ia/validate', () => ({
     validatedConfig: {
         sections: {
+            pendientes: {
+                id: 'pendientes',
+                label: 'Pendientes',
+                route: '/pendientes',
+                sidebar: null
+            },
+            clientes: {
+                id: 'clientes',
+                label: 'Clientes y cobros',
+                route: '/clientes',
+                sidebar: null
+            },
             mixta: {
                 id: 'mixta',
                 label: 'Mixta',
@@ -191,7 +190,7 @@ vi.mock('@/config/ia/validate', () => ({
             newAccommodation: {
                 id: 'newAccommodation',
                 label: 'Nuevo alojamiento',
-                route: '/accommodations/new',
+                route: '/catalogo/alojamientos/new',
                 icon: 'AccommodationIcon',
                 permissions: ['ACCOMMODATION_CREATE']
             }
@@ -238,21 +237,23 @@ vi.mock('@/lib/utils', () => ({
 
 import { BottomNav } from '@/components/layout/mobile-nav/BottomNav';
 
+const openMobile = vi.fn();
+const closeMobile = vi.fn();
 vi.mock('@/contexts/sidebar-context', () => ({
-    useSidebarContext: () => ({ openMobile: vi.fn(), closeMobile: vi.fn(), isMobileOpen: false })
+    useSidebarContext: () => ({ openMobile, closeMobile, isMobileOpen: false })
 }));
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function buildRoleConfig(bottomNav: string[] | null, fab: string | null = null): RoleConfig {
+function buildRoleConfig(bottomNav: string[] | null): RoleConfig {
     return {
         enabled: true,
         label: 'Admin',
         mainMenu: ['inicio', 'catalogo'],
-        topbar: { showSearch: false, showQuickCreate: null, accountInMenu: true },
-        mobile: { bottomNav, fab },
+        topbar: { showSearch: true, showQuickCreate: null, accountInMenu: true },
+        mobile: { bottomNav },
         labelOverrides: {}
     };
 }
@@ -290,14 +291,6 @@ describe('BottomNav', () => {
 
         it('renders nothing when bottomNav is null', () => {
             setRole(buildRoleConfig(null));
-            const { container } = render(<BottomNav />);
-            expect(container.firstChild).toBeNull();
-        });
-
-        it('renders nothing when all sections have 0 accessible items and no FAB', () => {
-            // catalogo sidebar items are gated (hide) and user has no perms
-            setRole(buildRoleConfig(['catalogo']));
-            setPermissions(); // no access
             const { container } = render(<BottomNav />);
             expect(container.firstChild).toBeNull();
         });
@@ -387,70 +380,13 @@ describe('BottomNav', () => {
         });
     });
 
-    describe('FAB', () => {
-        it('renders FAB when mobile.fab is set and user has permission', () => {
-            setRole(buildRoleConfig(['inicio'], 'newAccommodation'));
-            setPermissions('accommodation.create');
-            render(<BottomNav />);
-
-            const fab = screen.getByRole('button', { name: 'Nuevo alojamiento' });
-            expect(fab).toBeInTheDocument();
-            expect(fab).toHaveAttribute('data-action-id', 'newAccommodation');
-        });
-
-        it('hides FAB when user lacks the required permission', () => {
-            setRole(buildRoleConfig(['inicio'], 'newAccommodation'));
-            setPermissions(); // no perms
-            render(<BottomNav />);
-
-            expect(
-                screen.queryByRole('button', { name: 'Nuevo alojamiento' })
-            ).not.toBeInTheDocument();
-        });
-
-        it('does not render FAB when mobile.fab is null', () => {
-            setRole(buildRoleConfig(['inicio'], null));
-            render(<BottomNav />);
-
-            expect(
-                screen.queryByRole('button', { name: 'Nuevo alojamiento' })
-            ).not.toBeInTheDocument();
-        });
-
-        it('renders FAB icon when action has an icon id', () => {
-            setRole(buildRoleConfig(['inicio'], 'newAccommodation'));
-            setPermissions('accommodation.create');
-            render(<BottomNav />);
-            expect(screen.getByTestId('icon-AccommodationIcon')).toBeInTheDocument();
-        });
-    });
-
     describe('mobile-only visibility', () => {
         it('renders the nav element with md:hidden class for mobile-only display', () => {
             setRole(buildRoleConfig(['inicio']));
             render(<BottomNav />);
 
-            const nav = screen.getByRole('navigation', { name: 'Mobile navigation' });
+            const nav = screen.getByRole('navigation', { name: 'admin-nav.mobile.navigation' });
             expect(nav.className).toContain('md:hidden');
-        });
-    });
-
-    describe('compact mode (icon-only)', () => {
-        it('hides labels (sr-only) when more than 5 sections are visible', () => {
-            // 6 visible sections (inicio + 5 sidebar:null) exceeds the threshold.
-            setRole(buildRoleConfig(['inicio', 's3', 's4', 's5', 's6', 's7']));
-            render(<BottomNav />);
-
-            expect(screen.getByText('Inicio')).toHaveClass('sr-only');
-            expect(screen.getByText('S7')).toHaveClass('sr-only');
-        });
-
-        it('keeps labels visible when 5 or fewer sections are visible', () => {
-            // 4 visible sections stays under the threshold → labels shown.
-            setRole(buildRoleConfig(['inicio', 's3', 's4', 's5']));
-            render(<BottomNav />);
-
-            expect(screen.getByText('Inicio')).not.toHaveClass('sr-only');
         });
     });
 
@@ -459,8 +395,57 @@ describe('BottomNav', () => {
             setRole(buildRoleConfig(['inicio']));
             render(<BottomNav />);
             expect(
-                screen.getByRole('navigation', { name: 'Mobile navigation' })
+                screen.getByRole('navigation', { name: 'admin-nav.mobile.navigation' })
             ).toBeInTheDocument();
         });
     });
+});
+
+vi.mock('@/features/pending-work/hooks/usePendingWork', () => ({
+    usePendingWork: () => ({ data: { knownTotal: 8, unreadableCount: 1 }, isError: false })
+}));
+
+it('shows five labeled mobile targets with safe area and the pending snapshot', () => {
+    mockRoleConfig = buildRoleConfig(['pendientes', 'clientes', 'inicio']);
+    const { getByRole } = render(<BottomNav />);
+    const nav = getByRole('navigation');
+    expect(nav).toHaveClass('md:hidden', 'pb-[env(safe-area-inset-bottom)]');
+    const targets = [...within(nav).getAllByRole('link'), ...within(nav).getAllByRole('button')];
+    expect(targets).toHaveLength(5);
+    for (const target of targets) expect(target).toHaveClass('min-h-11', 'min-w-11');
+    expect(within(nav).getByText('Clientes')).toBeVisible();
+    expect(within(nav).getByText('8+')).toBeVisible();
+});
+
+it('opens search through the shared command palette store', () => {
+    mockRoleConfig = buildRoleConfig(['inicio', 'catalogo']);
+    commandPaletteStore.close();
+    render(<BottomNav />);
+    try {
+        fireEvent.click(screen.getByRole('button', { name: 'admin-nav.mobile.search' }));
+        expect(isCommandPaletteOpen()).toBe(true);
+    } finally {
+        commandPaletteStore.close();
+    }
+});
+
+it('opens the full menu through the shared sidebar context', () => {
+    mockRoleConfig = buildRoleConfig(['inicio', 'catalogo']);
+    render(<BottomNav />);
+    fireEvent.click(screen.getByRole('button', { name: 'admin-nav.mobile.menu' }));
+    expect(openMobile).toHaveBeenCalledOnce();
+});
+
+it('uses a renamed section label from the shared definition', () => {
+    mockRoleConfig = buildRoleConfig(['clientes', 'inicio']);
+    const section = validatedConfig.sections.clientes;
+    if (!section) throw new Error('Missing clients fixture');
+    const original = section.label;
+    Object.assign(section, { label: 'Cuentas y cobros' });
+    try {
+        render(<BottomNav />);
+        expect(screen.getByRole('link', { name: 'Cuentas' })).toBeVisible();
+    } finally {
+        Object.assign(section, { label: original });
+    }
 });

@@ -235,11 +235,14 @@ function lastUnansweredRequest(event: ErrorEvent): Omit<RequestFailure, 'status'
 function findRequestFailure(event: ErrorEvent, hint?: EventHint): RequestFailure | null {
     let error: unknown = hint?.originalException;
     for (let depth = 0; depth < 6 && isRecord(error); depth++) {
-        if (error.name === 'ApiError' && typeof error.status === 'number') {
+        if (
+            (error.name === 'ApiError' || error.name === 'ApiContractError') &&
+            typeof error.status === 'number'
+        ) {
             return {
                 status: error.status,
                 method: asText(error.method),
-                url: asText(error.url)
+                url: asText(error.name === 'ApiContractError' ? error.path : error.url)
             };
         }
         if (NETWORK_FAILURE.test(asText(error.message) ?? '')) {
@@ -250,7 +253,7 @@ function findRequestFailure(event: ErrorEvent, hint?: EventHint): RequestFailure
 
     // `error-reporter` rebuilds the error and leaves what it knows in the extras.
     const values = event.exception?.values ?? [];
-    if (values.some(({ type }) => type === 'ApiError')) {
+    if (values.some(({ type }) => type === 'ApiError' || type === 'ApiContractError')) {
         const known = isRecord(event.extra?.apiDetails) ? event.extra.apiDetails : {};
         return {
             status: typeof known.status === 'number' ? known.status : 0,

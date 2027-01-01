@@ -37,16 +37,6 @@ export const useEntityQuery = <TData>(
         },
         staleTime: 30_000, // 30 seconds
         gcTime: 5 * 60 * 1000, // 5 minutes
-        retry: (failureCount, error) => {
-            // Don't retry on client errors (4xx)
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = error.status as number;
-                if (status >= 400 && status < 500) {
-                    return false;
-                }
-            }
-            return failureCount < 2;
-        },
         retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
         refetchOnWindowFocus: false, // Lists don't need to refetch on focus
         refetchOnReconnect: true

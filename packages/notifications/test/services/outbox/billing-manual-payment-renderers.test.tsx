@@ -105,11 +105,11 @@ describe('manual installment notice renderer', () => {
         // Assert
         expect(linked).toContain('Aliado');
         expect(linked).toContain('Bodega del Río');
-        expect(linked).toContain('href="https://admin.hospeda.test/partners/partner-1"');
+        expect(linked).toContain('href="https://admin.hospeda.test/clientes/aliados/partner-1"');
         // The installment id stays: E2E billing-35 filters the mail by it.
         expect(linked).toContain('manual-1');
         expect(unlinked).toContain('Bodega del Río');
-        expect(unlinked).not.toContain('/partners/partner-1');
+        expect(unlinked).not.toContain('/clientes/aliados/partner-1');
     });
 
     it('renders without the holder, and reports it, when the reader throws', async () => {

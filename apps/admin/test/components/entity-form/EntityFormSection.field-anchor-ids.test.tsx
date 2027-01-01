@@ -67,9 +67,9 @@ const entityConfig: EntityConfig = {
     viewSections: [],
     editSections: [section],
     routes: {
-        base: '/accommodations',
-        view: '/accommodations/$id',
-        edit: '/accommodations/$id/edit',
+        base: '/catalogo/alojamientos',
+        view: '/catalogo/alojamientos/$id',
+        edit: '/catalogo/alojamientos/$id/edit',
         sections: {},
         editSections: {}
     },

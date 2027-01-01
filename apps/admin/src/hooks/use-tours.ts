@@ -198,8 +198,8 @@ export interface UseContextualTourForRouteInput {
  *
  * @example
  * ```ts
- * const tour = useContextualTourForRoute({ pathname: '/accommodations' });
- * // { id: 'admin.catalogo', kind: 'contextual', route: '/accommodations', ... }
+ * const tour = useContextualTourForRoute({ pathname: '/catalogo/alojamientos' });
+ * // { id: 'admin.catalogo', kind: 'contextual', route: '/catalogo/alojamientos', ... }
  * ```
  */
 export function useContextualTourForRoute({

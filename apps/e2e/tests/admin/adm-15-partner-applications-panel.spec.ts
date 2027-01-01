@@ -100,7 +100,7 @@ test.describe('TEST:V8b:2 AC:V8b:2 partner application panel lists, marks overdu
         if (!pendingNewId || !pendingOldId || !unclaimedId || !claimedId || !rejectedId)
             throw new Error('Expected five seeded application rows.');
         await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/platform/partner-applications`, {
+        await page.goto(`${ADMIN_URL}/clientes/aliados/postulaciones`, {
             waitUntil: 'domcontentloaded'
         });
         const table = page.getByTestId('partner-application-panel-table');

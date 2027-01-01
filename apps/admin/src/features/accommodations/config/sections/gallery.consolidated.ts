@@ -8,7 +8,7 @@ import type { ConsolidatedSectionConfig } from '../../types/consolidated-config.
  *
  * SPEC-204 (P2): `media.featuredImage` (IMAGE) and `media.gallery` (GALLERY)
  * field declarations have been REMOVED from this section. Both are now managed
- * via the dedicated GalleryManager sub-tab (`/accommodations/:id/gallery`) which
+ * via the dedicated GalleryManager sub-tab (`/catalogo/alojamientos/:id/gallery`) which
  * operates on the relational `accommodation_media` table.
  *
  * This section is now VIDEOS ONLY:

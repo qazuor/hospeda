@@ -5,7 +5,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Route } from '../../../../src/routes/_authed/accommodations/$id_.reviews';
+import { Route } from '../../../../src/routes/_authed/catalogo/alojamientos/$id_.reviews';
 import { renderWithProviders } from '../../../helpers/render-with-providers';
 
 const { fetchApi, accommodation } = vi.hoisted(() => ({
