@@ -1,10 +1,12 @@
 import {
     createPaginatedResponseSchema,
     OutgoingMailFilterSchema,
+    OutgoingMailResendResultSchema,
     OutgoingMailSchema,
+    OutgoingMailSummarySchema,
     OutgoingMailTimelineItemSchema
 } from '@repo/schemas';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { fetchApi } from '@/lib/api/client';
 
@@ -18,6 +20,43 @@ const pageSchema = createPaginatedResponseSchema(mailSchema).shape.data;
 const detailSchema = mailSchema.extend({
     timeline: z.array(OutgoingMailTimelineItemSchema.extend({ at: z.iso.datetime() }))
 });
+
+/** Reads the independently available Brevo health summary. */
+export function useOutgoingMailSummary() {
+    return useQuery({
+        queryKey: ['outgoing-mail', 'summary'],
+        queryFn: async ({ signal }) =>
+            (
+                await fetchApi({
+                    path: '/api/v1/admin/outgoing-mail/summary',
+                    signal,
+                    schema: OutgoingMailSummarySchema
+                })
+            ).data
+    });
+}
+
+/** Queues a copy with the idempotency key owned by the confirmation. */
+export function useResendMail({ id }: { readonly id: string }) {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ requestId }: { readonly requestId: string }) =>
+            (
+                await fetchApi({
+                    path: `/api/v1/admin/outgoing-mail/${encodeURIComponent(id)}/resend`,
+                    method: 'POST',
+                    body: { requestId },
+                    schema: OutgoingMailResendResultSchema
+                })
+            ).data,
+        meta: { errorNotice: 'silent' },
+        onSuccess: () => {
+            void client.invalidateQueries({ queryKey: ['outgoing-mail', 'list'] });
+            void client.invalidateQueries({ queryKey: ['outgoing-mail', 'summary'] });
+            void client.invalidateQueries({ queryKey: ['pending-work'] });
+        }
+    });
+}
 
 /** Optional deep link to a single mail. */
 export const mailDetailSearchSchema = z.object({ mail: OutgoingMailSchema.shape.id.optional() });
@@ -41,9 +80,10 @@ export function useOutgoingMailDetail({ id }: { readonly id: string }) {
 export type MailRow = z.output<typeof mailSchema>;
 
 /** Validated list search with calendar dates kept as strings in the URL. */
+const dateSearch = z.union([z.iso.date(), z.iso.datetime()]).optional();
 export const mailSearchSchema = OutgoingMailFilterSchema.extend({
-    fromDate: z.iso.date().optional(),
-    toDate: z.iso.date().optional()
+    fromDate: dateSearch,
+    toDate: dateSearch
 });
 
 /** Search accepted by the outgoing mail list. */
@@ -64,8 +104,21 @@ export function useOutgoingMail({ search }: { readonly search: MailSearch }) {
             if (search.templateId) params.set('templateId', search.templateId);
             if (search.status) params.set('status', search.status);
             if (search.source) params.set('source', search.source);
-            if (search.fromDate) params.set('fromDate', `${search.fromDate}T00:00:00.000-03:00`);
-            if (search.toDate) params.set('toDate', `${search.toDate}T23:59:59.999-03:00`);
+            if (search.pendingAsOf) params.set('pendingAsOf', search.pendingAsOf);
+            if (search.fromDate)
+                params.set(
+                    'fromDate',
+                    search.fromDate.length === 10
+                        ? `${search.fromDate}T00:00:00.000-03:00`
+                        : search.fromDate
+                );
+            if (search.toDate)
+                params.set(
+                    'toDate',
+                    search.toDate.length === 10
+                        ? `${search.toDate}T23:59:59.999-03:00`
+                        : search.toDate
+                );
             params.set('page', String(search.page));
             params.set('pageSize', String(search.pageSize));
             return (

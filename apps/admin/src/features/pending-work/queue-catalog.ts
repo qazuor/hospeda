@@ -97,6 +97,13 @@ export const QUEUE_CATALOG = {
         to: ADMIN_ROUTES.cronJobs.list,
         search: { estado: 'con-fallas' }
     },
+    outgoingMailFailed: {
+        labelKey: 'admin-pages.pendingWork.queues.outgoingMailFailed',
+        urgency: 'rest',
+        to: ADMIN_ROUTES.outgoingMail.list,
+        search: {},
+        windowedSearch: (generatedAt: string) => ({ pendingAsOf: generatedAt })
+    },
     fixRequests: {
         labelKey: 'admin-pages.pendingWork.queues.fixRequests',
         urgency: 'rest',
@@ -188,6 +195,7 @@ export const QUEUE_CATALOG = {
         readonly urgency: 'money' | 'rest';
         readonly to: FileRouteTypes['to'];
         readonly search: Readonly<Record<string, string | boolean>>;
+        readonly windowedSearch?: (generatedAt: string) => Readonly<Record<string, string>>;
         readonly hash?: string;
         readonly approximateAge?: boolean;
     }
