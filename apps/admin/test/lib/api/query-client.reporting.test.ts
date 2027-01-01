@@ -31,7 +31,7 @@ const mutate = (error: Error, options: Partial<MutationObserverOptions> = {}) =>
 
 const query = (error: Error, options: object = {}) =>
     createAdminQueryClient()
-        .fetchQuery({
+        .query({
             queryKey: ['x'],
             queryFn: () => Promise.reject(error),
             ...options
