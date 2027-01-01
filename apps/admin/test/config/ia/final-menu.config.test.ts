@@ -407,6 +407,15 @@ describe('the whole menu', () => {
         ]);
     });
 
+    it('shows Errores under Operación', () => {
+        expect(linksOf({ sectionId: 'plataforma' })).toContainEqual(
+            expect.objectContaining({
+                group: 'Operación',
+                link: expect.objectContaining({ route: '/plataforma/errores', label: 'Errores' })
+            })
+        );
+    });
+
     it('gives emails the name each screen has in the menu', () => {
         const names = menuSections.flatMap((sectionId) =>
             linksOf({ sectionId }).map(

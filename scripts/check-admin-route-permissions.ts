@@ -107,6 +107,10 @@ export interface ExpectedRoute {
 
 /** Routes the retired per-route tests pinned, keyed by path relative to {@link ROUTES_DIR}. */
 export const EXPECTED_ROUTES: Readonly<Record<string, ExpectedRoute>> = {
+    '_authed/plataforma/errores.tsx': {
+        permission: 'SYSTEM_MAINTENANCE_MODE',
+        renders: '<SentryIssuesPanel'
+    },
     '_authed/clientes/plazos.tsx': {
         permission: 'MAINTENANCE_MODE_WRITE',
         renders: '<DeadlinesScreen'

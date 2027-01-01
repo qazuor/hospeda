@@ -2782,6 +2782,29 @@
             "ai": "Inteligencia artificial"
         }
     },
+    "sentryIssues": {
+        "title": "Errores",
+        "apps": { "api": "API", "web": "Web", "admin": "Panel" },
+        "noData": "Sin datos",
+        "lastGood": "Datos de las {time}.",
+        "empty": "No hay problemas abiertos",
+        "atLeast": "{count}+",
+        "application": "Aplicación",
+        "problem": "Problema",
+        "occurrences": "Veces",
+        "people": "Personas afectadas",
+        "lastSeen": "Última vez",
+        "link": "Enlace",
+        "open": "Abrir en Sentry",
+        "reasons": {
+            "notConfigured": "Sentry no está configurado en este entorno",
+            "unauthorized": "Sentry rechazó el acceso",
+            "rateLimited": "Sentry limitó las consultas",
+            "timeout": "Sentry no respondió a tiempo",
+            "invalidResponse": "Sentry devolvió una respuesta inesperada",
+            "error": "No se pudieron leer los problemas de Sentry"
+        }
+    },
     "cloudinaryUsage": {
         "title": "Uso de Cloudinary",
         "description": "Créditos de Cloudinary consumidos, medidos cada hora por la tarea programada cloudinary-usage-watch. Al llegar al umbral se avisa por email y en Sentry.",
