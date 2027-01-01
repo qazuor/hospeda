@@ -580,19 +580,6 @@
         }
     },
     "analytics": {
-        "business": {
-            "title": "Entidades Totales",
-            "subtitle": "Resumen de todas las entidades de contenido en el sistema",
-            "totalCount": "Total",
-            "statusBreakdown": "Desglose por Estado",
-            "statusBreakdownDesc": "Analíticas detalladas por estado (borrador, publicado, archivado) próximamente.",
-            "totalCountNote": "Actualmente mostrando solo conteos totales de entidades.",
-            "entityAccommodations": "Alojamientos",
-            "entityDestinations": "Destinos",
-            "entityEvents": "Eventos",
-            "entityPosts": "Publicaciones",
-            "entityAttractions": "Atracciones"
-        },
         "debug": {
             "title": "Debug del Sistema",
             "subtitle": "Verificaciones de salud y diagnósticos del sistema",
