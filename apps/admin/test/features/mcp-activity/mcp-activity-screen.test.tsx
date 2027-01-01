@@ -8,15 +8,22 @@
 import esEntities from '@repo/i18n/locales/es/admin-entities.json';
 import esFilters from '@repo/i18n/locales/es/admin-filters.json';
 import { McpActivityAdminQuerySchema } from '@repo/schemas';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '@/components/ui/ToastProvider';
 
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key, locale: 'es' })
 }));
 vi.mock('@/components/entity-list', () => ({
     createEntityListPage: () => ({ component: () => null, route: { options: {} } })
+}));
+vi.mock('@/lib/api/client', () => ({
+    fetchApi: vi.fn(async () => ({
+        data: { refs: [{ type: 'user', id: USER_ID, name: null, status: 'deleted', context: [] }] }
+    }))
 }));
 
 const { createMcpActivityColumns } = await import(
@@ -55,7 +62,15 @@ function renderRow(item: unknown) {
     const cells: ReactNode[] = createMcpActivityColumns(t).map((column) =>
         createElement('div', { key: column.id }, column.widgetRenderer?.(row))
     );
-    return render(createElement('div', null, cells));
+    const Scope = mcpActivityConfig.ResultsScope;
+    if (!Scope) throw new Error('Missing page reference scope');
+    return render(
+        <QueryClientProvider client={new QueryClient()}>
+            <ToastProvider>
+                <Scope rows={[row]}>{cells}</Scope>
+            </ToastProvider>
+        </QueryClientProvider>
+    );
 }
 
 describe('admin assistant activity screen', () => {
@@ -66,7 +81,9 @@ describe('admin assistant activity screen', () => {
         const user = screen.getByTestId('mcp-activity-cell-user');
         expect(user.textContent).toContain('Ana Host');
         expect(user.textContent).toContain('ana@local.test');
-        expect(user.getAttribute('title')).toContain(USER_ID);
+        expect(user).not.toHaveAttribute('title');
+        expect(user).not.toHaveTextContent(USER_ID);
+        expect(user.querySelector('button')).toBeInTheDocument();
         expect(screen.getByTestId('mcp-activity-cell-tool').textContent).toBe('reply_inquiry');
         expect(screen.getByTestId('mcp-activity-cell-access').textContent).toBe(
             'admin-filters.mcpActivity.access.write'
@@ -81,7 +98,7 @@ describe('admin assistant activity screen', () => {
         expect(screen.getByTestId('mcp-activity-cell-target').textContent).toBe('Cabaña del río');
     });
 
-    it('falls back to the short id, the client id and the bare target when unresolved', () => {
+    it('shows a deleted account and hides the unresolved target identifier', async () => {
         renderRow({
             ...API_ITEM,
             isWrite: false,
@@ -93,7 +110,12 @@ describe('admin assistant activity screen', () => {
             target: { type: 'accommodation', id: LISTING_ID }
         });
 
-        expect(screen.getByTestId('mcp-activity-cell-user').textContent).toBe(USER_ID.slice(0, 8));
+        expect(
+            await screen.findByText('admin-common.entityRef.types.user.deletedUnnamed')
+        ).toBeVisible();
+        expect(screen.getByTestId('mcp-activity-cell-user')).not.toHaveTextContent(
+            USER_ID.slice(0, 8)
+        );
         expect(screen.getByTestId('mcp-activity-cell-access').textContent).toBe(
             'admin-filters.mcpActivity.access.read'
         );
@@ -102,7 +124,7 @@ describe('admin assistant activity screen', () => {
             'chatgpt-dcr-client'
         );
         expect(screen.getByTestId('mcp-activity-cell-target').textContent).toBe(
-            `accommodation:${LISTING_ID.slice(0, 8)}`
+            'admin-common.states.noData'
         );
     });
 

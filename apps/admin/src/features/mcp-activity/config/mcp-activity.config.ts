@@ -10,9 +10,11 @@
  */
 
 import { MCP_TOOL_NAMES, McpActivityItemSchema } from '@repo/schemas';
+import { createElement } from 'react';
 import { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
+import { LogPeople } from '@/components/entity-ref/LogPeople';
 import { EntityType } from '@/components/table/DataTable';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { McpActivityCoverageNote } from '../components/McpActivityCoverageNote';
@@ -68,16 +70,9 @@ export const mcpActivityConfig: EntityConfig<McpActivityListItem> = {
     filterBarConfig: {
         filters: [
             {
-                type: 'text',
+                type: 'user',
                 paramKey: 'userId',
-                labelKey: 'admin-filters.mcpActivity.userId.label',
-                placeholderKey: 'admin-filters.mcpActivity.userId.placeholder',
-                debounceMs: 400,
-                maxLength: 36,
-                // Only a complete UUID reaches the query: a half-typed id
-                // would answer 400 on every debounce.
-                validPattern: UUID_PATTERN,
-                invalidHintKey: 'admin-filters.mcpActivity.userId.invalidHint'
+                labelKey: 'admin-filters.mcpActivity.userId.label'
             },
             {
                 type: 'select',
@@ -125,7 +120,14 @@ export const mcpActivityConfig: EntityConfig<McpActivityListItem> = {
         ]
     },
 
-    createColumns: createMcpActivityColumns
+    createColumns: createMcpActivityColumns,
+    ResultsScope: ({ rows, children }) =>
+        createElement(LogPeople, {
+            ids: rows
+                .filter((row) => !row.actorName && !row.actorEmail)
+                .map(({ actorId }) => actorId),
+            children
+        })
 };
 
 const mcpActivityPage = createEntityListPage(mcpActivityConfig);
