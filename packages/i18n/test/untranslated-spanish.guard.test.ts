@@ -385,7 +385,11 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     '{{count}} cama king': ['pt'],
     '{{count}} camas king': ['pt'],
     // HOS-55 reception pill: Portuguese writes the hours the same way.
-    '24 horas': ['pt']
+    '24 horas': ['pt'],
+    // HOS-55 photo chips: Portuguese writes them the same way.
+    'Mostrar fotos de': ['pt'],
+    '{{count}} foto': ['pt'],
+    '{{count}} fotos': ['pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */
