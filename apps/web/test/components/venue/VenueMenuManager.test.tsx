@@ -605,6 +605,86 @@ describe('upload control (HOS-1763)', () => {
     });
 });
 
+describe('carta editor layout (owner notes)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mirrorFreshRead();
+        mockEntitlements.mockResolvedValue(ENTITLED);
+    });
+
+    it('shows a stored file as one row: what it is, view, replace, delete', async () => {
+        mockGet.mockResolvedValue({
+            ok: true,
+            data: {
+                sections: [],
+                file: { url: 'https://res.cloudinary.com/demo/menu.jpg', kind: 'image' }
+            }
+        } as never);
+        const { container } = render(
+            <VenueMenuManager
+                listingId={LISTING_ID}
+                locale="es"
+            />
+        );
+
+        expect(await screen.findByText('Foto del menú')).toBeInTheDocument();
+        expect(container.querySelector('img')).toHaveAttribute(
+            'src',
+            'https://res.cloudinary.com/demo/menu.jpg'
+        );
+        expect(screen.getByRole('link', { name: 'Ver la foto' })).toHaveTextContent('Ver');
+        expect(screen.getByText('Reemplazar')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Eliminar' })).toBeInTheDocument();
+        expect(screen.queryByText('Ningún archivo elegido')).toBeNull();
+    });
+
+    it('says it is uploading while a stored file is being replaced', async () => {
+        mockGet.mockResolvedValue({
+            ok: true,
+            data: {
+                sections: [],
+                file: { url: 'https://res.cloudinary.com/demo/menu.pdf', kind: 'pdf' }
+            }
+        } as never);
+        vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => undefined)));
+        const { container } = render(
+            <VenueMenuManager
+                listingId={LISTING_ID}
+                locale="es"
+            />
+        );
+        await screen.findByText('PDF del menú');
+
+        const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+        fireEvent.change(input, {
+            target: { files: [new File(['x'], 'carta.pdf', { type: 'application/pdf' })] }
+        });
+
+        expect(await screen.findByText('Subiendo el archivo…')).toBeInTheDocument();
+        vi.unstubAllGlobals();
+    });
+
+    it('explains sections and hides «translate all» while there are no dishes', async () => {
+        mockGet.mockResolvedValue({
+            ok: true,
+            data: { sections: [], file: null }
+        } as never);
+        mockEntitlements.mockResolvedValue(
+            effectiveSet(['manage_venue_menu', 'multilingual_venue_menu', 'ai_translate'])
+        );
+        render(
+            <VenueMenuManager
+                listingId={LISTING_ID}
+                locale="es"
+            />
+        );
+
+        expect(await screen.findByText(/se agrupan en secciones/)).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Platos de la carta' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Traducir toda la carta/ })).toBeNull();
+    });
+});
+
 // ── Known before the click (owner decision, 2026-10-29) ─────────────────────
 //
 // Measured on staging: a pre-trial owner's DRAFT venue got 403

@@ -13,7 +13,7 @@ import { useVisibleSidebarItems } from '@/hooks/use-visible-sidebar-items';
 import { hasSidebarAccessibleItem } from '@/lib/nav/permission-visibility';
 import { Route as BillingSettingsRoute } from '@/routes/_authed/clientes/ajustes-de-cobro';
 import { Route as PlanCatalogRoute } from '@/routes/_authed/clientes/planes';
-import { Route as AnalyticsBusinessRoute } from '@/routes/_authed/clientes/resumen';
+import { Route as BusinessSummaryRoute } from '@/routes/_authed/clientes/resumen';
 import { Route as SubscriptionsRoute } from '@/routes/_authed/clientes/suscripciones/index';
 import { Route as AiSettingsRoute } from '@/routes/_authed/ia/ajustes';
 import { Route as AiUsageRoute } from '@/routes/_authed/ia/consumo';
@@ -100,7 +100,6 @@ describe('the menu of an ADMIN (HOS-4497)', () => {
     it('keeps people and allies, and leaves charging out', () => {
         expect(drawn('clientes', ADMIN)).toEqual([
             '/clientes/usuarios',
-            '/clientes/resumen',
             '/clientes/promociones',
             '/clientes/aliados',
             '/clientes/aliados/contactos',
@@ -181,6 +180,7 @@ describe('an address typed by hand (HOS-4497)', () => {
         ['/ia/consumo', AiUsageRoute],
         ['/ia/gasto-whatsapp', WhatsappSpendRoute],
         ['/clientes/suscripciones', SubscriptionsRoute],
+        ['/clientes/resumen', BusinessSummaryRoute],
         ['/clientes/planes', PlanCatalogRoute],
         ['/clientes/ajustes-de-cobro', BillingSettingsRoute],
         ['/plataforma/ajustes-criticos', CriticalRoute],
@@ -197,8 +197,7 @@ describe('an address typed by hand (HOS-4497)', () => {
     });
 
     it.each([
-        ['/plataforma/metricas/uso', AnalyticsUsageRoute],
-        ['/clientes/resumen', AnalyticsBusinessRoute]
+        ['/plataforma/metricas/uso', AnalyticsUsageRoute]
     ])('%s opens with ANALYTICS_VIEW and nothing else', (_address, route) => {
         const without = SUPER_ADMIN.filter((held) => held !== PermissionEnum.ANALYTICS_VIEW);
         expect(sentTo(route, without)).toBe('/auth/forbidden');

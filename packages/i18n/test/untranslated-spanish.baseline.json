@@ -2368,7 +2368,6 @@
         "listing.json:owner.list.buckets.moderated",
         "listing.json:owner.list.menuQr.device",
         "listing.json:owner.list.state.viewPublic",
-        "listing.json:owner.list.views.unique",
         "listing.json:owner.purgeAddons.cycle.quarterly",
         "listing.json:owner.purgeAddons.cycle.semiannual",
         "listing.json:policies.checkIn.label",

@@ -83,47 +83,6 @@ export const createAmenitiesConsolidatedSection = (
                     clearable: true,
                     applicableVertical: 'accommodation'
                 }
-            },
-            // ----------------------------------------------------------------
-            // Free-text description of additional amenities not in catalog
-            // ----------------------------------------------------------------
-            {
-                id: 'additionalAmenities',
-                type: FieldTypeEnum.TEXTAREA,
-                required: false,
-                modes: ['view', 'edit', 'create'],
-                label: 'Amenities Adicionales',
-                description: 'Otros servicios y comodidades no listados en el catálogo',
-                placeholder: 'Describa otros servicios disponibles...',
-                permissions: {
-                    view: [PermissionEnum.ACCOMMODATION_VIEW_ALL],
-                    edit: [PermissionEnum.ACCOMMODATION_AMENITIES_EDIT]
-                },
-                typeConfig: {
-                    minRows: 3,
-                    maxLength: 1000
-                }
-            },
-            // ----------------------------------------------------------------
-            // Restrictions / special conditions
-            // ----------------------------------------------------------------
-            {
-                id: 'amenityRestrictions',
-                type: FieldTypeEnum.TEXTAREA,
-                required: false,
-                modes: ['view', 'edit', 'create'],
-                label: 'Restricciones',
-                description: 'Restricciones o condiciones especiales sobre los servicios',
-                placeholder:
-                    'Ej: Piscina disponible solo en verano, estacionamiento con costo adicional...',
-                permissions: {
-                    view: [PermissionEnum.ACCOMMODATION_VIEW_ALL],
-                    edit: [PermissionEnum.ACCOMMODATION_AMENITIES_EDIT]
-                },
-                typeConfig: {
-                    minRows: 2,
-                    maxLength: 500
-                }
             }
         ]
     };

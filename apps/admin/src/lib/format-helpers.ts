@@ -56,13 +56,14 @@ export interface FormatCurrencyHelperInput {
  */
 export function formatShortDate({
     date,
-    locale = defaultIntlLocale
-}: FormatDateHelperInput): string {
+    locale = defaultIntlLocale,
+    timeZone
+}: FormatDateHelperInput & { readonly timeZone?: string }): string {
     if (!date) return '—';
     return i18nFormatDate({
         date,
         locale,
-        options: { day: '2-digit', month: '2-digit', year: 'numeric' }
+        options: { day: '2-digit', month: '2-digit', year: 'numeric', timeZone }
     });
 }
 

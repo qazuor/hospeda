@@ -5,12 +5,12 @@ import { useTranslations } from '@/hooks/use-translations';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useSubscriberSummary } from '../hooks/useSubscriberSummary';
 import { parseSubscriberSearch } from '../hooks/useSubscribers';
-import { useSubscriberVerticalLabel } from './subscribers-columns';
+import { useInsightVerticalLabel } from './insight-format';
 
 /** Displays global totals and links each situation to the matching unfiltered population. */
 export function SubscriberSummaryCards() {
     const { t, tPlural } = useTranslations();
-    const verticalLabel = useSubscriberVerticalLabel();
+    const verticalLabel = useInsightVerticalLabel();
     const query = useSubscriberSummary();
     const summary = query.error ? undefined : query.data;
     const unavailable = query.isPending

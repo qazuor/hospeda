@@ -14,11 +14,11 @@ const SEGMENTS = `
     ajustes-criticos cambiar-clave clientes consultas cuenta diagnostico enlaces estadisticas-publicas
     flags metricas moderacion notificaciones perfil permisos plataforma preferencias resumen roles seguridad
     terminos umbrales uso vistas
-    accesos-permanentes actividad-mcp ajustes-de-cobro arreglos auditoria codigos-promocionales complementos conciliacion
+    accesos-permanentes actividad-mcp ajustes-de-cobro arreglos auditoria cobros codigos-promocionales complementos conciliacion
     aliados alojamientos contactos direcciones-repetidas excepciones-de-ubicacion postulaciones tipos vinculos-whatsapp
     cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
-    billing-insights categorias oficios patrocinadores patrocinios suscripciones usos
-    ajustes avisos bajas consumo conversaciones correos credenciales gasto-whatsapp ia plantillas vista-previa
+    billing-insights categorias charges conversion oficios pagos-manuales patrocinadores patrocinios pruebas suscripciones trials unpaid usos
+    ajustes avisos bajas consumo conversaciones correo-saliente correos credenciales gasto-whatsapp ia outgoing-mail plantillas vista-previa
     activate activity acuerdos addon-catalog addons admin agreements ai alliance alliance-leads amenidades amenities nuevo
     analytics ancestors anchors announcements api approve approve-and-provision-partner
     archive assign-owner attendees atracciones attractions audience-count audiences audit audit-log

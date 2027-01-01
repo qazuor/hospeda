@@ -8,7 +8,7 @@
  * occupied vs. sync-origin vs. past vs. selected) independently testable.
  */
 
-import type { AccommodationOccupancy } from '@repo/schemas';
+import type { OwnerAccommodationOccupancy } from '@repo/schemas';
 import { OccupancySourceEnum } from '@repo/schemas';
 import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/format-utils';
@@ -90,7 +90,9 @@ export interface CalendarDayCellProps {
      * (`resolvePrimaryOccupancyRow`, `MANUAL > GOOGLE_CALENDAR > AIRBNB >
      * BOOKING > OTHER`) — this component only ever renders one row per day.
      */
-    readonly row: AccommodationOccupancy | undefined;
+    readonly row: OwnerAccommodationOccupancy | undefined;
+    /** The day's block comes from a calendar no longer connected (HOS-4609). */
+    readonly isReleasable?: boolean;
     /** Whether this date is strictly before today — occupancy is future-facing. */
     readonly isPast: boolean;
     /** Whether this date is today (HOS-3023): marked visually and in the accessible name. */
@@ -120,10 +122,10 @@ export interface CalendarDayCellProps {
 /**
  * A single day cell in the occupancy calendar grid.
  *
- * Free and `MANUAL`-occupied days are togglable buttons; sync-sourced days
- * (Google Calendar / Airbnb / Booking) and past days are rendered `disabled`
- * — occupancy is future-facing and sync rows are read-only from this UI
- * (US-3).
+ * Free days, and days of a calendar no longer connected (HOS-4609), are
+ * selectable; other occupied days and past days are rendered `disabled` —
+ * occupancy is future-facing and a connected calendar's rows are read-only
+ * from this UI (US-3).
  */
 export function CalendarDayCell({
     date,
@@ -131,6 +133,7 @@ export function CalendarDayCell({
     locale,
     t,
     row,
+    isReleasable = false,
     isPast,
     isToday = false,
     isCheckout = false,
@@ -149,14 +152,19 @@ export function CalendarDayCell({
     // cell — an existing event is edited/removed by clicking its bar instead
     // (CalendarSection opens the edit dialog). Past days are always inert.
     const isDeparture = isCheckout && !isOccupied;
-    const isDisabled = isOccupied || isPast;
+    const isDisabled = (isOccupied && !isReleasable) || isPast;
     const isAwaitingBlock = isSelected && !isDisabled;
 
     const statusLabel = row
-        ? `${t('host.properties.editor.calendar.statusOccupied', 'Ocupado')} — ${t(
-              `host.properties.editor.calendar.source.${sourceKeySuffix(row.source)}`,
-              sourceFallbackLabel(row.source)
-          )}`
+        ? isAwaitingBlock
+            ? t(
+                  'host.properties.editor.calendar.statusSelectedRelease',
+                  'Seleccionado para liberar'
+              )
+            : `${t('host.properties.editor.calendar.statusOccupied', 'Ocupado')} — ${t(
+                  `host.properties.editor.calendar.source.${sourceKeySuffix(row.source)}`,
+                  sourceFallbackLabel(row.source)
+              )}`
         : isDeparture
           ? t('host.properties.editor.calendar.statusCheckout', 'Salida')
           : isPast

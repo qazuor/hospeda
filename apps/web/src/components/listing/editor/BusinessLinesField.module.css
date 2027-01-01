@@ -17,3 +17,26 @@
     align-items: start;
     gap: 0 var(--space-3);
 }
+
+.fixed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+}
+
+.fixedLegend {
+    font: var(--app-control);
+    color: var(--core-foreground);
+}
+
+.fixedValue,
+.fixedError {
+    margin: 0;
+    font: var(--app-body);
+    color: var(--core-foreground);
+}
+
+.fixedError {
+    color: var(--destructive-text);
+}

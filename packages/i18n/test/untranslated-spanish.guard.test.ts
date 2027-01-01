@@ -298,6 +298,9 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Outbox: ['en', 'pt'],
     Alertas: ['pt'],
     '{{shown}} de {{total}}': ['pt'],
+    // Same words in Brazilian Portuguese (QR actions of the listing card and hub).
+    'QR para imprimir': ['pt'],
+    'Ver QR para imprimir': ['pt'],
     // Same word in Brazilian Portuguese (HOS-2413 account kit field hint).
     '(opcional)': ['pt'],
     // HOS-3059 referral admin: same spelling in Brazilian Portuguese.

@@ -5,8 +5,8 @@
  *
  * Renders the listing-card state machine (`resolveListingCardState`): nothing
  * at all for a `PURGED` listing (HOS-1641, Coord-351 F4), the
- * published badge with the public-page link, the brochure download (and the
- * certificate for an experience), or, for a draft, the checklist of
+ * published badge with the public-page link (and the certificate for an
+ * experience; the brochure lives in the card's «⋯» menu), or, for a draft, the checklist of
  * what is still missing.
  *
  * A complete DRAFT may mount the shared publish action when the server-derived
@@ -40,7 +40,6 @@ import {
 import { type PublishAffordance, UNKNOWN_PUBLISH_AFFORDANCE } from '@/lib/publish/subscribe-button';
 import { buildUrl } from '@/lib/urls';
 import styles from './ListingActions.module.css';
-import { ListingDownloads } from './ListingDownloads.client';
 
 export interface ListingActionsProps {
     /** The listing summary + completeness preview to render actions for. */
@@ -102,22 +101,9 @@ export function ListingActions({
                     {t('listing.owner.list.state.viewPublic', 'Ver ficha pública')}
                 </a>
                 {/*
-                 * HOS-1058. Only in the `published` state: the brochure is a
-                 * print of the PUBLIC ficha, so a draft has nothing to print.
-                 * The QR sheet moved to the listing's own QR page (HOS-2688),
-                 * linked from the card's «⋯» menu.
-                 */}
-                <ListingDownloads
-                    vertical={listing.vertical}
-                    listingId={listing.id}
-                    slug={listing.slug}
-                    locale={locale}
-                    name={listing.name}
-                />
-                {/*
                  * HOS-1057. Experiences only — a restaurant has nothing to
                  * certify — and only in the `published` state, for the same
-                 * reason as the brochure above: the certificate carries a QR
+                 * reason as the card menu's brochure: the certificate carries a QR
                  * back to the PUBLIC ficha, so a draft would print a permanent
                  * 404 onto a piece of paper somebody keeps. The API enforces
                  * that rule on the PDF route itself; this only avoids offering a

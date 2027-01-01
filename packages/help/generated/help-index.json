@@ -1,5 +1,5 @@
 {
-  "contentHash": "eae08577a292de9cbf3277965742c4e133d2d85dec3a1c8caaa64ef22d652557",
+  "contentHash": "c9d4cffff2b6b1601aae19eee8e42f97c27a22e95c7405c93a2f91307f299d85",
   "locales": {
     "es": [
       {
@@ -350,7 +350,7 @@
           "publish-requirements",
           "ai-assistants"
         ],
-        "reviewedAt": "2026-12-02",
+        "reviewedAt": "2027-01-01",
         "sections": {
           "canDo": "Tildar los servicios que ofrecés en {{link:section:accommodation:servicios|Servicios y comodidades}} (alojamientos) o en {{link:section:venue:servicios|Servicios del comercio}} y {{link:section:experience:servicios|Servicios de la experiencia}}.",
           "expect": "- En alojamientos el catálogo está agrupado por categorías y cada comodidad tiene su detalle.\n- Un asistente agrega o quita servicios de una categoría por vez (mirá {{article:ai-assistants|cómo conectarlo}}).",
@@ -555,7 +555,7 @@
           "publish-requirements",
           "inquiries"
         ],
-        "reviewedAt": "2026-12-31",
+        "reviewedAt": "2027-01-01",
         "sections": {
           "canDo": "Bloquear y liberar fechas, y conectar calendarios externos, desde {{link:section:accommodation:calendario|Calendario}}.",
           "expect": "- Las fechas bloqueadas no aparecen disponibles en las búsquedas.\n- De Google sólo bloquean los eventos de día completo o que pasan de un día a otro. Uno que empieza y termina el mismo día no bloquea.\n- Con «Todos los eventos» también cuentan los recordatorios o cumpleaños de día completo que cargaste a mano.\n- Lo que Google crea solo (cumpleaños de tus contactos, reservas detectadas en Gmail, tiempo de concentración, ubicación de trabajo) nunca bloquea.\n- Un calendario conectado muestra su estado y se puede sincronizar a mano o desconectar.\n- El calendario y la sincronización dependen de tu plan: compará {{link:plans:accommodation|los planes para alojamientos}}.",
@@ -563,17 +563,17 @@
             "after": "",
             "steps": [
               "Abrí el editor de tu alojamiento («Mis alojamientos» → «Editar») y entrá a «Calendario». Es una sección de alojamientos.",
-              "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Con «Liberar» desbloqueás. Esas fechas no aparecen disponibles en las búsquedas.",
+              "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Para quitar un bloqueo manual, tocá su barra y «Eliminar bloqueo». Las fechas bloqueadas no aparecen disponibles en las búsquedas.",
               "Para sincronizar con otro calendario, tocá «Conectar calendarios externos».",
               "Con Google Calendar, tocá «Conectar Google Calendar» y aprobá el acceso de solo lectura. Con Airbnb, Booking.com u otro, pegá la URL de exportación en formato iCal (.ics) y tocá «Conectar».",
               "Con Google Calendar podés elegir qué calendario usar y, en «Qué eventos bloquean días», si bloquean «Todos los eventos» (la opción por defecto) o «Sólo los marcados como Ocupado». Para cambiarlo, tocá «Cambiar calendario o eventos».",
-              "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar.",
-              "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen o desconectalo.",
+              "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar, y desde ahí podés liberarlo a mano.",
+              "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen. Si ya desconectaste el calendario, podés liberar esos días: elegilos en el calendario y tocá «Liberar» (tus bloqueos manuales quedan), o tocá la barra del evento y usá «Liberar» para el evento completo.",
               "El calendario y la sincronización dependen de tu plan: si no los incluye, el editor lo avisa y te lleva a mejorar el plan."
             ]
           },
-          "notExpect": "- Editar desde Hospeda los bloqueos que llegan de un calendario conectado.\n- Que desconectar un calendario borre lo que ya se sincronizó.",
-          "troubleshooting": "### El editor dice que mi plan no incluye el calendario {#sin-plan}\n\nMirá {{article:change-plan|cómo cambiar tu plan}}.\n\n### Una reserva de Google no bloquea días {#disponible}\n\nRevisá que el evento sea de día completo o que termine otro día. Además, si elegiste «Sólo los marcados como Ocupado», los eventos marcados como «Disponible» no se cargan. Marcá el evento como «Ocupado» en Google o elegí «Todos los eventos».\n\n### Google Calendar pide reconectar {#reconectar}\n\nSi se perdió el acceso a tu Google Calendar, tocá «Reconectar» y aprobá el acceso otra vez.\n\n### Un día sincronizado no se puede liberar {#sincronizado}\n\nCambiá el evento en el calendario de origen o desconectalo."
+          "notExpect": "- Editar desde Hospeda los bloqueos que llegan de un calendario conectado.\n- Que desconectar un calendario borre lo que ya se sincronizó: lo liberás vos.\n- Editar la nota o las fechas de un bloqueo sincronizado: después de desconectar solo se puede liberar.",
+          "troubleshooting": "### El editor dice que mi plan no incluye el calendario {#sin-plan}\n\nMirá {{article:change-plan|cómo cambiar tu plan}}.\n\n### Una reserva de Google no bloquea días {#disponible}\n\nRevisá que el evento sea de día completo o que termine otro día. Además, si elegiste «Sólo los marcados como Ocupado», los eventos marcados como «Disponible» no se cargan. Marcá el evento como «Ocupado» en Google o elegí «Todos los eventos».\n\n### Google Calendar pide reconectar {#reconectar}\n\nSi se perdió el acceso a tu Google Calendar, tocá «Reconectar» y aprobá el acceso otra vez.\n\n### Un día sincronizado no se puede liberar {#sincronizado}\n\nCon el calendario conectado, cambiá el evento en el calendario de origen. Si lo desconectás, después podés liberar el día con «Liberar»."
         },
         "summary": "Cómo bloquear fechas de tu alojamiento y sincronizarlo con Google, Airbnb, Booking.com u otro calendario.",
         "title": "Bloquear fechas y conectar un calendario externo",
@@ -1464,7 +1464,7 @@
           "photos",
           "seo-google"
         ],
-        "reviewedAt": "2026-12-27",
+        "reviewedAt": "2027-01-01",
         "sections": {
           "canDo": "Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio en {{link:section:venue:datos|Información básica del comercio}} o de tu experiencia en {{link:section:experience:datos|Información básica de la experiencia}}.",
           "expect": "- Con la ficha publicada, la dirección web se mantiene aunque cambies el nombre, salvo que tildes la casilla. Cambiarla puede afectar cómo aparece hoy en Google y los enlaces que ya compartiste.\n- Mientras es borrador, la dirección web sigue al nombre.\n- La «Descripción ampliada» admite formato (negritas, listas, títulos) solo en los planes que lo incluyen (mirá {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}). Si tu plan no lo incluye, no aparece y la ficha muestra la «Descripción» como texto simple.\n- Los «Rubros» existen solo en los comercios.\n- El destino principal («Ciudad / Destino») es la base de la experiencia: define su página y el recorrido de navegación. La experiencia aparece además en el listado de cada destino adicional. Hay un máximo de destinos por experiencia, el principal incluido.\n- Para cambiar solo el título o la descripción que puede mostrar Google, usá {{article:seo-google|Buscadores (Google)}}.",
@@ -1474,7 +1474,7 @@
               "Entrá a {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}} y tocá «Editar» en la tarjeta.",
               "Abrí «Información básica».",
               "Cambiá el nombre, la «Ciudad / Destino», la «Categoría», el «Resumen», la «Descripción» o, si tu plan lo incluye, la «Descripción ampliada».",
-              "En un comercio, elegí también sus «Rubros».",
+              "En un comercio, elegí también sus «Rubros». Si su categoría admite uno solo, aparece como dato fijo y no hay nada que elegir.",
               "En una experiencia, si se ofrece en más de una ciudad, sumá «Otros destinos donde se ofrece».",
               "Si la ficha ya está publicada y cambiaste el nombre, decidí si tildás «Cambiar igual la dirección web para que siga este nuevo nombre».",
               "Tocá «Guardar cambios»."
@@ -1547,14 +1547,14 @@
           "ai-assistants",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-27",
+        "reviewedAt": "2027-01-01",
         "sections": {
           "canDo": "Ver cuántas personas visitaron tus fichas. En comercios y experiencias las visitas están en {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}; en alojamientos, en {{link:page:hostDashboard|Panel del anfitrión}}.\n\nTambién podés pedirle las visitas de una ficha a un asistente de IA conectado a tu cuenta.",
           "expect": "- Ves las visitas mientras tengas un plan o una prueba gratis en curso. Sin ninguno de los dos, el bloque aparece bloqueado y te muestra qué planes las traen.\n- El gráfico diario suma las visitas de todas tus fichas del mismo tipo: no grafica una ficha por separado.\n- «Contactos y favoritos» depende de las estadísticas avanzadas. Las incluyen algunos planes, o las sumás con un complemento mensual que cubre todas tus fichas de ese tipo. Sin ellas, el bloque te ofrece las dos opciones.\n- Si la misma persona vuelve a tu ficha en poco tiempo, cuenta una sola vez. Las visitas de robots no se cuentan.\n- Un toque en un canal de contacto no garantiza que la persona se haya comunicado.\n- El asistente lee las visitas de una ficha por período y las compara con el período anterior. También te dice cuántas reseñas tiene.",
           "howTo": {
             "after": "",
             "steps": [
-              "Si tenés un comercio o una experiencia, entrá a «Mis locales» o «Mis experiencias»: el bloque «Vistas» muestra las visitas de cada ficha, con personas únicas y visitas en total. Elegí el período con los botones del bloque. Debajo de la lista, en «Ver detalle por día», hay un gráfico con las visitas de todas tus fichas de ese tipo en el período elegido. En «Tráfico» ves de dónde vienen, países y dispositivos de una ficha publicada por vez: si tenés varias, elegís cuál, y tocás «Ver detalle del tráfico».",
+              "Si tenés un comercio o una experiencia, entrá a «Mis locales» o «Mis experiencias»: el bloque «Vistas» muestra las visitas de cada ficha, en dos columnas: «Visitantes únicos» y «Vistas totales». Elegí el período con los botones del bloque. Debajo de la lista, en «Ver detalle por día», hay un gráfico con las visitas de todas tus fichas de ese tipo en el período elegido. En «Tráfico» ves de dónde vienen, países y dispositivos de una ficha publicada por vez: si tenés varias, elegís cuál, y tocás «Ver detalle del tráfico».",
               "También podés abrir «Tablero de locales» o «Tablero de experiencias» desde el menú de tu cuenta: la tarjeta «Visitas» muestra las visitas de los últimos días y cuántas personas fueron.",
               "Si tenés alojamientos, entrá a «Panel del anfitrión» y bajá hasta «Estadísticas»: ahí están las vistas y tus consultas.",
               "En «Mis locales», «Mis experiencias» y «Mis alojamientos», el bloque «Contactos y favoritos» cuenta los toques en los canales de contacto de tus fichas publicadas y cuántas personas las guardaron. Arranca cerrado: ves el resumen y, al tocarlo, se abre. Adentro, el día por día está en «Ver detalle por día».",
@@ -1969,7 +1969,7 @@
           "create-listing",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-27",
+        "reviewedAt": "2027-01-01",
         "sections": {
           "canDo": "Cargar la foto principal y sumar fotos a la galería desde la sección «Fotos» del editor:\n{{link:section:accommodation:fotos|Fotos de tu alojamiento}}, {{link:section:venue:fotos|Fotos de tu comercio}} o {{link:section:experience:fotos|Fotos de tu experiencia}}.\n\nEn los tres tipos de publicación podés reordenar la galería, elegir la portada y escribir el texto de cada foto.",
           "expect": "- Cada cambio se guarda al instante, sin un botón de guardar.\n- La foto principal es obligatoria para publicar: sin ella, {{article:publish-requirements|los requisitos para publicar}} no se cumplen.\n- Fotos que entran en la galería de un alojamiento: {{limit:max_photos_per_accommodation:accommodation}}. El editor te avisa cuántas te quedan.\n- Fotos que incluye el plan para la galería de tu ficha de Comer y salir: {{limit:max_photos_per_venue:venue}}. Para una experiencia: {{limit:max_photos_per_experience:experience}}. Los packs de fotos amplían el tope sin contar la portada.\n- Si tenés más fotos que tu tope (por ejemplo, porque terminó un pack), no se borra ninguna: las que pasan el tope llevan la marca «No se muestra: superás tu tope» y el público no las ve. Podés editarlas, reordenarlas o usarlas de portada.\n- Video propio de un alojamiento, un comercio o una experiencia: si tu plan lo incluye (o sumaste el complemento de video propio; mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}), tenés el bloque «Video propio (MP4)» debajo de las fotos, dentro de la tarjeta «Videos» (en un comercio o experiencia sin videos por enlace, aparece solo). El bloque te dice el largo y el peso máximos: ves el avance de la subida y después el estado «En revisión». Cuando el equipo de Hospeda lo aprueba, los visitantes ven una imagen de portada y lo reproducen cuando quieren, sin sonido automático. Cada publicación admite un solo video y podés eliminarlo cuando quieras.\n- Video de un comercio o de una experiencia: si tu plan lo incluye, en «Fotos», en la tarjeta «Videos», podés sumar el enlace de un video. Solo se aceptan enlaces de YouTube, Vimeo o Dailymotion; cualquier otro enlace se rechaza. Los visitantes lo ven en la ficha pública y podés quitarlo cuando quieras. Si tu plan no lo incluye, el editor te lo avisa.\n- Sin un plan que incluya fotos, el editor te lo dice y te lleva a los planes; tus fotos siguen ahí.",

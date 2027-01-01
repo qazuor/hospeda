@@ -1,7 +1,6 @@
 /**
  * Screens outside the shared list tell a failed load apart from an empty one
- * and offer to retry (HOS-3940, AC-F1-8.9): QR codes, comments, conversations
- * and the analytics business cards.
+ * and offer to retry (HOS-3940, AC-F1-8.9): QR codes, comments and conversations.
  */
 
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -77,22 +76,6 @@ const emptyResponse = {
     }
 };
 
-const countResponse = (total: number) => ({
-    data: {
-        data: {
-            items: [],
-            pagination: {
-                page: 1,
-                pageSize: 20,
-                total,
-                totalPages: 0,
-                hasNextPage: false,
-                hasPreviousPage: false
-            }
-        }
-    }
-});
-
 function renderScreen(node: React.ReactNode) {
     render(
         <QueryClientProvider client={createTestQueryClient()}>
@@ -104,7 +87,6 @@ function renderScreen(node: React.ReactNode) {
 const qrRoute = (await import('@/routes/_authed/contenido/codigos-qr/index')).Route;
 const commentsRoute = (await import('@/routes/_authed/contenido/comentarios/index')).Route;
 const conversationsRoute = (await import('@/routes/_authed/pendientes/consultas/index')).Route;
-const analyticsRoute = (await import('@/routes/_authed/clientes/resumen')).Route;
 const { InboxList } = await import('@/features/conversations/components/InboxList');
 
 type ScreenComponent = () => React.ReactNode;
@@ -114,7 +96,6 @@ const componentOf = (route: { options: { component?: unknown } }) =>
 const QrCodesPage = componentOf(qrRoute);
 const CommentsPage = componentOf(commentsRoute);
 const ConversationsPage = componentOf(conversationsRoute);
-const AnalyticsPage = componentOf(analyticsRoute);
 
 beforeEach(() => {
     fetchApi.mockReset();
@@ -208,40 +189,6 @@ describe('conversations inbox', () => {
     });
 });
 
-describe('analytics business cards', () => {
-    it('shows the error with a retry on every card instead of a fake zero', async () => {
-        fetchApi.mockRejectedValue(failure());
-        renderScreen(<AnalyticsPage />);
-
-        await screen.findAllByRole('alert');
-        expect(screen.getAllByRole('button', { name: RETRY })).toHaveLength(5);
-        expect(screen.queryByText('admin-pages.analytics.business.totalCount')).toBeNull();
-    });
-
-    it('keeps the loaded cards visible while the failed ones tell the error', async () => {
-        // Arrange: accommodations answers, the rest fail.
-        fetchApi.mockImplementation(({ path }: { path: string }) =>
-            path.includes('/admin/accommodations')
-                ? Promise.resolve(countResponse(7))
-                : Promise.reject(failure())
-        );
-        renderScreen(<AnalyticsPage />);
-
-        // Assert
-        await screen.findAllByRole('alert');
-        expect(screen.getAllByRole('button', { name: RETRY })).toHaveLength(4);
-        expect(screen.getByText('7')).toBeInTheDocument();
-    });
-
-    it('shows the counts when every card loads', async () => {
-        fetchApi.mockResolvedValue(countResponse(3));
-        renderScreen(<AnalyticsPage />);
-
-        await screen.findAllByText('3');
-        expect(screen.queryByRole('alert')).toBeNull();
-    });
-});
-
 describe.each([
     ['QR codes list', QrCodesPage, 'ui.errors.noRecordsFound'],
     ['comments queue', CommentsPage, 'comments.list.empty'],
@@ -262,26 +209,6 @@ describe.each([
         await screen.findByText(emptyText);
         expect(fetchApi).toHaveBeenCalled();
         expect(screen.queryByRole('alert')).toBeNull();
-    });
-});
-
-describe('analytics business cards retry', () => {
-    it('asks again only for the card whose retry was pressed, and shows its number', async () => {
-        // Arrange
-        fetchApi.mockRejectedValue(failure());
-        renderScreen(<AnalyticsPage />);
-        await waitFor(() => expect(screen.getAllByRole('button', { name: RETRY })).toHaveLength(5));
-        fetchApi.mockClear();
-        fetchApi.mockResolvedValue(countResponse(9));
-
-        // Act: retry the second card, destinations.
-        fireEvent.click(screen.getAllByRole('button', { name: RETRY })[1] as HTMLElement);
-
-        // Assert
-        await screen.findByText('9');
-        expect(fetchApi).toHaveBeenCalledTimes(1);
-        expect(fetchApi.mock.calls[0]?.[0].path).toContain('/admin/destinations');
-        expect(screen.getAllByRole('button', { name: RETRY })).toHaveLength(4);
     });
 });
 

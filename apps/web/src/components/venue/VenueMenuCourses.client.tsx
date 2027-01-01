@@ -127,11 +127,18 @@ export function VenueMenuCourses({
     const newDish = t('venue.owner.editor.menuManager.newItem', 'Nuevo plato');
 
     return (
-        <div className={styles.sectionsBlock}>
+        <div className={`${styles.block} ${styles.sectionsBlock}`}>
             <h3 className={styles.subheading}>
-                {t('venue.owner.editor.menuManager.sectionsTitle', 'Platos por sección')}
+                {t('venue.owner.editor.menuManager.sectionsTitle', 'Platos de la carta')}
             </h3>
-            {translateButton(t('venueMenuAi.menu'), menuCandidates)}
+            <p className={styles.intro}>
+                {t(
+                    'venue.owner.editor.menuManager.sectionsHint',
+                    'Los platos se agrupan en secciones, como Entradas, Principales o Postres.'
+                )}
+            </p>
+            {menu.sections.some((section) => section.items.length > 0) &&
+                translateButton(t('venueMenuAi.menu'), menuCandidates)}
             {ai.busy && <p role="status">{t('venueMenuAi.loading')}</p>}
             {ai.message && <p role="status">{ai.message}</p>}
             {canPropose && ai.remaining.length > 0 && (
@@ -147,7 +154,7 @@ export function VenueMenuCourses({
 
             <Repeater
                 locale={locale}
-                label={t('venue.owner.editor.menuManager.sectionsTitle', 'Platos por sección')}
+                label={t('venue.owner.editor.menuManager.sectionsTitle', 'Platos de la carta')}
                 items={menu.sections}
                 // Index-keyed on purpose: a draft row has no id, and the whole list
                 // is re-submitted as a document.

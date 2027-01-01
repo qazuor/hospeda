@@ -53,6 +53,7 @@ import { PublishButton } from '@/components/host/PublishButton.client';
 import { ListingActions } from '@/components/listing/ListingActions.client';
 import type { OwnerListingSummaryWithState } from '@/lib/listing/owner-listings';
 import { resolveOwnerListingPrimaryAction } from '@/lib/listing/owner-listing-primary-action';
+import { resolveListingCardState } from '@/lib/listing/listing-card-state';
 import { resolveOwnerListingDisplayStatus } from '@/lib/listing/owner-listing-buckets';
 import { buildListingQrPagePath } from '@/lib/listing/listing-qr-page';
 
@@ -236,6 +237,16 @@ const viewOnSiteUrl = buildUrl({ locale, path: `alojamientos/${entity.slug}` });
  * row-20 notice above says it existed and was deleted.
  */
 const actions = resolvePropertyCardActions({ publicationStatus });
+/** «Descargar ficha» prints the PUBLIC ficha, so only a published listing offers it (HOS-1058). */
+const brochure =
+    listing &&
+    resolveListingCardState({
+        publicationStatus: listing.publicationStatus,
+        isPublic: listing.isPublic,
+        completeness: listing.completeness
+    }).kind === 'published'
+        ? { vertical: listing.vertical, listingId: listing.id, slug: listing.slug, locale }
+        : undefined;
 const hasAnyAction = hasAnyPropertyCardAction({ actions });
 
 /**
@@ -363,6 +374,7 @@ const publishCopy = actions.republish
             edit={showPublish && actions.edit ? { href: editUrl, label: t('host.properties.card.actions.edit', 'Editar') } : undefined}
             viewOnSite={property && actions.viewOnSite ? { href: viewOnSiteUrl, label: t('host.properties.card.actions.viewOnSite', 'Ver en el sitio') } : undefined}
             qrCode={qrCodeEntry}
+            brochure={brochure}
             unpublish={actions.unpublish ? {
                 listingId: entity.id,
                 vertical,

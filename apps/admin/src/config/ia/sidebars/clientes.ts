@@ -39,7 +39,7 @@ export const clientesSidebar: SidebarInput = {
                     label: 'Resumen del negocio',
                     icon: 'StatisticsIcon',
                     route: '/clientes/resumen',
-                    permissions: ['ANALYTICS_VIEW'],
+                    permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
                     onMissing: 'hide',
                     aliases: ['Negocio']
                 },
@@ -49,6 +49,33 @@ export const clientesSidebar: SidebarInput = {
                     label: 'Suscriptores',
                     icon: 'ListIcon',
                     route: '/clientes/suscriptores',
+                    permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'charges',
+                    label: 'Cobros',
+                    icon: 'CreditCardIcon',
+                    route: '/clientes/cobros',
+                    permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'trials',
+                    label: 'Pruebas',
+                    icon: 'ListIcon',
+                    route: '/clientes/pruebas',
+                    permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'unpaid',
+                    label: 'Impagos y pagos manuales',
+                    icon: 'CreditCardIcon',
+                    route: '/clientes/pagos-manuales',
                     permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
                     onMissing: 'hide'
                 },

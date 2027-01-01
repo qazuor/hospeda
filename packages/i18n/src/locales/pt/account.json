@@ -51,7 +51,7 @@
         "opensInNewTab": "abre em uma nova aba",
         "notPublishedYet": "Você poderá ver o seu anúncio depois de publicá-lo.",
         "tool": {
-            "qr": "Código QR",
+            "qr": "QR para imprimir",
             "badge": "Selo para o site",
             "promotions": "Promoções",
             "hostPanel": "Painel do anfitrião",
@@ -2827,7 +2827,7 @@
             }
         },
         "completeness": {
-            "title": "Completude do anúncio",
+            "title": "Progresso do anúncio",
             "summary": "{{done}} de {{total}} seções completas",
             "complete": "Seu anúncio tem tudo o que precisa para ser publicado.",
             "missingTitle": "Falta completar:"

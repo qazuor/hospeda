@@ -160,6 +160,8 @@ export function ListingEditor({
         // exceptions — not a table that can disagree with the markup.
         fieldIdPrefix: LISTING_FIELD_PREFIX,
         fieldIdSuffixes: LISTING_FIELD_ID_SUFFIXES,
+        // The field and the save bar tell a validation error; no third notice.
+        validationToast: false,
         // HOS-814: `openingHours` is 7 days x N shifts under one Zod key, so
         // every rejection arrives at a nested path and nothing read the bare
         // key — the section's <FieldError> and the focus move were both dead.
@@ -306,10 +308,6 @@ export function ListingEditor({
             setBaseline({ ...persisted, refreshSlugFromName: false });
             setFormData((prev) => ({ ...prev, refreshSlugFromName: false }));
             setStatus({ kind: 'idle' });
-            addToast({
-                type: 'success',
-                message: t('listing.owner.editor.success', 'Cambios guardados.')
-            });
             return { ok: true };
         }
         // A section the listing's business lines no longer own (409
@@ -409,10 +407,14 @@ export function ListingEditor({
     const handleSubmit = useCallback(
         async (event: React.FormEvent<HTMLFormElement>) => {
             event.preventDefault();
-            await save();
+            // Enter saves THROUGH the bar, which is where the result is told.
+            // With nothing to save, `save` answers with its own "no changes".
+            if (Object.keys(patchPayload).length > 0 && saveRef.current) await saveRef.current();
+            else await save();
         },
-        [save]
+        [save, patchPayload]
     );
+    const saveRef = useRef<(() => Promise<void>) | null>(null);
 
     /** Puts every field back to the last saved snapshot (the bar's «Descartar»). */
     const discard = useCallback(() => {
@@ -473,6 +475,7 @@ export function ListingEditor({
                 errorMessage={formError}
                 isDirty={Object.keys(patchPayload).length > 0}
                 onSave={save}
+                saveRef={saveRef}
                 onDiscard={discard}
                 idPrefix={LISTING_FIELD_PREFIX}
                 suffixes={LISTING_FIELD_ID_SUFFIXES}

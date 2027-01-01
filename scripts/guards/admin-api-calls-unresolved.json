@@ -184,14 +184,6 @@
             "kind": "query",
             "file": "apps/admin/src/features/audit-logs/config/audit-logs.config.ts",
             "method": "GET",
-            "route": "/api/v1/admin/audit-logs",
-            "query": "${*}",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/audit-logs/config/audit-logs.config.ts",
-            "method": "GET",
             "route": "/api/v1/admin/security-logs",
             "query": "${*}",
             "reason": "query key is dynamic"

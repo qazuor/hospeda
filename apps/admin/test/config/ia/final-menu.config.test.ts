@@ -122,6 +122,7 @@ const FINAL_SECTIONS: Readonly<
             ],
             ['Correos directos', 'Bajas', '/comunicacion/correos/bajas', ['DIRECT_EMAIL_VIEW']],
             [null, 'Avisos globales', '/comunicacion/avisos', ['MAINTENANCE_MODE_WRITE']],
+            [null, 'Correo saliente', '/comunicacion/correo-saliente', ['DIRECT_EMAIL_VIEW']],
             [
                 null,
                 'Vista previa de correos',
@@ -134,8 +135,21 @@ const FINAL_SECTIONS: Readonly<
         label: 'Clientes y cobros',
         entries: [
             ['Personas', 'Usuarios', '/clientes/usuarios', ['USER_READ_ALL']],
-            ['Cobros', 'Resumen del negocio', '/clientes/resumen', ['ANALYTICS_VIEW']],
+            [
+                'Cobros',
+                'Resumen del negocio',
+                '/clientes/resumen',
+                ['BILLING_SUBSCRIPTION_INSPECT']
+            ],
             ['Cobros', 'Suscriptores', '/clientes/suscriptores', ['BILLING_SUBSCRIPTION_INSPECT']],
+            ['Cobros', 'Cobros', '/clientes/cobros', ['BILLING_SUBSCRIPTION_INSPECT']],
+            ['Cobros', 'Pruebas', '/clientes/pruebas', ['BILLING_SUBSCRIPTION_INSPECT']],
+            [
+                'Cobros',
+                'Impagos y pagos manuales',
+                '/clientes/pagos-manuales',
+                ['BILLING_SUBSCRIPTION_INSPECT']
+            ],
             [
                 'Cobros',
                 'Suscripciones',

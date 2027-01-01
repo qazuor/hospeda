@@ -20,7 +20,7 @@
  */
 
 import { DUPLICATE_LOCATION_REASON } from '@repo/schemas';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { ZodTypeAny } from 'zod';
 import type { SaveOutcome } from '@/components/account/ui/use-save-bar';
 import type { ApiResult } from '@/lib/api/types';
@@ -61,6 +61,8 @@ export interface AccommodationSectionForm<TValues> {
     readonly discard: () => void;
     /** Form `onSubmit` (Enter in a field): runs {@link save}. */
     readonly handleSubmit: (event: React.FormEvent) => Promise<void>;
+    /** Hand to `EditorSaveBar` so `handleSubmit` reports through the bar. */
+    readonly saveRef: React.RefObject<(() => Promise<void>) | null>;
 }
 
 // ---------------------------------------------------------------------------
@@ -139,7 +141,9 @@ export function useAccommodationSectionForm<TValues extends object>({
             schema,
             t,
             fieldIdPrefix,
-            fieldIdSuffixes: ACCOMMODATION_FIELD_ID_SUFFIXES
+            fieldIdSuffixes: ACCOMMODATION_FIELD_ID_SUFFIXES,
+            // The field and the save bar tell a validation error; no third notice.
+            validationToast: false
         });
 
     const setValue = useCallback(
@@ -211,10 +215,6 @@ export function useAccommodationSectionForm<TValues extends object>({
                 // Before the resync below, which is what destroys `before`.
                 onSaved?.({ before: baseline, after: values });
                 setBaseline(values);
-                addToast({
-                    type: 'success',
-                    message: t('host.properties.editor.toast.saveSuccess', 'Cambios guardados')
-                });
                 return { ok: true };
             }
             if (result.error?.status === 409 && result.error.reason === DUPLICATE_LOCATION_REASON) {
@@ -263,12 +263,17 @@ export function useAccommodationSectionForm<TValues extends object>({
         setRefusedLocation(null);
     }, [baseline, reset]);
 
+    const saveRef = useRef<(() => Promise<void>) | null>(null);
+
     const handleSubmit = useCallback(
         async (event: React.FormEvent) => {
             event.preventDefault();
-            await save();
+            // Enter saves THROUGH the bar, which is where the result is told.
+            // With nothing to save, `save` answers with its own "no changes".
+            if (isDirty && saveRef.current) await saveRef.current();
+            else await save();
         },
-        [save]
+        [save, isDirty]
     );
 
     return {
@@ -282,7 +287,8 @@ export function useAccommodationSectionForm<TValues extends object>({
         refusedLocation,
         save,
         discard,
-        handleSubmit
+        handleSubmit,
+        saveRef
     };
 }
 

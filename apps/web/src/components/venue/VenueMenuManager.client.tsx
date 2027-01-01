@@ -229,7 +229,6 @@ export function VenueMenuManager({
                             sections={menu.sections}
                             file={menu.file}
                             menuUrl={menu.currentMenuUrl}
-                            hasData={lockedHasData}
                         />
                     </VenueSectionLockedPanel>
                 ) : (
@@ -258,6 +257,7 @@ export function VenueMenuManager({
                             file={menu.file}
                             pickedFileName={menu.pickedFileName}
                             busy={busy}
+                            uploading={menu.state === 'uploading'}
                             gated={isMenuGated}
                             planNoticeId={planNoticeId}
                             onUpload={(file) => {

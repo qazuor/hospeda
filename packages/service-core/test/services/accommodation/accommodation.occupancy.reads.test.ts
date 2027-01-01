@@ -27,14 +27,16 @@ const {
     mockFindByAccommodation,
     mockBatchUpsertManual,
     mockDeleteManualByDate,
-    mockDeleteManualByDates
+    mockDeleteManualByDates,
+    mockFindConnections
 } = vi.hoisted(() => ({
     mockFindById: vi.fn(),
     mockFindByAccommodationAndRange: vi.fn(),
     mockFindByAccommodation: vi.fn(),
     mockBatchUpsertManual: vi.fn(),
     mockDeleteManualByDate: vi.fn(),
-    mockDeleteManualByDates: vi.fn()
+    mockDeleteManualByDates: vi.fn(),
+    mockFindConnections: vi.fn(async () => [] as unknown[])
 }));
 
 vi.mock('@repo/db', () => ({
@@ -47,7 +49,8 @@ vi.mock('@repo/db', () => ({
         batchUpsertManual: mockBatchUpsertManual,
         deleteManualByDate: mockDeleteManualByDate,
         deleteManualByDates: mockDeleteManualByDates
-    }
+    },
+    accommodationCalendarSyncModel: { findAllByAccommodation: mockFindConnections }
 }));
 
 // ---------------------------------------------------------------------------
@@ -397,5 +400,32 @@ describe('getPublicOccupancyForAccommodation', () => {
             to: '2026-08-01'
         });
         expect(mockFindByAccommodation).not.toHaveBeenCalled();
+    });
+});
+
+describe('releasable flag tiers (HOS-4609)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockFindById.mockResolvedValue(ownedAccommodation);
+        mockFindByAccommodation.mockResolvedValue([makeRow({ source: 'AIRBNB' })]);
+        mockFindConnections.mockResolvedValue([{ provider: 'AIRBNB', isActive: false }]);
+    });
+
+    it('flags a disconnected calendar day on the owner read', async () => {
+        const rows = await getOwnerOccupancyForAccommodation({
+            actor: ownerActor,
+            accommodationId: ACCOMMODATION_ID
+        });
+
+        expect(rows[0]?.isReleasable).toBe(true);
+    });
+
+    it('does not leak connection state through the public read', async () => {
+        const rows = await getPublicOccupancyForAccommodation({
+            accommodationId: ACCOMMODATION_ID
+        });
+
+        expect(rows).toEqual([{ date: '2026-07-10', isBlocked: true, source: 'AIRBNB' }]);
+        expect(mockFindConnections).not.toHaveBeenCalled();
     });
 });

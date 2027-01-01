@@ -43,35 +43,46 @@
     font-size: var(--text-body-sm);
 }
 
-.list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2, 0.5rem);
+.table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    color: var(--core-foreground);
 }
 
-.row {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3, 0.75rem);
-    padding: var(--space-2, 0.5rem) 0;
-    border-top: 1px solid var(--border);
+.table th,
+.table td {
+    padding: var(--space-3, 0.75rem) var(--space-2, 0.5rem);
+    border-block-end: 1px solid var(--border);
+    text-align: start;
+    vertical-align: top;
 }
 
-.row:first-child {
-    border-top: none;
-    padding-top: 0;
+.table th:first-child {
+    padding-inline-start: 0;
+}
+
+.table th:last-child,
+.table td:last-child {
+    padding-inline-end: 0;
+}
+
+.table thead th {
+    padding-block-start: 0;
+    font-size: var(--text-caption);
+    font-weight: 600;
+    color: var(--core-muted-foreground);
+    vertical-align: bottom;
 }
 
 .rowName {
     font-weight: 500;
-    color: var(--core-foreground);
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+}
+
+.table .number {
+    inline-size: 22%;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
 }
 
 .trafficListing {

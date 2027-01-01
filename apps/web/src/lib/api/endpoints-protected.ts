@@ -16,7 +16,6 @@ import type {
     AccommodationImportResponse,
     AccommodationImportStatusQuery,
     AccommodationImportStatusResponse,
-    AccommodationOccupancy,
     AccommodationReviewListItem,
     CancellationReasonEnum,
     ConversationListingAvailability,
@@ -38,6 +37,7 @@ import type {
     ListingTrafficStatsEntityType,
     ListingTrafficStatsWindow,
     OccupancySourceEnum,
+    OwnerAccommodationOccupancy,
     PendingAttemptCancellationResponseSchema,
     PendingAttemptCheckResponseSchema,
     PendingItemsResponse,
@@ -5240,7 +5240,7 @@ export const accommodationOccupancyApi = {
      *
      * @param params - Accommodation ID, optional `from`/`to` range (both
      *   `YYYY-MM-DD`; omit both to fetch every row), and optional SSR cookie.
-     * @returns `{ occupancy: AccommodationOccupancy[] }`
+     * @returns `{ occupancy: OwnerAccommodationOccupancy[] }`
      */
     list({
         id,
@@ -5252,7 +5252,7 @@ export const accommodationOccupancyApi = {
         readonly from?: string;
         readonly to?: string;
         readonly cookieHeader?: string;
-    }): Promise<ApiResult<{ readonly occupancy: readonly AccommodationOccupancy[] }>> {
+    }): Promise<ApiResult<{ readonly occupancy: readonly OwnerAccommodationOccupancy[] }>> {
         return apiClient.getProtected({
             path: `${PROTECTED}/accommodations/${id}/occupancy`,
             params: { from, to },
@@ -5264,29 +5264,31 @@ export const accommodationOccupancyApi = {
      * Blocks or unblocks a set of dates in one request.
      *
      * `isBlocked: true` idempotently upserts `source=MANUAL` rows for every
-     * date; `isBlocked: false` deletes only the `MANUAL` rows (sync-sourced
-     * rows are left untouched server-side). Returns the post-operation state
+     * date; `isBlocked: false` deletes only the `MANUAL` rows, unless `sources`
+     * names the origins to delete (synced ones only once disconnected). Returns the post-operation state
      * for exactly the requested dates.
      *
      * @param params - Accommodation ID, the target dates, the desired
      *   `isBlocked` value, and an optional note (applied when blocking).
-     * @returns `{ occupancy: AccommodationOccupancy[] }` — the current rows
+     * @returns `{ occupancy: OwnerAccommodationOccupancy[] }` — the current rows
      *   for the requested dates after the operation.
      */
     batchToggle({
         id,
         dates,
         isBlocked,
-        note
+        note,
+        sources
     }: {
         readonly id: string;
         readonly dates: readonly string[];
         readonly isBlocked: boolean;
         readonly note?: string;
-    }): Promise<ApiResult<{ readonly occupancy: readonly AccommodationOccupancy[] }>> {
+        readonly sources?: readonly OccupancySourceEnum[];
+    }): Promise<ApiResult<{ readonly occupancy: readonly OwnerAccommodationOccupancy[] }>> {
         return apiClient.patch({
             path: `${PROTECTED}/accommodations/${id}/occupancy/batch`,
-            body: { accommodationId: id, dates, isBlocked, note }
+            body: { accommodationId: id, dates, isBlocked, note, sources }
         });
     },
 
@@ -5298,7 +5300,7 @@ export const accommodationOccupancyApi = {
      *
      * @param params - Accommodation ID, the event's current (`old*`) inclusive
      *   range, the edited (`new*`) inclusive range, and the new text (`note`).
-     * @returns `{ occupancy: AccommodationOccupancy[] }` — the current rows for
+     * @returns `{ occupancy: OwnerAccommodationOccupancy[] }` — the current rows for
      *   the union of the old and new ranges after the edit.
      */
     updateEvent({
@@ -5315,7 +5317,7 @@ export const accommodationOccupancyApi = {
         readonly newStartDate: string;
         readonly newEndDate: string;
         readonly note?: string | null;
-    }): Promise<ApiResult<{ readonly occupancy: readonly AccommodationOccupancy[] }>> {
+    }): Promise<ApiResult<{ readonly occupancy: readonly OwnerAccommodationOccupancy[] }>> {
         return apiClient.patch({
             path: `${PROTECTED}/accommodations/${id}/occupancy/event`,
             body: { oldStartDate, oldEndDate, newStartDate, newEndDate, note }

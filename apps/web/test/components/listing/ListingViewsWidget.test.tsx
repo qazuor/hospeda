@@ -172,8 +172,13 @@ describe('ListingViewsWidget (HOS-734)', () => {
         expect(within(rows[0]!).getByTestId('listing-views-total')).toHaveTextContent('30');
         expect(within(rows[1]!).getByTestId('listing-views-unique')).toHaveTextContent('4');
         expect(within(rows[1]!).getByTestId('listing-views-total')).toHaveTextContent('9');
-        expect(rows[0]!.querySelector('dt')).toHaveTextContent('únicos');
-        expect(rows[0]!.querySelector('dd')).toHaveTextContent('12');
+        // One semantic table: column headers, one row header per listing.
+        expect(
+            within(list)
+                .getAllByRole('columnheader')
+                .map((cell) => cell.textContent)
+        ).toEqual(['Publicación', 'Visitantes únicos', 'Vistas totales']);
+        expect(within(rows[0]!).getByRole('rowheader')).toHaveTextContent('La Parrilla del Puerto');
         const sections = document.querySelectorAll('[data-kit-section]');
         expect(sections).toHaveLength(3);
         for (const section of sections) {

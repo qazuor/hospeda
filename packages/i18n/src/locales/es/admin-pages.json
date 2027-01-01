@@ -1,4 +1,138 @@
 {
+    "auditChanges": {
+        "title": "Auditoría",
+        "retention": "Se guardan los nombres de los campos, no lo que decían. Cambios de contenido: 12 meses.",
+        "columns": {
+            "when": "Cuándo",
+            "who": "Quién",
+            "action": "Acción",
+            "target": "Sobre qué",
+            "fields": "Campos",
+            "result": "Resultado"
+        },
+        "actorPlaceholder": "Buscar una persona",
+        "entityFilter": "Entidad",
+        "targetFilter": "ID afectado",
+        "targetApplied": "ID aplicado",
+        "fromDate": "Desde",
+        "toDate": "Hasta",
+        "eventType": "Tipo de evento: {{type}}",
+        "retryFacets": "Reintentar la carga de opciones",
+        "apply": "Buscar",
+        "empty": "No hay cambios registrados",
+        "emptyFiltered": "Ningún cambio coincide con estos filtros",
+        "noFields": "Sin campos registrados",
+        "unconfirmed": "Sin confirmar",
+        "unconfirmedHelp": "Se intentó, pero no sabemos si llegó a hacerse",
+        "success": "Confirmado ({{code}})",
+        "failure": "Falló ({{code}})",
+        "actions": {
+            "create": "Creó",
+            "update": "Actualizó",
+            "delete": "Borró",
+            "restore": "Restauró",
+            "publish": "Publicó",
+            "unpublish": "Retiró la publicación",
+            "approve": "Aprobó",
+            "reject": "Rechazó"
+        },
+        "entities": {
+            "accommodations": "Alojamientos",
+            "experiences": "Experiencias",
+            "venues": "Locales",
+            "destinations": "Destinos",
+            "events": "Eventos",
+            "posts": "Notas",
+            "users": "Usuarios",
+            "partners": "Aliados",
+            "hostTrades": "Oficios",
+            "subscriptions": "Suscripciones"
+        }
+    },
+    "outgoingMail": {
+        "title": "Correo saliente",
+        "apply": "Buscar",
+        "noData": "Sin datos",
+        "empty": "No hay mails registrados",
+        "emptyRecipient": "No tenemos registro de mails a esta dirección",
+        "emptyFiltered": "No hay mails con esos filtros",
+        "retention": "Los mails fuera de la cola se guardan 120 días. Los de verificación, clave y consultas se registran recién desde que se publicó esta función.",
+        "sentHelp": "Brevo lo aceptó, todavía no avisó que llegó",
+        "attempts_one": "{{count}} intento",
+        "attempts_other": "{{count}} intentos",
+        "filters": {
+            "recipient": "Dirección de correo",
+            "templateId": "Clave de la plantilla",
+            "fromDate": "Desde",
+            "toDate": "Hasta"
+        },
+        "columns": {
+            "template": "Plantilla",
+            "subject": "Asunto",
+            "recipient": "Destinatario",
+            "origin": "Origen",
+            "date": "Fecha",
+            "state": "Estado"
+        },
+        "source": {
+            "queue": "Cola",
+            "notification": "Notificaciones",
+            "app": "Envío de la aplicación"
+        },
+        "status": {
+            "waiting": "En espera",
+            "retrying": "Reintentando",
+            "sent": "Enviado",
+            "delivered": "Entregado",
+            "delayed": "Demorado",
+            "bounced": "Rebotó",
+            "blocked": "Bloqueado por el correo de destino",
+            "failed": "Falló",
+            "suppressed": "No se mandó"
+        },
+        "errors": {
+            "optOut": "La persona pidió no recibir este tipo de mail",
+            "dailyCap": "Ya recibió el máximo de mails por hoy",
+            "allowlist": "En este entorno sólo se manda a direcciones permitidas",
+            "exhausted": "Brevo lo rechazó en todos los intentos",
+            "accountDeleted": "La cuenta de esa persona fue borrada",
+            "hardBounce": "Esa dirección rechazó el mail de forma definitiva",
+            "mailboxFull": "La casilla está llena",
+            "mailboxNotFound": "Esa dirección no existe",
+            "spam": "El correo de destino lo tomó como no deseado",
+            "domain": "El dominio de esa dirección tiene un problema",
+            "temporary": "Un problema pasajero del correo de destino",
+            "unknownNotice": "Brevo no dio un motivo que reconozcamos",
+            "generic": "Falló por un motivo que no reconocemos"
+        },
+        "timeline": {
+            "created": "Creado",
+            "attempt": "Intento de envío",
+            "sent": "Enviado",
+            "suppressed": "No se mandó",
+            "escalated": "Escalado",
+            "notice": "Aviso de Brevo"
+        },
+        "notice": {
+            "delivered": "Entregado",
+            "deferred": "Demorado",
+            "softBounce": "Rebote temporal",
+            "hardBounce": "Rebote definitivo",
+            "blocked": "Bloqueado por el correo de destino",
+            "invalidEmail": "Dirección inválida",
+            "spam": "Marcado como correo no deseado",
+            "error": "Error de entrega"
+        },
+        "detail": {
+            "title": "Detalle del mail",
+            "description": "Historial de envío y entrega",
+            "notFound": "No encontramos ese mail",
+            "stillQueued": "Este mail sigue en la cola. Esperá a que termine el envío antes de reenviarlo.",
+            "notInQueue": "Este mail se envió fuera de la cola y no se puede reenviar desde acá.",
+            "notResendable": "No se puede reenviar este mail.",
+            "preview": "Ver la vista previa de correos con datos de ejemplo"
+        }
+    },
     "titles": {
         "myAccommodations": "Mis Alojamientos",
         "myProfile": "Mi Perfil",
@@ -446,19 +580,6 @@
         }
     },
     "analytics": {
-        "business": {
-            "title": "Entidades Totales",
-            "subtitle": "Resumen de todas las entidades de contenido en el sistema",
-            "totalCount": "Total",
-            "statusBreakdown": "Desglose por Estado",
-            "statusBreakdownDesc": "Analíticas detalladas por estado (borrador, publicado, archivado) próximamente.",
-            "totalCountNote": "Actualmente mostrando solo conteos totales de entidades.",
-            "entityAccommodations": "Alojamientos",
-            "entityDestinations": "Destinos",
-            "entityEvents": "Eventos",
-            "entityPosts": "Publicaciones",
-            "entityAttractions": "Atracciones"
-        },
         "debug": {
             "title": "Debug del Sistema",
             "subtitle": "Verificaciones de salud y diagnósticos del sistema",
