@@ -60,6 +60,17 @@
         "error": "No se pudo ocultar la reputación externa. Volvé a intentarlo."
     },
     "cronRuns": {
+        "detail": {
+            "title": "Detalle de la corrida",
+            "description": "Resultado y datos registrados por la tarea.",
+            "action": "Acción",
+            "open": "Ver detalle",
+            "notFound": "No se encontró esta corrida.",
+            "errors": "Errores",
+            "message": "Mensaje de error",
+            "details": "Datos de la corrida",
+            "hiddenId": "[identificador oculto]"
+        },
         "title": "Corridas",
         "viewHistory": "Ver historial",
         "retention": "Las corridas correctas se guardan 60 días y las fallidas 180",
@@ -86,6 +97,7 @@
         "mode": { "scheduled": "Programada", "manual": "Manual" }
     },
     "calendarConnections": {
+        "activeOnly": "Solo conexiones activas",
         "title": "Calendarios",
         "empty": "Todos los calendarios activos están sincronizando",
         "noData": "Sin datos",
@@ -301,6 +313,8 @@
             "venueReviewReplies": "Respuestas a reseñas de locales para moderar",
             "experienceReviewReplies": "Respuestas a reseñas de experiencias para moderar",
             "hostTradeReviews": "Reseñas y respuestas de oficios para moderar",
+            "sentryIssues": "Errores abiertos en los últimos 7 días",
+            "calendarErrors": "Calendarios activos con error",
             "destinationModeration": "Destinos para moderar",
             "postModeration": "Notas para moderar",
             "eventModeration": "Eventos para moderar",
@@ -322,7 +336,9 @@
             "accommodationLocationExceptions": "Pedidos de excepción de alojamientos",
             "venueLocationExceptions": "Pedidos de excepción de Comer y salir"
         },
-        "approximateAge": "aprox."
+        "approximateAge": "aprox.",
+        "lastRun": "Última corrida",
+        "lastSeen": "Última vez visto"
     },
     "auth": {
         "signin": {

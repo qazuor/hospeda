@@ -1,3 +1,4 @@
+import { calendarErrorsPendingQueue } from './providers/calendar-errors.js';
 import { communityPendingQueues } from './providers/community.js';
 import { contentPendingQueues } from './providers/content.js';
 import { integrationPendingQueue } from './providers/integrations.js';
@@ -20,6 +21,7 @@ export const pendingQueueRegistry: readonly PendingQueueProvider[] = [
     allianceLeadPendingQueue,
     whatsappPendingQueue,
     integrationPendingQueue,
+    calendarErrorsPendingQueue,
     outgoingMailFailedPendingQueue,
     ...communityPendingQueues,
     conversationPendingQueue,

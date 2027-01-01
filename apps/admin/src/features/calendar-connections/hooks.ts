@@ -18,7 +18,8 @@ export type CalendarRow = z.output<typeof rowSchema>;
 
 /** URL filters; `all` distinguishes explicitly unfiltered from opening the screen. */
 export const calendarSearchSchema = CalendarConnectionAdminFilterSchema.pick({
-    provider: true
+    provider: true,
+    isActive: true
 }).extend({
     status: z
         .union([z.enum(CalendarSyncStatusEnum), z.literal('all')])
@@ -46,6 +47,7 @@ export function useCalendarConnections({
             });
             if (search.status !== 'all') params.set('status', search.status);
             if (search.provider) params.set('provider', search.provider);
+            if (search.isActive !== undefined) params.set('isActive', String(search.isActive));
             return (
                 await fetchApi({
                     path: `/api/v1/admin/accommodation-calendars?${params}`,

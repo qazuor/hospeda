@@ -15,9 +15,13 @@ export class PendingWorkService {
     /** Constructs a reader with an optional registry and logging override. */
     constructor(input?: {
         readonly providers?: readonly PendingQueueProvider[];
+        readonly extraProviders?: readonly PendingQueueProvider[];
         readonly logger?: Pick<ReturnType<typeof createLogger>, 'warn'>;
     }) {
-        this.providers = input?.providers ?? pendingQueueRegistry;
+        this.providers = [
+            ...(input?.providers ?? pendingQueueRegistry),
+            ...(input?.extraProviders ?? [])
+        ];
         this.logger = input?.logger ?? createLogger('pending-work');
     }
 

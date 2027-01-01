@@ -1,5 +1,9 @@
 import type { TranslationKey } from '@repo/i18n';
-import { PartnerContentReviewStateEnum, type PendingQueueKey } from '@repo/schemas';
+import {
+    CalendarSyncStatusEnum,
+    PartnerContentReviewStateEnum,
+    type PendingQueueKey
+} from '@repo/schemas';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import type { FileRouteTypes } from '@/routeTree.gen';
 
@@ -182,6 +186,20 @@ export const QUEUE_CATALOG = {
         to: '/pendientes/resenas',
         search: { tipo: 'experiencias', vista: 'respuestas' }
     },
+    sentryIssues: {
+        labelKey: 'admin-pages.pendingWork.queues.sentryIssues',
+        urgency: 'rest',
+        to: ADMIN_ROUTES.sentryIssues.list,
+        search: {},
+        ageLabel: 'admin-pages.pendingWork.lastSeen'
+    },
+    calendarErrors: {
+        labelKey: 'admin-pages.pendingWork.queues.calendarErrors',
+        urgency: 'rest',
+        to: ADMIN_ROUTES.calendarConnections.list,
+        search: { status: CalendarSyncStatusEnum.ERROR, isActive: true },
+        ageLabel: 'admin-pages.pendingWork.lastRun'
+    },
     hostTradeReviews: {
         labelKey: 'admin-pages.pendingWork.queues.hostTradeReviews',
         urgency: 'rest',
@@ -198,5 +216,6 @@ export const QUEUE_CATALOG = {
         readonly windowedSearch?: (generatedAt: string) => Readonly<Record<string, string>>;
         readonly hash?: string;
         readonly approximateAge?: boolean;
+        readonly ageLabel?: TranslationKey;
     }
 >;

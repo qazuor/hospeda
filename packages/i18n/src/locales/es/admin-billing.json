@@ -1,5 +1,41 @@
 {
     "insights": {
+        "movement": {
+            "title": "Qué cambió en el mes",
+            "partial": "Mes en curso: hasta ahora",
+            "noData": "Sin datos de este mes",
+            "retention": "El mes está fuera del período de conservación de la historia.",
+            "beforeCapture": "El mes empieza antes del inicio de la historia registrada.",
+            "failed": "No se pudieron procesar algunos movimientos del mes.",
+            "pending": "Se está actualizando",
+            "invalid": "Algunos movimientos del mes no se pudieron interpretar.",
+            "retry": "Reintentar",
+            "event": "Movimiento",
+            "principals": "Principales",
+            "addons": "Complementos",
+            "notApplicable": "No aplica",
+            "signups": "Altas",
+            "reactivations": "Reactivaciones",
+            "suspended": "Suspensiones",
+            "paused": "Pausas",
+            "cancelScheduled": "Bajas programadas",
+            "cancelled": "Bajas",
+            "cancelledWhileStopped": "Cancelaron estando suspendidos o en pausa",
+            "upgrades": "Cambio de plan: mejora",
+            "downgrades": "Cambio de plan: rebaja",
+            "cycleChanges": "Cambio de plan: ciclo",
+            "migrations": "Cambio de plan: migración"
+        },
+        "projection": {
+            "title": "Próximos seis meses",
+            "assumption": "Con las suscripciones de hoy; no supone altas ni bajas.",
+            "amount": "Monto proyectado",
+            "charges": "Cantidad de cobros",
+            "unpriced_one": "Quedó afuera {{count}} suscripción sin precio conocido.",
+            "unpriced_other": "Quedaron afuera {{count}} suscripciones sin precio conocido.",
+            "unscheduled_one": "Quedó afuera {{count}} suscripción sin próximo cobro programado.",
+            "unscheduled_other": "Quedaron afuera {{count}} suscripciones sin próximo cobro programado."
+        },
         "business": {
             "heading": "Ingreso mensual recurrente",
             "mrr": "MRR",

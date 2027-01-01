@@ -5,6 +5,7 @@ import { fetchOpenSentryIssues, type SentryIssuesOutcome } from './sentry-issues
 const SUCCESS_TTL_MS = 60_000;
 const FAILURE_TTL_MS = 30_000;
 const PAGE_SIZE = 50;
+const RECENT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 type SuccessfulRead = { readonly issues: readonly SentryIssue[]; readonly fetchedAt: string };
 type CachedRead = {
@@ -47,7 +48,9 @@ async function refresh(clock: { readonly now: () => Date }): Promise<CachedRead>
     const fetchedAt = now.toISOString();
     let value: CachedRead;
     if (result.state === 'ok') {
-        const issues = [...result.issues]
+        const cutoff = now.getTime() - RECENT_WINDOW_MS;
+        const recent = result.issues.filter((issue) => Date.parse(issue.lastSeen) >= cutoff);
+        const issues = recent
             .sort((left, right) => Date.parse(right.lastSeen) - Date.parse(left.lastSeen))
             .slice(0, PAGE_SIZE);
         const counts = new Map<string, number>();
@@ -64,7 +67,9 @@ async function refresh(clock: { readonly now: () => Date }): Promise<CachedRead>
             state: 'ok',
             issues,
             totals,
-            hasMore: result.hasMore || result.issues.length > PAGE_SIZE,
+            hasMore:
+                recent.length > PAGE_SIZE ||
+                (result.hasMore && recent.length === result.issues.length),
             fetchedAt,
             lastGood
         };
