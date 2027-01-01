@@ -47,7 +47,7 @@ Consultar los planes, complementos, importe y forma de pago de tu acuerdo en {{l
 
 «Aceptar propuesta» abre el pago con tarjeta o las instrucciones para transferir. «Quiero ajustar algo» le manda tu pedido a nuestro equipo y la propuesta sigue disponible. «Seguir sin acuerdo» te muestra qué dejás de tener incluido y cómo se cobra cada servicio por separado; se aplica recién cuando confirmás.
 
-Mientras no respondas la propuesta no podés publicar algo que todavía no tengas cubierto. Lo que ya publicaste y lo que ya pagás sigue igual.
+Mientras la propuesta siga abierta no podés publicar algo que todavía no tengas cubierto, tampoco después de pedir un ajuste o de tocar «Me interesa». Se destraba cuando el acuerdo se activa, cuando seguís sin él o cuando la propuesta vence o se retira. Lo que ya publicaste y lo que ya pagás sigue igual.
 
 Cuando el acuerdo se activa, la tarjeta destaca una vez «Tu acuerdo está activo». Ahí ves lo que ya está publicado y un enlace para cargar o terminar lo que falte en cada categoría incluida.
 
@@ -61,4 +61,4 @@ No podés cancelar un plan incluido por separado ni cambiar las condiciones desd
 
 ## Problemas comunes
 
-Si Mercado Pago rechaza el correo, corregilo y volvé a intentar. Si terminó el plazo de una transferencia o el botón «Autorizar» está deshabilitado, leé el motivo y contactá a Hospeda.
+Si Mercado Pago rechaza el correo, corregilo y volvé a intentar. Si terminó el plazo de una transferencia o el botón «Aceptar propuesta» está deshabilitado, leé el motivo y contactá a Hospeda.
