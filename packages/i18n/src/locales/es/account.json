@@ -51,7 +51,7 @@
         "opensInNewTab": "se abre en una pestaña nueva",
         "notPublishedYet": "Vas a poder ver tu ficha cuando la publiques.",
         "tool": {
-            "qr": "Código QR",
+            "qr": "QR para imprimir",
             "badge": "Badge para tu web",
             "promotions": "Promociones",
             "hostPanel": "Panel del anfitrión",
@@ -2827,7 +2827,7 @@
             }
         },
         "completeness": {
-            "title": "Completitud de la ficha",
+            "title": "Progreso de la ficha",
             "summary": "{{done}} de {{total}} secciones completas",
             "complete": "Tu ficha tiene todo lo necesario para publicarse.",
             "missingTitle": "Te falta completar:"

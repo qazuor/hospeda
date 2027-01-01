@@ -149,7 +149,8 @@ describe('EventEditor — saving', () => {
             id: 'event-1',
             data: { name: 'Otra fiesta' }
         });
-        await waitFor(() => expect(getEditorAutoSave().status).toBe('saved'));
+        // The bar tells the result; the header chip goes back to clean.
+        await waitFor(() => expect(getEditorAutoSave().status).toBe('clean'));
         expect(screen.queryByRole('region', { name: /guardar/i })).toBeNull();
         expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull();
     });
@@ -228,7 +229,8 @@ describe('EventEditor — saving', () => {
         expect(screen.getByText('Todo guardado')).toBeInTheDocument();
         fireEvent.change(screen.getByLabelText('Nombre *'), { target: { value: 'Otra fiesta' } });
         fireEvent.click(screen.getByRole('button', { name: /Guardar/ }));
-        await waitFor(() => expect(getEditorAutoSave().status).toBe('saved'));
+        // The bar tells the result; the header chip goes back to clean.
+        await waitFor(() => expect(getEditorAutoSave().status).toBe('clean'));
         expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull();
     });
 

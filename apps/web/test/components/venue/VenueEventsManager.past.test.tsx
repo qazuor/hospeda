@@ -100,6 +100,8 @@ describe('VenueEventsManager: past events (HOS-2254)', () => {
 
         expect(group.tagName).toBe('DETAILS');
         expect(group.hasAttribute('open')).toBe(false);
+        // P-235: the count alone, «Pasados (1)».
+        expect(group.querySelector('summary')?.textContent).toBe('Pasados (1)');
         expect(within(group).getByText('Viejo')).toBeTruthy();
         expect(within(group).queryByText('Evento 1')).toBeNull();
         expect(screen.getAllByLabelText('Título')).toHaveLength(1);

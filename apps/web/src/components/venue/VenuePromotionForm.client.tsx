@@ -199,7 +199,7 @@ export function VenuePromotionForm({
                 />
             </Field>
             {showWindow ? (
-                <fieldset className={fieldStyles.section}>
+                <fieldset className={styles.windowField}>
                     <legend>
                         {t(
                             'venue.owner.editor.promotionsManager.window.title',

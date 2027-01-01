@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ListingDownloads } from '../../../src/components/listing/ListingDownloads.client';
+import { PropertyCardMenu } from '../../../src/components/host/PropertyCardMenu.client';
 
 const { gate } = vi.hoisted(() => ({ gate: { value: 'open' } }));
 vi.mock('../../../src/hooks/useListingPlanGate', () => ({
@@ -11,25 +11,20 @@ vi.mock('../../../src/lib/env', () => ({
     isLoggingEnabled: () => false
 }));
 
-function renderDownloads(vertical: 'venue' | 'experience' = 'venue') {
-    return render(
-        <ListingDownloads
-            vertical={vertical}
-            listingId="listing-1"
-            slug="listing"
-            name="Test listing"
-            locale="en"
+const renderMenu = (vertical: 'venue' | 'experience' = 'venue', locale: 'es' | 'en' = 'en') =>
+    render(
+        <PropertyCardMenu
+            locale={locale}
+            label="More actions"
+            brochure={{ vertical, listingId: 'listing-1', slug: 'listing', locale }}
         />
     );
-}
 
 function openMenu() {
-    const trigger = screen.getByRole('button', { name: 'Download sheet for Test listing' });
-    fireEvent.click(trigger);
-    return trigger;
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
 }
 
-describe('ListingDownloads — D14', () => {
+describe('PropertyCardMenu — «Descargar ficha» (HOS-1058)', () => {
     beforeEach(() => {
         gate.value = 'open';
         vi.stubGlobal('fetch', vi.fn());
@@ -41,8 +36,8 @@ describe('ListingDownloads — D14', () => {
         vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     });
 
-    it('offers the brochure only — the QR moved to its own page (HOS-2688)', () => {
-        renderDownloads();
+    it('lives inside the actions menu, not as a button of its own', () => {
+        renderMenu();
         expect(screen.queryByRole('img')).toBeNull();
         expect(screen.queryByRole('dialog')).toBeNull();
         openMenu();
@@ -67,7 +62,7 @@ describe('ListingDownloads — D14', () => {
                 headers: { 'content-disposition': 'attachment; filename="brochure.pdf"' }
             })
         );
-        renderDownloads(vertical);
+        renderMenu(vertical);
         openMenu();
         fireEvent.click(screen.getByRole('menuitem', { name: 'Download PDF sheet' }));
         await waitFor(() => expect(names).toEqual(['brochure.pdf']));
@@ -83,7 +78,7 @@ describe('ListingDownloads — D14', () => {
 
     it('links a locked brochure to the plans page', () => {
         gate.value = 'locked';
-        renderDownloads();
+        renderMenu();
         openMenu();
         expect(
             screen.getByRole('menuitem', { name: /Download PDF sheet.*Premium/ })
@@ -93,7 +88,7 @@ describe('ListingDownloads — D14', () => {
 
     it('turns a brochure API refusal into a plan link', async () => {
         vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 403 }));
-        renderDownloads();
+        renderMenu();
         openMenu();
         fireEvent.click(screen.getByRole('menuitem', { name: 'Download PDF sheet' }));
         await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
@@ -104,21 +99,11 @@ describe('ListingDownloads — D14', () => {
         expect(screen.queryByRole('alert')).toBeNull();
     });
 
-    it.each([
-        ['es', 'Descargar ficha'],
-        ['en', 'Download sheet'],
-        ['pt', 'Baixar ficha']
-    ] as const)('translates the trigger in %s', (locale, label) => {
-        render(
-            <ListingDownloads
-                vertical="venue"
-                listingId="listing-1"
-                slug="listing"
-                name="Test"
-                locale={locale}
-            />
-        );
-        fireEvent.click(screen.getByText(label));
-        expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+    it('says so outside the menu when the file cannot be generated', async () => {
+        vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }));
+        renderMenu();
+        openMenu();
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Download PDF sheet' }));
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
     });
 });

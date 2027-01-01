@@ -276,7 +276,6 @@ export function VenueDailySpecialsManager({
 
         if (result.ok) {
             setSavedSpecials(specials);
-            setMessage(t('venue.owner.editor.dailySpecials.saved', 'Menú del día guardado.'));
             return { ok: true };
         }
 
@@ -370,25 +369,16 @@ export function VenueDailySpecialsManager({
                         hasData={specials.length > 0}
                         vaciar={vaciar}
                     >
-                        {specials.length === 0 ? (
-                            <p className={styles.intro}>
-                                {t(
-                                    'venue.owner.editor.lockedSection.empty',
-                                    'No hay datos cargados en esta sección.'
-                                )}
-                            </p>
-                        ) : (
-                            specials.map((special, index) => (
-                                <DailySpecialReadOnly
-                                    // biome-ignore lint/suspicious/noArrayIndexKey: stored rows carry no id in this draft shape
-                                    key={`locked-special-${index}`}
-                                    special={special}
-                                    today={today}
-                                    locale={locale}
-                                    t={t}
-                                />
-                            ))
-                        )}
+                        {specials.map((special, index) => (
+                            <DailySpecialReadOnly
+                                // biome-ignore lint/suspicious/noArrayIndexKey: stored rows carry no id in this draft shape
+                                key={`locked-special-${index}`}
+                                special={special}
+                                today={today}
+                                locale={locale}
+                                t={t}
+                            />
+                        ))}
                     </VenueSectionLockedPanel>
                 ) : (
                     <>

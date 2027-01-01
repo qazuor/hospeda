@@ -539,7 +539,7 @@ describe('VenuePromotionsManager', () => {
                 .closest('label')
         ).toHaveClass('choice');
         expect(screen.getByRole('group', { name: 'Solo en ciertos días y horas' })).toHaveClass(
-            'section'
+            'windowField'
         );
     });
 
