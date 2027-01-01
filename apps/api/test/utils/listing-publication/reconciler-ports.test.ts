@@ -5,12 +5,19 @@ const mocks = vi.hoisted(() => ({
     effectiveSet: vi.fn(),
     coverage: vi.fn(),
     transaction: vi.fn(),
-    summarizeOwnerListings: vi.fn()
+    summarizeOwnerListings: vi.fn(),
+    summarizeCoverage: vi.fn(async () => [{ family: 'COMPLEX', published: 2, stored: 1 }]),
+    countUsingCap: vi.fn(async () => 2)
 }));
 vi.mock('@repo/db', () => ({
     getDb: () => ({ transaction: mocks.transaction }),
     listingPublicationModel: { summarizeOwnerListings: mocks.summarizeOwnerListings },
-    planCatalogModel: {}
+    planCatalogModel: {},
+    accommodationUnitModel: {
+        summarizeCoverage: mocks.summarizeCoverage,
+        countUsingCap: mocks.countUsingCap
+    },
+    accommodations: {}
 }));
 vi.mock('../../../src/utils/listing-access/ports', () => ({
     getListingAccessPorts: () => ({
@@ -68,6 +75,10 @@ describe('listing reconciler production ports', () => {
         const ports = getListingReconcilerPorts();
         await expect(
             ports.reader.summarize({ userId: 'owner', vertical: VerticalEnum.ACCOMMODATION })
-        ).resolves.toMatchObject({ archivedReturnable: 1, publishedAnyFamily: 1 });
+        ).resolves.toMatchObject({
+            archivedReturnable: 1,
+            publishedAnyFamily: 1,
+            units: { COMPLEX: { published: 2, stored: 1, usingCap: 2 }, HOTEL: { published: 0 } }
+        });
     });
 });

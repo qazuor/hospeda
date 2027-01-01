@@ -51,13 +51,14 @@ export interface RecomputeUnitDerivedFieldsInput {
  * what is stored, so no key could be removed and the old extra charges of the price would survive.
  *
  * @param input - {@link RecomputeUnitDerivedFieldsInput}
+ * @returns Whether anything was written
  * @throws {ServiceError} `NOT_FOUND` when the listing does not exist
  */
 export async function recomputeUnitDerivedFields({
     accommodationId,
     cause,
     tx
-}: RecomputeUnitDerivedFieldsInput): Promise<void> {
+}: RecomputeUnitDerivedFieldsInput): Promise<{ readonly changed: boolean }> {
     const [listing] = await tx
         .select({
             family: accommodations.family,
@@ -71,7 +72,7 @@ export async function recomputeUnitDerivedFields({
     if (!listing) {
         throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
     }
-    if (listing.family === 'SINGLE') return;
+    if (listing.family === 'SINGLE') return { changed: false };
 
     // Read AFTER the lock: a recompute that waited for another one sees what it committed.
     const groups = await accommodationUnitGroupModel.findByAccommodation({ accommodationId, tx });
@@ -95,7 +96,7 @@ export async function recomputeUnitDerivedFields({
         isDeepStrictEqual(listing.price, derived.price) &&
         isDeepStrictEqual(listing.extraInfo ?? {}, extraInfo)
     ) {
-        return;
+        return { changed: false };
     }
     await tx
         .update(accommodations)
@@ -113,4 +114,5 @@ export async function recomputeUnitDerivedFields({
             tx
         );
     }
+    return { changed: true };
 }
