@@ -4,7 +4,7 @@
  * (HOS-55, U8.3).
  */
 
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UnitCalendarSection } from '@/components/host/editor/unit-calendar/UnitCalendarSection.client';
@@ -73,7 +73,9 @@ describe('the address of the page', () => {
         expect(
             within(await row('AIRBNB')).getByText('La última sincronización falló')
         ).toBeVisible();
-        expect(window.location.pathname + window.location.search).toBe(`${PAGE}?x=1`);
+        await waitFor(() =>
+            expect(window.location.pathname + window.location.search).toBe(`${PAGE}?x=1`)
+        );
         expect(window.location.hash).not.toBe('#calendar-sync');
         await user.keyboard('{Escape}');
         expect(openButton('Loft')).toHaveFocus();
@@ -89,7 +91,7 @@ describe('the address of the page', () => {
         await screen.findByRole('grid');
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-        expect(window.location.search).toBe('');
+        await waitFor(() => expect(window.location.search).toBe(''));
     });
 
     it.each([
@@ -104,7 +106,7 @@ describe('the address of the page', () => {
         await renderPage({ unitNoun });
         expect(screen.getByText(text)).toBeInTheDocument();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(window.location.search).toBe('');
+        await waitFor(() => expect(window.location.search).toBe(''));
     });
 
     it('comes back from Google without a calendar chosen and lets the owner choose it', async () => {
@@ -143,7 +145,7 @@ describe('the address of the page', () => {
         expect(
             await screen.findByText(/^Tu cuenta de Google quedó conectada\. Ahora elegí/)
         ).toBeInTheDocument();
-        expect(window.location.search).toBe('');
+        await waitFor(() => expect(window.location.search).toBe(''));
         const google = within(await row('GOOGLE_CALENDAR'));
         expect(google.getByText('Falta elegir el calendario')).toBeInTheDocument();
         // The main one usually feeds another unit, so nothing comes chosen.
