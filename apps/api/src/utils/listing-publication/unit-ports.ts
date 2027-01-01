@@ -165,7 +165,12 @@ export function buildUnitPublicationPorts({
             return limits.get({ key: UNIT_LIMIT_KEY_BY_FAMILY[family], userId, vertical }) ?? 0;
         },
         writeUnitStatuses: (input) => accommodationUnitModel.setStatuses({ ...input, tx }),
-        recomputeDerivedFields: ({ listingId }) =>
-            recomputeUnitDerivedFields({ accommodationId: listingId, cause: 'COMPOSITION', tx })
+        recomputeDerivedFields: async ({ listingId }) => {
+            await recomputeUnitDerivedFields({
+                accommodationId: listingId,
+                cause: 'COMPOSITION',
+                tx
+            });
+        }
     };
 }
