@@ -95,7 +95,14 @@ export function initPhotoPageFilter({
     let opener: HTMLElement | undefined;
     async function open(link: HTMLAnchorElement): Promise<void> {
         viewer ??= loadLightbox().then((create) => {
-            const instance = create({ elements: [], touchNavigation: true, loop: true }) as Viewer;
+            // `moreLength: 0`: on a phone a longer description is read back as text and set
+            // again as HTML to shorten it, which would turn the escaped text into markup.
+            const instance = create({
+                elements: [],
+                touchNavigation: true,
+                loop: true,
+                moreLength: 0
+            }) as Viewer;
             instance.on('close', () => opener?.focus({ preventScroll: true }));
             return instance;
         });
