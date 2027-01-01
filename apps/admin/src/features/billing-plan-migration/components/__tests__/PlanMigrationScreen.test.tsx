@@ -9,6 +9,7 @@ const fetchApi = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-translations', async () => {
     const es = await import('@repo/i18n/locales/es/admin-pages.json');
+    const entities = await import('@repo/i18n/locales/es/admin-entities.json');
     return {
         useTranslations: () => ({
             tPlural: (key: string, count: number, values?: Record<string, string | number>) =>
@@ -18,8 +19,8 @@ vi.mock('@/hooks/use-translations', async () => {
     };
     function translate(key: string, values?: Record<string, string | number>) {
         const parts = key.split('.').slice(1);
-        let node: unknown = es.default;
-        for (const part of parts) node = (node as Record<string, unknown>)[part];
+        let node: unknown = key.startsWith('admin-entities.') ? entities.default : es.default;
+        for (const part of parts) node = (node as Record<string, unknown> | undefined)?.[part];
         return Object.entries(values ?? {}).reduce(
             (text, [name, value]) =>
                 text
@@ -223,6 +224,36 @@ async function previewSelection(targetId: string = target.id) {
 
 describe('TEST:B12:2 AC:B12:2 la acción 17 y su previsualización en el panel', () => {
     beforeEach(() => fetchApi.mockReset());
+    it('focuses the missing target, then keeps both selections after a rejected preview', async () => {
+        setup();
+        const from = await screen.findByTestId('plan-migration-source');
+        const submit = screen.getByTestId('plan-migration-preview-button');
+        fireEvent.change(from, { target: { value: source.id } });
+        const to = screen.getByTestId('plan-migration-target');
+        submit.focus();
+        fireEvent.click(submit);
+        expect(await screen.findByRole('alert')).toHaveTextContent('Revisá el campo marcado.');
+        expect(to).toHaveFocus();
+        expect(fetchApi.mock.calls.filter(([arg]) => arg.method === 'POST')).toHaveLength(0);
+        fireEvent.change(to, { target: { value: target.id } });
+        fetchApi.mockRejectedValueOnce(new Error('offline'));
+        fireEvent.click(submit);
+        expect(await screen.findByRole('alert')).toBeVisible();
+        expect(from).toHaveValue(source.id);
+        expect(to).toHaveValue(target.id);
+        expect(submit).toBeEnabled();
+        fireEvent.click(submit);
+        await screen.findByTestId(`plan-migration-row-${rows[0].subscriptionId}`);
+        const request = {
+            path: '/api/v1/admin/plan-migrations/preview',
+            method: 'POST',
+            body: { sourcePlanVersionId: source.id, targetPlanVersionId: target.id }
+        };
+        expect(fetchApi.mock.calls.filter(([arg]) => arg.method === 'POST')).toEqual([
+            [request],
+            [request]
+        ]);
+    });
     it('AC:B12:2 antes de confirmar ve a cada cliente alcanzado con subida o bajada —según direcciónDeCambio—, su precio actual y el nuevo, y su fecha; la cuenta propia se muestra excluida', async () => {
         setup();
         await previewSelection();
