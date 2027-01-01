@@ -21,6 +21,8 @@
  * still read by the shared entitlements cache (`lib/entitlements-cache.ts`,
  * through the user menu on every signed-in page), which is outside this leaf —
  * the guard that covers every client fetch is AC:B13a:24 (`B13a.10`).
+ * `/protected/billing/agreements/*` is not in it either: those are the commercial
+ * agreements of HOS-2211, which the old billing never had.
  *
  * The static twin of the "no link" half is
  * rule `removed-old-billing-urls` of `scripts/check-web-retired-surfaces.ts`.
@@ -62,7 +64,7 @@ const REMOVED_PATHS: readonly string[] = [
 
 /** Routes the removed web billing client used to call. */
 const OLD_CLIENT_REQUEST =
-    /\/api\/v1\/(protected\/billing\/|public\/billing\/|public\/plans(\/|\?|$)|protected\/users\/me\/subscription)/;
+    /\/api\/v1\/(protected\/billing\/(?!agreements\/)|public\/billing\/|public\/plans(\/|\?|$)|protected\/users\/me\/subscription)/;
 
 /** Pricing surfaces that must load without the old client. */
 const PRICING_URLS: readonly string[] = [
