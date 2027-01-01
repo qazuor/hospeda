@@ -276,7 +276,7 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 
 - **Preconditions:** `staging` with a claimed Partner, a monthly `partner-silver` option, and a SUPER_ADMIN.
 - **Steps:**
-  1. Open the Partner detail in the admin, select **Configurar plan y pago**, choose `partner-silver` monthly, and enter a reason. Select **Revisar**; confirm the panel names the Partner, owner, plan, amount and Manual method, while no subscription has been written.
+  1. Open the Partner detail in the admin at `/clientes/aliados/{id}`, select **Configurar plan y pago**, choose `partner-silver` monthly, and enter a reason. Select **Revisar**; confirm the panel names the Partner, owner, plan, amount and Manual method, while no subscription has been written.
   2. Select **Confirmar**. Confirm one `MANUAL` subscription in `PENDING_AUTHORIZATION`, one `AWAITING` installment, one `partner.billing_configured` event with the actor, Partner and reason, and one unpaid installment notice per SUPER_ADMIN in the outbox.
   3. Register the installment (action 3, MP1, S11 step 2). Confirm the subscription becomes `ACTIVE` and the Partner's plan presence appears in the carousel (Silver) and page (Gold).
   4. Confirm an admin without `partner.configureBilling` does not see the button and receives 403 from `POST …/billing-setup`.

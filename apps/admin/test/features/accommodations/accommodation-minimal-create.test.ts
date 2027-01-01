@@ -109,7 +109,7 @@ describe('accommodation minimal create (HOS-3886)', () => {
         // The route file is the wiring under test: `zodSchema` decides what
         // validateCreatePayload checks before anything travels.
         const routeSrc = readFileSync(
-            resolve(__dirname, '../../../src/routes/_authed/accommodations/new.tsx'),
+            resolve(__dirname, '../../../src/routes/_authed/catalogo/alojamientos/new.tsx'),
             'utf8'
         );
         expect(routeSrc).toContain('zodSchema={AccommodationCreateInputSchema}');

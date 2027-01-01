@@ -26,6 +26,7 @@ import {
     isNetworkError,
     isTimeoutError
 } from './api-error';
+import { contractErrorMessage } from './contract-error-message';
 import { reportError } from './error-reporter';
 import { translateAdminApiError } from './translate-api-error';
 
@@ -175,7 +176,7 @@ export function getFriendlyErrorInfo(
         if (isApiContractError(error)) {
             return {
                 title: tt('generic.title'),
-                description: error.message
+                description: contractErrorMessage({ error, t: catalogT })
             };
         }
         // HOS-3904 (AC-F1-5.7): any other thrown value is a programming or

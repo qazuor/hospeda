@@ -53,9 +53,11 @@ const route = Route as unknown as {
 
 describe('sanitizeSigninRedirect', () => {
     it('keeps a relative admin path', () => {
-        expect(sanitizeSigninRedirect({ redirect: '/accommodations' })).toBe('/accommodations');
-        expect(sanitizeSigninRedirect({ redirect: '/accommodations/abc/edit?tab=2' })).toBe(
-            '/accommodations/abc/edit?tab=2'
+        expect(sanitizeSigninRedirect({ redirect: '/catalogo/alojamientos' })).toBe(
+            '/catalogo/alojamientos'
+        );
+        expect(sanitizeSigninRedirect({ redirect: '/catalogo/alojamientos/abc/edit?tab=2' })).toBe(
+            '/catalogo/alojamientos/abc/edit?tab=2'
         );
     });
 
@@ -88,7 +90,7 @@ describe('sanitizeSigninRedirect — browser URL normalisation (open-redirect ha
     });
 
     it('rejects a backslash anywhere', () => {
-        for (const redirect of ['/\\evil.com', '/a\\b', '/accommodations\\']) {
+        for (const redirect of ['/\\evil.com', '/a\\b', '/catalogo/alojamientos\\']) {
             expect(sanitizeSigninRedirect({ redirect }), redirect).toBe(DEFAULT_SIGNIN_REDIRECT);
         }
     });
@@ -108,8 +110,8 @@ describe('sanitizeSigninRedirect — browser URL normalisation (open-redirect ha
     });
 
     it('returns pathname, search and hash of a valid path', () => {
-        expect(sanitizeSigninRedirect({ redirect: '/accommodations?tab=2#photos' })).toBe(
-            '/accommodations?tab=2#photos'
+        expect(sanitizeSigninRedirect({ redirect: '/catalogo/alojamientos?tab=2#photos' })).toBe(
+            '/catalogo/alojamientos?tab=2#photos'
         );
     });
 });
@@ -212,7 +214,7 @@ describe('/auth/signin page', () => {
         });
         try {
             for (const [redirect, expected] of [
-                ['/accommodations', '/accommodations'],
+                ['/catalogo/alojamientos', '/catalogo/alojamientos'],
                 ['//evil.com', '/pendientes'],
                 ['https://evil.com', '/pendientes'],
                 [undefined, '/pendientes']

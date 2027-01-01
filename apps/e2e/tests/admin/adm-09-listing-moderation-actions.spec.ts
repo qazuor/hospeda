@@ -85,7 +85,7 @@ test.describe('TEST:1684:6 AC-1684:4 listing moderation actions from the panel @
 
         await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
 
-        await page.goto(`${ADMIN_URL}/accommodations/${listingId}`, {
+        await page.goto(`${ADMIN_URL}/catalogo/alojamientos/${listingId}`, {
             waitUntil: 'domcontentloaded'
         });
 

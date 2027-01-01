@@ -70,6 +70,7 @@ const MODULES: ReadonlyArray<readonly [string, string | null]> = [
     ['plataforma/permisos', 'admin-pages.titles.accessPermissions'],
     ['plataforma/roles', 'admin-pages.titles.accessRoles'],
     ['clientes/usuarios/$id', null],
+    ['clientes/suscriptores', 'admin-billing.insights.subscribers'],
     ['clientes/usuarios/$id_.edit', null],
     ['clientes/usuarios/$id_.permissions', null],
     ['clientes/usuarios/index', 'admin-entities.list.title'],

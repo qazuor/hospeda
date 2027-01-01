@@ -82,7 +82,7 @@ function makeValidConfig(): ConfigInput {
                 label: 'Anfitrión',
                 mainMenu: ['catalogo', 'editorial'],
                 topbar: { showSearch: false, showQuickCreate: null, accountInMenu: true },
-                mobile: { bottomNav: ['catalogo', 'editorial'] as string[], fab: null }
+                mobile: { bottomNav: ['catalogo', 'editorial'] as string[] }
             },
             [RoleEnum.SPONSOR]: {
                 enabled: false,

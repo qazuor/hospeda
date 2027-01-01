@@ -534,7 +534,7 @@ const checkOwnership = createServerFn({ method: 'GET' })
     };
   });
 
-export const Route = createFileRoute('/_authed/accommodations/$id/edit')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id/edit')({
   beforeLoad: async ({ params }) => {
     const ownershipCheck = await checkOwnership(params.id);
 
@@ -546,7 +546,7 @@ export const Route = createFileRoute('/_authed/accommodations/$id/edit')({
       };
 
       throw redirect({
-        to: '/accommodations/$id',
+        to: '/catalogo/alojamientos/$id',
         params: { id: params.id },
         search: {
           error: errorMessages[ownershipCheck.reason] || 'Access denied',
@@ -818,7 +818,7 @@ export const Route = createFileRoute('/protected')({
 ### Public Route with Optional Auth
 
 ```tsx
-export const Route = createFileRoute('/accommodations/')({
+export const Route = createFileRoute('/catalogo/alojamientos/')({
   beforeLoad: async () => {
     try {
       const authState = await fetchAuthState();

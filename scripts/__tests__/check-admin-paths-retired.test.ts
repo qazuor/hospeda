@@ -11,6 +11,15 @@ function violationsOf(address: string) {
 
 describe('retired billing, platform and allies addresses', () => {
     it.each([
+        '/ai/whatsapp-link-reviews',
+        '/content/fix-requests',
+        '/platform/location-duplicates',
+        '/platform/location-exception-requests',
+        '/content/partner-types',
+        '/partners',
+        '/platform/alliance-leads',
+        '/platform/partner-applications',
+        '/accommodations',
         '/billing/reconciliation',
         '/billing/addon-catalog',
         '/billing/deadlines',
@@ -54,7 +63,7 @@ describe('retired billing, platform and allies addresses', () => {
         '/clientes/suscripciones/example/pause',
         '/sponsor',
         '/sponsor/analytics',
-        '/platform/partner-applications',
+        '/clientes/aliados/postulaciones',
         '/clientes/oficios/moderacion',
         '/clientes/patrocinadores',
         '/clientes/conciliacion',

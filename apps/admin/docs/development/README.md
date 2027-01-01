@@ -303,11 +303,11 @@ apps/admin/
 **Example:**
 
 ```text
-src/routes/accommodations/
+src/routes/_authed/catalogo/alojamientos/
 ├── index.tsx          → /accommodations
-├── $id.tsx            → /accommodations/:id
-├── $id.edit.tsx       → /accommodations/:id/edit
-└── new.tsx            → /accommodations/new
+├── $id.tsx            → /catalogo/alojamientos/:id
+├── $id.edit.tsx       → /catalogo/alojamientos/:id/edit
+└── new.tsx            → /catalogo/alojamientos/new
 ```
 
 #### Route Loaders

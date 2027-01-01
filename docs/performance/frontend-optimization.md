@@ -220,7 +220,7 @@ export default defineConfig({
 **Code Splitting** (Route-based):
 
 ```tsx
-// apps/admin/src/routes/accommodations/index.tsx
+// apps/admin/src/routes/_authed/catalogo/alojamientos/index.tsx
 import { createFileRoute } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -230,7 +230,7 @@ const AccommodationsTable = lazy(() =>
   import('@/features/accommodations/components/AccommodationsTable')
 );
 
-export const Route = createFileRoute('/accommodations/')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/')({
   component: AccommodationsPage
 });
 
@@ -424,7 +424,7 @@ jobs:
 
 ```html
 <!-- Prefetch next likely page -->
-<link rel="prefetch" href="/accommodations" />
+<link rel="prefetch" href="https://hospeda.com.ar/accommodations" />
 
 <!-- Prerender next page (aggressive) -->
 <link rel="prerender" href="/checkout" />
@@ -495,10 +495,10 @@ export function AccommodationDetails() {
 **Routes** (TanStack Router):
 
 ```tsx
-// apps/admin/src/routes/accommodations/$id.tsx
+// apps/admin/src/routes/_authed/catalogo/alojamientos/$id.tsx
 import { createFileRoute } from '@tanstack/react-router';
 
-export const Route = createFileRoute('/accommodations/$id')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id')({
   // Preload on hover/intent
   preload: 'intent',
 
@@ -545,7 +545,7 @@ export function AccommodationCard({ id, name }: Props) {
 
   return (
     <Link
-      to="/accommodations/$id"
+      to="/catalogo/alojamientos/$id"
       params={{ id }}
       onMouseEnter={prefetchDetails}
       className="card"

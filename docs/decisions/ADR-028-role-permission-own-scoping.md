@@ -141,7 +141,7 @@ is a shared, entity-agnostic check in `service-core/src/utils/permission.ts`.
 ### 7. Front guard
 
 `apps/admin/src/lib/owner-scoped-guard.ts` (`decideOwnerScopedRedirect`, pure
-fn) is wired into the `/accommodations` list route `beforeLoad`: an actor with
+fn) is wired into the `/catalogo/alojamientos` list route `beforeLoad`: an actor with
 `VIEW_OWN` and not `VIEW_ALL` is redirected to `/me/accommodations`. **Only the
 list route** is guarded — detail/edit/new are covered server-side (D5).
 

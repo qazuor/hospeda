@@ -5,7 +5,7 @@ import type { useEntitySearch } from './useEntitySearch';
 
 const groups = [
     { kind: 'users', to: '/clientes/usuarios/$id' },
-    { kind: 'accommodations', to: '/accommodations/$id' },
+    { kind: 'accommodations', to: '/catalogo/alojamientos/$id' },
     { kind: 'venues', to: '/catalogo/comer-y-salir/$id' },
     { kind: 'experiences', to: '/catalogo/experiencias/$id' }
 ] as const;

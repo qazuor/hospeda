@@ -51,7 +51,9 @@ test.describe('TEST:V8b:7 AC:V8b:6 the action 25 confirmation names the Partner,
         partnerIds.push(partnerId);
 
         await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/partners/${partnerId}`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${ADMIN_URL}/clientes/aliados/${partnerId}`, {
+            waitUntil: 'domcontentloaded'
+        });
         const card = page.getByTestId('partner-empty-presence');
         await expect(card.getByTestId('partner-empty-presence-open')).toBeVisible();
         await card.getByTestId('partner-empty-presence-open').click();

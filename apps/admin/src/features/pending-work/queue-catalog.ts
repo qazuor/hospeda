@@ -100,25 +100,25 @@ export const QUEUE_CATALOG = {
     fixRequests: {
         labelKey: 'admin-pages.pendingWork.queues.fixRequests',
         urgency: 'rest',
-        to: '/content/fix-requests',
+        to: ADMIN_ROUTES.fixRequests.list,
         search: { ownerReported: 'yes' }
     },
     locationDuplicates: {
         labelKey: 'admin-pages.pendingWork.queues.locationDuplicates',
         urgency: 'rest',
-        to: '/platform/location-duplicates',
+        to: ADMIN_ROUTES.locationDuplicates.list,
         search: {}
     },
     accommodationLocationExceptions: {
         labelKey: 'admin-pages.pendingWork.queues.accommodationLocationExceptions',
         urgency: 'rest',
-        to: '/platform/location-exception-requests',
+        to: ADMIN_ROUTES.locationExceptionRequests.list,
         search: { vertical: 'accommodations' }
     },
     venueLocationExceptions: {
         labelKey: 'admin-pages.pendingWork.queues.venueLocationExceptions',
         urgency: 'rest',
-        to: '/platform/location-exception-requests',
+        to: ADMIN_ROUTES.locationExceptionRequests.list,
         search: { vertical: 'venues' }
     },
     photos: {

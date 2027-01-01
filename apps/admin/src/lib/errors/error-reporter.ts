@@ -20,6 +20,8 @@
  * ```
  */
 
+import { describeFailure, toKnownErrorCode, toRouteTemplate } from '../sentry/sanitize-event';
+import { type ApiContractIssue, isApiContractError } from './api-contract-error';
 import { type ApiError, isAbortError, isApiError, isNetworkError } from './api-error';
 
 /**
@@ -57,6 +59,10 @@ interface SanitizedReport {
     context: Record<string, unknown>;
     tags: Record<string, string>;
     stack?: string;
+    contractIssues?: readonly {
+        readonly field: ApiContractIssue['path'];
+        readonly check: ApiContractIssue['code'];
+    }[];
     apiDetails?: {
         status: number;
         code: string;
@@ -127,33 +133,72 @@ function sanitizeObject(obj: Record<string, unknown>): Record<string, unknown> {
     return result;
 }
 
+/** The fixed message of a request with no answer. `sanitizeEvent` adds its route. */
+const NETWORK_MESSAGE = 'Network request failed';
+
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** A page of the panel that did not download is not a request to the API: its message says which. */
+const isLazyPageError = (error: unknown): boolean =>
+    error instanceof Error && /dynamically imported module/i.test(error.message);
+
+/** The id of the failed answer. It comes from the server, so only a UUID goes through. */
+function readRequestId(body: unknown): string | undefined {
+    const requestId = (body as { metadata?: { requestId?: unknown } } | null | undefined)?.metadata
+        ?.requestId;
+    return typeof requestId === 'string' && UUID.test(requestId) ? requestId : undefined;
+}
+
 /**
  * Create a sanitized error report
+ *
+ * A failed request is written from scratch (HOS-3919): what the server answered, the address
+ * and the context of the caller can hold data of a person, so none of them is copied.
  */
 function createSanitizedReport(input: ErrorReportInput): SanitizedReport {
     const { error, context = {}, severity = 'error', source, tags = {} } = input;
+    const base = { severity, timestamp: new Date().toISOString(), source };
+
+    if (isApiContractError(error)) {
+        const { status, method, reason, issues, path } = error;
+        const url = toRouteTemplate(path);
+        return {
+            ...base,
+            source: 'API',
+            message: describeFailure({ status, method, url }),
+            type: 'ApiContractError',
+            context: {},
+            tags: { contractReason: reason },
+            apiDetails: { status, code: 'UNKNOWN', url, method },
+            contractIssues: issues.map(({ path: field, code: check }) => ({ field, check }))
+        };
+    }
+    if (isApiError(error)) {
+        const { status, method } = error;
+        const url = error.url ? toRouteTemplate(error.url) : undefined;
+        const code = toKnownErrorCode(error.code);
+        const requestId = readRequestId(error.body);
+        return {
+            ...base,
+            message: describeFailure({ status, method, url }),
+            type: 'ApiError',
+            context: {},
+            tags: { ...tags, errorCode: code, ...(requestId ? { requestId } : {}) },
+            apiDetails: { status, code, url, method }
+        };
+    }
+    if (isNetworkError(error) && !isLazyPageError(error)) {
+        return { ...base, message: NETWORK_MESSAGE, type: 'NetworkError', context: {}, tags };
+    }
 
     const report: SanitizedReport = {
+        ...base,
         message: 'Unknown error',
         type: 'unknown',
-        severity,
-        timestamp: new Date().toISOString(),
-        source,
         context: sanitizeObject(context),
         tags
     };
-
-    if (isApiError(error)) {
-        report.message = sanitizeString(error.message);
-        report.type = 'ApiError';
-        report.stack = error.stack ? sanitizeString(error.stack) : undefined;
-        report.apiDetails = {
-            status: error.status,
-            code: error.code,
-            url: error.url ? sanitizeString(error.url) : undefined,
-            method: error.method
-        };
-    } else if (error instanceof Error) {
+    if (error instanceof Error) {
         report.message = sanitizeString(error.message);
         report.type = error.name;
         report.stack = error.stack ? sanitizeString(error.stack) : undefined;
@@ -233,9 +278,8 @@ function sendToSentry(report: SanitizedReport): void {
 
             const error = new Error(report.message);
             error.name = report.type;
-            if (report.stack) {
-                error.stack = report.stack;
-            }
+            // Without its own stack, the one of this module would say nothing.
+            error.stack = report.stack ?? `${report.type}: ${report.message}`;
 
             captureError(error, {
                 level: report.severity as 'debug' | 'info' | 'warning' | 'error' | 'fatal',
@@ -247,6 +291,7 @@ function sendToSentry(report: SanitizedReport): void {
                 extra: {
                     context: report.context,
                     apiDetails: report.apiDetails,
+                    ...(report.contractIssues ? { contractIssues: report.contractIssues } : {}),
                     timestamp: report.timestamp,
                     source: report.source
                 }
@@ -258,10 +303,18 @@ function sendToSentry(report: SanitizedReport): void {
 }
 
 /**
+ * The errors already reported. The same object goes by several places that report: the query
+ * cache, the notice, the error screen and the error boundaries.
+ */
+const reported = new WeakSet<Error>();
+
+/**
  * Report an error with environment-aware behavior
  *
  * - Development: Logs detailed error to console with formatting
  * - Production: Sends sanitized error to Sentry
+ *
+ * Reports each error object once, and never a cancelled request nor an answer 4xx.
  *
  * @example
  * ```typescript
@@ -289,6 +342,16 @@ export function reportError(input: ErrorReportInput): void {
         return;
     }
 
+    // A 4xx is a refusal the person already reads, not a failure of ours (HOS-3919)
+    if (isApiError(input.error) && input.error.isClientError()) {
+        return;
+    }
+
+    if (input.error instanceof Error) {
+        if (reported.has(input.error)) return;
+        reported.add(input.error);
+    }
+
     // Create sanitized report
     const report = createSanitizedReport(input);
 
@@ -304,48 +367,27 @@ export function reportError(input: ErrorReportInput): void {
 }
 
 /**
- * Report an API error with additional API context
+ * Report an API error. The 4xx are left out, as in `reportError`.
  */
-export function reportApiError(error: ApiError, context?: Record<string, unknown>): void {
-    reportError({
-        error,
-        context: {
-            ...context,
-            requestUrl: error.url,
-            requestMethod: error.method,
-            responseStatus: error.status,
-            errorCode: error.code
-        },
-        source: 'API',
-        severity: error.isServerError() ? 'error' : 'warning',
-        tags: {
-            errorType: 'api',
-            statusCode: String(error.status),
-            errorCode: error.code
-        }
-    });
+export function reportApiError(error: ApiError): void {
+    reportError({ error, source: 'API' });
 }
 
 /**
  * Report a network error
  */
-export function reportNetworkError(error: unknown, context?: Record<string, unknown>): void {
+export function reportNetworkError(error: unknown): void {
     if (!isNetworkError(error)) {
-        reportError({ error, context });
+        reportError({ error });
         return;
     }
 
     reportError({
         error,
-        context: {
-            ...context,
-            errorType: 'network',
-            online: typeof navigator === 'undefined' ? 'unknown' : navigator.onLine
-        },
         source: 'Network',
         severity: 'warning',
         tags: {
-            errorType: 'network'
+            online: typeof navigator === 'undefined' ? 'unknown' : String(navigator.onLine)
         }
     });
 }

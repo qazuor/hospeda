@@ -38,26 +38,26 @@ describe('decideAuthedGuard — no session (HOS-2766 D-1)', () => {
         // Arrange / Act
         const decision = decideAuthedGuard({
             authState: unauthenticated(),
-            pathname: '/accommodations'
+            pathname: '/catalogo/alojamientos'
         });
 
         // Assert
         expect(decision).toEqual({
             kind: 'redirect-signin',
             to: '/auth/signin',
-            search: { redirect: '/accommodations' }
+            search: { redirect: '/catalogo/alojamientos' }
         });
     });
 
     it('preserves a deep admin path verbatim and relative', () => {
         const decision = decideAuthedGuard({
             authState: unauthenticated(),
-            pathname: '/accommodations/abc-123/edit'
+            pathname: '/catalogo/alojamientos/abc-123/edit'
         });
 
         expect(decision.kind).toBe('redirect-signin');
         if (decision.kind !== 'redirect-signin') return;
-        expect(decision.search.redirect).toBe('/accommodations/abc-123/edit');
+        expect(decision.search.redirect).toBe('/catalogo/alojamientos/abc-123/edit');
         expect(decision.search.redirect.startsWith('/')).toBe(true);
     });
 
@@ -85,7 +85,7 @@ describe('decideAuthedGuard — session that could not be read (HOS-4465)', () =
     it('neither redirects nor lets the request through', () => {
         const decision = decideAuthedGuard({
             authState: { ...unauthenticated(), isUnreadable: true },
-            pathname: '/accommodations'
+            pathname: '/catalogo/alojamientos'
         });
 
         expect(decision).toEqual({ kind: 'session-unreadable' });

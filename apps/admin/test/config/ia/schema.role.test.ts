@@ -26,8 +26,7 @@ const validTopbar = {
 } as const;
 
 const validMobile = {
-    bottomNav: ['inicio', 'catalogo'] as const,
-    fab: 'newAccommodation' as const
+    bottomNav: ['inicio', 'catalogo'] as const
 } as const;
 
 const fullEnabledRole = {

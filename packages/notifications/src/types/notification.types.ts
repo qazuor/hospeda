@@ -1559,7 +1559,7 @@ export interface PlanPriceChangeNoticePayload extends BaseNotificationPayload {
  *   programLabel: 'Proveedor',
  *   contactName: 'Juan Pérez',
  *   contactEmail: 'juan@example.com',
- *   adminUrl: 'https://admin.hospeda.com.ar/platform/alliance-leads',
+ *   adminUrl: 'https://admin.hospeda.com.ar/clientes/aliados/contactos',
  * };
  * ```
  */

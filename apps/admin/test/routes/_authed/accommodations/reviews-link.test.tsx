@@ -2,7 +2,7 @@ import { PermissionEnum } from '@repo/schemas';
 import { fireEvent, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
-import { Route } from '@/routes/_authed/accommodations/$id_.reviews';
+import { Route } from '@/routes/_authed/catalogo/alojamientos/$id_.reviews';
 import { Route as Queue } from '@/routes/_authed/pendientes/resenas';
 import { renderWithProviders } from '../../../helpers/render-with-providers';
 

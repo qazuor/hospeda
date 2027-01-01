@@ -20,7 +20,7 @@ const { navigate, startTour, fetchApi, whatsNewModal } = vi.hoisted(() => ({
 }));
 
 vi.mock('@tanstack/react-router', () => ({
-    useLocation: () => ({ pathname: '/accommodations/abc/edit' }),
+    useLocation: () => ({ pathname: '/catalogo/alojamientos/abc/edit' }),
     useRouter: () => ({ navigate })
 }));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));

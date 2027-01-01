@@ -95,9 +95,9 @@ src/routes/
 ├── index.tsx                     # Dashboard home (/)
 ├── accommodations/
 │   ├── index.tsx                 # List page (/accommodations)
-│   ├── $id.tsx                   # Detail page (/accommodations/:id)
-│   ├── $id.edit.tsx              # Edit page (/accommodations/:id/edit)
-│   └── new.tsx                   # Create page (/accommodations/new)
+│   ├── $id.tsx                   # Detail page (/catalogo/alojamientos/:id)
+│   ├── $id.edit.tsx              # Edit page (/catalogo/alojamientos/:id/edit)
+│   └── new.tsx                   # Create page (/catalogo/alojamientos/new)
 ├── destinations/
 │   ├── index.tsx                 # /catalogo/destinos
 │   ├── $id.tsx                   # /catalogo/destinos/:id
@@ -113,7 +113,7 @@ src/routes/
 **Key Points**:
 
 - File name = Route path
-- `$id` = Dynamic parameter (e.g., `/accommodations/123`)
+- `$id` = Dynamic parameter (e.g., `/catalogo/alojamientos/123`)
 - `_authenticated/` = Layout route (no URL segment)
 - `index.tsx` = Default route for directory
 
@@ -183,22 +183,22 @@ TanStack Router uses **file-based routing** - file paths map to URLs.
 **Example**:
 
 ```text
-File: src/routes/accommodations/$id.tsx
-URL:  /accommodations/123
+File: src/routes/_authed/catalogo/alojamientos/$id.tsx
+URL:  /catalogo/alojamientos/123
 Param: { id: '123' }
 ```
 
 ### Route File Structure
 
 ```tsx
-// src/routes/accommodations/$id.tsx
+// src/routes/_authed/catalogo/alojamientos/$id.tsx
 import { createFileRoute } from '@tanstack/react-router';
 import { getAccommodation } from '@/features/accommodations/api';
 
 /**
  * Route configuration
  */
-export const Route = createFileRoute('/accommodations/$id')({
+export const Route = createFileRoute('/catalogo/alojamientos/$id')({
   // Data loader (runs on server)
   loader: async ({ params }) => {
     const accommodation = await getAccommodation(params.id);
@@ -242,7 +242,7 @@ function AccommodationError({ error }: { error: Error }) {
 **Loaders run on the server** before rendering the page:
 
 ```tsx
-export const Route = createFileRoute('/accommodations/$id')({
+export const Route = createFileRoute('/catalogo/alojamientos/$id')({
   loader: async ({ params, context }) => {
     // Runs on server
     const accommodation = await getAccommodation(params.id);
@@ -292,7 +292,7 @@ const searchSchema = z.object({
   status: z.enum(['active', 'inactive']).optional(),
 });
 
-export const Route = createFileRoute('/accommodations/')({
+export const Route = createFileRoute('/catalogo/alojamientos/')({
   validateSearch: searchSchema,
   component: AccommodationsPage,
 });

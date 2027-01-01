@@ -111,7 +111,7 @@ const TECHNICAL_CONTEXTS: ReadonlySet<string> = new Set([
 ]);
 
 /** What is known of a failed request. */
-interface RequestFailure {
+export interface RequestFailure {
     readonly status: number;
     readonly method?: string;
     readonly url?: string;
@@ -235,11 +235,14 @@ function lastUnansweredRequest(event: ErrorEvent): Omit<RequestFailure, 'status'
 function findRequestFailure(event: ErrorEvent, hint?: EventHint): RequestFailure | null {
     let error: unknown = hint?.originalException;
     for (let depth = 0; depth < 6 && isRecord(error); depth++) {
-        if (error.name === 'ApiError' && typeof error.status === 'number') {
+        if (
+            (error.name === 'ApiError' || error.name === 'ApiContractError') &&
+            typeof error.status === 'number'
+        ) {
             return {
                 status: error.status,
                 method: asText(error.method),
-                url: asText(error.url)
+                url: asText(error.name === 'ApiContractError' ? error.path : error.url)
             };
         }
         if (NETWORK_FAILURE.test(asText(error.message) ?? '')) {
@@ -250,7 +253,7 @@ function findRequestFailure(event: ErrorEvent, hint?: EventHint): RequestFailure
 
     // `error-reporter` rebuilds the error and leaves what it knows in the extras.
     const values = event.exception?.values ?? [];
-    if (values.some(({ type }) => type === 'ApiError')) {
+    if (values.some(({ type }) => type === 'ApiError' || type === 'ApiContractError')) {
         const known = isRecord(event.extra?.apiDetails) ? event.extra.apiDetails : {};
         return {
             status: typeof known.status === 'number' ? known.status : 0,
@@ -264,8 +267,14 @@ function findRequestFailure(event: ErrorEvent, hint?: EventHint): RequestFailure
     return null;
 }
 
-/** `API 500 GET /api/v1/admin/users/:x`, or `Red GET /...` with no answer. */
-const describeFailure = ({ status, method, url }: RequestFailure): string =>
+/**
+ * The fixed text of a failed request: `API 500 GET /api/v1/admin/users/:x`, or `Red GET /...`
+ * with no answer.
+ *
+ * @param failure - What is known of the request.
+ * @returns A text with no value of the address and nothing the server wrote.
+ */
+export const describeFailure = ({ status, method, url }: RequestFailure): string =>
     [
         status > 0 ? `API ${status}` : 'Red',
         method && /^[A-Za-z]{3,7}$/.test(method) ? method.toUpperCase() : undefined,
@@ -383,6 +392,8 @@ function cleanEvent(event: ErrorEvent, hint?: EventHint): ErrorEvent {
 
     return {
         ...event,
+        // Every report of a request is rebuilt in the same place, so the stack would group them all.
+        ...(failureText ? { fingerprint: [failureText] } : {}),
         // The id is enough to find the account in the panel.
         ...(event.user ? { user: { id: event.user.id } } : {}),
         ...(event.message ? { message: cleanMessage(event.message) } : {}),

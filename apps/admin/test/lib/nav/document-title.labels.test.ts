@@ -10,12 +10,15 @@ describe('config labels (AC-F3-5.4)', () => {
             id: 'catalogo',
             label: 'Etiqueta',
             icon: 'HomeIcon',
-            route: '/accommodations',
+            route: '/catalogo/alojamientos',
             sidebar: null
         });
 
         expect(
-            getDocumentTitle({ pathname: '/accommodations/1', sections: { catalogo: section } })
+            getDocumentTitle({
+                pathname: '/catalogo/alojamientos/1',
+                sections: { catalogo: section }
+            })
         ).toBe('Etiqueta · Hospeda Admin');
     });
 

@@ -47,7 +47,6 @@ export const superAdminRole: z.input<typeof RoleConfigSchema> = {
         accountInMenu: false
     },
     mobile: {
-        bottomNav: ['pendientes', 'clientes', 'catalogo'],
-        fab: null
+        bottomNav: ['pendientes', 'clientes', 'catalogo']
     }
 };

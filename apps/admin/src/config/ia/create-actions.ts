@@ -23,8 +23,8 @@ import type { CreateAction } from './schema';
 /**
  * Registry of all available create actions, keyed by canonical ID.
  *
- * Role configs reference these IDs in `topbar.showQuickCreate` and
- * `mobile.fab`. Passing `'all'` shows every action the user's permissions allow.
+ * Role configs reference these IDs in `topbar.showQuickCreate`.
+ * Passing `'all'` shows every action the user's permissions allow.
  *
  * @example
  * ```ts
@@ -38,7 +38,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new accommodation. Gated by ACCOMMODATION_CREATE.
-     * Real route: apps/admin/src/routes/_authed/accommodations/new.tsx
+     * Real route: apps/admin/src/routes/_authed/catalogo/alojamientos/new.tsx
      */
     newAccommodation: {
         id: 'newAccommodation',
