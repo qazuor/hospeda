@@ -1293,12 +1293,12 @@
       "title": "Bloquear fechas y conectar un calendario externo",
       "steps": [
         "Abrí el editor de tu alojamiento («Mis alojamientos» → «Editar») y entrá a «Calendario». Es una sección de alojamientos.",
-        "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Con «Liberar» desbloqueás. Esas fechas no aparecen disponibles en las búsquedas.",
+        "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Para quitar un bloqueo manual, tocá su barra y «Eliminar bloqueo». Las fechas bloqueadas no aparecen disponibles en las búsquedas.",
         "Para sincronizar con otro calendario, tocá «Conectar calendarios externos».",
         "Con Google Calendar, tocá «Conectar Google Calendar» y aprobá el acceso de solo lectura. Con Airbnb, Booking.com u otro, pegá la URL de exportación en formato iCal (.ics) y tocá «Conectar».",
         "Con Google Calendar podés elegir qué calendario usar y, en «Qué eventos bloquean días», si bloquean «Todos los eventos» (la opción por defecto) o «Sólo los marcados como Ocupado». Para cambiarlo, tocá «Cambiar calendario o eventos».",
-        "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar.",
-        "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen o desconectalo.",
+        "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar, y desde ahí podés liberarlo a mano.",
+        "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen. Si ya desconectaste el calendario, podés liberar esos días: elegilos en el calendario y tocá «Liberar» (tus bloqueos manuales quedan), o tocá la barra del evento y usá «Liberar» para el evento completo.",
         "El calendario y la sincronización dependen de tu plan: si no los incluye, el editor lo avisa y te lleva a mejorar el plan."
       ],
       "links": [
@@ -1317,12 +1317,12 @@
       "title": "Bloquear fechas y conectar un calendario externo",
       "steps": [
         "Abrí el editor de tu alojamiento («Mis alojamientos» → «Editar») y entrá a «Calendario». Es una sección de alojamientos.",
-        "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Con «Liberar» desbloqueás. Esas fechas no aparecen disponibles en las búsquedas.",
+        "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Para quitar un bloqueo manual, tocá su barra y «Eliminar bloqueo». Las fechas bloqueadas no aparecen disponibles en las búsquedas.",
         "Para sincronizar con otro calendario, tocá «Conectar calendarios externos».",
         "Con Google Calendar, tocá «Conectar Google Calendar» y aprobá el acceso de solo lectura. Con Airbnb, Booking.com u otro, pegá la URL de exportación en formato iCal (.ics) y tocá «Conectar».",
         "Con Google Calendar podés elegir qué calendario usar y, en «Qué eventos bloquean días», si bloquean «Todos los eventos» (la opción por defecto) o «Sólo los marcados como Ocupado». Para cambiarlo, tocá «Cambiar calendario o eventos».",
-        "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar.",
-        "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen o desconectalo.",
+        "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar, y desde ahí podés liberarlo a mano.",
+        "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen. Si ya desconectaste el calendario, podés liberar esos días: elegilos en el calendario y tocá «Liberar» (tus bloqueos manuales quedan), o tocá la barra del evento y usá «Liberar» para el evento completo.",
         "El calendario y la sincronización dependen de tu plan: si no los incluye, el editor lo avisa y te lleva a mejorar el plan."
       ],
       "links": [
@@ -1341,12 +1341,12 @@
       "title": "Bloquear fechas y conectar un calendario externo",
       "steps": [
         "Abrí el editor de tu alojamiento («Mis alojamientos» → «Editar») y entrá a «Calendario». Es una sección de alojamientos.",
-        "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Con «Liberar» desbloqueás. Esas fechas no aparecen disponibles en las búsquedas.",
+        "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Para quitar un bloqueo manual, tocá su barra y «Eliminar bloqueo». Las fechas bloqueadas no aparecen disponibles en las búsquedas.",
         "Para sincronizar con otro calendario, tocá «Conectar calendarios externos».",
         "Con Google Calendar, tocá «Conectar Google Calendar» y aprobá el acceso de solo lectura. Con Airbnb, Booking.com u otro, pegá la URL de exportación en formato iCal (.ics) y tocá «Conectar».",
         "Con Google Calendar podés elegir qué calendario usar y, en «Qué eventos bloquean días», si bloquean «Todos los eventos» (la opción por defecto) o «Sólo los marcados como Ocupado». Para cambiarlo, tocá «Cambiar calendario o eventos».",
-        "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar.",
-        "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen o desconectalo.",
+        "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar, y desde ahí podés liberarlo a mano.",
+        "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen. Si ya desconectaste el calendario, podés liberar esos días: elegilos en el calendario y tocá «Liberar» (tus bloqueos manuales quedan), o tocá la barra del evento y usá «Liberar» para el evento completo.",
         "El calendario y la sincronización dependen de tu plan: si no los incluye, el editor lo avisa y te lleva a mejorar el plan."
       ],
       "links": []
@@ -1356,12 +1356,12 @@
       "title": "Bloquear fechas y conectar un calendario externo",
       "steps": [
         "Abrí el editor de tu alojamiento («Mis alojamientos» → «Editar») y entrá a «Calendario». Es una sección de alojamientos.",
-        "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Con «Liberar» desbloqueás. Esas fechas no aparecen disponibles en las búsquedas.",
+        "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Para quitar un bloqueo manual, tocá su barra y «Eliminar bloqueo». Las fechas bloqueadas no aparecen disponibles en las búsquedas.",
         "Para sincronizar con otro calendario, tocá «Conectar calendarios externos».",
         "Con Google Calendar, tocá «Conectar Google Calendar» y aprobá el acceso de solo lectura. Con Airbnb, Booking.com u otro, pegá la URL de exportación en formato iCal (.ics) y tocá «Conectar».",
         "Con Google Calendar podés elegir qué calendario usar y, en «Qué eventos bloquean días», si bloquean «Todos los eventos» (la opción por defecto) o «Sólo los marcados como Ocupado». Para cambiarlo, tocá «Cambiar calendario o eventos».",
-        "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar.",
-        "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen o desconectalo.",
+        "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar, y desde ahí podés liberarlo a mano.",
+        "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen. Si ya desconectaste el calendario, podés liberar esos días: elegilos en el calendario y tocá «Liberar» (tus bloqueos manuales quedan), o tocá la barra del evento y usá «Liberar» para el evento completo.",
         "El calendario y la sincronización dependen de tu plan: si no los incluye, el editor lo avisa y te lleva a mejorar el plan."
       ],
       "links": []
@@ -1371,12 +1371,12 @@
       "title": "Bloquear fechas y conectar un calendario externo",
       "steps": [
         "Abrí el editor de tu alojamiento («Mis alojamientos» → «Editar») y entrá a «Calendario». Es una sección de alojamientos.",
-        "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Con «Liberar» desbloqueás. Esas fechas no aparecen disponibles en las búsquedas.",
+        "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Para quitar un bloqueo manual, tocá su barra y «Eliminar bloqueo». Las fechas bloqueadas no aparecen disponibles en las búsquedas.",
         "Para sincronizar con otro calendario, tocá «Conectar calendarios externos».",
         "Con Google Calendar, tocá «Conectar Google Calendar» y aprobá el acceso de solo lectura. Con Airbnb, Booking.com u otro, pegá la URL de exportación en formato iCal (.ics) y tocá «Conectar».",
         "Con Google Calendar podés elegir qué calendario usar y, en «Qué eventos bloquean días», si bloquean «Todos los eventos» (la opción por defecto) o «Sólo los marcados como Ocupado». Para cambiarlo, tocá «Cambiar calendario o eventos».",
-        "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar.",
-        "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen o desconectalo.",
+        "Una vez conectado ves su estado y podés usar «Sincronizar ahora» o «Desconectar». Lo ya sincronizado queda como está al desconectar, y desde ahí podés liberarlo a mano.",
+        "Los bloqueos que llegan de un calendario conectado no se editan desde Hospeda: para liberar esos días, cambiá el evento en el calendario de origen. Si ya desconectaste el calendario, podés liberar esos días: elegilos en el calendario y tocá «Liberar» (tus bloqueos manuales quedan), o tocá la barra del evento y usá «Liberar» para el evento completo.",
         "El calendario y la sincronización dependen de tu plan: si no los incluye, el editor lo avisa y te lleva a mejorar el plan."
       ],
       "links": []
