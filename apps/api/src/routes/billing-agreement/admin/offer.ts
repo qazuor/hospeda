@@ -6,6 +6,7 @@ import {
     PermissionEnum
 } from '@repo/schemas';
 import {
+    assertCanConvertProposals,
     createAgreementOffer,
     mapAgreementQueryError,
     previewAgreementOffer
@@ -17,6 +18,7 @@ import { getActorFromContext } from '../../../utils/actor.js';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger.js';
 import { getClock } from '../../../utils/clock.js';
 import { createAdminRoute } from '../../../utils/route-factory.js';
+import { auditProposalMutation } from '../../commercial-proposals/admin/audit.js';
 
 /** Lists all offer refusals without creating an account or an agreement. */
 export const adminPreviewAgreementRoute = createAdminRoute({
@@ -35,6 +37,7 @@ export const adminPreviewAgreementRoute = createAdminRoute({
             customer,
             tradeName: _tradeName,
             internalNotes: _internalNotes,
+            proposalId: _proposalId,
             ...terms
         } = AgreementCreateRequestSchema.parse(body);
         return previewAgreementOffer({
@@ -55,13 +58,25 @@ export const adminCreateAgreementRoute = createAdminRoute({
     summary: 'Offer an agreement',
     description: 'Creates an agreement and its initial version.',
     requiredPermissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS],
+    options: {
+        middlewares: [
+            async (ctx, next) => {
+                const body: unknown = await ctx.req.json().catch(() => undefined);
+                if (body !== null && typeof body === 'object' && 'proposalId' in body) {
+                    assertCanConvertProposals(getActorFromContext(ctx));
+                }
+                await next();
+            }
+        ]
+    },
     requestBody: AgreementCreateRequestSchema,
     responseSchema: AgreementWriteResponseSchema,
     handler: async (ctx, _params, body) => {
         ctx.header('Cache-Control', 'private, no-store');
         const actor = getActorFromContext(ctx);
+        const request = AgreementCreateRequestSchema.parse(body);
         const result = await createAgreementOffer(
-            { actor, request: AgreementCreateRequestSchema.parse(body) },
+            { actor, request },
             buildAgreementOfferPorts()
         ).catch(mapAgreementQueryError);
         auditLog({
@@ -72,6 +87,13 @@ export const adminCreateAgreementRoute = createAdminRoute({
             resourceId: result.agreementId,
             metadata: { administrativeAction: 'ACC_28', versionId: result.versionId }
         });
+        if (request.proposalId)
+            auditProposalMutation({
+                actorId: actor.id,
+                action: 'update',
+                operation: 'convert',
+                proposalId: request.proposalId
+            });
         return result;
     }
 });

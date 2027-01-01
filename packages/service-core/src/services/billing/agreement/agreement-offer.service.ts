@@ -1,9 +1,16 @@
+/**
+ * Offer lock order: existing customer -> proposal (when converting) -> agreement -> versions
+ * -> payer -> installment -> children -> links. NEW accounts are transaction-local rows.
+ * Proposal linking uses users -> proposal too; retention/deletion only lock proposals and
+ * never acquire customer locks afterward. Provider cleanup runs before this transaction.
+ */
 import type { Clock } from '@repo/billing-verticals-contract';
 import { agreementModel, type DrizzleClient, getDb } from '@repo/db';
 import {
     type AgreementCreateRequest,
     AgreementCreateRequestSchema,
     type AgreementCustomer,
+    PermissionEnum,
     ServiceErrorCode
 } from '@repo/schemas';
 import { isAdministrativeActionPermitted } from '@repo/verticals';
@@ -58,6 +65,15 @@ export interface AgreementOfferPorts
     extends Pick<StartSubscriptionPorts, 'provider' | 'beforeCancelNotice'> {
     readonly clock: Clock;
     readonly createCustomerAccount: CreateAgreementCustomerAccount;
+    /** Locks and validates the proposal before any offer write; completes in the same transaction. */
+    readonly beginProposalConversion?: (input: {
+        readonly proposalId: string;
+        readonly actor: Actor;
+        readonly tx: DrizzleClient;
+        readonly now: Date;
+    }) => Promise<
+        (input: { readonly agreementId: string; readonly customerUserId: string }) => Promise<void>
+    >;
 }
 
 /** Fails closed, before any read, for an actor without the agreements permission. */
@@ -146,6 +162,11 @@ export async function createAgreementOffer(
 ): Promise<{ readonly agreementId: string; readonly versionId: string }> {
     const { actor } = input;
     assertOfferPermitted(actor);
+    if (
+        input.request?.proposalId !== undefined &&
+        !actor.permissions.includes(PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE)
+    )
+        throw agreementStaffForbidden();
     const parsed = AgreementCreateRequestSchema.safeParse(input.request);
     if (!parsed.success)
         throw new ServiceError(
@@ -153,7 +174,12 @@ export async function createAgreementOffer(
             'Invalid agreement offer',
             parsed.error.issues
         );
-    const { customer, tradeName, internalNotes, ...terms } = parsed.data;
+    const { customer, tradeName, internalNotes, proposalId, ...terms } = parsed.data;
+    if (proposalId !== undefined && !ports.beginProposalConversion)
+        throw new ServiceError(
+            ServiceErrorCode.CONFIGURATION_ERROR,
+            'Offering from a proposal needs the conversion port'
+        );
     const existingUserId = customer.kind === 'EXISTING' ? customer.userId : null;
     if (existingUserId !== null) assertNotOwnAgreement({ actor, customerUserId: existingUserId });
     else if (typeof ports.createCustomerAccount !== 'function')
@@ -173,6 +199,12 @@ export async function createAgreementOffer(
             if (existingUserId !== null) await lockCustomerRow({ tx, userId: existingUserId });
             // Read under the lock: a timed ban may have ended while the offer waited.
             const now = ports.clock.now();
+            // Global order: existing customer -> proposal -> agreement -> versions -> payer.
+            // A NEW customer is created after the proposal lock and is invisible to other sessions.
+            const completeConversion =
+                proposalId === undefined
+                    ? undefined
+                    : await ports.beginProposalConversion?.({ proposalId, actor, tx, now });
             // A new account is a row of this transaction: nothing to lock or to check yet.
             const customerUserId =
                 customer.kind === 'NEW'
@@ -217,6 +249,7 @@ export async function createAgreementOffer(
                     now
                 });
             await openAgreementResponseWindow({ tx, versionId: offer.versionId, now });
+            await completeConversion?.({ agreementId: offer.agreementId, customerUserId });
             return offer;
         });
     } catch (error) {

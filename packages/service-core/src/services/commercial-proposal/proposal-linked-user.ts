@@ -7,7 +7,9 @@
  * retention erasure.
  */
 
-import type { DrizzleClient } from '@repo/db';
+import { type DrizzleClient, withTransaction } from '@repo/db';
+import { COMMERCIAL_PROPOSAL_REASONS } from '@repo/schemas';
+import { assertNotErased, proposalError } from './commercial-proposal.errors.js';
 import type { CommercialProposalServiceDeps } from './commercial-proposal.service.js';
 import { assertLinkableUser } from './proposal-drafts.js';
 import { withLockedProposal } from './proposal-transaction.js';
@@ -36,19 +38,27 @@ export async function setProposalLinkedUser({
     readonly userId: string | null;
     readonly tx?: DrizzleClient;
 }): Promise<{ readonly id: string; readonly number: number }> {
-    return withLockedProposal({
-        deps,
-        id,
-        tx,
-        refuseConverted: true,
-        run: async ({ proposal, tx: client }) => {
-            if (userId !== null) {
-                // Lock the account row: a delete between the check and the
-                // UPDATE would otherwise answer 500 instead of 404.
-                await assertLinkableUser({ deps, userId, tx: client, forUpdate: true });
-            }
-            await deps.proposalModel.setLinkedUser({ id, linkedUserId: userId, tx: client });
-            return { id, number: proposal.number };
+    // Preserve refusal precedence without holding the proposal while waiting for a user.
+    // withLockedProposal repeats these checks after the customer lock is acquired.
+    const current = await deps.proposalModel.findById({ id, tx });
+    if (!current) throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NOT_FOUND });
+    assertNotErased(current);
+    if (current.agreementId)
+        throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_ALREADY_CONVERTED });
+    return withTransaction(async (client) => {
+        // Users precede proposals, like agreement offers and account closure.
+        if (userId !== null) {
+            await assertLinkableUser({ deps, userId, tx: client, forUpdate: true });
         }
-    });
+        return withLockedProposal({
+            deps,
+            id,
+            tx: client,
+            refuseConverted: true,
+            run: async ({ proposal, tx: client }) => {
+                await deps.proposalModel.setLinkedUser({ id, linkedUserId: userId, tx: client });
+                return { id, number: proposal.number };
+            }
+        });
+    }, tx);
 }
