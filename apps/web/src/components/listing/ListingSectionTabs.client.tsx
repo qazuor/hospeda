@@ -18,6 +18,7 @@ import {
     listingContactPriceSchema
 } from '@/lib/listing-contact/listing-contact-price';
 import { scrollToListingSection } from '@/lib/listing-detail/section-scroll';
+import { readStickyOffset, SECTION_SCROLL_GAP_PX } from '@/lib/listing-detail/sticky-offset';
 import { getListingSectionTabLabelKey, listingSectionKeySchema } from '@/lib/listing-section-tabs';
 import { syncTabScrollFade } from '@/lib/ui/tab-scroll-fade';
 import { ListingContactActions } from './contact/ListingContactActions';
@@ -72,38 +73,6 @@ const NAV_LABEL_KEYS = {
     venue: 'accommodations.detail.sectionTabs.labelVenue',
     experience: 'accommodations.detail.sectionTabs.labelExperience'
 } as const;
-
-/** Extra breathing room kept between the sticky band and a section it scrolled to. */
-const SCROLL_GAP_PX = 8;
-const FALLBACK_NAVBAR_PX = 80;
-const FALLBACK_WAVE_BAR_PX = 72;
-
-/** Reads a pixel-valued CSS custom property from the root, with a fallback. */
-function readPxVar({
-    name,
-    fallback
-}: {
-    readonly name: string;
-    readonly fallback: number;
-}): number {
-    const raw = getComputedStyle(document.documentElement).getPropertyValue(name);
-    const parsed = Number.parseFloat(raw);
-    return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-/**
- * Height of everything that is pinned above the sections: navbar + wave band + this bar.
- * The stuck position of the bar is read from its computed `top`, which already follows
- * the wave band sliding in and out; the CSS variables are only the fallback (no layout).
- */
-function readStickyOffset({ nav }: { readonly nav: HTMLElement | null }): number {
-    const stuckTop = nav ? Number.parseFloat(getComputedStyle(nav).top) : Number.NaN;
-    const above = Number.isFinite(stuckTop)
-        ? stuckTop
-        : readPxVar({ name: '--navbar-height', fallback: FALLBACK_NAVBAR_PX }) +
-          readPxVar({ name: '--wave-bar-compact', fallback: FALLBACK_WAVE_BAR_PX });
-    return above + (nav?.offsetHeight ?? 0);
-}
 
 /** True when the element is actually laid out (not `display: none` in this layout). */
 function isRendered(element: Element): boolean {
@@ -198,7 +167,7 @@ export function ListingSectionTabs(props: ListingSectionTabsProps) {
             .filter((element): element is HTMLElement => element !== null && isRendered(element));
         if (targets.length === 0) return;
         const inBand = new Set<string>();
-        const offset = stickyOffset + SCROLL_GAP_PX;
+        const offset = stickyOffset + SECTION_SCROLL_GAP_PX;
         const observer = new IntersectionObserver(
             (entries) => {
                 for (const entry of entries) {
@@ -280,7 +249,7 @@ export function ListingSectionTabs(props: ListingSectionTabsProps) {
         scrollRef.current = scrollToListingSection({
             target,
             readOffset: () => readStickyOffset({ nav: navRef.current }),
-            gap: SCROLL_GAP_PX,
+            gap: SECTION_SCROLL_GAP_PX,
             reduceMotion,
             win: window
         });
