@@ -353,7 +353,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
              * host changed the scope cannot write with the old one.
              */
             onlyIfEventScope?: CalendarEventScopeEnum;
-            /** HOS-4102: when the run began. One that began later and already ended wins. */
+            /** HOS-4102: when the run began. One that began with it or later and already ended wins. */
             runStartedAt?: Date;
         },
         tx?: DrizzleClient

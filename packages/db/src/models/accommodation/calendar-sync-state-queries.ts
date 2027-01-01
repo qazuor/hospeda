@@ -11,7 +11,7 @@ import type {
     CalendarEventScopeEnum,
     CalendarSyncStatusEnum
 } from '@repo/schemas';
-import { and, eq, getTableColumns, isNull, lte, or, type SQL, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, isNull, lt, or, type SQL, sql } from 'drizzle-orm';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { type CredentialMark, holdsCredential } from './calendar-sync-unit-queries.ts';
@@ -24,12 +24,16 @@ export interface SyncRunSource {
     readonly onlyIfCalendarId?: string;
     /** The event scope it filtered with. */
     readonly onlyIfEventScope?: CalendarEventScopeEnum;
-    /** When it began: what a run that began later recorded stays. */
+    /**
+     * When it began: what a run that began later recorded stays. Two that began in the same
+     * millisecond have no order, so the first one to save wins. A run records only once.
+     */
     readonly runStartedAt?: Date;
 }
 
 /**
- * Whether the connection is still the one a run read, and no later run recorded its outcome.
+ * Whether the connection is still the one a run read, and no other run that began with it or
+ * later recorded its outcome.
  *
  * @param source - What the run read.
  * @returns The condition, or `undefined` when nothing is given.
@@ -46,7 +50,7 @@ export function isStillTheSource({
         credentialMark && holdsCredential(credentialMark),
         onlyIfCalendarId === undefined ? undefined : eq(sync.externalCalendarId, onlyIfCalendarId),
         onlyIfEventScope === undefined ? undefined : eq(sync.eventScope, onlyIfEventScope),
-        runStartedAt && or(isNull(sync.lastSyncAt), lte(sync.lastSyncAt, runStartedAt))
+        runStartedAt && or(isNull(sync.lastSyncAt), lt(sync.lastSyncAt, runStartedAt))
     );
 }
 

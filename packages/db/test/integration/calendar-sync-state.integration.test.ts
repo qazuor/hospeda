@@ -61,7 +61,8 @@ const CHANGES = {
     },
     'its calendar is another': { externalCalendarId: 'another' },
     'its scope is another': { eventScope: CalendarEventScopeEnum.BUSY_ONLY },
-    'a later run ended': { lastSyncAt: later }
+    'a later run ended': { lastSyncAt: later },
+    'one that began with it ended': { lastSyncAt: began }
 } as const;
 
 describe('what a run may record (HOS-4102)', () => {
@@ -111,11 +112,15 @@ describe('what a run may record (HOS-4102)', () => {
     it('the write tells the status it replaced', async () => {
         await withTestTransaction(async (tx) => {
             const { connection } = await seedConnection(tx);
-            const record = (lastSyncStatus: CalendarSyncStatusEnum) =>
-                model.updateSyncState(
-                    { ...source, connectionId: connection.id, lastSyncAt: began, lastSyncStatus },
+            let time = began.getTime();
+            const record = (lastSyncStatus: CalendarSyncStatusEnum) => {
+                time += 1;
+                const lastSyncAt = new Date(time);
+                return model.updateSyncState(
+                    { ...source, connectionId: connection.id, lastSyncAt, lastSyncStatus },
                     tx
                 );
+            };
 
             expect(await record(ERROR)).toMatchObject({
                 id: connection.id,
