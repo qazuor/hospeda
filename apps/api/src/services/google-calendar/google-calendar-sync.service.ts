@@ -67,6 +67,11 @@
  * The connection row's `eventScope` decides whether entries marked «Available»
  * block days, and the write is abandoned if the host changed it mid-run.
  *
+ * ## A late run writes nothing (HOS-4102)
+ *
+ * Every write requires the connection to be active with the credential, calendar and scope this
+ * run read, and no run that began later to have ended. Otherwise the run is `skipped`.
+ *
  * @module services/google-calendar/google-calendar-sync.service
  */
 
@@ -77,7 +82,11 @@ import {
     fillProviderAccountDigest,
     getDb
 } from '@repo/db';
-import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
+import {
+    type CalendarEventScopeEnum,
+    CalendarSyncStatusEnum,
+    OccupancySourceEnum
+} from '@repo/schemas';
 import { addCalendarMonths } from '@repo/utils';
 import { hideQueryValues } from '../../utils/hide-query-values.js';
 import { apiLogger } from '../../utils/logger.js';
@@ -232,8 +241,9 @@ const fetchAllPages = async (params: {
     calendarId: string;
     timeMin: string;
     timeMax: string;
+    signal: AbortSignal | undefined;
 }): Promise<{ events: GoogleCalendarEvent[]; calendarName: string | undefined }> => {
-    const { accessToken, calendarId, timeMin, timeMax } = params;
+    const { accessToken, calendarId, timeMin, timeMax, signal } = params;
     const events: GoogleCalendarEvent[] = [];
     let pageToken: string | undefined;
     let calendarName: string | undefined;
@@ -245,6 +255,7 @@ const fetchAllPages = async (params: {
             timeZone: SYNC_RESPONSE_TIMEZONE,
             timeMin,
             timeMax,
+            ...(signal === undefined ? {} : { signal }),
             ...(pageToken === undefined ? {} : { pageToken })
         });
         events.push(...page.items);
@@ -261,31 +272,39 @@ interface ConnectionRef {
     readonly connectionId: string;
 }
 
+/** What a run read: its outcome is recorded only while the connection is still that. */
+interface RunSource {
+    readonly credentialMark: CredentialMark;
+    readonly onlyIfCalendarId: string;
+    readonly onlyIfEventScope: CalendarEventScopeEnum;
+    /** When the run began. */
+    readonly lastSyncAt: Date;
+}
+
 /** The outcome of a run whose credential the host replaced or closed meanwhile (HOS-4082). */
 const DISCARDED = { status: 'skipped', reason: 'credential-changed' } as const;
 
 /**
  * Records a failed sync on the connection's sync-state columns and returns the
- * matching error result, or {@link DISCARDED} when the connection no longer holds the
- * credential that failed. Never throws.
+ * matching error result, or {@link DISCARDED} when the connection is no longer what the run
+ * read. Never throws.
  *
  * @param connection - The connection whose sync failed.
- * @param credentialMark - The credential the run used.
+ * @param source - What the run read.
  * @param kind - Failure classification for the caller.
  * @param message - Human-readable failure detail.
  * @returns The {@link CalendarSyncResult} of the run.
  */
 const recordFailure = async (
     connection: ConnectionRef,
-    credentialMark: CredentialMark,
+    source: RunSource,
     kind: 'terminal' | 'transient' | 'api' | 'unknown',
     message: string
 ): Promise<CalendarSyncResult> => {
     try {
         const row = await accommodationCalendarSyncModel.updateSyncState({
+            ...source,
             connectionId: connection.connectionId,
-            credentialMark,
-            lastSyncAt: new Date(),
             lastSyncStatus: CalendarSyncStatusEnum.ERROR,
             lastErrorMessage: message,
             lastErrorKind: kind
@@ -312,6 +331,7 @@ const recordFailure = async (
 const resolveGoogleDigest = async (input: {
     readonly accessToken: string;
     readonly calendarId: string;
+    readonly signal?: AbortSignal;
 }): Promise<string | null> => {
     if (input.calendarId !== 'primary') return buildGoogleFeedDigest(input);
     const entry = await getCalendarListEntry(input);
@@ -333,11 +353,13 @@ const completeProviderAccountDigest = async (input: {
     readonly accessToken: string;
     readonly connection: ConnectionRef;
     readonly credentialMark: CredentialMark;
+    readonly signal?: AbortSignal;
 }): Promise<void> => {
     try {
         const entry = await getCalendarListEntry({
             accessToken: input.accessToken,
-            calendarId: 'primary'
+            calendarId: 'primary',
+            ...(input.signal === undefined ? {} : { signal: input.signal })
         });
         if (entry === null) return;
         await fillProviderAccountDigest({
@@ -363,6 +385,7 @@ const completeProviderAccountDigest = async (input: {
  *
  * @param params.accommodationId - The accommodation whose connection to sync.
  * @param params.unitId - The unit of the connection, or `null` for a common listing.
+ * @param params.signal - Gives up asking Google when it aborts; the failure is recorded.
  * @returns A discriminated {@link CalendarSyncResult}. Never throws for
  * operational failures — the outcome is also persisted on the connection.
  *
@@ -376,8 +399,11 @@ const completeProviderAccountDigest = async (input: {
 export const syncAccommodationCalendar = async (params: {
     accommodationId: string;
     unitId: string | null;
+    signal?: AbortSignal;
 }): Promise<CalendarSyncResult> => {
-    const { accommodationId, unitId } = params;
+    const { accommodationId, unitId, signal } = params;
+    const giveUp = signal === undefined ? {} : { signal };
+    const runStartedAt = new Date();
 
     const credential = await getGoogleCredential({ accommodationId, unitId });
     if (credential === null) {
@@ -393,26 +419,38 @@ export const syncAccommodationCalendar = async (params: {
     const calendarId = credential.externalCalendarId;
     const connection = { accommodationId, connectionId: credential.connectionId };
     const { eventScope } = credential;
+    const sourceWith = (credentialMark: CredentialMark): RunSource => ({
+        credentialMark,
+        onlyIfCalendarId: calendarId,
+        onlyIfEventScope: eventScope,
+        lastSyncAt: runStartedAt
+    });
 
     // 1. Obtain a valid access token (refreshes transparently).
     let access: GoogleAccess;
     try {
         access = await getValidGoogleAccess({ connectionId: credential.connectionId });
     } catch (error) {
-        const mark = credential.credentialMark;
+        const source = sourceWith(credential.credentialMark);
         if (error instanceof GoogleTokenRefreshError) {
-            return recordFailure(connection, mark, error.kind, error.message);
+            return recordFailure(connection, source, error.kind, error.message);
         }
-        return recordFailure(connection, mark, 'unknown', hideQueryValues({ error }).message);
+        return recordFailure(connection, source, 'unknown', hideQueryValues({ error }).message);
     }
     // Every write below is about THIS credential: a reconnect discards the run (HOS-4082).
     const { accessToken, credentialMark } = access;
+    const source = sourceWith(credentialMark);
 
     // 1b. Complete the account digest (HOS-4082). The account is identified by its main
     //     calendar's real id; a connection saved before account digests existed gets its
     //     digest here. A failure is logged and the sync continues.
     if (!credential.hasProviderAccountDigest) {
-        await completeProviderAccountDigest({ accessToken, connection, credentialMark });
+        await completeProviderAccountDigest({
+            accessToken,
+            connection,
+            credentialMark,
+            ...giveUp
+        });
     }
 
     // 2. Compute the reconcile window ONCE: start-of-today forward, in the AR
@@ -445,18 +483,13 @@ export const syncAccommodationCalendar = async (params: {
     // 3. FULL fetch of every live event inside the reconcile window.
     let fetched: Awaited<ReturnType<typeof fetchAllPages>>;
     try {
-        fetched = await fetchAllPages({ accessToken, calendarId, timeMin, timeMax });
+        fetched = await fetchAllPages({ accessToken, calendarId, timeMin, timeMax, signal });
     } catch (error) {
         if (error instanceof GoogleCalendarApiError) {
             const kind = classifyCalendarApiFailure({ error });
-            return recordFailure(connection, credentialMark, kind, error.message);
+            return recordFailure(connection, source, kind, error.message);
         }
-        return recordFailure(
-            connection,
-            credentialMark,
-            'unknown',
-            hideQueryValues({ error }).message
-        );
+        return recordFailure(connection, source, 'unknown', hideQueryValues({ error }).message);
     }
 
     // 4. Build the DESIRED blocked-date set: one entry per date, first live
@@ -541,7 +574,8 @@ export const syncAccommodationCalendar = async (params: {
             onlyIfCalendarId: calendarId,
             credentialMark,
             // HOS-4604: same protection for a scope change mid-run.
-            onlyIfEventScope: eventScope
+            onlyIfEventScope: eventScope,
+            runStartedAt
         });
         if (written.aborted === true) {
             return {
@@ -551,20 +585,14 @@ export const syncAccommodationCalendar = async (params: {
         }
         ({ removed, inserted } = written);
     } catch (error) {
-        return recordFailure(
-            connection,
-            credentialMark,
-            'unknown',
-            hideQueryValues({ error }).message
-        );
+        return recordFailure(connection, source, 'unknown', hideQueryValues({ error }).message);
     }
 
     // 6. Persist success. No syncToken — incremental sync is intentionally
     //    dropped (see module doc).
     const synced = await accommodationCalendarSyncModel.updateSyncState({
+        ...source,
         connectionId: credential.connectionId,
-        credentialMark,
-        lastSyncAt: new Date(),
         lastSyncStatus: CalendarSyncStatusEnum.OK,
         lastErrorMessage: null,
         lastErrorKind: null,
@@ -581,7 +609,7 @@ export const syncAccommodationCalendar = async (params: {
             provider: PROVIDER,
             externalCalendarId: calendarId,
             credentialMark,
-            resolveDigest: () => resolveGoogleDigest({ accessToken, calendarId })
+            resolveDigest: () => resolveGoogleDigest({ accessToken, calendarId, ...giveUp })
         });
     }
 

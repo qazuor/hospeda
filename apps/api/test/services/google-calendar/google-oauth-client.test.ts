@@ -174,6 +174,21 @@ describe('google-oauth-client', () => {
     // Error handling
     // -------------------------------------------------------------------------
 
+    it('a token request gives up after 10 s (HOS-4102)', async () => {
+        const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
+        try {
+            mockFetch.mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
+
+            await expect(refreshAccessToken({ refreshToken: 'refresh' })).rejects.toThrow();
+
+            expect(timeoutSpy.mock.calls).toEqual([[10_000]]);
+            const [, requestInit] = mockFetch.mock.calls[0] as [string, RequestInit];
+            expect(requestInit.signal).toBe(timeoutSpy.mock.results[0]?.value);
+        } finally {
+            timeoutSpy.mockRestore();
+        }
+    });
+
     describe('error handling', () => {
         it('should throw GoogleOAuthClientError with status and parsed body on a 400 response', async () => {
             // Arrange

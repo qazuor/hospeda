@@ -291,7 +291,8 @@ describe('google-calendar-sync.service', () => {
                 createdById: 'host-1',
                 onlyIfCalendarId: 'primary',
                 credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' },
-                onlyIfEventScope: 'ALL'
+                onlyIfEventScope: 'ALL',
+                runStartedAt: expect.any(Date)
             });
             // Google normalizes timed events to the AR market zone.
             expect(mockListEvents.mock.calls[0]?.[0]).toMatchObject({
@@ -617,6 +618,25 @@ describe('google-calendar-sync.service', () => {
             const callArg = mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0];
             expect(callArg.rows).toHaveLength(rows);
             expect(callArg.onlyIfEventScope).toBe(eventScope);
+        });
+
+        it('asks for every page with the limit of the sweep (HOS-4102)', async () => {
+            mockGetGoogleCredential.mockResolvedValue(buildCredential());
+            mockListEvents
+                .mockResolvedValueOnce({ items: [], nextPageToken: 'page-2' })
+                .mockResolvedValueOnce({ items: [] });
+            const { signal } = new AbortController();
+
+            await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                signal
+            });
+
+            expect(mockListEvents.mock.calls.map(([input]) => input.signal)).toEqual([
+                signal,
+                signal
+            ]);
         });
 
         it('stores the calendar name and clears the error kind on success', async () => {
