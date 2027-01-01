@@ -54,7 +54,7 @@ describe('ComparisonMatrix with complexes and hotels (HOS-55)', () => {
             withId(COMMON_ITEM, 'b', 50_000)
         ]);
 
-        expect(cells('price')).toEqual(['Desde $ 70.000', '$ 50.000']);
+        expect(cells('price')).toEqual(['Desde $ 70.000', '$ 50.000 /noche']);
         expect(cells('capacity')).toEqual(['Hasta 6 por cabaña', 'Hasta 4 personas']);
     });
 
@@ -127,7 +127,7 @@ describe('ComparisonMatrix with complexes and hotels (HOS-55)', () => {
             'featured',
             'summary'
         ]);
-        expect(cells('price')).toEqual(['$ 70.000', '$ 50.000']);
+        expect(cells('price')).toEqual(['$ 70.000 /noche', '$ 50.000 /noche']);
         expect(winners('price')).toContain('b');
         expect(winners('price')).not.toContain('a');
     });
