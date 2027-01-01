@@ -73,7 +73,9 @@ describe('runCalendarSyncs (HOS-4102)', () => {
                 connections: [...dead, ...connectionsOf(200, 'ok')],
                 startedAt: new Date(),
                 syncOne: ({ connection }) =>
-                    track(connection.id.startsWith('dead') ? inMs(8_000, FAILED) : inMs(1_000, OK))
+                    track<CalendarSyncOutcome>(
+                        connection.id.startsWith('dead') ? inMs(8_000, FAILED) : inMs(1_000, OK)
+                    )
             })
         );
 
