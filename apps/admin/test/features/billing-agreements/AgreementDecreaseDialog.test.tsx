@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgreementDetailScreen } from '@/features/billing-agreements/components/detail/AgreementDetailScreen';
@@ -49,7 +49,7 @@ function show(method: 'CARD' | 'MANUAL' = 'CARD', due: boolean | 'unknown' = fal
             <AgreementDetailScreen agreementId={detail.agreementId} />
         </QueryClientProvider>
     );
-    return { detail, version };
+    return { detail, version, client };
 }
 
 async function open() {
@@ -151,6 +151,18 @@ describe('A6.23 decrease through the detail screen', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
         expect(await screen.findByRole('alert')).not.toHaveTextContent('No se pudo');
+        await waitFor(() =>
+            expect(
+                http.mock.calls.filter(([r]) => r.init?.method === 'GET').length
+            ).toBeGreaterThan(1)
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+        // A dirty form asks for discard before opening another confirmation.
+        const discard = screen.queryByRole('button', { name: /Descartar/ });
+        if (discard) fireEvent.click(discard);
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        await open();
+        expect(within(screen.getByRole('dialog')).queryByRole('alert')).toBeNull();
     });
     it('does not invent a due installment when the next charge date is missing', async () => {
         show('MANUAL', 'unknown');
@@ -159,6 +171,22 @@ describe('A6.23 decrease through the detail screen', () => {
             screen.getByText(/El cobro del acuerdo no permite bajar el precio ahora/)
         ).toBeVisible();
         expect(screen.queryByText(/Registrá ese pago antes de bajar/)).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull();
+    });
+    it('blocks an open installment even with an active payer and a future next charge', async () => {
+        const { detail, client } = show('MANUAL');
+        await screen.findByRole('button', { name: 'Bajar el precio' });
+        detail.openInstallment = {
+            manualPaymentId: '88888888-8888-4888-8888-888888888888',
+            amountMinor: 10000,
+            periodStart: '2027-01-01T03:00:00Z',
+            dueAt: '2027-01-01T03:00:00Z',
+            lastPayableDay: '2027-01-10',
+            first: false
+        };
+        await client.invalidateQueries();
+        await open();
+        expect(screen.getByText(/Registrá ese pago antes de bajar/)).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull();
     });
 });

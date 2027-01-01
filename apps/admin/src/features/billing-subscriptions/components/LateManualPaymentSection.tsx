@@ -126,6 +126,7 @@ function SectionBody({
         setSelected(null);
         form.reset();
         setErrorKey(null);
+        setAgreementError(null);
     };
     const confirm = async () => {
         if (!selected || sending.current || !preview.data || preview.isError || preview.isFetching)

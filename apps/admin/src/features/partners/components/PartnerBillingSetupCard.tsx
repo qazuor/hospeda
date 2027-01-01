@@ -251,32 +251,33 @@ function PartnerBillingSetupContent({ partnerId, ownerUserId }: PartnerBillingSe
                         )}
                     </>
                 ) : null}
-                {!billing.isLoading &&
-                !billing.isError &&
-                !subscription &&
-                preview.data?.agreement === null &&
-                !preview.isFetching &&
-                !preview.isError ? (
+                {!billing.isLoading && !billing.isError && !subscription && !agreement ? (
                     <>
                         <p className="text-muted-foreground text-sm">
                             {t('admin-entities.partnerBillingSetup.state')}
                         </p>
-                        <PermissionGate permissions={[PermissionEnum.PARTNER_CONFIGURE_BILLING]}>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setOpen(true)}
-                            >
-                                {t('admin-entities.partnerBillingSetup.configure')}
-                            </Button>
-                            <PartnerBillingSetupDialog
-                                partnerId={partnerId}
-                                open={open}
-                                onOpenChange={setOpen}
-                            />
-                        </PermissionGate>
+                        {preview.data?.agreement === null &&
+                            !preview.isFetching &&
+                            !preview.isError && (
+                                <PermissionGate
+                                    permissions={[PermissionEnum.PARTNER_CONFIGURE_BILLING]}
+                                >
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => setOpen(true)}
+                                    >
+                                        {t('admin-entities.partnerBillingSetup.configure')}
+                                    </Button>
+                                </PermissionGate>
+                            )}
                     </>
                 ) : null}
+                <PartnerBillingSetupDialog
+                    partnerId={partnerId}
+                    open={open}
+                    onOpenChange={setOpen}
+                />
             </CardContent>
         </Card>
     );

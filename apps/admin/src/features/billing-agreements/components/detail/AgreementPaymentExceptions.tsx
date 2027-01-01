@@ -1,65 +1,26 @@
 import { type AdminAgreementDetailResponse, PermissionEnum } from '@repo/schemas';
-import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle
-} from '@/components/ui/dialog';
+import { DeclareUnpaidDialog } from '@/features/billing-subscriptions/components/DeclareUnpaidDialog';
 import { LateManualPaymentSection } from '@/features/billing-subscriptions/components/LateManualPaymentSection';
+import { UnallocatedPaymentDialog } from '@/features/billing-subscriptions/components/UnallocatedPaymentDialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
-import {
-    type PaymentExceptionTarget,
-    useAgreementPaymentExceptionMutation,
-    useAgreementPaymentExceptionPreview
-} from '../../hooks/useAgreementPaymentExceptions';
-import { agreementErrorMessage } from '../../lib/agreement-error-message';
-import { formatAgreementDay } from '../../lib/agreement-format';
+import { useAgreementPaymentExceptions } from '../../hooks/useAgreementPaymentExceptions';
 
-/** Money permissions are independent; every exception previews and confirms on the payer. */
+/** Reuses the single-submit payment dialogs, retaining targets and uncertain writes across rereads. */
 export function AgreementPaymentExceptions({
     detail
 }: {
     readonly detail: AdminAgreementDetailResponse;
 }) {
-    const { t, locale } = useTranslations();
+    const { t } = useTranslations();
     const permissions = useUserPermissions();
-    const [target, setTarget] = useState<PaymentExceptionTarget | null>(null);
-    const preview = useAgreementPaymentExceptionPreview({ target });
-    const confirm = useAgreementPaymentExceptionMutation();
-    const sending = useRef(false);
-    const manage = permissions.includes(PermissionEnum.BILLING_MANAGE_AGREEMENTS);
-    const unpaid = manage && permissions.includes(PermissionEnum.BILLING_DECLARE_MANUAL_UNPAID);
-    const register = manage && permissions.includes(PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT);
+    const { target, setTarget, uncertain, close } = useAgreementPaymentExceptions();
+    const unpaid = permissions.includes(PermissionEnum.BILLING_DECLARE_MANUAL_UNPAID);
+    const register = permissions.includes(PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT);
     const inspect = permissions.includes(PermissionEnum.BILLING_SUBSCRIPTION_INSPECT);
     const payer = detail.payer;
     const installment = detail.openInstallment;
-    function open(selected: PaymentExceptionTarget) {
-        confirm.reset();
-        setTarget(selected);
-    }
-    async function submit() {
-        if (
-            !target ||
-            sending.current ||
-            !preview.data ||
-            preview.isError ||
-            preview.isFetching ||
-            confirm.isSuccess
-        )
-            return;
-        sending.current = true;
-        try {
-            await confirm.mutateAsync(target);
-        } catch {
-            /* The reason is rendered inline. */
-        } finally {
-            sending.current = false;
-        }
-    }
     return (
         <section className="space-y-3">
             {!unpaid && (
@@ -69,14 +30,15 @@ export function AgreementPaymentExceptions({
                     })}
                 </p>
             )}
-            {unpaid && payer && installment && (
+            {unpaid && payer?.status === 'GRACE_PERIOD' && installment && (
                 <Button
                     variant="destructive"
+                    disabled={uncertain.has(installment.manualPaymentId)}
                     onClick={() =>
-                        open({
+                        setTarget({
                             action: 'unpaid',
                             subscriptionId: payer.subscriptionId,
-                            manualPaymentId: installment.manualPaymentId
+                            installmentId: installment.manualPaymentId
                         })
                     }
                 >
@@ -86,8 +48,12 @@ export function AgreementPaymentExceptions({
             {register && payer && (
                 <>
                     <Button
+                        disabled={uncertain.has('unallocated')}
                         onClick={() =>
-                            open({ action: 'unallocated', subscriptionId: payer.subscriptionId })
+                            setTarget({
+                                action: 'unallocated',
+                                subscriptionId: payer.subscriptionId
+                            })
                         }
                     >
                         {t('admin-billing.agreements.payments.unallocated')}
@@ -108,89 +74,26 @@ export function AgreementPaymentExceptions({
                     )}
                 </>
             )}
-            <Dialog
-                open={target !== null}
-                onOpenChange={(next) => {
-                    if (!next && !sending.current) setTarget(null);
-                }}
-            >
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>
-                            {t(
-                                target?.action === 'unpaid'
-                                    ? 'admin-billing.agreements.payments.declareUnpaid'
-                                    : 'admin-billing.agreements.payments.unallocated'
-                            )}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {t(
-                                target?.action === 'unpaid'
-                                    ? 'admin-billing.agreements.payments.unpaidWarning'
-                                    : 'admin-billing.agreements.payments.unallocatedWarning'
-                            )}
-                        </DialogDescription>
-                    </DialogHeader>
-                    {confirm.isSuccess ? (
-                        <p role="status">{t('admin-billing.agreements.payments.exceptionSaved')}</p>
-                    ) : (
-                        <>
-                            {preview.isPending && (
-                                <p role="status">{t('admin-billing.agreements.detail.loading')}</p>
-                            )}
-                            {preview.data && (
-                                <p>
-                                    {t('admin-billing.agreements.payments.periodStart', {
-                                        date: formatAgreementDay({
-                                            date: preview.data.periodStart,
-                                            locale
-                                        })
-                                    })}
-                                </p>
-                            )}
-                            {preview.data && 'mark' in preview.data && (
-                                <p>
-                                    {t(
-                                        preview.data.mark === 'COBRO_DUPLICADO'
-                                            ? 'admin-billing.agreements.payments.duplicateMark'
-                                            : 'admin-billing.agreements.payments.afterEndMark'
-                                    )}
-                                </p>
-                            )}
-                            {(confirm.error || preview.error) && (
-                                <p role="alert">
-                                    {agreementErrorMessage({
-                                        error: confirm.error ?? preview.error,
-                                        t
-                                    })}
-                                </p>
-                            )}
-                            <Button
-                                disabled={
-                                    !preview.data ||
-                                    preview.isError ||
-                                    preview.isFetching ||
-                                    confirm.isPending
-                                }
-                                onClick={() => void submit()}
-                            >
-                                {t(
-                                    confirm.isPending
-                                        ? 'admin-billing.agreements.settings.saving'
-                                        : 'admin-billing.agreements.link.confirm'
-                                )}
-                            </Button>
-                        </>
-                    )}
-                    <Button
-                        variant="outline"
-                        disabled={confirm.isPending}
-                        onClick={() => setTarget(null)}
-                    >
-                        {t('admin-billing.agreements.link.cancel')}
-                    </Button>
-                </DialogContent>
-            </Dialog>
+            {uncertain.size > 0 && (
+                <p role="alert">
+                    {t('admin-billing.subscriptionAdmin.manualInstallments.uncertain')}
+                </p>
+            )}
+            {target?.action === 'unpaid' && (
+                <DeclareUnpaidDialog
+                    subscriptionId={target.subscriptionId}
+                    installmentId={target.installmentId}
+                    agreement
+                    onClose={close}
+                />
+            )}
+            {target?.action === 'unallocated' && (
+                <UnallocatedPaymentDialog
+                    subscriptionId={target.subscriptionId}
+                    agreement
+                    onClose={close}
+                />
+            )}
         </section>
     );
 }

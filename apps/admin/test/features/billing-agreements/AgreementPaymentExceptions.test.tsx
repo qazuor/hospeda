@@ -1,9 +1,10 @@
 import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgreementDetailScreen } from '@/features/billing-agreements/components/detail/AgreementDetailScreen';
+import { formatDateWithTime } from '@/lib/format-helpers';
 import { agreementDetail } from './detail-fixture';
 
 vi.unmock('@/hooks/use-translations');
@@ -26,7 +27,16 @@ beforeEach(() => {
     vi.stubEnv('VITE_API_URL', 'https://api.example.test');
 });
 
-function show(action: 'unpaid' | 'unallocated' | 'late', permitted = true) {
+function show(
+    action: 'unpaid' | 'unallocated' | 'late',
+    permitted = true,
+    options: {
+        notice?: 'SENT' | 'FAILED' | 'NO_RECIPIENT';
+        outcome?: 'OPENED' | 'ACCUMULATED';
+        failure?: 'lost' | 'refused';
+        active?: boolean;
+    } = {}
+) {
     if (permitted)
         state.permissions.push(
             action === 'unpaid'
@@ -41,7 +51,7 @@ function show(action: 'unpaid' | 'unallocated' | 'late', permitted = true) {
     detail.versions[0]!.graceDays = null;
     detail.payer = {
         subscriptionId: payerId,
-        status: action === 'late' ? 'SUSPENDED' : 'GRACE_PERIOD',
+        status: options.active ? 'ACTIVE' : action === 'late' ? 'SUSPENDED' : 'GRACE_PERIOD',
         nextChargeAt: null,
         graceEndsAt: null,
         serviceEndsAt: null,
@@ -64,20 +74,29 @@ function show(action: 'unpaid' | 'unallocated' | 'late', permitted = true) {
         if (url.endsWith(actPath)) {
             if (init.method === 'POST') {
                 posts.push(init.body);
+                if (options.failure === 'lost') throw new Error('Response lost after write');
+                if (options.failure === 'refused')
+                    return Response.json(
+                        {
+                            success: false,
+                            error: { code: 'CONFLICT', reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN' }
+                        },
+                        { status: 409 }
+                    );
                 detail.openInstallment = null;
                 detail.payer!.status = action === 'unpaid' ? 'SUSPENDED' : 'ACTIVE';
                 return Response.json({
                     success: true,
                     data:
                         action === 'unpaid'
-                            ? { outcome: 'SUSPENDED', notice: 'SENT' }
+                            ? { outcome: 'SUSPENDED', notice: options.notice ?? 'SENT' }
                             : action === 'unallocated'
                               ? {
                                     manualPaymentId: paymentId,
                                     periodStart: '2027-01-01T03:00:00Z',
                                     markId: paymentId,
                                     mark: 'COBRO_DUPLICADO',
-                                    outcome: 'OPENED'
+                                    outcome: options.outcome ?? 'OPENED'
                                 }
                               : {
                                     effect: 'S7',
@@ -182,13 +201,14 @@ describe('A6.26 money exceptions through the agreement detail', () => {
             })
         );
         const dialog = within(screen.getByRole('dialog'));
-        await dialog.findByText('Período desde el 01/01/2027');
         if (action === 'unpaid')
-            expect(dialog.getByText(/Se suspenderá el servicio en todas/)).toBeVisible();
-        else expect(dialog.getByText(/cobro duplicado/)).toBeVisible();
+            expect(await dialog.findByText(/Se suspenderá el servicio en todas/)).toBeVisible();
+        else expect(await dialog.findByText('Ya hay un pago para este período.')).toBeVisible();
         expect(posts).toHaveLength(0);
         fireEvent.click(dialog.getByRole('button', { name: 'Confirmar' }));
-        expect(await dialog.findByText('La operación quedó registrada.')).toBeVisible();
+        expect(
+            await dialog.findByText(action === 'unpaid' ? /se envió el aviso/ : /Se abrió un caso/)
+        ).toBeVisible();
         expect(posts).toHaveLength(1);
     });
     it.each([
@@ -211,9 +231,95 @@ describe('A6.26 money exceptions through the agreement detail', () => {
         expect(within(preview).getByText('Partner plan')).toBeVisible();
         expect(within(preview).getByText('Hotel plan')).toBeVisible();
         expect(within(preview).getByTestId('late-manual-payment-period')).toHaveTextContent(/2027/);
+        expect(within(preview).getByTestId('late-manual-payment-period')).toHaveTextContent(
+            formatDateWithTime({ date: '2027-02-01T03:00:00Z', locale: 'es' })
+        );
         expect(posts).toHaveLength(0);
         fireEvent.click(section.getByRole('button', { name: 'Registrar el pago' }));
         expect(await section.findByRole('status')).toHaveTextContent(/registrado/i);
         expect(posts).toHaveLength(1);
+    });
+    it.each([
+        'FAILED',
+        'NO_RECIPIENT'
+    ] as const)('preserves suspension notice %s after a detail reread', async (notice) => {
+        show('unpaid', true, { notice });
+        fireEvent.click(await screen.findByRole('button', { name: 'Declarar impaga' }));
+        const dialog = within(screen.getByRole('dialog'));
+        await dialog.findByText(/Se suspenderá el servicio en todas/);
+        fireEvent.click(dialog.getByRole('button', { name: 'Confirmar' }));
+        expect(
+            await dialog.findByText(
+                notice === 'FAILED' ? /no se pudo enviar el aviso/ : /no había destinatario/
+            )
+        ).toBeVisible();
+        await waitFor(() =>
+            expect(
+                state.http.mock.calls.filter(([r]) => r.url.includes('/agreements/')).length
+            ).toBeGreaterThan(1)
+        );
+        expect(dialog.getByRole('status')).toBeVisible();
+    });
+    it('sends proof and shows an accumulated transfer outcome', async () => {
+        const posts = show('unallocated', true, { outcome: 'ACCUMULATED' });
+        fireEvent.click(await screen.findByRole('button', { name: 'Registrar pago sin imputar' }));
+        fireEvent.change(await screen.findByLabelText('Comprobante (opcional)'), {
+            target: { value: ' proof-42 ' }
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+        expect(await screen.findByText(/caso de Conciliación existente/)).toBeVisible();
+        expect(JSON.parse(String(posts[0]))).toEqual({ proofRef: 'proof-42' });
+    });
+    it('blocks a second unallocated POST after a lost response, including after closing', async () => {
+        const posts = show('unallocated', true, { failure: 'lost' });
+        fireEvent.click(await screen.findByRole('button', { name: 'Registrar pago sin imputar' }));
+        await screen.findByLabelText('Comprobante (opcional)');
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+        expect(await screen.findByText(/No sabemos si la operación se completó/)).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull();
+        await waitFor(() =>
+            expect(
+                state.http.mock.calls.filter(([r]) => r.url.includes('/agreements/')).length
+            ).toBeGreaterThan(1)
+        );
+        fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[0]!);
+        expect(screen.getByRole('button', { name: 'Registrar pago sin imputar' })).toBeDisabled();
+        expect(posts).toHaveLength(1);
+    });
+    it.each([
+        'unpaid',
+        'unallocated'
+    ] as const)('rereads on %s refusal and clears the old error on reopening', async (action) => {
+        show(action, true, { failure: 'refused' });
+        const name = action === 'unpaid' ? 'Declarar impaga' : 'Registrar pago sin imputar';
+        fireEvent.click(await screen.findByRole('button', { name }));
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'Confirmar' })).toBeEnabled()
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+        await within(screen.getByRole('dialog')).findByRole('alert');
+        await waitFor(() =>
+            expect(
+                state.http.mock.calls.filter(([r]) => r.url.includes('/agreements/')).length
+            ).toBeGreaterThan(1)
+        );
+        fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[0]!);
+        fireEvent.click(screen.getByRole('button', { name }));
+        expect(within(screen.getByRole('dialog')).queryByRole('alert')).toBeNull();
+    });
+    it('does not offer declaring unpaid outside the grace period', async () => {
+        show('unpaid', true, { active: true });
+        await screen.findByRole('heading', { name: 'Pagos' });
+        expect(screen.queryByRole('button', { name: 'Declarar impaga' })).toBeNull();
+    });
+    it('clears the late-payment agreement refusal when going back', async () => {
+        show('late', true, { failure: 'refused' });
+        const section = within(await screen.findByTestId('late-manual-payment-section'));
+        fireEvent.click(await section.findByRole('button'));
+        await section.findByTestId('late-manual-payment-preview');
+        fireEvent.click(section.getByRole('button', { name: 'Registrar el pago' }));
+        await section.findByRole('alert');
+        fireEvent.click(section.getByRole('button', { name: 'Volver' }));
+        expect(section.queryByRole('alert')).toBeNull();
     });
 });

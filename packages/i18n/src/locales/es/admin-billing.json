@@ -141,7 +141,7 @@
             "AGREEMENT_VERSION_NOT_OFFERED": "Esta oferta ya no está disponible. Actualizá la página para ver la versión actual.",
             "AGREEMENT_VERSION_NOT_APPLYING": "Este cambio de precio ya no está en proceso. Actualizá la página.",
             "AGREEMENT_VERSION_ALREADY_APPLIED": "El nuevo precio ya se aplicó. Actualizá la página para verlo.",
-            "AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED": "Mercado Pago tiene otro importe ({{providerAmountMinor}} centavos). Revisalo antes de volver a enviar el cambio.",
+            "AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED": "Mercado Pago tiene otro importe. Revisalo antes de volver a enviar el cambio.",
             "AGREEMENT_PROVIDER_REJECTED_AMOUNT": "Mercado Pago rechazó el nuevo importe. Revisá el cambio de precio.",
             "AGREEMENT_LINK_CONCURRENT_ISSUE": "Se generó otro enlace al mismo tiempo. Actualizá la página antes de volver a intentarlo.",
             "AGREEMENT_PAYER_NOT_ACTIVE": "El cobro del acuerdo no permite bajar el precio ahora. Revisá su estado y si hay pagos pendientes.",

@@ -15,13 +15,8 @@ describe('agreementErrorMessage', () => {
         expect(agreementErrorMessage({ error: failure(reason), t })).toBe('translated');
         expect(t).toHaveBeenCalledWith(`admin-billing.agreements.reasons.${reason}`, {});
     });
-    it('interpolates only scalar details', () => {
-        const t = vi.fn((_key: string, params?: Record<string, string | number>) =>
-            copy.agreements.reasons.AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED.replace(
-                '{{providerAmountMinor}}',
-                String(params?.providerAmountMinor)
-            )
-        );
+    it('passes only scalar details without displaying raw minor units', () => {
+        const t = vi.fn(() => copy.agreements.reasons.AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED);
         expect(
             agreementErrorMessage({
                 error: failure('AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED', {
@@ -30,7 +25,7 @@ describe('agreementErrorMessage', () => {
                 }),
                 t
             })
-        ).toContain('7500 centavos');
+        ).not.toMatch(/centavos|providerAmountMinor|7500/);
         expect(t).toHaveBeenCalledWith(
             'admin-billing.agreements.reasons.AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED',
             { providerAmountMinor: 7500 }
