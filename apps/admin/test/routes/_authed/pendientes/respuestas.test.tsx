@@ -106,7 +106,7 @@ describe('pending owner replies', () => {
             'alojamientos',
             PermissionEnum.ACCOMMODATION_REVIEW_MODERATE,
             PermissionEnum.ACCOMMODATION_VIEW_ALL,
-            '/accommodations/acc-'
+            '/catalogo/alojamientos/acc-'
         ],
         [
             'locales',

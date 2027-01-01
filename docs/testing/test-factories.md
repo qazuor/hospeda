@@ -998,7 +998,7 @@ test.describe('Booking Flow', () => {
     });
 
     // Act: Perform booking flow
-    await page.goto(`/accommodations/${accommodation.id}`);
+    await page.goto(`/catalogo/alojamientos/${accommodation.id}`);
 
     await page.fill('[data-testid="checkin"]', '2024-01-01');
     await page.fill('[data-testid="checkout"]', '2024-01-05');

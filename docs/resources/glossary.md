@@ -290,13 +290,13 @@ A pattern for creating instances with shared configuration. Used extensively for
 ```typescript
 // Route factories
 const accommodationRoute = createCRUDRoute({
-  path: '/accommodations',
+  path: '/api/v1/admin/accommodations',
   service: AccommodationService,
   schemas: { create, update, search },
 });
 
 const listRoute = createListRoute({
-  path: '/accommodations/list',
+  path: '/api/v1/admin/accommodations/list',
   service: AccommodationService,
 });
 
@@ -828,10 +828,10 @@ Full-stack React framework used for the Hospeda admin dashboard.
 **Example**:
 
 ```tsx
-// app/routes/accommodations.tsx
+// app/routes/_authed/catalogo/alojamientos.tsx
 import { createFileRoute } from '@tanstack/react-router';
 
-export const Route = createFileRoute('/accommodations')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/')({
   loader: async () => {
     return getAccommodations();
   },
@@ -901,12 +901,12 @@ End-to-end testing that simulates real user workflows through the entire applica
 import { test, expect } from '@playwright/test';
 
 test('user can create accommodation', async ({ page }) => {
-  await page.goto('/admin/accommodations/new');
+  await page.goto('/catalogo/alojamientos/new');
   await page.fill('[name="title"]', 'Beach House');
   await page.fill('[name="city"]', 'Concepción');
   await page.click('button[type="submit"]');
 
-  await expect(page).toHaveURL('/admin/accommodations');
+  await expect(page).toHaveURL('/catalogo/alojamientos');
   await expect(page.locator('text=Beach House')).toBeVisible();
 });
 ```

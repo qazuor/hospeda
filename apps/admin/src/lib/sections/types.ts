@@ -52,7 +52,7 @@ export interface TabConfig {
  * Used by legacy entities that pass tabs via PageTabs.tsx.
  */
 export interface PageTabsConfig {
-    /** Base path for the entity (e.g., /accommodations/$id) */
+    /** Base path for the entity (e.g., /catalogo/alojamientos/$id) */
     basePath: string;
     /** List of tabs */
     tabs: TabConfig[];

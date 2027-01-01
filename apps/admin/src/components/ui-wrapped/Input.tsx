@@ -81,7 +81,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         // SSR/client-stable id (SPEC-117 D-ACCOM.2). Previously used
         // crypto.randomUUID() which produced different values on each render
         // and triggered a hydration mismatch in fields under SSR (notably
-        // ImageField file input on /accommodations/new).
+        // ImageField file input on /catalogo/alojamientos/new).
         const inputId = `input-${useId()}`;
 
         return (

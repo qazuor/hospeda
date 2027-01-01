@@ -25,7 +25,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 /**
  * Accommodation Edit Route Configuration
  */
-export const Route = createFileRoute('/_authed/accommodations/$id_/edit')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id_/edit')({
     component: AccommodationEditPage,
     loader: async ({ params }) => ({ accommodationId: params.id }),
     errorComponent: createErrorComponent('Accommodation'),
@@ -37,7 +37,7 @@ export const Route = createFileRoute('/_authed/accommodations/$id_/edit')({
  *
  * SPEC-204 (P2): The gallery fields (`media.featuredImage`, `media.gallery`) have
  * been removed from the consolidated config and are now managed exclusively via
- * the GalleryManager sub-tab (`/accommodations/:id/gallery`). The upload/delete
+ * the GalleryManager sub-tab (`/catalogo/alojamientos/:id/gallery`). The upload/delete
  * hooks and galleryFieldHandlers that wired those fields are no longer needed here.
  */
 function AccommodationEditPage() {
@@ -120,7 +120,7 @@ function AccommodationEditContent({ id }: { readonly id: string }) {
                 <div className="flex items-center justify-between gap-4">
                     <PageTabs
                         tabs={accommodationTabs}
-                        basePath={`/accommodations/${id}`}
+                        basePath={`/catalogo/alojamientos/${id}`}
                     />
                     <RevalidateEntityButton
                         entityType="accommodation"

@@ -29,7 +29,7 @@ import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
  */
 export interface DecideAuthedGuardArgs {
     readonly authState: AuthState;
-    /** The admin path the visitor requested (relative, e.g. `/accommodations`). */
+    /** The admin path the visitor requested (relative, e.g. `/catalogo/alojamientos`). */
     readonly pathname: string;
 }
 

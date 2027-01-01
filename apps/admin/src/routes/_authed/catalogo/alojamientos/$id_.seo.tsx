@@ -8,7 +8,7 @@ import {
     useUpdateAccommodationMutation
 } from '@/features/accommodations/hooks/useAccommodationQuery';
 
-export const Route = createFileRoute('/_authed/accommodations/$id_/seo')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id_/seo')({
     component: AccommodationSeoPage
 });
 

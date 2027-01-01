@@ -49,7 +49,7 @@ const HOST_ACCOMMODATIONS: Tour = {
     id: 'host.misAlojamientos',
     roles: ['HOST'],
     kind: 'contextual',
-    route: '/accommodations',
+    route: '/catalogo/alojamientos',
     version: 1,
     trigger: 'auto-first-visit',
     showWelcomeModal: false,
@@ -71,7 +71,7 @@ const ADMIN_CATALOGO: Tour = {
     id: 'admin.catalogo',
     roles: ['ADMIN', 'SUPER_ADMIN'],
     kind: 'contextual',
-    route: '/accommodations',
+    route: '/catalogo/alojamientos',
     version: 1,
     trigger: 'auto-first-visit',
     showWelcomeModal: false,
@@ -173,7 +173,7 @@ describe('decideAutoTrigger', () => {
 
     it('returns welcome-redirect when user is off dashboard and welcome is unseen', () => {
         const result = decideAutoTrigger({
-            pathname: '/accommodations',
+            pathname: '/catalogo/alojamientos',
             dashboardRoute: DASHBOARD_ROUTE,
             role: 'HOST',
             tours: catalog(HOST_WELCOME, HOST_ACCOMMODATIONS),
@@ -185,7 +185,7 @@ describe('decideAutoTrigger', () => {
     it('returns welcome-redirect even when there is a contextual tour for the current route', () => {
         // Welcome takes priority over contextual (D9)
         const result = decideAutoTrigger({
-            pathname: '/accommodations',
+            pathname: '/catalogo/alojamientos',
             dashboardRoute: DASHBOARD_ROUTE,
             role: 'HOST',
             tours: catalog(HOST_WELCOME, HOST_ACCOMMODATIONS),
@@ -200,7 +200,7 @@ describe('decideAutoTrigger', () => {
 
     it('returns contextual when welcome is seen and contextual route matches', () => {
         const result = decideAutoTrigger({
-            pathname: '/accommodations',
+            pathname: '/catalogo/alojamientos',
             dashboardRoute: DASHBOARD_ROUTE,
             role: 'HOST',
             tours: catalog(HOST_WELCOME, HOST_ACCOMMODATIONS),
@@ -215,7 +215,7 @@ describe('decideAutoTrigger', () => {
 
     it('returns none when both welcome and contextual are seen', () => {
         const result = decideAutoTrigger({
-            pathname: '/accommodations',
+            pathname: '/catalogo/alojamientos',
             dashboardRoute: DASHBOARD_ROUTE,
             role: 'HOST',
             tours: catalog(HOST_WELCOME, HOST_ACCOMMODATIONS),
@@ -318,7 +318,7 @@ describe('decideAutoTrigger', () => {
 
     it('SUPER_ADMIN matches admin.catalogo contextual tour when roles includes SUPER_ADMIN', () => {
         const result = decideAutoTrigger({
-            pathname: '/accommodations',
+            pathname: '/catalogo/alojamientos',
             dashboardRoute: DASHBOARD_ROUTE,
             role: 'SUPER_ADMIN',
             tours: catalog(SUPER_WELCOME, ADMIN_CATALOGO),

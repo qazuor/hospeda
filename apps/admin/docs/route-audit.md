@@ -31,14 +31,14 @@
 | 9 | `/me/profile` | `routes/_authed/me/profile.tsx` | **Yes** | **Better Auth** .. `useSession()` hook for user data, profile update mutation | Header user icon, Sidebar "Mi Perfil" |
 | 10 | `/me/settings` | `routes/_authed/me/settings.tsx` | **Yes** | **TanStack Query** .. user settings query + update mutation | Header settings icon, Sidebar "Configuracion" |
 | 11 | `/me/accommodations` | `routes/_authed/me/accommodations/index.tsx` | **Yes** | **TanStack Query** .. current user's accommodations list | Sidebar "Mis Alojamientos" |
-| 12 | `/accommodations` | `routes/_authed/accommodations/index.tsx` | **Yes** | **Feature config** .. imports `AccommodationsRoute` + `AccommodationsPageComponent` from `@/features/accommodations/config`, which uses `useAccommodationsQuery()` (TanStack Query + TanStack Table) | Sidebar "Listado" under Alojamientos |
-| 13 | `/accommodations/new` | `routes/_authed/accommodations/new.tsx` | **Yes** | **TanStack Query** .. `useCreateAccommodationMutation()`, smart entity form system with sections. Wrapped by `LimitGate` (billing limits check). | Sidebar "Crear Nuevo", list page action button |
-| 14 | `/accommodations/:id` | `routes/_authed/accommodations/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `accommodationId`, `useAccommodationPage(id)` fetches entity data + section config | Row click in accommodations list |
-| 15 | `/accommodations/:id/edit` | `routes/_authed/accommodations/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation, loads current entity data | Edit button on detail page |
-| 16 | `/accommodations/:id/amenities` | `routes/_authed/accommodations/$id.amenities.tsx` | **Yes** | **TanStack Query** .. accommodation amenities list + management | Tab on accommodation detail page |
-| 17 | `/accommodations/:id/gallery` | `routes/_authed/accommodations/$id.gallery.tsx` | **Yes** | **TanStack Query** .. accommodation image gallery management | Tab on accommodation detail page |
-| 18 | `/accommodations/:id/pricing` | `routes/_authed/accommodations/$id.pricing.tsx` | **Yes** | **TanStack Query** .. accommodation pricing tiers management | Tab on accommodation detail page |
-| 19 | `/accommodations/:id/reviews` | `routes/_authed/accommodations/$id.reviews.tsx` | **Yes** | **TanStack Query** .. accommodation reviews list | Tab on accommodation detail page |
+| 12 | `/catalogo/alojamientos` | `routes/_authed/catalogo/alojamientos/index.tsx` | **Yes** | **Feature config** .. imports `AccommodationsRoute` + `AccommodationsPageComponent` from `@/features/accommodations/config`, which uses `useAccommodationsQuery()` (TanStack Query + TanStack Table) | Sidebar "Listado" under Alojamientos |
+| 13 | `/catalogo/alojamientos/new` | `routes/_authed/catalogo/alojamientos/new.tsx` | **Yes** | **TanStack Query** .. `useCreateAccommodationMutation()`, smart entity form system with sections. Wrapped by `LimitGate` (billing limits check). | Sidebar "Crear Nuevo", list page action button |
+| 14 | `/catalogo/alojamientos/:id` | `routes/_authed/catalogo/alojamientos/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `accommodationId`, `useAccommodationPage(id)` fetches entity data + section config | Row click in accommodations list |
+| 15 | `/catalogo/alojamientos/:id/edit` | `routes/_authed/catalogo/alojamientos/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation, loads current entity data | Edit button on detail page |
+| 16 | `/catalogo/alojamientos/:id/amenities` | `routes/_authed/catalogo/alojamientos/$id.amenities.tsx` | **Yes** | **TanStack Query** .. accommodation amenities list + management | Tab on accommodation detail page |
+| 17 | `/catalogo/alojamientos/:id/gallery` | `routes/_authed/catalogo/alojamientos/$id.gallery.tsx` | **Yes** | **TanStack Query** .. accommodation image gallery management | Tab on accommodation detail page |
+| 18 | `/catalogo/alojamientos/:id/pricing` | `routes/_authed/catalogo/alojamientos/$id.pricing.tsx` | **Yes** | **TanStack Query** .. accommodation pricing tiers management | Tab on accommodation detail page |
+| 19 | `/catalogo/alojamientos/:id/reviews` | `routes/_authed/catalogo/alojamientos/$id.reviews.tsx` | **Yes** | **TanStack Query** .. accommodation reviews list | Tab on accommodation detail page |
 | 20 | `/catalogo/destinos` | `routes/_authed/catalogo/destinos/index.tsx` | **Yes** | **Feature config** .. imports `DestinationsRoute` + `DestinationsPageComponent` from feature config (TanStack Query + TanStack Table) | Sidebar "Listado" under Destinos |
 | 21 | `/catalogo/destinos/new` | `routes/_authed/catalogo/destinos/new.tsx` | **Yes** | **TanStack Query** .. `useCreateDestinationMutation()`, smart entity form with `LimitGate` | Sidebar "Crear Nuevo", list page action button |
 | 22 | `/catalogo/destinos/:id` | `routes/_authed/catalogo/destinos/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `destinationId`, `useDestinationPage(id)` fetches entity data | Row click in destinations list |
@@ -135,7 +135,7 @@
 | Section | Icon | Default Route | Sidebar Content |
 |---------|------|---------------|-----------------|
 | Dashboard | DashboardIcon | `/dashboard` | Resumen, Notificaciones, Mi Perfil, Configuracion, Mis Alojamientos |
-| Contenido | ContentIcon | `/accommodations` | Alojamientos (CRUD), Destinos (CRUD), Atracciones (CRUD), Eventos (CRUD + locations + organizers), Blog (CRUD + SEO + sponsorship) |
+| Contenido | ContentIcon | `/catalogo/alojamientos` | Alojamientos (CRUD), Destinos (CRUD), Atracciones (CRUD), Eventos (CRUD + locations + organizers), Blog (CRUD + SEO + sponsorship) |
 | Facturacion | CreditCardIcon | `/billing/plans` | Planes, Suscripciones, Add-ons, Pagos, Facturas, Codigos Promo, Patrocinios, Promociones, Tasas de Cambio, Metricas, Config, Cron, Webhooks, Notification Logs |
 | Administracion | AdminIcon | `/clientes/usuarios` | Control de Acceso (Users, Roles, Permissions), Catalogos (Amenities, Features, Attractions, Tags), Config (SEO, Critical), Patrocinadores |
 | Analiticas | AnalyticsIcon | `/plataforma/metricas/uso` | Uso, Negocio, Debug |

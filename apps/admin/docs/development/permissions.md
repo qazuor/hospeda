@@ -591,7 +591,7 @@ export function Navigation() {
   return (
     <nav>
       <Link to="/pendientes">Pendientes</Link>
-      <Link to="/accommodations">Accommodations</Link>
+      <Link to="/catalogo/alojamientos">Accommodations</Link>
 
       <RoleGuard role="manager">
         <Link to="/analytics">Analytics</Link>
@@ -726,11 +726,11 @@ src/routes/_authed/_admin/
 ### Individual Route Permission Check
 
 ```tsx
-// src/routes/_authed/accommodations/$id.edit.tsx
+// src/routes/_authed/catalogo/alojamientos/$id.edit.tsx
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { getAuth } from '@repo/auth-ui/server';
 
-export const Route = createFileRoute('/_authed/accommodations/$id/edit')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id/edit')({
   beforeLoad: async () => {
     const { userId, sessionClaims } = await getAuth();
     const userRole = sessionClaims?.role as string;
@@ -744,7 +744,7 @@ export const Route = createFileRoute('/_authed/accommodations/$id/edit')({
 
     if (!canEdit) {
       throw redirect({
-        to: '/accommodations/$id',
+        to: '/catalogo/alojamientos/$id',
         params: { id: window.location.pathname.split('/')[2] },
         search: {
           error: 'You do not have permission to edit',

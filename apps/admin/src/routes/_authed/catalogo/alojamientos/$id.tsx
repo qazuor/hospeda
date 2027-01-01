@@ -18,7 +18,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 /**
  * Accommodation View Route Configuration
  */
-export const Route = createFileRoute('/_authed/accommodations/$id')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id')({
     component: AccommodationViewPage,
     loader: async ({ params }) => ({ accommodationId: params.id }),
     errorComponent: createErrorComponent('Accommodation'),
@@ -75,7 +75,7 @@ function AccommodationViewContent({
         <div className="space-y-4">
             <PageTabs
                 tabs={accommodationTabs}
-                basePath={`/accommodations/${id}`}
+                basePath={`/catalogo/alojamientos/${id}`}
             />
 
             {/* HOS-1493 action 23: the same action row as venue and
@@ -86,7 +86,7 @@ function AccommodationViewContent({
                         vertical="accommodation"
                         entityId={id}
                         entityName={name}
-                        onPurged={() => navigate({ to: '/accommodations' })}
+                        onPurged={() => navigate({ to: '/catalogo/alojamientos' })}
                         publicationStatus={publicationStatus}
                     />
                 </div>

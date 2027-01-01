@@ -1458,7 +1458,7 @@ import { validateUpload, scanFileForMalware } from '../../utils/file-validation'
 
 export const uploadImageRoute = createOpenApiRoute({
   method: 'post',
-  path: '/accommodations/:id/images',
+  path: '/api/v1/admin/accommodations/:id/images',
   summary: 'Upload accommodation image',
   handler: async (c, params, body) => {
     const file = body.file;
@@ -2520,7 +2520,7 @@ describe('File Upload Validation', () => {
 ```typescript
 // ✅ GOOD - Validate at API boundary
 
-app.post('/accommodations', async (c) => {
+app.post('/api/v1/admin/accommodations', async (c) => {
   // Validate immediately
   const body = await c.req.json();
   const validated = createAccommodationSchema.parse(body);
@@ -2531,7 +2531,7 @@ app.post('/accommodations', async (c) => {
 
 // ❌ BAD - Validate late
 
-app.post('/accommodations', async (c) => {
+app.post('/api/v1/admin/accommodations', async (c) => {
   const body = await c.req.json();
 
   // Pass unvalidated data to service

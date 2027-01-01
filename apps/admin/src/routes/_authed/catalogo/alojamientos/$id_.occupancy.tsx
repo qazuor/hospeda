@@ -16,7 +16,7 @@ import { AccommodationSubTabLayout } from '@/features/accommodations/components/
 import { useAccommodationQuery } from '@/features/accommodations/hooks/useAccommodationQuery';
 import { useTranslations } from '@/hooks/use-translations';
 
-export const Route = createFileRoute('/_authed/accommodations/$id_/occupancy')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id_/occupancy')({
     component: AccommodationOccupancyPage
 });
 

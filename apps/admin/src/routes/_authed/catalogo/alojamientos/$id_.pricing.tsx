@@ -17,7 +17,7 @@ import { DiscountItem, FeeItem } from '@/features/accommodations/components/pric
 import { useAccommodationQuery } from '@/features/accommodations/hooks/useAccommodationQuery';
 import { useTranslations } from '@/hooks/use-translations';
 
-export const Route = createFileRoute('/_authed/accommodations/$id_/pricing')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id_/pricing')({
     component: AccommodationPricingPage
 });
 

@@ -465,7 +465,7 @@ import { createListRoute } from '../../utils/route-factory';
 
 export const listAccommodationsRoute = createListRoute({
   method: 'get',
-  path: '/accommodations',
+  path: '/api/v1/admin/accommodations',
   summary: 'List accommodations',
   handler: async (c, params, body, query) => {
     const service = new AccommodationService(c);
@@ -483,7 +483,7 @@ export const listAccommodationsRoute = createListRoute({
 // Search endpoint - even higher limit
 export const searchAccommodationsRoute = createListRoute({
   method: 'get',
-  path: '/accommodations/search',
+  path: '/api/v1/admin/accommodations/search',
   summary: 'Search accommodations',
   handler: async (c, params, body, query) => {
     const service = new AccommodationService(c);
@@ -1414,7 +1414,7 @@ import { createAccommodationSchema } from '@repo/schemas';
 
 export const createAccommodationRoute = createOpenApiRoute({
   method: 'post',
-  path: '/accommodations',
+  path: '/api/v1/admin/accommodations',
   summary: 'Create accommodation',
   requestBody: createAccommodationSchema, // Automatic validation
   responseSchema: accommodationSchema,
@@ -1474,7 +1474,7 @@ import { searchAccommodationSchema } from '@repo/schemas';
 
 export const listAccommodationsRoute = createListRoute({
   method: 'get',
-  path: '/accommodations',
+  path: '/api/v1/admin/accommodations',
   summary: 'List accommodations',
   querySchema: searchAccommodationSchema.optional(),
   responseSchema: z.array(accommodationSchema),
@@ -1534,7 +1534,7 @@ import { createOpenApiRoute } from '../../utils/route-factory';
 
 export const getAccommodationByIdRoute = createOpenApiRoute({
   method: 'get',
-  path: '/accommodations/:id',
+  path: '/api/v1/admin/accommodations/:id',
   summary: 'Get accommodation by ID',
   requestParams: {
     id: z.string().uuid('Invalid accommodation ID')
@@ -1557,7 +1557,7 @@ export const getAccommodationByIdRoute = createOpenApiRoute({
 
 export const getAccommodationByStatusRoute = createOpenApiRoute({
   method: 'get',
-  path: '/accommodations/status/:status',
+  path: '/api/v1/admin/accommodations/status/:status',
   summary: 'Get accommodations by status',
   requestParams: {
     status: z.enum(['active', 'inactive', 'pending'])
@@ -1596,7 +1596,7 @@ const uploadImageSchema = z.object({
 
 export const uploadImageRoute = createOpenApiRoute({
   method: 'post',
-  path: '/accommodations/:id/images',
+  path: '/api/v1/admin/accommodations/:id/images',
   summary: 'Upload accommodation image',
   requestBody: uploadImageSchema,
   handler: async (c, params, body) => {

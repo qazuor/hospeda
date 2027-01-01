@@ -249,7 +249,7 @@ export class AccommodationService extends BaseCrudService {
 ```typescript
 // apps/api/src/routes/accommodations.ts
 export const accommodationRoutes = createCRUDRoute({
-  path: '/accommodations',
+  path: '/api/v1/admin/accommodations',
   service: accommodationService,
   schema: accommodationSchema,
   permissions: {
@@ -346,7 +346,7 @@ const response = await fetch('/api/accommodations', {
 
 ```typescript
 // apps/api/src/routes/accommodations.ts
-app.post('/accommodations', async (c) => {
+app.post('/api/v1/admin/accommodations', async (c) => {
   // Validate request body
   const body = await c.req.json();
   const validated = accommodationSchema.parse(body);

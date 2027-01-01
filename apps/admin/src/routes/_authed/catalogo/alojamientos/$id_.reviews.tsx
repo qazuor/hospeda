@@ -14,7 +14,7 @@ import { useAccommodationQuery } from '@/features/accommodations/hooks/useAccomm
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 
-export const Route = createFileRoute('/_authed/accommodations/$id_/reviews')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id_/reviews')({
     component: AccommodationReviewsPage
 });
 

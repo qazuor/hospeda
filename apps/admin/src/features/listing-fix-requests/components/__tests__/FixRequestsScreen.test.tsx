@@ -144,7 +144,7 @@ describe('TEST:1704:5 AC:1704:6 pending requests table', () => {
         const first = within(await screen.findByTestId(`fix-request-row-${items[0].fixRequestId}`));
         expect(first.getByText('Hostería Sol')).toHaveAttribute(
             'href',
-            '/accommodations/10000000-0000-4000-8000-000000000001'
+            '/catalogo/alojamientos/10000000-0000-4000-8000-000000000001'
         );
         expect(first.getByText('Alojamiento')).toBeInTheDocument();
         expect(first.getByText('Fotos')).toBeInTheDocument();

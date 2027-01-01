@@ -23,7 +23,7 @@ import { AccommodationSubTabLayout } from '@/features/accommodations/components/
 import { useAccommodationQuery } from '@/features/accommodations/hooks/useAccommodationQuery';
 import { useEffectiveSet } from '@/features/billing/use-effective-set';
 
-export const Route = createFileRoute('/_authed/accommodations/$id_/faqs')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id_/faqs')({
     component: AccommodationFaqsPage
 });
 

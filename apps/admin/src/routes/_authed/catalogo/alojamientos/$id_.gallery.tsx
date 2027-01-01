@@ -18,7 +18,7 @@ import { AccommodationSubTabLayout } from '@/features/accommodations/components/
 import { GalleryManager } from '@/features/accommodations/components/GalleryManager';
 import { useAccommodationQuery } from '@/features/accommodations/hooks/useAccommodationQuery';
 
-export const Route = createFileRoute('/_authed/accommodations/$id_/gallery')({
+export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id_/gallery')({
     component: AccommodationGalleryPage
 });
 

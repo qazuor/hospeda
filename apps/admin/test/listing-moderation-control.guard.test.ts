@@ -42,7 +42,7 @@ import { describe, expect, it } from 'vitest';
 const ROUTES = [
     {
         vertical: 'accommodation',
-        path: '../src/routes/_authed/accommodations/$id.tsx',
+        path: '../src/routes/_authed/catalogo/alojamientos/$id.tsx',
         blockStatus: 'publicationStatus={publicationStatus}',
         fileStatus: 'publicationStatus={accommodation.publicationStatus}'
     },
