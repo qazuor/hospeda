@@ -15,7 +15,7 @@ import type {
     TestSendDirectEmailRequest,
     TestSendDirectEmailResponse
 } from '@repo/schemas';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
 
 const BASE_PATH = '/api/v1/admin/direct-emails';
@@ -86,9 +86,11 @@ export function buildListQuery({
 export function useDirectEmails(filters: DirectEmailListFilters = {}) {
     return useQuery({
         queryKey: directEmailQueryKeys.list(filters),
-        queryFn: async () => {
+        placeholderData: keepPreviousData,
+        queryFn: async ({ signal }) => {
             const result = await fetchApi<Envelope<DirectEmailPage<DirectEmailMessageListItem>>>({
-                path: `${BASE_PATH}${buildListQuery({ filters })}`
+                path: `${BASE_PATH}${buildListQuery({ filters })}`,
+                signal
             });
             return result.data.data;
         },
