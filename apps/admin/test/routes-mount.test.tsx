@@ -54,7 +54,10 @@ vi.mock('@tanstack/react-router', () => ({
         (routeOptions: { component: React.ComponentType; [key: string]: unknown }) => ({
             options: routeOptions,
             useNavigate: vi.fn(() => vi.fn()),
-            useSearch: vi.fn(() => ({ page: 1, pageSize: 20 })),
+            useSearch: vi.fn(() => {
+                const validate = routeOptions.validateSearch;
+                return typeof validate === 'function' ? validate({}) : { page: 1, pageSize: 20 };
+            }),
             useParams: vi.fn(() => ({ id: 'mount-test-001' })),
             useLoaderData: vi.fn(() => null)
         })
@@ -72,6 +75,9 @@ const MODULES: ReadonlyArray<readonly [string, string | null]> = [
     ['clientes/usuarios/$id', null],
     ['clientes/suscriptores', 'admin-billing.insights.subscribers'],
     ['clientes/cobros', 'admin-billing.insights.charges.title'],
+    ['clientes/pruebas', 'admin-billing.insights.trials.title'],
+    ['clientes/pagos-manuales', 'admin-billing.insights.unpaid.title'],
+    ['clientes/resumen', 'Resumen del negocio'],
     ['clientes/usuarios/$id_.edit', null],
     ['clientes/usuarios/$id_.permissions', null],
     ['clientes/usuarios/index', 'admin-entities.list.title'],

@@ -134,9 +134,21 @@ const FINAL_SECTIONS: Readonly<
         label: 'Clientes y cobros',
         entries: [
             ['Personas', 'Usuarios', '/clientes/usuarios', ['USER_READ_ALL']],
-            ['Cobros', 'Resumen del negocio', '/clientes/resumen', ['ANALYTICS_VIEW']],
+            [
+                'Cobros',
+                'Resumen del negocio',
+                '/clientes/resumen',
+                ['BILLING_SUBSCRIPTION_INSPECT']
+            ],
             ['Cobros', 'Suscriptores', '/clientes/suscriptores', ['BILLING_SUBSCRIPTION_INSPECT']],
             ['Cobros', 'Cobros', '/clientes/cobros', ['BILLING_SUBSCRIPTION_INSPECT']],
+            ['Cobros', 'Pruebas', '/clientes/pruebas', ['BILLING_SUBSCRIPTION_INSPECT']],
+            [
+                'Cobros',
+                'Impagos y pagos manuales',
+                '/clientes/pagos-manuales',
+                ['BILLING_SUBSCRIPTION_INSPECT']
+            ],
             [
                 'Cobros',
                 'Suscripciones',

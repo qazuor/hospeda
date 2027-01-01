@@ -195,6 +195,9 @@ export const ADMIN_ROUTES = {
     },
     subscribers: { list: '/clientes/suscriptores' },
     charges: { list: '/clientes/cobros' },
+    trials: { list: '/clientes/pruebas' },
+    unpaid: { list: '/clientes/pagos-manuales' },
+    businessSummary: { list: '/clientes/resumen' },
     subscriptions: {
         list: '/clientes/suscripciones',
         detail: '/clientes/suscripciones/$subscriptionId',
