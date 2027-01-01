@@ -53,9 +53,10 @@ export {
     isNetworkError,
     isTimeoutError
 } from './api-error';
-
 // Field errors of a save refused before reaching the API (HOS-3904)
 export { readClientFieldErrors } from './client-field-errors';
+// Message of an answer that could not be read
+export { contractErrorMessage } from './contract-error-message';
 // Error reporter
 export {
     type ErrorReportInput,

@@ -211,7 +211,9 @@
             "serverError": "Error del servidor. Intente de nuevo más tarde.",
             "serviceUnavailable": "Este servicio todavía no está configurado. Contactá al administrador del sistema.",
             "invalidResponse": "La respuesta del servidor no es válida. Reintentá en unos segundos.",
-            "unexpectedFormat": "La respuesta del servidor no tiene el formato esperado."
+            "unexpectedFormat": "La respuesta del servidor no tiene el formato esperado.",
+            "contractRead": "La respuesta del servidor no tiene el formato esperado. Ya quedó registrado.",
+            "contractWrite": "La operación se envió, pero no pudimos leer el resultado. Revisá el estado antes de repetirla."
         }
     },
     "entityForm": {
@@ -396,6 +398,9 @@
         "description": "Probá de nuevo en un momento."
     },
     "listStates": {
+        "loading": "Cargando…",
+        "loadDataError": "No pudimos cargar estos datos.",
+        "staleDataError": "No pudimos actualizar estos datos.",
         "loadErrorTitle": "No pudimos cargar la lista.",
         "staleError": "No pudimos actualizar la lista.",
         "retry": "Reintentar",
