@@ -8,7 +8,7 @@ import type { LocationExceptionVertical } from '@/features/location-exception-re
 import { LocationExceptionRequestsPage } from '@/features/location-exception-requests/LocationExceptionRequestsPage';
 import { requireAdminApiAccess } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/platform/location-exception-requests/')({
+export const Route = createFileRoute('/_authed/pendientes/excepciones-de-ubicacion/')({
     // The key is always returned: the router merges this over the raw search, so an
     // omitted key would let the invalid value through.
     validateSearch: ({

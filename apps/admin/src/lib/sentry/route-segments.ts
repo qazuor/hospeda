@@ -14,7 +14,8 @@ const SEGMENTS = `
     ajustes-criticos cambiar-clave clientes consultas cuenta diagnostico enlaces estadisticas-publicas
     flags metricas moderacion notificaciones perfil permisos plataforma preferencias resumen roles seguridad
     terminos umbrales uso vistas
-    accesos-permanentes actividad-mcp ajustes-de-cobro auditoria codigos-promocionales complementos conciliacion
+    accesos-permanentes actividad-mcp ajustes-de-cobro arreglos auditoria codigos-promocionales complementos conciliacion
+    aliados alojamientos contactos direcciones-repetidas excepciones-de-ubicacion postulaciones tipos vinculos-whatsapp
     cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
     categorias oficios patrocinadores patrocinios suscripciones usos
     ajustes avisos bajas consumo conversaciones correos credenciales gasto-whatsapp ia plantillas vista-previa

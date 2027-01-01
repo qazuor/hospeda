@@ -12,10 +12,10 @@ import type { EntityRefType } from '@repo/schemas';
 /** The list address of each section plus its detail, edit, create or action pages; a section without one omits it. */
 export const ADMIN_ROUTES = {
     accommodations: {
-        list: '/accommodations',
-        detail: '/accommodations/$id',
-        edit: '/accommodations/$id/edit',
-        create: '/accommodations/new'
+        list: '/catalogo/alojamientos',
+        detail: '/catalogo/alojamientos/$id',
+        edit: '/catalogo/alojamientos/$id/edit',
+        create: '/catalogo/alojamientos/new'
     },
     accountProfile: {
         list: '/cuenta/perfil'
@@ -98,7 +98,7 @@ export const ADMIN_ROUTES = {
         edit: '/clientes/oficios/$id/edit',
         create: '/clientes/oficios/new'
     },
-    allianceLeads: { list: '/platform/alliance-leads' },
+    allianceLeads: { list: '/clientes/aliados/contactos' },
     integrations: {
         list: '/plataforma/integraciones',
         detail: '/plataforma/integraciones/$id'
@@ -134,11 +134,11 @@ export const ADMIN_ROUTES = {
     permanentGrants: {
         list: '/clientes/accesos-permanentes'
     },
-    partnerApplications: { list: '/platform/partner-applications' },
+    partnerApplications: { list: '/clientes/aliados/postulaciones' },
     partners: {
-        list: '/partners',
-        detail: '/partners/$id',
-        create: '/partners/new'
+        list: '/clientes/aliados',
+        detail: '/clientes/aliados/$id',
+        create: '/clientes/aliados/new'
     },
     planMigration: {
         list: '/clientes/migracion-de-planes'
@@ -225,7 +225,10 @@ export const ADMIN_ROUTES = {
         edit: '/catalogo/comer-y-salir/$id/edit',
         create: '/catalogo/comer-y-salir/new'
     },
-    whatsappLinkReviews: { list: '/ai/whatsapp-link-reviews' },
+    fixRequests: { list: '/pendientes/arreglos' },
+    locationDuplicates: { list: '/pendientes/direcciones-repetidas' },
+    locationExceptionRequests: { list: '/pendientes/excepciones-de-ubicacion' },
+    whatsappLinkReviews: { list: '/pendientes/vinculos-whatsapp' },
     whatsappSpend: {
         list: '/ia/gasto-whatsapp'
     }

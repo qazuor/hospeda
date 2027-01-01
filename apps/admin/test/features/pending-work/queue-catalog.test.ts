@@ -54,12 +54,12 @@ describe('Pending work queue catalog', () => {
 
     it('opens owner-reported fixes and the repeated-address report', () => {
         expect(QUEUE_CATALOG.fixRequests).toMatchObject({
-            to: '/content/fix-requests',
+            to: '/pendientes/arreglos',
             search: { ownerReported: 'yes' },
             urgency: 'rest'
         });
         expect(QUEUE_CATALOG.locationDuplicates).toMatchObject({
-            to: '/platform/location-duplicates',
+            to: '/pendientes/direcciones-repetidas',
             search: {},
             urgency: 'rest'
         });
@@ -69,19 +69,19 @@ describe('Pending work queue catalog', () => {
         ['venueLocationExceptions', 'venues']
     ] as const)('opens %s on its own vertical', (key, vertical) => {
         expect(QUEUE_CATALOG[key]).toMatchObject({
-            to: '/platform/location-exception-requests',
+            to: '/pendientes/excepciones-de-ubicacion',
             search: { vertical },
             urgency: 'rest'
         });
     });
     it('opens partner content filtered and labels its age as approximate', () => {
         expect(QUEUE_CATALOG.partnerContent).toMatchObject({
-            to: '/partners',
+            to: '/clientes/aliados',
             search: { contentReviewState: 'pending' },
             approximateAge: true
         });
         expect(QUEUE_CATALOG.partnerApplications).toMatchObject({
-            to: '/platform/partner-applications',
+            to: '/clientes/aliados/postulaciones',
             search: {}
         });
     });
@@ -103,13 +103,13 @@ describe('Pending work queue catalog', () => {
     });
     it('links WhatsApp reviews to the list that opens on pending requests', () => {
         expect(QUEUE_CATALOG.whatsappLinkReviews).toMatchObject({
-            to: '/ai/whatsapp-link-reviews',
+            to: '/pendientes/vinculos-whatsapp',
             search: {}
         });
     });
     it('links alliance leads to the unresolved filter', () => {
         expect(QUEUE_CATALOG.allianceLeads).toMatchObject({
-            to: '/platform/alliance-leads',
+            to: '/clientes/aliados/contactos',
             search: { unresolved: true }
         });
     });
