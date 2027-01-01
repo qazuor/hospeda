@@ -70,28 +70,33 @@ export function stubPublicApi(): void {
  * @param input.listing - What the API answers for the listing.
  * @param input.locale - The language of the page.
  * @param input.user - The session the middleware found, if any.
+ * @param input.subpage - `fotos` renders the photo page of the listing instead.
  * @returns The HTML and its parsed document.
  */
 export async function renderAccommodationPage({
     renderer,
     listing,
     locale = 'es',
-    user = null
+    user = null,
+    subpage
 }: {
     readonly renderer: AstroRenderer;
     readonly listing: PublicDetailPayload;
     readonly locale?: SupportedLocale;
     readonly user?: object | null;
+    readonly subpage?: 'fotos';
 }): Promise<{ readonly html: string; readonly document: Document }> {
     detail = listing;
     const slug = String(listing.slug);
     const rendered = await renderer.render({
-        component: '/src/pages/[lang]/alojamientos/[slug].astro',
+        component: subpage
+            ? `/src/pages/[lang]/alojamientos/[slug]/${subpage}.astro`
+            : '/src/pages/[lang]/alojamientos/[slug].astro',
         props: {},
         page: {
             params: { lang: locale, slug },
             locals: { locale, user, cacheTags: new Set<string>() },
-            url: `http://localhost:4321/${locale}/alojamientos/${slug}/`
+            url: `http://localhost:4321/${locale}/alojamientos/${slug}/${subpage ? `${subpage}/` : ''}`
         }
     });
     // Astro numbers the islands of the whole process: not part of what the page says.
