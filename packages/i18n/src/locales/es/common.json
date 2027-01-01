@@ -246,7 +246,7 @@
         "FAMILY_HAS_NO_UNITS": "Esta ficha no admite grupos.",
         "FAMILY_NOT_AVAILABLE": "Esta función todavía no está disponible para tu cuenta.",
         "BED_SALE_REQUIRES_HOTEL": "La venta por cama solo está disponible en hoteles.",
-        "UNIT_PHOTO_CANNOT_BE_COVER": "La foto de un grupo no puede ser la portada de la ficha.",
+        "UNIT_PHOTO_CANNOT_BE_COVER": "La foto de un grupo de unidades o de un área común no puede ser la portada de la ficha.",
         "CALENDAR_SELF_IMPORT": "No podés importar un calendario exportado desde Hospeda.",
         "UNIT_GROUP_NOT_IN_LISTING": "Ese grupo no pertenece a esta ficha.",
         "CONVERSION_ADDRESS_MISMATCH": "Las fichas deben compartir la misma dirección para convertirse.",

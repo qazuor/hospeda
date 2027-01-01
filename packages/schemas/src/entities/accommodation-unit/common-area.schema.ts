@@ -10,6 +10,9 @@
 import { z } from 'zod';
 import { COMMON_AREA_KINDS } from '../../enums/index.js';
 
+/** The most common areas a listing can have. */
+export const MAX_COMMON_AREAS_PER_LISTING = 30;
+
 /**
  * A common area as the owner submits it.
  */

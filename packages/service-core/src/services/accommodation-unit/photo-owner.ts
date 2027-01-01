@@ -13,7 +13,8 @@ import {
     isNull,
     type SelectAccommodationCommonArea
 } from '@repo/db';
-import type { AccommodationFamily, AccommodationMedia } from '@repo/schemas';
+import { type AccommodationFamily, type AccommodationMedia, ServiceErrorCode } from '@repo/schemas';
+import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 
 /**
@@ -44,6 +45,27 @@ export function readPhotoCommonAreaId({
 }): string | null {
     // TYPE-WORKAROUND: the row carries `commonAreaId`, which the entity schema does not declare.
     return (photo as { readonly commonAreaId?: string | null }).commonAreaId ?? null;
+}
+
+/** The refusal of a cover that is the photo of a unit group or of a common area (HOS-55). */
+export const coverOwnerError = (): ServiceError =>
+    new ServiceError(
+        ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER,
+        'The photo of a unit or of a common area cannot be the cover of the listing',
+        undefined,
+        ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER
+    );
+
+/**
+ * Refuses a cover that shows only a part of the complex or hotel. For a group the table has a CHECK
+ * too, which would answer 500.
+ *
+ * @param input.photo - A live row of the media model
+ * @throws {ServiceError} `UNIT_PHOTO_CANNOT_BE_COVER`
+ */
+export function assertPhotoCanBeCover({ photo }: { readonly photo: AccommodationMedia }): void {
+    if (readPhotoUnitGroupId({ photo }) || readPhotoCommonAreaId({ photo }))
+        throw coverOwnerError();
 }
 
 /**
