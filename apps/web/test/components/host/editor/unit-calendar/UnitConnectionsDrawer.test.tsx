@@ -124,6 +124,22 @@ describe('connecting a unit', () => {
         expect(writes()).toHaveLength(1);
     });
 
+    it('does not take a sync of the old address for the new one it could not confirm', async () => {
+        api.connected = { [LOFT]: [connection('AIRBNB', { lastSyncStatus: 'ERROR' })] };
+        const user = await openLoft();
+        api.answer = ({ method }) => {
+            if (method !== 'POST') return undefined;
+            api.connected = {
+                [LOFT]: [connection('AIRBNB', { lastSyncAt: '2026-01-05T11:00:00.000Z' })]
+            };
+            return Promise.reject(new TypeError('Failed to fetch'));
+        };
+        const airbnb = within(await row('AIRBNB'));
+        await user.type(airbnb.getByRole('textbox'), FEED);
+        await user.click(airbnb.getAllByRole('button', { name: 'Reconectar' })[0] as HTMLElement);
+        expect(await airbnb.findByText(/No pudimos confirmar si se conectó\./)).toBeInTheDocument();
+    });
+
     it('offers to reconnect when Google does not answer while choosing', async () => {
         api.connected = {
             [LOFT]: [connection('GOOGLE_CALENDAR', { needsCalendarSelection: true })]

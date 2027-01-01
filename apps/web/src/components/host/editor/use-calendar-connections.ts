@@ -223,7 +223,7 @@ export function useCalendarConnections({
                 provider,
                 busy: 'connecting',
                 work: async () => {
-                    const before = connections[provider];
+                    const wasConnected = connections[provider]?.connected === true;
                     const result = await client.connectIcal({
                         id: accommodationId,
                         provider: token,
@@ -238,9 +238,9 @@ export function useCalendarConnections({
                     }
                     if (unit && mayHaveHappened(result.error)) {
                         const now = (await refreshStatus())?.[provider];
-                        isSaved =
-                            now?.connected === true &&
-                            (!before?.connected || now.lastSyncAt !== before.lastSyncAt);
+                        // Over an old connection nothing tells which address it has: a later sync
+                        // may be of the old one. Then the owner keeps what they pasted.
+                        isSaved = now?.connected === true && !wasConnected;
                         if (!isSaved) patchRow(provider, { error: t(`${UNIT_ROOT}.unconfirmed`) });
                         onSynced?.();
                         return undefined;
