@@ -135,6 +135,7 @@ const FINAL_SECTIONS: Readonly<
         entries: [
             ['Personas', 'Usuarios', '/clientes/usuarios', ['USER_READ_ALL']],
             ['Cobros', 'Resumen del negocio', '/clientes/resumen', ['ANALYTICS_VIEW']],
+            ['Cobros', 'Suscriptores', '/clientes/suscriptores', ['BILLING_SUBSCRIPTION_INSPECT']],
             [
                 'Cobros',
                 'Suscripciones',

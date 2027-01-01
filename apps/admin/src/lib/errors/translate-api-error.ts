@@ -20,6 +20,8 @@
 
 import type { TranslationKey } from '@repo/i18n';
 import { type ApiErrorShape, type TranslationFn, translateApiError } from '@repo/i18n';
+import { isApiContractError } from './api-contract-error';
+import { contractErrorMessage } from './contract-error-message';
 import { readApiRefusal } from './read-api-refusal';
 
 /**
@@ -73,6 +75,7 @@ export function translateAdminApiError({
     t,
     fallback
 }: TranslateAdminApiErrorInput): string {
+    if (isApiContractError(error)) return contractErrorMessage({ error, t });
     const wrapped: TranslationFn = (key, fb, p) => {
         // Cast `key` (string) to `TranslationKey` — safe because all
         // `common.apiError.*` keys ARE TranslationKey members (confirmed in
