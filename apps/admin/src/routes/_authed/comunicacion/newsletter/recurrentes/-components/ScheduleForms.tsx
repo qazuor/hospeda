@@ -10,7 +10,6 @@ import {
     RenameNewsletterScheduleRequestSchema,
     UpdateNewsletterScheduleRecurrenceRequestSchema
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import {
     type FormEvent,
     type Ref,
@@ -20,6 +19,7 @@ import {
     useRef,
     useState
 } from 'react';
+import { z } from 'zod';
 import type { RichTextEditorHandle } from '@/components/newsletter/RichTextEditor';
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
@@ -30,11 +30,19 @@ import {
 } from '@/hooks/newsletter/use-newsletter-schedules';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { isApiContractError } from '@/lib/errors';
+import { checkPayload, SubmitNotice, useAppForm } from '@/lib/forms';
 import { ContentFields } from './ContentFields';
-import { RecurrenceFields, recurrenceDraft, recurrencePayload } from './RecurrenceFields';
+import {
+    type RecurrenceDraft,
+    RecurrenceFields,
+    recurrenceDraft,
+    recurrencePayload
+} from './RecurrenceFields';
 import { MissingLocaleAudience } from './SchedulePreview';
 import { SoftCapWarning } from './SoftCapWarning';
 import { contentDraft, inspectContent, versionPayload } from './schedule-content';
+import { scheduleFieldPath } from './schedule-field-path';
 import { scheduleErrorMessage, scheduleKey } from './schedule-ui';
 
 /** Lets the edit screen, which has several forms, ask about all of them only once. */
@@ -62,11 +70,12 @@ type EditorProps =
               >;
           }>);
 
+type Translate = (key: string, params?: Record<string, unknown>) => string;
+
 /** Create an initial schedule or append an immutable content version. */
 export function ScheduleEditor(props: EditorProps) {
     const { t } = useTranslations();
     const nameId = useId();
-    const [error, setError] = useState<string>();
     const [flushing, setFlushing] = useState(false);
     const existing = props.mode === 'edit' ? props : undefined;
     const disabled = props.mode === 'edit' && props.disabled;
@@ -92,44 +101,59 @@ export function ScheduleEditor(props: EditorProps) {
             return { base: { id: existing.version.id, content }, draft: content };
         });
     }, [existing]);
-    const form = useForm({
+    const content = versionPayload({ value: draft });
+    const locales = content.bodies?.map(({ locale }) => locale);
+    const requestSchema = existing
+        ? createNewsletterScheduleVersionSchema({ frequency: existing.schedule.frequency })
+        : CreateNewsletterScheduleSchema;
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .custom<Readonly<{ name: string; recurrence: RecurrenceDraft }>>()
+            .transform((value, ctx): Record<string, unknown> => {
+                const { mismatch, invalidBlocks } = inspectContent({ value: draft });
+                if (mismatch.length || invalidBlocks || (existing && !base.id)) {
+                    ctx.issues.push({
+                        code: 'custom',
+                        message: t(`${scheduleKey}.invalid`),
+                        input: value
+                    });
+                    return z.NEVER;
+                }
+                return existing
+                    ? { ...content }
+                    : {
+                          name: value.name,
+                          ...recurrencePayload({ value: value.recurrence }),
+                          version: content
+                      };
+            })
+            .superRefine(
+                checkPayload({
+                    schema: requestSchema,
+                    t: t as Translate,
+                    message: t(`${scheduleKey}.invalid`)
+                })
+            )
+            .transform((body) => requestSchema.parse(body) as Record<string, unknown>),
         defaultValues: { name: '', recurrence: recurrenceDraft({}) },
-        onSubmit: async ({ value }) => {
-            setError(undefined);
-            const content = versionPayload({ value: draft });
-            const { mismatch, invalidBlocks } = inspectContent({ value: draft });
-            if (mismatch.length || invalidBlocks) {
-                setError(t(`${scheduleKey}.invalid`));
+        resetOnSuccess: false,
+        fieldPath: (path) => scheduleFieldPath({ path, locales }),
+        onSave: async (body) => {
+            if (props.mode === 'create') {
+                await props.save(body as CreateNewsletterSchedule);
                 return;
             }
-            try {
-                if (props.mode === 'create') {
-                    const parsed = CreateNewsletterScheduleSchema.safeParse({
-                        name: value.name,
-                        ...recurrencePayload({ value: value.recurrence }),
-                        version: content
-                    });
-                    if (parsed.success) return await props.save(parsed.data);
-                } else {
-                    const parsed = createNewsletterScheduleVersionSchema({
-                        frequency: props.schedule.frequency
-                    }).safeParse(content);
-                    if (parsed.success && base.id) {
-                        const saved = await props.save({
-                            ...parsed.data,
-                            expectedVersionId: base.id
-                        });
-                        const content = contentDraft(saved);
-                        setEditor({ base: { id: saved.version.id, content }, draft: content });
-                        return;
-                    }
-                }
-                setError(t(`${scheduleKey}.invalid`));
-            } catch (cause) {
-                setError(scheduleErrorMessage({ error: cause, t }));
-            }
-        }
+            const saved = await props.save({
+                ...(body as Omit<CreateNewsletterScheduleVersionRequest, 'expectedVersionId'>),
+                expectedVersionId: base.id as string
+            });
+            const next = contentDraft(saved);
+            setEditor({ base: { id: saved.version.id, content: next }, draft: next });
+        },
+        onSaveError: ({ error }) =>
+            isApiContractError(error) ? undefined : scheduleErrorMessage({ error, t })
     });
+    const busy = flushing || isSubmitting;
     const hasUnsavedChanges = () =>
         JSON.stringify(form.state.values) !== JSON.stringify(form.options.defaultValues) ||
         JSON.stringify(draft) !== JSON.stringify(base.content) ||
@@ -137,21 +161,22 @@ export function ScheduleEditor(props: EditorProps) {
     useImperativeHandle(existing?.ref, () => ({ hasUnsavedChanges }));
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (flushing || disabled) return;
+        if (busy || disabled) return;
         setFlushing(true);
         try {
             // RichTextEditor emits after 200 ms. Flush its last edit before taking the form snapshot.
             await new Promise((resolve) => setTimeout(resolve, 225));
-            await form.handleSubmit();
         } finally {
+            // Unlock before saving, so a refused field can take the focus.
             setFlushing(false);
         }
+        await formProps.onSubmit(event);
     };
     return (
         <form
             className="space-y-4"
+            {...formProps}
             onSubmit={submit}
-            noValidate
         >
             {props.mode === 'create' && (
                 <UnsavedChangesGuard
@@ -170,10 +195,23 @@ export function ScheduleEditor(props: EditorProps) {
                                 {t(`${scheduleKey}.name`)}
                                 <Input
                                     id={nameId}
+                                    name="name"
+                                    aria-label={t(`${scheduleKey}.name`)}
+                                    aria-invalid={Boolean(errors.name)}
+                                    aria-describedby={errors.name ? `${nameId}-error` : undefined}
                                     maxLength={120}
                                     value={field.state.value}
                                     onChange={(e) => field.handleChange(e.target.value)}
                                 />
+                                {errors.name && (
+                                    <span
+                                        id={`${nameId}-error`}
+                                        aria-hidden="true"
+                                        className="block text-destructive text-xs"
+                                    >
+                                        {errors.name}
+                                    </span>
+                                )}
                             </label>
                         )}
                     </form.Field>
@@ -182,7 +220,8 @@ export function ScheduleEditor(props: EditorProps) {
                             <RecurrenceFields
                                 value={field.state.value}
                                 onChange={field.handleChange}
-                                disabled={flushing}
+                                disabled={busy}
+                                errors={errors}
                             />
                         )}
                     </form.Field>
@@ -212,7 +251,8 @@ export function ScheduleEditor(props: EditorProps) {
                         draft: typeof update === 'function' ? update(previous.draft) : update
                     }))
                 }
-                disabled={disabled || flushing}
+                disabled={disabled || busy}
+                errors={errors}
             />
             <form.Subscribe selector={(state) => state.values.recurrence.frequency}>
                 {(frequency) => (
@@ -222,18 +262,11 @@ export function ScheduleEditor(props: EditorProps) {
                     />
                 )}
             </form.Subscribe>
-            {error && (
-                <p
-                    role="alert"
-                    className="text-destructive text-sm"
-                >
-                    {error}
-                </p>
-            )}
+            <SubmitNotice {...noticeProps} />
             {!disabled && (
                 <Button
                     type="submit"
-                    disabled={flushing}
+                    disabled={busy}
                 >
                     {t(`${scheduleKey}.${props.mode === 'create' ? 'create' : 'saveVersion'}`)}
                 </Button>
@@ -252,22 +285,27 @@ export function ScheduleNameForm({
     const { addToast } = useToast();
     const mutation = useRenameSchedule({ scheduleId: schedule.id });
     const savedName = useRef(schedule.name);
-    const [invalid, setInvalid] = useState(false);
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .custom<Readonly<{ name: string }>>()
+            .superRefine(
+                checkPayload({
+                    schema: RenameNewsletterScheduleRequestSchema,
+                    t: t as Translate,
+                    message: t(`${scheduleKey}.invalid`)
+                })
+            )
+            .transform((value) => RenameNewsletterScheduleRequestSchema.parse(value)),
         defaultValues: { name: schedule.name },
-        onSubmit: async ({ value }) => {
-            const parsed = RenameNewsletterScheduleRequestSchema.safeParse(value);
-            setInvalid(!parsed.success);
-            if (parsed.success) {
-                try {
-                    await mutation.mutateAsync(parsed.data);
-                    savedName.current = value.name;
-                    addToast({ variant: 'success', message: t(`${scheduleKey}.saved`) });
-                } catch (error) {
-                    addToast({ variant: 'error', message: scheduleErrorMessage({ error, t }) });
-                }
-            }
-        }
+        resetOnSuccess: false,
+        onSave: async (body) => {
+            const sent = form.state.values.name;
+            await mutation.mutateAsync(body);
+            savedName.current = sent;
+            addToast({ variant: 'success', message: t(`${scheduleKey}.saved`) });
+        },
+        onSaveError: ({ error }) =>
+            isApiContractError(error) ? undefined : scheduleErrorMessage({ error, t })
     });
     useImperativeHandle(ref, () => ({
         // An untouched form can still change: it takes what a refetch brings.
@@ -277,10 +315,7 @@ export function ScheduleNameForm({
     return (
         <form
             className="space-y-2"
-            onSubmit={(event) => {
-                event.preventDefault();
-                void form.handleSubmit();
-            }}
+            {...formProps}
         >
             <form.Field name="name">
                 {(field) => (
@@ -291,20 +326,35 @@ export function ScheduleNameForm({
                         {t(`${scheduleKey}.name`)}
                         <Input
                             id={nameId}
+                            name="name"
+                            aria-label={t(`${scheduleKey}.name`)}
+                            aria-invalid={Boolean(errors.name)}
+                            aria-describedby={errors.name ? `${nameId}-error` : undefined}
                             maxLength={120}
                             value={field.state.value}
                             onChange={(e) => field.handleChange(e.target.value)}
                         />
+                        {errors.name && (
+                            <span
+                                id={`${nameId}-error`}
+                                aria-hidden="true"
+                                className="block text-destructive text-xs"
+                            >
+                                {errors.name}
+                            </span>
+                        )}
                     </label>
                 )}
             </form.Field>
-            {invalid && <p role="alert">{t(`${scheduleKey}.invalid`)}</p>}
+            <SubmitNotice {...noticeProps} />
             <form.Subscribe selector={(state) => state.values.name}>
                 {(name) => (
                     <Button
                         type="submit"
                         variant="outline"
-                        disabled={mutation.isPending || name.trim() === schedule.name}
+                        disabled={
+                            isSubmitting || mutation.isPending || name.trim() === schedule.name
+                        }
                     >
                         {t(`${scheduleKey}.rename`)}
                     </Button>
@@ -328,25 +378,32 @@ export function ScheduleRecurrenceForm({
     const { addToast } = useToast();
     const mutation = useChangeScheduleRecurrence({ scheduleId: schedule.id });
     const savedRecurrence = useRef(JSON.stringify(recurrenceDraft({ schedule })));
-    const [invalid, setInvalid] = useState(false);
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .custom<Readonly<{ recurrence: RecurrenceDraft }>>()
+            .transform(
+                (value): Record<string, unknown> => recurrencePayload({ value: value.recurrence })
+            )
+            .superRefine(
+                checkPayload({
+                    schema: UpdateNewsletterScheduleRecurrenceRequestSchema,
+                    t: t as Translate,
+                    message: t(`${scheduleKey}.invalid`)
+                })
+            )
+            .transform((body) => UpdateNewsletterScheduleRecurrenceRequestSchema.parse(body)),
         defaultValues: { recurrence: recurrenceDraft({ schedule }) },
-        onSubmit: async ({ value }) => {
+        resetOnSuccess: false,
+        fieldPath: (path) => scheduleFieldPath({ path }),
+        onSave: async (body) => {
             if (!canManage) return;
-            const parsed = UpdateNewsletterScheduleRecurrenceRequestSchema.safeParse(
-                recurrencePayload({ value: value.recurrence })
-            );
-            setInvalid(!parsed.success);
-            if (parsed.success) {
-                try {
-                    await mutation.mutateAsync(parsed.data);
-                    savedRecurrence.current = JSON.stringify(value.recurrence);
-                    addToast({ variant: 'success', message: t(`${scheduleKey}.saved`) });
-                } catch (error) {
-                    addToast({ variant: 'error', message: scheduleErrorMessage({ error, t }) });
-                }
-            }
-        }
+            const sent = JSON.stringify(form.state.values.recurrence);
+            await mutation.mutateAsync(body);
+            savedRecurrence.current = sent;
+            addToast({ variant: 'success', message: t(`${scheduleKey}.saved`) });
+        },
+        onSaveError: ({ error }) =>
+            isApiContractError(error) ? undefined : scheduleErrorMessage({ error, t })
     });
     useImperativeHandle(ref, () => ({
         // An untouched form can still change: it takes what a refetch brings.
@@ -357,26 +414,24 @@ export function ScheduleRecurrenceForm({
     return (
         <form
             className="space-y-2"
-            onSubmit={(event) => {
-                event.preventDefault();
-                void form.handleSubmit();
-            }}
+            {...formProps}
         >
             <form.Field name="recurrence">
                 {(field) => (
                     <RecurrenceFields
                         value={field.state.value}
                         onChange={field.handleChange}
-                        disabled={!canManage || mutation.isPending}
+                        disabled={!canManage || isSubmitting || mutation.isPending}
+                        errors={errors}
                     />
                 )}
             </form.Field>
-            {invalid && <p role="alert">{t(`${scheduleKey}.invalid`)}</p>}
+            <SubmitNotice {...noticeProps} />
             {canManage && (
                 <Button
                     type="submit"
                     variant="outline"
-                    disabled={mutation.isPending}
+                    disabled={isSubmitting || mutation.isPending}
                 >
                     {t(`${scheduleKey}.saveRecurrence`)}
                 </Button>
