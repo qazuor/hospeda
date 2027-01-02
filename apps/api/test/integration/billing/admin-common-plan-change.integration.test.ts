@@ -2,7 +2,14 @@
  * The administrative plan change from a common plan to one for complexes or hotels (HOS-55,
  * U10.10b): when each option applies, what it leaves over and what is stored for the successor.
  */
-import { coveredPeriods, eq, getDb, payments, subscriptions } from '@repo/db';
+import {
+    coveredPeriods,
+    eq,
+    getDb,
+    payments,
+    subscriptionScheduledChanges,
+    subscriptions
+} from '@repo/db';
 import {
     AdminSubscriptionPlanChangeOptionsResponseSchema,
     LimitKeyEnum,
@@ -11,7 +18,7 @@ import {
 } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { actorHeaders } from '../billing-subscription/revocation-route-fixtures';
-import { commonListings } from '../listing-publication/unit-publication.helpers';
+import { commonListings, seedUnits } from '../listing-publication/unit-publication.helpers';
 import {
     clock,
     DAY,
@@ -57,7 +64,7 @@ async function seed({ lateral = true } = {}) {
         request(`${base}/plan-change-preview?billingOptionId=${billingOptionId}`, {
             headers: init
         });
-    const post = (billingOptionId: string, keepSelection: Record<string, string[]>) =>
+    const post = (billingOptionId: string, keepSelection?: Record<string, string[]>) =>
         request(`${base}/plan-change`, {
             method: 'POST',
             headers: { ...headers(), 'content-type': 'application/json' },
@@ -65,7 +72,7 @@ async function seed({ lateral = true } = {}) {
                 billingOptionId,
                 expectedStatus: 'ACTIVE',
                 confirmed: true,
-                keepSelection
+                ...(keepSelection ? { keepSelection } : {})
             })
         });
     const successors = () =>
@@ -108,6 +115,44 @@ describe('administrative change from a common plan to complexes or hotels (HOS-4
         expect(offered.filter((option) => !option.current && option.direction === 'DOWN')).toEqual([
             expect.objectContaining({ cycle: 'annual', timing: 'IMMEDIATE' })
         ]);
+    });
+
+    it('says a downgrade between plans for complexes waits', async () => {
+        // The plan held here is one for complexes, not a common one.
+        const { options } = await seed({ lateral: false });
+        const lower = await seedPlan(
+            { [LISTINGS]: 1, [COMPLEX]: 2 },
+            { family: 'COMPLEX', cycle: 'monthly', sellable: true }
+        );
+
+        const offered = await options();
+
+        expect(
+            offered.find((option) => option.billingOptionId === lower.billingOptionId)
+        ).toMatchObject({ direction: 'DOWN', timing: 'PERIOD_END' });
+    });
+
+    it('queues a downgrade without a choice and stores none, not an empty list', async () => {
+        const { post, ownerId, predecessorId } = await seed({ lateral: false });
+        await seedUnits({ ownerId, published: 3 });
+        const lower = await seedPlan(
+            { [LISTINGS]: 20, [COMPLEX]: 2 },
+            { family: 'COMPLEX', cycle: 'monthly', sellable: true }
+        );
+
+        const response = await post(lower.billingOptionId);
+
+        expect(response.status, await response.clone().text()).toBe(200);
+        expect((await response.json()).data).toMatchObject({
+            outcome: 'DOWNGRADE',
+            surpluses: [{ limitKey: COMPLEX, surplusCount: 1 }]
+        });
+        expect(
+            await getDb()
+                .select({ keepSelection: subscriptionScheduledChanges.keepSelection })
+                .from(subscriptionScheduledChanges)
+                .where(eq(subscriptionScheduledChanges.subscriptionId, predecessorId))
+        ).toEqual([{ keepSelection: null }]);
     });
 
     it('lists the common listings left over, oldest first, asking the provider nothing', async () => {

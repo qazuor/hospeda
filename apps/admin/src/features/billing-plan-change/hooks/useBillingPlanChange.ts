@@ -82,8 +82,11 @@ export function useBillingPlanChangeAction() {
             readonly subscriptionId: string;
             readonly billingOptionId: string;
             readonly expectedStatus: 'ACTIVE';
-            /** Sent on every attempt, `{}` when there is nothing to choose (HOS-55). */
-            readonly keepSelection: KeepSelection;
+            /**
+             * Sent on every immediate change, `{}` when there is nothing to choose; on a downgrade
+             * that waits for the period end, only when something is ticked (HOS-55).
+             */
+            readonly keepSelection?: KeepSelection;
             readonly note?: string;
         }): Promise<AdminSubscriptionPlanChangeResponse> => {
             const response = await fetchApi<{ data: AdminSubscriptionPlanChangeResponse }>({
@@ -93,7 +96,7 @@ export function useBillingPlanChangeAction() {
                     billingOptionId: input.billingOptionId,
                     expectedStatus: input.expectedStatus,
                     confirmed: true,
-                    keepSelection: input.keepSelection,
+                    ...(input.keepSelection ? { keepSelection: input.keepSelection } : {}),
                     ...(input.note ? { note: input.note } : {})
                 }
             });

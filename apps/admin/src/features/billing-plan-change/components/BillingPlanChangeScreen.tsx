@@ -81,13 +81,18 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
     const submit = async () => {
         if (!selected || inspection?.status !== 'ACTIVE' || action.isPending) return;
         if (areListsMissing) return;
+        // A downgrade that waits for the period end already clears the old choice when the field is
+        // absent, and an empty list there would count as chosen: the owner would not be reminded.
+        // A change that goes through a checkout keeps the old choice unless the field is sent.
+        const isAnythingTicked = Object.values(keepSelection).some((ids) => ids.length > 0);
+        const isSelectionSent = selected.timing !== 'PERIOD_END' || isAnythingTicked;
         try {
             setFailure(null);
             await action.mutateAsync({
                 subscriptionId,
                 billingOptionId: selected.billingOptionId,
                 expectedStatus: 'ACTIVE',
-                keepSelection,
+                ...(isSelectionSent ? { keepSelection } : {}),
                 ...(note.trim() ? { note: note.trim() } : {})
             });
         } catch (error) {
@@ -188,6 +193,8 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
                                             value={selectedId}
                                             onChange={(event) => {
                                                 setSelectedId(event.target.value);
+                                                // A refusal speaks of the option it was asked for.
+                                                setFailure(null);
                                                 setConfirming(false);
                                             }}
                                             className="w-full rounded border p-2"

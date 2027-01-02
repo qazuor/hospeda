@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { cycleLabel, planLabel, resolvePlanChangePreview } from '../plan-change-preview';
+import {
+    cycleLabel,
+    planLabel,
+    resolvePlanChangePreview
+} from '@/features/billing-plan-change/plan-change-preview';
 
 describe('plan change preview', () => {
     const date = '2026-12-01T00:00:00.000Z';
