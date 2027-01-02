@@ -117,14 +117,14 @@ export function AppLogMessageCell({
                     )}
                     {path && (
                         <DetailField
-                            label="Path"
+                            label={t('admin-filters.appLog.path.label')}
                             value={path}
                             testId="log-detail-path"
                         />
                     )}
                     {requestId && (
                         <DetailField
-                            label="Request ID"
+                            label={t('admin-filters.appLog.requestId.label')}
                             value={requestId}
                             testId="log-detail-request-id"
                         />
