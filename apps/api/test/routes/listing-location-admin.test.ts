@@ -2,7 +2,7 @@
  * Admin routes of the one-address rule (HOS-1810): exception grant/removal and the
  * repeated-address report, for venues and accommodations.
  */
-import { ServiceErrorCode } from '@repo/schemas';
+import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core/types';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -194,7 +194,52 @@ describe('venue one-address admin routes', () => {
         });
     });
 
+    it('names neither the listing nor the owner to somebody who cannot read them', async () => {
+        mocks.listDuplicateGroups.mockResolvedValue({
+            items: [
+                {
+                    locationKey: 'mitre|1|d',
+                    listings: [
+                        { id: ID, ownerId: ADMIN.id },
+                        { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', ownerId: ADMIN.id }
+                    ],
+                    ownerCount: 1,
+                    sameOwner: true
+                }
+            ],
+            total: 1
+        });
+        mocks.resolveRefs.mockResolvedValue({
+            refFor: ({ type, id }: { type: string; id: string }) => ({
+                type,
+                id,
+                status: 'ok',
+                name: 'Secreto',
+                context: ['secreto@example.test']
+            })
+        });
+
+        const res = await app.request('/location-duplicates');
+
+        expect(res.status).toBe(200);
+        expect(mocks.resolveRefs).toHaveBeenCalledWith({ refs: [] });
+        const text = await res.text();
+        expect(text).not.toContain('ecreto');
+        expect(JSON.parse(text).data.items[0].listings[0]).toMatchObject({
+            target: { type: 'venue', status: 'forbidden', name: null },
+            owner: { type: 'user', status: 'forbidden', name: null }
+        });
+    });
+
     it('lists the repeated-address groups with page and pageSize', async () => {
+        mocks.actor.value = {
+            ...ADMIN,
+            permissions: [
+                ...ADMIN.permissions,
+                PermissionEnum.VENUE_VIEW_ALL,
+                PermissionEnum.USER_READ_ALL
+            ]
+        };
         mocks.listDuplicateGroups.mockResolvedValue({
             items: [
                 {
