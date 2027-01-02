@@ -1,7 +1,11 @@
 import { formatCurrency } from '@repo/i18n';
 import { describe, expect, it } from 'vitest';
 import type { CatalogVersion } from '../addon-version-draft';
-import { diffAddonVersion, toAddonVersionDraft } from '../addon-version-draft';
+import {
+    addonVersionFormSchema,
+    diffAddonVersion,
+    toAddonVersionDraft
+} from '../addon-version-draft';
 
 const current: CatalogVersion = {
     id: '11111111-1111-4111-8111-111111111111',
@@ -82,4 +86,23 @@ describe('HOS-2669 the draft of a new add-on', () => {
     it('keeps the scope of the version it copies', () => {
         expect(toAddonVersionDraft({ version: current, price: 100 }).scopeType).toBe('LISTING');
     });
+});
+
+const blankDraft = toAddonVersionDraft({ version: null, price: 100 });
+const pathsOf = (value: unknown) =>
+    addonVersionFormSchema.safeParse(value).error?.issues.map(({ path }) => path.join('.'));
+
+it('names the blank price and the blank days at once (HOS-4619)', () => {
+    const paths = pathsOf({ ...blankDraft, price: '', validity: 'FIXED_DAYS', validityDays: '' });
+
+    expect(paths).toContain('price');
+    expect(paths).toContain('content.validityDays');
+});
+
+it('rejects a price too big to be stored exactly', () => {
+    expect(pathsOf({ ...blankDraft, price: '100000000000000000000' })).toContain('price');
+});
+
+it('accepts a complete version', () => {
+    expect(addonVersionFormSchema.safeParse(blankDraft).data?.price).toBe(100);
 });
