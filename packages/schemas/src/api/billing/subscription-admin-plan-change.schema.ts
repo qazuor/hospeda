@@ -22,6 +22,11 @@ export const AdminSubscriptionPlanChangeOptionsResponseSchema = z.strictObject({
             planVersionId: z.uuid(),
             cycle: BillingCycleSchema,
             direction: z.enum(['UP', 'DOWN', 'CYCLE', 'NONE']),
+            /**
+             * When choosing this option applies, as the server decides it (HOS-55); `null` for the
+             * current option and when there is no plan to compare with.
+             */
+            timing: z.enum(['IMMEDIATE', 'PERIOD_END']).nullable(),
             amountMinor: z.number().int().nonnegative(),
             currency: z.literal('ARS'),
             current: z.boolean()
@@ -37,6 +42,11 @@ export const AdminSubscriptionPlanChangeRequestSchema = z.strictObject({
     billingOptionId: z.uuid(),
     expectedStatus: z.literal('ACTIVE'),
     confirmed: z.literal(true),
+    /**
+     * Ids to keep published, by limit key, with the meaning of the owner's request: `{}` is "none
+     * in particular". The panel sends it on every attempt, so a stored choice is never kept unseen.
+     */
+    keepSelection: z.record(z.string(), z.array(z.string())).optional(),
     note: z.string().trim().min(1).max(2000).optional()
 });
 
