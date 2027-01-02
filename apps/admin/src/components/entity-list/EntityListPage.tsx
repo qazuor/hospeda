@@ -14,7 +14,7 @@ import { useHasPermission } from '@/hooks/use-user-permissions';
 import { adminLogger } from '@/utils/logger';
 import { createEntityApi } from './api/createEntityApi';
 import { EntityListResults } from './EntityListResults';
-import { EntitySummarySheet, type SummaryColumn } from './EntitySummarySheet';
+import { EntitySummarySheet, peekTitle, type SummaryColumn } from './EntitySummarySheet';
 import { FilterBar } from './filters/FilterBar';
 import { buildClearedFilterParams } from './filters/filter-utils';
 import { useFilterState } from './filters/useFilterState';
@@ -632,13 +632,7 @@ export const createEntityListPage = <TData extends { id: string }>(
                     columns={summaryColumns}
                     title={
                         peekRow !== null && peekRow !== undefined
-                            ? String(
-                                  (peekRow as Record<string, unknown>).name ??
-                                      (peekRow as Record<string, unknown>).title ??
-                                      (peekRow as Record<string, unknown>).displayName ??
-                                      (peekRow as Record<string, unknown>).id ??
-                                      ''
-                              )
+                            ? peekTitle({ row: peekRow as Record<string, unknown> })
                             : ''
                     }
                     subtitle={

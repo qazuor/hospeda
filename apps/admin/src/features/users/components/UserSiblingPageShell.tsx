@@ -22,6 +22,7 @@ import { EntityErrorBoundary } from '@/components/error-boundaries';
 import { PageTabs, userTabs } from '@/components/layout/PageTabs';
 import { useUserHeaderProps } from '@/features/users/hooks/useUserHeaderProps';
 import { useDeleteUserMutation, useUserQuery } from '@/features/users/hooks/useUserQuery';
+import { userDisplayName } from '@/features/users/utils/user-display-name';
 import { useTranslations } from '@/hooks/use-translations';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
@@ -76,8 +77,7 @@ export function UserSiblingPageShell({ userId, children }: UserSiblingPageShellP
         );
     }
 
-    const userEntity = user as { displayName?: string; slug?: string };
-    const displayName = userEntity.displayName || userEntity.slug || userId;
+    const displayName = userDisplayName({ user: user as Record<string, string>, t });
 
     const headerExtraActions = (
         <DeleteRowButton

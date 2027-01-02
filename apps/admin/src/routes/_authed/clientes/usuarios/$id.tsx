@@ -22,6 +22,7 @@ import { useUserHeaderProps } from '@/features/users/hooks/useUserHeaderProps';
 import { useUserPage } from '@/features/users/hooks/useUserPage';
 import { useDeleteUserMutation } from '@/features/users/hooks/useUserQuery';
 import { isUserBanned } from '@/features/users/utils/ban-expiry';
+import { userDisplayName } from '@/features/users/utils/user-display-name';
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
@@ -38,8 +39,10 @@ function UserViewPage() {
     const { t } = useTranslations();
     const entityData = useUserPage(id);
 
-    const userEntity = entityData.entity as { displayName?: string; slug?: string } | undefined;
-    const displayName = userEntity?.displayName || userEntity?.slug || id;
+    const displayName = userDisplayName({
+        user: entityData.entity as Record<string, string> | undefined,
+        t
+    });
     const user = entityData.entity;
     const blocked = Boolean(user && isUserBanned({ entity: user }));
 
@@ -63,15 +66,17 @@ function UserViewPage() {
                     expiresAt={user?.banExpires}
                 />
             )}
-            <DeleteRowButton
-                entityId={id}
-                entityName={displayName}
-                entityLabel={t('admin-entities.entities.user.singular')}
-                permission={PermissionEnum.USER_DELETE}
-                useDeleteMutation={useDeleteUserMutation}
-                variant="responsive"
-                onDeleted={() => navigate({ to: '/clientes/usuarios' })}
-            />
+            {user && (
+                <DeleteRowButton
+                    entityId={id}
+                    entityName={displayName}
+                    entityLabel={t('admin-entities.entities.user.singular')}
+                    permission={PermissionEnum.USER_DELETE}
+                    useDeleteMutation={useDeleteUserMutation}
+                    variant="responsive"
+                    onDeleted={() => navigate({ to: '/clientes/usuarios' })}
+                />
+            )}
         </>
     );
 
@@ -89,6 +94,7 @@ function UserViewPage() {
             entityId={id}
             initialMode="view"
             entityData={entityData}
+            headerTitle={displayName}
             headerMedia={headerProps.media}
             headerSubtitle={headerProps.subtitle}
             headerBadges={headerProps.badges}

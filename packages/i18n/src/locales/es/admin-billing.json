@@ -155,7 +155,9 @@
             "empty": "Todavía no hay cobros.",
             "filteredEmpty": "Ningún cobro coincide con estos filtros.",
             "unknownReason": "Rechazado ({{code}})",
-            "sources": { "PROVIDER": "Mercado Pago" },
+            "sources": {
+                "PROVIDER": "Mercado Pago"
+            },
             "states": {
                 "CHARGED_BACK": "Contracargo",
                 "PAID": "Pagado",
@@ -237,7 +239,10 @@
             "customer": "Cliente",
             "since": "Antigüedad"
         },
-        "methods": { "CARD": "Tarjeta", "MANUAL": "Manual" },
+        "methods": {
+            "CARD": "Tarjeta",
+            "MANUAL": "Manual"
+        },
         "cycles": {
             "monthly": "{{amount}} por mes",
             "quarterly": "{{amount}} por trimestre",
@@ -1434,7 +1439,10 @@
             "lifecycleStateLabel": "Estado *",
             "cancelButton": "Cancelar",
             "createSubmit": "Crear",
-            "editSubmit": "Guardar"
+            "editSubmit": "Guardar",
+            "targetVenue": "Local",
+            "targetExperience": "Experiencia",
+            "targetLoading": "Cargando nombre…"
         },
         "detail": {
             "subtitle": "Detalles de la promoción",
@@ -3187,7 +3195,9 @@
             "succeededBy": "Sucedida por",
             "notFound": "Esta suscripción no existe.",
             "error": "No se pudo cargar el detalle de la suscripción.",
-            "retry": "Reintentar"
+            "retry": "Reintentar",
+            "viewPrevious": "Ver suscripción anterior",
+            "viewNext": "Ver suscripción siguiente"
         },
         "actions": {
             "title": "Acciones",

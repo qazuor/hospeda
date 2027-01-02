@@ -132,23 +132,29 @@ function VenueViewPage() {
                         permission={PermissionEnum.VENUE_EDIT_ALL}
                     />
                     {/* HOS-1493 action 23: purge at the owner's request, with reason. */}
-                    <ListingPurgeOnRequestCard
-                        vertical="venue"
-                        entityId={id}
-                        entityName={venue?.name ?? id}
-                        onPurged={() => navigate({ to: '/catalogo/comer-y-salir' })}
-                        publicationStatus={venue?.publicationStatus}
-                    />
+                    {venue && (
+                        <ListingPurgeOnRequestCard
+                            vertical="venue"
+                            entityId={id}
+                            entityName={
+                                venue.name || t('admin-common.entityRef.types.venue.unnamed')
+                            }
+                            onPurged={() => navigate({ to: '/catalogo/comer-y-salir' })}
+                            publicationStatus={venue?.publicationStatus}
+                        />
+                    )}
                 </div>
 
                 {/* HOS-686 AC-26 + HOS-1684: the listing's publication state and its
                     moderation by action, with reason (`POST /:id/moderate`). */}
-                <ListingModerationCard
-                    vertical="venue"
-                    entityId={id}
-                    entityName={venue?.name ?? id}
-                    publicationStatus={venue?.publicationStatus}
-                />
+                {venue && (
+                    <ListingModerationCard
+                        vertical="venue"
+                        entityId={id}
+                        entityName={venue.name || t('admin-common.entityRef.types.venue.unnamed')}
+                        publicationStatus={venue?.publicationStatus}
+                    />
+                )}
 
                 <VenueAssignOwner
                     venueId={id}

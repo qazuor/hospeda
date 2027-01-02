@@ -93,7 +93,8 @@ export const loadAllPoiCategories = async (): Promise<SelectOption[]> => {
             'Error loading admin POI category catalog:',
             error instanceof Error ? error.message : String(error)
         );
-        return [];
+        // Thrown so the caller can tell a failed read from an empty catalog.
+        throw error;
     }
 };
 

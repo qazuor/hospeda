@@ -42,16 +42,21 @@ function PointOfInterestViewPage() {
         >
             <div className="space-y-4">
                 <div className="flex justify-end">
-                    <DeleteRowButton
-                        entityId={id}
-                        entityName={displayName || id}
-                        entityLabel={t('admin-entities.entities.pointOfInterest.singular')}
-                        permission={PermissionEnum.POINT_OF_INTEREST_DELETE}
-                        useDeleteMutation={useDeletePointOfInterestMutation}
-                        variant="full"
-                        entityGender="m"
-                        onDeleted={() => navigate({ to: '/catalogo/puntos-de-interes' })}
-                    />
+                    {entityData.entity && (
+                        <DeleteRowButton
+                            entityId={id}
+                            entityName={
+                                displayName ||
+                                t('admin-common.entityRef.unnamedRecord.pointOfInterest')
+                            }
+                            entityLabel={t('admin-entities.entities.pointOfInterest.singular')}
+                            permission={PermissionEnum.POINT_OF_INTEREST_DELETE}
+                            useDeleteMutation={useDeletePointOfInterestMutation}
+                            variant="full"
+                            entityGender="m"
+                            onDeleted={() => navigate({ to: '/catalogo/puntos-de-interes' })}
+                        />
+                    )}
                 </div>
                 <EntityPageBase
                     entityType="pointOfInterest"

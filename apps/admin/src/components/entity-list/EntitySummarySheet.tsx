@@ -1,4 +1,5 @@
 import type { TranslationKey } from '@repo/i18n';
+import { CopyValueButton } from '@/components/shared/CopyValueButton';
 import { BadgeCell } from '@/components/table/cells/BadgeCell';
 import type { BadgeOption } from '@/components/table/DataTable';
 import {
@@ -92,6 +93,14 @@ function resolveAccessorPath(obj: Record<string, unknown>, path: string): unknow
         current = (current as Record<string, unknown>)[part];
     }
     return current;
+}
+
+/**
+ * The heading of a row's drawer: whatever the row is called, never its id. Empty when the row
+ * has no name, so the drawer shows its generic heading.
+ */
+export function peekTitle({ row }: { readonly row: Record<string, unknown> }): string {
+    return String(row.name || row.title || row.displayName || row.term || row.email || '');
 }
 
 /**
@@ -244,9 +253,12 @@ export function EntitySummarySheet<TData extends Record<string, unknown>>({
 
     // Badge fields group into a compact wrap row; date fields pair up in a
     // 2-column grid; everything else renders as stacked label/value rows.
-    const badgeFields = columns.filter((col) => col.format === 'badge');
-    const dateFields = columns.filter((col) => col.format === 'date');
-    const detailFields = columns.filter((col) => col.format !== 'badge' && col.format !== 'date');
+    // The id is never a field to read: it is only offered for copying, last.
+    const fields = columns.filter((col) => col.accessorKey !== 'id');
+    const badgeFields = fields.filter((col) => col.format === 'badge');
+    const dateFields = fields.filter((col) => col.format === 'date');
+    const detailFields = fields.filter((col) => col.format !== 'badge' && col.format !== 'date');
+    const rowId = typeof row?.id === 'string' ? row.id : undefined;
 
     /**
      * `onInteractOutside` / `onPointerDownOutside` handler.
@@ -405,6 +417,20 @@ export function EntitySummarySheet<TData extends Record<string, unknown>>({
                                         );
                                     })}
                                 </dl>
+                            ) : null}
+
+                            {rowId ? (
+                                <div className="flex items-center gap-1 border-border border-t pt-3 text-muted-foreground text-xs">
+                                    <span>{t('admin-entities.columns.id')}</span>
+                                    <CopyValueButton
+                                        value={rowId}
+                                        label={t('admin-common.entityRef.copyId', {
+                                            name: title || summaryLabel
+                                        })}
+                                        copiedMessage={t('admin-common.entityRef.copied')}
+                                        failedMessage={t('admin-common.entityRef.copyFailed')}
+                                    />
+                                </div>
                             ) : null}
                         </div>
                     ) : null}

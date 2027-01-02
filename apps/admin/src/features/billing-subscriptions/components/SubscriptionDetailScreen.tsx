@@ -2,11 +2,13 @@ import type { TranslationKey } from '@repo/i18n';
 import { formatCurrency } from '@repo/i18n';
 import type { AdminSubscriptionDetailHttp } from '@repo/schemas';
 import { PermissionEnum } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { ApiError, isApiContractError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAdminSubscriptionDetail } from '../hooks/useAdminSubscriptionDetail';
 import { LateManualPaymentSection } from './LateManualPaymentSection';
 import { ManualInstallmentsSection } from './ManualInstallmentsSection';
@@ -100,14 +102,24 @@ function DetailBody({ subscriptionId }: { readonly subscriptionId: string }) {
                     </h2>
                     {detail.succeedsId ? (
                         <p>
-                            {t('admin-billing.subscriptionAdmin.detail.succeeds')}:{' '}
-                            {detail.succeedsId}
+                            <Link
+                                to={ADMIN_ROUTES.subscriptions.detail}
+                                params={{ subscriptionId: detail.succeedsId }}
+                                className="underline"
+                            >
+                                {t('admin-billing.subscriptionAdmin.detail.viewPrevious')}
+                            </Link>
                         </p>
                     ) : null}
                     {detail.succeededById ? (
                         <p>
-                            {t('admin-billing.subscriptionAdmin.detail.succeededBy')}:{' '}
-                            {detail.succeededById}
+                            <Link
+                                to={ADMIN_ROUTES.subscriptions.detail}
+                                params={{ subscriptionId: detail.succeededById }}
+                                className="underline"
+                            >
+                                {t('admin-billing.subscriptionAdmin.detail.viewNext')}
+                            </Link>
                         </p>
                     ) : null}
                 </section>

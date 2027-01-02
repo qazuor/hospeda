@@ -4,6 +4,7 @@
  * write anything.
  */
 import { LifecycleStatusEnum, OwnerPromotionDiscountTypeEnum } from '@repo/schemas';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PromotionFormDialog } from '@/features/owner-promotions/components/PromotionFormDialog';
@@ -56,7 +57,12 @@ const dialog = (open: boolean, promotion: OwnerPromotion | null) => (
 
 /** Mounts closed and empty, then opens on a row, as the list page does. */
 const openOnRow = (promotion: OwnerPromotion = PROMOTION) => {
-    const view = render(dialog(false, null));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = render(dialog(false, null), {
+        wrapper: ({ children }) => (
+            <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        )
+    });
     view.rerender(dialog(true, promotion));
     return view;
 };
@@ -75,7 +81,17 @@ describe('PromotionFormDialog edit (HOS-3247)', () => {
         onOpenChange.mockReset();
         fetchApi.mockReset();
         fetchApi.mockResolvedValue({
-            data: { data: [{ id: PROMOTION.entityId, name: 'Cabaña del Río' }] }
+            data: {
+                refs: [
+                    {
+                        type: 'accommodation',
+                        id: PROMOTION.entityId,
+                        status: 'ok',
+                        name: 'Cabaña del Río',
+                        context: []
+                    }
+                ]
+            }
         });
     });
 
