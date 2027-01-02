@@ -1,5 +1,5 @@
 {
-  "contentHash": "df0182532bfc3d032a1d627b0a81d1fcceb874822445459ae5d13e1669d2681b",
+  "contentHash": "3f2eaf3bce6a48ac3aea13d144b201ff591b8f540f12b0afc0ee0e80164fe43f",
   "locales": {
     "es": [
       {
@@ -1823,7 +1823,7 @@
           "addons",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-29",
+        "reviewedAt": "2027-01-02",
         "sections": {
           "canDo": "Despublicar una publicación desde {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}} y volver a publicarla cuando quieras.",
           "expect": "- Al despublicar, la publicación vuelve a borrador y deja de verse en el sitio.\n- Podés despublicar o pausar aunque no tengas un plan vigente. Volver a publicar sí lo pide.\n- Volver a publicar exige cumplir {{article:publish-requirements|los requisitos}} otra vez.\n- Los destaques recurrentes se siguen cobrando hasta que los des de baja en {{link:addons|Complementos}}.",
