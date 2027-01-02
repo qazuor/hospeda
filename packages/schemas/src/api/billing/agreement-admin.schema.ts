@@ -307,7 +307,9 @@ export const AdminAgreementDetailResponseSchema = z.strictObject({
             .max(100),
         hasMore: z.boolean(),
         /** Current activation titles, classified by the domain, never by the browser. */
-        warnings: z.array(AgreementOfferWarningSchema)
+        warnings: z.array(AgreementOfferWarningSchema),
+        /** Terms of the offered version that the activation refuses today. */
+        problems: AdminAgreementPreviewResponseSchema.shape.problems
     }),
     /** The payer the realign rule resolves; `children` are only its children (AC-10.2). */
     payer: z

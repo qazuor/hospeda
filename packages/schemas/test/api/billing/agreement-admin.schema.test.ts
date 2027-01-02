@@ -284,7 +284,13 @@ describe('admin agreement response schemas (HOS-3467)', () => {
             endReason: null,
             endedAt: null,
             internalNotes: null,
-            responseHistory: { states: [], adjustments: [], warnings: [], hasMore: false },
+            responseHistory: {
+                states: [],
+                adjustments: [],
+                warnings: [],
+                problems: [],
+                hasMore: false
+            },
             versions: [detailVersion],
             payer: {
                 subscriptionId: ID,
@@ -414,6 +420,7 @@ describe('admin agreement response schemas (HOS-3467)', () => {
                 adjustments: [
                     { id: ID, versionId: ID, message: 'x', createdAt: '2027-03-01T03:00:00.000Z' }
                 ],
+                problems: [],
                 warnings: [],
                 hasMore: false
             },

@@ -85,7 +85,7 @@ describe('AgreementDetailScreen', () => {
         ];
         query.mockReturnValue({ data: detail });
         show();
-        expect(screen.getByText(/mientras estos servicios cubran/)).toBeVisible();
+        expect(screen.getByText(/mientras tenga estos servicios/)).toBeVisible();
         expect(screen.queryByText(/Podés ofrecerle el acuerdo/)).toBeNull();
     });
     it('wires version response history and renders messages as escaped multiline text', () => {
@@ -120,9 +120,16 @@ describe('AgreementDetailScreen', () => {
                     versionId,
                     message: '<script>alert(1)</script>\nPlease adjust',
                     createdAt: '2027-01-01T13:00:00.000Z'
+                },
+                {
+                    id: 'second-message',
+                    versionId: 'new-version',
+                    message: 'Second version request',
+                    createdAt: '2027-01-02T13:00:00.000Z'
                 }
             ],
             warnings: [],
+            problems: [],
             hasMore: false
         };
         query.mockReturnValue({ data: detail });
@@ -136,6 +143,57 @@ describe('AgreementDetailScreen', () => {
         if (!second) throw new Error('Missing version section');
         expect(within(second).queryByText(/expresó interés/)).toBeNull();
         expect(within(second).queryByText(/Please adjust/)).toBeNull();
+        expect(within(second).queryByText(/Puede responder hasta/)).toBeNull();
+    });
+    const staleState = (detail: ReturnType<typeof agreementDetail>) => ({
+        versionId: detail.versions[0]?.versionId ?? '',
+        interestedAt: null,
+        waitingForTitles: true,
+        responseExpiresAt: '2027-02-01T12:00:00.000Z'
+    });
+    it('shows the deadline and the wait while the version is still offered', () => {
+        const detail = agreementDetail();
+        detail.responseHistory.states = [staleState(detail)];
+        query.mockReturnValue({ data: detail });
+        show();
+        expect(screen.getByText(/En espera de que se resuelvan/)).toBeVisible();
+        expect(screen.getByText(/Puede responder hasta/)).toBeVisible();
+    });
+    it.each([
+        'ACTIVE',
+        'SUPERSEDED',
+        'WITHDRAWN',
+        'ENDED',
+        'FAILED'
+    ] as const)('keeps only the facts of a %s version', (status) => {
+        const detail = agreementDetail();
+        const version = detail.versions[0];
+        if (!version) throw new Error('Missing version fixture');
+        version.status = status;
+        detail.responseHistory.states = [staleState(detail)];
+        query.mockReturnValue({ data: detail });
+        const view = show();
+        expect(screen.queryByRole('heading', { name: 'Respuestas del cliente' })).toBeNull();
+        view.unmount();
+        detail.responseHistory.states = [
+            { ...staleState(detail), interestedAt: '2027-01-01T12:00:00.000Z' }
+        ];
+        show();
+        expect(screen.getByText(/expresó interés/)).toBeVisible();
+        expect(screen.queryByText(/En espera de que se resuelvan/)).toBeNull();
+        expect(screen.queryByText(/Puede responder hasta/)).toBeNull();
+    });
+    it('gives the reason of a refused term instead of a mute wait, never its code', () => {
+        const detail = agreementDetail();
+        detail.responseHistory.states = [{ ...staleState(detail), responseExpiresAt: null }];
+        detail.responseHistory.problems = [
+            { code: 'AGREEMENT_TOURIST_VIP_REDUNDANT', vertical: VerticalEnum.TOURIST }
+        ];
+        query.mockReturnValue({ data: detail });
+        const { container } = show();
+        expect(screen.getByText(/ya recibe Turista VIP con otro plan/)).toBeVisible();
+        expect(screen.queryByText(/En espera de que se resuelvan/)).toBeNull();
+        expect(container.textContent).not.toContain('AGREEMENT_');
     });
     it.each([
         'OFFERED',

@@ -112,6 +112,8 @@ function Wizard({
     const [step, setStep] = useState(0);
     const [customerRevision, setCustomerRevision] = useState(0);
     const [customerChanged, setCustomerChanged] = useState(false);
+    // Discarded terms are no longer a prefill: the next customer gets the Partner suggestion.
+    const [termsDiscarded, setTermsDiscarded] = useState(false);
     const [preview, setPreview] = useState<AdminAgreementPreviewResponse | null>(null);
     const [error, setError] = useState<unknown>();
     const [conflict, setConflict] = useState<string | null>(null);
@@ -270,6 +272,7 @@ function Wizard({
                         ) {
                             if (draft.lines.length || draft.items.length || draft.paymentMethod)
                                 setCustomerChanged(true);
+                            setTermsDiscarded(true);
                             change({
                                 ...createAgreementWizardDraft(),
                                 tradeName: draft.tradeName,
@@ -289,7 +292,7 @@ function Wizard({
                 <LinesStep
                     key={customerIdentity(draft.customer) ?? 'none'}
                     active={step === 1}
-                    prefilled={initialDraft !== undefined}
+                    prefilled={initialDraft !== undefined && !termsDiscarded}
                     lines={draft.lines}
                     eligibility={eligibility}
                     userId={draft.customer?.kind === 'EXISTING' ? draft.customer.userId : undefined}
@@ -404,6 +407,7 @@ function Wizard({
                                     itemsForm.reset({ items: [] });
                                     setCustomerRevision((value) => value + 1);
                                     setCustomerChanged(true);
+                                    setTermsDiscarded(true);
                                     setConflict(null);
                                     setError(undefined);
                                     setStep(0);

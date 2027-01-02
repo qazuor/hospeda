@@ -44,6 +44,25 @@ describe('replacement handoff', () => {
             }))
         });
     });
+    it('copies the active version, else the newest one', () => {
+        const detail = agreementDetail();
+        const base = detail.versions[0];
+        if (!base) throw new Error('Missing version fixture');
+        const version = (amountMinor: number, status: typeof base.status) => ({
+            ...base,
+            status,
+            amountMinor
+        });
+        // The API answers newest first.
+        detail.versions = [
+            version(300, 'WITHDRAWN'),
+            version(200, 'ACTIVE'),
+            version(100, 'SUPERSEDED')
+        ];
+        expect(agreementReplacementDraft({ detail }).amountMinor).toBe(200);
+        detail.versions = [version(300, 'WITHDRAWN'), version(100, 'ENDED')];
+        expect(agreementReplacementDraft({ detail }).amountMinor).toBe(300);
+    });
     it('performs no read and mounts no wizard without agreement permission', () => {
         state.permissions = [];
         renderWithProviders(<AgreementReplacementScreen agreementId="unread" />);

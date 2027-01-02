@@ -7,7 +7,7 @@
             "waiting": "En espera de que se resuelvan los planes o accesos actuales.",
             "expires": "Puede responder hasta el {{date}}.",
             "permanentResolution": "Este acceso permanente no tiene una fecha de finalización programable. El equipo tiene que resolverlo.",
-            "blockedHint": "El cliente no va a poder activar el acuerdo mientras estos servicios cubran las mismas verticales.",
+            "blockedHint": "El cliente no va a poder activar el acuerdo mientras tenga estos servicios.",
             "unknownEnd": "Todavía no hay una fecha de finalización confirmada.",
             "more": "Se muestran las últimas 100 solicitudes de ajuste. Hay solicitudes anteriores."
         },

@@ -46,9 +46,9 @@ export async function readAdminAgreementResponses(input: {
     const terms = offeredVersionId
         ? await agreementModel.findVersionWithLines({ tx: db, versionId: offeredVersionId })
         : null;
-    const { blocking } = terms
+    const { blocking, problems } = terms
         ? await readManualActivationBlockers({ tx: db, terms })
-        : { blocking: [] };
+        : { blocking: [], problems: [] };
     const { warnings } = await classifyAgreementOfferBlockers({
         db,
         rows: blocking,
@@ -64,6 +64,7 @@ export async function readAdminAgreementResponses(input: {
             .slice(0, 100)
             .map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
         hasMore: adjustments.length > 100,
-        warnings
+        warnings,
+        problems
     };
 }

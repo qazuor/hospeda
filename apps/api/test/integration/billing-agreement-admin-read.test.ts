@@ -9,11 +9,15 @@ import {
     getDb,
     manualPaymentModel,
     partners,
+    permanentGrants,
+    permanentGrantVerticals,
+    planVersions,
+    platformSettings,
     subscriptions,
     users
 } from '@repo/db';
 import { FakePaymentProvider } from '@repo/payments/fake';
-import { PermissionEnum } from '@repo/schemas';
+import { AGREEMENT_DEFAULTS, PermissionEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openReconciliationMark } from '../../../../packages/service-core/src/services/billing/reconciliation/open-reconciliation-mark.service';
 import { seedAgreement } from '../../../../packages/service-core/test/integration/services/agreement-fixtures';
@@ -98,6 +102,79 @@ describe('admin agreement reads', () => {
         ).toBe(true);
         expect(JSON.stringify(history)).not.toContain('Other customer');
         expect((await read(`/${f.agreementId}`, false)).response.status).toBe(403);
+    });
+    it('answers what blocks the pending offer, and nothing without one', async () => {
+        const db = getDb();
+        const f = await db.transaction((tx) =>
+            seedAgreement({ tx, state: 'PENDING', amountMinor: 3000 })
+        );
+        // The cap was lowered under the offer: the terms themselves are refused today.
+        await db.insert(platformSettings).values({
+            key: 'billing.agreementDefaults',
+            value: { ...AGREEMENT_DEFAULTS, maxChargeMinor: 2000 },
+            updatedBy: f.userId
+        });
+        const [anchor] = await db
+            .select({ planId: planVersions.planId, planVersionId: planVersions.id })
+            .from(planVersions)
+            .innerJoin(
+                agreementVersionLines,
+                eq(agreementVersionLines.planVersionId, planVersions.id)
+            )
+            .where(eq(agreementVersionLines.agreementVersionId, f.versionId));
+        if (!anchor) throw new Error('Missing fixture line');
+        const [grant] = await db
+            .insert(permanentGrants)
+            .values({
+                beneficiaryUserId: f.userId,
+                grantedBy: f.userId,
+                includesAddons: false,
+                reason: 'Earlier access',
+                affectedSubscriptionIds: []
+            })
+            .returning({ id: permanentGrants.id });
+        if (!grant) throw new Error('Missing fixture grant');
+        await db.insert(permanentGrantVerticals).values({
+            permanentGrantId: grant.id,
+            vertical: 'venue',
+            planId: anchor.planId,
+            floorPlanVersionId: anchor.planVersionId
+        });
+        const responseExpiresAt = new Date('2027-04-01T12:00:00.000Z');
+        await db.insert(agreementResponseStates).values({
+            agreementVersionId: f.versionId,
+            waitingForTitles: false,
+            responseExpiresAt,
+            readyAt: clock.now()
+        });
+        const pending = (await read(`/${f.agreementId}`)).body.data.responseHistory;
+        expect(pending.warnings).toEqual([
+            expect.objectContaining({
+                reason: 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
+                row: expect.objectContaining({ id: grant.id, vertical: 'venue' })
+            })
+        ]);
+        expect(pending.problems).toEqual([
+            expect.objectContaining({ code: 'AGREEMENT_AMOUNT_OUT_OF_RANGE' })
+        ]);
+        await db
+            .delete(platformSettings)
+            .where(eq(platformSettings.key, 'billing.agreementDefaults'));
+        expect(pending.states).toEqual([
+            expect.objectContaining({ responseExpiresAt: responseExpiresAt.toISOString() })
+        ]);
+
+        await db
+            .update(agreementVersions)
+            .set({ status: 'WITHDRAWN', closedAt: clock.now() })
+            .where(eq(agreementVersions.id, f.versionId));
+        await db
+            .update(agreements)
+            .set({ status: 'WITHDRAWN', endReason: 'WITHDRAWN', endedAt: clock.now() })
+            .where(eq(agreements.id, f.agreementId));
+        const closed = (await read(`/${f.agreementId}`)).body.data.responseHistory;
+        expect(closed.warnings).toEqual([]);
+        expect(closed.problems).toEqual([]);
     });
     it('shows the open manual installment and an unclaimed customer', async () => {
         const db = getDb();
