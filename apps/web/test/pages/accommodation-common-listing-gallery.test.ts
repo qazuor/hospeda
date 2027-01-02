@@ -44,7 +44,7 @@ describe('the gallery of a common listing', () => {
 
         await expect(
             `${island?.getAttribute('props')?.replace(/,"data-astro-cid-\w+":\[0,true\]/g, '')}\n${stable(island?.innerHTML ?? 'no gallery')}\n`
-        ).toMatchFileSnapshot('./__snapshots__/accommodation-common-gallery.html');
+        ).toMatchFileSnapshot('./__snapshots__/accommodation-common-gallery.html.txt');
     });
 
     it('keeps the HTML of the photo page', async () => {
@@ -56,6 +56,6 @@ describe('the gallery of a common listing', () => {
 
         await expect(
             `${stable(document.querySelector('.fotos')?.outerHTML ?? 'no photos')}\n`
-        ).toMatchFileSnapshot('./__snapshots__/accommodation-common-photos.html');
+        ).toMatchFileSnapshot('./__snapshots__/accommodation-common-photos.html.txt');
     });
 });

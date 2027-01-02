@@ -16,7 +16,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ACCOMMODATION_EDITOR_REGISTRY } from '@/lib/editor/accommodation-editor-sections';
+import {
+    ACCOMMODATION_EDITOR_REGISTRY,
+    buildAccommodationEditorRegistry
+} from '@/lib/editor/accommodation-editor-sections';
 import type { EditorRegistry, EditorSaveModel } from '@/lib/editor/editor-registry';
 import { buildListingEditorRegistry } from '@/lib/editor/listing-editor-registry';
 
@@ -38,6 +41,7 @@ const ISLANDS: Readonly<Record<string, string>> = {
     CalendarSection: 'src/components/host/editor/CalendarSection.client.tsx',
     CalendarSectionGate: 'src/components/host/editor/CalendarSectionGate.client.tsx',
     PhotoSection: 'src/components/host/editor/PhotoSection.client.tsx',
+    CommonAreasSection: 'src/components/host/editor/units/CommonAreasSection.client.tsx',
     FaqSection: 'src/components/account/editor/FaqSection.client.tsx',
     AiQuestionsPanel: 'src/components/listing/ai-questions/AiQuestionsPanel.client.tsx',
     ExternalReputationSection: 'src/components/host/ExternalReputationSection.client.tsx',
@@ -63,7 +67,15 @@ const EDITORS: readonly {
 }[] = [
     {
         dir: 'src/pages/[lang]/mi-cuenta/propiedades/[id]/editar',
-        registries: [ACCOMMODATION_EDITOR_REGISTRY]
+        registries: [
+            ACCOMMODATION_EDITOR_REGISTRY,
+            // Its units and common areas are no section of a common listing (HOS-55).
+            buildAccommodationEditorRegistry({
+                sectionStates: {},
+                family: 'COMPLEX',
+                unitNoun: 'CABIN'
+            })
+        ]
     },
     {
         dir: 'src/pages/[lang]/mi-cuenta/comercio/[vertical]/[id]/editar',
@@ -102,12 +114,13 @@ const PAGES = EDITORS.flatMap(({ dir, registries }) =>
 );
 
 describe('editor save signal per page (HOS-2487, AC-3)', () => {
-    it('covers all 35 section pages', () => {
+    it('covers all 36 section pages', () => {
         // 31 + `reputacion` (HOS-3048: venue/experience external reputation).
         // 32 + `salidas` (HOS-1040: experience scheduled departures).
         // 34 = 33 + `reservas` (HOS-2275: venue table and VIP reservation capacity).
         // 35 = 34 + `cumpleanos` (HOS-2278: the venue birthday benefit).
-        expect(PAGES).toHaveLength(35);
+        // 36 = 35 + `areas-comunes` (HOS-4030: common areas of a complex or hotel).
+        expect(PAGES).toHaveLength(36);
     });
 
     it('the shell mounts the shared chip for auto and bar sections, preserving SSR', () => {
