@@ -152,7 +152,10 @@ describe('ProposalConversionPage', () => {
         open();
         await screen.findByLabelText('Nombre del cliente');
         await newCustomer('otro@example.com');
-        expect(await screen.findByText(DETACHED)).toBeVisible();
+        // It asks for something the panel offers, never to link from the proposal.
+        expect(await screen.findByText(DETACHED)).toHaveTextContent(
+            'volvé a elegir al cliente de la propuesta'
+        );
         await screen.findByText(/Partner sugerido/);
         await screen.findByRole('option', { name: 'Plan igual' });
         fireEvent.change(screen.getByLabelText('Elegí un plan'), {
@@ -177,8 +180,95 @@ describe('ProposalConversionPage', () => {
         await screen.findByLabelText('Nombre del cliente');
         await newCustomer('ANA@example.com');
         expect(screen.queryByText(DETACHED)).toBeNull();
-        await click(screen.getByRole('button', { name: /Agregar.*Alojamiento/ }));
         expect(await screen.findByText('Plan privado de esta línea')).toBeVisible();
+    });
+
+    const ana = { found: true, userId: USER, displayName: 'Ana P', claimed: true, available: true };
+    const OTHER = '88888888-8888-4888-8888-888888888888';
+    const search = async (email: string) => {
+        fireEvent.change(screen.getByLabelText('Buscá por correo o nombre'), {
+            target: { value: email }
+        });
+        await click(screen.getByRole('button', { name: 'Buscar' }));
+    };
+    const choose = async (email: string) => {
+        await search(email);
+        await click(screen.getByRole('button', { name: 'Usar la cuenta existente' }));
+    };
+    /** From the customer step to the offer, touching no term. */
+    const offerAsPrefilled = async () => {
+        await next();
+        expect(screen.queryByText(/Partner sugerido/)).toBeNull();
+        await next();
+        expect(screen.getByLabelText('Beneficio 1')).toHaveValue('Fotos profesionales');
+        await next();
+        await next();
+        await click(await screen.findByLabelText(/Revisé las condiciones/));
+        await click(screen.getByRole('button', { name: 'Ofrecer' }));
+    };
+    const TERMS = {
+        proposalId: PROPOSAL,
+        lines: [{ vertical: 'accommodation', planVersionId: PRIVATE_VERSION }],
+        items: ['Fotos profesionales'],
+        amountMinor: 150000,
+        cycle: 'annual',
+        paymentMethod: 'CARD'
+    };
+    const confirmPlan = async () => {
+        const asked = screen.queryByLabelText('El cliente pidió que creemos su cuenta.');
+        if (asked) fireEvent.click(asked);
+        await next();
+        await click(await screen.findByRole('button', { name: 'Crear y usar este plan' }));
+        await screen.findByText('El plan de esta línea ya está elegido.');
+        await click(screen.getByRole('button', { name: 'Anterior' }));
+    };
+
+    it.each([
+        ['the same account', false],
+        ['another person and then the original', true]
+    ])('should give every term back after choosing %s', async (_, throughAnother) => {
+        state.lookup = ana;
+        open();
+        await screen.findByText(/Cliente elegido/);
+        fireEvent.change(screen.getByLabelText('Nombre comercial'), {
+            target: { value: 'Del equipo' }
+        });
+        await confirmPlan();
+        if (throughAnother) {
+            state.lookup = { ...ana, userId: OTHER, displayName: 'Beto' };
+            await choose('beto@example.com');
+            expect(screen.getByText(DETACHED)).toBeVisible();
+            state.lookup = ana;
+        }
+        await choose('ana@example.com');
+        expect(screen.queryByText(DETACHED)).toBeNull();
+        expect(screen.queryByText(/Cambiaste el cliente/)).toBeNull();
+        expect(screen.getByLabelText('Nombre comercial')).toHaveValue('Del equipo');
+        await offerAsPrefilled();
+        expect(offered()).toMatchObject({
+            ...TERMS,
+            customer: { kind: 'EXISTING', userId: USER },
+            tradeName: 'Del equipo'
+        });
+    });
+
+    it('should give the terms back when the email of a new customer is put back', async () => {
+        open();
+        await screen.findByLabelText('Nombre del cliente');
+        await confirmPlan();
+        await newCustomer('otro@example.com');
+        expect(await screen.findByText(DETACHED)).toBeVisible();
+        await click(screen.getByRole('button', { name: 'Anterior' }));
+        await newCustomer('ana@example.com');
+        expect(screen.queryByText(DETACHED)).toBeNull();
+        expect(screen.queryByText(/Cambiaste el cliente/)).toBeNull();
+        await click(screen.getByRole('button', { name: 'Anterior' }));
+        await offerAsPrefilled();
+        expect(offered()).toMatchObject({
+            ...TERMS,
+            customer: { kind: 'NEW', email: 'ana@example.com' },
+            tradeName: 'Otro'
+        });
     });
 
     it('should say why a prefilled amount with cents cannot be sent, on arrival', async () => {

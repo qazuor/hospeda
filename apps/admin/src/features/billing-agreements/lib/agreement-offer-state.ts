@@ -2,7 +2,21 @@ import type {
     AdminAgreementDetailResponse,
     AdminAgreementEligibilityResponse
 } from '@repo/schemas';
+import { z } from 'zod';
 import { isApiError } from '@/lib/errors';
+
+const conflictSchema = z.object({
+    error: z.object({
+        reason: z.literal('AGREEMENT_CUSTOMER_EXISTS'),
+        details: z.object({ userId: z.string().uuid() })
+    })
+});
+
+/** The account an offer for a new customer was refused for, or `null` for any other body. */
+export function existingCustomerId(body: unknown): string | null {
+    const parsed = conflictSchema.safeParse(body);
+    return parsed.success ? parsed.data.error.details.userId : null;
+}
 
 /** Why an offer that was being replaced is no longer the one on the table. */
 export type AgreementOfferGone = 'activated' | 'expired' | 'withdrawn' | 'ended' | 'replaced';

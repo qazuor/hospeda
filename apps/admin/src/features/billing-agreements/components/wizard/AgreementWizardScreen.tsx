@@ -21,7 +21,7 @@ import type { AgreementOfferReplacement } from '../../hooks/useAgreementOfferRep
 import { agreementEligibilityQuery } from '../../hooks/useAgreements';
 import { customerIdentity, useProposalLink } from '../../hooks/useProposalLink';
 import { agreementErrorMessage } from '../../lib/agreement-error-message';
-import { replacementEligibility } from '../../lib/agreement-offer-state';
+import { existingCustomerId, replacementEligibility } from '../../lib/agreement-offer-state';
 import {
     type AgreementWizardDraft,
     agreementDraftToRequest,
@@ -39,13 +39,6 @@ import { OfferGoneNotice, ReplaceOfferHeader, ReplaceOutcomeNotice } from './Rep
 import { ReviewStep } from './ReviewStep';
 
 const STEPS = ['customerStep', 'linesStep', 'itemsStep', 'chargingStep', 'reviewStep'] as const;
-/** The same account or the same email: correcting a name is not another customer. */
-const conflictSchema = z.object({
-    error: z.object({
-        reason: z.literal('AGREEMENT_CUSTOMER_EXISTS'),
-        details: z.object({ userId: z.string().uuid() })
-    })
-});
 
 /** Entry data of a prefilled wizard; it is untrusted and parsed field by field. */
 interface AgreementWizardEntry {
@@ -138,7 +131,7 @@ function Wizard({
     const [notFound, setNotFound] = useState(false);
     const [found, setFound] = useState<string | null>(null);
     const [customerName, setCustomerName] = useState(initialCustomerName);
-    const proposal = useProposalLink({ customer: draft.customer });
+    const proposal = useProposalLink({ initial: draft });
     const [switchingCustomer, setSwitchingCustomer] = useState(false);
     const completed = useRef(false);
     const locked = useRef(false);
@@ -164,11 +157,18 @@ function Wizard({
         shownStep.current = step;
         heading.current?.focus();
     }, [step]);
-    const change = (patch: Partial<AgreementWizardDraft>) => {
+    const change = (
+        patch:
+            | Partial<AgreementWizardDraft>
+            | ((previous: AgreementWizardDraft) => Partial<AgreementWizardDraft>)
+    ) => {
         setDirty(true);
         setPreview(null);
         setConflict(null);
-        setDraft((previous) => ({ ...previous, ...patch }));
+        setDraft((previous) => ({
+            ...previous,
+            ...(typeof patch === 'function' ? patch(previous) : patch)
+        }));
     };
     const finish = (agreementId: string) => {
         completed.current = true;
@@ -191,8 +191,8 @@ function Wizard({
             setError(cause);
             // A replacement settles its own unknown outcomes: here it is always a refusal.
             if (replacement) return setPreview(null);
-            const parsed = isApiError(cause) ? conflictSchema.safeParse(cause.body) : null;
-            if (parsed?.success) setConflict(parsed.data.error.details.userId);
+            const existingId = isApiError(cause) ? existingCustomerId(cause.body) : null;
+            if (existingId) setConflict(existingId);
             else if (!isApiError(cause) || cause.status >= 500) setUncertain(true);
             // The reviewed answer is stale once the server refuses: ask for it again.
             else setPreview(null);
@@ -304,10 +304,21 @@ function Wizard({
                             })
                         }
                         onChange={(patch, current, name) => {
-                            const link =
-                                patch.customer === undefined
-                                    ? {}
-                                    : proposal.follow({ draft, next: patch.customer });
+                            const { link, restore } = proposal.follow({
+                                draft,
+                                patch,
+                                customerName
+                            });
+                            if (current !== undefined) setEligibility(current);
+                            if (restore) {
+                                change(restore.apply);
+                                setCustomerName(name ?? restore.customerName);
+                                setCustomerChanged(false);
+                                setTermsDiscarded(false);
+                                // The step reads the restored trade name and notes again.
+                                setCustomerRevision((value) => value + 1);
+                                return;
+                            }
                             if (
                                 patch.customer !== undefined &&
                                 customerIdentity(draft.customer) !== null &&
@@ -325,7 +336,6 @@ function Wizard({
                                     ...link
                                 });
                             } else change({ ...patch, ...link });
-                            if (current !== undefined) setEligibility(current);
                             if (name !== undefined) setCustomerName(name);
                         }}
                         onDirty={() => setDirty(true)}
@@ -417,7 +427,7 @@ function Wizard({
                                         customer: { kind: 'EXISTING', userId: conflict }
                                     });
                                     setEligibility(current);
-                                    proposal.adopt({ userId: conflict });
+                                    proposal.adopt({ draft, userId: conflict });
                                     setCustomerRevision((value) => value + 1);
                                     if (!draft.proposalId) {
                                         setCustomerChanged(true);
