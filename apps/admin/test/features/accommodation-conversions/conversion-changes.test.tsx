@@ -130,7 +130,7 @@ describe('loading the last version', () => {
 
     it.each([
         ['the conversion', /\/conversions\/[^/]+$/],
-        ['a listing', new RegExp(`/accommodations/${THIRD}$`)],
+        ['a listing', new RegExp(`${THIRD}$`)],
         ['the units of the target', /\/units$/]
     ])('keeps what was written when %s cannot be read, and tries again', async (_name, path) => {
         network.details = [existing()];
