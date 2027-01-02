@@ -138,8 +138,7 @@ describe('TEST:1704:17 CreatePlanDialog', () => {
             screen.getByRole('button', { name: es.planCatalogEditor.createPlan.submit })
         );
         const alert = await screen.findByRole('alert');
-        expect(alert).not.toBeEmptyDOMElement();
-        expect(alert).not.toHaveTextContent('Slug is taken');
+        expect(alert).toHaveTextContent('Ya existe un plan con ese identificador. Elegí otro.');
     });
 });
 

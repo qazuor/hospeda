@@ -124,6 +124,11 @@
         "stale": "Stale"
     },
     "entityType": {
+        "billing_option": "Plan prices",
+        "plan_catalog": "Plan catalog",
+        "host_trade_category": "Trade category",
+        "partner_type": "Partner type",
+        "manual": "Manual",
         "accommodation": "Accommodation",
         "destination": "Destination",
         "event": "Event",

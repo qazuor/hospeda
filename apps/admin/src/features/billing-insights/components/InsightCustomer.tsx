@@ -1,5 +1,6 @@
 import type { EntityRef as EntityRefValue } from '@repo/schemas';
 import { EntityRef, EntityRefText } from '@/components/entity-ref/EntityRef';
+import { isPseudonymizedEmail } from '@/features/users/utils/is-pseudonymized-email';
 import { useTranslations } from '@/hooks/use-translations';
 import type { TrialRow } from '../hooks/useTrials';
 
@@ -16,20 +17,32 @@ export function InsightCustomer({
     subscriptionId,
     stale
 }: {
-    readonly customer: Omit<TrialRow['customer'], 'email'> & { readonly email: string | null };
+    readonly customer: Omit<TrialRow['customer'], 'email' | 'internal'> & {
+        readonly email: string | null;
+    };
     readonly subscriptionId?: string;
     readonly stale: boolean;
 }) {
     const { t } = useTranslations();
+    // The stored data of a closed account are placeholders, not a name.
+    const closed = isPseudonymizedEmail({ email: customer.email });
+    const deleted = customer.deleted || closed;
+    const known = closed
+        ? null
+        : (insightLabel(customer.displayName) ?? insightLabel(customer.email));
+    const nameOf = () => {
+        if (!deleted) return known ?? t('admin-billing.insights.noData');
+        if (!subscriptionId) return known;
+        return known
+            ? t('admin-common.entityRef.types.user.deleted', { name: known })
+            : t('admin-common.entityRef.types.user.deletedUnnamed');
+    };
     const entity: EntityRefValue = {
         type: subscriptionId ? 'subscription' : 'user',
         id: subscriptionId ?? customer.id,
-        // A deleted account does not delete its subscription: that link stays.
-        status: customer.deleted && !subscriptionId ? 'deleted' : 'ok',
-        name:
-            insightLabel(customer.displayName) ??
-            insightLabel(customer.email) ??
-            t('admin-billing.insights.noData'),
+        // A deleted account does not delete its subscription: the link stays and the name says it.
+        status: deleted && !subscriptionId ? 'deleted' : 'ok',
+        name: nameOf(),
         context: []
     };
     return stale ? <EntityRefText entity={entity} /> : <EntityRef entity={entity} />;

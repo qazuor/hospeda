@@ -89,7 +89,11 @@ export function CreatePlanDialog({
             return translateRefusalReason({
                 error: error,
                 t,
-                fallback: tr(`${root}errors.generic`)
+                fallback: tr(
+                    isApiError(error) && error.status === 409
+                        ? `${root}errors.slugTaken`
+                        : `${root}errors.generic`
+                )
             });
         }
     });

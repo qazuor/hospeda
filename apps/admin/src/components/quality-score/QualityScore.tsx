@@ -291,7 +291,7 @@ function SignalRow({ signal, variant, actionLabel, onNavigate }: SignalRowProps)
                         variant === 'premium' ? 'text-muted-foreground' : 'text-foreground'
                     )}
                 >
-                    {t(signal.labelKey)}
+                    {t(signal.labelKey, signal.labelParams)}
                 </p>
                 {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
             </div>

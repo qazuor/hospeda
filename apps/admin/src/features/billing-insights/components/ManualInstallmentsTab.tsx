@@ -105,8 +105,7 @@ export function ManualInstallmentsTab({
                                         <InsightCustomer
                                             customer={{
                                                 ...row.customer,
-                                                deleted: false,
-                                                internal: row.internal
+                                                deleted: false
                                             }}
                                             stale={stale}
                                         />

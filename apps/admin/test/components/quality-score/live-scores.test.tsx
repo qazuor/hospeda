@@ -15,6 +15,9 @@ vi.mock('@/features/billing/use-effective-set', () => ({
     useEffectiveSet: () => ({ has, isLoading: false })
 }));
 
+// The real texts: a parameter that is not filled in only shows there.
+vi.unmock('@/hooks/use-translations');
+
 const score = () =>
     Number.parseInt(screen.getByTestId('quality-score-trigger').textContent ?? '', 10);
 
@@ -37,4 +40,10 @@ it.each(widgets)('the %s score follows the summary', (_name, Score, asksPlan) =>
     fireEvent.change(summary, { target: { value: '' } });
     expect(score()).toBe(before);
     expect(has.mock.calls.length > 0).toBe(asksPlan);
+});
+
+it.each(widgets)('the %s score says how many photos it asks for (HOS-4624)', (_name, Score) => {
+    renderQualityScore({ score: <Score /> });
+    fireEvent.click(screen.getByTestId('quality-score-trigger'));
+    expect(screen.getByText(/Al menos \d+ fotos en la galería/)).toBeInTheDocument();
 });

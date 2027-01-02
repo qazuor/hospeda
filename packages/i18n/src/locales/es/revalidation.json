@@ -124,6 +124,11 @@
         "stale": "Desactualizado"
     },
     "entityType": {
+        "billing_option": "Precios de un plan",
+        "plan_catalog": "Catálogo de planes",
+        "host_trade_category": "Rubro de oficios",
+        "partner_type": "Tipo de aliado",
+        "manual": "Manual",
         "accommodation": "Alojamiento",
         "destination": "Destino",
         "event": "Evento",
