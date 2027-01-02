@@ -356,7 +356,7 @@ describe('opening a saved plan', () => {
         const own = first?.sourceListingId as string;
         const written = {
             ...proposalToExisting(),
-            groups: [{ ...first, price: 4_000_000 }, ...others]
+            groups: [{ ...first, priceMinor: 4_000_000 }, ...others]
         };
         const base = { ...input, facts: now, existingGroupIds: new Set<string>() };
         const draft = moveListing({
@@ -367,7 +367,7 @@ describe('opening a saved plan', () => {
         });
         const refitted = refitPlan({ ...base, before: now, draft });
         const group = refitted?.draft.plan.groups.find((one) => one.sourceListingId === own);
-        expect(group?.price).toBe(4_000_000);
+        expect(group?.priceMinor).toBe(4_000_000);
     });
 
     it('does not adjust a plan on the screen to other listings', () => {
