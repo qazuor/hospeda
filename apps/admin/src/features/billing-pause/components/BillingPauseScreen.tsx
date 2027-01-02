@@ -1,6 +1,7 @@
 import { AdminSubscriptionPauseParamsSchema, PermissionEnum } from '@repo/schemas';
 import { useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { subscriptionSubjectName } from '@/components/entity-ref/subscription-subject';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -35,8 +36,7 @@ export function BillingPauseScreen({ subscriptionId }: BillingPauseScreenProps) 
     );
     const [failure, setFailure] = useState<string | null>(null);
     const data = preview.data;
-    const customer =
-        data?.subject?.displayName || data?.subject?.email || data?.subject?.id || subscriptionId;
+    const customer = subscriptionSubjectName({ subject: data?.subject, t });
     const plan = data?.currentPlan?.planName ?? '—';
     const resuming = data?.status === 'PAUSED' && data.openPause?.reason === 'CUSTOMER_REQUEST';
     const date = (iso: string) => formatCancellationDate({ iso, locale });

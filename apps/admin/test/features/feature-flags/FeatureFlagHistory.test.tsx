@@ -3,16 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { loadUsersByIds } from '@/components/entity-form/fields/entity-selects/utils/user-api.utils';
 import { DeleteFeatureFlagDialog } from '@/features/feature-flags/components/DeleteFeatureFlagDialog';
 import { FeatureFlagHistory } from '@/features/feature-flags/components/FeatureFlagHistory';
 import { adminFetch } from '@/lib/api/admin-fetch';
 
 vi.unmock('@/hooks/use-translations');
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 vi.mock('@/lib/api/admin-fetch', () => ({ adminFetch: vi.fn() }));
-vi.mock('@/components/entity-form/fields/entity-selects/utils/user-api.utils', () => ({
-    loadUsersByIds: vi.fn()
-}));
 
 const id = '10000000-0000-4000-8000-000000000001';
 const actor = '10000000-0000-4000-8000-000000000002';
@@ -29,8 +26,7 @@ const show = (element: ReactNode) =>
 
 beforeEach(() => vi.mocked(adminFetch).mockReset());
 
-it('shows Spanish actions, Argentina time, actor name or ID, reason and no stored values', async () => {
-    vi.mocked(loadUsersByIds).mockResolvedValue([{ value: actor, label: 'Ana' }]);
+it('shows Spanish actions, Argentina time, actor name or why there is none, reason and no stored values', async () => {
     vi.mocked(adminFetch).mockResolvedValueOnce(
         Response.json({
             success: true,
@@ -63,13 +59,26 @@ it('shows Spanish actions, Argentina time, actor name or ID, reason and no store
             ]
         })
     );
+    vi.mocked(adminFetch).mockResolvedValueOnce(
+        Response.json({
+            success: true,
+            data: {
+                refs: [
+                    { type: 'user', id: actor, status: 'ok', name: 'Ana', context: [] },
+                    { type: 'user', id: oldActor, status: 'missing', name: null, context: [] }
+                ]
+            }
+        })
+    );
     show(<FeatureFlagHistory id={id} />);
     expect(await screen.findByText('Cambió: descripción, roles')).toBeInTheDocument();
     expect(screen.getByText('Cambió la función')).toBeInTheDocument();
     expect(screen.getByText('La cortó')).toBeInTheDocument();
     expect(screen.getByText('Prueba')).toBeInTheDocument();
     expect(await screen.findAllByText(/Ana/)).toHaveLength(2);
-    expect(screen.getByText(new RegExp(oldActor))).toHaveTextContent(oldActor);
+    expect(screen.getByText('Persona que ya no existe')).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(oldActor))).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(actor))).not.toBeInTheDocument();
     expect(screen.getAllByText(/31\/0?8\/26.*23:23/)).toHaveLength(3);
     expect(screen.queryByText('HIDDEN')).not.toBeInTheDocument();
 });

@@ -21,6 +21,7 @@ import { createUserModerationTagsColumns } from './user-moderation-tags.columns'
 const UserTagWithOwnerSchema = TagSchema.extend({
     ownerDisplayName: z.string().nullish(),
     ownerEmail: z.string().nullish(),
+    ownerDeleted: z.boolean().optional(),
     // HOS-296: the API emits the owner's FULL role set, not one scalar.
     ownerRoles: z.array(z.string()).optional(),
     usageCount: z.number().int().min(0).optional()

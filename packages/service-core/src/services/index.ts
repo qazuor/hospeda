@@ -455,7 +455,10 @@ export * from './destinationReview/destinationReview.service';
 export type { DestinationReviewHookState } from './destinationReview/destinationReview.types';
 export * from './direct-email';
 // The admin reference of a subscription, by person and plan (HOS-4573)
-export { buildSubscriptionEntityRef } from './entity-ref/subscription-entity-ref.js';
+export {
+    buildSubscriptionEntityRef,
+    describeEntityRefPerson
+} from './entity-ref/subscription-entity-ref.js';
 export * from './entityComment/entityComment.service';
 export * from './entityInteraction/index.js';
 export * from './entityView/index.js';

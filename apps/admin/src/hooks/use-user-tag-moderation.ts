@@ -17,6 +17,8 @@ export const userTagModerationQueryKeys = {
 export interface UserTagWithOwner extends Tag {
     readonly ownerDisplayName?: string | null;
     readonly ownerEmail?: string | null;
+    /** The owner's account was closed or deleted. */
+    readonly ownerDeleted?: boolean;
     /**
      * Every role the tag's owner holds (HOS-296).
      *

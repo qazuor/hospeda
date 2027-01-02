@@ -94,7 +94,10 @@
             "failed": "Fallida",
             "timeout": "Tiempo agotado"
         },
-        "mode": { "scheduled": "Programada", "manual": "Manual" }
+        "mode": {
+            "scheduled": "Programada",
+            "manual": "Manual"
+        }
     },
     "calendarConnections": {
         "activeOnly": "Solo conexiones activas",
@@ -111,7 +114,11 @@
             "reason": "Motivo",
             "action": "Acción"
         },
-        "status": { "error": "Con error", "ok": "Sincronizado", "pending": "Pendiente" },
+        "status": {
+            "error": "Con error",
+            "ok": "Sincronizado",
+            "pending": "Pendiente"
+        },
         "providers": {
             "manual": "Manual",
             "google": "Google Calendar",
@@ -1362,7 +1369,8 @@
                     "listingCreated": "Creó su publicación",
                     "partnerClaimed": "Reclamó la titularidad del perfil de aliado",
                     "seed": "Carga inicial de datos"
-                }
+                },
+                "viewActor": "Ver la cuenta de quien lo hizo"
             },
             "permissions": {
                 "currentRole": "Rol Actual",
@@ -1755,7 +1763,12 @@
                 "cancel": "Cancelar",
                 "saveError": "No se pudo guardar el cambio. El modo mostrado es el último confirmado.",
                 "readError": "No se pudo leer el modo actual.",
-                "retry": "Reintentar"
+                "retry": "Reintentar",
+                "authorLoading": "cargando el nombre…",
+                "authorMissing": "una cuenta que ya no existe",
+                "authorForbidden": "una persona (sin permiso para verla)",
+                "authorError": "una persona (no pudimos cargar el nombre)",
+                "authorUnnamed": "una persona sin nombre"
             },
             "sessionRecording": {
                 "title": "Grabaciones de sesión y mapas de calor",
@@ -2873,7 +2886,11 @@
     },
     "sentryIssues": {
         "title": "Errores",
-        "apps": { "api": "API", "web": "Web", "admin": "Panel" },
+        "apps": {
+            "api": "API",
+            "web": "Web",
+            "admin": "Panel"
+        },
         "noData": "Sin datos",
         "lastGood": "Datos de las {time}.",
         "empty": "No hay problemas abiertos",
@@ -3118,7 +3135,8 @@
         "owner": "Dueño: {{name}}",
         "uploader": "La cargó: {{name}}",
         "selfApprovalWarning": "La cargaste vos",
-        "galleryLink": "Revisar fotos pendientes"
+        "galleryLink": "Revisar fotos pendientes",
+        "uploaderLabel": "La cargó:"
     },
     "videoQueue": {
         "title": "Videos pendientes",

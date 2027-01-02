@@ -18,7 +18,9 @@ export const SubscriptionReadSchema = z.object({
         .object({
             id: z.string().uuid(),
             displayName: z.string().optional(),
-            email: z.email().optional()
+            email: z.email().optional(),
+            /** The account was closed or deleted. */
+            deleted: z.boolean().optional()
         })
         .optional(),
     currentPlan: z

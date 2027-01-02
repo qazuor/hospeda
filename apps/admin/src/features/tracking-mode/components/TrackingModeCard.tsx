@@ -1,6 +1,7 @@
 import es from '@repo/i18n/locales/es/admin-pages.json';
 import { LoaderIcon } from '@repo/icons';
 import { PermissionEnum, type TrackingMode } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import {
     AlertDialog,
@@ -18,12 +19,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useUserQuery } from '@/features/users/hooks/useUserQuery';
 import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platform-setting';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { isApiError } from '@/lib/errors';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 type CopyKey = keyof typeof es.systemSettings.critical.trackingMode;
 
 /**
- * Picks a printable name out of an admin user record. Falls back to `null` so
- * the caller can show the id instead of nothing.
+ * Picks a printable name out of an admin user record, or `null` when it has none.
  */
 function userLabel(user: Record<string, unknown> | undefined): string | null {
     if (!user) return null;
@@ -60,8 +62,19 @@ function TrackingModeCardBody() {
     const mode: TrackingMode = row?.value.mode ?? 'consent';
     const target: TrackingMode = mode === 'all' ? 'consent' : 'all';
     const author = useUserQuery(row?.updatedBy ?? '', { enabled: row !== null });
-    const authorName = userLabel(author.data) ?? row?.updatedBy ?? '';
-    const lastChanged = row
+    const name = userLabel(author.data);
+    // Why there is no name, when there is none. A failed read never says the account is gone.
+    const status = isApiError(author.error) ? author.error.status : undefined;
+    const noName = author.isPending
+        ? translate('authorLoading')
+        : status === 404
+          ? translate('authorMissing')
+          : status === 403
+            ? translate('authorForbidden')
+            : author.isError
+              ? translate('authorError')
+              : translate('authorUnnamed');
+    const [beforeAuthor = '', afterAuthor = ''] = row
         ? translate('lastChanged')
               .replace(
                   '{{date}}',
@@ -70,8 +83,8 @@ function TrackingModeCardBody() {
                       timeStyle: 'short'
                   }).format(new Date(row.updatedAt))
               )
-              .replace('{{user}}', authorName)
-        : translate('neverChanged');
+              .split('{{user}}')
+        : [translate('neverChanged')];
     const actionLabel = translate(target === 'all' ? 'switchToAll' : 'switchToConsent');
 
     return (
@@ -109,8 +122,32 @@ function TrackingModeCardBody() {
                             className="text-muted-foreground text-sm"
                             data-testid="tracking-mode-last-changed"
                         >
-                            {lastChanged}
+                            {beforeAuthor}
+                            {row ? (
+                                name ? (
+                                    <Link
+                                        to={ADMIN_ROUTES.users.detail}
+                                        params={{ id: row.updatedBy ?? '' }}
+                                        className="underline"
+                                    >
+                                        {name}
+                                    </Link>
+                                ) : (
+                                    noName
+                                )
+                            ) : null}
+                            {afterAuthor}
                         </span>
+                        {author.isError && status !== 404 && status !== 403 ? (
+                            <Button
+                                type="button"
+                                variant="link"
+                                size="sm"
+                                onClick={() => void author.refetch()}
+                            >
+                                {translate('retry')}
+                            </Button>
+                        ) : null}
                     </div>
                 )}
                 <ul className="list-disc space-y-1 pl-5 text-muted-foreground text-sm">

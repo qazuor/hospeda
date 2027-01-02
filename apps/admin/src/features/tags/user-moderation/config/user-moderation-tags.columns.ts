@@ -1,7 +1,12 @@
-import { LifecycleStatusEnum, PermissionEnum } from '@repo/schemas';
+import {
+    type EntityRef as EntityRefValue,
+    LifecycleStatusEnum,
+    PermissionEnum
+} from '@repo/schemas';
 import { createElement } from 'react';
 import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import type { UserTagWithOwner } from '@/hooks/use-user-tag-moderation';
 import { useDeleteAnyUserTag } from '@/hooks/use-user-tag-moderation';
@@ -33,6 +38,26 @@ const LIFECYCLE_BADGE_OPTIONS = [
 ] as const;
 
 /**
+ * The tag's owner as a reference. The list answers no name and no email only when the account
+ * is gone: removed for good, or closed and stripped of its data.
+ */
+function ownerRefOf(row: UserTagWithOwner, id: string): EntityRefValue {
+    const identity = { type: 'user', id } as const;
+    const name = row.ownerDisplayName || row.ownerEmail || null;
+    if (row.ownerDeleted) return { ...identity, status: 'deleted', name, context: [] };
+    if (!name) return { ...identity, status: 'missing', name: null, context: [] };
+    return {
+        ...identity,
+        status: 'ok',
+        name,
+        context:
+            row.ownerEmail && row.ownerEmail !== name
+                ? [{ kind: 'text', value: row.ownerEmail }]
+                : []
+    };
+}
+
+/**
  * Owner cell component for user-moderation tags.
  *
  * Renders a compact multi-line cell: display name (bold), role (muted), email (muted).
@@ -47,16 +72,11 @@ function OwnerCell({ row }: { readonly row: UserTagWithOwner }) {
     return createElement(
         'div',
         { className: 'flex flex-col gap-0.5' },
-        createElement(
-            'span',
-            { className: 'font-medium' },
-            row.ownerDisplayName ?? row.ownerId ?? '—'
-        ),
+        row.ownerId
+            ? createElement(EntityRef, { entity: ownerRefOf(row, row.ownerId) })
+            : createElement('span', null, '—'),
         ownerRoles
             ? createElement('span', { className: 'text-muted-foreground text-xs' }, ownerRoles)
-            : null,
-        row.ownerEmail
-            ? createElement('span', { className: 'text-muted-foreground text-xs' }, row.ownerEmail)
             : null
     );
 }
