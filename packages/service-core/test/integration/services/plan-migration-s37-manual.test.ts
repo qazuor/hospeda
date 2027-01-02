@@ -18,6 +18,7 @@ import {
     planMigrationNoticeDedupKey
 } from '../../../src/services/billing/plan-migration/plan-migration-notice.js';
 import { runPlanMigrationS37ForRow } from '../../../src/services/billing/plan-migration/plan-migration-s37.service.js';
+import { applyDueScheduledChanges } from '../../../src/services/billing/subscription/apply-due-scheduled-changes.service.js';
 import { createScheduledChangeApplier } from '../../../src/services/billing/subscription/apply-scheduled-change.service.js';
 import { openDueManualInstallments } from '../../../src/services/billing/subscription/open-manual-installment.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
@@ -295,3 +296,27 @@ async function createRecipient() {
     trackS37Recipient(row.id);
     return row;
 }
+
+describe('HOS-55 a bulk plan migration tells the verticals (U4.7)', () => {
+    it('emits the coverage notice when the queued change is applied, not when it is queued', async () => {
+        const caseRow = await createS37MigrationCase({ paymentMethod: 'MANUAL' });
+        await run(caseRow);
+        const emitCoverageChanged = vi.fn(async () => {});
+        const apply = (now: Date) =>
+            applyDueScheduledChanges(
+                { limit: 100 },
+                { clock: { now: () => now }, coverageNotices: { emitCoverageChanged } }
+            );
+
+        await apply(S37_DAY);
+        expect(emitCoverageChanged).not.toHaveBeenCalled();
+
+        await apply(S37_NEXT_CHARGE_AT);
+        expect((await anchor(caseRow.subscriptionId))?.planVersionId).toBe(
+            caseRow.targetPlanVersionId
+        );
+        expect(emitCoverageChanged).toHaveBeenCalledWith(
+            expect.objectContaining({ userId: caseRow.userId, change: 'CHANGED' })
+        );
+    });
+});

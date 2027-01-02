@@ -461,7 +461,8 @@
             "contact": "Contact",
             "offers": "What it offers",
             "labelVenue": "Venue sections",
-            "labelExperience": "Experience sections"
+            "labelExperience": "Experience sections",
+            "units": "Units"
         },
         "listingContact": {
             "bar": {
@@ -549,7 +550,8 @@
                 "perDay": "/day",
                 "perHour": "/hour",
                 "perPerson": "/person",
-                "perGroup": "/group"
+                "perGroup": "/group",
+                "perBed": "per bed"
             },
             "social": {
                 "website": "Website",
@@ -1294,7 +1296,20 @@
             "perBedAndNight": "per bed, per night",
             "consultAbout": "Inquire about {{name}}",
             "amenities": "Amenities of {{name}}",
-            "photoAlt": "Photo of {{name}}"
+            "photoAlt": "Photo of {{name}}",
+            "viewPhotos": "See its photos",
+            "viewPhotosOf": "See its photos: {{name}}"
+        },
+        "gallery": {
+            "label": "Show photos of",
+            "all": "All",
+            "photos_one": "{{count}} photo",
+            "photos_other": "{{count}} photos",
+            "place": {
+                "complex": "The complex",
+                "hotel": "The hotel",
+                "hostel": "The hostel"
+            }
         },
         "bed": {
             "SINGLE": {
@@ -1417,6 +1432,34 @@
             "included": "Included",
             "paidExtra": "Extra cost",
             "schedule": "Hours:"
+        },
+        "page": {
+            "forSizes_one": "for {{sizes}} person",
+            "forSizes_other": "for {{sizes}} people",
+            "location": {
+                "complex": "On the same grounds",
+                "hotel": "In the hotel",
+                "hostel": "In the hostel"
+            },
+            "inDormCount_one": "In {{count}} dorm",
+            "inDormCount_other": "In {{count}} dorms",
+            "privateCount": {
+                "feminine_one": "{{count}} private",
+                "feminine_other": "{{count}} private",
+                "masculine_one": "{{count}} private",
+                "masculine_other": "{{count}} private"
+            },
+            "receptionHours": "24 hours",
+            "reception": "Reception",
+            "receptionCompact": "24-hour reception",
+            "bedPriceNote": "Dorm prices are per bed",
+            "tabBedsAndUnits": "Beds and {{nouns}}",
+            "tabBeds": "Beds",
+            "wholePlace": {
+                "complex": "Throughout the complex",
+                "hotel": "Throughout the hotel",
+                "hostel": "Throughout the hostel"
+            }
         }
     }
 }

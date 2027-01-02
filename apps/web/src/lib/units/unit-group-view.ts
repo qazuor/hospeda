@@ -55,6 +55,8 @@ export interface UnitGroupCardView {
     readonly name: OwnerText;
     readonly description: OwnerText | null;
     readonly cover: UnitCoverView | null;
+    /** "See its photos", only for a group that has them. */
+    readonly photos: { readonly label: string; readonly ariaLabel: string } | null;
     /** "Dormi de 6 camas" or "Habitación completa", where both are on offer. */
     readonly kindLabel: string | null;
     /** "Hay 6 iguales, 2 dormitorios". */
@@ -97,7 +99,7 @@ interface ViewContext extends Translations {
 }
 
 /** "habitación completa" to "Habitación completa". */
-function capitalize(text: string): string {
+export function capitalize(text: string): string {
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -105,7 +107,7 @@ function capitalize(text: string): string {
  * An owner text in the page's language when it is translated, else in Spanish, the language it was
  * written in. It never shows a third language: the plain field is always there.
  */
-function resolveOwnerText({
+export function resolveOwnerText({
     text,
     i18n,
     locale
@@ -236,6 +238,7 @@ function buildCard({
         text: group.name
     };
     const { bedroomsLabel, ...sale } = describeSale({ group, context });
+    const cover = resolveCover({ photos: group.photos, name: name.text, t });
     return {
         id: group.id,
         saleMode: group.saleMode,
@@ -245,7 +248,13 @@ function buildCard({
             i18n: group.descriptionI18n,
             locale
         }),
-        cover: resolveCover({ photos: group.photos, name: name.text, t }),
+        cover,
+        photos: cover
+            ? {
+                  label: t(`${ROOT}.card.viewPhotos`),
+                  ariaLabel: t(`${ROOT}.card.viewPhotosOf`, undefined, { name: name.text })
+              }
+            : null,
         ...sale,
         countLabel: [
             tPlural(`${ROOT}.card.identical`, group.operativeCount),
@@ -261,8 +270,16 @@ function buildCard({
     };
 }
 
+/** Adds up the beds of the given dorms. A dorm without a capacity counts none. */
+export function countDormBeds(dorms: readonly PublicUnitGroup[]): number {
+    return dorms.reduce(
+        (total, { capacity, operativeCount }) => total + (capacity ?? 0) * operativeCount,
+        0
+    );
+}
+
 /** Adds up the units of the given groups. */
-function countUnits(groups: readonly PublicUnitGroup[]): number {
+export function countUnits(groups: readonly PublicUnitGroup[]): number {
     return groups.reduce((total, { operativeCount }) => total + operativeCount, 0);
 }
 
@@ -311,12 +328,29 @@ function describeSummary({
             ? t(`${ROOT}.samePlace.${noun.gender}`, undefined, { units: list })
             : `${list}.`;
     }
-    const beds = dorms.reduce(
-        (total, { capacity, operativeCount }) => total + (capacity ?? 0) * operativeCount,
-        0
-    );
-    const privateUnits = countUnits(whole);
-    const parts = [
+    const parts = describeDormsAndPrivates({ unitGroups, noun, tPlural });
+    return parts.length > 0 ? `${joinList({ items: parts, locale })}.` : '';
+}
+
+/**
+ * "10 beds in dorms" and "3 private rooms", as two separate texts: beds and rooms are never added
+ * up. A part with nothing to count is left out.
+ *
+ * @param input.unitGroups - The public groups of a place that sells dorm beds.
+ * @param input.noun - The owner's word for the units.
+ */
+export function describeDormsAndPrivates({
+    unitGroups,
+    noun,
+    tPlural
+}: Pick<Translations, 'tPlural'> & {
+    readonly unitGroups: readonly PublicUnitGroup[];
+    readonly noun: UnitNounWord;
+}): readonly string[] {
+    const dorms = unitGroups.filter(({ saleMode }) => saleMode === 'BED');
+    const beds = countDormBeds(dorms);
+    const privateUnits = countUnits(unitGroups.filter(({ saleMode }) => saleMode === 'UNIT'));
+    return [
         ...(beds > 0
             ? [
                   tPlural(`${ROOT}.inDorms`, countUnits(dorms), {
@@ -332,7 +366,6 @@ function describeSummary({
               ]
             : [])
     ];
-    return parts.length > 0 ? `${joinList({ items: parts, locale })}.` : '';
 }
 
 /**

@@ -266,12 +266,13 @@ export const APPLY_CONVERSION_STEPS: readonly ApplyConversionStep[] = [
     { name: 'publish', run: publishConvertedUnits },
     {
         name: 'recompute',
-        run: ({ tx, conversion }) =>
-            recomputeUnitDerivedFields({
+        run: async ({ tx, conversion }) => {
+            await recomputeUnitDerivedFields({
                 accommodationId: conversion.targetAccommodationId,
                 cause: 'COMPOSITION',
                 tx
-            })
+            });
+        }
     },
     { name: 'alerts', run: moveAlerts },
     { name: 'finish', run: finish }

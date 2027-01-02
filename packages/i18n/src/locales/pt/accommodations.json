@@ -461,7 +461,8 @@
             "contact": "Contato",
             "offers": "O que oferece",
             "labelVenue": "Seções do estabelecimento",
-            "labelExperience": "Seções da experiência"
+            "labelExperience": "Seções da experiência",
+            "units": "Unidades"
         },
         "listingContact": {
             "bar": {
@@ -549,7 +550,8 @@
                 "perDay": "/dia",
                 "perHour": "/hora",
                 "perPerson": "/pessoa",
-                "perGroup": "/grupo"
+                "perGroup": "/grupo",
+                "perBed": "por cama"
             },
             "social": {
                 "website": "Site",
@@ -1294,7 +1296,20 @@
             "perBedAndNight": "por cama e por noite",
             "consultAbout": "Enviar consulta sobre {{name}}",
             "amenities": "Comodidades de {{name}}",
-            "photoAlt": "Foto de {{name}}"
+            "photoAlt": "Foto de {{name}}",
+            "viewPhotos": "Ver as fotos",
+            "viewPhotosOf": "Ver as fotos: {{name}}"
+        },
+        "gallery": {
+            "label": "Mostrar fotos de",
+            "all": "Todas",
+            "photos_one": "{{count}} foto",
+            "photos_other": "{{count}} fotos",
+            "place": {
+                "complex": "O complexo",
+                "hotel": "O hotel",
+                "hostel": "O hostel"
+            }
         },
         "bed": {
             "SINGLE": {
@@ -1417,6 +1432,34 @@
             "included": "Incluída",
             "paidExtra": "Com custo",
             "schedule": "Horário:"
+        },
+        "page": {
+            "forSizes_one": "para {{sizes}} pessoa",
+            "forSizes_other": "para {{sizes}} pessoas",
+            "location": {
+                "complex": "No mesmo terreno",
+                "hotel": "No hotel",
+                "hostel": "No hostel"
+            },
+            "inDormCount_one": "Em {{count}} dormitório compartilhado",
+            "inDormCount_other": "Em {{count}} dormitórios compartilhados",
+            "privateCount": {
+                "feminine_one": "{{count}} privativa",
+                "feminine_other": "{{count}} privativas",
+                "masculine_one": "{{count}} privativo",
+                "masculine_other": "{{count}} privativos"
+            },
+            "receptionHours": "24 horas",
+            "reception": "Recepção",
+            "receptionCompact": "recepção 24 horas",
+            "bedPriceNote": "Nos dormitórios compartilhados o preço é por cama",
+            "tabBedsAndUnits": "Camas e {{nouns}}",
+            "tabBeds": "Camas",
+            "wholePlace": {
+                "complex": "Em todo o complexo",
+                "hotel": "Em todo o hotel",
+                "hostel": "Em todo o hostel"
+            }
         }
     }
 }

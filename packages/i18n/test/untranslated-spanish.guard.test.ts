@@ -71,6 +71,10 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Nota: ['pt'],
     // HOS-4485 editor section of a complex: same word in Brazilian Portuguese.
     Unidades: ['pt'],
+    // HOS-4030 common areas: a loanword, and two phrases spelled the same in Brazilian Portuguese.
+    Spa: ['en', 'pt'],
+    'Sala de estar': ['pt'],
+    'Foto {{number}}': ['pt'],
     // HOS-3217 public stats page and its admin screen: same spelling in Brazilian Portuguese.
     Métrica: ['pt'],
     // Listing page heading: «Sobre» is the same word in Brazilian Portuguese.
@@ -379,7 +383,13 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     '{{count}} cama queen': ['pt'],
     '{{count}} camas queen': ['pt'],
     '{{count}} cama king': ['pt'],
-    '{{count}} camas king': ['pt']
+    '{{count}} camas king': ['pt'],
+    // HOS-55 reception pill: Portuguese writes the hours the same way.
+    '24 horas': ['pt'],
+    // HOS-55 photo chips: Portuguese writes them the same way.
+    'Mostrar fotos de': ['pt'],
+    '{{count}} foto': ['pt'],
+    '{{count}} fotos': ['pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */

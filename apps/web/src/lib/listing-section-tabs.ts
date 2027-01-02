@@ -5,7 +5,7 @@ import { z } from 'zod';
  *
  * The order follows the 13 canonical slots of `listing-detail-order.ts`
  * (HOS-2579 §6.2): photos (slot 1), booking (2, venue only), details (3),
- * amenities (4, «Lo que ofrece» on a venue, which also holds menu and events),
+ * units (the cards that close slot 3 on a complex or hotel, HOS-55), amenities (4, «Lo que ofrece» on a venue, which also holds menu and events),
  * hours (5), location (7), reviews (8), host (9) and
  * contact (10).
  */
@@ -13,6 +13,7 @@ export const LISTING_SECTION_KEYS = [
     'photos',
     'booking',
     'details',
+    'units',
     'amenities',
     'menu',
     'events',
@@ -34,7 +35,7 @@ export const listingSectionKeySchema = z.enum(LISTING_SECTION_KEYS);
  *
  * These are aliases of the slot wrapper ids (`LISTING_DETAIL_SLOT_IDS`):
  * `hours`, `location`, `reviews`, `host` and `contact` ARE the slot wrapper
- * ids; `photos` sits on the gallery inside slot 1, `details` inside slot 3 and
+ * ids; `photos` sits on the gallery inside slot 1, `details` and `units` inside slot 3 and
  * `amenities` inside slot 4 (HOS-2579 §6.1.2).
  */
 export const LISTING_SECTION_IDS: Readonly<Record<ListingSectionKey, string>> = {
@@ -42,6 +43,8 @@ export const LISTING_SECTION_IDS: Readonly<Record<ListingSectionKey, string>> = 
     // Not `reservar-cumple`: that hash opens the birthday form on its own.
     booking: 'listing-booking',
     details: 'listing-details',
+    // The search results already land here (`#unidades`).
+    units: 'unidades',
     amenities: 'listing-amenities',
     menu: 'venue-menu',
     events: 'venue-venue-events',
@@ -83,6 +86,8 @@ export interface ListingSectionTab {
      * tab is hidden on desktop instead of pointing at an element that is not shown.
      */
     readonly hideOnDesktop: boolean;
+    /** A label the server wrote, for a tab whose word depends on the listing. */
+    readonly label?: string;
 }
 
 /**
@@ -91,18 +96,22 @@ export interface ListingSectionTab {
  *
  * @param input.present - Which sections the page renders.
  * @param input.hideOnDesktop - Sections whose anchor is only visible in the narrow layout.
+ * @param input.labels - Server-written labels, only for the tabs that need one.
  * @returns The ordered tabs.
  */
 export function buildListingSectionTabs({
     present,
-    hideOnDesktop = []
+    hideOnDesktop = [],
+    labels = {}
 }: {
     readonly present: Readonly<Partial<Record<ListingSectionKey, boolean>>>;
     readonly hideOnDesktop?: readonly ListingSectionKey[];
+    readonly labels?: Readonly<Partial<Record<ListingSectionKey, string>>>;
 }): readonly ListingSectionTab[] {
     return LISTING_SECTION_KEYS.filter((key) => present[key] === true).map((key) => ({
         key,
         id: LISTING_SECTION_IDS[key],
-        hideOnDesktop: hideOnDesktop.includes(key)
+        hideOnDesktop: hideOnDesktop.includes(key),
+        ...(labels[key] ? { label: labels[key] } : {})
     }));
 }

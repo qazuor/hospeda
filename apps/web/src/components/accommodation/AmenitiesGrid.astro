@@ -35,9 +35,11 @@ import { isMissingTranslation } from '@repo/i18n/web';
 interface Props {
   readonly amenities: readonly AccommodationAmenityItem[];
   readonly lang: string;
+  /** Only on a complex or hotel (HOS-55): these amenities belong to the whole place. */
+  readonly subtitle?: string;
 }
 
-const { amenities, lang } = Astro.props;
+const { amenities, lang, subtitle } = Astro.props;
 const { t, tPlural } = createTranslations(lang as SupportedLocale);
 
 if (amenities.length === 0) return;
@@ -85,7 +87,7 @@ const title = t('accommodations.detail.amenitiesDetail.title');
 ---
 
 <section class="amenities-section">
-  <h2 class="amenities-section__title">{title}</h2>
+  <h2 class="amenities-section__title">{title}</h2>{subtitle && <p class="amenities-section__subtitle">{subtitle}</p>}
 
   <div class="amenities-list" data-amenities-list>
     {visibleEntries.map((entry, index) => (
@@ -131,6 +133,11 @@ const title = t('accommodations.detail.amenitiesDetail.title');
     display: flex;
     flex-direction: column;
     gap: var(--space-4, 16px);
+  }
+  .amenities-section__subtitle {
+    margin: 0;
+    font: var(--app-ui);
+    color: var(--core-muted-foreground);
   }
   .amenities-section__title {
     font-family: var(--font-heading);

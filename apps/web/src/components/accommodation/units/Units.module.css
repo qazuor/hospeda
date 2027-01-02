@@ -61,6 +61,24 @@
     object-fit: cover;
     border-radius: var(--radius-md);
 }
+/* Shown by the gallery once it can answer. No `display` here: it would beat `hidden`. */
+.photos {
+    min-block-size: 44px;
+    inline-size: 100%;
+    margin-block-start: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--core-foreground);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.photos:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
 .body {
     display: flex;
     flex: 1 1 auto;

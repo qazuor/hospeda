@@ -34,9 +34,11 @@ import AmenitiesGrid from '@/components/accommodation/AmenitiesGrid.astro';
 import FeaturesGrid from '@/components/accommodation/FeaturesGrid.astro';
 import CommonAreasSection from '@/components/accommodation/units/CommonAreasSection.astro';
 import UnitGroupSection from '@/components/accommodation/units/UnitGroupSection.astro';
+import { buildUnitPhotos } from '@/lib/units/unit-gallery-view';
 import { buildUnitFinderData } from '@/lib/units/unit-finder-data';
 import { buildRequestableUnits } from '@/lib/units/requestable-units';
 import { buildCommonAreas, buildUnitGroupSection } from '@/lib/units/unit-group-view';
+import { buildUnitPageFacts } from '@/lib/units/unit-page-facts';
 import ReviewPreview from '@/components/accommodation/ReviewPreview.astro';
 import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
 import { ReviewsModal } from '@/components/accommodation/ReviewsModal.client';
@@ -417,7 +419,16 @@ const barPhoneHref = resolveListingBarPhoneHref({
     phones: [accommodation.contactInfo?.phone, accommodation.contactInfo?.landlinePhone]
 }).href;
 const barComparePlan = await readComparePlan();
-const contactPrice = {
+// HOS-55: what a complex or hotel says about its units outside the cards; `null` on a common listing.
+const unitFacts = buildUnitPageFacts({
+    units: accommodation.units,
+    type: accommodation.type,
+    // `name` holds the slug of the catalog (SPEC-266).
+    amenitySlugs: accommodation.amenities.map(({ name }) => name),
+    policies: accommodation.policies,
+    locale
+});
+const contactPrice = unitFacts?.price ?? {
     amount: accommodation.price?.price ?? null,
     currency: accommodation.price?.currency ?? null,
     unitLabelKey: 'accommodations.detail.listingContact.units.perNight',
@@ -467,6 +478,29 @@ const galleryImages = (() => {
               }));
     return [featured, ...extras];
 })();
+
+// HOS-55: the photos of the units of a complex or hotel are only for the gallery. The cover, the
+// image to share and the structured data keep `galleryImages`, the photos of the place.
+const unitPhotoList = buildUnitPhotos({ units: accommodation.units, type: accommodation.type, locale });
+const galleryProps = unitPhotoList
+    ? {
+          // The stand-in for a listing without photos is not a photo to count.
+          images: galleryImages.filter(({ url }) => url !== '/assets/images/placeholder-accommodation.svg'),
+          unitPhotos: {
+              placeLabel: unitPhotoList.placeLabel,
+              groups: unitPhotoList.groups.map((group) => ({
+                  ...group,
+                  images: group.images.map(({ url, alt, caption, description, attribution }) => ({
+                      url,
+                      alt,
+                      caption,
+                      description,
+                      credit: formatPhotoCredit(attribution, t)
+                  }))
+              }))
+          }
+      }
+    : { images: galleryImages };
 
 // --- SEO ---
 // Stored seo.* overrides are authored in the source locale (es); on en/pt
@@ -647,12 +681,14 @@ const sectionTabs = buildListingSectionTabs({
     present: {
         photos: true,
         details: hasDescriptionSection,
+        units: unitSection !== null,
         amenities: hasAmenitiesSection,
         location: true,
         reviews: true,
         host: hasHostSection,
         contact: contactBlock !== null
-    }
+    },
+    labels: { units: unitFacts?.tabLabel }
 });
 
 // --- Header (HOS-2579): the shared frame, built from the detail data ---
@@ -738,7 +774,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         <ListingDetailSlot name="galleryHeader">
             <div id={LISTING_SECTION_IDS.photos} class="acc-anchor">
             <ImageGallery
-                images={galleryImages}
+                {...galleryProps}
                 variant="detail"
                 locale={locale}
                 mobileTrack
@@ -746,6 +782,16 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
                 client:load
             />
             <GalleryTapBridge />
+            {/* Without JavaScript the chips do nothing: the photo page holds every photo. */}
+            {unitPhotoList && (
+                <noscript>
+                    <style is:inline>
+                        [data-gallery-filters] {
+                            display: none !important;
+                        }
+                    </style>
+                </noscript>
+            )}
             </div>
         </ListingDetailSlot>
         <!-- Outside every slot on purpose: a sticky element sticks inside its
@@ -765,7 +811,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         />
         <!-- Slot 2: price summary and quick facts. -->
         <ListingDetailSlot name="summary">
-            <QuickFacts extraInfo={accommodation.extraInfo} lang={locale} />
+            <QuickFacts extraInfo={accommodation.extraInfo} lang={locale} unitFacts={unitFacts?.quickFacts} />
             <PreviewInert>
             <MobileBookingSummary
                 listingId={accommodation.id}
@@ -798,7 +844,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         {(hasAmenitiesSection || hasVideos || commonAreas.length > 0) && (
             <ListingDetailSlot name="offers" anchorId={LISTING_SECTION_IDS.amenities}>
                 <FeaturesGrid features={accommodation.features} lang={locale} />
-                <AmenitiesGrid amenities={accommodation.amenities} lang={locale} />
+                <AmenitiesGrid amenities={accommodation.amenities} lang={locale} subtitle={unitFacts?.amenitiesSubtitle} />
                 {commonAreas.length > 0 && <CommonAreasSection areas={commonAreas} locale={locale} />}
                 <!-- Videos (HOS-1022), separate from the photo mosaic. After what the
                      place offers: full-width players push that content far down. -->
@@ -1015,7 +1061,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
     <Fragment slot="sidebar">
         <PreviewInert>
         <div class="acc-sidebar">
-            <PricingSidebar accommodationId={accommodation.id} panelId={panelId} hasWhatsapp={accommodation.hasWhatsapp} price={accommodation.price} contactPrice={contactPrice} extraInfo={accommodation.extraInfo} policies={accommodation.policies} lang={locale} />
+            <PricingSidebar accommodationId={accommodation.id} panelId={panelId} hasWhatsapp={accommodation.hasWhatsapp} price={accommodation.price} contactPrice={contactPrice} extraInfo={accommodation.extraInfo} policies={accommodation.policies} lang={locale} unitLines={unitFacts?.priceLines} />
             <ListingPriceAlert accommodationId={accommodation.id} apiUrl={getApiUrl()} locale={locale} placement="sidebar" price={contactPrice} />
             <!-- client:idle, NOT client:visible (which it used to be). The
                  island now SSRs the anonymous sign-in CTA and swaps itself in

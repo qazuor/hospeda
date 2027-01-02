@@ -34,6 +34,9 @@ export interface CoverageRecalculationResult {
     readonly restored: readonly string[];
     readonly restoredFromArchived: readonly string[];
     readonly stamped: readonly string[];
+    /** Units this pass stored, and stored ones it brought back. */
+    readonly storedUnitIds: readonly string[];
+    readonly returnedUnitIds: readonly string[];
     readonly warnings: readonly PostCommitWarning[];
 }
 
@@ -98,6 +101,8 @@ export async function recalculateCoverage(args: {
             const restored: string[] = [];
             const restoredFromArchived: string[] = [];
             const stamped: string[] = [];
+            const storedUnitIds: string[] = [];
+            const returnedUnitIds: string[] = [];
             if (!coverage.covered) {
                 for (const listing of applicable) {
                     if (listing.publicationStatus !== PublicationStatusEnum.PUBLISHED) continue;
@@ -141,7 +146,9 @@ export async function recalculateCoverage(args: {
                     loweredBySurplus,
                     restored,
                     restoredFromArchived,
-                    stamped
+                    stamped,
+                    storedUnitIds,
+                    returnedUnitIds
                 };
             }
 
@@ -300,6 +307,8 @@ export async function recalculateCoverage(args: {
                 restoredFromArchived.push(...units.restoredFromArchived);
                 notRestored.push(...units.notRestored);
                 unitListingIds.push(...units.restored, ...units.notRestored);
+                storedUnitIds.push(...units.units.flatMap((one) => one.storedUnitIds));
+                returnedUnitIds.push(...units.units.flatMap((one) => one.returnedUnitIds));
                 if (units.change) unitChanges.push(units.change);
             }
 
@@ -313,7 +322,9 @@ export async function recalculateCoverage(args: {
                 loweredBySurplus,
                 restored,
                 restoredFromArchived,
-                stamped
+                stamped,
+                storedUnitIds,
+                returnedUnitIds
             };
         }
     });

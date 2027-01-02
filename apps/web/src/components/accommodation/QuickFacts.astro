@@ -3,7 +3,8 @@
  * @file QuickFacts.astro
  * @description Horizontal row of icon+value pills showing accommodation quick facts.
  * Only renders pills for non-null fields. Hidden when there is nothing to show.
- * Everything comes from `extraInfo`.
+ * A common listing takes everything from `extraInfo`. A complex or hotel (HOS-55) takes
+ * `unitFacts` instead and never shows capacity, bedrooms, beds or bathrooms.
  *
  * The stay length (`policies.minNights` / `policies.maxNights`) is NOT here any more
  * (owner smoke, HOS-2520): it was shown twice, a few pixels apart, here and in the
@@ -14,19 +15,43 @@
 import type { AccommodationDetailData } from '@/data/types';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
-import { GuestsIcon, BedroomsIcon, BedLinensIcon, BathroomsIcon } from '@repo/icons';
+import type { UnitPageFacts, UnitQuickFact } from '@/lib/units/unit-page-facts';
+import {
+  BathroomsIcon,
+  BedLinensIcon,
+  BedroomsIcon,
+  BuildingIcon,
+  CheckInIcon,
+  CheckOutIcon,
+  GuestsIcon,
+  Reception24hIcon
+} from '@repo/icons';
 
 interface Props {
   readonly extraInfo: AccommodationDetailData['extraInfo'];
   readonly lang: string;
+  /** Only on a complex or hotel. */
+  readonly unitFacts?: UnitPageFacts['quickFacts'];
 }
 
-const { extraInfo, lang } = Astro.props;
+const { extraInfo, lang, unitFacts } = Astro.props;
 const { t, tPlural } = createTranslations(lang as SupportedLocale);
 
-if (!extraInfo) return;
+if (!extraInfo && !unitFacts) return;
 
-const compactFacts = [
+/** What the four pills of a common listing read: nothing on a complex or hotel. */
+const own = unitFacts ? undefined : extraInfo;
+
+const UNIT_ICONS: Readonly<Record<UnitQuickFact['icon'], typeof BuildingIcon>> = {
+  units: BuildingIcon,
+  beds: BedLinensIcon,
+  private: BedroomsIcon,
+  checkIn: CheckInIcon,
+  checkOut: CheckOutIcon,
+  reception: Reception24hIcon
+};
+
+const compactFacts = unitFacts ? unitFacts.compact : [
   extraInfo?.capacity != null && tPlural('accommodations.detail.quickFacts.guests', extraInfo.capacity),
   extraInfo?.bedrooms != null && tPlural('accommodations.detail.quickFacts.compactBedrooms', extraInfo.bedrooms),
   extraInfo?.beds != null && tPlural('accommodations.detail.quickFacts.compactBeds', extraInfo.beds),
@@ -49,42 +74,53 @@ const compactFacts = [
 )}
 
 <div class="quick-facts">
-  {extraInfo?.capacity != null && (
+  {own?.capacity != null && (
     <div class="quick-facts__pill">
       <GuestsIcon size="sm" weight="duotone" aria-hidden="true" />
       <div class="quick-facts__text">
-        <span class="quick-facts__value">{tPlural('accommodations.detail.quickFacts.guests', extraInfo.capacity)}</span>
+        <span class="quick-facts__value">{tPlural('accommodations.detail.quickFacts.guests', own.capacity)}</span>
         <span class="quick-facts__label">{t('accommodations.detail.quickFacts.capacity')}</span>
       </div>
     </div>
   )}
-  {extraInfo?.bedrooms != null && (
+  {own?.bedrooms != null && (
     <div class="quick-facts__pill">
       <BedroomsIcon size="sm" weight="duotone" aria-hidden="true" />
       <div class="quick-facts__text">
-        <span class="quick-facts__value">{extraInfo.bedrooms}</span>
-        <span class="quick-facts__label">{tPlural('accommodations.detail.quickFacts.bedrooms', extraInfo.bedrooms)}</span>
+        <span class="quick-facts__value">{own.bedrooms}</span>
+        <span class="quick-facts__label">{tPlural('accommodations.detail.quickFacts.bedrooms', own.bedrooms)}</span>
       </div>
     </div>
   )}
-  {extraInfo?.beds != null && (
+  {own?.beds != null && (
     <div class="quick-facts__pill">
       <BedLinensIcon size="sm" weight="duotone" aria-hidden="true" />
       <div class="quick-facts__text">
-        <span class="quick-facts__value">{extraInfo.beds}</span>
-        <span class="quick-facts__label">{tPlural('accommodations.detail.quickFacts.beds', extraInfo.beds)}</span>
+        <span class="quick-facts__value">{own.beds}</span>
+        <span class="quick-facts__label">{tPlural('accommodations.detail.quickFacts.beds', own.beds)}</span>
       </div>
     </div>
   )}
-  {extraInfo?.bathrooms != null && (
+  {own?.bathrooms != null && (
     <div class="quick-facts__pill">
       <BathroomsIcon size="sm" weight="duotone" aria-hidden="true" />
       <div class="quick-facts__text">
-        <span class="quick-facts__value">{extraInfo.bathrooms}</span>
-        <span class="quick-facts__label">{tPlural('accommodations.detail.quickFacts.bathrooms', extraInfo.bathrooms)}</span>
+        <span class="quick-facts__value">{own.bathrooms}</span>
+        <span class="quick-facts__label">{tPlural('accommodations.detail.quickFacts.bathrooms', own.bathrooms)}</span>
       </div>
     </div>
-  )}
+  )}{unitFacts?.pills.map(({ icon, value, label }) => {
+    const Icon = UNIT_ICONS[icon];
+    return (
+      <div class="quick-facts__pill">
+        <Icon size="sm" weight="duotone" aria-hidden="true" />
+        <div class="quick-facts__text">
+          <span class="quick-facts__value">{value}</span>
+          {label && <span class="quick-facts__label">{label}</span>}
+        </div>
+      </div>
+    );
+  })}
 </div>
 
 <style>

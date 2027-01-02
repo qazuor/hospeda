@@ -86,6 +86,7 @@ export interface PlanUse {
  * the published units of a published listing, in service or not, and those of one taken down by
  * billing only when all of them are in repair.
  * It repeats the condition of `usesCap` in `accommodationUnit.model.ts` (`@repo/db`): change both.
+ * Not the archived case of it: the editor does not know what a listing was archived from.
  *
  * @param input.units - Every unit of the listing
  * @param input.publicationStatus - The status of the listing

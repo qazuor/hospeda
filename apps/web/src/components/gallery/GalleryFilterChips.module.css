@@ -1,0 +1,23 @@
+/* "Show photos of" above a gallery (HOS-55). */
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin-block-end: var(--space-3);
+}
+
+.label {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--core-foreground);
+}
+
+/* On a phone the gallery meets the blue header: give the title some air. */
+@media (max-width: 767px) {
+    .root {
+        padding-block-start: var(--space-3);
+    }
+}

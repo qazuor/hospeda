@@ -22,6 +22,7 @@ describe('buildListingSectionTabs', () => {
                 photos: true,
                 booking: true,
                 details: true,
+                units: true,
                 amenities: true,
                 menu: true,
                 events: true,
@@ -37,6 +38,7 @@ describe('buildListingSectionTabs', () => {
             'listing-photos',
             'listing-booking',
             'listing-details',
+            'unidades',
             'listing-amenities',
             'venue-menu',
             'venue-venue-events',
@@ -58,6 +60,18 @@ describe('buildListingSectionTabs', () => {
         expect(tabs.map((tab) => tab.hideOnDesktop)).toEqual([false, true]);
     });
 
+    it('carries a server label only on the tab that needs it (HOS-55)', () => {
+        const tabs = buildListingSectionTabs({
+            present: { details: true, units: true },
+            labels: { units: 'Cabañas' }
+        });
+
+        expect(tabs).toEqual([
+            { key: 'details', id: 'listing-details', hideOnDesktop: false },
+            { key: 'units', id: 'unidades', hideOnDesktop: false, label: 'Cabañas' }
+        ]);
+    });
+
     it('returns no tabs when nothing is present', () => {
         expect(buildListingSectionTabs({ present: {} })).toEqual([]);
     });
@@ -74,6 +88,7 @@ describe('buildListingSectionTabs', () => {
             'photos',
             'booking',
             'details',
+            'units',
             'amenities',
             'menu',
             'events',

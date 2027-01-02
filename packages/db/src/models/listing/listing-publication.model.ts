@@ -4,6 +4,7 @@ import { type SQL, sql } from 'drizzle-orm';
 import type { DrizzleClient } from '../../types.ts';
 import { dbLogger } from '../../utils/logger.ts';
 import { domainEventModel } from '../domain-event/domain-event.model.ts';
+import { hasRestorableArchiveOrigin } from './restorable-archive.sql.ts';
 
 /** The three verticals backed by listing tables. */
 export type ListingVertical =
@@ -179,18 +180,9 @@ export const listingPublicationModel = {
             count(*) FILTER (WHERE l.publication_status = 'PUBLISHED')::text AS "publishedAnyFamily",
             count(*) FILTER (WHERE ${single} AND l.publication_status = 'UNPUBLISHED_BY_BILLING')::text AS "unpublishedByBilling",
             count(*) FILTER (WHERE ${single} AND l.publication_status = 'ARCHIVED')::text AS archived,
-            count(*) FILTER (WHERE ${single} AND l.publication_status = 'ARCHIVED' AND EXISTS (
-                SELECT 1 FROM (
-                    SELECT (change->>'old') AS origin
-                    FROM domain_event AS e
-                    CROSS JOIN LATERAL jsonb_array_elements(e.changes) AS changes(change)
-                    WHERE e.entity_type = ${args.vertical} AND e.entity_id = l.id::text
-                      AND e.event_type = 'listing.status_changed'
-                      AND change->>'field' = 'publicationStatus'
-                      AND change->>'new' = 'ARCHIVED'
-                    ORDER BY e.occurred_at DESC, e.seq DESC LIMIT 1
-                ) latest WHERE origin IN ('PUBLISHED', 'UNPUBLISHED_BY_BILLING')
-            ))::text AS "archivedReturnable"
+            count(*) FILTER (WHERE ${single} AND l.publication_status = 'ARCHIVED' AND ${hasRestorableArchiveOrigin(
+                { entityType: args.vertical, entityId: sql`l.id::text` }
+            )})::text AS "archivedReturnable"
           FROM ${table(args.vertical)} AS l
           WHERE l.owner_id = ${args.ownerId} AND l.deleted_at IS NULL`);
         const row = result.rows[0];

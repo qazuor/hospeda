@@ -323,14 +323,17 @@ describe('HOS-2123 — the policies section', () => {
 });
 
 describe('catalog derivation (HOS-1809)', () => {
-    it('HOS-55: names the sections of a complex, and offers only the units one', () => {
+    it('HOS-55: names the sections of a complex and offers both pages', () => {
         const { units, commonAreas } = LISTING_SECTION_PRESENTATION.accommodation;
 
-        expect([units?.unreleased, commonAreas?.unreleased]).toEqual([undefined, true]);
+        expect([units?.unreleased, commonAreas?.unreleased]).toEqual([undefined, undefined]);
         expect(resolveHostKey(units?.labelKey ?? '')).toBe('Unidades');
         expect(resolveHostKey(commonAreas?.labelKey ?? '')).toBe('Áreas comunes');
         expect(findEditorSectionBySlug({ slug: 'unidades' })?.id).toBe('units');
-        expect(findEditorSectionBySlug({ slug: 'areas-comunes' })).toBeUndefined();
+        expect(findEditorSectionBySlug({ slug: 'areas-comunes' })?.id).toBe('commonAreas');
+        expect(
+            findEditorSectionBySlug({ slug: 'areas-comunes', family: 'SINGLE' })
+        ).toBeUndefined();
     });
 
     it('derives the sections, their order and groups from the domain catalog', () => {

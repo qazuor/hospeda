@@ -13,6 +13,9 @@ import DetailLayout from '@/layouts/DetailLayout.astro';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import JsonLd from '@/components/seo/JsonLd.astro';
+import { GalleryFilterChips } from '@/components/gallery/GalleryFilterChips';
+import { ALL_PHOTOS, buildPhotoFilters, PLACE_PHOTOS } from '@/lib/units/gallery-filters';
+import { buildUnitPhotos } from '@/lib/units/unit-gallery-view';
 import { accommodationsApi } from '@/lib/api/endpoints';
 import { toAccommodationDetailPageProps } from '@/lib/api/transforms';
 import { createTranslations } from '@/lib/i18n';
@@ -180,6 +183,41 @@ for (const entry of accommodation.media.videos) {
     });
 }
 
+// HOS-55: a complex or hotel also shows the photos of its units, behind the chips that filter
+// them. Only the grid: `galleryItems`, the photos of the place, is what the structured data keeps.
+const unitPhotos = buildUnitPhotos({ units: accommodation.units, type: accommodation.type, locale });
+const isImage = (item: GalleryItem): boolean => item.type === 'image';
+const gridItems: readonly (GalleryItem & { readonly owner?: string })[] = unitPhotos
+    ? [
+          ...galleryItems.filter(isImage).map((item) => ({ ...item, owner: PLACE_PHOTOS })),
+          ...unitPhotos.groups.flatMap((group) =>
+              group.images.map(({ url, alt, caption, description, attribution }) => ({
+                  type: 'image' as const,
+                  src: url,
+                  thumb: url,
+                  thumbGrid: getMediaUrl(url, { preset: 'galleryHalf' }),
+                  alt,
+                  caption,
+                  description,
+                  attribution,
+                  owner: group.id
+              }))
+          ),
+          // A video is of the place, and no chip counts it.
+          ...galleryItems.filter((item) => !isImage(item)).map((item) => ({ ...item, owner: PLACE_PHOTOS }))
+      ]
+    : galleryItems;
+const photoFilters = unitPhotos
+    ? buildPhotoFilters({
+          general: galleryItems.filter(isImage).map((item) => ({ url: item.src })),
+          groups: unitPhotos.groups,
+          allLabel: t('accommodations.units.gallery.all'),
+          placeLabel: unitPhotos.placeLabel
+      })
+    : [];
+const hasFilters = photoFilters.length > 0;
+const photosTitle = t('accommodations.detail.gallery.photosSubpage');
+
 const seoTitle = `${t('accommodations.detail.gallery.photosSubpage')} - ${accommodation.name} | Hospeda`;
 const backUrl = `/${locale}/alojamientos/${slug}/`;
 const { title: priceTitle, unit: priceUnit } = getListingPriceCardDisplay({
@@ -237,15 +275,29 @@ const jsonLd = {
             </a>
         </div>
 
-        <p>{t('accommodations.detail.gallery.photosSubpage')} ({galleryItems.filter((item) => item.type !== 'video').length})</p>
-        <div class="fotosGrid">
-            {galleryItems.map((item, i) => (
-                <div class="fotosCell">
+        {hasFilters && (
+            /* The script shows it: without JavaScript every photo is on the page. */
+            <div data-photo-page-filters hidden>
+                <GalleryFilterChips filters={photoFilters} value={ALL_PHOTOS} locale={locale} />
+            </div>
+        )}
+
+        <p
+            aria-live={hasFilters ? 'polite' : undefined}
+            data-photo-count={hasFilters ? photosTitle : undefined}
+        >{photosTitle} ({gridItems.filter((item) => item.type !== 'video').length})</p>
+        <div
+            class="fotosGrid"
+            data-photo-label={hasFilters ? t('accommodations.detail.gallery.viewFullscreen') : undefined}
+        >
+            {gridItems.map((item, i) => (
+                <div class="fotosCell" data-photo-owner={item.owner}>
                     <a
                         href={item.src}
-                        data-glightbox
+                        data-glightbox={hasFilters ? undefined : ''}
                         data-type={item.type === 'video' ? 'video' : undefined}
                         data-gallery="accommodation-gallery"
+                        data-photo-slide={hasFilters ? '' : undefined}
                         data-title={item.caption ?? undefined}
                         data-description={item.description ?? undefined}
                         aria-label={t('accommodations.detail.gallery.viewFullscreen', undefined, { n: i + 1 })}
@@ -286,6 +338,19 @@ const jsonLd = {
         </div>
     </div>
 </DetailLayout>
+
+<script>
+    import { initPhotoPageFilter } from '@/lib/units/photo-page-filter';
+
+    const start = () =>
+        initPhotoPageFilter({
+            root: document.querySelector<HTMLElement>('.fotos'),
+            // Lazy, with its stylesheet, as everywhere (see `load-glightbox`).
+            loadLightbox: async () => (await import('@/lib/load-glightbox')).loadGlightbox()
+        });
+    start();
+    document.addEventListener('astro:page-load', start);
+</script>
 
 <style>
     .fotos__booking {
