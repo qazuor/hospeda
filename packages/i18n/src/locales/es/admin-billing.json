@@ -2631,7 +2631,7 @@
             "listings": "Fichas comunes",
             "complexUnits": "Unidades de complejo",
             "hotelRooms": "Habitaciones de hotel",
-            "counter": "Elegidas {chosen} de {max}. Publicadas hoy: {published}.",
+            "counter": "Elegiste {chosen} de {max}. Publicadas hoy: {published}.",
             "ifNone": "Los lugares que no se elijan los ocupan las publicaciones más antiguas.",
             "loadError": "No se pudo leer qué sobra. Sin esa lista no se puede confirmar el cambio.",
             "retry": "Reintentar"
