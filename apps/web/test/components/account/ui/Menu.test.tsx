@@ -57,6 +57,22 @@ describe('Menu (kit)', () => {
         expect(screen.getByRole('menuitem', { name: 'Editar' })).toHaveFocus();
     });
 
+    it('focuses an entry without letting the browser jump the page', async () => {
+        // Arrange
+        const { user, trigger } = setup(LINKS);
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+        // Act
+        await user.click(trigger);
+
+        // Assert
+        const item = screen.getByRole('menuitem', { name: 'Editar' });
+        const call = focus.mock.contexts.indexOf(item);
+        expect(call).toBeGreaterThanOrEqual(0);
+        expect(focus.mock.calls[call]).toEqual([{ preventScroll: true }]);
+        focus.mockRestore();
+    });
+
     it('moves with the arrow keys, wraps, skips disabled items and supports Home/End', async () => {
         // Arrange
         const { user, trigger } = setup(LINKS);

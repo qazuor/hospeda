@@ -291,7 +291,7 @@
                 "seePlans": "See current plans",
                 "previousAttemptClosing": "We are closing your previous attempt. Please try again in a few minutes.",
                 "previousAttemptInProgress": "We are still preparing your previous attempt with Mercado Pago. Please try again in a few minutes.",
-                "touristVipInherited": "Your current plan already includes Turista VIP benefits",
+                "touristVipInherited": "Your current plan already includes Tourist VIP benefits",
                 "planAlreadyGranted": "You already have this plan granted with no expiry: there is no need to pay for it",
                 "commitmentTaken": "You already have an active subscription in this vertical.",
                 "generic": "We could not start your subscription. Please try again in a few minutes.",
@@ -326,7 +326,7 @@
             "vertical": {
                 "accommodation": "accommodation",
                 "experience": "experiences",
-                "tourist": "Turista VIP",
+                "tourist": "Tourist VIP",
                 "partner": "partners",
                 "unknown": "Hospeda",
                 "venue": "Food & nightlife"
