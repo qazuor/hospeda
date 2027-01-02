@@ -38,7 +38,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAiAccess } from '@/lib/ai-access';
-import { getFriendlyErrorInfo, isApiContractError, reportError } from '@/lib/errors';
+import { describeError, getFriendlyErrorInfo, isApiContractError, reportError } from '@/lib/errors';
 import { SubmitNotice, useAppForm } from '@/lib/forms';
 import { menuTitle } from '@/lib/nav/menu-labels';
 import {
@@ -203,7 +203,7 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
         },
         onSaveError: ({ error }) => {
             if (isApiContractError(error)) return undefined;
-            return error instanceof Error ? error.message : 'No se pudo guardar la configuración.';
+            return describeError({ error, t, fallback: 'No se pudo guardar la configuración.' });
         }
     });
     const saving = isSubmitting || updateMutation.isPending;

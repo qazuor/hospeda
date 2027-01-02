@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/
 import { Input, Label } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
 import { DEFAULT_MEDIA_MAX_SIZE_BYTES } from '@/lib/constants';
+import { describeError } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { adminLogger } from '@/utils/logger';
 
@@ -211,10 +212,11 @@ export const ImageField = React.forwardRef<HTMLInputElement, ImageFieldProps>(
                 onChange?.(imageValue);
             } catch (error) {
                 adminLogger.error('Upload failed', error);
-                const msg =
-                    error instanceof Error
-                        ? error.message
-                        : t('admin-entities.fields.image.errorBannerFallback');
+                const msg = describeError({
+                    error,
+                    t,
+                    fallback: t('admin-entities.fields.image.errorBannerFallback')
+                });
                 setInternalError(msg);
             } finally {
                 setIsUploading(false);

@@ -24,6 +24,7 @@ import { useUserHeaderProps } from '@/features/users/hooks/useUserHeaderProps';
 import { useDeleteUserMutation, useUserQuery } from '@/features/users/hooks/useUserQuery';
 import { userDisplayName } from '@/features/users/utils/user-display-name';
 import { useTranslations } from '@/hooks/use-translations';
+import { describeError, isApiError } from '@/lib/errors';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 export interface UserSiblingPageShellProps {
@@ -68,7 +69,13 @@ export function UserSiblingPageShell({ userId, children }: UserSiblingPageShellP
                                 {t('admin-pages.access.users.errorLoading')}
                             </p>
                             <p className="text-muted-foreground text-sm">
-                                {error?.message || t('admin-pages.access.users.userNotFound')}
+                                {!error || (isApiError(error) && error.isNotFoundError())
+                                    ? t('admin-pages.access.users.userNotFound')
+                                    : describeError({
+                                          error,
+                                          t,
+                                          fallback: t('common.apiError.GENERIC')
+                                      })}
                             </p>
                         </div>
                     </div>

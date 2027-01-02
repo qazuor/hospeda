@@ -25,6 +25,7 @@ import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUpdateUserProfile, useUserProfile } from '@/hooks/use-user-profile';
+import { describeError } from '@/lib/errors';
 import { checkPayload, fieldErrorText, refusalOr, SubmitNotice, useAppForm } from '@/lib/forms';
 import { ProfileHeaderCard } from './-components/ProfileHeaderCard';
 
@@ -125,7 +126,13 @@ function MyProfilePage() {
                             <p className="mb-2 font-medium text-destructive">
                                 {t('admin-pages.profile.loadError')}
                             </p>
-                            <p className="mb-4 text-muted-foreground text-sm">{error.message}</p>
+                            <p className="mb-4 text-muted-foreground text-sm">
+                                {describeError({
+                                    error,
+                                    t,
+                                    fallback: t('common.apiError.GENERIC')
+                                })}
+                            </p>
                             <Button
                                 variant="outline"
                                 onClick={() => refetch()}

@@ -1,6 +1,7 @@
 import { useTranslations } from '@repo/i18n';
 import { useForm } from '@tanstack/react-form';
 import * as React from 'react';
+import { describeError } from '@/lib/errors';
 import { reportError } from '@/lib/errors/error-reporter';
 import { useFormValues } from '@/lib/forms';
 import { adminLogger } from '@/utils/logger';
@@ -221,12 +222,16 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
                 setErrors((prev) => ({ ...prev, [fieldId]: error }));
                 return error;
             } catch (error) {
-                const errorMessage = error instanceof Error ? error.message : 'Validation error';
+                const errorMessage = describeError({
+                    error,
+                    t: tAny,
+                    fallback: t('common.apiError.GENERIC')
+                });
                 setErrors((prev) => ({ ...prev, [fieldId]: errorMessage }));
                 return errorMessage;
             }
         },
-        [form.state.values, config.sections, zodSchema, tAny]
+        [form.state.values, config.sections, zodSchema, tAny, t]
     );
 
     // `setFieldValue` is the single programmatic write path into the form (used

@@ -2281,6 +2281,9 @@
         "approved": "Aprobado",
         "rejected": "Rechazado"
     },
+    "partnerForm": {
+        "conflict": "Ya hay otro aliado con ese dato. Cambialo y volvé a guardar."
+    },
     "partnerMentions": {
         "title": "Bitácora de menciones",
         "description": "Registro de las acciones de difusión que el equipo hizo por este aliado, con el enlace a cada publicación.",

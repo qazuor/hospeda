@@ -9,6 +9,8 @@ import {
 } from '@/components/seo/seo-editor.utils';
 import { env } from '@/env';
 import { usePostQuery, useUpdatePostMutation } from '@/features/posts/hooks/usePostQuery';
+import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 
 export const Route = createFileRoute('/_authed/contenido/blog/$id_/seo')({
     component: PostSeoPage
@@ -16,6 +18,7 @@ export const Route = createFileRoute('/_authed/contenido/blog/$id_/seo')({
 
 function PostSeoPage() {
     const { id } = Route.useParams();
+    const { t } = useTranslations();
     const { data: post, isLoading } = usePostQuery(id);
     const updatePost = useUpdatePostMutation(id);
 
@@ -50,7 +53,13 @@ function PostSeoPage() {
                         previewUrl={previewUrl}
                         isSaving={updatePost.isPending}
                         saveError={
-                            updatePost.error instanceof Error ? updatePost.error.message : undefined
+                            updatePost.error
+                                ? describeError({
+                                      error: updatePost.error,
+                                      t,
+                                      fallback: t('error.form.save-failed')
+                                  })
+                                : undefined
                         }
                         onSave={(seo) => updatePost.mutateAsync({ seo })}
                         translations={{

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 import { isApiError } from '@/lib/errors/api-error';
 import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import { DEADLINE_HALVES } from '../config/deadline-halves';
@@ -88,11 +89,13 @@ export function DeadlineChangeForm({
     const errorMessage = (reason: unknown) => {
         if (isApiError(reason) && reason.status === 403)
             return translate('admin-billing.deadlinesEditor.errors.forbidden');
-        if (isApiError(reason) && reason.status === 400)
-            return translate('admin-billing.deadlinesEditor.errors.rejected', {
-                message: reason.message
-            });
-        return translate('admin-billing.deadlinesEditor.errors.generic');
+        return describeError({
+            error: reason,
+            t,
+            fallback: translate('admin-billing.deadlinesEditor.errors.generic'),
+            wrapReason: (message) =>
+                translate('admin-billing.deadlinesEditor.errors.rejected', { message })
+        });
     };
 
     const confirm = async () => {

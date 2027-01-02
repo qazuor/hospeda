@@ -9,6 +9,8 @@ import {
 } from '@/components/seo/seo-editor.utils';
 import { env } from '@/env';
 import { useEventQuery, useUpdateEventMutation } from '@/features/events/hooks/useEventQuery';
+import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 
 export const Route = createFileRoute('/_authed/contenido/eventos/$id_/seo')({
     component: EventSeoPage
@@ -16,6 +18,7 @@ export const Route = createFileRoute('/_authed/contenido/eventos/$id_/seo')({
 
 function EventSeoPage() {
     const { id } = Route.useParams();
+    const { t } = useTranslations();
     const { data: event, isLoading } = useEventQuery(id);
     const updateEvent = useUpdateEventMutation(id);
 
@@ -50,8 +53,12 @@ function EventSeoPage() {
                         previewUrl={previewUrl}
                         isSaving={updateEvent.isPending}
                         saveError={
-                            updateEvent.error instanceof Error
-                                ? updateEvent.error.message
+                            updateEvent.error
+                                ? describeError({
+                                      error: updateEvent.error,
+                                      t,
+                                      fallback: t('error.form.save-failed')
+                                  })
                                 : undefined
                         }
                         onSave={(seo) => updateEvent.mutateAsync({ seo })}

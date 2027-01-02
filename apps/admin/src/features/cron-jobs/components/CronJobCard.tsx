@@ -24,6 +24,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatCronDateTime } from '@/lib/cron-presentation';
+import { describeError } from '@/lib/errors';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAcceptedCronRunQuery, useTriggerCronJobMutation } from '../hooks';
 import type { CronJobAdmin, CronJobResult, TriggerCronJobOutcome } from '../types';
@@ -103,7 +104,13 @@ function TriggerResultPanel({
                         <p className="font-medium text-foreground text-sm">
                             {t('admin-billing.cron.card.runErrorTitle')}
                         </p>
-                        <p className="text-muted-foreground text-xs">{mutationError.message}</p>
+                        <p className="text-muted-foreground text-xs">
+                            {describeError({
+                                error: mutationError,
+                                t,
+                                fallback: t('common.apiError.GENERIC')
+                            })}
+                        </p>
                     </div>
                 </div>
             </div>

@@ -11,6 +11,8 @@ import {
     useDestinationQuery,
     useUpdateDestinationMutation
 } from '@/features/destinations/hooks/useDestinationQuery';
+import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 
 export const Route = createFileRoute('/_authed/catalogo/destinos/$id_/seo')({
     component: DestinationSeoPage
@@ -18,6 +20,7 @@ export const Route = createFileRoute('/_authed/catalogo/destinos/$id_/seo')({
 
 function DestinationSeoPage() {
     const { id } = Route.useParams();
+    const { t } = useTranslations();
     const { data: destination, isLoading } = useDestinationQuery(id);
     const updateDestination = useUpdateDestinationMutation(id);
 
@@ -49,8 +52,12 @@ function DestinationSeoPage() {
                     previewUrl={previewUrl}
                     isSaving={updateDestination.isPending}
                     saveError={
-                        updateDestination.error instanceof Error
-                            ? updateDestination.error.message
+                        updateDestination.error
+                            ? describeError({
+                                  error: updateDestination.error,
+                                  t,
+                                  fallback: t('error.form.save-failed')
+                              })
                             : undefined
                     }
                     onSave={(seo) => updateDestination.mutateAsync({ seo })}

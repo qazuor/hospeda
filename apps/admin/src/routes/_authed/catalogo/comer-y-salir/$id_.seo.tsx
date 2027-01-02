@@ -5,6 +5,8 @@ import { SeoEditor } from '@/components/seo/SeoEditor';
 import { buildSeoPreviewUrl, SEO_DEFAULT_LOCALE } from '@/components/seo/seo-editor.utils';
 import { env } from '@/env';
 import { useUpdateVenueMutation, useVenueQuery } from '@/features/venue';
+import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 
 export const Route = createFileRoute('/_authed/catalogo/comer-y-salir/$id_/seo')({
     component: VenueSeoPage
@@ -12,6 +14,7 @@ export const Route = createFileRoute('/_authed/catalogo/comer-y-salir/$id_/seo')
 
 function VenueSeoPage() {
     const { id } = Route.useParams();
+    const { t } = useTranslations();
     const { data: venue, isLoading } = useVenueQuery(id);
     const updateVenue = useUpdateVenueMutation();
 
@@ -46,8 +49,12 @@ function VenueSeoPage() {
                         previewUrl={previewUrl}
                         isSaving={updateVenue.isPending}
                         saveError={
-                            updateVenue.error instanceof Error
-                                ? updateVenue.error.message
+                            updateVenue.error
+                                ? describeError({
+                                      error: updateVenue.error,
+                                      t,
+                                      fallback: t('error.form.save-failed')
+                                  })
                                 : undefined
                         }
                         onSave={(seo) =>

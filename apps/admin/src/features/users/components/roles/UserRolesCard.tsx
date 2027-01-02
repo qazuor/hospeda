@@ -63,7 +63,7 @@ import {
 import { buildRoleLabelKey } from '@/features/users/utils/role-label';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
-import { isApiError } from '@/lib/errors';
+import { describeError, isApiError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import { SuperAdminRoleDialog, SuperAdminRoleTrigger } from './SuperAdminRoleDialog';
 
@@ -242,9 +242,9 @@ export function UserRolesCard({ userId, userName }: UserRolesCardProps) {
      * `useUserRoles` already logs the raw error, which is where that text
      * belongs.
      *
-     * Any other failure still surfaces the API's own message — collapsing a
-     * deliberate rule into a generic "something went wrong" would make a rule
-     * read like an outage.
+     * Any other failure goes through `describeError`: a translated reason or a
+     * Spanish one from the API is shown, so a deliberate rule does not read like
+     * an outage.
      */
     const errorMessage = (error: unknown): string => {
         const reason = isApiError(error)
@@ -258,9 +258,7 @@ export function UserRolesCard({ userId, userName }: UserRolesCardProps) {
             return t('admin-pages.access.users.roles.cannotRevokeLastSuperAdmin');
         }
 
-        return error instanceof Error && error.message
-            ? error.message
-            : t('admin-pages.access.users.roles.error');
+        return describeError({ error, t, fallback: t('admin-pages.access.users.roles.error') });
     };
 
     const handleGrant = async (confirmedReason?: string): Promise<void> => {

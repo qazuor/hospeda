@@ -17,6 +17,7 @@ import {
     useUserPermissionOverrides
 } from '@/features/users/hooks/useUserPermissionOverrides';
 import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 import { OverrideRow } from './OverrideRow';
 import { PermissionPicker } from './PermissionPicker';
 import { TrustedEditorToggle } from './TrustedEditorToggle';
@@ -37,7 +38,7 @@ export function PermissionOverridesCard({ userId, userName }: PermissionOverride
     const setTrustedEditor = useSetTrustedEditor(userId);
 
     const errorMessage = (error: unknown): string =>
-        error instanceof Error ? error.message : t('admin-pages.access.users.permissions.error');
+        describeError({ error, t, fallback: t('admin-pages.access.users.permissions.error') });
 
     const handleAssign = async (input: {
         permission: PermissionEnum;

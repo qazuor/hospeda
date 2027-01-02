@@ -126,7 +126,7 @@ describe('ImageField — happy path upload', () => {
         }
     });
 
-    it('surfaces the caller error message when onUpload rejects', async () => {
+    it('shows the general text when onUpload rejects with a technical message', async () => {
         const onChange = vi.fn();
         const onUpload = vi.fn().mockRejectedValue(new Error('Server 413 Payload Too Large'));
 
@@ -142,7 +142,7 @@ describe('ImageField — happy path upload', () => {
         fireFileChange(container, makeFile({ name: 'ok.jpg', type: 'image/jpeg' }));
 
         const msg = await screen.findByTestId('image-field-error-message');
-        expect(msg).toHaveTextContent('Server 413 Payload Too Large');
+        expect(msg).toHaveTextContent('admin-entities.fields.image.errorBannerFallback');
         // onChange not called when upload rejects.
         expect(onChange).not.toHaveBeenCalled();
     });

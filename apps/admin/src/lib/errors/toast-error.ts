@@ -58,20 +58,26 @@ function catalogT(key: TranslationKey, params?: Record<string, unknown>): string
     );
 }
 
-/**
- * The spec's per-status text, used when neither the business `reason` nor the
- * `code` has a catalog translation. Never the API's English message.
- */
-function statusFallbackText(status: number): string {
+/** The spec's text for a status, or `undefined` for a status with none of its own. */
+export function statusText(status: number): string | undefined {
     if (status === 401) return tt('status.sessionExpired');
     if (status === 403) return tt('status.forbidden');
     if (status === 404) return tt('status.notFound');
     if (status === 409) return tt('status.conflict');
+    if (status === 413) return tt('status.tooLarge');
     if (status === 429) return tt('status.rateLimit');
     if (status >= 500) return tt('status.server');
     if (status === 422) return tt('api.validation');
     if (status === 400) return tt('api.badRequest');
-    return tt('generic.description');
+    return undefined;
+}
+
+/**
+ * The per-status text, used when neither the business `reason` nor the
+ * `code` has a catalog translation. Never the API's English message.
+ */
+function statusFallbackText(status: number): string {
+    return statusText(status) ?? tt('generic.description');
 }
 
 /** The `requestId` of the failed response, for the «Código:» footer. */

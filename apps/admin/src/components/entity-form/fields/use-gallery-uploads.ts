@@ -1,7 +1,9 @@
+import { useTranslations } from '@repo/i18n';
 import { extractPublicId } from '@repo/media';
 import { ModerationStatusEnum } from '@repo/schemas';
 import pLimit from 'p-limit';
 import * as React from 'react';
+import { describeError } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 import type { GalleryImage } from './gallery-types';
 
@@ -105,6 +107,7 @@ export const useGalleryUploads = ({
     onDelete,
     formatFileSize
 }: UseGalleryUploadsInput): UseGalleryUploadsOutput => {
+    const { t } = useTranslations();
     const [isUploading, setIsUploading] = React.useState(false);
     const [uploadingIds, setUploadingIds] = React.useState<Set<string>>(new Set());
     const [uploadError, setUploadError] = React.useState<string | null>(null);
@@ -182,11 +185,12 @@ export const useGalleryUploads = ({
             const firstFailure = outcomes.find((o) => o.error !== undefined);
 
             if (firstFailure) {
-                const err = firstFailure.error;
                 setUploadError(
-                    err instanceof Error
-                        ? err.message
-                        : `Failed to upload "${firstFailure.file.name}"`
+                    describeError({
+                        error: firstFailure.error,
+                        t,
+                        fallback: t('admin-entities.fields.image.errorBannerFallback')
+                    })
                 );
             }
 

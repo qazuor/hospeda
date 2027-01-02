@@ -132,6 +132,7 @@ describe('ThreadView', () => {
         } as ReturnType<typeof useConversation>);
 
         render(<ThreadView conversationId="conv-001" />);
-        expect(screen.getByText('Not found')).toBeInTheDocument();
+        expect(screen.getByText('common.apiError.GENERIC')).toBeInTheDocument();
+        expect(screen.queryByText('Not found')).not.toBeInTheDocument();
     });
 });

@@ -74,7 +74,7 @@ describe('RestoreRowButton', () => {
         expect(mutateAsync).toHaveBeenCalledExactlyOnceWith('loc-1');
     });
 
-    it('shows the reason of the API when it fails, and no success', async () => {
+    it('does not repeat the title when nothing says why it failed', async () => {
         mutateAsync.mockRejectedValue(new Error('Permission denied'));
         mount();
         openDialog();
@@ -82,7 +82,7 @@ describe('RestoreRowButton', () => {
         await waitFor(() => expect(addToast).toHaveBeenCalledTimes(1));
         expect(addToast).toHaveBeenCalledWith({
             title: 'Error al restaurar Ubicación',
-            message: 'Permission denied',
+            message: 'Algo salió mal. Intentá de nuevo en un momento.',
             variant: 'error'
         });
     });

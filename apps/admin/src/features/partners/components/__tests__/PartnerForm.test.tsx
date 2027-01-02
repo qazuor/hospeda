@@ -174,10 +174,11 @@ describe('PartnerForm — a rejected save says so (HOS-1061)', () => {
      * believing the save had succeeded while their edit never persisted.
      */
     it('shows role="alert" and marks the slug field when the save rejects with a 409 slug conflict', async () => {
-        const conflictMessage = 'A partner with this slug already exists';
+        const serverMessage = 'A partner with this slug already exists';
+        const conflictMessage = 'admin-pages.partnerForm.conflict';
         const onSubmit = vi
             .fn()
-            .mockRejectedValue(new ApiError(conflictMessage, { status: 409, code: 'CONFLICT' }));
+            .mockRejectedValue(new ApiError(serverMessage, { status: 409, code: 'CONFLICT' }));
 
         render(
             <PartnerForm
@@ -200,6 +201,7 @@ describe('PartnerForm — a rejected save says so (HOS-1061)', () => {
         });
         const matches = await screen.findAllByText(conflictMessage);
         expect(matches.length).toBeGreaterThanOrEqual(2);
+        expect(screen.queryByText(serverMessage)).not.toBeInTheDocument();
 
         // The operator's slug input keeps their (duplicate) value on
         // screen — it must NOT look like a successful save discarded it.
@@ -207,10 +209,11 @@ describe('PartnerForm — a rejected save says so (HOS-1061)', () => {
     });
 
     it('clears the slug field conflict as soon as the operator edits the slug again', async () => {
-        const conflictMessage = 'A partner with this slug already exists';
+        const serverMessage = 'A partner with this slug already exists';
+        const conflictMessage = 'admin-pages.partnerForm.conflict';
         const onSubmit = vi
             .fn()
-            .mockRejectedValue(new ApiError(conflictMessage, { status: 409, code: 'CONFLICT' }));
+            .mockRejectedValue(new ApiError(serverMessage, { status: 409, code: 'CONFLICT' }));
 
         render(
             <PartnerForm
@@ -247,7 +250,9 @@ describe('PartnerForm — a rejected save says so (HOS-1061)', () => {
         fireEvent.click(submitButton());
 
         await waitFor(() => {
-            expect(screen.getByRole('alert')).toHaveTextContent('Network error');
+            expect(screen.getByRole('alert')).toHaveTextContent(
+                'No pudimos guardar los cambios. Intentá de nuevo.'
+            );
         });
     });
 });

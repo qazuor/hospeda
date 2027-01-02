@@ -22,6 +22,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Label } from '@/components/ui-wrapped';
+import { describeError } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 
 import type { FieldConfig, SelectOption } from '../types/field-config.types';
@@ -224,10 +225,11 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                 } catch (error) {
                     if (sequence !== searchSequenceRef.current) return;
                     const errorMsg = t('ui.entitySelect.errors.searchError', {
-                        error:
-                            error instanceof Error
-                                ? error.message
-                                : t('ui.entitySelect.errors.unknownError')
+                        error: describeError({
+                            error,
+                            t,
+                            fallback: t('ui.entitySelect.errors.unknownError')
+                        })
                     });
                     addToast({
                         title: t('ui.entitySelect.errors.searchFailed'),
@@ -262,7 +264,11 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                         if (sourceKey !== sourceKeyRef.current) return;
                         const errorMsg = t('ui.entitySelect.errors.failedToLoadOptions', {
                             entityType: entityConfig?.entityType?.toLowerCase() || 'opciones',
-                            error: error.message || t('ui.entitySelect.errors.unknownError')
+                            error: describeError({
+                                error,
+                                t,
+                                fallback: t('ui.entitySelect.errors.unknownError')
+                            })
                         });
                         addToast({
                             title: t('ui.entitySelect.errors.loadingOptions'),

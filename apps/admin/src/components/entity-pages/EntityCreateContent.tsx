@@ -19,7 +19,7 @@ import { env } from '@/env';
 import type { ConsolidatedSectionConfig } from '@/features/accommodations/types/consolidated-config.types';
 import { useIntelligentNavigation, useLazySections } from '@/hooks';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
-import { parseApiValidationErrors } from '@/lib/errors';
+import { describeError, parseApiValidationErrors } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 import { FormErrorSummary } from './FormErrorSummary';
 
@@ -216,8 +216,8 @@ export function EntityCreateContent({
             const apiBody = (error as { body?: unknown }).body;
             const fieldErrors = parseApiValidationErrors({ error: apiBody, t: tAny });
 
-            if (Object.keys(fieldErrors).length === 0 && error instanceof Error) {
-                toastMessage = error.message;
+            if (Object.keys(fieldErrors).length === 0) {
+                toastMessage = describeError({ error, t: tAny, fallback: config.errorMessage });
             }
 
             if (Object.keys(fieldErrors).length > 0) {

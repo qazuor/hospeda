@@ -64,7 +64,7 @@ import {
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { requireAiAccess } from '@/lib/ai-access';
-import { getFriendlyErrorInfo, reportError } from '@/lib/errors';
+import { describeError, getFriendlyErrorInfo, reportError } from '@/lib/errors';
 import { readApiRefusal } from '@/lib/errors/read-api-refusal';
 import { resolveCredentialModelsToPersist } from './-components/credential-models.utils';
 import { describeSyncError, SyncModelsSection } from './-components/SyncModelsSection';
@@ -283,7 +283,11 @@ function CreateCredentialDialog() {
         } catch (err) {
             addToast({
                 title: 'Error al crear',
-                message: err instanceof Error ? err.message : 'No se pudo crear la credencial.',
+                message: describeError({
+                    error: err,
+                    t,
+                    fallback: 'No se pudo crear la credencial.'
+                }),
                 variant: 'error'
             });
         }
@@ -686,6 +690,7 @@ function RotateCredentialDialog({
     readonly providerId: AiProviderId;
     readonly currentLabel: string | null;
 }) {
+    const { t } = useTranslations();
     const { addToast } = useToast();
     const rotateMutation = useRotateAiCredentialMutation();
     const [open, setOpen] = useState(false);
@@ -717,7 +722,7 @@ function RotateCredentialDialog({
         } catch (err) {
             addToast({
                 title: 'Error al rotar',
-                message: err instanceof Error ? err.message : 'No se pudo rotar la clave.',
+                message: describeError({ error: err, t, fallback: 'No se pudo rotar la clave.' }),
                 variant: 'error'
             });
         }
@@ -998,6 +1003,7 @@ function DeleteCredentialDialog({
     readonly providerId: AiProviderId;
     readonly currentLabel: string | null;
 }) {
+    const { t } = useTranslations();
     const { addToast } = useToast();
     const deleteMutation = useDeleteAiCredentialMutation();
     const [open, setOpen] = useState(false);
@@ -1014,7 +1020,11 @@ function DeleteCredentialDialog({
         } catch (err) {
             addToast({
                 title: 'Error al eliminar',
-                message: err instanceof Error ? err.message : 'No se pudo eliminar la credencial.',
+                message: describeError({
+                    error: err,
+                    t,
+                    fallback: 'No se pudo eliminar la credencial.'
+                }),
                 variant: 'error'
             });
         }

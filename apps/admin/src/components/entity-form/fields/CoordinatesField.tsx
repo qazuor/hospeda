@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input, Label } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { loadDestinationGeocodeContext } from './entity-selects/utils/destination-api.utils';
 import { geocodeForward, geocodeReverse } from './nominatim-geocoding';
@@ -330,10 +331,11 @@ export function CoordinatesField({
             if (controller.signal.aborted) return;
             setGeocodeMessage({
                 kind: 'error',
-                text:
-                    err instanceof Error
-                        ? err.message
-                        : t('admin-entities.fields.coordinates.geocodingNetworkError')
+                text: describeError({
+                    error: err,
+                    t,
+                    fallback: t('admin-entities.fields.coordinates.geocodingNetworkError')
+                })
             });
         } finally {
             if (!controller.signal.aborted) setGeocoding(null);
@@ -420,10 +422,11 @@ export function CoordinatesField({
             if (controller.signal.aborted) return;
             setGeocodeMessage({
                 kind: 'error',
-                text:
-                    err instanceof Error
-                        ? err.message
-                        : t('admin-entities.fields.coordinates.geocodingNetworkError')
+                text: describeError({
+                    error: err,
+                    t,
+                    fallback: t('admin-entities.fields.coordinates.geocodingNetworkError')
+                })
             });
         } finally {
             if (!controller.signal.aborted) setGeocoding(null);

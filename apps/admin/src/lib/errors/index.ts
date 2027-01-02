@@ -57,6 +57,8 @@ export {
 export { readClientFieldErrors } from './client-field-errors';
 // Message of an answer that could not be read
 export { contractErrorMessage } from './contract-error-message';
+// Text a screen shows for a failure (HOS-4596)
+export { describeError } from './describe-error';
 // Error reporter
 export {
     type ErrorReportInput,

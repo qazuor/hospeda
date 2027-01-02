@@ -44,7 +44,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
-import { isApiError } from '@/lib/errors';
+import { describeError, isApiError } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 import {
     useAccountClosurePreview,
@@ -163,10 +163,7 @@ export function AccountCloseOnRequestCard({ userId, onClosed }: AccountCloseOnRe
             }
             addToast({
                 title: t('admin-entities.accountCloseOnRequest.errorTitle'),
-                message:
-                    error instanceof Error
-                        ? error.message
-                        : t('admin-entities.accountCloseOnRequest.errorTitle'),
+                message: describeError({ error, t, fallback: t('common.apiError.GENERIC') }),
                 variant: 'error'
             });
         }

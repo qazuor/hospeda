@@ -31,6 +31,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { adminFetch } from '@/lib/api/admin-fetch';
 import { fetchAuthSession } from '@/lib/auth-session';
 import { invalidateAuthSession } from '@/lib/auth-session-cache';
+import { ApiError, describeError } from '@/lib/errors';
 import { ADMIN_HOME_PATH } from '@/lib/nav/admin-home-path';
 import { type AuthBackgroundImage, getRandomAuthImage } from '../../utils/auth-images';
 
@@ -150,14 +151,17 @@ function ForcedChangePasswordPage() {
                             setFormError(t(mapped.key));
                         }
                     } else {
-                        // Show the raw API message if available, otherwise generic
-                        const displayMessage =
-                            typeof apiMessage === 'string' && apiMessage.length > 0
-                                ? apiMessage
-                                : t(
-                                      'admin-pages.me.changePassword.error.generic' as TranslationKey
-                                  );
-                        setFormError(displayMessage);
+                        setFormError(
+                            describeError({
+                                error: new ApiError(String(apiMessage), {
+                                    status: response.status
+                                }),
+                                t,
+                                fallback: t(
+                                    'admin-pages.me.changePassword.error.generic' as TranslationKey
+                                )
+                            })
+                        );
                     }
                     return;
                 }

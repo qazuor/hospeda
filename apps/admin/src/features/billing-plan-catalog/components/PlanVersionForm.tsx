@@ -10,6 +10,7 @@ import { useId, useState } from 'react';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 import { isApiError } from '@/lib/errors/api-error';
 import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import { submittedRowPath } from '@/lib/forms/submitted-row-path';
@@ -112,10 +113,12 @@ export function PlanVersionForm({
         },
         onSaveError: ({ error: reason }) => {
             if (isApiError(reason) && reason.status === 403) return tr(`${root}errors.forbidden`);
-            if (isApiError(reason) && (reason.status === 400 || reason.status === 409)) {
-                return tr(`${root}errors.rejected`, { message: reason.message });
-            }
-            return tr(`${root}errors.generic`);
+            return describeError({
+                error: reason,
+                t,
+                fallback: tr(`${root}errors.generic`),
+                wrapReason: (message) => tr(`${root}errors.rejected`, { message })
+            });
         }
     });
     return (

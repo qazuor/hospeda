@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTranslations } from '@/hooks/use-translations';
-import { translateRefusalReason } from '@/lib/errors';
+import { describeError } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 
 interface RestoreMutationLike {
@@ -100,10 +100,10 @@ export function RestoreRowButton({
             const title = t('admin-entities.messages.error.restore', { entity: entityLabel });
             addToast({
                 title,
-                message: translateRefusalReason({
+                message: describeError({
                     error,
                     t,
-                    fallback: error instanceof Error ? error.message : title
+                    fallback: t('common.apiError.GENERIC')
                 }),
                 variant: 'error'
             });

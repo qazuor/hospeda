@@ -16,6 +16,7 @@ import {
 } from '@/hooks/use-platform-setting';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
+import { describeError } from '@/lib/errors';
 
 export const Route = createFileRoute('/_authed/plataforma/seo')({
     beforeLoad: ({ context }) =>
@@ -241,9 +242,11 @@ function SeoSettingsPage() {
                     )}
                     {seoMutation.isError && (
                         <p className="text-destructive text-xs">
-                            {seoMutation.error instanceof Error
-                                ? seoMutation.error.message
-                                : String(seoMutation.error)}
+                            {describeError({
+                                error: seoMutation.error,
+                                t,
+                                fallback: t('error.form.save-failed')
+                            })}
                         </p>
                     )}
                 </div>

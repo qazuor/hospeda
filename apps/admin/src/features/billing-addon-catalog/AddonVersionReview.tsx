@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
-import { isApiError } from '@/lib/errors/api-error';
+import { describeError } from '@/lib/errors';
 import { usePublishAddonVersion } from './hooks/useAddonCatalog';
 import {
     type CatalogAddon,
@@ -61,9 +61,12 @@ export function AddonVersionReview({
             onPublished();
         } catch (reason) {
             setError(
-                isApiError(reason)
-                    ? tr('rejected', { message: reason.message })
-                    : tr('genericError')
+                describeError({
+                    error: reason,
+                    t,
+                    fallback: tr('genericError'),
+                    wrapReason: (message) => tr('rejected', { message })
+                })
             );
         }
     };

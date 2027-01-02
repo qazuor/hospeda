@@ -500,6 +500,16 @@ jobs:
       - name: Check the admin panel has no unused files or dependencies (HOS-3704)
         run: pnpm check:admin-unused-code
 
+      # HOS-4597 (F8.28, AC-F8-4.1). No new place of the panel shows a raw UUID. The places known
+      # today are counted per file in scripts/guards/admin-raw-ids.json, a list that only shrinks,
+      # compared with the CI_BASELINE_SHA this job resolves.
+      - name: Check the admin panel shows no new raw id (HOS-4597)
+        run: pnpm check:admin-raw-ids
+
+      # HOS-4298 (F4.14, AC-F4-2.7). Forms are created only through lib/forms or the entity mold.
+      - name: Check admin forms go through the common door (HOS-4298)
+        run: pnpm check:admin-form-door
+
       # GUARD:G13 (HOS-1447, AC:V4:12). Production builds must not link bootstrap billing answers.
       - name: Check bootstrap billing answers never reach production (GUARD:G13)
         env:

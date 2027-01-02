@@ -182,6 +182,7 @@
             "notFound": "No encontramos lo que buscabas. Puede que lo hayan borrado.",
             "conflict": "Otra persona cambió esto o ya existe. Recargá y probá de nuevo.",
             "rateLimit": "Hiciste muchas acciones seguidas. Esperá un momento.",
+            "tooLarge": "Lo que mandaste es demasiado grande. Probá con algo más chico.",
             "server": "Algo falló de nuestro lado. Ya quedó registrado."
         },
         "cancelled": {

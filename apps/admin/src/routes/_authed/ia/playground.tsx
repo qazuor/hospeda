@@ -40,7 +40,9 @@ import {
     useUpdateAiSettingsMutation
 } from '@/features/ai-settings';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslations } from '@/hooks/use-translations';
 import { requireAiAccess } from '@/lib/ai-access';
+import { ApiError, describeError } from '@/lib/errors';
 import { AccommodationCombobox } from './-components/AccommodationCombobox';
 import { AdvancedSettingsPanel } from './-components/AdvancedSettingsPanel';
 import { MessagesArea } from './-components/MessagesArea';
@@ -123,6 +125,7 @@ interface StreamMetadata {
 // ---------------------------------------------------------------------------
 
 function AiPlaygroundPage() {
+    const { t } = useTranslations();
     // Feature selector
     const [selectedFeature, setSelectedFeature] = useState<AiFeatureId>('chat');
     const [accommodationId, setAccommodationId] = useState('');
@@ -261,7 +264,20 @@ function AiPlaygroundPage() {
                             ...prev,
                             {
                                 role: 'error',
-                                content: `[${event.code}] ${event.message}`,
+                                // Quota and moderation refusals travel inside a 200 stream:
+                                // the code is the reason, and none of them is a failure of ours.
+                                content: describeError({
+                                    error: new ApiError(event.message, {
+                                        status: 200,
+                                        body: {
+                                            success: false,
+                                            error: { code: event.code, reason: event.code }
+                                        }
+                                    }),
+                                    t,
+                                    fallback: 'No se pudo generar la respuesta.',
+                                    report: false
+                                }),
                                 timestamp: Date.now()
                             }
                         ]);
@@ -275,7 +291,11 @@ function AiPlaygroundPage() {
                             ...prev,
                             {
                                 role: 'error',
-                                content: event.error.message,
+                                content: describeError({
+                                    error: event.error,
+                                    t,
+                                    fallback: 'No se pudo generar la respuesta.'
+                                }),
                                 timestamp: Date.now()
                             }
                         ]);

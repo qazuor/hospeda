@@ -27,6 +27,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { adminFetch } from '@/lib/api/admin-fetch';
+import { ApiError, describeError } from '@/lib/errors';
 
 export const Route = createFileRoute('/_authed/cuenta/seguridad/cambiar-clave')({
     component: ChangePasswordPage
@@ -118,13 +119,17 @@ function ChangePasswordPage() {
                             setFormError(t(mapped.key));
                         }
                     } else {
-                        const displayMessage =
-                            typeof apiMessage === 'string' && apiMessage.length > 0
-                                ? apiMessage
-                                : t(
-                                      'admin-pages.me.changePassword.error.generic' as TranslationKey
-                                  );
-                        setFormError(displayMessage);
+                        setFormError(
+                            describeError({
+                                error: new ApiError(String(apiMessage), {
+                                    status: response.status
+                                }),
+                                t,
+                                fallback: t(
+                                    'admin-pages.me.changePassword.error.generic' as TranslationKey
+                                )
+                            })
+                        );
                     }
                     return;
                 }

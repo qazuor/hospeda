@@ -105,6 +105,22 @@ describe('SendConfirmDialog audience', () => {
         expect(screen.queryByText(/confirmSendAudience_other/)).not.toBeInTheDocument();
     });
 
+    it('says the campaign can no longer be sent on a 409', async () => {
+        mockUseAudience.mockReturnValue({ data: { eligible: 7 } });
+        mockSend.mockRejectedValue(new ApiError('Campaign is not a draft', { status: 409 }));
+        renderDialog();
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'admin-newsletter.campaigns.confirmSendButton' })
+        );
+
+        await waitFor(() =>
+            expect(screen.getByRole('alert')).toHaveTextContent(
+                'admin-newsletter.campaigns.sendNoLongerSendable'
+            )
+        );
+    });
+
     it('renders labels through i18n keys instead of hardcoded Spanish', () => {
         mockUseAudience.mockReturnValue({
             data: { eligible: 1, softCapped: 0, totalCandidates: 1 }
