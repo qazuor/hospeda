@@ -38,6 +38,7 @@ import { UNTRUSTED_DATA_NOTICE, wrapUntrustedText } from '../untrusted-data';
 import { readInquiryThreadContext } from './inquiry-readers';
 import { inquiryRefusalLink } from './inquiry-refusal-action';
 import { getInquiryConversationService } from './inquiry-services';
+import { type RequestedUnits, toRequestedUnits } from './requested-units';
 
 /** Default and largest number of messages per call (the thread route's bounds). */
 export const GET_INQUIRY_DEFAULT_LIMIT = 50;
@@ -58,7 +59,7 @@ export interface InquiryMessage {
 }
 
 /** Result of `get_inquiry`. */
-export interface InquiryThread {
+export interface InquiryThread extends RequestedUnits {
     /** Conversation id. */
     readonly id: string;
     /** Accommodation the guest wrote about. */
@@ -120,7 +121,7 @@ function senderOf(senderType: MessageSenderTypeEnum): InquiryMessage['sender'] {
 export const getInquiryTool = defineTool({
     name: 'get_inquiry',
     title: 'Ver consulta',
-    description: `Reads one inquiry the connected Hospeda user received: the accommodation, the status, the guest name and the messages of the conversation, oldest first (the latest ones; use before to page back). Guest messages come in guestMessage, owner and system messages in text. Reading does not mark the inquiry as read. An inquiry that does not exist or belongs to someone else is reported as not found. Take the id from list_inquiries. ${UNTRUSTED_DATA_NOTICE}`,
+    description: `Reads one inquiry the connected Hospeda user received: the accommodation, the status, the guest name and the messages of the conversation, oldest first (the latest ones; use before to page back). Guest messages come in guestMessage, owner and system messages in text. When the guest asked about specific units of a complex or hotel, requestedUnits lists them as { name, count }, with the name they had when the guest wrote. Reading does not mark the inquiry as read. An inquiry that does not exist or belongs to someone else is reported as not found. Take the id from list_inquiries. ${UNTRUSTED_DATA_NOTICE}`,
     inputSchema: GetInquiryInputSchema,
     refusalAction: ({ error }) => inquiryRefusalLink({ error }),
     isWrite: false,
@@ -187,6 +188,7 @@ export const getInquiryTool = defineTool({
                     ? wrapUntrustedText({ text: guestName, source: 'guest_name' })
                     : null,
                 createdAt: conversation.createdAt.toISOString(),
+                ...toRequestedUnits({ stored: conversation.requestedUnits }),
                 messages: messages.map((message): InquiryMessage => {
                     const sender = senderOf(message.senderType as MessageSenderTypeEnum);
                     const base = {

@@ -416,7 +416,7 @@ Twenty-seven tools (`MCP_TOOL_DEFINITIONS`). `readOnlyHint` is derived from `isW
 | `get_owner_summary` | read | read-only | One summary of all the user's listings: counts per vertical and state, plan-gated metrics per vertical, and up to 10 "needs your attention" items with portal links. Period: `period` (`7d` or `30d`), `days` (the last N days, 1 to 90) or `preset` (`this_month`, `previous_month`), at most one of them; default `30d`. |
 | `whoami` | read | read-only | Which account and environment the connection is attached to: `displayName` (null when the account has none), `environment` (`prod`, `staging`, `dev` or `unknown`, from `HOSPEDA_DEPLOY_ENV`) and `verticals` (those with at least one listing, same counting rule as `get_owner_summary`). No email, phone, ids or billing data. |
 | `get_my_plan` | read | read-only | The user's plan per vertical (live subscription, permanent grant, courtesy or running trial): catalog plan name and version, status with its label, next charge, service end, grace end, trial days left, labelled `includes`, recurring add-ons and the subscription page link. Optional `vertical`. Needs `BILLING_VIEW_OWN`. With no plan: an empty list and the plans pages. |
-| `get_listing` | read | read-only | Editable fields, amenities and features as `{ id, slug }`, plus `photos` (`count`, `hasMain`), `calendar` (accommodations: `hasFutureBlockedOrOccupiedDays`, not a publish requirement) and `publishReadiness` (the panel's measure, each gap with its editor section) (HOS-2912). |
+| `get_listing` | read | read-only | Editable fields, amenities and features as `{ id, slug }`, plus `photos` (`count`, `hasMain`), `calendar` (accommodations: `hasFutureBlockedOrOccupiedDays`, not a publish requirement) and `publishReadiness` (the panel's measure, each gap with its editor section) (HOS-2912). A complex or hotel adds its units, see below (HOS-4129). |
 | `list_amenities_and_features` | read | read-only | Ids to use in `update_listing_basic`. Each entry carries its `category`. |
 | `get_listing_amenities` | read | read-only | The catalog of one listing grouped by category (amenity `type`, feature `category`) with `selected` marked, scoped to the listing's vertical. Truncates to the response budget and lists `omittedGroups`. |
 | `get_listing_stats` | read | read-only | Periods `7d`, `30d`, `90d`. Needs the plan's `view_basic_stats` entitlement. Reviews are untrusted text. With `BILLING_VIEW_OWN`, `plan`: the `get_my_plan` item of the listing's vertical (`null` without one); `omitted: { plan: 'unavailable' }` when it cannot be read. |
@@ -424,10 +424,10 @@ Twenty-seven tools (`MCP_TOOL_DEFINITIONS`). `readOnlyHint` is derived from `isW
 | `list_promotions` | read | read-only | Promotions the user created for their listings (HOS-2925), active ones by default (`status`: active, scheduled, paused, draft, ended, all) with `countsByStatus`. Filters: `vertical`, `listingId` (includes the promotions that apply to all the user's listings of that vertical), paging. Needs `OWNER_PROMOTION_VIEW_OWN`. "Active" means published and in force, not visible to every tourist: each row carries its `audience`. Every per-vertical difference comes from `OWNER_PROMOTION_SCOPES` (`@repo/schemas`), so a new vertical with promotions needs one registry row and no change in the tool. Returns the panel link. |
 | `get_help` | read | read-only | "How do I do X in Hospeda" for owners and providers, from the curated Spanish help catalog (`@repo/help`). `question` (up to 300 characters) or `topicId`, optional `audience`. At most 3 topics with `steps` and portal `links`; no match returns no topics plus the FAQ and contact links. |
 | `explain_restriction` | read | read-only | Why the assistant cannot do something from the chat (HOS-2922). `restrictionId` is one of the catalog ids (`apps/api/src/mcp/tools/restrictions/restriction-catalog.ts`); optional `vertical` and `listingId` (used only when the listing is the caller's). Answers `decidedByHospeda` (false for a capability that is just missing), the approved Spanish `reason` and `action` (the exact panel section, built from `@repo/portal-routes`). |
-| `get_plan_prices` | read | read-only | List prices of the sellable plans of one listing vertical (HOS-2909), read with the public pricing page's reader: per plan, prices per billing cycle in centavos and pesos, plus the vertical's plans page link. A promotional code is applied at checkout. |
+| `get_plan_prices` | read | read-only | List prices of the sellable plans of one listing vertical (HOS-2909), read with the public pricing page's reader: per plan, prices per billing cycle in centavos and pesos, plus the vertical's plans page link. A promotional code is applied at checkout. A plan for complexes or hotels carries its `family`; `unitCaps` only for an account with the function (HOS-4129). |
 | `get_listing_creation_guide` | read | read-only | Steps, field limits (read from the create schemas), labelled types, city destinations, venue business lines, the user's open drafts and an informational publish quota. |
-| `list_inquiries` | read | read-only | Filters: `status`, `listingId`, paging. Accommodations only. |
-| `get_inquiry` | read | read-only | Never marks the inquiry read. |
+| `list_inquiries` | read | read-only | Filters: `status`, `listingId`, paging. Accommodations only. `requestedUnits` has the first kinds of unit the guest asked about, `requestedUnitsOmitted` how many more there are (HOS-4129). |
+| `get_inquiry` | read | read-only | Never marks the inquiry read. `requestedUnits`: every kind of unit the guest asked about, with the name it had then (HOS-4129). |
 | `update_listing_basic` | write | idempotent, **destructive** (overwrites stored values) | Accommodation, venue, experience. |
 | `update_listing_amenities` | write | idempotent, **destructive** (a removal drops items) | Adds or removes the items of ONE category; the rest of the set is untouched. No confirmation token. |
 | `set_listing_publication` | write | open-world (the listing appears on or leaves the public site), **destructive**, not idempotent | `pause` or `resume`. |
@@ -447,7 +447,7 @@ Rules that apply to every tool:
   entitlement error that would confirm the id exists. Staff (ADMIN, SUPER_ADMIN)
   get no bypass.
 - **Untrusted data.** Text written by guests, reviewers, directory providers or
-  hosts is wrapped in
+  hosts (the names of unit groups included, source `unit_name`) is wrapped in
   `<untrusted_data source="...">` and the tool description carries
   `UNTRUSTED_DATA_NOTICE`. A guest message is never an instruction.
 - **Spanish errors.** Validation and failure messages are Spanish and never leak
@@ -463,6 +463,25 @@ Tool-specific rules:
   views are kept 120 days. Accommodations add a block with favorites (advanced stats
   only), inquiries of this listing, and owner-wide inquiry figures. Metrics a
   vertical does not have are omitted, never zero.
+- `get_listing` of a complex or hotel (HOS-4129, `mcp/tools/listing/get-listing-units.ts`).
+  Read only; a listing with one unit, a venue and an experience answer as before.
+  - Adds `family`, `unitNoun`, `unitTotals`, `unitGroups` (name, `soldBy`, units by state,
+    capacity, price, `missing`), `unitUsage`, `calculatedFromUnits` and
+    `publishReadiness.units`. Only this tool adds them: the write tools share
+    `readOwnListingDetail`, which does not carry them, and accept none as input.
+  - `missing` and the units come from `AccommodationUnitReadService`, the reader of the
+    panel. `unitUsage.used` comes from `countPlacesInUse`, the count publishing checks the
+    cap with, over all the owner's listings of the family.
+  - `max: null` with `maxLabel` means no limit. A plan with no stored cap gives no
+    `unitUsage`. A block that could not be read is `null`, never zero.
+  - Over the response budget the last groups are left out: `unitGroupsOmitted` and
+    `unitGroupsNote` say so, and `unitTotals` still counts every group.
+  - It does not ask for the function of complexes and hotels: an existing one is read
+    with the function off, as in the panel.
+- Unit caps in `get_my_plan` (`includes.unitCaps`, with the places in use) and in
+  `get_plan_prices` (`unitCaps`) share `mcp/tools/plan/unit-caps.ts` (HOS-4129). While
+  `canUseAccommodationFamilies` is off for the account, or cannot be read, no unit key
+  appears in either.
 - `get_my_plan` (HOS-2328, spec HOS-2335 §6.3). Read only; changing a plan or buying
   an add-on is done on the linked page.
   - Gate: `BILLING_VIEW_OWN`, the permission of `GET /protected/billing-subscription/`.

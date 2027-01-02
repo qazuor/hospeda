@@ -15,7 +15,7 @@ const SEGMENTS = `
     flags metricas moderacion notificaciones perfil permisos plataforma preferencias resumen roles seguridad
     terminos umbrales uso vistas
     accesos-permanentes actividad-mcp ajustes-de-cobro arreglos auditoria codigos-promocionales complementos conciliacion
-    aliados alojamientos contactos direcciones-repetidas excepciones-de-ubicacion postulaciones tipos vinculos-whatsapp
+    aliados alojamientos contactos conversiones direcciones-repetidas excepciones-de-ubicacion postulaciones tipos vinculos-whatsapp
     cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
     categorias oficios patrocinadores patrocinios suscripciones usos
     ajustes avisos bajas consumo conversaciones correos credenciales gasto-whatsapp ia plantillas vista-previa

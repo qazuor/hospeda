@@ -1718,7 +1718,8 @@
                 "unknown": "No pudimos ver si este propietario puede tener un complejo o un hotel. Volvemos a probar en unos segundos.",
                 "unavailable": "Este propietario solo puede tener alojamientos comunes por ahora.",
                 "available": "Un complejo o un hotel reúne varias unidades en una sola ficha. Después no se cambia desde la edición."
-            }
+            },
+            "conversion": "Ver las conversiones"
         }
     },
     "exchangeRates": {
@@ -3327,6 +3328,318 @@
             "reasonHelp": "Queda guardado en el historial de la función.",
             "cancel": "Volver",
             "error": "No pudimos guardar el cambio."
+        }
+    },
+    "accommodationConversions": {
+        "title": "Conversiones",
+        "one": "Conversión",
+        "detailTitle": "Conversión de {{name}}",
+        "description": "Pedidos para unir fichas comunes en un complejo u hotel, o para convertir una sola. Acá se prepara el plan de cada uno; las fichas no cambian hasta que se aplica.",
+        "allStatuses": "Todos",
+        "statuses": {
+            "REQUESTED": "Pedida",
+            "PREPARED": "En preparación",
+            "SENT": "Enviada al dueño",
+            "ACCEPTED": "Aceptada por el dueño",
+            "APPLIED": "Aplicada",
+            "DECLINED": "Rechazada por el dueño",
+            "CANCELLED": "Cancelada"
+        },
+        "kinds": {
+            "CONVERT": "Convertir una ficha",
+            "MERGE": "Unir fichas"
+        },
+        "families": {
+            "COMPLEX": "Complejo",
+            "HOTEL": "Hotel"
+        },
+        "types": {
+            "CABIN": "Cabañas",
+            "APARTMENT": "Departamentos",
+            "HOUSE": "Casas",
+            "HOTEL": "Hotel",
+            "HOSTEL": "Hostel",
+            "APART_HOTEL": "Apart hotel",
+            "MOTEL": "Motel",
+            "RESORT": "Resort"
+        },
+        "roles": {
+            "target": "es la que queda",
+            "origin": "se une a la que queda"
+        },
+        "columns": {
+            "listing": "Ficha que queda",
+            "status": "Estado",
+            "owner": "Dueño",
+            "listingCount": "Fichas",
+            "kind": "Tipo",
+            "createdAt": "Fecha del pedido"
+        },
+        "noOwnerName": "Sin nombre",
+        "note": "Nota del pedido",
+        "empty": "No hay conversiones con este filtro.",
+        "loading": "Cargando…",
+        "retry": "Reintentar",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "pageOf": "Página {{page}} de {{total}}",
+        "closed": "Esta conversión está cerrada: sólo se puede consultar.",
+        "cannotPrepare": "Las fichas de esta conversión no permiten preparar un plan. Puede que una se haya borrado. Revisalas.",
+        "listingsError": "No pudimos leer los datos de las fichas.",
+        "start": {
+            "open": "Empezar conversión",
+            "title": "Empezar conversión",
+            "description": "Elegí la ficha que queda y, si corresponde, las que se le unen. Empezar sólo abre el trámite: las fichas no cambian.",
+            "target": "Buscar la ficha que queda",
+            "choose": "Elegir",
+            "chooseListing": "Elegir {{name}}",
+            "chosenTarget": "Queda la ficha {{name}}.",
+            "changeTarget": "Cambiar la ficha",
+            "keepsFamily": "Ya es un {{family}}: mantiene su categoría y sus grupos.",
+            "origins": "Buscar las fichas que se le unen, del mismo dueño",
+            "optionalOrigins": "Buscar fichas del mismo dueño para unirle (opcional)",
+            "chosenOrigins": "Fichas que se le unen",
+            "add": "Sumar",
+            "addListing": "Sumar {{name}}",
+            "remove": "Quitar",
+            "removeListing": "Quitar {{name}}",
+            "typeMore": "Escribí al menos dos letras del nombre.",
+            "searching": "Buscando…",
+            "noListings": "No hay fichas para mostrar.",
+            "notAllowed": "No se puede convertir en este estado",
+            "needsOrigin": "Elegí al menos una ficha para sumarle.",
+            "confirm": "Empezar",
+            "starting": "Empezando…",
+            "cancel": "Cancelar",
+            "started": "La conversión está abierta. Ahora prepará el plan.",
+            "alreadyOpen": "Ya había una conversión abierta para estas fichas."
+        },
+        "category": {
+            "title": "Categoría",
+            "hint": "Qué va a ser la ficha que queda.",
+            "existing": "La ficha que queda ya tiene unidades: mantiene su categoría, sus textos y su portada.",
+            "family": "Categoría",
+            "type": "Clase",
+            "noun": "Nombre de las unidades"
+        },
+        "texts": {
+            "name": "Nombre tomado de",
+            "summary": "Resumen tomado de",
+            "description": "Descripción tomada de"
+        },
+        "groups": {
+            "title": "Grupos y unidades",
+            "hint": "Cada ficha es una unidad. Si hay fichas iguales, juntalas en un mismo grupo: comparten datos, fotos y comodidades.",
+            "existingHint": "Los grupos que la ficha ya tiene no se modifican. Cada ficha nueva puede entrar en uno de ellos o tener el suyo.",
+            "untouched": "Este grupo ya existe. Sus datos, fotos y comodidades no cambian.",
+            "currentUnits": "Unidades actuales: {{names}}",
+            "edit": "Editar los datos de {{name}}",
+            "source": "Los datos de {{name}} salen de",
+            "sourceHint": "Al cambiar de ficha se reemplazan los datos del grupo por los de esa ficha.",
+            "unitNameOf": "Nombre de la unidad de {{listing}}",
+            "addedUnitName": "Nombre de la unidad agregada",
+            "groupOf": "Grupo de {{listing}}",
+            "ownGroup": "Un grupo aparte",
+            "addUnit": "Agregar una unidad igual a {{name}}",
+            "removeUnit": "Quitar {{name}}",
+            "price": "Precio: {{price}}",
+            "capacity": "Personas: {{value}}",
+            "bedCapacity": "Camas: {{value}}",
+            "bedrooms": "Dormitorios: {{value}}",
+            "bathrooms": "Baños: {{value}}",
+            "sharedBathroom": "Baño compartido",
+            "missing": "falta",
+            "correctedPrice": "Es el precio corregido: se usa en lugar del que tiene el grupo."
+        },
+        "groupData": {
+            "title": "Datos de {{name}}",
+            "description": "Estos datos son del plan. Las fichas de origen no se modifican.",
+            "cancel": "Cancelar",
+            "confirm": "Usar estos datos"
+        },
+        "prices": {
+            "title": "Precios",
+            "hint": "Todos los precios tienen que estar en {{currency}}.",
+            "own": "Precio de la ficha: {{price}}",
+            "none": "sin precio",
+            "corrected": "Precio corregido: {{price}}. Motivo: {{reason}}",
+            "mismatch": "Está en otra moneda. Cargá el precio corregido en {{currency}}.",
+            "add": "Corregir el precio de {{name}}",
+            "edit": "Editar el precio corregido de {{name}}",
+            "remove": "Quitar el precio corregido de {{name}}",
+            "dialog": {
+                "title": "Precio corregido de {{name}}",
+                "description": "Se usa en lugar del precio de la ficha de origen, que no se modifica. El dueño va a ver que el precio se corrigió antes de aceptar.",
+                "price": "Precio por noche ({{currency}})",
+                "priceHint": "Por ejemplo: 15.000 o 15000,50.",
+                "reason": "Motivo",
+                "cancel": "Cancelar",
+                "confirm": "Usar este precio",
+                "errors": {
+                    "required": "Escribí el precio.",
+                    "unclear": "No se entiende este precio. Escribilo así: 15.000 o 15000,50.",
+                    "invalid": "El precio tiene que ser un número.",
+                    "notPositive": "El precio tiene que ser mayor que cero.",
+                    "tooHigh": "El precio es demasiado alto.",
+                    "reason": "Escribí el motivo."
+                }
+            }
+        },
+        "addresses": {
+            "title": "Direcciones",
+            "hint": "Todas las fichas tienen que estar en la misma dirección que la que queda. Si una está mal cargada, registrá la verificada.",
+            "own": "Dirección de la ficha: {{address}}",
+            "none": "sin cargar",
+            "verified": "Dirección verificada: {{address}}. Motivo: {{reason}}",
+            "mismatch": "No coincide con la dirección de la ficha que queda, o está incompleta.",
+            "add": "Registrar la dirección verificada de {{name}}",
+            "edit": "Editar la dirección verificada de {{name}}",
+            "remove": "Quitar la dirección verificada de {{name}}",
+            "dialog": {
+                "title": "Dirección verificada de {{name}}",
+                "description": "No modifica la ficha de origen: sólo se usa para comprobar que las fichas están en el mismo lugar. El dueño va a ver esta dirección y el motivo antes de aceptar.",
+                "street": "Calle",
+                "number": "Número",
+                "destinationId": "Ciudad",
+                "chooseCity": "Elegí una ciudad",
+                "citiesError": "No pudimos cargar todas las ciudades.",
+                "reason": "Motivo",
+                "reasonHint": "Cómo se verificó. Lo lee el dueño.",
+                "cancel": "Cancelar",
+                "confirm": "Usar esta dirección",
+                "errors": {
+                    "street": "Escribí la calle, de 2 a 50 letras.",
+                    "number": "Escribí el número.",
+                    "destinationId": "Elegí la ciudad.",
+                    "reason": "Escribí el motivo."
+                }
+            }
+        },
+        "amenities": {
+            "title": "Comodidades",
+            "hint": "Las que están en todas las fichas son de todo el lugar. Las demás quedan en los grupos que marques.",
+            "existingHint": "Quedan en los grupos nuevos. Una ficha que entra en un grupo que ya existe toma las comodidades de ese grupo.",
+            "empty": "No hay comodidades para repartir.",
+            "all": "De todo el lugar"
+        },
+        "features": {
+            "title": "Características",
+            "hint": "La ficha que queda mantiene las suyas. Estas son de las otras fichas: sumá sólo las que valgan para todo el lugar.",
+            "of": "{{feature}} (de {{listings}})"
+        },
+        "photos": {
+            "title": "Fotos",
+            "hint": "Cada foto tiene un solo destino. La portada se elige entre las generales.",
+            "existingHint": "Las fotos que la ficha ya tiene no cambian. Estas son las de las fichas que se unen.",
+            "alreadyArchived": "Fotos que ya estaban archivadas y siguen así: {{count}}",
+            "empty": "No hay fotos para repartir.",
+            "noCover": "Todavía no elegiste la portada.",
+            "name": "Foto {{number}} de {{listing}}",
+            "destination": "Destino de: {{photo}}",
+            "general": "General",
+            "group": "Grupo {{name}}",
+            "archived": "Archivar",
+            "cover": "Portada",
+            "coverOf": "Portada: {{photo}}",
+            "notApproved": "No puede ser portada: todavía no está aprobada."
+        },
+        "summary": {
+            "title": "Plan",
+            "none": "No se llegó a preparar un plan.",
+            "unreadable": "El plan guardado tiene un formato anterior y no se puede mostrar.",
+            "unit": "{{name}}, en {{group}} (ficha {{listing}})",
+            "addedUnit": "{{name}}, en {{group}} (unidad agregada)",
+            "existingGroup": "un grupo que ya existía"
+        },
+        "editor": {
+            "origin": {
+                "proposal": "Esta es la propuesta inicial. Todavía no se guardó ningún plan.",
+                "adjusted": "Las fichas cambiaron desde que se guardó el plan y lo ajustamos a lo que tienen ahora. Revisalo y guardalo.",
+                "discarded": "El plan guardado ya no sirve para estas fichas. Empezás de nuevo desde la propuesta."
+            },
+            "withOwner": {
+                "SENT": "El dueño ya tiene este plan. Si guardás un cambio, la conversión vuelve a preparación y hay que enviársela de nuevo.",
+                "ACCEPTED": "El dueño ya aceptó este plan. Si guardás un cambio, la conversión vuelve a preparación y la aceptación se anula."
+            },
+            "confirm": {
+                "title": "¿Guardar el plan?",
+                "SENT": "El dueño ya lo recibió. La conversión vuelve a preparación y vas a tener que enviársela de nuevo.",
+                "ACCEPTED": "El dueño ya lo aceptó. La conversión vuelve a preparación y su aceptación se anula: va a tener que aceptar de nuevo.",
+                "cancel": "Volver",
+                "accept": "Guardar igual"
+            },
+            "save": "Guardar plan",
+            "saving": "Guardando…",
+            "saved": "Plan guardado.",
+            "notSaved": "El plan no se guardó.",
+            "nothingChanges": "Guardar el plan no cambia las fichas.",
+            "new": "Cambió",
+            "coverLost": "La portada que habías elegido ya no se puede usar. Elegí otra entre las fotos generales.",
+            "refitted": "Las fichas cambiaron mientras editabas. Las leímos de nuevo y ajustamos el plan sin perder lo que escribiste. Revisá lo marcado como «Cambió» y guardá.",
+            "readListings": "Volver a leer las fichas",
+            "reading": "Leyendo las fichas…",
+            "reload": "Cargar la última versión",
+            "reloadWarning": "Lo que escribiste sigue acá para que lo copies. Al cargar la última versión se pierde."
+        },
+        "notices": {
+            "draftTarget": "La ficha que queda ({{name}}) está en borrador y se le une alguna publicada. Al aplicar, todas las unidades quedan en borrador y dejan de verse.",
+            "hashChanged": "Las fichas cambiaron desde que se guardó este plan. Hay que revisarlo, guardarlo y enviarlo de nuevo.",
+            "planOutdated": "El plan guardado ya no coincide con las fichas. Revisalo y guardalo de nuevo.",
+            "previewFailed": "No pudimos comprobar si el plan guardado tiene impedimentos.",
+            "impediments": "Con el plan guardado, la conversión no se puede enviar:",
+            "unknownImpediment": "Hay un impedimento que el panel no conoce.",
+            "about": "Fichas: {{names}}. {{text}}",
+            "lostAmenities": "Estas comodidades de las fichas que se unen no se conservan, porque el grupo al que entran no las tiene:"
+        },
+        "errors": {
+            "offline": "No hay conexión. No se envió nada.",
+            "unconfirmed": "No pudimos confirmar si se hizo. Revisá la conexión y probá de nuevo.",
+            "unread": "No se pudo leer. Revisá la conexión y probá de nuevo.",
+            "readForbidden": "Te falta permiso para ver estas fichas o sus fotos.",
+            "tooMany": "Hay demasiados pedidos seguidos. Esperá un minuto y probá de nuevo.",
+            "changed": "Otra persona guardó un plan mientras editabas. No pisamos el suyo.",
+            "closed": "La conversión se cerró mientras editabas. Ya no se puede guardar un plan.",
+            "moved": "La conversión cambió de estado mientras editabas.",
+            "sources": {
+                "NOT_FOUND": "Alguna de las fichas no existe.",
+                "MIXED_OWNERS": "Las fichas son de dueños distintos.",
+                "DELETED": "Alguna de las fichas está eliminada.",
+                "MODERATED": "Alguna de las fichas está moderada.",
+                "ARCHIVED": "Alguna de las fichas está archivada.",
+                "NOT_SINGLE": "Alguna de las fichas que se unen ya es un complejo u hotel.",
+                "ALREADY_IN_CONVERSION": "Alguna de las fichas ya está en otra conversión abierta.",
+                "SOURCE_COUNT": "La cantidad de fichas no corresponde a este tipo de conversión.",
+                "PAID_ADDON": "Alguna de las fichas que se unen tiene un complemento pago.",
+                "GROUP_INCOMPLETE": "Una ficha publicada quedaría en un grupo al que le faltan datos o una foto."
+            },
+            "problems": {
+                "TOO_MANY_GROUPS": "El plan supera el máximo de grupos por ficha.",
+                "TOO_MANY_UNITS": "El plan supera el máximo de unidades por ficha.",
+                "UNKNOWN_LISTING": "El plan nombra una ficha que no es de esta conversión.",
+                "LISTING_WITHOUT_UNIT": "Alguna ficha quedó sin unidad.",
+                "UNKNOWN_PHOTO": "El plan nombra una foto que ya no está.",
+                "PHOTO_WITHOUT_DESTINATION": "Hay fotos nuevas sin destino.",
+                "PHOTO_ALREADY_ARCHIVED": "Una foto que elegiste se archivó.",
+                "COVER_NOT_APPROVED": "La portada tiene que ser una foto aprobada.",
+                "UNKNOWN_AMENITY": "El plan nombra una comodidad que las fichas ya no tienen.",
+                "AMENITY_WITHOUT_SCOPE": "Hay comodidades nuevas sin repartir.",
+                "UNKNOWN_FEATURE": "El plan suma una característica que las fichas ya no tienen.",
+                "UNKNOWN_GROUP": "Uno de los grupos de la ficha que queda ya no existe.",
+                "REPEATED_UNIT_NAME": "Ese nombre ya lo tiene una unidad de la ficha que queda.",
+                "UNIT_WITHOUT_LISTING": "No se pueden agregar unidades a mano a una ficha que ya es complejo u hotel.",
+                "TARGET_CHANGED": "La ficha que queda cambió, o el plan intenta cambiarla.",
+                "unknown": "El plan no coincide con las fichas."
+            },
+            "issues": {
+                "unitName": "El nombre de la unidad tiene que tener de 1 a 60 letras.",
+                "unitNameRepeated": "Hay dos unidades con el mismo nombre.",
+                "group": "Revisá los datos del grupo {{name}}.",
+                "type": "La clase no corresponde a la categoría.",
+                "cover": "La portada tiene que ser una de las fotos generales.",
+                "address": "Revisá las direcciones verificadas.",
+                "price": "Revisá los precios corregidos.",
+                "other": "Revisá el plan ({{field}})."
+            }
         }
     }
 }

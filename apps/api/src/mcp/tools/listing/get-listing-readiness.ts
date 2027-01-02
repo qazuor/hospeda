@@ -25,6 +25,7 @@ import { evaluateListingPublishCompleteness } from '../../../services/listing-pu
 import { getClock } from '../../../utils/clock';
 import { apiLogger } from '../../../utils/logger';
 import type { OwnListingRow } from './get-listing';
+import type { UnitsReadiness } from './get-listing-units';
 import { firstMissingSection } from './listing-refusal-actions';
 
 /** The photos of a listing, as a visitor sees them. */
@@ -49,6 +50,11 @@ export interface PublishReadinessSummary {
     readonly complete: boolean;
     /** What is missing, in the gate's order. Empty when complete. */
     readonly missing: readonly MissingPublishItem[];
+    /**
+     * Complexes and hotels only: how many unit groups and units are not ready. What
+     * each group lacks is in its `missing`. `null` when it could not be read.
+     */
+    readonly units?: UnitsReadiness | null;
 }
 
 /** Fields `get_listing` adds about completeness. */
@@ -90,10 +96,12 @@ function summarizePhotos({ row }: { readonly row: OwnListingRow }): ListingPhoto
 /** The publish completeness of an owned row, with the section of each gap. */
 async function readPublishReadiness({
     row,
-    vertical
+    vertical,
+    units
 }: {
     readonly row: OwnListingRow;
     readonly vertical: VerticalEnum.ACCOMMODATION | VerticalEnum.VENUE | VerticalEnum.EXPERIENCE;
+    readonly units: UnitsReadiness | null | undefined;
 }): Promise<PublishReadinessSummary> {
     const media = row.media ?? {};
     const result =
@@ -115,7 +123,8 @@ async function readPublishReadiness({
         missing: result.missing.map((item) => ({
             item,
             section: firstMissingSection({ vertical, missing: [item] }) ?? null
-        }))
+        })),
+        ...(units === undefined ? {} : { units })
     };
 }
 
@@ -153,17 +162,20 @@ async function readCalendar({
  *
  * @param args.row - The row the get-own gate admitted
  * @param args.vertical - Its vertical
+ * @param args.units - What its units lack; only for a complex or hotel
  * @returns Photos, calendar (accommodations) and publish readiness
  */
 export async function buildListingReadiness({
     row,
-    vertical
+    vertical,
+    units
 }: {
     readonly row: OwnListingRow;
     readonly vertical: VerticalEnum.ACCOMMODATION | VerticalEnum.VENUE | VerticalEnum.EXPERIENCE;
+    readonly units?: UnitsReadiness | null;
 }): Promise<ListingReadiness> {
     const [publishReadiness, calendar] = await Promise.all([
-        readPublishReadiness({ row, vertical }).catch((error: unknown) => {
+        readPublishReadiness({ row, vertical, units }).catch((error: unknown) => {
             logReadFailure({ block: 'publishReadiness', error });
             return null;
         }),

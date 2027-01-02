@@ -377,6 +377,7 @@ describe('the whole menu', () => {
             '/pendientes/arreglos',
             '/pendientes/excepciones-de-ubicacion',
             '/pendientes/direcciones-repetidas',
+            '/pendientes/conversiones',
             '/pendientes/vinculos-whatsapp'
         ]);
         expect(

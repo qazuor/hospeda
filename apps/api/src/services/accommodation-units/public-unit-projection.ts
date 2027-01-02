@@ -83,14 +83,18 @@ function groupPhotos({
  *
  * @param input.listing - The listing row with its gallery already projected for the public.
  * @param input.unitPhotoCap - The owner's effective `max_photos_per_unit`; 0 without the key.
+ * @param input.includePhotos - `false` saves the photo query for a reader that shows none (the AI
+ *   chat); every photo list is then empty.
  * @returns The five public fields.
  */
 export async function buildPublicUnitFields({
     listing,
-    unitPhotoCap
+    unitPhotoCap,
+    includePhotos = true
 }: {
     readonly listing: { readonly id: string; readonly media?: unknown };
     readonly unitPhotoCap: number;
+    readonly includePhotos?: boolean;
 }): Promise<AccommodationPublicUnitFields> {
     // TYPE-WORKAROUND: the row carries these columns, which the entity schema does not declare.
     const {
@@ -109,11 +113,13 @@ export async function buildPublicUnitFields({
             forDraftPreview: publicationStatus === PublicationStatusEnum.DRAFT
         }),
         accommodationCommonAreaModel.findByAccommodation({ accommodationId }),
-        accommodationMediaModel.findByAccommodations({
-            accommodationIds: [accommodationId],
-            owner: 'all',
-            state: 'visible'
-        })
+        includePhotos
+            ? accommodationMediaModel.findByAccommodations({
+                  accommodationIds: [accommodationId],
+                  owner: 'all',
+                  state: 'visible'
+              })
+            : new Map<string, AccommodationMedia[]>()
     ]);
     const approved = (media.get(accommodationId) ?? []).filter(
         ({ moderationState }) => moderationState === ModerationStatusEnum.APPROVED

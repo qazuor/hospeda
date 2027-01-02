@@ -5,6 +5,7 @@
  */
 
 import { VerticalEnum } from '@repo/schemas';
+import type { UnitCapUsage } from './unit-caps';
 
 /** Verticals `get_my_plan` answers for, in the order it lists them. */
 export const MY_PLAN_VERTICALS = [
@@ -40,8 +41,13 @@ export interface MyPlanLimit {
 export interface MyPlanIncludes {
     /** Granted entitlements as labels (`billing.entitlement.<key>`, else the key). */
     readonly entitlements: readonly string[];
-    /** Limits with their values. */
+    /** Limits with their values, without the ones about units. */
     readonly limits: readonly MyPlanLimit[];
+    /**
+     * Units and rooms of complexes and hotels: the cap and the places in use (HOS-4129).
+     * Present only when the plan stores some and the account may create them.
+     */
+    readonly unitCaps?: readonly UnitCapUsage[];
 }
 
 /** One recurring add-on the owner holds in the vertical. */

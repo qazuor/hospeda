@@ -1,5 +1,5 @@
 {
-  "contentHash": "1bddede3184ec0fd683697d0a378614758cb59579e605bcdd5d5c56850a542b2",
+  "contentHash": "41074c2da9c51f81e974756d13a92f19518b39ed85196da937f407d862a95c13",
   "locales": {
     "es": [
       {
@@ -1316,7 +1316,7 @@
           "ai-assistants",
           "calendar"
         ],
-        "reviewedAt": "2026-12-27",
+        "reviewedAt": "2027-01-02",
         "sections": {
           "canDo": "Leer y responder en {{link:inquiries|Mensajes de huéspedes}} las conversaciones de tus alojamientos, locales y experiencias. Si no tenés alojamientos, la bandeja se llama «Mensajes de clientes» (comercios) o «Mensajes de viajeros» (experiencias).",
           "expect": "- Las conversaciones con mensajes sin leer tienen una marca.\n- Un asistente redacta la respuesta y te la muestra antes de enviarla (mirá {{article:ai-assistants|cómo conectarlo}}).",

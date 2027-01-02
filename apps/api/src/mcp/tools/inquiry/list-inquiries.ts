@@ -23,11 +23,13 @@
 
 import { ConversationStatusEnum, PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
+import { isWithinResultBudget } from '../response-budget';
 import { defineTool, type ToolHandlerResult } from '../tool-definition';
 import { UNTRUSTED_DATA_NOTICE, wrapUntrustedText } from '../untrusted-data';
 import { readInquiryListContext, readOwnerAccommodationIds } from './inquiry-readers';
 import { inquiryRefusalLink } from './inquiry-refusal-action';
 import { getInquiryConversationService } from './inquiry-services';
+import { type RequestedUnits, toRequestedUnits } from './requested-units';
 
 /** Default page size. */
 export const LIST_INQUIRIES_DEFAULT_PAGE_SIZE = 20;
@@ -38,8 +40,14 @@ export const LIST_INQUIRIES_MAX_PAGE_SIZE = 50;
 /** Longest last-message preview, as the panel inbox shows it. */
 export const LIST_INQUIRIES_PREVIEW_LENGTH = 200;
 
+/**
+ * Most kinds of unit listed per inquiry, tried in order until the page fits the
+ * response budget. What is left out is counted, and `get_inquiry` has them all.
+ */
+export const LIST_INQUIRIES_UNIT_LINES = [5, 2, 0] as const;
+
 /** One inquiry in the result. */
-export interface InquirySummary {
+export interface InquirySummary extends RequestedUnits {
     /** Conversation id; the `id` input of `get_inquiry`. */
     readonly id: string;
     /** Accommodation the guest wrote about. */
@@ -114,7 +122,7 @@ function iso(value: Date | string | null | undefined): string | null {
 export const listInquiriesTool = defineTool({
     name: 'list_inquiries',
     title: 'Mis consultas',
-    description: `Lists the inquiries (messages from guests) the connected Hospeda user received on their accommodations, most recent activity first. Returns, per inquiry: id, accommodation, status, guest name, a preview of the latest message, unread count and dates. Use status PENDING_OWNER to see the ones still waiting for a reply, and listingId to see only those of one accommodation. Only accommodations have inquiries; venues and experiences do not. Take an id to get_inquiry to read the whole conversation. ${UNTRUSTED_DATA_NOTICE}`,
+    description: `Lists the inquiries (messages from guests) the connected Hospeda user received on their accommodations, most recent activity first. Returns, per inquiry: id, accommodation, status, guest name, a preview of the latest message, unread count and dates. When the guest asked about specific units of a complex or hotel, requestedUnits lists the first ones as { name, count } and requestedUnitsOmitted says how many kinds were left out (get_inquiry has them all). Use status PENDING_OWNER to see the ones still waiting for a reply, and listingId to see only those of one accommodation. Only accommodations have inquiries; venues and experiences do not. Take an id to get_inquiry to read the whole conversation. ${UNTRUSTED_DATA_NOTICE}`,
     inputSchema: ListInquiriesInputSchema,
     refusalAction: ({ error }) => inquiryRefusalLink({ error }),
     isWrite: false,
@@ -158,43 +166,45 @@ export const listInquiriesTool = defineTool({
         );
 
         const context = await readInquiryListContext({ conversations: items });
-        const inquiries = items.map((item): InquirySummary => {
-            const guestName =
-                item.anonymousName?.trim() ||
-                (item.userId ? context.guestNames.get(item.userId) : undefined) ||
-                null;
-            const preview = (context.lastMessages.get(item.id) ?? '').slice(
-                0,
-                LIST_INQUIRIES_PREVIEW_LENGTH
-            );
-            return {
-                id: item.id,
-                accommodationId: item.accommodationId,
-                accommodationName: context.accommodationNames.get(item.accommodationId) ?? null,
-                // The column is plain text guarded by a CHECK; the enum is its contract.
-                status: item.status as ConversationStatusEnum,
-                guestName: guestName
-                    ? wrapUntrustedText({ text: guestName, source: 'guest_name' })
-                    : null,
-                lastMessagePreview: preview
-                    ? wrapUntrustedText({ text: preview, source: 'guest_message' })
-                    : null,
-                unreadCount: context.unreadCounts.get(item.id) ?? 0,
-                lastActivityAt: iso(item.lastActivityAt),
-                createdAt: item.createdAt.toISOString()
-            };
-        });
-
-        return {
-            data: {
-                inquiries,
-                pagination: {
-                    page: result.data.page,
-                    pageSize: result.data.pageSize,
-                    total,
-                    totalPages: Math.ceil(total / result.data.pageSize)
-                }
-            }
+        const summarize = (maxLines: number) =>
+            items.map((item): InquirySummary => {
+                const guestName =
+                    item.anonymousName?.trim() ||
+                    (item.userId ? context.guestNames.get(item.userId) : undefined) ||
+                    null;
+                const preview = (context.lastMessages.get(item.id) ?? '').slice(
+                    0,
+                    LIST_INQUIRIES_PREVIEW_LENGTH
+                );
+                return {
+                    id: item.id,
+                    accommodationId: item.accommodationId,
+                    accommodationName: context.accommodationNames.get(item.accommodationId) ?? null,
+                    // The column is plain text guarded by a CHECK; the enum is its contract.
+                    status: item.status as ConversationStatusEnum,
+                    guestName: guestName
+                        ? wrapUntrustedText({ text: guestName, source: 'guest_name' })
+                        : null,
+                    lastMessagePreview: preview
+                        ? wrapUntrustedText({ text: preview, source: 'guest_message' })
+                        : null,
+                    unreadCount: context.unreadCounts.get(item.id) ?? 0,
+                    lastActivityAt: iso(item.lastActivityAt),
+                    createdAt: item.createdAt.toISOString(),
+                    ...toRequestedUnits({ stored: item.requestedUnits, maxLines })
+                };
+            });
+        const pagination = {
+            page: result.data.page,
+            pageSize: result.data.pageSize,
+            total,
+            totalPages: Math.ceil(total / result.data.pageSize)
         };
+        const maxLines =
+            LIST_INQUIRIES_UNIT_LINES.find((lines) =>
+                isWithinResultBudget({ value: { inquiries: summarize(lines), pagination } })
+            ) ?? 0;
+
+        return { data: { inquiries: summarize(maxLines), pagination } };
     }
 });
