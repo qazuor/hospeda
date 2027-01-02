@@ -1,9 +1,12 @@
-import type {
-    AdminSubscriptionPlanChangeOptionsResponse,
-    AdminSubscriptionPlanChangeResponse
+import {
+    type AdminSubscriptionPlanChangeOptionsResponse,
+    type AdminSubscriptionPlanChangeResponse,
+    type SubscriptionPlanChangePreviewResponse,
+    SubscriptionPlanChangePreviewResponseSchema
 } from '@repo/schemas';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
+import type { KeepSelection } from '../keep-selection';
 
 export interface PlanChangeInspection {
     readonly status: string;
@@ -23,6 +26,35 @@ export interface PlanChangeInspection {
 
 export function planChangeOptionsPath(subscriptionId: string): string {
     return `/api/v1/admin/billing-subscription/${subscriptionId}/plan-change-options`;
+}
+
+export function planChangePreviewPath(input: {
+    readonly subscriptionId: string;
+    readonly billingOptionId: string;
+}): string {
+    return `/api/v1/admin/billing-subscription/${input.subscriptionId}/plan-change-preview?billingOptionId=${input.billingOptionId}`;
+}
+
+/** What the chosen option leaves to choose, as the server will validate it (HOS-55). */
+export function useBillingPlanChangePreview(input: {
+    readonly subscriptionId: string;
+    readonly billingOptionId: string;
+    readonly enabled: boolean;
+}) {
+    const { subscriptionId, billingOptionId, enabled } = input;
+    return useQuery({
+        queryKey: ['billing-subscription', 'plan-change-preview', subscriptionId, billingOptionId],
+        enabled,
+        retry: false,
+        queryFn: async (): Promise<SubscriptionPlanChangePreviewResponse> => {
+            const { data } = await fetchApi({
+                path: planChangePreviewPath({ subscriptionId, billingOptionId }),
+                route: '/api/v1/admin/billing-subscription/:id/plan-change-preview',
+                schema: SubscriptionPlanChangePreviewResponseSchema
+            });
+            return data;
+        }
+    });
 }
 
 export function useBillingPlanChangeData(subscriptionId: string, enabled: boolean) {
@@ -50,6 +82,8 @@ export function useBillingPlanChangeAction() {
             readonly subscriptionId: string;
             readonly billingOptionId: string;
             readonly expectedStatus: 'ACTIVE';
+            /** Sent on every attempt, `{}` when there is nothing to choose (HOS-55). */
+            readonly keepSelection: KeepSelection;
             readonly note?: string;
         }): Promise<AdminSubscriptionPlanChangeResponse> => {
             const response = await fetchApi<{ data: AdminSubscriptionPlanChangeResponse }>({
@@ -59,6 +93,7 @@ export function useBillingPlanChangeAction() {
                     billingOptionId: input.billingOptionId,
                     expectedStatus: input.expectedStatus,
                     confirmed: true,
+                    keepSelection: input.keepSelection,
                     ...(input.note ? { note: input.note } : {})
                 }
             });

@@ -63,8 +63,22 @@ const option = (
     amountMinor,
     currency: 'ARS',
     current,
-    direction: current ? 'NONE' : direction
+    direction: current ? 'NONE' : direction,
+    timing: current ? null : direction === 'DOWN' ? 'PERIOD_END' : 'IMMEDIATE'
 });
+/** A preview that leaves nothing to choose, which is what most changes answer. */
+const nothingToChoose = {
+    outcome: 'DOWNGRADE',
+    amountMinor: 20000,
+    effectiveAt: '2026-12-01T03:00:00.000Z',
+    listingsToUnpublish: 0
+};
+/** Presses a screen button once the read of what is left over let it be pressed. */
+async function press(name: string) {
+    const button = screen.getByRole('button', { name });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+}
 function setup(
     result: object,
     optionsError?: Error,
@@ -91,6 +105,8 @@ function setup(
                     }
                 }
             });
+        if (path.includes('/plan-change-preview'))
+            return Promise.resolve({ data: nothingToChoose });
         return Promise.resolve({ data: { data: inspectionOverride } });
     });
     render(
@@ -131,7 +147,7 @@ describe('ACC_10 admin plan change screen', () => {
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.note), {
             target: { value: 'Cliente aceptó' }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
+        await press(es.subscriptionPlanChange.review);
         expect(screen.getByTestId('billing-plan-change-confirmation').textContent).toContain(
             'Cliente Uno: de Profesional a Básico'
         );
@@ -144,7 +160,7 @@ describe('ACC_10 admin plan change screen', () => {
         expect(screen.getByTestId('billing-plan-change-confirmation').textContent).toContain(
             '$\u00a0200,00'
         );
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.confirm }));
+        await press(es.subscriptionPlanChange.confirm);
         await waitFor(() =>
             expect(fetchApi).toHaveBeenCalledWith({
                 path: `/api/v1/admin/billing-subscription/${id}/plan-change`,
@@ -153,6 +169,7 @@ describe('ACC_10 admin plan change screen', () => {
                     billingOptionId: targetId,
                     expectedStatus: 'ACTIVE',
                     confirmed: true,
+                    keepSelection: {},
                     note: 'Cliente aceptó'
                 }
             })
@@ -183,7 +200,7 @@ describe('ACC_10 admin plan change screen', () => {
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
             target: { value: targetId }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
+        await press(es.subscriptionPlanChange.review);
         expect(screen.getByTestId('billing-plan-change-confirmation').textContent).toContain(
             es.subscriptionPlanChange.previewNeedsCheckout
         );
@@ -205,7 +222,7 @@ describe('ACC_10 admin plan change screen', () => {
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
             target: { value: targetId }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
+        await press(es.subscriptionPlanChange.review);
         const confirmation =
             screen.getByTestId('billing-plan-change-confirmation').textContent ?? '';
         // A same-cycle downgrade is always applied at the end of the cycle, even when the
@@ -232,8 +249,8 @@ describe('ACC_10 admin plan change screen', () => {
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
             target: { value: targetId }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.confirm }));
+        await press(es.subscriptionPlanChange.review);
+        await press(es.subscriptionPlanChange.confirm);
         expect((await screen.findByTestId(`billing-plan-change-${outcome}`)).textContent).toContain(
             message
         );
@@ -250,7 +267,11 @@ describe('ACC_10 admin plan change screen', () => {
                 status: 422,
                 code: 'VALIDATION_ERROR',
                 body: {
-                    error: { details: { reason: 'PARTNER_PLAN_CHANGE_UNSUPPORTED' } }
+                    success: false,
+                    error: {
+                        code: 'VALIDATION_ERROR',
+                        details: { reason: 'PARTNER_PLAN_CHANGE_UNSUPPORTED' }
+                    }
                 }
             })
         );
@@ -300,12 +321,12 @@ describe('ACC_10 admin plan change screen', () => {
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
             target: { value: targetId }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
+        await press(es.subscriptionPlanChange.review);
         expect(screen.getByTestId('billing-plan-change-confirmation')).toBeTruthy();
         // The subscription leaves ACTIVE after the preview rendered but before the
         // operator confirms: the submit guard must read the current status and stop.
         mutableInspection.status = 'PAST_DUE';
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.confirm }));
+        await press(es.subscriptionPlanChange.confirm);
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(
             fetchApi.mock.calls.filter(
@@ -332,8 +353,8 @@ describe('HOS-2238 admin plan change refusals', () => {
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
             target: { value: targetId }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.confirm }));
+        await press(es.subscriptionPlanChange.review);
+        await press(es.subscriptionPlanChange.confirm);
     }
 
     it('explains a subscription without a declared payer email instead of the generic error', async () => {
@@ -341,6 +362,7 @@ describe('HOS-2238 admin plan change refusals', () => {
             new ApiError('Unprocessable', {
                 status: 422,
                 body: {
+                    success: false,
                     error: {
                         code: 'VALIDATION_ERROR',
                         reason: 'PAYER_EMAIL_UNDECLARED',
@@ -415,16 +437,7 @@ describe('AC-14.15 regression: what does not involve complexes or hotels reads a
                     }
                 });
             if (path.includes('/plan-change-preview'))
-                return Promise.resolve({
-                    data: {
-                        data: {
-                            outcome: 'DOWNGRADE',
-                            amountMinor: 20000,
-                            effectiveAt: '2026-12-01T03:00:00.000Z',
-                            listingsToUnpublish: 2
-                        }
-                    }
-                });
+                return Promise.resolve({ data: { ...nothingToChoose, listingsToUnpublish: 2 } });
             return Promise.resolve({ data: { data: inspection } });
         });
         render(
@@ -438,8 +451,250 @@ describe('AC-14.15 regression: what does not involve complexes or hotels reads a
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
             target: { value: targetId }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
+        await press(es.subscriptionPlanChange.review);
         expect(screen.getByTestId('billing-plan-change-confirmation').textContent).toBe(text);
         expect(screen.queryByRole('checkbox')).toBeNull();
+    });
+});
+
+describe('HOS-4488 admin: complexes and hotels', () => {
+    const oldest = '11111111-1111-4111-8111-111111111111';
+    const newer = '22222222-2222-4222-8222-222222222222';
+    const unit = '33333333-3333-4333-8333-333333333333';
+    const listings = {
+        limitKey: 'max_accommodations',
+        targetLimit: 1,
+        units: [
+            { id: oldest, name: 'Ficha vieja' },
+            { id: newer, name: 'Ficha nueva' }
+        ],
+        selected: []
+    };
+    const fromCommon = {
+        outcome: 'SUCCESSION',
+        amountMinor: 20000,
+        firstChargeAt: '2026-12-01T00:00:00.000Z',
+        fromCommonPlan: true,
+        listings
+    };
+    const posts = () =>
+        fetchApi.mock.calls
+            .map(([input]) => input as { method?: string; body?: Record<string, unknown> })
+            .filter((input) => input.method === 'POST');
+    const reads = () =>
+        fetchApi.mock.calls.filter(([input]) =>
+            (input as { path: string }).path.includes('/plan-change-preview')
+        );
+
+    /** Renders the screen with one DOWN destination and picks it. */
+    async function choose(args: {
+        readonly preview?: () => Promise<unknown>;
+        readonly post?: () => Promise<unknown>;
+        readonly timing?: 'IMMEDIATE' | 'PERIOD_END';
+        readonly vertical?: string;
+        readonly status?: string;
+    }) {
+        const { timing = 'IMMEDIATE', vertical = 'accommodation', status = 'ACTIVE' } = args;
+        fetchApi.mockImplementation((input: { method?: string; path: string }) => {
+            if (input.method === 'POST')
+                return (
+                    args.post?.() ??
+                    Promise.resolve({ data: { data: { outcome: 'REGRET', amountMinor: 0 } } })
+                );
+            if (input.path.includes('/plan-change-preview'))
+                return args.preview?.() ?? Promise.resolve({ data: fromCommon });
+            if (input.path === planChangeOptionsPath(id))
+                return Promise.resolve({
+                    data: {
+                        data: {
+                            subscriptionId: id,
+                            vertical,
+                            nextChargeAt: '2026-12-01T03:00:00.000Z',
+                            currentCycle: 'monthly',
+                            options: [
+                                option(currentId, 'Professional', true),
+                                {
+                                    ...option(targetId, 'Basic', false, 'owner-basico', 20000),
+                                    timing
+                                }
+                            ]
+                        }
+                    }
+                });
+            return Promise.resolve({ data: { data: { ...inspection, status } } });
+        });
+        render(
+            <QueryClientProvider
+                client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+            >
+                <BillingPlanChangeScreen subscriptionId={id} />
+            </QueryClientProvider>
+        );
+        if (status !== 'ACTIVE') return;
+        await screen.findByText('Cliente: Cliente Uno');
+        fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
+            target: { value: targetId }
+        });
+    }
+    const confirmation = () => screen.getByTestId('billing-plan-change-confirmation').textContent;
+    const box = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
+
+    it('announces a downgrade the server calls immediate as a new checkout', async () => {
+        await choose({ timing: 'IMMEDIATE' });
+        await press(es.subscriptionPlanChange.review);
+        expect(confirmation()).toContain(es.subscriptionPlanChange.previewNeedsCheckout);
+        expect(confirmation()).not.toContain('cierre del ciclo');
+        expect(screen.getByTestId('billing-plan-change-from-common').textContent).toBe(
+            es.subscriptionPlanChange.fromCommonPlan
+        );
+    });
+
+    it('lists what is left over, stops at the cap and sends what was ticked', async () => {
+        await choose({});
+        await screen.findByTestId('plan-change-keep');
+        fireEvent.click(box('Ficha nueva'));
+        expect(box('Ficha vieja').disabled).toBe(true);
+        await press(es.subscriptionPlanChange.review);
+        await press(es.subscriptionPlanChange.confirm);
+        await waitFor(() => expect(posts()).toHaveLength(1));
+        expect(posts()[0]?.body?.keepSelection).toEqual({ max_accommodations: [newer] });
+    });
+
+    it('sends the empty list when nothing is ticked', async () => {
+        await choose({});
+        await screen.findByTestId('plan-change-keep');
+        await press(es.subscriptionPlanChange.review);
+        await press(es.subscriptionPlanChange.confirm);
+        await waitFor(() => expect(posts()).toHaveLength(1));
+        expect(posts()[0]?.body?.keepSelection).toEqual({ max_accommodations: [] });
+    });
+
+    it('shows the stored choice ticked and lets it be cleared, on units too', async () => {
+        await choose({
+            timing: 'PERIOD_END',
+            preview: () =>
+                Promise.resolve({
+                    data: {
+                        ...nothingToChoose,
+                        units: [
+                            {
+                                limitKey: 'max_complex_units',
+                                targetLimit: 1,
+                                units: [
+                                    {
+                                        id: unit,
+                                        name: 'Cabaña 1',
+                                        listingName: 'Del Río',
+                                        unitNoun: 'CABIN'
+                                    }
+                                ],
+                                selected: [unit]
+                            }
+                        ]
+                    }
+                })
+        });
+        await screen.findByTestId('plan-change-keep');
+        expect(box('Cabaña 1 · Del Río').checked).toBe(true);
+        fireEvent.click(box('Cabaña 1 · Del Río'));
+        await press(es.subscriptionPlanChange.review);
+        await press(es.subscriptionPlanChange.confirm);
+        await waitFor(() => expect(posts()).toHaveLength(1));
+        expect(posts()[0]?.body?.keepSelection).toEqual({ max_complex_units: [] });
+    });
+
+    it.each(['gastronomy', 'experience'])('asks nothing more for %s', async (vertical) => {
+        await choose({ vertical, timing: 'PERIOD_END' });
+        await press(es.subscriptionPlanChange.review);
+        await press(es.subscriptionPlanChange.confirm);
+        await waitFor(() => expect(posts()).toHaveLength(1));
+        expect(posts()[0]?.body?.keepSelection).toEqual({});
+        expect(reads()).toHaveLength(0);
+    });
+
+    it('does not confirm until what is left over was read, and offers to retry', async () => {
+        let fail = true;
+        await choose({
+            preview: () =>
+                fail
+                    ? Promise.reject(new ApiError('Boom', { status: 500 }))
+                    : Promise.resolve({ data: fromCommon })
+        });
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            es.subscriptionPlanChange.keep.loadError
+        );
+        expect(
+            screen.getByRole('button', { name: es.subscriptionPlanChange.review })
+        ).toBeDisabled();
+        fail = false;
+        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.keep.retry }));
+        await screen.findByTestId('plan-change-keep');
+        await press(es.subscriptionPlanChange.review);
+    });
+
+    it.each([
+        ['KEEP_SELECTION_INVALID', 422, {}, es.subscriptionPlanChange.keepSelectionInvalid],
+        ['GRACE_PERIOD', 409, {}, es.subscriptionPlanChange.gracePeriod],
+        ['SUCCESSION_IN_PROGRESS', 409, {}, es.subscriptionPlanChange.successionInProgress],
+        [
+            'CHANGE_WINDOW_TOO_SHORT',
+            409,
+            { availableFrom: '2026-12-03T15:00:00.000Z' },
+            es.subscriptionPlanChange.windowTooShort.replace('{date}', '03/12/2026')
+        ]
+    ])('explains %s and keeps what was chosen', async (reason, status, details, message) => {
+        await choose({
+            post: () =>
+                Promise.reject(
+                    new ApiError('Refused', {
+                        status,
+                        body: {
+                            success: false,
+                            error: { code: 'CONFLICT', reason, details }
+                        }
+                    })
+                )
+        });
+        await screen.findByTestId('plan-change-keep');
+        fireEvent.click(box('Ficha nueva'));
+        fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.note), {
+            target: { value: 'Pidió por teléfono' }
+        });
+        await press(es.subscriptionPlanChange.review);
+        await press(es.subscriptionPlanChange.confirm);
+        expect(await screen.findByRole('alert')).toHaveTextContent(message);
+        expect(box('Ficha nueva').checked).toBe(true);
+        expect(
+            (screen.getByLabelText(es.subscriptionPlanChange.destination) as HTMLSelectElement)
+                .value
+        ).toBe(targetId);
+        expect(
+            (screen.getByLabelText(es.subscriptionPlanChange.note) as HTMLTextAreaElement).value
+        ).toBe('Pidió por teléfono');
+    });
+
+    it('says from when a change too close to the next charge is offered', async () => {
+        await choose({
+            preview: () =>
+                Promise.resolve({
+                    data: {
+                        outcome: 'UNAVAILABLE',
+                        fromCommonPlan: true,
+                        availableFrom: '2026-12-03T15:00:00.000Z'
+                    }
+                })
+        });
+        expect(
+            (await screen.findByTestId('billing-plan-change-available-from')).textContent
+        ).toContain('03/12/2026');
+    });
+
+    it.each([
+        ['PAUSED', es.subscriptionPlanChange.paused],
+        ['GRACE_PERIOD', es.subscriptionPlanChange.gracePeriod]
+    ])('explains why a %s subscription has no form', async (status, message) => {
+        await choose({ status });
+        expect(await screen.findByText(message)).toBeTruthy();
+        expect(screen.queryByLabelText(es.subscriptionPlanChange.destination)).toBeNull();
     });
 });

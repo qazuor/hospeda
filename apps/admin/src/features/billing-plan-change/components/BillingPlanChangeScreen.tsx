@@ -8,22 +8,16 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCancellationDate } from '@/features/billing-cancellation/cancellation-format';
 import { useTranslations } from '@/hooks/use-translations';
-import { isApiError } from '@/lib/errors';
 import { formatMinorUnits } from '@/lib/format-helpers';
 import {
     useBillingPlanChangeAction,
-    useBillingPlanChangeData
+    useBillingPlanChangeData,
+    useBillingPlanChangePreview
 } from '../hooks/useBillingPlanChange';
+import { type KeepSelection, keepChoicesOf, reconcileKeepSelection } from '../keep-selection';
 import { cycleLabel, planLabel, resolvePlanChangePreview } from '../plan-change-preview';
-
-/** Reads the typed refusal reason of a failed plan change (HOS-2238). */
-function errorReason(error: unknown): string {
-    if (!isApiError(error)) return 'UNKNOWN';
-    const body = error.body as
-        | { readonly error?: { readonly details?: { readonly reason?: string } } }
-        | undefined;
-    return body?.error?.details?.reason ?? 'UNKNOWN';
-}
+import { planChangeRefusalText } from '../plan-change-refusal';
+import { PlanChangeKeepLists } from './PlanChangeKeepLists';
 
 export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscriptionId: string }) {
     const { t, locale } = useTranslations();
@@ -33,7 +27,8 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
     const [selectedId, setSelectedId] = useState('');
     const [confirming, setConfirming] = useState(false);
     const [note, setNote] = useState('');
-    const [error, setError] = useState<string | null>(null);
+    const [ticked, setTicked] = useState<KeepSelection>({});
+    const [failure, setFailure] = useState<{ readonly error: unknown } | null>(null);
     const [copied, setCopied] = useState(false);
     const date = (iso: string) => formatCancellationDate({ iso, locale });
     const options = data.data?.options.options.filter((option) => !option.current) ?? [];
@@ -56,28 +51,50 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
           : '—';
     const preview = selected
         ? resolvePlanChangePreview({
-              direction: selected.direction,
-              currentCycle: data.data?.options.currentCycle ?? null,
-              targetCycle: selected.cycle,
+              timing: selected.timing,
               nextChargeAt: data.data?.options.nextChargeAt ?? null
           })
         : null;
+    // Only accommodations have something to choose; the other verticals ask nothing more.
+    const needsLists =
+        Boolean(selected) &&
+        data.data?.options.vertical === 'accommodation' &&
+        inspection?.status === 'ACTIVE';
+    const lists = useBillingPlanChangePreview({
+        subscriptionId,
+        billingOptionId: selected?.billingOptionId ?? '',
+        enabled: needsLists && !action.data
+    });
+    const choices = needsLists ? keepChoicesOf({ preview: lists.data }) : [];
+    const keepSelection = reconcileKeepSelection({ ticked, choices });
+    // Confirming without having seen what is left over would choose "none" on the customer's behalf.
+    const areListsMissing = needsLists && !lists.data;
+    const serverPreview = needsLists ? lists.data : undefined;
+    const isFromCommonPlan =
+        serverPreview !== undefined &&
+        serverPreview.outcome !== 'DOWNGRADE' &&
+        serverPreview.fromCommonPlan === true;
+    const availableFrom =
+        serverPreview?.outcome === 'UNAVAILABLE' ? serverPreview.availableFrom : undefined;
     const amount = selected ? formatMinorUnits(selected) : '';
     const result = action.data;
     const submit = async () => {
         if (!selected || inspection?.status !== 'ACTIVE' || action.isPending) return;
+        if (areListsMissing) return;
         try {
-            setError(null);
+            setFailure(null);
             await action.mutateAsync({
                 subscriptionId,
                 billingOptionId: selected.billingOptionId,
                 expectedStatus: 'ACTIVE',
+                keepSelection,
                 ...(note.trim() ? { note: note.trim() } : {})
             });
-        } catch (failure) {
-            setError(errorReason(failure));
+        } catch (error) {
+            // The option, the note and the ticks stay; only the confirmation is asked again.
+            setFailure({ error });
             setConfirming(false);
-            await data.refetch();
+            await Promise.all([data.refetch(), ...(needsLists ? [lists.refetch()] : [])]);
         }
     };
     return (
@@ -147,9 +164,7 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
                             <p>{t('admin-billing.subscriptionPlanChange.loading')}</p>
                         ) : data.error ? (
                             <p role="alert">
-                                {errorReason(data.error) === 'PARTNER_PLAN_CHANGE_UNSUPPORTED'
-                                    ? t('admin-billing.subscriptionPlanChange.partnerUnsupported')
-                                    : t('admin-billing.subscriptionPlanChange.error')}
+                                {planChangeRefusalText({ error: data.error, t, formatDate: date })}
                             </p>
                         ) : inspection?.status === 'ACTIVE' ? (
                             <>
@@ -195,6 +210,52 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
                                                 </option>
                                             ))}
                                         </select>
+                                        {choices.length > 0 ? (
+                                            <PlanChangeKeepLists
+                                                choices={choices}
+                                                selection={keepSelection}
+                                                disabled={action.isPending}
+                                                onChange={({ limitKey, ids }) =>
+                                                    setTicked((current) => ({
+                                                        ...current,
+                                                        [limitKey]: ids
+                                                    }))
+                                                }
+                                            />
+                                        ) : null}
+                                        {needsLists && lists.isError ? (
+                                            <div>
+                                                <p role="alert">
+                                                    {t(
+                                                        'admin-billing.subscriptionPlanChange.keep.loadError' as TranslationKey
+                                                    )}
+                                                </p>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    onClick={() => void lists.refetch()}
+                                                >
+                                                    {t(
+                                                        'admin-billing.subscriptionPlanChange.keep.retry' as TranslationKey
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        ) : null}
+                                        {isFromCommonPlan ? (
+                                            <p data-testid="billing-plan-change-from-common">
+                                                {t(
+                                                    'admin-billing.subscriptionPlanChange.fromCommonPlan' as TranslationKey
+                                                )}
+                                            </p>
+                                        ) : null}
+                                        {availableFrom ? (
+                                            <p data-testid="billing-plan-change-available-from">
+                                                {t(
+                                                    'admin-billing.subscriptionPlanChange.windowTooShort' as TranslationKey,
+                                                    { date: date(availableFrom) }
+                                                )}
+                                            </p>
+                                        ) : null}
                                         <Label htmlFor="plan-change-note">
                                             {t('admin-billing.subscriptionPlanChange.note')}
                                         </Label>
@@ -253,7 +314,9 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
                                         ) : null}
                                         <Button
                                             type="button"
-                                            disabled={!selected || action.isPending}
+                                            disabled={
+                                                !selected || action.isPending || areListsMissing
+                                            }
                                             onClick={
                                                 confirming
                                                     ? () => void submit()
@@ -272,21 +335,23 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
                                 )}
                             </>
                         ) : (
-                            <p>{t('admin-billing.subscriptionPlanChange.unavailable')}</p>
+                            <p>
+                                {t(
+                                    (inspection?.status === 'PAUSED'
+                                        ? 'admin-billing.subscriptionPlanChange.paused'
+                                        : inspection?.status === 'GRACE_PERIOD'
+                                          ? 'admin-billing.subscriptionPlanChange.gracePeriod'
+                                          : 'admin-billing.subscriptionPlanChange.unavailable') as TranslationKey
+                                )}
+                            </p>
                         )
                     ) : (
                         <p>{t('admin-billing.subscriptionPlanChange.invalidId')}</p>
                     )}
                     {/* Outside the form: the refetch after a refusal may leave no form to show. */}
-                    {error && !result ? (
+                    {failure && !result ? (
                         <p role="alert">
-                            {t(
-                                error === 'PAYER_EMAIL_UNDECLARED'
-                                    ? 'admin-billing.subscriptionPlanChange.payerEmailUndeclared'
-                                    : error === 'PARTNER_PLAN_CHANGE_UNSUPPORTED'
-                                      ? 'admin-billing.subscriptionPlanChange.partnerUnsupported'
-                                      : 'admin-billing.subscriptionPlanChange.error'
-                            )}
+                            {planChangeRefusalText({ error: failure.error, t, formatDate: date })}
                         </p>
                     ) : null}
                 </CardContent>
