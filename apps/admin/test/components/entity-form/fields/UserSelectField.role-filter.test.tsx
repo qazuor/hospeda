@@ -59,6 +59,25 @@ describe('UserSelectField role filter (HOS-3896)', () => {
         });
     });
 
+    it('shows the email under the name, so two people called the same can be told apart', async () => {
+        fetchApi.mockImplementation(async () =>
+            options([
+                { ...HOST, context: 'ana@example.test' },
+                { ...TOURIST, label: HOST.label, context: 'otra-ana@example.test' }
+            ])
+        );
+        render(
+            <UserSelectField
+                config={buildConfig({})}
+                onChange={vi.fn()}
+            />
+        );
+        openList();
+
+        expect(await screen.findByText('ana@example.test')).toBeInTheDocument();
+        expect(screen.getByText('otra-ana@example.test')).toBeInTheDocument();
+    });
+
     it('sends the role on the initial load and on the search, never when loading by id', async () => {
         render(
             <UserSelectField

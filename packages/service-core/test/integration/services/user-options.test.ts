@@ -54,4 +54,32 @@ describe('UserService.findOptions (PostgreSQL)', () => {
             expect(hostsOrEditors.data?.items.map(({ id }) => id)).toEqual([hostId]);
         });
     });
+
+    it('finds a person by email, and tells namesakes apart, only for who may read users', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const q = crypto.randomUUID();
+            const [firstId, secondId] = [crypto.randomUUID(), crypto.randomUUID()];
+            await tx.insert(users).values([
+                { id: firstId, email: `uno-${q}@example.test`, displayName: 'Ana Homónima' },
+                { id: secondId, email: `dos-${q}@example.test`, displayName: 'Ana Homónima' }
+            ]);
+            const service = new UserService({});
+            const ctx = { tx, hookState: {} };
+            const search = (permissions: PermissionEnum[], term: string) =>
+                service.findOptions(createActor({ permissions }), { q: term }, ctx);
+
+            const reader = [PermissionEnum.ACCESS_PANEL_ADMIN, PermissionEnum.USER_READ_ALL];
+            const both = await search(reader, q);
+            expect(both.data?.items.map(({ context }) => context).sort()).toEqual([
+                `dos-${q}@example.test`,
+                `uno-${q}@example.test`
+            ]);
+            const one = await search(reader, `uno-${q}@example.test`);
+            expect(one.data?.items.map(({ id }) => id)).toEqual([firstId]);
+
+            const panelOnly = await search([PermissionEnum.ACCESS_PANEL_ADMIN], q);
+            expect(panelOnly.error).toBeUndefined();
+            expect(panelOnly.data?.items).toEqual([]);
+        });
+    });
 });

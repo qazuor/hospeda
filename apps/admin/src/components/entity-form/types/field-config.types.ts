@@ -35,6 +35,8 @@ export type SelectOption = {
     labelKey?: string; // i18n key
     description?: string;
     descriptionKey?: string; // i18n key
+    /** Tells two options with the same label apart, such as the email of a person. */
+    context?: string;
     disabled?: boolean;
     metadata?: Record<string, unknown>;
 };

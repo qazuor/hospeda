@@ -24,6 +24,8 @@ interface UserOptionItem {
     readonly id: string;
     readonly label: string;
     readonly slug: string;
+    /** The email, when the operator may see it. */
+    readonly context?: string;
 }
 
 /**
@@ -42,7 +44,8 @@ interface OptionsResponse {
 const toSelectOption = (item: UserOptionItem): SelectOption => ({
     value: item.id,
     label: item.label,
-    description: item.slug || undefined
+    description: item.slug || undefined,
+    context: item.context
 });
 
 /**
@@ -118,7 +121,8 @@ export const loadUsersByIds = async (ids: string[]): Promise<SelectOption[]> => 
                     `${user.firstName || ''} ${user.lastName || ''}`.trim() ||
                     user.email ||
                     user.id,
-                description: user.email
+                description: user.email,
+                context: user.displayName ? user.email : undefined
             }));
     } catch (error) {
         adminLogger.error(
