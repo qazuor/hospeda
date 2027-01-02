@@ -17,7 +17,7 @@ pnpm seed --reset              # Reset DB first, then seed
 pnpm seed --required           # Only required data
 pnpm seed --example            # Only example data
 pnpm seed --reset --required --example  # Full reset with all data
-pnpm seed:test-users           # Re-seed only the 13 dev test users
+pnpm seed:test-users           # Re-seed only the 16 dev test users
 pnpm seed:ready-user <email>   # Mark one existing user ready (no onboarding friction) — SPEC-264
 
 # Testing
@@ -187,7 +187,7 @@ proves it (two CLI runs on one database, second must exit 0 and change no row co
 
 ## Test Users (SPEC-143 Block 1, reduced by HOS-1416)
 
-A separate `--test-users` seed group creates **13 dev-only test users** with **real login credentials**, so role gates, listing ownership and the host flows can be exercised locally. HOS-1416 demolished the legacy billing schema: the users no longer carry any plan, subscription, addon or billing state (`packages/seed/src/test-users/testUsers.seed.ts` writes no `billing_*` rows). The "Plan" and billing-state columns that older versions of this section described no longer exist.
+A separate `--test-users` seed group creates **16 dev-only test users** with **real login credentials**, so role gates, listing ownership and the host flows can be exercised locally. HOS-1416 demolished the legacy billing schema: the users no longer carry any plan, subscription, addon or billing state (`packages/seed/src/test-users/testUsers.seed.ts` writes no `billing_*` rows). The "Plan" and billing-state columns that older versions of this section described no longer exist.
 
 The group is **intentionally not part of `--required` or `--example`** — that way `pnpm db:seed` (production-shaped: `--reset --required --example`) never creates these accounts. Only the local-dev shortcut `pnpm db:fresh-dev` chains `pnpm db:seed:test-users` after the main seed completes.
 
@@ -208,6 +208,9 @@ The group is **intentionally not part of `--required` or `--example`** — that 
 | `complex-basico@local.test` | CLIENT_MANAGER | none |
 | `complex-pro@local.test` | CLIENT_MANAGER | none |
 | `complex-premium@local.test` | CLIENT_MANAGER | none |
+| `host-complejo@local.test` | HOST | a published complex: 12 cabins in 3 groups (HOS-55) |
+| `host-hotel@local.test` | HOST | a published hotel: 20 rooms, one stored (HOS-55) |
+| `host-hostel@local.test` | HOST | a published hostel: dorms sold by the bed and private rooms (HOS-55) |
 
 The `-basico` / `-pro` / `-premium` suffixes are leftover names from the retired plan matrix; they no longer select a plan. Every user is created with `emailVerified=true`, `ACTIVE` lifecycle, `PUBLIC` visibility, a Better Auth credential `account` row, and the roles `{USER, role, ...extraRoles}` (role drift is healed on re-run by `syncTestUserRoles`). Fixtures that existed before HOS-1416 and are gone: `tourist-vip`, `host-pro-plus-addon`, `host-trial`, legacy venue-owner fixture, the venue and experience trial and add-on variants, and every `<vertical>-<billing-state>` fixture (HOS-1268).
 
@@ -230,6 +233,32 @@ without a second `role` field: `syncTestUserRoles` folds `declaredRole` and ever
 `extraRoles` entry into one target role SET, the same mechanism HOS-296 uses to
 heal role drift. Listing-owner fixtures hold only their own vertical role
 (`VENUE_OWNER` or `EXPERIENCE_OWNER`), per HOS-964 and HOS-1417.
+
+### Example listings with units (HOS-55)
+
+The last three users own a listing with units and **no common accommodation**. The data is
+[`src/data/accommodationUnits/example-unit-listings.json`](src/data/accommodationUnits/example-unit-listings.json)
+(Zod-validated, demo only, exempt from the dual-write guard), written by
+[`src/test-users/unitListings.ts`](src/test-users/unitListings.ts) through the unit services; only
+the listing row is born at the model, so the `accommodation-families` flag stays off.
+
+- **Complex** (`complejo-las-tipas-ejemplo`): 9 published cabins, 3 in draft (their group has no
+  photo), one published unit out of service, two units taken the same nights (today + 14, relative
+  to the first run), pool and barbecue.
+- **Hotel** (`hotel-puerto-viejo-ejemplo`): 19 published rooms and one stored.
+- **Hostel** (`hostel-la-costanera-ejemplo`): 7 published units, two groups sold by the bed.
+
+**Local and test databases only.** These three users and listings are skipped unless
+`HOSPEDA_DATABASE_URL` points at this machine AND the database is `hospeda_dev`,
+`hospeda_template`, `hospeda_test`, `hospeda_e2e`, `hospeda_it_*` or `worktree_*`
+(`unitListings.gate.ts`), so `hops db-seed-test-users --target=staging` creates the other 13 only.
+On such a database the seed also drops the old index
+`accommodationOccupancy_accommodationId_date_source_uq` (one night per listing), which HOS-55
+U14.9 removes for good. A branch older than the units needs that index: re-create the database
+before using it there.
+
+Running it again adds nothing. A listing that is still in draft is completed and published; one
+somebody moved out of draft is not rebuilt.
 
 ### HOST accommodation fixture (HOS-30)
 
