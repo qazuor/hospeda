@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
-import { isApiError } from '@/lib/errors/api-error';
+import { isApiError, translateRefusalReason } from '@/lib/errors';
 import { hasFormChanges } from '@/lib/form-changes';
 import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import { useCreatePlan } from '../hooks/usePlanCatalog';
@@ -86,9 +86,11 @@ export function CreatePlanDialog({
         },
         onSaveError: ({ error }) => {
             if (isApiError(error) && error.status === 403) return tr(`${root}errors.forbidden`);
-            if (isApiError(error) && (error.status === 400 || error.status === 409))
-                return tr(`${root}errors.rejected`, { message: error.message });
-            return tr(`${root}errors.generic`);
+            return translateRefusalReason({
+                error: error,
+                t,
+                fallback: tr(`${root}errors.generic`)
+            });
         }
     });
     const { handleOpenChange, confirmDialog } = useDirtyDialog({

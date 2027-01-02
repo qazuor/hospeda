@@ -22,6 +22,7 @@ import { AddonVersionFields } from './AddonVersionFields';
 import { useCreateAddon, useCreateAddonProduct } from './hooks/useAddonCatalog';
 import { addonCatalogErrorMessage } from './lib/addon-catalog-error';
 import {
+    addonPriceSchema,
     addonVersionFieldPath,
     addonVersionFieldsSchema,
     toAddonVersionContent,
@@ -29,33 +30,53 @@ import {
 } from './lib/addon-version-draft';
 
 const pendingId = '00000000-0000-4000-8000-000000000000';
+const createAddonTarget = z.object({
+    addon: CreateAddonRequestSchema,
+    product: CreateAddonProductRequestSchema
+});
+/** One pass: a blank price must not hide that the slug and the name are missing too. */
 const createAddonSchema = z
     .object({
         slug: z.string(),
         name: z.string(),
         description: z.string(),
-        version: addonVersionFieldsSchema,
+        version: addonVersionFieldsSchema.extend({ price: z.string() }),
         chargeKind: CreateAddonProductRequestSchema.shape.chargeKind,
         cycle: CreateAddonProductRequestSchema.shape.cycle.unwrap(),
         verticals: z.array(z.enum(VerticalEnum))
     })
-    .transform((value) => ({
-        addon: {
-            slug: value.slug.trim(),
-            name: value.name.trim(),
-            description: value.description.trim() || null,
-            firstVersion: toAddonVersionContent({ draft: value.version })
-        },
-        product: {
-            addonId: pendingId,
-            versionId: pendingId,
-            price: Number(value.version.price),
-            chargeKind: value.chargeKind,
-            cycle: value.chargeKind === 'PERIODICO' ? value.cycle : null,
-            compatibleVerticals: value.verticals
-        }
-    }))
-    .pipe(z.object({ addon: CreateAddonRequestSchema, product: CreateAddonProductRequestSchema }));
+    .transform((value, ctx) => {
+        const parsed = createAddonTarget.safeParse({
+            addon: {
+                slug: value.slug.trim(),
+                name: value.name.trim(),
+                description: value.description.trim() || null,
+                firstVersion: toAddonVersionContent({ draft: value.version })
+            },
+            product: {
+                addonId: pendingId,
+                versionId: pendingId,
+                price: Number(value.version.price),
+                chargeKind: value.chargeKind,
+                cycle: value.chargeKind === 'PERIODICO' ? value.cycle : null,
+                compatibleVerticals: value.verticals
+            }
+        });
+        const price = addonPriceSchema.safeParse(value.version.price);
+        if (parsed.success && price.success) return parsed.data;
+        const issues = [
+            ...(parsed.error?.issues ?? []).filter(
+                ({ path }) => path.join('.') !== 'product.price'
+            ),
+            ...(price.error?.issues ?? []).map((issue) => ({
+                ...issue,
+                path: ['product', 'price']
+            }))
+        ];
+        for (const { path, message } of issues)
+            ctx.issues.push({ code: 'custom', input: value, path, message });
+        return z.NEVER;
+    });
 
 type CreateValues = {
     slug: string;

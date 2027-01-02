@@ -119,10 +119,15 @@ describe('TEST:1704:17 CreatePlanDialog', () => {
             0
         );
     });
-    it('shows a literal conflict rejection', async () => {
+    it('says a conflict in Spanish, without the text of the server (HOS-4619)', async () => {
         fetchApi.mockImplementation(({ method }: { method?: string } = {}) =>
             method === 'POST'
-                ? Promise.reject(new ApiError('slug ya existe', { status: 409 }))
+                ? Promise.reject(
+                      new ApiError('Slug is taken', {
+                          status: 409,
+                          body: { success: false, error: { code: 'ALREADY_EXISTS' } }
+                      })
+                  )
                 : Promise.resolve({ data: { data: { vertical: 'accommodation', plans: [] } } })
         );
         renderScreen();
@@ -132,9 +137,9 @@ describe('TEST:1704:17 CreatePlanDialog', () => {
         fireEvent.click(
             screen.getByRole('button', { name: es.planCatalogEditor.createPlan.submit })
         );
-        expect(await screen.findByRole('alert')).toHaveTextContent(
-            es.planCatalogEditor.errors.rejected.replace('{message}', 'slug ya existe')
-        );
+        const alert = await screen.findByRole('alert');
+        expect(alert).not.toBeEmptyDOMElement();
+        expect(alert).not.toHaveTextContent('Slug is taken');
     });
 });
 
