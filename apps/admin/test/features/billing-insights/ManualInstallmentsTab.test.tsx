@@ -122,3 +122,15 @@ it.each([
     expect(within(table).getByText(text)).toBeVisible();
     expect(within(table).queryByText('Sin datos')).not.toBeInTheDocument();
 });
+
+it('says an account is closed instead of its placeholder name (HOS-4624)', async () => {
+    const closed = {
+        ...customer,
+        displayName: 'deleted-user',
+        email: `deleted-${customer.id}@pseudonym.invalid`
+    };
+    vi.mocked(fetchApi).mockResolvedValue(pageResponse([{ ...row, customer: closed }]));
+    mountInsight(Route, `${path}?tab=manual`);
+    expect(await screen.findByRole('link', { name: 'Cuenta borrada' })).toBeVisible();
+    expect(screen.queryByText(/deleted-user/)).not.toBeInTheDocument();
+});

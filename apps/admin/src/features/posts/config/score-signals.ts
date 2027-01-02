@@ -61,6 +61,7 @@ export function createPostSignals({
         {
             id: 'gallery-photos',
             labelKey: 'admin-entities.qualityScore.signals.galleryPhotos.label',
+            labelParams: { target: GALLERY_MIN_PHOTOS },
             weight: 8,
             sectionId: 'media',
             check: (entity) => {

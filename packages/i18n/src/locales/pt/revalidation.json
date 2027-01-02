@@ -124,6 +124,12 @@
         "stale": "Desatualizado"
     },
     "entityType": {
+        "billing_option": "Preços de um plano",
+        "plan_catalog": "Catálogo de planos",
+        "host_trade_category": "Categoria de serviços",
+        "partner_type": "Tipo de parceiro",
+        "manual": "Manual",
+        "platform_settings": "Configuração do site",
         "accommodation": "Hospedagem",
         "destination": "Destino",
         "event": "Evento",

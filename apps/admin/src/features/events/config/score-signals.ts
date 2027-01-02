@@ -62,6 +62,7 @@ export function createEventSignals({
         {
             id: 'gallery-photos',
             labelKey: 'admin-entities.qualityScore.signals.galleryPhotos.label',
+            labelParams: { target: GALLERY_MIN_PHOTOS },
             weight: 12,
             sectionId: 'contact-media',
             check: (entity) => {

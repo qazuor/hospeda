@@ -358,3 +358,13 @@ it('keeps searched text out of analytics, Sentry route names and API log URLs', 
         redactSearchParams({ value: `/api/v1/admin/billing-insights/charges${query}` })
     ).not.toContain('person');
 });
+
+it('says an account is closed instead of its placeholder name (HOS-4624)', async () => {
+    const email = `deleted-${userId}@pseudonym.invalid`;
+    vi.mocked(fetchApi).mockResolvedValue(
+        page([{ ...provider, customer: { id: userId, displayName: 'deleted-user', email } }])
+    );
+    mount();
+    expect(await screen.findByText('Cuenta borrada')).toBeInTheDocument();
+    expect(screen.queryByText(/deleted-user/)).not.toBeInTheDocument();
+});

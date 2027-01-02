@@ -1,6 +1,7 @@
 import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { useTranslations } from '@/hooks/use-translations';
 import type { SubscriberRow } from '../hooks/useSubscribers';
+import { InsightCustomer } from './InsightCustomer';
 import { useInsightFormatting, useInsightVerticalLabel } from './insight-format';
 
 /**
@@ -32,14 +33,10 @@ export function SubscriberCells({ row }: { readonly row: SubscriberRow }) {
         <>
             <td className="p-3">
                 {customer ? (
-                    <EntityRef
-                        entity={{
-                            type: row.subscriptionId ? 'subscription' : 'user',
-                            id: row.subscriptionId ?? customer.id,
-                            status: customer.deleted ? 'deleted' : 'ok',
-                            name: customer.displayName || customer.email || null,
-                            context: []
-                        }}
+                    <InsightCustomer
+                        customer={customer}
+                        subscriptionId={row.subscriptionId ?? undefined}
+                        stale={false}
                     />
                 ) : (
                     noData

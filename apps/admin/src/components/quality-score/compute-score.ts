@@ -42,6 +42,7 @@ export function computeScore<TEntity extends Record<string, unknown>>(
         const evaluated: EvaluatedSignal = {
             id: signal.id,
             labelKey: signal.labelKey,
+            labelParams: signal.labelParams,
             weight: signal.weight,
             sectionId: signal.sectionId,
             status: evaluation.status,

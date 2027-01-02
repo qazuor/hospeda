@@ -223,3 +223,12 @@ describe('SubscribersScreen', () => {
         expect(screen.getByRole('button', { name: 'retry' })).toBeVisible();
     });
 });
+
+it('never shows the placeholder name of a closed account (HOS-4624)', async () => {
+    const email = `deleted-${row.customer?.id}@pseudonym.invalid`;
+    const customer = { id: 'a', displayName: 'deleted-user', email, deleted: true };
+    vi.mocked(fetchApi).mockResolvedValue(answer([{ ...row, subscriptionId: 'b', customer }]));
+    mount();
+    expect(await screen.findByText('deletedUnnamed')).toBeVisible();
+    expect(screen.queryByText(/deleted-user/)).not.toBeInTheDocument();
+});

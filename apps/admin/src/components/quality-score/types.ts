@@ -35,6 +35,8 @@ export interface SignalConfig<TEntity extends Record<string, unknown>> {
     readonly id: string;
     /** i18n key for the signal label shown in all three groups. */
     readonly labelKey: TranslationKey;
+    /** Optional interpolation params of the label (e.g. a threshold). */
+    readonly labelParams?: SignalHint['params'];
     /**
      * Weight in the normalized score. Heavier signals impact the score more
      * (per spec §4.9 fotos/precio/descripción should weigh more). Must be > 0.
@@ -79,6 +81,7 @@ export interface SignalEvaluation {
 export interface EvaluatedSignal {
     readonly id: string;
     readonly labelKey: TranslationKey;
+    readonly labelParams?: SignalHint['params'];
     readonly weight: number;
     readonly sectionId: string;
     readonly status: SignalStatus;

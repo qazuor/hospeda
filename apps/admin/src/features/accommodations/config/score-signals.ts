@@ -68,6 +68,7 @@ export function createAccommodationSignals({
         {
             id: 'gallery-photos',
             labelKey: 'admin-entities.qualityScore.signals.galleryPhotos.label',
+            labelParams: { target: GALLERY_MIN_PHOTOS },
             weight: 16,
             sectionId: 'gallery',
             check: (entity) => {

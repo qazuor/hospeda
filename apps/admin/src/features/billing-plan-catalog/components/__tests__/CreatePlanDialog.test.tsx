@@ -119,7 +119,10 @@ describe('TEST:1704:17 CreatePlanDialog', () => {
             0
         );
     });
-    it('says a conflict in Spanish, without the text of the server (HOS-4619)', async () => {
+    it.each([
+        ['', 'Ya existe un plan con ese identificador. Elegí otro.'],
+        ['floor', 'Ya existe un plan con ese identificador o con ese rol en esta vertical.']
+    ])('says what a conflict can be for the role «%s» (HOS-4623)', async (role, text) => {
         fetchApi.mockImplementation(({ method }: { method?: string } = {}) =>
             method === 'POST'
                 ? Promise.reject(
@@ -133,13 +136,12 @@ describe('TEST:1704:17 CreatePlanDialog', () => {
         renderScreen();
         await screen.findByText(es.planCatalogEditor.empty);
         openDialog();
-        fillPlan();
+        fillPlan({ role });
         fireEvent.click(
             screen.getByRole('button', { name: es.planCatalogEditor.createPlan.submit })
         );
         const alert = await screen.findByRole('alert');
-        expect(alert).not.toBeEmptyDOMElement();
-        expect(alert).not.toHaveTextContent('Slug is taken');
+        expect(alert).toHaveTextContent(text);
     });
 });
 
