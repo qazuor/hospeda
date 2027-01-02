@@ -131,7 +131,12 @@
         "accommodation_review": "Accommodation review",
         "destination_review": "Destination review",
         "tag": "Tag",
-        "amenity": "Amenity"
+        "amenity": "Amenity",
+        "venue": "Place to eat",
+        "experience": "Experience",
+        "pointOfInterest": "Point of interest",
+        "attraction": "Attraction",
+        "partner": "Partner"
     },
     "messages": {
         "revalidateSuccess": "Pages revalidated successfully",
