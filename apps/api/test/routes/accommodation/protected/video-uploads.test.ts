@@ -238,6 +238,21 @@ describe('video uploads routes (HOS-2033)', () => {
         expect((await second.json()).error.reason).toBe('VIDEO_QUOTA_REACHED');
     });
 
+    it.each([
+        ['APPROVED', true, true],
+        ['APPROVED', false, false],
+        ['PENDING', true, false]
+    ] as const)('status of a %s video with the key %s answers publiclyVisible %s', async (moderationState, hasKey, publiclyVisible) => {
+        await app().request(UPLOAD_PATH, { method: 'POST', body: formWith(buildMp4()) });
+        Object.assign(rows[0] as Record<string, unknown>, { moderationState });
+        eligible = hasKey;
+
+        const res = await app().request(UPLOAD_PATH);
+
+        expect(res.status, await res.clone().text()).toBe(200);
+        expect((await res.json()).data.publiclyVisible).toBe(publiclyVisible);
+    });
+
     it('lets the owner read the status and delete, and a repeated delete answers 404', async () => {
         await app().request(UPLOAD_PATH, {
             method: 'POST',

@@ -836,6 +836,7 @@
                 "processing": "Verificando el video…",
                 "pendingReview": "En revisión. Se publica cuando lo aprueben.",
                 "approved": "Publicado. Los visitantes lo ven con una imagen de portada y lo reproducen cuando quieren.",
+                "approvedHidden": "Aprobado, pero tu plan actual no muestra videos propios. Los visitantes no lo ven hasta que sumes el complemento o cambies a un plan que lo incluya.",
                 "rejected": "No fue aprobado: {{reason}}",
                 "rejectedNoReason": "No fue aprobado.",
                 "remove": "Eliminar video",

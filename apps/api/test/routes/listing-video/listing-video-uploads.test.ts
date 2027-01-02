@@ -302,6 +302,21 @@ describe.each(CASES)('$vertical video uploads routes (HOS-3066)', (spec) => {
         expect(again.status).toBe(404);
     });
 
+    it.each([
+        ['APPROVED', true, true],
+        ['APPROVED', false, false],
+        ['PENDING', true, false]
+    ] as const)('status of a %s video with the key %s answers publiclyVisible %s', async (moderationState, hasKey, publiclyVisible) => {
+        await app().request(uploadPath, { method: 'POST', body: formWith(buildMp4()) });
+        Object.assign(rows[0] as Record<string, unknown>, { moderationState });
+        eligible = hasKey;
+
+        const res = await app().request(uploadPath);
+
+        expect(res.status, await res.clone().text()).toBe(200);
+        expect((await res.json()).data.publiclyVisible).toBe(publiclyVisible);
+    });
+
     it('still refuses an upload on an archived listing', async () => {
         status = PublicationStatusEnum.ARCHIVED;
         const res = await app().request(uploadPath, {

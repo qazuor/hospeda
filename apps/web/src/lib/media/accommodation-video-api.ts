@@ -10,6 +10,7 @@ import {
     deleteListingVideo,
     getListingVideo,
     type ListingVideoApiResult,
+    type ListingVideoStatus,
     uploadListingVideo
 } from './listing-video-api';
 
@@ -44,7 +45,7 @@ export function uploadAccommodationVideo(input: {
  */
 export function getAccommodationVideo(input: {
     readonly accommodationId: string;
-}): Promise<AccommodationVideoApiResult<AccommodationVideoAssetOwner | null>> {
+}): Promise<AccommodationVideoApiResult<ListingVideoStatus>> {
     return getListingVideo({ vertical: 'accommodation', listingId: input.accommodationId });
 }
 

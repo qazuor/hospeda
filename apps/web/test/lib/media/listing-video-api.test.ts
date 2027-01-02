@@ -26,4 +26,23 @@ describe('listing-video-api (HOS-3066)', () => {
             `https://api.test/api/v1/protected/${collection}/l1/videos/uploads/a1`
         ]);
     });
+
+    it.each([
+        [false, false],
+        [true, true],
+        [undefined, true]
+    ] as const)('reads publiclyVisible %s as %s', async (sent, read) => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(
+                async () =>
+                    new Response(JSON.stringify({ data: { video: null, publiclyVisible: sent } }))
+            )
+        );
+
+        expect(await getListingVideo({ vertical: 'venue', listingId: 'l1' })).toEqual({
+            ok: true,
+            data: { video: null, publiclyVisible: read }
+        });
+    });
 });

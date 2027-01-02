@@ -836,6 +836,7 @@
                 "processing": "Checking the video…",
                 "pendingReview": "Under review. It goes live once approved.",
                 "approved": "Live. Visitors see a cover image and play it when they want.",
+                "approvedHidden": "Approved, but your current plan does not show your own videos. Visitors will not see it until you add the add-on or switch to a plan that includes it.",
                 "rejected": "Not approved: {{reason}}",
                 "rejectedNoReason": "Not approved.",
                 "remove": "Delete video",

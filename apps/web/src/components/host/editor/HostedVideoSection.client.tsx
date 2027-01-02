@@ -75,6 +75,7 @@ export function HostedVideoSection({
     const inputRef = useRef<HTMLInputElement>(null);
     const [phase, setPhase] = useState<Phase>('loading');
     const [video, setVideo] = useState<ListingVideoAssetOwner | null>(null);
+    const [publiclyVisible, setPubliclyVisible] = useState(true);
     const [percent, setPercent] = useState(0);
     const [error, setError] = useState<string | null>(null);
 
@@ -82,7 +83,10 @@ export function HostedVideoSection({
         let alive = true;
         void getListingVideo({ vertical, listingId }).then((result) => {
             if (!alive) return;
-            if (result.ok) setVideo(result.data);
+            if (result.ok) {
+                setVideo(result.data.video);
+                setPubliclyVisible(result.data.publiclyVisible);
+            }
             setPhase('idle');
         });
         return () => {
@@ -275,12 +279,23 @@ export function HostedVideoSection({
                     )}
                 </Alert>
             )}
-            {status === 'APPROVED' && (
+            {status === 'APPROVED' && publiclyVisible && (
                 <Alert
                     tone="success"
                     locale={locale}
                 >
                     {t('host.properties.editor.hostedVideo.approved', 'Publicado.')}
+                </Alert>
+            )}
+            {status === 'APPROVED' && !publiclyVisible && (
+                <Alert
+                    tone="warning"
+                    locale={locale}
+                >
+                    {t(
+                        'host.properties.editor.hostedVideo.approvedHidden',
+                        'Aprobado, pero tu plan actual no muestra videos propios.'
+                    )}
                 </Alert>
             )}
             {status === 'REJECTED' && (

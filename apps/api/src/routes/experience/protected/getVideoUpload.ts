@@ -5,7 +5,7 @@
  * write permissions) because this is an email-unverified closed-list READ_OWN read: it reads no
  * PermissionEnum value, and the HOS-1692 and HOS-1693 guards inspect whole files.
  */
-import { ListingVideoUploadStatusSchema, VerticalEnum } from '@repo/schemas';
+import { ListingVideoOwnerStatusSchema, VerticalEnum } from '@repo/schemas';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { createProtectedRoute } from '../../../utils/route-factory';
@@ -24,7 +24,7 @@ export const protectedGetExperienceVideoRoute = createProtectedRoute({
     // Owner read: no write permission, plan key or coverage required.
     listingAccess: { vertical: VerticalEnum.EXPERIENCE, operation: 'READ_OWN', idParam: 'id' },
     requestParams: { id: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }) },
-    responseSchema: ListingVideoUploadStatusSchema,
+    responseSchema: ListingVideoOwnerStatusSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) =>
         handleListingVideoGet({
             ctx,

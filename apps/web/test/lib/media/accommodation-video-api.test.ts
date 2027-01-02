@@ -99,7 +99,7 @@ describe('accommodation video api client (HOS-2033)', () => {
 
         expect(await getAccommodationVideo({ accommodationId: 'a1' })).toEqual({
             ok: true,
-            data: null
+            data: { video: null, publiclyVisible: true }
         });
         expect(await deleteAccommodationVideo({ accommodationId: 'a1', assetId: 'v1' })).toEqual({
             ok: true,

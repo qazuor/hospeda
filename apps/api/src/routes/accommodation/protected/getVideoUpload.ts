@@ -8,12 +8,14 @@
 import { accommodationVideoAssetModel } from '@repo/db';
 import {
     AccommodationIdSchema,
-    AccommodationVideoUploadStatusSchema,
+    AccommodationVideoOwnerStatusSchema,
     VerticalEnum
 } from '@repo/schemas';
 import type { Context } from 'hono';
 import { toOwnerView } from '../../../services/accommodation-video/accommodation-video.service';
+import { isPublicVideoRow } from '../../../utils/accommodation-video/public-hosted-video';
 import { resolveVideoProvider } from '../../../utils/accommodation-video/resolve-video-provider';
+import { canUploadAccommodationVideo } from '../../../utils/listing-access/accommodation-video-eligibility';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 /** GET /api/v1/protected/accommodations/{id}/videos/uploads */
@@ -29,12 +31,27 @@ export const protectedGetAccommodationVideoRoute = createProtectedRoute({
     // Owner read: no write permission, plan key or coverage required.
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'READ_OWN', idParam: 'id' },
     requestParams: { id: AccommodationIdSchema },
-    responseSchema: AccommodationVideoUploadStatusSchema,
+    responseSchema: AccommodationVideoOwnerStatusSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) => {
         ctx.header('Cache-Control', 'no-store');
         const row = await accommodationVideoAssetModel.findLiveByAccommodation({
             accommodationId: params.id as string
         });
-        return { video: row ? toOwnerView({ row, provider: resolveVideoProvider() }) : null };
+        // Same row and key rules as the public read, so the editor never claims a video is
+        // visible after a downgrade or an add-on expiry.
+        const ownerId = ctx.get('listingAccess')?.subjectId;
+        const publiclyVisible =
+            row !== null && ownerId && isPublicVideoRow(row)
+                ? (
+                      await canUploadAccommodationVideo({
+                          ownerId,
+                          accommodationId: params.id as string
+                      })
+                  ).eligible
+                : false;
+        return {
+            publiclyVisible,
+            video: row ? toOwnerView({ row, provider: resolveVideoProvider() }) : null
+        };
     }
 });
