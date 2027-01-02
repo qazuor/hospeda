@@ -6,6 +6,7 @@
  * Five fields. Needs destinations and media for the publish-ready prompt.
  */
 
+import { ChangeListingKind } from '@/components/host/editor/ChangeListingKind.client';
 import { BasicsForm } from '@/components/host/editor/forms/BasicsForm.client';
 import EditorSectionLayout from '@/layouts/EditorSectionLayout.astro';
 import { resolveGenericOwnerTrialDays } from '@/lib/billing/generic-trial-days';
@@ -50,6 +51,15 @@ const trialDays = await resolveGenericOwnerTrialDays();
 		destinations={data.destinations}
 		hasMainImage={Boolean(data.featuredImage)}
 		trialDays={trialDays}
+		client:load
+	/>
+	<ChangeListingKind
+		locale={locale}
+		accommodationId={accommodationId}
+		family={data.accommodation.family}
+		unitNoun={data.accommodation.unitNoun}
+		type={data.accommodation.type}
+		publicationStatus={data.accommodation.publicationStatus}
 		client:load
 	/>
 </EditorSectionLayout>

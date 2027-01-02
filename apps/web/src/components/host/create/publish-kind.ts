@@ -59,12 +59,7 @@ export function buildUnitListingDraft(fields: UnitListingFields): Record<string,
     const count = fields.unitCount.trim();
     return {
         family,
-        ...(family === 'HOTEL'
-            ? { type: hotelType, unitNoun: 'ROOM' }
-            : {
-                  type: complexNoun === undefined ? undefined : TYPE_BY_UNIT_NOUN[complexNoun],
-                  unitNoun: complexNoun
-              }),
+        ...resolveUnitClass({ family, complexNoun, hotelType }),
         // The API takes a draft without the count; the form asks for it. NaN fails the schema.
         plannedUnitCount: count === '' ? Number.NaN : Number(count),
         name: fields.name.trim(),
@@ -73,9 +68,64 @@ export function buildUnitListingDraft(fields: UnitListingFields): Record<string,
     };
 }
 
+/**
+ * The class and the word a complex or hotel is stored with.
+ *
+ * @param input - What was answered. The other family's answer is ignored
+ * @returns `type` and `unitNoun`, `undefined` where the answer is missing
+ */
+export function resolveUnitClass({
+    family,
+    complexNoun,
+    hotelType
+}: Pick<UnitListingFields, 'family' | 'complexNoun' | 'hotelType'>): {
+    readonly type: AccommodationTypeEnum | undefined;
+    readonly unitNoun: UnitNoun | undefined;
+} {
+    if (family === 'HOTEL') return { type: hotelType, unitNoun: 'ROOM' };
+    return {
+        type: complexNoun === undefined ? undefined : TYPE_BY_UNIT_NOUN[complexNoun],
+        unitNoun: complexNoun
+    };
+}
+
+/** What the owner answered when changing what a draft is. */
+export interface FamilyChangeFields
+    extends Pick<UnitListingFields, 'complexNoun' | 'hotelType' | 'unitCount'> {
+    readonly family: AccommodationFamily;
+    /** The class of a common listing; ignored in a complex or hotel. */
+    readonly singleType: string | undefined;
+    /** Whether the listing has units today: then an empty count keeps the saved one. */
+    readonly keepsCount: boolean;
+}
+
+/**
+ * Builds the body of `PUT /family`, not yet validated.
+ *
+ * A common listing takes no word nor count. Missing answers stay `undefined`, so
+ * the schema reports them.
+ *
+ * @param fields - What was answered
+ * @returns The payload for `AccommodationFamilyHttpBodySchema`
+ */
+export function buildFamilyChange(fields: FamilyChangeFields): Record<string, unknown> {
+    const { family, singleType, complexNoun, hotelType, keepsCount } = fields;
+    if (family === 'SINGLE') return { family, type: singleType };
+    const count = fields.unitCount.trim();
+    return {
+        family,
+        ...resolveUnitClass({ family, complexNoun, hotelType }),
+        ...(count === '' && keepsCount
+            ? {}
+            : { plannedUnitCount: count === '' ? Number.NaN : Number(count) })
+    };
+}
+
 /** A complex or hotel draft that was just created. */
 export interface CreatedUnitDraft {
     readonly accommodationId: string;
+    readonly family: UnitFamily;
+    readonly type: string;
     readonly name: string;
     readonly unitNoun: UnitNoun;
 }

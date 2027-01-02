@@ -718,6 +718,49 @@
                 "HOUSE": "Cargar las casas",
                 "ROOM": "Cargar las habitaciones"
             }
+        },
+        "change": {
+            "button": "Cambiar lo que elegí",
+            "title": "Cambiar lo que elegiste",
+            "singleType": "¿Qué tipo de alojamiento es?",
+            "singleTypePlaceholder": "Elegí un tipo",
+            "keepCountHint": "Opcional. Si lo dejás vacío queda el número que ya nos dijiste.",
+            "save": "Guardar el cambio",
+            "saving": "Guardando...",
+            "cancel": "Cancelar",
+            "reload": "Actualizar la página",
+            "requestOnly": "Para pasar esta ficha a complejo, pedinos el cambio.",
+            "locked": "Esta ficha ya se publicó: lo que elegiste no se puede cambiar desde acá.",
+            "discard": {
+                "title": "¿Pasar a un solo alojamiento?",
+                "countChanged": "La cantidad cambió desde que te avisamos.",
+                "description": {
+                    "feminine_one": "Vas a borrar la {{noun}} que cargaste. Los textos y las fotos generales quedan. También se borran las áreas comunes que hayas cargado y se desconectan los calendarios de cada {{noun}}.",
+                    "feminine_other": "Vas a borrar las {{count}} {{nouns}} que cargaste. Los textos y las fotos generales quedan. También se borran las áreas comunes que hayas cargado y se desconectan los calendarios de cada {{noun}}.",
+                    "masculine_one": "Vas a borrar el {{noun}} que cargaste. Los textos y las fotos generales quedan. También se borran las áreas comunes que hayas cargado y se desconectan los calendarios de cada {{noun}}.",
+                    "masculine_other": "Vas a borrar los {{count}} {{nouns}} que cargaste. Los textos y las fotos generales quedan. También se borran las áreas comunes que hayas cargado y se desconectan los calendarios de cada {{noun}}."
+                },
+                "confirm": {
+                    "feminine_one": "Borrar la {{noun}}",
+                    "feminine_other": "Borrar las {{nouns}}",
+                    "masculine_one": "Borrar el {{noun}}",
+                    "masculine_other": "Borrar los {{nouns}}"
+                }
+            },
+            "error": {
+                "incompatibleGroups": "Solo un hotel o un hostel vende por cama, y estos grupos se venden así: {{names}}. No cambiamos nada.",
+                "calendar": "Un calendario de esta ficha ya está conectado en otro lugar (ficha «{{listingName}}»). Dejalo conectado en un solo lugar y probá de nuevo. No cambiamos nada.",
+                "notAvailable": "Tu cuenta no puede publicar complejos ni hoteles por ahora. No cambiamos nada.",
+                "typeNotAllowed": "Ese tipo no corresponde a lo que elegiste. Elegí otro.",
+                "doesNotFit": "Algún dato de tu ficha (precio, personas, dormitorios o baños) no entra en una unidad. Corregilo en Capacidad y precio y probá de nuevo.",
+                "changed": "La ficha cambió mientras tanto. Actualizá la página y probá de nuevo.",
+                "session": "Se cerró tu sesión. Volvé a entrar y probá de nuevo.",
+                "forbidden": "No tenés permiso para cambiar esta ficha.",
+                "gone": "Esta ficha ya no existe.",
+                "tooMany": "Hiciste muchos intentos seguidos. Esperá un momento y probá de nuevo.",
+                "unconfirmed": "No pudimos confirmar si el cambio se hizo. Actualizá la página para ver cómo quedó.",
+                "generic": "No pudimos cambiar lo que elegiste. Probá de nuevo."
+            }
         }
     }
 }
