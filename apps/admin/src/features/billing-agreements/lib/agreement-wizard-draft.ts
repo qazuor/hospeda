@@ -24,6 +24,8 @@ export interface AgreementWizardDraft {
     cycle: 'monthly' | 'annual' | '';
     amountMinor: number | null;
     graceDays: number | null;
+    /** The accepted proposal this offer converts (HOS-3250). */
+    proposalId?: string;
 }
 
 /** A trade name is public copy, never an account's personal display name. */

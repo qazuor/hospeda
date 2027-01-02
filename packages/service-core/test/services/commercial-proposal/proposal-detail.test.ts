@@ -218,6 +218,8 @@ describe('CommercialProposalService.getDetail', () => {
         });
 
         expect(result.data?.status).toBe('CONVERTED');
+        // The screen links the agreement from this (AC-6.4).
+        expect(result.data?.agreementId).toBe(OTHER);
     });
 
     it('returns an erased proposal with every personal field empty', async () => {

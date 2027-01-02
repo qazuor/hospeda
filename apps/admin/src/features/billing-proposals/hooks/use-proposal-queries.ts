@@ -26,6 +26,7 @@ const ALL = ['commercial-proposals'] as const;
 
 /** Every query key of the proposals. */
 export const proposalKeys = {
+    all: ALL,
     lists: () => [...ALL, 'list'] as const,
     list: ({ page, pageSize, status, q }: ProposalFilters) =>
         [...ALL, 'list', page, pageSize, status ?? null, q ?? null] as const,

@@ -14,6 +14,11 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ addToast }) }));
 vi.mock('@/hooks/use-user-permissions', () => ({
     useUserPermissions: () => auth.permissions
 }));
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+    useNavigate: () => vi.fn(),
+    Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>
+}));
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const V1 = '22222222-2222-4222-8222-222222222221';
@@ -235,6 +240,32 @@ describe('content', () => {
         ).toBeInTheDocument();
         expect(screen.getByText('Nota: Paga por transferencia')).toBeInTheDocument();
         expect(screen.queryByText(/renovar/i)).not.toBeInTheDocument();
+    });
+
+    it('should offer the agreement only with both permissions (AC-6.8)', async () => {
+        serve({ data: { ...proposal, status: 'ACCEPTED', outcome: 'ACCEPTED' } });
+        const view = await open();
+        expect(screen.queryByText('Crear acuerdo')).not.toBeInTheDocument();
+        view.unmount();
+
+        auth.permissions = [
+            PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE,
+            PermissionEnum.BILLING_MANAGE_AGREEMENTS
+        ];
+        await open();
+        expect(screen.getByText('Crear acuerdo')).toBeInTheDocument();
+        expect(screen.queryByText('Ver el acuerdo')).not.toBeInTheDocument();
+    });
+
+    it('should link the agreement of a converted one and offer no action (AC-6.4)', async () => {
+        auth.permissions = [
+            PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE,
+            PermissionEnum.BILLING_MANAGE_AGREEMENTS
+        ];
+        serve({ data: { ...proposal, status: 'CONVERTED', agreementId: V2 } });
+        await open();
+        expect(screen.getByText('Ver el acuerdo')).toBeInTheDocument();
+        expect(screen.queryByText('Crear acuerdo')).not.toBeInTheDocument();
     });
 
     it('should keep everything but the personal data of an erased proposal (AC-7.2)', async () => {

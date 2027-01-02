@@ -176,6 +176,7 @@ export const ADMIN_ROUTES = {
     proposals: {
         list: '/clientes/propuestas',
         detail: '/clientes/propuestas/$id',
+        convert: '/clientes/propuestas/$id/convert',
         settings: '/clientes/propuestas/ajustes'
     },
     publicStats: {

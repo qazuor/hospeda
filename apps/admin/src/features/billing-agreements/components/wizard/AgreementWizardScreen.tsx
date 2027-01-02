@@ -1,10 +1,8 @@
 import {
     type AdminAgreementEligibilityResponse,
     type AdminAgreementPreviewResponse,
-    AgreementCreateRequestSchema,
     PermissionEnum
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
@@ -33,8 +31,8 @@ import {
 import { parseAgreementPrefill } from '../../lib/agreement-wizard-prefill';
 import { ChargingPanel } from './ChargingPanel';
 import { CustomerStep } from './CustomerStep';
-import { FreeItemsField } from './FreeItemsField';
-import { LinesStep } from './LinesStep';
+import { ItemsStep } from './ItemsStep';
+import { LinesStep, type RenderLineExtra } from './LinesStep';
 import { OfferRecoveryNotice } from './OfferRecoveryNotice';
 import { OfferGoneNotice, ReplaceOfferHeader, ReplaceOutcomeNotice } from './ReplaceOfferNotices';
 import { ReviewStep } from './ReviewStep';
@@ -57,6 +55,10 @@ interface AgreementWizardEntry {
     readonly initialCustomerName?: string;
     /** Set to replace a pending offer: the customer and the trade name stay as they are. */
     readonly replacement?: AgreementOfferReplacement;
+    /** Proposes a plan under each line, with the trade name as typed so far. */
+    readonly renderLineExtra?: (
+        input: Parameters<RenderLineExtra>[0] & { readonly tradeName: string }
+    ) => ReturnType<RenderLineExtra>;
 }
 
 /** Permission boundary keeps all customer reads inside the authorized subtree. */
@@ -69,7 +71,12 @@ export function AgreementWizardScreen(entry: AgreementWizardEntry) {
 }
 
 /** Opens a prefilled existing account only over eligibility read now, never over the cache. */
-function ReadyWizard({ initialDraft, initialCustomerName, replacement }: AgreementWizardEntry) {
+function ReadyWizard({
+    initialDraft,
+    initialCustomerName,
+    replacement,
+    renderLineExtra
+}: AgreementWizardEntry) {
     const [draft] = useState(() => parseAgreementPrefill({ initialDraft }));
     const userId = draft.customer?.kind === 'EXISTING' ? draft.customer.userId : '';
     const query = useQuery({
@@ -97,6 +104,7 @@ function ReadyWizard({ initialDraft, initialCustomerName, replacement }: Agreeme
     return (
         <Wizard
             replacement={replacement}
+            renderLineExtra={renderLineExtra}
             initialDraft={initialDraft}
             initialCustomerName={initialCustomerName}
             initialEligibility={eligibility}
@@ -108,7 +116,8 @@ function Wizard({
     initialDraft,
     initialCustomerName = '',
     initialEligibility,
-    replacement
+    replacement,
+    renderLineExtra
 }: AgreementWizardEntry & {
     readonly initialEligibility?: AdminAgreementEligibilityResponse;
 }) {
@@ -214,16 +223,6 @@ function Wizard({
             locked.current = false;
         }
     };
-    const itemsForm = useForm({
-        defaultValues: { items: draft.items },
-        onSubmit: ({ value }) => {
-            const parsed = AgreementCreateRequestSchema.shape.items.safeParse(value.items);
-            if (parsed.success) {
-                change({ items: parsed.data });
-                setStep(3);
-            }
-        }
-    });
     return (
         <div className="space-y-6">
             {replacement && (
@@ -317,7 +316,6 @@ function Wizard({
                                     internalNotes: draft.internalNotes,
                                     ...patch
                                 });
-                                itemsForm.reset({ items: [] });
                             } else change(patch);
                             if (current !== undefined) setEligibility(current);
                             if (name !== undefined) setCustomerName(name);
@@ -334,6 +332,10 @@ function Wizard({
                     prefilled={initialDraft !== undefined && !termsDiscarded}
                     lines={draft.lines}
                     replacing={Boolean(replacement)}
+                    renderLineExtra={
+                        renderLineExtra &&
+                        ((input) => renderLineExtra({ ...input, tradeName: draft.tradeName }))
+                    }
                     eligibility={
                         replacement ? replacementEligibility({ eligibility }) : eligibility
                     }
@@ -343,38 +345,11 @@ function Wizard({
                 />
             </div>
             {step === 2 && (
-                <form
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void itemsForm.handleSubmit();
-                    }}
-                    className="space-y-4"
-                >
-                    <itemsForm.Field name="items">
-                        {(field) => (
-                            <FreeItemsField
-                                items={field.state.value}
-                                onChange={(items) => {
-                                    field.handleChange(items);
-                                    change({ items });
-                                }}
-                            />
-                        )}
-                    </itemsForm.Field>
-                    <itemsForm.Subscribe selector={(state) => state.values.items}>
-                        {(items) => (
-                            <Button
-                                type="submit"
-                                disabled={
-                                    !AgreementCreateRequestSchema.shape.items.safeParse(items)
-                                        .success
-                                }
-                            >
-                                {t('admin-billing.agreements.wizard.next')}
-                            </Button>
-                        )}
-                    </itemsForm.Subscribe>
-                </form>
+                <ItemsStep
+                    initialItems={draft.items}
+                    onChange={(items) => change({ items })}
+                    onNext={() => setStep(3)}
+                />
             )}
             <div hidden={step !== 3}>
                 <ChargingPanel
@@ -425,16 +400,19 @@ function Wizard({
                                     if (draft.customer?.kind === 'NEW')
                                         setCustomerName(draft.customer.email);
                                     change({
-                                        ...createAgreementWizardDraft(),
+                                        // A proposal's terms belong to the same person who
+                                        // turns out to have an account: they stay.
+                                        ...(draft.proposalId ? {} : createAgreementWizardDraft()),
                                         tradeName: draft.tradeName,
                                         internalNotes: draft.internalNotes,
                                         customer: { kind: 'EXISTING', userId: conflict }
                                     });
                                     setEligibility(current);
-                                    itemsForm.reset({ items: [] });
                                     setCustomerRevision((value) => value + 1);
-                                    setCustomerChanged(true);
-                                    setTermsDiscarded(true);
+                                    if (!draft.proposalId) {
+                                        setCustomerChanged(true);
+                                        setTermsDiscarded(true);
+                                    }
                                     setConflict(null);
                                     setError(undefined);
                                     setStep(0);

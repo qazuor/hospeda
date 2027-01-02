@@ -5,12 +5,19 @@ import {
     VerticalEnum,
     VerticalEnumSchema
 } from '@repo/schemas';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { AgreementBlockingList } from '../AgreementBlockingList';
 import { AgreementOfferWarnings } from '../AgreementOfferWarnings';
 import { AgreementLineRow } from './AgreementLineRow';
+
+/** What another flow proposes under one line, and how it chooses that line's plan. */
+export type RenderLineExtra = (input: {
+    readonly line: AgreementLineInput;
+    readonly blocked: boolean;
+    readonly select: (planVersionId: string) => void;
+}) => ReactNode;
 
 /** Suggest Partner once; the server, not the browser, classifies existing titles. */
 export function LinesStep({
@@ -20,6 +27,7 @@ export function LinesStep({
     prefilled = false,
     replacing = false,
     active,
+    renderLineExtra,
     onChange,
     onNext
 }: {
@@ -29,6 +37,7 @@ export function LinesStep({
     readonly prefilled?: boolean;
     readonly replacing?: boolean;
     readonly active: boolean;
+    readonly renderLineExtra?: RenderLineExtra;
     readonly onChange: (lines: AgreementLineInput[]) => void;
     readonly onNext: () => void;
 }) {
@@ -52,21 +61,27 @@ export function LinesStep({
         setSuggested(true);
         onChange([{ vertical: VerticalEnum.PARTNER, planVersionId: '' }]);
     }, [active, eligibility, lines, onChange, prefilled, replacing]);
+    const replaceLine = (next: AgreementLineInput) => {
+        latest.current = latest.current.map((row) => (row.vertical === next.vertical ? next : row));
+        onChange(latest.current);
+    };
     return (
         <div className="space-y-4">
             {lines.map((line) => (
                 <AgreementLineRow
                     key={line.vertical}
                     line={line}
+                    extra={renderLineExtra?.({
+                        line,
+                        blocked: Boolean(
+                            eligibility?.blocking.some((row) => row.vertical === line.vertical)
+                        ),
+                        select: (planVersionId) => replaceLine({ ...line, planVersionId })
+                    })}
                     prefilled={prefilled}
                     suggested={line.vertical === VerticalEnum.PARTNER && suggested}
                     noPartnerProfile={!eligibility?.hasPartnerProfile}
-                    onChange={(next) => {
-                        latest.current = latest.current.map((row) =>
-                            row.vertical === line.vertical ? next : row
-                        );
-                        onChange(latest.current);
-                    }}
+                    onChange={replaceLine}
                     onRemove={() => {
                         if (line.vertical === VerticalEnum.PARTNER) setSuggested(false);
                         onChange(lines.filter((row) => row.vertical !== line.vertical));

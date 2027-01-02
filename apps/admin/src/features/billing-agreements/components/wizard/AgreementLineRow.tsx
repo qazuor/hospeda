@@ -1,5 +1,5 @@
 import { type AgreementLineInput, type PrivatePlanListResponse, VerticalEnum } from '@repo/schemas';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { usePrivatePlans } from '../../hooks/usePrivatePlans';
@@ -12,6 +12,7 @@ export function AgreementLineRow({
     suggested,
     noPartnerProfile,
     prefilled = false,
+    extra,
     onChange,
     onRemove
 }: {
@@ -19,6 +20,8 @@ export function AgreementLineRow({
     readonly suggested: boolean;
     readonly noPartnerProfile: boolean;
     readonly prefilled?: boolean;
+    /** What the flow that opened the wizard proposes for this line. */
+    readonly extra?: ReactNode;
     readonly onChange: (line: AgreementLineInput) => void;
     readonly onRemove: () => void;
 }) {
@@ -62,6 +65,7 @@ export function AgreementLineRow({
                     </Button>
                 </div>
             )}
+            {extra}
             <label>
                 {t('admin-billing.agreements.privatePlan.choose')}
                 <select
