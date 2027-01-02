@@ -324,6 +324,32 @@ describe('HOS-2238 admin plan change refusals', () => {
         );
     });
 
+    it('keeps the destination fixed while the change is being sent', async () => {
+        // Arrange: the answer stays pending, so a refusal could still arrive for this option.
+        let refuse: (error: unknown) => void = () => undefined;
+        const pending = new Promise((_resolve, reject) => {
+            refuse = reject;
+        });
+        setup({});
+        const answer = fetchApi.getMockImplementation();
+        fetchApi.mockImplementation((input: { method?: string; path: string }) =>
+            input.method === 'POST' ? pending : answer?.(input)
+        );
+        await screen.findByText('Cliente: Cliente Uno');
+        const destination = screen.getByLabelText(es.subscriptionPlanChange.destination);
+        fireEvent.change(destination, { target: { value: targetId } });
+        await press(es.subscriptionPlanChange.review);
+
+        // Act
+        await press(es.subscriptionPlanChange.confirm);
+
+        // Assert
+        await waitFor(() => expect(destination).toBeDisabled());
+        refuse(new ApiError('Conflict', { status: 409, body: { error: {} } }));
+        await waitFor(() => expect(destination).toBeEnabled());
+        expect(destination).toHaveValue(targetId);
+    });
+
     it('keeps the generic error for any other refusal', async () => {
         await confirmChange(new ApiError('Conflict', { status: 409, body: { error: {} } }));
         expect(await screen.findByRole('alert')).toHaveTextContent(es.subscriptionPlanChange.error);

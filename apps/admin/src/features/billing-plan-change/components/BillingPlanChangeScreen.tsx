@@ -191,6 +191,7 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
                                         <select
                                             id="plan-change-option"
                                             value={selectedId}
+                                            disabled={action.isPending}
                                             onChange={(event) => {
                                                 setSelectedId(event.target.value);
                                                 // A refusal speaks of the option it was asked for.
