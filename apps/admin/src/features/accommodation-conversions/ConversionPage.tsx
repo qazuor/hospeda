@@ -1,9 +1,9 @@
 /**
  * @file ConversionPage.tsx
- * A conversion of listings into a complex or hotel (HOS-55, U13.14): its listings, what the saved
- * plan would find, and the editor of the plan. A closed one is only read.
+ * A conversion of listings into a complex or hotel (HOS-55, U13.14 and U13.15): its listings, the
+ * preview of the saved plan, its actions and the editor of the plan. A closed one is only read.
  */
-import { PermissionEnum } from '@repo/schemas';
+import { type ConversionAdminDetail, PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
@@ -13,24 +13,31 @@ import { Button } from '@/components/ui/button';
 import { getPublicationStatusBadgeOptions } from '@/features/listing/config/publication-status-options';
 import { useTranslations } from '@/hooks/use-translations';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
-import { ConversionNotices } from './components/ConversionNotices';
+import { ConversionActions } from './components/ConversionActions';
+import { ConversionHistory } from './components/ConversionHistory';
 import { ConversionPlanEditor } from './components/ConversionPlanEditor';
+import { ConversionPreviewSection } from './components/ConversionPreviewSection';
 import { ConversionSummary } from './components/ConversionSummary';
 import { type ConversionSnapshot, useConversionSnapshot } from './hooks/useConversionSnapshot';
-import { isOpenConversion } from './hooks/useConversions';
+import { isOpenConversion, useConversionPreviewQuery } from './hooks/useConversions';
+import type { EditorState } from './utils/conversion-actions';
+import { formatConversionDate } from './utils/conversion-dates';
 import { describeReadError } from './utils/conversion-errors';
 
 const ROOT = 'admin-pages.accommodationConversions';
 
 /** Body of `/pendientes/conversiones/$id`. */
 export function ConversionPage({ id }: { readonly id: string }) {
-    const { t, locale } = useTranslations();
+    const { t } = useTranslations();
     const [opening, setOpening] = useState(0);
     /** What the editor was opened with. It stays open over it, whatever is read later. */
     const [opened, setOpened] = useState<ConversionSnapshot | null>(null);
     const { conversion, detail, canPrepare, snapshot, readAgain } = useConversionSnapshot({ id });
     const target = detail?.listings.find(({ isTarget }) => isTarget);
     const isOpen = detail !== undefined && isOpenConversion(detail.status);
+    const preview = useConversionPreviewQuery({ id, enabled: isOpen && detail?.plan !== null });
+    const [editorState, setEditorState] = useState<Exclude<EditorState, string> | null>(null);
+    const [isActing, setIsActing] = useState(false);
     const conversionFailure = conversion.isError
         ? describeReadError({ error: conversion.error, t })
         : null;
@@ -38,7 +45,39 @@ export function ConversionPage({ id }: { readonly id: string }) {
         ? describeReadError({ error: snapshot.error, t })
         : null;
 
-    if (!opened && snapshot.data) setOpened(snapshot.data);
+    if (!opened && canPrepare && snapshot.data) setOpened(snapshot.data);
+
+    const editor: EditorState = opened
+        ? (editorState ?? 'loading')
+        : canPrepare && !snapshotFailure
+          ? 'loading'
+          : 'none';
+
+    /** Opens the editor over another reading, losing what it had. */
+    function openEditor(next: ConversionSnapshot | null): void {
+        setOpening((now) => now + 1);
+        setEditorState(null);
+        setOpened(next);
+    }
+
+    async function reopen(): Promise<void> {
+        const reading = await readAgain();
+        if (reading.ok) openEditor(reading.snapshot);
+    }
+
+    /** An action moved the conversion: the editor is closed, or opened over how it is now. */
+    function followAction(next: ConversionAdminDetail): void {
+        if (!isOpenConversion(next.status)) {
+            openEditor(null);
+            return;
+        }
+        const isBehind =
+            editorState &&
+            (editorState.status !== next.status ||
+                editorState.preparedAt !== (next.preparedAt?.getTime() ?? null));
+        // What somebody wrote is never thrown away by itself.
+        if (isBehind && !editorState.isUnsaved) void reopen();
+    }
 
     const statuses = getPublicationStatusBadgeOptions({ t: t as ColumnTFunction });
 
@@ -85,7 +124,7 @@ export function ConversionPage({ id }: { readonly id: string }) {
                                     <dt className="text-muted-foreground">
                                         {t(`${ROOT}.columns.createdAt`)}
                                     </dt>
-                                    <dd>{detail.createdAt.toLocaleString(locale)}</dd>
+                                    <dd>{formatConversionDate(detail.createdAt)}</dd>
                                 </div>
                                 {detail.note ? (
                                     <div>
@@ -122,10 +161,25 @@ export function ConversionPage({ id }: { readonly id: string }) {
                                     );
                                 })}
                             </ul>
-                            <ConversionNotices
+                            {isOpen ? (
+                                <ConversionPreviewSection
+                                    detail={detail}
+                                    query={preview}
+                                    isRefreshing={conversion.isFetching}
+                                    listings={opened?.listings ?? null}
+                                />
+                            ) : null}
+                            <ConversionHistory detail={detail} />
+                            <ConversionActions
                                 detail={detail}
-                                isRefreshing={conversion.isFetching}
-                                listings={opened?.listings ?? null}
+                                isDetailUnread={conversion.isError}
+                                isDetailFetching={conversion.isFetching}
+                                preview={preview}
+                                editor={editor}
+                                onRetry={() => void conversion.refetch()}
+                                onReopen={() => void reopen()}
+                                onPendingChange={setIsActing}
+                                onActed={followAction}
                             />
                             {isOpen ? null : (
                                 <p className="rounded-md border p-3 text-sm">
@@ -169,10 +223,9 @@ export function ConversionPage({ id }: { readonly id: string }) {
                                     key={opening}
                                     snapshot={opened}
                                     onReread={readAgain}
-                                    onReopen={(next) => {
-                                        setOpening((now) => now + 1);
-                                        setOpened(next);
-                                    }}
+                                    onReopen={openEditor}
+                                    isLocked={isActing}
+                                    onStateChange={setEditorState}
                                 />
                             ) : null}
                         </>

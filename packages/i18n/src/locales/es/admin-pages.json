@@ -3581,6 +3581,204 @@
             "reload": "Cargar la última versión",
             "reloadWarning": "Lo que escribiste sigue acá para que lo copies. Al cargar la última versión se pierde."
         },
+        "preview": {
+            "title": "Vista previa del plan guardado",
+            "noPlan": "Todavía no hay un plan guardado. La vista previa aparece al guardarlo.",
+            "unnamed": "Sin nombre disponible",
+            "unnamedGroup": "un grupo sin nombre",
+            "groupPhotos": "{{group}} (fotos: {{count}})",
+            "stays": {
+                "title": "Queda",
+                "name": "Nombre",
+                "address": "Dirección web",
+                "priceFrom": "Precio «Desde»",
+                "cover": "Portada",
+                "hasCover": "Elegida",
+                "noCover": "Sin portada",
+                "summary": "Resumen",
+                "description": "Descripción",
+                "group": "{{name}}. Unidades: {{units}}. Personas: {{capacity}}. Precio: {{price}}",
+                "noGroups": "No hay grupos."
+            },
+            "moves": {
+                "title": "Se mueve",
+                "reviews": "Reseñas: {{count}}",
+                "conversations": "Conversaciones: {{count}}",
+                "photos": "Fotos: {{count}}",
+                "favorites": "Favoritos: {{count}}",
+                "calendars": "Calendarios conectados: {{count}}",
+                "calendarExports": "Enlaces de calendario: {{count}}",
+                "none": "No se mueve nada entre fichas."
+            },
+            "lost": {
+                "title": "No se conserva",
+                "none": "No se pierde nada: todo lo de la ficha sigue en ella.",
+                "listings": "Fichas que desaparecen:",
+                "items": "De las fichas que desaparecen no pasan:",
+                "item": {
+                    "TEXTS": "Textos",
+                    "SEO": "Datos para buscadores",
+                    "VIDEOS": "Videos",
+                    "CONTACT": "Datos de contacto",
+                    "SOCIAL_NETWORKS": "Redes sociales",
+                    "POLICIES": "Políticas",
+                    "PROMOTIONS": "Promociones",
+                    "STATS": "Estadísticas",
+                    "LOCATION_EXCEPTIONS": "Excepciones de ubicación",
+                    "PREVIEW_LINKS": "Enlaces de vista previa",
+                    "FIX_REQUESTS": "Pedidos de corrección"
+                },
+                "features": "Características que se pierden:"
+            },
+            "plan": {
+                "title": "Plan",
+                "maxUnits": "Tope de unidades del dueño",
+                "unlimited": "Sin tope",
+                "unitsInUse": "Unidades que ya usan el tope",
+                "required": "El dueño tiene fichas publicadas y su plan no incluye unidades de esta categoría. Para aplicar tiene que cambiar de plan.",
+                "unit": "{{name}}, en {{group}}: {{status}}",
+                "noUnits": "No se crean unidades nuevas.",
+                "stored": "Quedan guardadas porque superan el tope del plan: {{names}}."
+            },
+            "notices": {
+                "title": "Avisos",
+                "none": "No hay avisos.",
+                "ADDRESS_CORRECTED": "Dirección verificada de {{name}}: {{address}}. Motivo: {{reason}}",
+                "PRICE_CORRECTED": "El precio de {{name}} está corregido. El dueño lo ve antes de aceptar.",
+                "PHOTOS_ARCHIVED": "Fotos que se archivan: {{count}}",
+                "REPEATED_REVIEWS": "Reseñas repetidas de una misma persona: {{count}}. Queda una por persona.",
+                "PROMOTIONS_ENDING": "Promociones que terminan: {{count}}",
+                "GROUP_INCOMPLETE": "Al grupo {{group}} le falta: {{fields}}.",
+                "GROUP_PHOTOS_DEPEND_ON_PLAN": "El plan actual no incluye unidades: cuántas fotos entran en cada grupo depende del plan que contrate el dueño, y las que no entren se archivan. {{groups}}",
+                "NO_COVER": "La ficha va a quedar sin portada."
+            },
+            "impediments": {
+                "title": "Impedimentos",
+                "none": "No hay impedimentos."
+            }
+        },
+        "fixes": {
+            "DELETED": "Restaurá la ficha eliminada, o cancelá la conversión.",
+            "MODERATED": "Resolvé la moderación de la ficha antes de seguir.",
+            "ARCHIVED": "Recuperá la ficha archivada, o cancelá la conversión.",
+            "NOT_SINGLE": "Cancelá la conversión y empezala de nuevo dejando como destino la ficha que ya tiene unidades.",
+            "CONVERSION_ADDRESS_MISMATCH": "Cargá la dirección verificada en el plan, o corregí la dirección de la ficha.",
+            "CONVERSION_CURRENCY_MISMATCH": "Corregí el precio en el plan para que todas usen la misma moneda.",
+            "PAID_ADDON": "Resolvé el complemento pago de la ficha que desaparece antes de seguir.",
+            "MIXED_OWNERS": "Las fichas tienen que ser del mismo dueño: corregí el dueño, o cancelá la conversión.",
+            "CALENDAR_ALREADY_CONNECTED": "Desconectá de una de las fichas el calendario repetido.",
+            "GROUP_INCOMPLETE": "Completá en el plan los datos y las fotos del grupo.",
+            "unknown": "Pedí ayuda al equipo técnico e indicá este código: {{code}}."
+        },
+        "actions": {
+            "back": "Volver",
+            "recheck": "Volver a comprobar",
+            "send": {
+                "label": "Enviar al dueño",
+                "running": "Enviando…"
+            },
+            "cancel": {
+                "label": "Cancelar conversión",
+                "running": "Cancelando…",
+                "title": "¿Cancelar la conversión?",
+                "description": "Las fichas no cambian. Para retomarla hay que empezar una conversión nueva.",
+                "unsaved": "Los cambios del plan que no guardaste se pierden.",
+                "confirm": "Sí, cancelar la conversión"
+            },
+            "apply": {
+                "label": "Aplicar conversión",
+                "running": "Aplicando…",
+                "title": "¿Aplicar la conversión?",
+                "noUndo": "No se puede deshacer.",
+                "mergeOne": "La ficha {{names}} desaparece y su dirección web va a llevar a «{{target}}».",
+                "mergeMany": "Las fichas que desaparecen: {{names}}. Sus direcciones web van a llevar a «{{target}}».",
+                "convert": "La ficha «{{target}}» cambia de categoría: {{family}}.",
+                "renamed": "La ficha que queda pasa a llamarse «{{name}}».",
+                "confirm": "Aplicar, sin deshacer"
+            },
+            "blocked": {
+                "unread": "No se puede enviar ni aplicar hasta comprobar cómo quedó la conversión.",
+                "noPlan": "Guardá el plan antes de enviarlo.",
+                "editorLoading": "Leyendo las fichas: en un momento se puede seguir.",
+                "unsaved": "El plan en pantalla tiene cambios sin guardar. Guardalo antes de enviar o aplicar.",
+                "checking": "Comprobando la última versión…",
+                "otherVersion": "El plan guardado no es el que se cargó en el editor. Cargá la última versión antes de enviar o aplicar.",
+                "planOutdated": "El plan guardado ya no coincide con las fichas. Revisalo y guardalo de nuevo.",
+                "noPreview": "No se puede enviar ni aplicar sin la vista previa.",
+                "outdatedAcceptance": "Las fichas cambiaron después de que el dueño aceptó. Revisá el plan, guardalo y envialo de nuevo.",
+                "impediments": "No se puede enviar ni aplicar mientras haya impedimentos. Qué hacer:"
+            }
+        },
+        "outcome": {
+            "done": {
+                "send": "Enviada al dueño.",
+                "cancel": "Conversión cancelada. Las fichas no cambiaron.",
+                "apply": "Conversión aplicada."
+            },
+            "unanswered": {
+                "send": "No llegó la respuesta, pero la conversión figura enviada al dueño.",
+                "cancel": "No llegó la respuesta, pero la conversión figura cancelada.",
+                "apply": "No llegó la respuesta, pero la conversión figura aplicada."
+            },
+            "notDone": "No pudimos confirmar si se hizo. La volvimos a leer y figura como «{{status}}». Podés volver a intentar.",
+            "unconfirmed": "No pudimos confirmar si se hizo.",
+            "unread": "No pudimos volver a leer la conversión. Comprobá cómo quedó antes de seguir.",
+            "unchecked": "No se envió nada: no pudimos comprobar que la conversión siga como la estás viendo.",
+            "changed": "No se envió nada: la conversión cambió desde que la viste. La volvimos a leer: revisala y probá de nuevo.",
+            "alreadySent": "La conversión ya estaba enviada al dueño: la envió otra persona o un intento anterior.",
+            "alreadyApplied": "La conversión ya estaba aplicada: la aplicó otra persona o un intento anterior.",
+            "backToPrepared": "Algo cambió después de que el dueño aceptó. La conversión volvió a preparación y no cambió ninguna ficha. Revisala, guardá el plan si hace falta y enviala de nuevo.",
+            "stale": "La conversión o sus fichas cambiaron mientras tanto. La volvimos a leer: revisala, guardá el plan si hace falta y probá de nuevo.",
+            "planRequired": "El dueño tiene que cambiar de plan: el actual no incluye unidades de esta categoría. La conversión sigue aceptada y no cambió ninguna ficha.",
+            "busy": "Otros cambios se cruzaron y no se aplicó. No cambió ninguna ficha: podés volver a intentar.",
+            "notAccepted": "El dueño no la tiene aceptada: no se puede aplicar.",
+            "forbidden": "Te falta permiso para hacer esto.",
+            "notFound": "La conversión ya no existe."
+        },
+        "history": {
+            "title": "Historial",
+            "preparedBy": "La preparó",
+            "preparedAt": "Preparada el",
+            "acceptedBy": "La aceptó el dueño",
+            "acceptedAt": "Aceptada el",
+            "appliedBy": "La aplicó",
+            "appliedAt": "Aplicada el",
+            "declinedAt": "Rechazada el",
+            "cancelledAt": "Cancelada el",
+            "unknown": "Sin dato",
+            "account": "Ver la cuenta",
+            "noCounts": "No hay cantidades registradas.",
+            "counts": {
+                "retiredListings": "Fichas dadas de baja: {{count}}",
+                "groups": "Grupos creados: {{count}}",
+                "units": "Unidades creadas: {{count}}",
+                "photos": "Fotos movidas: {{count}}",
+                "reviews": "Reseñas movidas: {{count}}",
+                "repeatedReviews": "Reseñas repetidas: {{count}}",
+                "returnedReviews": "Reseñas reemplazadas: {{count}}",
+                "conversations": "Conversaciones movidas: {{count}}",
+                "mergedConversations": "Conversaciones unidas: {{count}}",
+                "favorites": "Favoritos movidos: {{count}}",
+                "repeatedFavorites": "Favoritos repetidos: {{count}}",
+                "alerts": "Alertas de precio movidas: {{count}}",
+                "repeatedAlerts": "Alertas de precio repetidas: {{count}}",
+                "amenities": "Comodidades asignadas: {{count}}",
+                "features": "Características sumadas: {{count}}",
+                "faqs": "Preguntas frecuentes movidas: {{count}}",
+                "calendars": "Calendarios movidos: {{count}}",
+                "calendarExports": "Enlaces de calendario movidos: {{count}}",
+                "occupiedDays": "Días ocupados movidos: {{count}}",
+                "qrCodes": "Códigos QR actualizados: {{count}}",
+                "posts": "Notas actualizadas: {{count}}",
+                "externalReputations": "Reputaciones externas movidas: {{count}}",
+                "endedPromotions": "Promociones terminadas: {{count}}",
+                "endedLocationExceptions": "Excepciones de ubicación terminadas: {{count}}",
+                "endedLocationExceptionRequests": "Pedidos de excepción de ubicación cerrados: {{count}}",
+                "revokedPreviewLinks": "Enlaces de vista previa anulados: {{count}}",
+                "closedFixRequests": "Pedidos de corrección cerrados: {{count}}",
+                "other": "Otros registros ({{key}}): {{count}}"
+            }
+        },
         "notices": {
             "draftTarget": "La ficha que queda ({{name}}) está en borrador y se le une alguna publicada. Al aplicar, todas las unidades quedan en borrador y dejan de verse.",
             "hashChanged": "Las fichas cambiaron desde que se guardó este plan. Hay que revisarlo, guardarlo y enviarlo de nuevo.",
