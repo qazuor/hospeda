@@ -1,5 +1,5 @@
 {
-  "contentHash": "df0182532bfc3d032a1d627b0a81d1fcceb874822445459ae5d13e1669d2681b",
+  "contentHash": "be96159eabe66720a6b9476524725d42246c55436739419ce11bfcbcfea4f56c",
   "locales": {
     "es": [
       {
@@ -902,7 +902,7 @@
           "listing-basic-info",
           "publish-requirements"
         ],
-        "reviewedAt": "2026-12-31",
+        "reviewedAt": "2027-01-01",
         "sections": {
           "canDo": "Anunciar las próximas salidas de tu experiencia con fecha, hora, cupo y guía, declarar tu temporada y recibir pedidos de lugar sin cobro.",
           "expect": "- La ficha muestra las próximas salidas, el cupo que queda y el guía.\n- Una salida sin cupo cargado no muestra contador ni pasa sola a «Completa».",
