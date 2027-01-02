@@ -308,6 +308,38 @@ describe('CampaignEditor', () => {
             });
         });
 
+        it('names the missing title, focuses it and does not save', async () => {
+            renderWithProviders(<CampaignEditor mode="create" />);
+            fireEvent.change(screen.getByTestId('campaign-subject-input'), {
+                target: { value: 'Draft Subject' }
+            });
+            fireEvent.click(screen.getByTestId('save-draft-btn'));
+            expect(await screen.findByRole('alert')).toBeVisible();
+            const title = screen.getByTestId('campaign-title-input');
+            await waitFor(() => expect(title).toHaveFocus());
+            expect(title).toHaveAttribute('aria-invalid', 'true');
+            expect(title).toHaveAccessibleDescription();
+            expect(mockCreateMutateAsync).not.toHaveBeenCalled();
+        });
+
+        it('sends the exact body of the draft', async () => {
+            renderWithProviders(
+                <CampaignEditor
+                    mode="edit"
+                    campaign={DRAFT_CAMPAIGN}
+                />
+            );
+            fireEvent.click(screen.getByTestId('save-draft-btn'));
+            await waitFor(() => expect(mockUpdateMutateAsync).toHaveBeenCalled());
+            expect(mockUpdateMutateAsync.mock.calls[0]?.[0]).toEqual({
+                title: 'Mayo 2025',
+                subject: 'Novedades de mayo',
+                localeFilter: 'all',
+                contentType: null,
+                bodyJson: { type: 'doc', content: [] }
+            });
+        });
+
         it('keeps the draft and reports a failed manual save once', async () => {
             mockCreateMutateAsync.mockRejectedValueOnce(new Error('Raw API error'));
             renderWithProviders(<CampaignEditor mode="create" />);

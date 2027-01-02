@@ -25,26 +25,19 @@ function QrCodeCreatePage() {
     const [tagIds, setTagIds] = useState<readonly string[]>([]);
 
     const handleSubmit = async (payload: QrCodeCreateHttp | QrCodeUpdateHttp) => {
-        try {
-            const created = await createMutation.mutateAsync(payload as never);
-            addToast({ message: t('admin-qr-codes.messages.created'), variant: 'success' });
-            // HOS-2679: tags are written after the code exists. A failure here
-            // does not undo the code — it is already created and printable — so
-            // it is reported on its own and the page still moves to the detail.
-            if (tagIds.length > 0) {
-                try {
-                    await setTagsMutation.mutateAsync({ id: created.id, tagIds });
-                } catch {
-                    addToast({ message: t('admin-qr-codes.tags.saveError'), variant: 'error' });
-                }
+        const created = await createMutation.mutateAsync(payload as never);
+        addToast({ message: t('admin-qr-codes.messages.created'), variant: 'success' });
+        // HOS-2679: tags are written after the code exists. A failure here
+        // does not undo the code — it is already created and printable — so
+        // it is reported on its own and the page still moves to the detail.
+        if (tagIds.length > 0) {
+            try {
+                await setTagsMutation.mutateAsync({ id: created.id, tagIds });
+            } catch {
+                addToast({ message: t('admin-qr-codes.tags.saveError'), variant: 'error' });
             }
-            navigate({ to: '/contenido/codigos-qr/$id', params: { id: created.id } });
-        } catch (_error) {
-            addToast({ message: t('admin-qr-codes.messages.createError'), variant: 'error' });
-            // Rethrown so the form knows the save did not happen: a submit that
-            // neither succeeds nor complains is worse than one that fails loudly.
-            throw _error;
         }
+        navigate({ to: '/contenido/codigos-qr/$id', params: { id: created.id } });
     };
 
     return (

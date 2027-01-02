@@ -119,6 +119,17 @@ it('reports a failed PATCH once and keeps the edited threshold available for ret
     expect(screen.queryByText('Raw API error')).not.toBeInTheDocument();
 });
 
+it('focuses the refused threshold and sends nothing', async () => {
+    await screen.findAllByText('0.400');
+    const pending = screen.getByRole('spinbutton', { name: /pend|revis/i });
+    fireEvent.change(pending, { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: /guardar|actions.save/i }));
+    expect(await screen.findByRole('alert')).toBeVisible();
+    await waitFor(() => expect(pending).toHaveFocus());
+    expect(pending).toHaveAttribute('aria-invalid', 'true');
+    expect(writes()).toEqual([]);
+});
+
 it('saves an edited threshold on the route the API has', async () => {
     await screen.findAllByText('0.400');
     const pending = screen.getByRole('spinbutton', { name: /pend|revis/i });

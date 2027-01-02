@@ -32,6 +32,7 @@ import {
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { SubmitNotice, useAppForm } from '@/lib/forms';
 import { AutosaveIndicator, CampaignEditorFields } from './CampaignEditorFields';
 import { CampaignPreview } from './CampaignPreview';
 import type { AutosaveStatus, CampaignFormValues } from './campaign-editor-form';
@@ -39,7 +40,7 @@ import {
     buildCampaignBody,
     buildCampaignDefaults,
     campaignSnapshot,
-    useCampaignEditorForm
+    useCampaignDoorOptions
 } from './campaign-editor-form';
 import { SendConfirmDialog } from './SendConfirmDialog';
 import { resolveTestSendRecipient, TestSendDialog } from './TestSendDialog';
@@ -122,17 +123,9 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
     const [savedOnce, setSavedOnce] = useState(!isCreate);
 
     // ── TanStack Form ────────────────────────────────────────────────────────
-    const [saveFailed, setSaveFailed] = useState(false);
-    const form = useCampaignEditorForm({
-        campaign,
-        onSubmit: async (value) => {
-            setSaveFailed(false);
-            try {
-                await handleSaveDraft(value);
-            } catch {
-                setSaveFailed(true);
-            }
-        }
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        ...useCampaignDoorOptions({ campaign }),
+        onSave: (value) => handleSaveDraft(value)
     });
     const editorRef = useRef<RichTextEditorHandle>(null);
 
@@ -310,6 +303,7 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
     }
 
     const isSending =
+        isSubmitting ||
         createMutation.isPending ||
         updateMutation.isPending ||
         autosaveMutation.isPending ||
@@ -381,7 +375,10 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
                         isSending={isSending}
                         scheduleAutosave={scheduleAutosave}
                         schedulePreviewUpdate={schedulePreviewUpdate}
+                        formProps={formProps}
+                        errors={errors}
                     />
+                    <SubmitNotice {...noticeProps} />
                 </div>
 
                 {/* ── Right column: preview (40% = 2/5) ── */}
@@ -408,9 +405,9 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => {
+                            onClick={(event) => {
                                 editorRef.current?.flush();
-                                void form.handleSubmit();
+                                void formProps.onSubmit(event);
                             }}
                             disabled={isSending}
                             data-testid="save-draft-btn"
@@ -423,15 +420,6 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
                             {t('admin-newsletter.campaigns.saveDraft')}
                         </Button>
                     )}
-                    {saveFailed && (
-                        <p
-                            role="alert"
-                            className="text-destructive text-sm"
-                        >
-                            {t('admin-common.errorBoundary.generic.description')}
-                        </p>
-                    )}
-
                     {/* Test send — visible when we have a saved campaign */}
                     {savedOnce && campaign?.id && !isReadOnly && campaign?.status === 'draft' && (
                         <Button

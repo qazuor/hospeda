@@ -35,6 +35,8 @@ export interface KeywordsEditorProps {
     readonly value: CategoryKeywordsValue;
     readonly onChange: (next: CategoryKeywordsValue) => void;
     readonly disabled?: boolean;
+    /** Save errors keyed by request path. */
+    readonly errors?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -42,7 +44,12 @@ export interface KeywordsEditorProps {
  *
  * @param props - {@link KeywordsEditorProps}
  */
-export function KeywordsEditor({ value, onChange, disabled = false }: KeywordsEditorProps) {
+export function KeywordsEditor({
+    value,
+    onChange,
+    disabled = false,
+    errors = {}
+}: KeywordsEditorProps) {
     const { t } = useTranslations();
     const [drafts, setDrafts] = useState<Record<Locale, string>>({ es: '', en: '', pt: '' });
     const [rejections, setRejections] = useState<Partial<Record<Locale, KeywordRejection>>>({});
@@ -70,6 +77,8 @@ export function KeywordsEditor({ value, onChange, disabled = false }: KeywordsEd
             {LOCALES.map((locale) => {
                 const rejection = rejections[locale];
                 const messagePath = rejection ? MESSAGE_PATH[rejection] : undefined;
+                const name = `keywordsI18n.${locale}`;
+                const error = errors[name];
                 return (
                     <div
                         key={locale}
@@ -122,6 +131,12 @@ export function KeywordsEditor({ value, onChange, disabled = false }: KeywordsEd
 
                         <div className="flex gap-2">
                             <Input
+                                name={name}
+                                aria-label={`${t(
+                                    catalogKey({ path: 'categories.keywords.label' })
+                                )} ${locale.toUpperCase()}`}
+                                aria-invalid={Boolean(error)}
+                                aria-describedby={error ? `${name}-error` : undefined}
                                 data-testid={`keywords-${locale}-input`}
                                 value={drafts[locale]}
                                 disabled={disabled}
@@ -148,6 +163,16 @@ export function KeywordsEditor({ value, onChange, disabled = false }: KeywordsEd
                                 {t(catalogKey({ path: 'categories.keywords.add' }))}
                             </Button>
                         </div>
+
+                        {error ? (
+                            <p
+                                id={`${name}-error`}
+                                className="text-destructive text-xs"
+                                role="alert"
+                            >
+                                {error}
+                            </p>
+                        ) : null}
 
                         {messagePath ? (
                             <p

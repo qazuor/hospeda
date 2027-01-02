@@ -3,18 +3,27 @@ import {
     PermissionEnum,
     UpdateIntegrationClientInputSchema
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
+import { checkPayload, refusalOr, SubmitNotice, useAppForm } from '@/lib/forms';
 import { adminLogger } from '@/utils/logger';
 import { useUpdateIntegrationClient } from '../hooks/useIntegrations';
 import type { WireClientListItem } from '../types';
 import { EventTypeCheckboxes } from './EventTypeCheckboxes';
+import { FieldError } from './FieldError';
+
+type EditFormValues = {
+    name: string;
+    webhookUrl: string;
+    eventTypes: IntegrationEventType[];
+    active: boolean;
+};
 
 /** Props of {@link ClientEditForm}. */
 export type ClientEditFormProps = {
@@ -29,49 +38,57 @@ export function ClientEditForm({ client }: ClientEditFormProps) {
     const { t } = useTranslations();
     const canManage = useHasPermission(PermissionEnum.INTEGRATION_CLIENT_MANAGE);
     const mutation = useUpdateIntegrationClient();
-    const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+    const [saved, setSaved] = useState(false);
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .custom<EditFormValues>()
+            .transform((value) => {
+                const webhookUrl = value.webhookUrl.trim();
+                return {
+                    name: value.name,
+                    webhookUrl: webhookUrl === '' ? null : webhookUrl,
+                    eventTypes: value.eventTypes,
+                    active: value.active
+                };
+            })
+            .superRefine(
+                checkPayload({
+                    schema: UpdateIntegrationClientInputSchema,
+                    t: t as (key: string, params?: Record<string, unknown>) => string,
+                    message: t('admin-integrations.form.invalid')
+                })
+            )
+            .transform((body) => body as z.input<typeof UpdateIntegrationClientInputSchema>)
+            .pipe(UpdateIntegrationClientInputSchema),
         defaultValues: {
             name: client.name,
             webhookUrl: client.webhookUrl ?? '',
             eventTypes: [...client.eventTypes] as IntegrationEventType[],
             active: client.active
         },
-        onSubmit: async ({ value }) => {
-            setMessage(null);
-            const webhookUrl = value.webhookUrl.trim();
-            const parsed = UpdateIntegrationClientInputSchema.safeParse({
-                name: value.name,
-                webhookUrl: webhookUrl === '' ? null : webhookUrl,
-                eventTypes: value.eventTypes,
-                active: value.active
+        resetOnSuccess: false,
+        onSave: async (body) => {
+            await mutation.mutateAsync({ id: client.id, body });
+            setSaved(true);
+        },
+        onSaveError: ({ error }) => {
+            adminLogger.error('[ClientEditForm] update failed', {
+                error: error instanceof Error ? error.message : 'unknown'
             });
-            if (!parsed.success) {
-                setMessage({ kind: 'error', text: t('admin-integrations.form.invalid') });
-                return;
-            }
-            try {
-                await mutation.mutateAsync({ id: client.id, body: parsed.data });
-                setMessage({ kind: 'ok', text: t('admin-integrations.detail.saved') });
-            } catch (error) {
-                adminLogger.error('[ClientEditForm] update failed', {
-                    error: error instanceof Error ? error.message : 'unknown'
-                });
-                setMessage({ kind: 'error', text: t('admin-integrations.detail.saveError') });
-            }
+            return refusalOr({ error, t, fallback: t('admin-integrations.detail.saveError') });
         }
     });
 
     return (
         <form
-            noValidate
+            {...formProps}
+            onSubmit={(event) => {
+                setSaved(false);
+                void formProps.onSubmit(event);
+            }}
             className="max-w-2xl space-y-4"
             data-testid="integration-edit-form"
-            onSubmit={(event) => {
-                event.preventDefault();
-                void form.handleSubmit();
-            }}
         >
             <form.Field name="name">
                 {(field) => (
@@ -82,9 +99,18 @@ export function ClientEditForm({ client }: ClientEditFormProps) {
                         <Input
                             id="integration-edit-name"
                             data-testid="integration-edit-name"
+                            name="name"
+                            aria-invalid={Boolean(errors.name)}
+                            aria-describedby={
+                                errors.name ? 'integration-edit-name-error' : undefined
+                            }
                             disabled={!canManage}
                             value={field.state.value}
                             onChange={(event) => field.handleChange(event.target.value)}
+                        />
+                        <FieldError
+                            id="integration-edit-name-error"
+                            message={errors.name}
                         />
                     </div>
                 )}
@@ -98,6 +124,11 @@ export function ClientEditForm({ client }: ClientEditFormProps) {
                         <Input
                             id="integration-edit-webhook"
                             data-testid="integration-edit-webhook"
+                            name="webhookUrl"
+                            aria-invalid={Boolean(errors.webhookUrl)}
+                            aria-describedby={
+                                errors.webhookUrl ? 'integration-edit-webhook-error' : undefined
+                            }
                             type="url"
                             disabled={!canManage}
                             value={field.state.value}
@@ -106,6 +137,10 @@ export function ClientEditForm({ client }: ClientEditFormProps) {
                         <p className="text-muted-foreground text-xs">
                             {t('admin-integrations.form.webhookUrlHint')}
                         </p>
+                        <FieldError
+                            id="integration-edit-webhook-error"
+                            message={errors.webhookUrl}
+                        />
                     </div>
                 )}
             </form.Field>
@@ -120,6 +155,9 @@ export function ClientEditForm({ client }: ClientEditFormProps) {
                             disabled={!canManage}
                             value={field.state.value}
                             onChange={field.handleChange}
+                            name={field.name}
+                            groupLabel={t('admin-integrations.form.eventTypes')}
+                            error={errors.eventTypes}
                         />
                     </fieldset>
                 )}
@@ -130,6 +168,8 @@ export function ClientEditForm({ client }: ClientEditFormProps) {
                         <Switch
                             id="integration-edit-active"
                             data-testid="integration-edit-active"
+                            name="active"
+                            aria-invalid={Boolean(errors.active)}
                             disabled={!canManage}
                             checked={field.state.value}
                             onCheckedChange={field.handleChange}
@@ -153,19 +193,20 @@ export function ClientEditForm({ client }: ClientEditFormProps) {
                     ))}
                 </p>
             </div>
-            {message ? (
+            <SubmitNotice {...noticeProps} />
+            {saved ? (
                 <p
-                    role={message.kind === 'error' ? 'alert' : 'status'}
-                    className={message.kind === 'error' ? 'text-destructive text-sm' : 'text-sm'}
+                    role="status"
+                    className="text-sm"
                 >
-                    {message.text}
+                    {t('admin-integrations.detail.saved')}
                 </p>
             ) : null}
             {canManage ? (
                 <Button
                     type="submit"
                     data-testid="integration-edit-save"
-                    disabled={mutation.isPending}
+                    disabled={isSubmitting || mutation.isPending}
                 >
                     {mutation.isPending
                         ? t('admin-integrations.common.saving')

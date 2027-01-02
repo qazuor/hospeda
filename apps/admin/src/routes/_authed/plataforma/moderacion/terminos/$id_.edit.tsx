@@ -1,7 +1,7 @@
 import type { ContentModerationTerm } from '@repo/schemas';
 import { PermissionEnum, updateContentModerationTermSchema } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { z } from 'zod';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,6 @@ import {
     SelectTrigger,
     SelectValue
 } from '@/components/ui/select';
-import { useToast } from '@/components/ui/ToastProvider';
 import {
     useModerationTermDetail,
     useUpdateModerationTerm
@@ -25,7 +24,7 @@ import {
 } from '@/features/content-moderation/moderation-term-options';
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
-import { fieldErrorsText } from '@/lib/forms';
+import { checkPayload, fieldErrorsText, refusalOr, SubmitNotice, useAppForm } from '@/lib/forms';
 
 export const Route = createFileRoute('/_authed/plataforma/moderacion/terminos/$id_/edit')({
     component: ModerationTermEditPage,
@@ -70,14 +69,13 @@ interface ModerationTermEditFormProps {
 
 /**
  * Inner form component — only mounts once `term` is defined,
- * so `useForm` receives the real server values as `defaultValues`
+ * so the form receives the real server values as `defaultValues`
  * on first render and never needs a reset.
  */
 function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
     const navigate = useNavigate();
     const updateMutation = useUpdateModerationTerm({ errorNotice: 'silent' });
     const { t } = useTranslations();
-    const { addToast } = useToast();
 
     // Derived from the schema this form validates against, so the selects can
     // never offer a value `safeParse` refuses. This screen hand-rolls its
@@ -87,7 +85,22 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
     const { options: kindOptions } = buildModerationTermKindOptions({ t });
     const { options: categoryOptions } = buildModerationCategoryOptions({ t });
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .custom<{
+                term: string;
+                kind: 'word' | 'domain';
+                category: ContentModerationTerm['category'];
+                severity: number;
+                enabled: boolean;
+            }>()
+            .superRefine(
+                checkPayload({
+                    schema: updateContentModerationTermSchema,
+                    t: t as (key: string, params?: Record<string, unknown>) => string
+                })
+            )
+            .transform((value) => updateContentModerationTermSchema.parse(value)),
         defaultValues: {
             term: term.term,
             kind: term.kind as 'word' | 'domain',
@@ -95,36 +108,15 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
             severity: term.severity,
             enabled: term.enabled
         },
-        onSubmit: async ({ value }) => {
-            const validation = updateContentModerationTermSchema.safeParse(value);
-            if (!validation.success) {
-                // This used to be a bare `return`. Nothing else in this form
-                // surfaces a validation failure — there are no `validators`, so
-                // `field.state.meta.errors` is always empty — which meant a
-                // rejected value produced no save, no navigation and no
-                // message at all. Silence is the worst possible answer here:
-                // the operator cannot tell a refusal from a broken button.
-                addToast({
-                    title: t('content-moderation.terms.messages.updateError'),
-                    message: validation.error.issues
-                        .map((issue) => `${issue.path.join('.') || 'form'}: ${issue.message}`)
-                        .join(' · '),
-                    variant: 'error'
-                });
-                return;
-            }
-            try {
-                await updateMutation.mutateAsync({ id, data: validation.data });
-            } catch {
-                addToast({
-                    message: t('content-moderation.terms.messages.updateError'),
-                    variant: 'error'
-                });
-                return;
-            }
+        resetOnSuccess: false,
+        onSave: async (data) => {
+            await updateMutation.mutateAsync({ id, data });
             await navigate({ to: `/plataforma/moderacion/terminos/${id}` });
-        }
+        },
+        onSaveError: ({ error }) =>
+            refusalOr({ error, t, fallback: t('content-moderation.terms.messages.updateError') })
     });
+    const saving = isSubmitting || updateMutation.isPending;
 
     return (
         <div className="space-y-6">
@@ -142,11 +134,7 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                 </CardHeader>
                 <CardContent>
                     <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            void form.handleSubmit();
-                        }}
+                        {...formProps}
                         className="space-y-4"
                     >
                         <form.Field name="term">
@@ -160,6 +148,9 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                     </label>
                                     <Input
                                         id="term"
+                                        name="term"
+                                        aria-invalid={Boolean(errors.term)}
+                                        aria-describedby={errors.term ? 'term-error' : undefined}
                                         value={field.state.value}
                                         onChange={(e) => field.handleChange(e.target.value)}
                                         onBlur={field.handleBlur}
@@ -167,9 +158,16 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                             'content-moderation.terms.form.termPlaceholder'
                                         )}
                                     />
-                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
-                                        <p className="text-destructive text-xs">
-                                            {fieldErrorsText({ errors: field.state.meta.errors })}
+                                    {(errors.term ??
+                                        fieldErrorsText({ errors: field.state.meta.errors })) && (
+                                        <p
+                                            id="term-error"
+                                            className="text-destructive text-xs"
+                                        >
+                                            {errors.term ??
+                                                fieldErrorsText({
+                                                    errors: field.state.meta.errors
+                                                })}
                                         </p>
                                     )}
                                 </div>
@@ -194,6 +192,11 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                         <SelectTrigger
                                             id="kind"
                                             className="w-full"
+                                            name="kind"
+                                            aria-invalid={Boolean(errors.kind)}
+                                            aria-describedby={
+                                                errors.kind ? 'kind-error' : undefined
+                                            }
                                         >
                                             <SelectValue />
                                         </SelectTrigger>
@@ -208,9 +211,16 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
-                                        <p className="text-destructive text-xs">
-                                            {fieldErrorsText({ errors: field.state.meta.errors })}
+                                    {(errors.kind ??
+                                        fieldErrorsText({ errors: field.state.meta.errors })) && (
+                                        <p
+                                            id="kind-error"
+                                            className="text-destructive text-xs"
+                                        >
+                                            {errors.kind ??
+                                                fieldErrorsText({
+                                                    errors: field.state.meta.errors
+                                                })}
                                         </p>
                                     )}
                                 </div>
@@ -233,6 +243,11 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                         <SelectTrigger
                                             id="category"
                                             className="w-full"
+                                            name="category"
+                                            aria-invalid={Boolean(errors.category)}
+                                            aria-describedby={
+                                                errors.category ? 'category-error' : undefined
+                                            }
                                         >
                                             <SelectValue />
                                         </SelectTrigger>
@@ -247,9 +262,16 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
-                                        <p className="text-destructive text-xs">
-                                            {fieldErrorsText({ errors: field.state.meta.errors })}
+                                    {(errors.category ??
+                                        fieldErrorsText({ errors: field.state.meta.errors })) && (
+                                        <p
+                                            id="category-error"
+                                            className="text-destructive text-xs"
+                                        >
+                                            {errors.category ??
+                                                fieldErrorsText({
+                                                    errors: field.state.meta.errors
+                                                })}
                                         </p>
                                     )}
                                 </div>
@@ -267,6 +289,11 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                     </label>
                                     <Input
                                         id="severity"
+                                        name="severity"
+                                        aria-invalid={Boolean(errors.severity)}
+                                        aria-describedby={
+                                            errors.severity ? 'severity-error' : undefined
+                                        }
                                         type="number"
                                         min={0}
                                         max={1}
@@ -275,9 +302,16 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                         onChange={(e) => field.handleChange(Number(e.target.value))}
                                         onBlur={field.handleBlur}
                                     />
-                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
-                                        <p className="text-destructive text-xs">
-                                            {fieldErrorsText({ errors: field.state.meta.errors })}
+                                    {(errors.severity ??
+                                        fieldErrorsText({ errors: field.state.meta.errors })) && (
+                                        <p
+                                            id="severity-error"
+                                            className="text-destructive text-xs"
+                                        >
+                                            {errors.severity ??
+                                                fieldErrorsText({
+                                                    errors: field.state.meta.errors
+                                                })}
                                         </p>
                                     )}
                                 </div>
@@ -289,6 +323,11 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                 <div className="flex items-center gap-2">
                                     <input
                                         id="enabled"
+                                        name="enabled"
+                                        aria-invalid={Boolean(errors.enabled)}
+                                        aria-describedby={
+                                            errors.enabled ? 'enabled-error' : undefined
+                                        }
                                         type="checkbox"
                                         checked={field.state.value}
                                         onChange={(e) => field.handleChange(e.target.checked)}
@@ -303,12 +342,13 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                             )}
                         </form.Field>
 
+                        <SubmitNotice {...noticeProps} />
                         <div className="flex gap-2">
                             <Button
                                 type="submit"
-                                disabled={updateMutation.isPending}
+                                disabled={saving}
                             >
-                                {updateMutation.isPending
+                                {saving
                                     ? t('admin-entities.messages.saving')
                                     : t('admin-entities.actions.save')}
                             </Button>

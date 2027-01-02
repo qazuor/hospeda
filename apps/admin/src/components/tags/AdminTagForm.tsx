@@ -1,6 +1,6 @@
 import type { TagCreateInput, TagUpdateInput } from '@repo/schemas';
 import { LifecycleStatusEnum, TagColorEnum, TagUpdateInputSchema } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
+import { z } from 'zod';
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,15 @@ import {
     SelectValue
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslations } from '@/hooks/use-translations';
+import {
+    checkPayload,
+    FieldNotice,
+    refusalOr,
+    SubmitNotice,
+    useAppForm,
+    useFormValues
+} from '@/lib/forms';
 import { PostTagColorBadge } from './PostTagColorBadge';
 
 /** Color options for the color select. */
@@ -118,44 +127,53 @@ export function AdminTagForm(props: AdminTagFormProps) {
         description: props.defaultValues?.description ?? '',
         lifecycleState: props.defaultValues?.lifecycleState ?? LifecycleStatusEnum.ACTIVE
     };
-    const form = useForm({
-        defaultValues,
-        onSubmit: async ({ value }) => {
-            // Both create and edit payloads share the same optional fields shape.
-            // We validate using TagUpdateInputSchema (partial, no type/ownerId refinements).
-            // The parent hook injects `type` before calling the API.
-            const payload = {
+    const { t } = useTranslations();
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        // Both modes validate with the partial schema: the parent hook injects `type`.
+        schema: z
+            .custom<FormValues>()
+            .transform((value) => ({
                 name: value.name || undefined,
                 color: value.color || undefined,
                 icon: value.icon || undefined,
                 description: value.description || undefined,
                 lifecycleState: value.lifecycleState || undefined
-            };
-            const parsed = TagUpdateInputSchema.safeParse(payload);
-            if (!parsed.success) return;
-            try {
-                if (props.mode === 'create') {
-                    await props.onSubmit(parsed.data as Omit<TagCreateInput, 'type' | 'ownerId'>);
-                } else {
-                    await props.onSubmit(parsed.data);
-                }
-            } catch {
-                // The page shows the failure in its banner; the draft stays here.
+            }))
+            .superRefine(
+                checkPayload({
+                    schema: TagUpdateInputSchema,
+                    t: t as (key: string, params?: Record<string, unknown>) => string
+                })
+            )
+            .transform((payload) => payload as z.input<typeof TagUpdateInputSchema>)
+            .pipe(TagUpdateInputSchema),
+        defaultValues,
+        resetOnSuccess: false,
+        onSave: async (data) => {
+            if (props.mode === 'create') {
+                await props.onSubmit(data as Omit<TagCreateInput, 'type' | 'ownerId'>);
+            } else {
+                await props.onSubmit(data);
             }
-        }
+        },
+        onSaveError: ({ error }) =>
+            refusalOr({
+                error,
+                t,
+                fallback: isCreate
+                    ? 'Error al crear la etiqueta. Por favor revisá los datos e intentá de nuevo.'
+                    : 'Error al guardar los cambios. Por favor revisá los datos e intentá de nuevo.'
+            })
     });
 
-    const colorValue = form.state.values.color;
-    const lifecycleValue = form.state.values.lifecycleState;
+    const values = useFormValues({ form });
+    const colorValue = values.color as string;
+    const lifecycleValue = values.lifecycleState as string;
 
     return (
         <form
-            onSubmit={(e) => {
-                e.preventDefault();
-                void form.handleSubmit();
-            }}
+            {...formProps}
             className="space-y-6"
-            noValidate
             aria-label={isCreate ? `Crear ${typeLabel}` : `Editar ${typeLabel}`}
         >
             <UnsavedChangesGuard
@@ -171,14 +189,22 @@ export function AdminTagForm(props: AdminTagFormProps) {
                         <Label htmlFor="tag-name">
                             Nombre <span className="text-destructive">*</span>
                         </Label>
-                        <Input
-                            id="tag-name"
-                            placeholder="Ej: Destacado, Urgente, Spam"
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            onBlur={field.handleBlur}
-                            aria-required="true"
-                        />
+                        <FieldNotice
+                            name="name"
+                            errors={errors}
+                        >
+                            {(props) => (
+                                <Input
+                                    {...props}
+                                    id="tag-name"
+                                    placeholder="Ej: Destacado, Urgente, Spam"
+                                    value={field.state.value}
+                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onBlur={field.handleBlur}
+                                    aria-required="true"
+                                />
+                            )}
+                        </FieldNotice>
                     </div>
                 )}
             </form.Field>
@@ -192,16 +218,29 @@ export function AdminTagForm(props: AdminTagFormProps) {
                     value={colorValue}
                     onValueChange={(val) => form.setFieldValue('color', val)}
                 >
-                    <SelectTrigger id="tag-color">
-                        <SelectValue placeholder="Seleccionar color...">
-                            {colorValue && (
-                                <PostTagColorBadge
-                                    color={colorValue}
-                                    label={COLOR_OPTIONS.find((o) => o.value === colorValue)?.label}
-                                />
-                            )}
-                        </SelectValue>
-                    </SelectTrigger>
+                    <FieldNotice
+                        name="color"
+                        errors={errors}
+                    >
+                        {(props) => (
+                            <SelectTrigger
+                                id="tag-color"
+                                {...props}
+                            >
+                                <SelectValue placeholder="Seleccionar color...">
+                                    {colorValue && (
+                                        <PostTagColorBadge
+                                            color={colorValue}
+                                            label={
+                                                COLOR_OPTIONS.find((o) => o.value === colorValue)
+                                                    ?.label
+                                            }
+                                        />
+                                    )}
+                                </SelectValue>
+                            </SelectTrigger>
+                        )}
+                    </FieldNotice>
                     <SelectContent>
                         {COLOR_OPTIONS.map((option) => (
                             <SelectItem
@@ -223,14 +262,24 @@ export function AdminTagForm(props: AdminTagFormProps) {
                 {(field) => (
                     <div className="space-y-1.5">
                         <Label htmlFor="tag-icon">Icono (opcional)</Label>
-                        <Input
-                            id="tag-icon"
-                            placeholder="Ej: star, flag, alert-circle"
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            onBlur={field.handleBlur}
-                            aria-describedby="tag-icon-hint"
-                        />
+                        <FieldNotice
+                            name="icon"
+                            errors={errors}
+                        >
+                            {(props) => (
+                                <Input
+                                    {...props}
+                                    id="tag-icon"
+                                    placeholder="Ej: star, flag, alert-circle"
+                                    value={field.state.value}
+                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onBlur={field.handleBlur}
+                                    aria-describedby={['tag-icon-hint', props['aria-describedby']]
+                                        .filter(Boolean)
+                                        .join(' ')}
+                                />
+                            )}
+                        </FieldNotice>
                         <p
                             id="tag-icon-hint"
                             className="text-muted-foreground text-xs"
@@ -246,15 +295,28 @@ export function AdminTagForm(props: AdminTagFormProps) {
                 {(field) => (
                     <div className="space-y-1.5">
                         <Label htmlFor="tag-description">Descripción (opcional)</Label>
-                        <Textarea
-                            id="tag-description"
-                            placeholder="Descripción interna del propósito de esta etiqueta..."
-                            rows={3}
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            onBlur={field.handleBlur}
-                            aria-describedby="tag-description-hint"
-                        />
+                        <FieldNotice
+                            name="description"
+                            errors={errors}
+                        >
+                            {(props) => (
+                                <Textarea
+                                    {...props}
+                                    id="tag-description"
+                                    placeholder="Descripción interna del propósito de esta etiqueta..."
+                                    rows={3}
+                                    value={field.state.value}
+                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onBlur={field.handleBlur}
+                                    aria-describedby={[
+                                        'tag-description-hint',
+                                        props['aria-describedby']
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' ')}
+                                />
+                            )}
+                        </FieldNotice>
                         <p
                             id="tag-description-hint"
                             className="text-muted-foreground text-xs"
@@ -274,9 +336,19 @@ export function AdminTagForm(props: AdminTagFormProps) {
                     value={lifecycleValue}
                     onValueChange={(val) => form.setFieldValue('lifecycleState', val)}
                 >
-                    <SelectTrigger id="tag-lifecycle">
-                        <SelectValue placeholder="Seleccionar estado..." />
-                    </SelectTrigger>
+                    <FieldNotice
+                        name="lifecycleState"
+                        errors={errors}
+                    >
+                        {(props) => (
+                            <SelectTrigger
+                                id="tag-lifecycle"
+                                {...props}
+                            >
+                                <SelectValue placeholder="Seleccionar estado..." />
+                            </SelectTrigger>
+                        )}
+                    </FieldNotice>
                     <SelectContent>
                         {STATE_OPTIONS.map((option) => (
                             <SelectItem
@@ -290,11 +362,13 @@ export function AdminTagForm(props: AdminTagFormProps) {
                 </Select>
             </div>
 
+            <SubmitNotice {...noticeProps} />
+
             {/* Actions */}
             <div className="flex gap-3 pt-2">
                 <Button
                     type="submit"
-                    disabled={props.isSubmitting}
+                    disabled={props.isSubmitting || isSubmitting}
                     aria-busy={props.isSubmitting}
                 >
                     {props.isSubmitting

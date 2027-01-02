@@ -16,7 +16,8 @@ import { fieldErrorText } from '@/lib/forms';
 import type {
     AutosaveStatus,
     CampaignEditorForm,
-    CampaignFormValues
+    CampaignFormValues,
+    useCampaignEditorDoor
 } from './campaign-editor-form';
 
 // Radix requires a non-empty selection; this sentinel persists as null.
@@ -57,8 +58,14 @@ export function CampaignEditorFields({
     isReadOnly,
     isSending,
     scheduleAutosave,
-    schedulePreviewUpdate
+    schedulePreviewUpdate,
+    formProps,
+    errors = {}
 }: {
+    /** The save door of the editor; without it the form submits on its own. */
+    readonly formProps?: ReturnType<typeof useCampaignEditorDoor>['formProps'];
+    /** Messages of the last blocked save, by field name. */
+    readonly errors?: Readonly<Record<string, string>>;
     readonly form: CampaignEditorForm;
     readonly editorRef?: Ref<RichTextEditorHandle>;
     readonly isReadOnly: boolean;
@@ -76,6 +83,7 @@ export function CampaignEditorFields({
             }}
             className="flex flex-col gap-5"
             noValidate
+            {...formProps}
         >
             <form.Field name="title">
                 {(field) => (
@@ -83,7 +91,12 @@ export function CampaignEditorFields({
                         <div className="flex items-center justify-between">
                             <Label htmlFor="campaign-title">
                                 {t('admin-newsletter.campaigns.titleField')}
-                                <span className="ml-1 text-destructive">*</span>
+                                <span
+                                    aria-hidden="true"
+                                    className="ml-1 text-destructive"
+                                >
+                                    *
+                                </span>
                             </Label>
                             <CharCounter
                                 value={field.state.value}
@@ -93,6 +106,9 @@ export function CampaignEditorFields({
                         <Input
                             id="campaign-title"
                             data-testid="campaign-title-input"
+                            name="title"
+                            aria-invalid={Boolean(errors.title)}
+                            aria-describedby={errors.title ? 'title-error' : undefined}
                             value={field.state.value}
                             onChange={(event) => {
                                 field.handleChange(event.target.value);
@@ -107,9 +123,13 @@ export function CampaignEditorFields({
                             placeholder="Nombre interno de la campaña"
                             aria-required="true"
                         />
-                        {fieldErrorText({ errors: field.state.meta.errors }) && (
-                            <p className="text-destructive text-xs">
-                                {fieldErrorText({ errors: field.state.meta.errors })}
+                        {(errors.title ?? fieldErrorText({ errors: field.state.meta.errors })) && (
+                            <p
+                                id="title-error"
+                                className="text-destructive text-xs"
+                            >
+                                {errors.title ??
+                                    fieldErrorText({ errors: field.state.meta.errors })}
                             </p>
                         )}
                     </div>
@@ -121,7 +141,12 @@ export function CampaignEditorFields({
                         <div className="flex items-center justify-between">
                             <Label htmlFor="campaign-subject">
                                 {t('admin-newsletter.campaigns.subjectField')}
-                                <span className="ml-1 text-destructive">*</span>
+                                <span
+                                    aria-hidden="true"
+                                    className="ml-1 text-destructive"
+                                >
+                                    *
+                                </span>
                             </Label>
                             <CharCounter
                                 value={field.state.value}
@@ -131,6 +156,9 @@ export function CampaignEditorFields({
                         <Input
                             id="campaign-subject"
                             data-testid="campaign-subject-input"
+                            name="subject"
+                            aria-invalid={Boolean(errors.subject)}
+                            aria-describedby={errors.subject ? 'subject-error' : undefined}
                             value={field.state.value}
                             onChange={(event) => {
                                 field.handleChange(event.target.value);
@@ -145,9 +173,14 @@ export function CampaignEditorFields({
                             placeholder="Asunto que verá el destinatario en su bandeja"
                             aria-required="true"
                         />
-                        {fieldErrorText({ errors: field.state.meta.errors }) && (
-                            <p className="text-destructive text-xs">
-                                {fieldErrorText({ errors: field.state.meta.errors })}
+                        {(errors.subject ??
+                            fieldErrorText({ errors: field.state.meta.errors })) && (
+                            <p
+                                id="subject-error"
+                                className="text-destructive text-xs"
+                            >
+                                {errors.subject ??
+                                    fieldErrorText({ errors: field.state.meta.errors })}
                             </p>
                         )}
                     </div>
@@ -168,7 +201,14 @@ export function CampaignEditorFields({
                             }}
                             disabled={isReadOnly || isSending}
                         >
-                            <SelectTrigger id="campaign-locale">
+                            <SelectTrigger
+                                id="campaign-locale"
+                                name="localeFilter"
+                                aria-invalid={Boolean(errors.localeFilter)}
+                                aria-describedby={
+                                    errors.localeFilter ? 'localeFilter-error' : undefined
+                                }
+                            >
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -186,6 +226,14 @@ export function CampaignEditorFields({
                                 </SelectItem>
                             </SelectContent>
                         </Select>
+                        {errors.localeFilter && (
+                            <p
+                                id="localeFilter-error"
+                                className="text-destructive text-xs"
+                            >
+                                {errors.localeFilter}
+                            </p>
+                        )}
                     </div>
                 )}
             </form.Field>
@@ -210,6 +258,11 @@ export function CampaignEditorFields({
                             <SelectTrigger
                                 id="campaign-content-type"
                                 data-testid="campaign-content-type-select"
+                                name="contentType"
+                                aria-invalid={Boolean(errors.contentType)}
+                                aria-describedby={
+                                    errors.contentType ? 'contentType-error' : undefined
+                                }
                             >
                                 <SelectValue />
                             </SelectTrigger>
@@ -236,6 +289,14 @@ export function CampaignEditorFields({
                             Dejar en &quot;sin segmentar&quot; envía a toda la audiencia que cumpla
                             el filtro de idioma.
                         </p>
+                        {errors.contentType && (
+                            <p
+                                id="contentType-error"
+                                className="text-destructive text-xs"
+                            >
+                                {errors.contentType}
+                            </p>
+                        )}
                     </div>
                 )}
             </form.Field>
@@ -244,7 +305,12 @@ export function CampaignEditorFields({
                     <div className="flex flex-col gap-1.5">
                         <Label>
                             {t('admin-newsletter.campaigns.bodyField')}
-                            <span className="ml-1 text-destructive">*</span>
+                            <span
+                                aria-hidden="true"
+                                className="ml-1 text-destructive"
+                            >
+                                *
+                            </span>
                         </Label>
                         <RichTextEditor
                             ref={editorRef}

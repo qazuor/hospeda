@@ -1,7 +1,7 @@
 import type { TagCreateInput, TagUpdateInput } from '@repo/schemas';
-import { LifecycleStatusEnum, TagColorEnum } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { LifecycleStatusEnum, TagColorEnum, TagUpdateInputSchema } from '@repo/schemas';
+import type { RefObject } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +14,14 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
+import {
+    checkPayload,
+    FieldNotice,
+    refusalOr,
+    SubmitNotice,
+    useAppForm,
+    useFormValues
+} from '@/lib/forms';
 import { PostTagColorBadge } from './PostTagColorBadge';
 
 /** Color options for the color select. */
@@ -45,6 +53,8 @@ interface OwnTagFormCreateProps {
     readonly onSubmit: (values: Omit<TagCreateInput, 'type' | 'ownerId'>) => void | Promise<void>;
     readonly isSubmitting: boolean;
     readonly defaultValues?: Partial<FormValues>;
+    /** Filled with a check of unsaved changes, for the dialog that hosts the form. */
+    readonly dirtyRef?: RefObject<(() => boolean) | null>;
 }
 
 interface OwnTagFormEditProps {
@@ -52,6 +62,8 @@ interface OwnTagFormEditProps {
     readonly onSubmit: (values: TagUpdateInput) => void | Promise<void>;
     readonly isSubmitting: boolean;
     readonly defaultValues?: Partial<FormValues>;
+    /** Filled with a check of unsaved changes, for the dialog that hosts the form. */
+    readonly dirtyRef?: RefObject<(() => boolean) | null>;
 }
 
 type OwnTagFormProps = OwnTagFormCreateProps | OwnTagFormEditProps;
@@ -73,7 +85,6 @@ type OwnTagFormProps = OwnTagFormCreateProps | OwnTagFormEditProps;
 export function OwnTagForm(props: OwnTagFormProps) {
     const isCreate = props.mode === 'create';
     const { t } = useTranslations();
-    const [saveFailed, setSaveFailed] = useState(false);
 
     const defaultValues: FormValues = {
         name: props.defaultValues?.name ?? '',
@@ -82,45 +93,42 @@ export function OwnTagForm(props: OwnTagFormProps) {
         description: props.defaultValues?.description ?? '',
         lifecycleState: props.defaultValues?.lifecycleState ?? LifecycleStatusEnum.ACTIVE
     };
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .custom<FormValues>()
+            .transform((value) => ({
+                name: value.name,
+                color: value.color as TagCreateInput['color'],
+                icon: value.icon || undefined,
+                description: value.description || undefined,
+                lifecycleState: value.lifecycleState as TagCreateInput['lifecycleState']
+            }))
+            .superRefine(
+                checkPayload({
+                    schema: TagUpdateInputSchema,
+                    t: t as (key: string, params?: Record<string, unknown>) => string
+                })
+            ),
         defaultValues,
-        onSubmit: async ({ value }) => {
-            setSaveFailed(false);
-            try {
-                await props.onSubmit({
-                    name: value.name,
-                    color: value.color as TagCreateInput['color'],
-                    icon: value.icon || undefined,
-                    description: value.description || undefined,
-                    lifecycleState: value.lifecycleState as TagCreateInput['lifecycleState']
-                });
-            } catch {
-                setSaveFailed(true);
-            }
-        }
+        resetOnSuccess: false,
+        onSave: async (data) => {
+            await props.onSubmit(data);
+        },
+        onSaveError: ({ error }) =>
+            refusalOr({ error, t, fallback: t('admin-common.errorBoundary.generic.description') })
     });
+    if (props.dirtyRef) props.dirtyRef.current = () => form.state.isDirty;
 
-    const colorValue = form.state.values.color;
-    const lifecycleValue = form.state.values.lifecycleState;
+    const values = useFormValues({ form });
+    const colorValue = values.color as string;
+    const lifecycleValue = values.lifecycleState as string;
 
     return (
         <form
-            onSubmit={(e) => {
-                e.preventDefault();
-                form.handleSubmit();
-            }}
+            {...formProps}
             className="space-y-5"
-            noValidate
             aria-label={isCreate ? 'Crear tag personal' : 'Editar tag personal'}
         >
-            {saveFailed && (
-                <p
-                    role="alert"
-                    className="text-destructive text-sm"
-                >
-                    {t('admin-common.errorBoundary.generic.description')}
-                </p>
-            )}
             {/* Name */}
             <form.Field name="name">
                 {(field) => (
@@ -128,15 +136,25 @@ export function OwnTagForm(props: OwnTagFormProps) {
                         <Label htmlFor="ot-name">
                             Nombre <span className="text-destructive">*</span>
                         </Label>
-                        <Input
-                            id="ot-name"
-                            placeholder="Ej: Revisar después, VIP, Urgente"
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            onBlur={field.handleBlur}
-                            aria-describedby="ot-name-hint"
-                            maxLength={50}
-                        />
+                        <FieldNotice
+                            name="name"
+                            errors={errors}
+                        >
+                            {(props) => (
+                                <Input
+                                    {...props}
+                                    id="ot-name"
+                                    placeholder="Ej: Revisar después, VIP, Urgente"
+                                    value={field.state.value}
+                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onBlur={field.handleBlur}
+                                    maxLength={50}
+                                    aria-describedby={['ot-name-hint', props['aria-describedby']]
+                                        .filter(Boolean)
+                                        .join(' ')}
+                                />
+                            )}
+                        </FieldNotice>
                         <p
                             id="ot-name-hint"
                             className="text-muted-foreground text-xs"
@@ -156,16 +174,29 @@ export function OwnTagForm(props: OwnTagFormProps) {
                     value={colorValue}
                     onValueChange={(val) => form.setFieldValue('color', val)}
                 >
-                    <SelectTrigger id="ot-color">
-                        <SelectValue placeholder="Seleccionar color...">
-                            {colorValue && (
-                                <PostTagColorBadge
-                                    color={colorValue}
-                                    label={COLOR_OPTIONS.find((o) => o.value === colorValue)?.label}
-                                />
-                            )}
-                        </SelectValue>
-                    </SelectTrigger>
+                    <FieldNotice
+                        name="color"
+                        errors={errors}
+                    >
+                        {(props) => (
+                            <SelectTrigger
+                                id="ot-color"
+                                {...props}
+                            >
+                                <SelectValue placeholder="Seleccionar color...">
+                                    {colorValue && (
+                                        <PostTagColorBadge
+                                            color={colorValue}
+                                            label={
+                                                COLOR_OPTIONS.find((o) => o.value === colorValue)
+                                                    ?.label
+                                            }
+                                        />
+                                    )}
+                                </SelectValue>
+                            </SelectTrigger>
+                        )}
+                    </FieldNotice>
                     <SelectContent>
                         {COLOR_OPTIONS.map((option) => (
                             <SelectItem
@@ -187,13 +218,21 @@ export function OwnTagForm(props: OwnTagFormProps) {
                 {(field) => (
                     <div className="space-y-1.5">
                         <Label htmlFor="ot-icon">Icono (opcional)</Label>
-                        <Input
-                            id="ot-icon"
-                            placeholder="Ej: star, bookmark, flag"
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            onBlur={field.handleBlur}
-                        />
+                        <FieldNotice
+                            name="icon"
+                            errors={errors}
+                        >
+                            {(props) => (
+                                <Input
+                                    {...props}
+                                    id="ot-icon"
+                                    placeholder="Ej: star, bookmark, flag"
+                                    value={field.state.value}
+                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onBlur={field.handleBlur}
+                                />
+                            )}
+                        </FieldNotice>
                     </div>
                 )}
             </form.Field>
@@ -203,14 +242,22 @@ export function OwnTagForm(props: OwnTagFormProps) {
                 {(field) => (
                     <div className="space-y-1.5">
                         <Label htmlFor="ot-description">Descripción (opcional)</Label>
-                        <Textarea
-                            id="ot-description"
-                            placeholder="Para qué uso este tag..."
-                            rows={2}
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            onBlur={field.handleBlur}
-                        />
+                        <FieldNotice
+                            name="description"
+                            errors={errors}
+                        >
+                            {(props) => (
+                                <Textarea
+                                    {...props}
+                                    id="ot-description"
+                                    placeholder="Para qué uso este tag..."
+                                    rows={2}
+                                    value={field.state.value}
+                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onBlur={field.handleBlur}
+                                />
+                            )}
+                        </FieldNotice>
                     </div>
                 )}
             </form.Field>
@@ -225,9 +272,19 @@ export function OwnTagForm(props: OwnTagFormProps) {
                         value={lifecycleValue}
                         onValueChange={(val) => form.setFieldValue('lifecycleState', val)}
                     >
-                        <SelectTrigger id="ot-lifecycle">
-                            <SelectValue placeholder="Seleccionar estado..." />
-                        </SelectTrigger>
+                        <FieldNotice
+                            name="lifecycleState"
+                            errors={errors}
+                        >
+                            {(props) => (
+                                <SelectTrigger
+                                    id="ot-lifecycle"
+                                    {...props}
+                                >
+                                    <SelectValue placeholder="Seleccionar estado..." />
+                                </SelectTrigger>
+                            )}
+                        </FieldNotice>
                         <SelectContent>
                             <SelectItem value={LifecycleStatusEnum.ACTIVE}>Activo</SelectItem>
                             <SelectItem value={LifecycleStatusEnum.INACTIVE}>Inactivo</SelectItem>
@@ -237,11 +294,13 @@ export function OwnTagForm(props: OwnTagFormProps) {
                 </div>
             )}
 
+            <SubmitNotice {...noticeProps} />
+
             {/* Actions */}
             <div className="flex gap-3 pt-1">
                 <Button
                     type="submit"
-                    disabled={props.isSubmitting}
+                    disabled={props.isSubmitting || isSubmitting}
                     aria-busy={props.isSubmitting}
                 >
                     {props.isSubmitting

@@ -42,6 +42,9 @@ type ApiSelectProps = {
     className?: string;
     /** Custom error message */
     error?: string;
+    /** Form path of the control, so a blocked save can name and focus it. */
+    name?: string;
+    'aria-label'?: string;
     /** Maximum number of items to fetch (default: 1000) */
     limit?: number;
     /**
@@ -95,6 +98,8 @@ export const ApiSelect: FC<ApiSelectProps> = ({
     required = false,
     className = '',
     error,
+    name,
+    'aria-label': ariaLabel,
     limit = 100,
     paramName = 'limit',
     transformResponse = defaultTransformResponse,
@@ -143,6 +148,10 @@ export const ApiSelect: FC<ApiSelectProps> = ({
             <div className="relative">
                 <select
                     id={selectId}
+                    name={name}
+                    aria-label={ariaLabel}
+                    aria-invalid={name ? Boolean(error) : undefined}
+                    aria-describedby={name && error ? `${selectId}-error` : undefined}
                     value={value || ''}
                     onChange={(e) => onValueChange(e.target.value)}
                     disabled={disabled || isLoading}
@@ -177,7 +186,14 @@ export const ApiSelect: FC<ApiSelectProps> = ({
                 )}
             </div>
 
-            {hasError && <p className="text-destructive text-sm">{errorMessage}</p>}
+            {hasError && (
+                <p
+                    id={`${selectId}-error`}
+                    className="text-destructive text-sm"
+                >
+                    {errorMessage}
+                </p>
+            )}
         </div>
     );
 };

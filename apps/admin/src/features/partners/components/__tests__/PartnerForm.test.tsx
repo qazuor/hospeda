@@ -140,10 +140,11 @@ describe('PartnerForm — direct creation claim email', () => {
     it('requires a claim email and submits the entered address when enabled', async () => {
         const { onSubmit } = renderForm({ withClaimEmail: true });
         fireEvent.click(submitButton());
+        // The field shows it and the notice lists it.
         await waitFor(() =>
             expect(
-                screen.getByText('El correo para el aviso de reclamo es requerido')
-            ).toBeInTheDocument()
+                screen.getByLabelText(/Correo para el aviso de reclamo/)
+            ).toHaveAccessibleDescription(/El correo para el aviso de reclamo es requerido/)
         );
         expect(onSubmit).not.toHaveBeenCalled();
 

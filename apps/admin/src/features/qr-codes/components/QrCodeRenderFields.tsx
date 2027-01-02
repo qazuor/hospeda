@@ -8,7 +8,6 @@ import {
     QrCodeFormatEnum,
     qrCodeCenterLogoFits
 } from '@repo/schemas';
-import type { ReactNode } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,6 +19,7 @@ import {
     SelectValue
 } from '@/components/ui/select';
 import { useTranslations } from '@/hooks/use-translations';
+import { FieldNotice } from '@/lib/forms';
 
 /**
  * The "how it is drawn" fieldset of the QR form (HOS-981 PR 3).
@@ -54,8 +54,8 @@ export type QrCodeRenderFieldsProps = {
      */
     // biome-ignore lint/suspicious/noExplicitAny: the form's Field generic is parameterised over the whole values object; narrowing it here would couple this slice to that shape.
     readonly Field: any;
-    /** Field names the last submit attempt reported as invalid. */
-    readonly invalidFields: readonly string[];
+    /** Messages of the last refused save, by field path. */
+    readonly errors: Readonly<Record<string, string>>;
 };
 
 const ERROR_CORRECTION_LEVELS = [
@@ -65,14 +65,8 @@ const ERROR_CORRECTION_LEVELS = [
     QrCodeErrorCorrectionLevelEnum.H
 ] as const;
 
-export function QrCodeRenderFields({ Field, invalidFields }: QrCodeRenderFieldsProps) {
+export function QrCodeRenderFields({ Field, errors }: QrCodeRenderFieldsProps) {
     const { t } = useTranslations();
-
-    /** Renders the inline "check this field" note, or nothing. */
-    const fieldError = (name: string): ReactNode =>
-        invalidFields.includes(name) ? (
-            <p className="text-destructive text-xs">{t('admin-qr-codes.messages.fieldInvalid')}</p>
-        ) : null;
 
     return (
         <Card>
@@ -89,18 +83,25 @@ export function QrCodeRenderFields({ Field, invalidFields }: QrCodeRenderFieldsP
                                 value={field.state.value}
                                 onValueChange={(v) => field.handleChange(v as QrCodeFormatEnum)}
                             >
-                                <SelectTrigger
-                                    id="format"
-                                    className="w-full"
+                                <FieldNotice
+                                    name="renderOptions.format"
+                                    errors={errors}
                                 >
-                                    <SelectValue />
-                                </SelectTrigger>
+                                    {(props) => (
+                                        <SelectTrigger
+                                            {...props}
+                                            id="format"
+                                            className="w-full"
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                    )}
+                                </FieldNotice>
                                 <SelectContent>
                                     <SelectItem value={QrCodeFormatEnum.SVG}>SVG</SelectItem>
                                     <SelectItem value={QrCodeFormatEnum.PNG}>PNG</SelectItem>
                                 </SelectContent>
                             </Select>
-                            {fieldError('renderOptions.format')}
                         </div>
                     )}
                 </Field>
@@ -117,12 +118,20 @@ export function QrCodeRenderFields({ Field, invalidFields }: QrCodeRenderFieldsP
                                     field.handleChange(v as QrCodeErrorCorrectionLevelEnum)
                                 }
                             >
-                                <SelectTrigger
-                                    id="errorCorrectionLevel"
-                                    className="w-full"
+                                <FieldNotice
+                                    name="renderOptions.errorCorrectionLevel"
+                                    errors={errors}
                                 >
-                                    <SelectValue />
-                                </SelectTrigger>
+                                    {(props) => (
+                                        <SelectTrigger
+                                            {...props}
+                                            id="errorCorrectionLevel"
+                                            className="w-full"
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                    )}
+                                </FieldNotice>
                                 <SelectContent>
                                     {ERROR_CORRECTION_LEVELS.map((level) => (
                                         <SelectItem
@@ -134,7 +143,6 @@ export function QrCodeRenderFields({ Field, invalidFields }: QrCodeRenderFieldsP
                                     ))}
                                 </SelectContent>
                             </Select>
-                            {fieldError('renderOptions.errorCorrectionLevel')}
                         </div>
                     )}
                 </Field>
@@ -167,12 +175,20 @@ export function QrCodeRenderFields({ Field, invalidFields }: QrCodeRenderFieldsP
                                             field.handleChange(v as QrCodeCenterLogoEnum)
                                         }
                                     >
-                                        <SelectTrigger
-                                            id="centerLogo"
-                                            className="w-full"
+                                        <FieldNotice
+                                            name="renderOptions.centerLogo"
+                                            errors={errors}
                                         >
-                                            <SelectValue />
-                                        </SelectTrigger>
+                                            {(props) => (
+                                                <SelectTrigger
+                                                    {...props}
+                                                    id="centerLogo"
+                                                    className="w-full"
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                            )}
+                                        </FieldNotice>
                                         <SelectContent>
                                             <SelectItem value={QrCodeCenterLogoEnum.NONE}>
                                                 {t('admin-qr-codes.centerLogo.NONE')}
@@ -194,7 +210,6 @@ export function QrCodeRenderFields({ Field, invalidFields }: QrCodeRenderFieldsP
                                             {t('admin-qr-codes.form.centerLogoNeedsCorrection')}
                                         </p>
                                     )}
-                                    {fieldError('renderOptions.centerLogo')}
                                 </div>
                             )}
                         </Field>
@@ -205,17 +220,23 @@ export function QrCodeRenderFields({ Field, invalidFields }: QrCodeRenderFieldsP
                     {(field: FieldApiLike<number>) => (
                         <div className="space-y-1">
                             <Label htmlFor="margin">{t('admin-qr-codes.form.marginLabel')}</Label>
-                            <Input
-                                id="margin"
-                                name="margin"
-                                type="number"
-                                min={QR_CODE_MIN_MARGIN}
-                                max={QR_CODE_MAX_MARGIN}
-                                value={field.state.value}
-                                onChange={(e) => field.handleChange(Number(e.target.value))}
-                                onBlur={field.handleBlur}
-                            />
-                            {fieldError('renderOptions.margin')}
+                            <FieldNotice
+                                name="renderOptions.margin"
+                                errors={errors}
+                            >
+                                {(props) => (
+                                    <Input
+                                        {...props}
+                                        id="margin"
+                                        type="number"
+                                        min={QR_CODE_MIN_MARGIN}
+                                        max={QR_CODE_MAX_MARGIN}
+                                        value={field.state.value}
+                                        onChange={(e) => field.handleChange(Number(e.target.value))}
+                                        onBlur={field.handleBlur}
+                                    />
+                                )}
+                            </FieldNotice>
                         </div>
                     )}
                 </Field>
@@ -224,18 +245,24 @@ export function QrCodeRenderFields({ Field, invalidFields }: QrCodeRenderFieldsP
                     {(field: FieldApiLike<string>) => (
                         <div className="space-y-1">
                             <Label htmlFor="size">{t('admin-qr-codes.form.sizeLabel')}</Label>
-                            <Input
-                                id="size"
-                                name="size"
-                                type="number"
-                                min={QR_CODE_MIN_SIZE}
-                                max={QR_CODE_MAX_SIZE}
-                                value={field.state.value}
-                                onChange={(e) => field.handleChange(e.target.value)}
-                                onBlur={field.handleBlur}
-                                placeholder={t('admin-qr-codes.form.sizePlaceholder')}
-                            />
-                            {fieldError('renderOptions.size')}
+                            <FieldNotice
+                                name="renderOptions.size"
+                                errors={errors}
+                            >
+                                {(props) => (
+                                    <Input
+                                        {...props}
+                                        id="size"
+                                        type="number"
+                                        min={QR_CODE_MIN_SIZE}
+                                        max={QR_CODE_MAX_SIZE}
+                                        value={field.state.value}
+                                        onChange={(e) => field.handleChange(e.target.value)}
+                                        onBlur={field.handleBlur}
+                                        placeholder={t('admin-qr-codes.form.sizePlaceholder')}
+                                    />
+                                )}
+                            </FieldNotice>
                         </div>
                     )}
                 </Field>
@@ -246,16 +273,22 @@ export function QrCodeRenderFields({ Field, invalidFields }: QrCodeRenderFieldsP
                             <Label htmlFor="foregroundColor">
                                 {t('admin-qr-codes.form.foregroundColorLabel')}
                             </Label>
-                            <Input
-                                id="foregroundColor"
-                                name="foregroundColor"
-                                type="color"
-                                className="h-10 w-24 p-1"
-                                value={field.state.value}
-                                onChange={(e) => field.handleChange(e.target.value)}
-                                onBlur={field.handleBlur}
-                            />
-                            {fieldError('renderOptions.foregroundColor')}
+                            <FieldNotice
+                                name="renderOptions.foregroundColor"
+                                errors={errors}
+                            >
+                                {(props) => (
+                                    <Input
+                                        {...props}
+                                        id="foregroundColor"
+                                        type="color"
+                                        className="h-10 w-24 p-1"
+                                        value={field.state.value}
+                                        onChange={(e) => field.handleChange(e.target.value)}
+                                        onBlur={field.handleBlur}
+                                    />
+                                )}
+                            </FieldNotice>
                         </div>
                     )}
                 </Field>
@@ -266,16 +299,22 @@ export function QrCodeRenderFields({ Field, invalidFields }: QrCodeRenderFieldsP
                             <Label htmlFor="backgroundColor">
                                 {t('admin-qr-codes.form.backgroundColorLabel')}
                             </Label>
-                            <Input
-                                id="backgroundColor"
-                                name="backgroundColor"
-                                type="color"
-                                className="h-10 w-24 p-1"
-                                value={field.state.value}
-                                onChange={(e) => field.handleChange(e.target.value)}
-                                onBlur={field.handleBlur}
-                            />
-                            {fieldError('renderOptions.backgroundColor')}
+                            <FieldNotice
+                                name="renderOptions.backgroundColor"
+                                errors={errors}
+                            >
+                                {(props) => (
+                                    <Input
+                                        {...props}
+                                        id="backgroundColor"
+                                        type="color"
+                                        className="h-10 w-24 p-1"
+                                        value={field.state.value}
+                                        onChange={(e) => field.handleChange(e.target.value)}
+                                        onBlur={field.handleBlur}
+                                    />
+                                )}
+                            </FieldNotice>
                         </div>
                     )}
                 </Field>

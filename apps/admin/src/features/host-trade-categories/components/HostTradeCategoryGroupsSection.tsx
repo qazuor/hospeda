@@ -28,6 +28,7 @@ import {
 } from '@/hooks/use-host-trade-categories';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { refusalOr } from '@/lib/forms';
 import { resolveI18nText } from '@/utils/i18n-text';
 import { catalogKey } from '../lib/i18n-keys';
 import { CatalogDeleteDialog, type CatalogDeleteTarget } from './CatalogDeleteDialog';
@@ -94,30 +95,23 @@ export function HostTradeCategoryGroupsSection() {
 
     const handleSubmit = async (payload: Record<string, unknown>) => {
         if (!dialog) return;
-        try {
-            if (dialog.mode === 'create') {
-                await createMutation.mutateAsync(payload as HostTradeCategoryGroupCreateInput);
-                addToast({
-                    message: t(catalogKey({ path: 'groups.messages.created' })),
-                    variant: 'success'
-                });
-            } else {
-                await updateMutation.mutateAsync({
-                    id: dialog.row.id,
-                    data: payload as HostTradeCategoryGroupUpdateInput
-                });
-                addToast({
-                    message: t(catalogKey({ path: 'groups.messages.updated' })),
-                    variant: 'success'
-                });
-            }
-            setDialog(null);
-        } catch {
+        if (dialog.mode === 'create') {
+            await createMutation.mutateAsync(payload as HostTradeCategoryGroupCreateInput);
             addToast({
-                message: t(catalogKey({ path: 'groups.messages.saveError' })),
-                variant: 'error'
+                message: t(catalogKey({ path: 'groups.messages.created' })),
+                variant: 'success'
+            });
+        } else {
+            await updateMutation.mutateAsync({
+                id: dialog.row.id,
+                data: payload as HostTradeCategoryGroupUpdateInput
+            });
+            addToast({
+                message: t(catalogKey({ path: 'groups.messages.updated' })),
+                variant: 'success'
             });
         }
+        setDialog(null);
     };
 
     const handleDelete = async () => {
@@ -268,6 +262,13 @@ export function HostTradeCategoryGroupsSection() {
                     row={dialog.mode === 'edit' ? dialog.row : undefined}
                     isPending={createMutation.isPending || updateMutation.isPending}
                     onSubmit={handleSubmit}
+                    onSaveError={({ error }) =>
+                        refusalOr({
+                            error,
+                            t,
+                            fallback: t(catalogKey({ path: 'groups.messages.saveError' }))
+                        })
+                    }
                     onOpenChange={(open) => {
                         if (!open) setDialog(null);
                     }}

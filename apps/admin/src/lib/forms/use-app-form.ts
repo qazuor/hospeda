@@ -37,6 +37,27 @@ interface BlockedSubmission {
 
 const EMPTY_ERRORS: Readonly<Record<string, string>> = {};
 
+/** Keys the errors by control. Several errors of one control are all kept, without repeats. */
+function errorsByControl({
+    errors,
+    controlOf
+}: {
+    readonly errors: Readonly<Record<string, string>>;
+    readonly controlOf: (path: string) => string;
+}): Record<string, string> {
+    const texts = new Map<string, Set<string>>();
+    for (const [path, text] of Object.entries(errors)) {
+        const control = controlOf(path);
+        texts.set(control, (texts.get(control) ?? new Set()).add(text));
+    }
+    return Object.fromEntries(
+        [...texts].map(([control, all]) => [
+            control,
+            all.size > 1 ? [...all].map((text) => text.replace(/\.$/, '')).join('. ') : [...all][0]
+        ])
+    );
+}
+
 /**
  * Submit a non-entity form through its schema and report a blocked save in one place.
  * Spread `formProps` on the native form and render `SubmitNotice` with `noticeProps`.
@@ -106,13 +127,21 @@ export function useAppForm<Input extends object, Output>({
     // One object per blocked submission, so each attempt focuses again.
     const invalid = blocked?.errors ? blocked : undefined;
 
-    useEffect(() => {
-        if (!invalid) return;
-        if (invalid.focus) invalid.focus.focus();
-        else focusFirstInvalid({ form: ref.current });
-    }, [invalid]);
+    const focused = useRef(invalid);
 
-    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    // Runs on every render: a dialog can keep its controls disabled for one render more than
+    // the save, and a disabled control takes no focus.
+    useEffect(() => {
+        if (invalid === focused.current) return;
+        if (!invalid) focused.current = undefined;
+        else if (invalid.focus) {
+            invalid.focus.focus();
+            focused.current = invalid;
+        } else if (focusFirstInvalid({ form: ref.current })) focused.current = invalid;
+    });
+
+    // Only these two members are used, so a button outside the form flow can submit too.
+    async function handleSubmit(event: Pick<FormEvent, 'preventDefault' | 'stopPropagation'>) {
         event.preventDefault();
         event.stopPropagation();
         if (submitting.current || form.state.isSubmitting) return;
@@ -148,12 +177,10 @@ export function useAppForm<Input extends object, Output>({
             setBlocked(
                 Object.keys(errors).length > 0
                     ? {
-                          errors: Object.fromEntries(
-                              Object.entries(errors).map(([path, text]) => [
-                                  fieldPath(path, form.state.values),
-                                  text
-                              ])
-                          )
+                          errors: errorsByControl({
+                              errors,
+                              controlOf: (path) => fieldPath(path, form.state.values)
+                          })
                       }
                     : {
                           message:

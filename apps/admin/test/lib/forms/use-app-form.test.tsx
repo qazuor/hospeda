@@ -13,16 +13,21 @@ const schema = z.object({
 
 function Harness({
     onSave,
-    onSaveError
+    onSaveError,
+    fieldPath,
+    disabled
 }: {
     onSave: (value: z.output<typeof schema>) => Promise<void> | void;
     onSaveError?: OnAppFormSaveError;
+    fieldPath?: (path: string) => string;
+    disabled?: boolean;
 }) {
     const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
         schema,
         defaultValues: { first: '', second: '' },
         onSave,
-        onSaveError
+        onSaveError,
+        fieldPath
     });
     return (
         <>
@@ -42,6 +47,7 @@ function Harness({
                                 {name === 'first' ? 'Primero' : 'Segundo'}
                                 <input
                                     required
+                                    disabled={disabled}
                                     aria-invalid={Boolean(errors[name])}
                                     name={name}
                                     value={field.state.value}
@@ -200,5 +206,72 @@ describe('useAppForm', () => {
         fireEvent.click(save());
         await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    const refusal = (issues: readonly { field: string; messageKey: string }[]) =>
+        new ApiError('Invalid', {
+            status: 400,
+            body: {
+                error: {
+                    code: 'VALIDATION_ERROR',
+                    messageKey: 'validationError.validation.failed',
+                    details: issues.map((issue) => ({ code: 'TOO_SMALL', ...issue }))
+                }
+            }
+        });
+
+    it('focuses the refused field once its control is enabled again', async () => {
+        const error = refusal([
+            { field: 'second', messageKey: 'zodError.whatsappLinkReview.reason.min' }
+        ]);
+        const view = render(<Harness onSave={() => Promise.reject(error)} />);
+        fillValid();
+        fireEvent.click(save());
+        // The parent mutation still says "pending" when the refusal renders.
+        view.rerender(
+            <Harness
+                onSave={() => Promise.reject(error)}
+                disabled
+            />
+        );
+        await screen.findByRole('alert');
+        expect(screen.getByLabelText('Segundo')).not.toHaveFocus();
+
+        view.rerender(<Harness onSave={() => Promise.reject(error)} />);
+        expect(screen.getByLabelText('Segundo')).toHaveFocus();
+    });
+
+    it('does not take the focus back after the person moved on', async () => {
+        const error = refusal([
+            { field: 'second', messageKey: 'zodError.whatsappLinkReview.reason.min' }
+        ]);
+        render(<Harness onSave={() => Promise.reject(error)} />);
+        fillValid();
+        fireEvent.click(save());
+        await waitFor(() => expect(screen.getByLabelText('Segundo')).toHaveFocus());
+
+        screen.getByLabelText('Primero').focus();
+        fireEvent.change(screen.getByLabelText('Primero'), { target: { value: 'Otro' } });
+        expect(screen.getByLabelText('Primero')).toHaveFocus();
+    });
+
+    it('keeps every refused value that has no control of its own', async () => {
+        const error = refusal([
+            { field: 'alpha', messageKey: 'zodError.whatsappLinkReview.reason.min' },
+            { field: 'beta', messageKey: 'zodError.whatsappLinkReview.reason.max' }
+        ]);
+        render(
+            <Harness
+                onSave={() => Promise.reject(error)}
+                fieldPath={() => '_form'}
+            />
+        );
+        fillValid();
+        fireEvent.click(save());
+
+        const notice = await screen.findByRole('alert');
+        expect(notice).toHaveTextContent(
+            'El motivo debe tener al menos 10 caracteres. El motivo no puede superar los 500 caracteres'
+        );
     });
 });

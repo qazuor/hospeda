@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTranslations } from '@/hooks/use-translations';
+import { FieldNotice } from '@/lib/forms';
 import { SharedBlockBody } from './SharedBlockBody';
 import {
     type BodyDraft,
@@ -17,21 +18,35 @@ import {
 } from './schedule-content';
 import { scheduleKey } from './schedule-ui';
 
+const NO_ERRORS: Readonly<Record<string, string>> = {};
+
 /** Localized template bodies and immutable version settings. */
 export function ContentFields({
     ref,
     value,
     onChange,
-    disabled
+    disabled,
+    errors = NO_ERRORS
 }: Readonly<{
     ref?: Ref<RichTextEditorHandle>;
     value: ContentDraft;
     onChange: (next: ContentDraft | ((previous: ContentDraft) => ContentDraft)) => void;
     disabled: boolean;
+    /** Messages of the last blocked save, by control name. */
+    errors?: Readonly<Record<string, string>>;
 }>) {
     const { t } = useTranslations();
     const id = useId();
     const [selected, setSelected] = useState<string>();
+    const [seenErrors, setSeenErrors] = useState(errors);
+    // A refused field in a hidden language tab cannot take the focus: open its tab.
+    if (errors !== seenErrors) {
+        setSeenErrors(errors);
+        const locale = Object.keys(errors)
+            .find((path) => path.startsWith('bodies.'))
+            ?.split('.')[1];
+        if (locale) setSelected(locale);
+    }
     const editors = useRef(new Set<RichTextEditorHandle>());
     const registerEditor = (editor: RichTextEditorHandle | null) => {
         if (!editor) return;
@@ -69,29 +84,42 @@ export function ContentFields({
         >
             <legend className="px-2 font-semibold">{t(`${scheduleKey}.content`)}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-                <label className="grid gap-1 text-sm">
+                <label
+                    htmlFor={`${id}-type`}
+                    className="grid gap-1 text-sm"
+                >
                     {t(`${scheduleKey}.contentTypeLabel`)}
-                    <select
-                        className="h-9 rounded-md border bg-background px-3"
-                        value={value.contentType}
-                        onChange={(e) => {
-                            const contentType =
-                                Object.values(NewsletterContentTypeEnum).find(
-                                    (item) => item === e.target.value
-                                ) ?? '';
-                            onChange({ ...value, contentType });
-                        }}
+                    <FieldNotice
+                        name="contentType"
+                        errors={errors}
                     >
-                        <option value="">{t(`${scheduleKey}.choose`)}</option>
-                        {Object.values(NewsletterContentTypeEnum).map((item) => (
-                            <option
-                                key={item}
-                                value={item}
+                        {(props) => (
+                            <select
+                                id={`${id}-type`}
+                                {...props}
+                                aria-label={t(`${scheduleKey}.contentTypeLabel`)}
+                                className="h-9 rounded-md border bg-background px-3"
+                                value={value.contentType}
+                                onChange={(e) => {
+                                    const contentType =
+                                        Object.values(NewsletterContentTypeEnum).find(
+                                            (item) => item === e.target.value
+                                        ) ?? '';
+                                    onChange({ ...value, contentType });
+                                }}
                             >
-                                {t(`${scheduleKey}.contentType.${item}`)}
-                            </option>
-                        ))}
-                    </select>
+                                <option value="">{t(`${scheduleKey}.choose`)}</option>
+                                {Object.values(NewsletterContentTypeEnum).map((item) => (
+                                    <option
+                                        key={item}
+                                        value={item}
+                                    >
+                                        {t(`${scheduleKey}.contentType.${item}`)}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                    </FieldNotice>
                 </label>
                 <label
                     htmlFor={`${id}-mode`}
@@ -109,47 +137,78 @@ export function ContentFields({
                     className="grid gap-1 text-sm"
                 >
                     {t(`${scheduleKey}.catchUp`)}
-                    <Input
-                        id={`${id}-catch-up`}
-                        type="number"
-                        min={1}
-                        max={168}
-                        value={value.catchUp}
-                        onChange={(e) => onChange({ ...value, catchUp: e.target.value })}
-                    />
-                </label>
-                <label className="grid gap-1 text-sm">
-                    {t(`${scheduleKey}.softCap`)}
-                    <select
-                        className="h-9 rounded-md border bg-background px-3"
-                        value={value.softCapPolicy}
-                        onChange={(e) => {
-                            const softCapPolicy = Object.values(NewsletterSoftCapPolicyEnum).find(
-                                (item) => item === e.target.value
-                            );
-                            if (softCapPolicy) onChange({ ...value, softCapPolicy });
-                        }}
+                    <FieldNotice
+                        name="catchUpWindowHours"
+                        errors={errors}
                     >
-                        {Object.values(NewsletterSoftCapPolicyEnum).map((item) => (
-                            <option
-                                key={item}
-                                value={item}
+                        {(props) => (
+                            <Input
+                                {...props}
+                                aria-label={t(`${scheduleKey}.catchUp`)}
+                                id={`${id}-catch-up`}
+                                type="number"
+                                min={1}
+                                max={168}
+                                value={value.catchUp}
+                                onChange={(e) => onChange({ ...value, catchUp: e.target.value })}
+                            />
+                        )}
+                    </FieldNotice>
+                </label>
+                <label
+                    htmlFor={`${id}-soft-cap`}
+                    className="grid gap-1 text-sm"
+                >
+                    {t(`${scheduleKey}.softCap`)}
+                    <FieldNotice
+                        name="softCapPolicy"
+                        errors={errors}
+                    >
+                        {(props) => (
+                            <select
+                                id={`${id}-soft-cap`}
+                                {...props}
+                                aria-label={t(`${scheduleKey}.softCap`)}
+                                className="h-9 rounded-md border bg-background px-3"
+                                value={value.softCapPolicy}
+                                onChange={(e) => {
+                                    const softCapPolicy = Object.values(
+                                        NewsletterSoftCapPolicyEnum
+                                    ).find((item) => item === e.target.value);
+                                    if (softCapPolicy) onChange({ ...value, softCapPolicy });
+                                }}
                             >
-                                {t(`${scheduleKey}.policy.${item}`)}
-                            </option>
-                        ))}
-                    </select>
+                                {Object.values(NewsletterSoftCapPolicyEnum).map((item) => (
+                                    <option
+                                        key={item}
+                                        value={item}
+                                    >
+                                        {t(`${scheduleKey}.policy.${item}`)}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                    </FieldNotice>
                 </label>
             </div>
             <fieldset className="flex flex-wrap gap-4">
                 <legend className="mb-2 font-medium text-sm">{t(`${scheduleKey}.locales`)}</legend>
-                {scheduleLocales.map((locale) => (
+                {scheduleLocales.map((locale, index) => (
                     <label
                         key={locale}
                         className="flex items-center gap-2 text-sm"
                     >
                         <input
                             type="checkbox"
+                            {...(index === 0
+                                ? {
+                                      name: 'enabledLocales',
+                                      'aria-invalid': Boolean(errors.enabledLocales),
+                                      'aria-describedby': errors.enabledLocales
+                                          ? `${id}-locales-error`
+                                          : undefined
+                                  }
+                                : {})}
                             checked={value.enabledLocales.includes(locale)}
                             onChange={(e) => {
                                 const enabled = e.target.checked;
@@ -175,6 +234,15 @@ export function ContentFields({
                         {t(`${scheduleKey}.locale.${locale}`)}
                     </label>
                 ))}
+                {errors.enabledLocales && (
+                    <span
+                        id={`${id}-locales-error`}
+                        aria-hidden="true"
+                        className="block text-destructive text-xs"
+                    >
+                        {errors.enabledLocales}
+                    </span>
+                )}
             </fieldset>
             {report.missing.length > 0 && (
                 <p
@@ -230,34 +298,52 @@ export function ContentFields({
                                     className="grid gap-1 text-sm"
                                 >
                                     {t(`${scheduleKey}.subject`)}
-                                    <Input
-                                        id={`${id}-${locale}-subject`}
-                                        value={body.subject}
-                                        maxLength={120}
-                                        onChange={(e) =>
-                                            updateBody({
-                                                locale,
-                                                patch: { subject: e.target.value }
-                                            })
-                                        }
-                                    />
+                                    <FieldNotice
+                                        name={`bodies.${locale}.subject`}
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <Input
+                                                {...props}
+                                                aria-label={t(`${scheduleKey}.subject`)}
+                                                id={`${id}-${locale}-subject`}
+                                                value={body.subject}
+                                                maxLength={120}
+                                                onChange={(e) =>
+                                                    updateBody({
+                                                        locale,
+                                                        patch: { subject: e.target.value }
+                                                    })
+                                                }
+                                            />
+                                        )}
+                                    </FieldNotice>
                                 </label>
                                 <label
                                     htmlFor={`${id}-${locale}-name`}
                                     className="grid gap-1 text-sm"
                                 >
                                     {t(`${scheduleKey}.publicName`)}
-                                    <Input
-                                        id={`${id}-${locale}-name`}
-                                        value={body.publicName}
-                                        maxLength={80}
-                                        onChange={(e) =>
-                                            updateBody({
-                                                locale,
-                                                patch: { publicName: e.target.value }
-                                            })
-                                        }
-                                    />
+                                    <FieldNotice
+                                        name={`bodies.${locale}.publicName`}
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <Input
+                                                {...props}
+                                                aria-label={t(`${scheduleKey}.publicName`)}
+                                                id={`${id}-${locale}-name`}
+                                                value={body.publicName}
+                                                maxLength={80}
+                                                onChange={(e) =>
+                                                    updateBody({
+                                                        locale,
+                                                        patch: { publicName: e.target.value }
+                                                    })
+                                                }
+                                            />
+                                        )}
+                                    </FieldNotice>
                                 </label>
                                 {report.canonical && locale !== report.canonical && !disabled && (
                                     <Button

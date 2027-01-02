@@ -39,6 +39,9 @@ type DestinationSelectProps = {
     required?: boolean;
     /** Custom error message */
     error?: string;
+    /** Form path of the control. */
+    name?: string;
+    'aria-label'?: string;
     /** Additional CSS classes */
     className?: string;
     /** Filter only featured destinations — NOTE: /options does not filter by featured; param is ignored */
@@ -91,6 +94,8 @@ export const DestinationSelect: FC<DestinationSelectProps> = ({
     disabled = false,
     required = false,
     error,
+    name,
+    'aria-label': ariaLabel,
     className = '',
     onlyFeatured: _onlyFeatured = false,
     limit = 100
@@ -107,6 +112,8 @@ export const DestinationSelect: FC<DestinationSelectProps> = ({
             disabled={disabled}
             required={required}
             error={error}
+            name={name}
+            aria-label={ariaLabel}
             limit={limit}
             paramName="limit"
             transformResponse={transformDestinationResponse}

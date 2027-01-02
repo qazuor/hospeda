@@ -1,6 +1,5 @@
 import type { QrCode, QrCodeCreateHttp, QrCodeUpdateHttp } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { type ReactNode, useState } from 'react';
+import { z } from 'zod';
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,12 +9,13 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
 import { hasFormChanges } from '@/lib/form-changes';
+import { FieldNotice, refusalOr, SubmitNotice, useAppForm } from '@/lib/forms';
 import { QrCodeRenderFields } from './QrCodeRenderFields';
 import { QrCodeTagPicker } from './QrCodeTagPicker';
 import {
     buildCreatePayload,
     buildUpdatePayload,
-    type QrCodeFormError,
+    type QrCodeFormBuildResult,
     type QrCodeFormValues,
     toFormRenderOptions
 } from './qr-code-form.payload';
@@ -38,11 +38,7 @@ import {
  * would make the "only what you touch is saved" promise in the UI a lie.
  *
  * **A refused submit SAYS SO.** The builders return `{ error }` rather than
- * throwing, and the error is rendered as a banner plus per-field marks. An
- * earlier version threw a raw i18n key inside a `form.handleSubmit()` nobody
- * caught, so leaving the destination blank and pressing Save did nothing at all:
- * no toast, no red field, no console line. A save that neither succeeds nor
- * complains is worse than one that fails loudly.
+ * throwing, and `useAppForm` names every field in it.
  *
  * The payload construction lives in `qr-code-form.payload.ts` and the drawing
  * fieldset in `QrCodeRenderFields.tsx` — this file was over the repo's 500-line
@@ -85,9 +81,35 @@ export function QrCodeForm({
     onTagIdsChange
 }: QrCodeFormProps) {
     const { t } = useTranslations();
-    const [submitError, setSubmitError] = useState<QrCodeFormError | null>(null);
+    const { form, formProps, noticeProps, errors } = useAppForm({
+        schema: z.custom<QrCodeFormValues>().transform((value, ctx) => {
+            const result: QrCodeFormBuildResult =
+                mode === 'create'
+                    ? buildCreatePayload(value)
+                    : initialData
+                      ? buildUpdatePayload(value, initialData)
+                      : { error: { messageKey: 'invalid', fields: [] } };
+            if (!('error' in result)) return result.payload;
 
-    const form = useForm({
+            const { messageKey, fields } = result.error;
+            const generic = messageKey === 'invalid';
+            for (const field of fields) {
+                ctx.issues.push({
+                    code: 'custom',
+                    path: field.split('.'),
+                    input: value,
+                    message: `admin-qr-codes.messages.${generic ? 'fieldInvalid' : messageKey}`
+                });
+            }
+            if (generic) {
+                ctx.issues.push({
+                    code: 'custom',
+                    input: value,
+                    message: 'admin-qr-codes.messages.invalid'
+                });
+            }
+            return z.NEVER;
+        }),
         defaultValues: {
             label: initialData?.label ?? '',
             targetUrl: initialData?.targetUrl ?? '',
@@ -96,41 +118,23 @@ export function QrCodeForm({
             isActive: initialData?.isActive ?? true,
             renderOptions: toFormRenderOptions(initialData)
         } satisfies QrCodeFormValues,
-        onSubmit: async ({ value }) => {
-            const result =
-                mode === 'create'
-                    ? buildCreatePayload(value)
-                    : initialData
-                      ? buildUpdatePayload(value, initialData)
-                      : { error: { messageKey: 'invalid', fields: [] } as QrCodeFormError };
-
-            if ('error' in result) {
-                setSubmitError(result.error);
-                return;
-            }
-
-            setSubmitError(null);
-            try {
-                await onSubmit(result.payload);
-            } catch {
-                // The route has already shown its translated save error.
-            }
-        }
+        resetOnSuccess: false,
+        onSave: onSubmit,
+        onSaveError: ({ error }) =>
+            refusalOr({
+                error,
+                t,
+                fallback: t(
+                    mode === 'create'
+                        ? 'admin-qr-codes.messages.createError'
+                        : 'admin-qr-codes.messages.updateError'
+                )
+            })
     });
-
-    /** Renders the inline "check this field" note, or nothing. */
-    const fieldError = (name: string): ReactNode =>
-        submitError?.fields.includes(name) ? (
-            <p className="text-destructive text-xs">{t('admin-qr-codes.messages.fieldInvalid')}</p>
-        ) : null;
 
     return (
         <form
-            onSubmit={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                form.handleSubmit();
-            }}
+            {...formProps}
             className="space-y-6"
         >
             {hasTagChanges && (
@@ -139,15 +143,6 @@ export function QrCodeForm({
                     isSaving={() => form.state.isSubmitting || isSaving}
                 />
             )}
-            {submitError ? (
-                <output
-                    className="block rounded-md border border-destructive bg-destructive/10 px-4 py-3 text-destructive text-sm"
-                    data-testid="qr-code-form-error"
-                >
-                    {t(`admin-qr-codes.messages.${submitError.messageKey}`)}
-                </output>
-            ) : null}
-
             <Card>
                 <CardHeader>
                     <CardTitle>
@@ -160,18 +155,24 @@ export function QrCodeForm({
                         {(field) => (
                             <div className="space-y-1">
                                 <Label htmlFor="label">{t('admin-qr-codes.form.labelLabel')}</Label>
-                                <Input
-                                    id="label"
+                                <FieldNotice
                                     name="label"
-                                    value={field.state.value}
-                                    onChange={(e) => field.handleChange(e.target.value)}
-                                    onBlur={field.handleBlur}
-                                    placeholder={t('admin-qr-codes.form.labelPlaceholder')}
-                                />
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <Input
+                                            {...props}
+                                            id="label"
+                                            value={field.state.value}
+                                            onChange={(e) => field.handleChange(e.target.value)}
+                                            onBlur={field.handleBlur}
+                                            placeholder={t('admin-qr-codes.form.labelPlaceholder')}
+                                        />
+                                    )}
+                                </FieldNotice>
                                 <p className="text-muted-foreground text-sm">
                                     {t('admin-qr-codes.form.labelHelp')}
                                 </p>
-                                {fieldError('label')}
                             </div>
                         )}
                     </form.Field>
@@ -182,19 +183,27 @@ export function QrCodeForm({
                                 <Label htmlFor="targetUrl">
                                     {t('admin-qr-codes.form.targetUrlLabel')}
                                 </Label>
-                                <Input
-                                    id="targetUrl"
+                                <FieldNotice
                                     name="targetUrl"
-                                    type="url"
-                                    value={field.state.value}
-                                    onChange={(e) => field.handleChange(e.target.value)}
-                                    onBlur={field.handleBlur}
-                                    placeholder={t('admin-qr-codes.form.targetUrlPlaceholder')}
-                                />
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <Input
+                                            {...props}
+                                            id="targetUrl"
+                                            type="url"
+                                            value={field.state.value}
+                                            onChange={(e) => field.handleChange(e.target.value)}
+                                            onBlur={field.handleBlur}
+                                            placeholder={t(
+                                                'admin-qr-codes.form.targetUrlPlaceholder'
+                                            )}
+                                        />
+                                    )}
+                                </FieldNotice>
                                 <p className="text-muted-foreground text-sm">
                                     {t('admin-qr-codes.form.targetUrlHelp')}
                                 </p>
-                                {fieldError('targetUrl')}
                             </div>
                         )}
                     </form.Field>
@@ -205,16 +214,24 @@ export function QrCodeForm({
                                 <Label htmlFor="description">
                                     {t('admin-qr-codes.form.descriptionLabel')}
                                 </Label>
-                                <Textarea
-                                    id="description"
+                                <FieldNotice
                                     name="description"
-                                    rows={3}
-                                    value={field.state.value}
-                                    onChange={(e) => field.handleChange(e.target.value)}
-                                    onBlur={field.handleBlur}
-                                    placeholder={t('admin-qr-codes.form.descriptionPlaceholder')}
-                                />
-                                {fieldError('description')}
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <Textarea
+                                            {...props}
+                                            id="description"
+                                            rows={3}
+                                            value={field.state.value}
+                                            onChange={(e) => field.handleChange(e.target.value)}
+                                            onBlur={field.handleBlur}
+                                            placeholder={t(
+                                                'admin-qr-codes.form.descriptionPlaceholder'
+                                            )}
+                                        />
+                                    )}
+                                </FieldNotice>
                             </div>
                         )}
                     </form.Field>
@@ -226,19 +243,27 @@ export function QrCodeForm({
                                     <Label htmlFor="slug">
                                         {t('admin-qr-codes.form.slugLabel')}
                                     </Label>
-                                    <Input
-                                        id="slug"
+                                    <FieldNotice
                                         name="slug"
-                                        className="font-mono"
-                                        value={field.state.value}
-                                        onChange={(e) => field.handleChange(e.target.value)}
-                                        onBlur={field.handleBlur}
-                                        placeholder={t('admin-qr-codes.form.slugPlaceholder')}
-                                    />
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <Input
+                                                {...props}
+                                                id="slug"
+                                                className="font-mono"
+                                                value={field.state.value}
+                                                onChange={(e) => field.handleChange(e.target.value)}
+                                                onBlur={field.handleBlur}
+                                                placeholder={t(
+                                                    'admin-qr-codes.form.slugPlaceholder'
+                                                )}
+                                            />
+                                        )}
+                                    </FieldNotice>
                                     <p className="text-muted-foreground text-sm">
                                         {t('admin-qr-codes.form.slugHelp')}
                                     </p>
-                                    {fieldError('slug')}
                                 </div>
                             )}
                         </form.Field>
@@ -263,12 +288,21 @@ export function QrCodeForm({
                         {(field) => (
                             <div className="space-y-1">
                                 <div className="flex items-center space-x-2">
-                                    <Switch
-                                        id="isActive"
+                                    <FieldNotice
                                         name="isActive"
-                                        checked={field.state.value}
-                                        onCheckedChange={(checked) => field.handleChange(checked)}
-                                    />
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <Switch
+                                                {...props}
+                                                id="isActive"
+                                                checked={field.state.value}
+                                                onCheckedChange={(checked) =>
+                                                    field.handleChange(checked)
+                                                }
+                                            />
+                                        )}
+                                    </FieldNotice>
                                     <Label htmlFor="isActive">
                                         {t('admin-qr-codes.form.isActiveLabel')}
                                     </Label>
@@ -302,8 +336,14 @@ export function QrCodeForm({
 
             <QrCodeRenderFields
                 Field={form.Field}
-                invalidFields={submitError?.fields ?? []}
+                errors={errors}
             />
+
+            {noticeProps.errors || noticeProps.message ? (
+                <div data-testid="qr-code-form-error">
+                    <SubmitNotice {...noticeProps} />
+                </div>
+            ) : null}
 
             <div className="flex gap-4">
                 {/*
