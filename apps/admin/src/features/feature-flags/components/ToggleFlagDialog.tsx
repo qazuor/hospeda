@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
+import { translateRefusalReason } from '@/lib/errors';
 import { useToggleFeatureFlag } from '../hooks/useFeatureFlags';
 import { getFlagState } from '../lib/flag-state';
 
@@ -98,7 +99,11 @@ export function ToggleFlagDialog({ flag, onClose }: ToggleFlagDialogProps) {
                         role="alert"
                         className="text-destructive text-sm"
                     >
-                        {text('dialog.error')}
+                        {translateRefusalReason({
+                            error: toggle.error,
+                            t,
+                            fallback: text('dialog.error')
+                        })}
                     </p>
                 )}
 

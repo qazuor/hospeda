@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
+import { translateRefusalReason } from '@/lib/errors';
 import { readApiRefusal } from '@/lib/errors/read-api-refusal';
 import { type MailRow, useResendMail } from '../hooks';
 
@@ -93,7 +94,15 @@ export function ResendMailButton({ mail }: { readonly mail: MailRow }) {
                             })}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
-                    {resend.isError && <p role="alert">{t(refusalKey(resend.error))}</p>}
+                    {resend.isError && (
+                        <p role="alert">
+                            {translateRefusalReason({
+                                error: resend.error,
+                                t,
+                                fallback: t(refusalKey(resend.error))
+                            })}
+                        </p>
+                    )}
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={resend.isPending}>
                             {t('admin-pages.outgoingMail.resend.cancel')}

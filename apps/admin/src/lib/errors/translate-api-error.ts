@@ -89,7 +89,8 @@ export function translateAdminApiError({
 }
 
 /**
- * The reason the API gave for a refusal, in the panel's language, or `fallback`.
+ * The reason the API gave for a refusal, in the panel's language, or `fallback`. An answer
+ * nobody could read says the result is uncertain: a write may have been saved.
  *
  * Only `error.reason` is translated: a generic code (`FORBIDDEN`) says less than the text
  * the caller already has for its own action.
@@ -111,6 +112,7 @@ export function translateRefusalReason({
     readonly t: AdminTranslationFn;
     readonly fallback: string;
 }): string {
+    if (isApiContractError(error)) return contractErrorMessage({ error, t });
     const reason = readApiRefusal(error)?.reason;
     return reason ? translateAdminApiError({ error: { reason }, t, fallback }) : fallback;
 }
