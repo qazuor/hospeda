@@ -3583,7 +3583,7 @@
             "previewFailed": "No pudimos comprobar si el plan guardado tiene impedimentos.",
             "impediments": "Con el plan guardado, la conversión no se puede enviar:",
             "unknownImpediment": "Hay un impedimento que el panel no conoce.",
-            "about": "{{text}} Fichas: {{names}}.",
+            "about": "Fichas: {{names}}. {{text}}",
             "lostAmenities": "Estas comodidades de las fichas que se unen no se conservan, porque el grupo al que entran no las tiene:"
         },
         "errors": {

@@ -193,6 +193,14 @@ describe('starting a conversion', () => {
         expect(onStarted).not.toHaveBeenCalled();
     });
 
+    it('asks before losing what was chosen', async () => {
+        await chooseTarget();
+        confirm('Cancelar');
+        fireEvent.click(await screen.findByRole('button', { name: 'Descartar y salir' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(network.sent).toEqual([]);
+    });
+
     it('needs a listing to add to one that already is a complex', async () => {
         network.search = (params) =>
             page(

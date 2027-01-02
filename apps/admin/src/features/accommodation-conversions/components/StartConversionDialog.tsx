@@ -13,6 +13,7 @@ import {
     DialogTitle
 } from '@/components/ui/dialog';
 import { FieldRow } from '@/features/accommodations/components/units/FieldRow';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import type { ListingOption } from '../hooks/useConversionListings';
@@ -81,12 +82,18 @@ export function StartConversionDialog({
         }
     }
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open: true,
+        isDirty: () => target !== null && !start.isPending,
+        onOpenChange: (open) => {
+            if (!open && !start.isPending) onClose();
+        }
+    });
+
     return (
         <Dialog
             open
-            onOpenChange={(open) => {
-                if (!open && !start.isPending) onClose();
-            }}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
@@ -234,7 +241,7 @@ export function StartConversionDialog({
                         type="button"
                         variant="outline"
                         disabled={start.isPending}
-                        onClick={onClose}
+                        onClick={() => handleOpenChange(false)}
                     >
                         {t(`${ROOT}.start.cancel`)}
                     </Button>
@@ -246,6 +253,7 @@ export function StartConversionDialog({
                         {t(`${ROOT}.start.${start.isPending ? 'starting' : 'confirm'}`)}
                     </Button>
                 </DialogFooter>
+                {confirmDialog}
             </DialogContent>
         </Dialog>
     );
