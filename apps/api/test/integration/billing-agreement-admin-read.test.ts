@@ -1,5 +1,7 @@
 import {
+    agreementAdjustmentRequests,
     agreementLinks,
+    agreementResponseStates,
     agreements,
     agreementVersionLines,
     agreementVersions,
@@ -52,6 +54,51 @@ afterAll(async () => {
 });
 
 describe('admin agreement reads', () => {
+    it('returns bounded response history belonging only to the requested agreement', async () => {
+        const db = getDb();
+        const f = await db.transaction((tx) => seedAgreement({ tx }));
+        const other = await db.transaction((tx) => seedAgreement({ tx }));
+        await db.insert(agreementResponseStates).values({
+            agreementVersionId: f.versionId,
+            waitingForTitles: true,
+            interestedAt: clock.now(),
+            interestActorId: f.userId
+        });
+        await db.insert(agreementAdjustmentRequests).values([
+            ...Array.from({ length: 101 }, (_, index) => ({
+                versionId: f.versionId,
+                customerUserId: f.userId,
+                message: `Adjustment ${index}`,
+                requestId: crypto.randomUUID(),
+                createdAt: clock.now()
+            })),
+            {
+                versionId: other.versionId,
+                customerUserId: other.userId,
+                message: 'Other customer',
+                requestId: crypto.randomUUID(),
+                createdAt: clock.now()
+            }
+        ]);
+        const result = await read(`/${f.agreementId}`);
+        expect(result.response.status).toBe(200);
+        const history = result.body.data.responseHistory;
+        expect(history.states).toEqual([
+            {
+                versionId: f.versionId,
+                interestedAt: clock.now().toISOString(),
+                waitingForTitles: true,
+                responseExpiresAt: null
+            }
+        ]);
+        expect(history.adjustments).toHaveLength(100);
+        expect(history.hasMore).toBe(true);
+        expect(
+            history.adjustments.every((row: { versionId: string }) => row.versionId === f.versionId)
+        ).toBe(true);
+        expect(JSON.stringify(history)).not.toContain('Other customer');
+        expect((await read(`/${f.agreementId}`, false)).response.status).toBe(403);
+    });
     it('shows the open manual installment and an unclaimed customer', async () => {
         const db = getDb();
         const f = await db.transaction((tx) =>
@@ -150,6 +197,20 @@ describe('admin agreement reads', () => {
             vertical: line.vertical,
             planVersionId: line.planVersionId
         });
+        // Response state exists only for the INITIAL version (database trigger); a replacement
+        // can still carry its own adjustment request.
+        await db.insert(agreementResponseStates).values({
+            agreementVersionId: f.versionId,
+            waitingForTitles: false,
+            interestedAt: clock.now(),
+            interestActorId: f.userId
+        });
+        await db.insert(agreementAdjustmentRequests).values(
+            [
+                { versionId: f.versionId, message: 'Original version request' },
+                { versionId: replacement, message: 'Replacement version request' }
+            ].map((row) => ({ ...row, customerUserId: f.userId, requestId: crypto.randomUUID() }))
+        );
         await db
             .update(subscriptions)
             .set({ status: 'SUSPENDED' })
@@ -170,6 +231,25 @@ describe('admin agreement reads', () => {
             expect.objectContaining({ misaligned: true, status: 'SUSPENDED' })
         ]);
         expect(detail.body.data.versions).toHaveLength(2);
+        expect(detail.body.data.responseHistory.states).toEqual([
+            expect.objectContaining({
+                versionId: f.versionId,
+                interestedAt: clock.now().toISOString()
+            })
+        ]);
+        expect(detail.body.data.responseHistory.adjustments).toHaveLength(2);
+        expect(detail.body.data.responseHistory.adjustments).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({
+                    versionId: f.versionId,
+                    message: 'Original version request'
+                }),
+                expect.objectContaining({
+                    versionId: replacement,
+                    message: 'Replacement version request'
+                })
+            ])
+        );
         expect(detail.body.data.customer.hasPartnerProfile).toBe(false);
         expect(detail.body.data.link.state).toBe('OPEN');
         expect(detail.body.data.openInstallment).toBeNull();

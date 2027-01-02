@@ -13,7 +13,10 @@ import { PLAN, privatePlan, VERSION } from './private-plan-fixture';
 vi.unmock('@/hooks/use-translations');
 vi.mock('@/features/billing-agreements/hooks/usePrivatePlans', () => ({
     usePrivatePlans: () => ({
-        data: { plans: [{ ...privatePlan, vertical: VerticalEnum.PARTNER }] }
+        data: { plans: [{ ...privatePlan, vertical: VerticalEnum.PARTNER }] },
+        isSuccess: true,
+        isFetchedAfterMount: true,
+        isFetching: false
     })
 }));
 const next = vi.fn();
@@ -60,6 +63,28 @@ describe('verticals step', () => {
         view.rerender(<Harness />);
         expect(screen.queryByText(/Partner sugerido/)).toBeNull();
         expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+    });
+    it('clears two unavailable rows that resolve in the same commit', () => {
+        function TwoRows() {
+            const [lines, setLines] = useState<AgreementLineInput[]>([
+                { vertical: VerticalEnum.PARTNER, planVersionId: PLAN },
+                { vertical: VerticalEnum.VENUE, planVersionId: PLAN }
+            ]);
+            return (
+                <LinesStep
+                    lines={lines}
+                    eligibility={eligibility}
+                    active
+                    prefilled
+                    onChange={setLines}
+                    onNext={next}
+                />
+            );
+        }
+        renderWithProviders(<TwoRows />);
+        for (const select of screen.getAllByLabelText('Elegí un plan'))
+            expect(select).toHaveValue('');
+        expect(screen.getAllByText('El plan cambió. Elegí su versión vigente.')).toHaveLength(2);
     });
     it('warns about the missing Partner profile for a customer without an account', () => {
         renderWithProviders(<Harness current={null} />);

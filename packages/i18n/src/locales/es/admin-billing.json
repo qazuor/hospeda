@@ -1,5 +1,16 @@
 {
     "agreements": {
+        "responses": {
+            "title": "Respuestas del cliente",
+            "version": "Versión {{number}}",
+            "interested": "El cliente expresó interés el {{date}}. Esto no cancela sus planes actuales.",
+            "waiting": "En espera de que se resuelvan los planes o accesos actuales.",
+            "expires": "Puede responder hasta el {{date}}.",
+            "permanentResolution": "Este acceso permanente no tiene una fecha de finalización programable. El equipo tiene que resolverlo.",
+            "blockedHint": "El cliente no va a poder activar el acuerdo mientras estos servicios cubran las mismas verticales.",
+            "unknownEnd": "Todavía no hay una fecha de finalización confirmada.",
+            "more": "Se muestran las últimas 100 solicitudes de ajuste. Hay solicitudes anteriores."
+        },
         "payments": {
             "declareUnpaid": "Declarar impaga",
             "unallocated": "Anotar transferencia suelta",
@@ -3451,6 +3462,7 @@
         }
     },
     "subscriptionAdmin": {
+        "agreedPlan": "Plan acordado",
         "title": "Suscripciones",
         "detailTitle": "Detalle de la suscripción",
         "searchLabel": "Buscar por email o nombre",

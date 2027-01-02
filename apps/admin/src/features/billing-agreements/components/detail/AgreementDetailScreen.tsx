@@ -9,6 +9,7 @@ import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAgreement } from '../../hooks/useAgreements';
 import { agreementErrorMessage } from '../../lib/agreement-error-message';
 import { formatAgreementDay, subscriptionStatusKey } from '../../lib/agreement-format';
+import { AgreementResponseHistory } from '../AgreementResponseHistory';
 import { AgreementStatusBadges } from '../AgreementStatusBadges';
 import { AgreementTermsSummary } from '../AgreementTermsSummary';
 import { AgreementVersionsTable } from '../AgreementVersionsTable';
@@ -81,6 +82,7 @@ function AgreementDetail({ agreementId }: { readonly agreementId: string }) {
                     <p role="status">{t('admin-billing.agreements.wizard.partner.noProfile')}</p>
                 )}
             <AgreementVersionsTable versions={detail.versions} />
+            <AgreementResponseHistory detail={detail} />
             {detail.versions.map((version) => (
                 <AgreementTermsSummary
                     key={version.versionId}

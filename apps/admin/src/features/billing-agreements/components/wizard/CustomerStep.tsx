@@ -21,6 +21,7 @@ import {
     currentAgreementEffect
 } from '../../lib/agreement-wizard-draft';
 import { AgreementBlockingList } from '../AgreementBlockingList';
+import { AgreementOfferWarnings } from '../AgreementOfferWarnings';
 
 /** A search result with the account's own handle, which tells two people of one name apart. */
 const optionText = ({ label, description }: SelectOption) =>
@@ -55,7 +56,7 @@ export function CustomerStep({
     readonly initialName?: string;
 }) {
     const { t } = useTranslations();
-    const [query, setQuery] = useState('');
+    const [query, setQuery] = useState(draft.customer?.kind === 'NEW' ? draft.customer.email : '');
     const [options, setOptions] = useState<SelectOption[]>([]);
     const [nobody, setNobody] = useState(false);
     const [chosen, setChosen] = useState(initialName);
@@ -70,7 +71,7 @@ export function CustomerStep({
     const form = useForm({
         defaultValues: {
             name: draft.customer?.kind === 'NEW' ? draft.customer.name : '',
-            customerAsked: draft.customer?.kind === 'NEW',
+            customerAsked: draft.customer?.kind === 'NEW' && draft.customer.customerAsked,
             tradeName: draft.tradeName,
             internalNotes: draft.internalNotes
         },
@@ -105,10 +106,13 @@ export function CustomerStep({
     });
     const refusal = currentAgreementEffect({ eligibility });
     const refused =
-        (refusal !== null && refusal !== 'ENDING') || Boolean(eligibility?.blocking.length);
+        (refusal !== null && refusal !== 'ENDING') ||
+        Boolean(eligibility?.blocking.length) ||
+        (draft.customer?.kind === 'EXISTING' && draft.customer.userId === actorId);
     /** Nothing said about one customer, the declaration least of all, passes to the next one. */
     const dropCustomer = () => {
-        const had = Boolean(email || draft.customer);
+        // A prefilled new customer with no usable email is not a customer yet.
+        const had = Boolean(email || draft.customer?.kind === 'EXISTING' || draft.customer?.email);
         if (had) form.reset({ name: '', customerAsked: false, tradeName: '', internalNotes: '' });
         setEligibility(undefined);
         setEmail('');
@@ -213,6 +217,11 @@ export function CustomerStep({
             </Button>
             {busy && <p role="status">{t('admin-billing.agreements.wizard.loading')}</p>}
             {error && <p role="alert">{error}</p>}
+            {chosenId === actorId && (
+                <p role="alert">
+                    {t('admin-billing.agreements.reasons.ADMINISTRATIVE_ACTION_FORBIDDEN')}
+                </p>
+            )}
             {nobody && <p role="status">{t('admin-billing.agreements.wizard.nobodyFound')}</p>}
             {match?.found && (
                 <div>
@@ -320,15 +329,10 @@ export function CustomerStep({
                             />
                         </>
                     )}
-                    {eligibility.warnings.length > 0 && (
-                        <>
-                            <p>{t('admin-billing.agreements.wizard.warningsHint')}</p>
-                            <AgreementBlockingList
-                                rows={eligibility.warnings.map((warning) => warning.row)}
-                                userId={chosenId}
-                            />
-                        </>
-                    )}
+                    <AgreementOfferWarnings
+                        warnings={eligibility.warnings}
+                        userId={chosenId}
+                    />
                     {eligibility.currentAgreement && (
                         <Link
                             to={ADMIN_ROUTES.agreements.detail}

@@ -1,9 +1,10 @@
 import type { TranslationKey } from '@repo/i18n';
-import { PermissionEnum } from '@repo/schemas';
+import { type AdminSubscriptionListItemHttp, PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
+import { AgreementReference } from './AgreementReference';
 
 type ActionLink = {
     /** Stable key used for the i18n label and the test id. */
@@ -64,16 +65,36 @@ const ACTION_LABEL_KEYS: Readonly<Record<ActionLink['key'], TranslationKey>> = {
 
 /**
  * Renders the subscription action links, one per permission the current
- * user actually holds. The subscription state never hides a link (Q4): each
- * action screen explains its own eligibility. When no action permission is
+ * user actually holds. Q4 applies to ordinary subscriptions only: agreement children
+ * have no individual acts; payers allow only cancellation, revocation and refunds,
+ * with the additional agreement permission. When no action permission is
  * present, a short notice is shown instead of an empty list.
  *
  * @param props.subscriptionId - UUID shared by every action route.
  */
-export function SubscriptionActionLinks({ subscriptionId }: { readonly subscriptionId: string }) {
+export function SubscriptionActionLinks({
+    subscriptionId,
+    class: subscriptionClass,
+    paymentMethod,
+    agreementId
+}: {
+    readonly subscriptionId: string;
+    readonly class: AdminSubscriptionListItemHttp['class'];
+    readonly paymentMethod: AdminSubscriptionListItemHttp['paymentMethod'];
+    readonly agreementId: string | null;
+}) {
     const { t } = useTranslations();
     const permissions = useUserPermissions();
-    const visible = ACTION_LINKS.filter((action) => permissions.includes(action.permission));
+    const child = paymentMethod === 'AGREEMENT';
+    const payer = subscriptionClass === 'ACUERDO';
+    const managesAgreements = permissions.includes(PermissionEnum.BILLING_MANAGE_AGREEMENTS);
+    const visible = ACTION_LINKS.filter(
+        (action) =>
+            permissions.includes(action.permission) &&
+            (!payer ||
+                (managesAgreements &&
+                    ['cancellation', 'revocation', 'refunds'].includes(action.key)))
+    );
 
     return (
         <section
@@ -81,7 +102,13 @@ export function SubscriptionActionLinks({ subscriptionId }: { readonly subscript
             className="space-y-2"
         >
             <h2 className="font-semibold">{t('admin-billing.subscriptionAdmin.actions.title')}</h2>
-            {visible.length === 0 ? (
+            {agreementId && (
+                <AgreementReference
+                    agreementId={agreementId}
+                    className="block underline"
+                />
+            )}
+            {child ? null : visible.length === 0 ? (
                 <p>{t('admin-billing.subscriptionAdmin.actions.noPermissions')}</p>
             ) : (
                 <ul className="flex flex-wrap gap-x-4 gap-y-2">

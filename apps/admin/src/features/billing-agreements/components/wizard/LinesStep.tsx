@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { AgreementBlockingList } from '../AgreementBlockingList';
+import { AgreementOfferWarnings } from '../AgreementOfferWarnings';
 import { AgreementLineRow } from './AgreementLineRow';
 
 /** Suggest Partner once; the server, not the browser, classifies existing titles. */
@@ -34,6 +35,9 @@ export function LinesStep({
     const { t } = useTranslations();
     const initialized = useRef(false);
     const [suggested, setSuggested] = useState(false);
+    // Rows can clear themselves in the same commit: each one builds on the previous result.
+    const latest = useRef(lines);
+    latest.current = lines;
     useEffect(() => {
         if (!active || initialized.current) return;
         initialized.current = true;
@@ -54,11 +58,15 @@ export function LinesStep({
                 <AgreementLineRow
                     key={line.vertical}
                     line={line}
+                    prefilled={prefilled}
                     suggested={line.vertical === VerticalEnum.PARTNER && suggested}
                     noPartnerProfile={!eligibility?.hasPartnerProfile}
-                    onChange={(next) =>
-                        onChange(lines.map((row) => (row.vertical === line.vertical ? next : row)))
-                    }
+                    onChange={(next) => {
+                        latest.current = latest.current.map((row) =>
+                            row.vertical === line.vertical ? next : row
+                        );
+                        onChange(latest.current);
+                    }}
                     onRemove={() => {
                         if (line.vertical === VerticalEnum.PARTNER) setSuggested(false);
                         onChange(lines.filter((row) => row.vertical !== line.vertical));
@@ -80,15 +88,10 @@ export function LinesStep({
                         })}
                     </Button>
                 ))}
-            {!!eligibility?.warnings.length && (
-                <section>
-                    <p>{t('admin-billing.agreements.wizard.warningsHint')}</p>
-                    <AgreementBlockingList
-                        rows={eligibility.warnings.map(({ row }) => row)}
-                        userId={userId}
-                    />
-                </section>
-            )}
+            <AgreementOfferWarnings
+                warnings={eligibility?.warnings ?? []}
+                userId={userId}
+            />
             {!!eligibility?.blocking.length && (
                 <section>
                     <p>{t('admin-billing.agreements.blocking.title')}</p>

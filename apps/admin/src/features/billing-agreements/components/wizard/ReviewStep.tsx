@@ -6,6 +6,7 @@ import { usePrivatePlans } from '../../hooks/usePrivatePlans';
 import { agreementErrorMessage } from '../../lib/agreement-error-message';
 import { formatAgreementAmount } from '../../lib/agreement-format';
 import { AgreementBlockingList } from '../AgreementBlockingList';
+import { AgreementOfferWarnings } from '../AgreementOfferWarnings';
 
 /** All preview problems are visible; warnings alone never disable the offer. */
 export function ReviewStep({
@@ -114,16 +115,10 @@ export function ReviewStep({
                     />
                 </section>
             )}
-            {preview.warnings.length > 0 && (
-                <section>
-                    <h3>{t('admin-billing.agreements.review.warnings')}</h3>
-                    <p>{t('admin-billing.agreements.wizard.warningsHint')}</p>
-                    <AgreementBlockingList
-                        rows={preview.warnings.map(({ row }) => row)}
-                        userId={userId}
-                    />
-                </section>
-            )}
+            <AgreementOfferWarnings
+                warnings={preview.warnings}
+                userId={userId}
+            />
             <label className="block">
                 <input
                     type="checkbox"

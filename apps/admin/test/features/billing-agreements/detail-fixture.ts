@@ -55,6 +55,7 @@ export function agreementDetail(): AdminAgreementDetailResponse {
         children: [],
         openMarks: [],
         openInstallment: null,
+        responseHistory: { states: [], adjustments: [], warnings: [], hasMore: false },
         link: { state: 'NONE', locale: null, expiresAt: null, consumedAt: null, revokeReason: null }
     };
 }

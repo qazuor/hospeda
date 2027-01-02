@@ -8,13 +8,18 @@ import {
 
 /** In-memory, incomplete terms; never persisted before an offer. */
 export interface AgreementWizardDraft {
-    customer: AgreementCustomer | null;
+    customer:
+        | AgreementCustomer
+        | (Omit<Extract<AgreementCustomer, { kind: 'NEW' }>, 'customerAsked'> & {
+              customerAsked: boolean;
+          })
+        | null;
     tradeName: string;
     internalNotes: string;
     items: string[];
     lines: AgreementLineInput[];
     paymentMethod: 'CARD' | 'MANUAL' | null;
-    cycle: 'monthly' | 'annual';
+    cycle: 'monthly' | 'annual' | '';
     amountMinor: number | null;
     graceDays: number | null;
 }

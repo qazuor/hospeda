@@ -1,6 +1,6 @@
 import { VerticalEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgreementDetailScreen } from '@/features/billing-agreements/components/detail/AgreementDetailScreen';
@@ -23,17 +23,21 @@ vi.mock('@tanstack/react-router', async (original) => ({
     Link: ({
         to,
         params = {},
+        search,
         children
     }: {
         to: string;
         params?: Record<string, string>;
+        search?: Record<string, string>;
         children: ReactNode;
     }) => (
         <a
-            href={Object.entries(params).reduce(
-                (path, [key, value]) => path.replace(`$${key}`, value),
-                to
-            )}
+            href={
+                Object.entries(params).reduce(
+                    (path, [key, value]) => path.replace(`$${key}`, value),
+                    to
+                ) + (search ? `?${new URLSearchParams(search)}` : '')
+            }
         >
             {children}
         </a>
@@ -59,6 +63,80 @@ const INSTALLMENT = {
 };
 
 describe('AgreementDetailScreen', () => {
+    it('shows no response section while there is nothing to show', () => {
+        query.mockReturnValue({ data: agreementDetail() });
+        show();
+        expect(screen.queryByRole('heading', { name: 'Respuestas del cliente' })).toBeNull();
+    });
+    it('tells what blocks an existing offer without inviting to offer it again', () => {
+        const detail = agreementDetail();
+        detail.responseHistory.warnings = [
+            {
+                reason: 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
+                serviceEndsAt: null,
+                row: {
+                    id: detail.agreementId,
+                    kind: 'PERMANENT_GRANT',
+                    vertical: VerticalEnum.PARTNER,
+                    status: 'ACTIVE',
+                    paymentMethod: null
+                }
+            }
+        ];
+        query.mockReturnValue({ data: detail });
+        show();
+        expect(screen.getByText(/mientras estos servicios cubran/)).toBeVisible();
+        expect(screen.queryByText(/Podés ofrecerle el acuerdo/)).toBeNull();
+    });
+    it('wires version response history and renders messages as escaped multiline text', () => {
+        const detail = agreementDetail();
+        const versionId = detail.versions[0]?.versionId ?? '';
+        const original = detail.versions[0];
+        if (!original) throw new Error('Missing version fixture');
+        detail.versions.unshift({
+            ...original,
+            versionId: 'new-version',
+            versionNumber: 2,
+            status: 'WITHDRAWN'
+        });
+        detail.responseHistory = {
+            states: [
+                {
+                    versionId: 'new-version',
+                    interestedAt: null,
+                    waitingForTitles: false,
+                    responseExpiresAt: '2027-02-01T12:00:00.000Z'
+                },
+                {
+                    versionId,
+                    interestedAt: '2027-01-01T12:00:00.000Z',
+                    waitingForTitles: true,
+                    responseExpiresAt: null
+                }
+            ],
+            adjustments: [
+                {
+                    id: 'message',
+                    versionId,
+                    message: '<script>alert(1)</script>\nPlease adjust',
+                    createdAt: '2027-01-01T13:00:00.000Z'
+                }
+            ],
+            warnings: [],
+            hasMore: false
+        };
+        query.mockReturnValue({ data: detail });
+        const { container } = show();
+        expect(screen.getByRole('heading', { name: 'Respuestas del cliente' })).toBeVisible();
+        expect(screen.getByText(/Esto no cancela sus planes actuales/)).toBeVisible();
+        expect(screen.getByText(/En espera de que se resuelvan/)).toBeVisible();
+        expect(screen.getByText(/<script>alert/)).toHaveClass('whitespace-pre-wrap');
+        expect(container.querySelector('script')).toBeNull();
+        const second = screen.getByRole('heading', { name: 'Versión 2' }).parentElement;
+        if (!second) throw new Error('Missing version section');
+        expect(within(second).queryByText(/expresó interés/)).toBeNull();
+        expect(within(second).queryByText(/Please adjust/)).toBeNull();
+    });
     it.each([
         'OFFERED',
         'ACTIVE',
@@ -142,7 +220,7 @@ describe('AgreementDetailScreen', () => {
             expect(screen.getByText(/ya podés ofrecerle un acuerdo con tarjeta/)).toBeVisible();
             expect(screen.getByRole('link', { name: 'Nuevo acuerdo' })).toHaveAttribute(
                 'href',
-                '/clientes/acuerdos/nuevo'
+                `/clientes/acuerdos/nuevo?fromAgreement=${detail.agreementId}`
             );
         } else {
             fireEvent.click(screen.getByRole('button', { name: 'Terminar acuerdo' }));

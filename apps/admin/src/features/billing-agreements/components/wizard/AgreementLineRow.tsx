@@ -1,5 +1,5 @@
 import { type AgreementLineInput, type PrivatePlanListResponse, VerticalEnum } from '@repo/schemas';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { usePrivatePlans } from '../../hooks/usePrivatePlans';
@@ -11,12 +11,14 @@ export function AgreementLineRow({
     line,
     suggested,
     noPartnerProfile,
+    prefilled = false,
     onChange,
     onRemove
 }: {
     readonly line: AgreementLineInput;
     readonly suggested: boolean;
     readonly noPartnerProfile: boolean;
+    readonly prefilled?: boolean;
     readonly onChange: (line: AgreementLineInput) => void;
     readonly onRemove: () => void;
 }) {
@@ -25,9 +27,20 @@ export function AgreementLineRow({
     const [editor, setEditor] = useState<{
         plan?: PrivatePlanListResponse['plans'][number];
     } | null>(null);
+    const [unavailable, setUnavailable] = useState(false);
+    const initialVersion = useRef(prefilled ? line.planVersionId : '');
     const selected = plans.data?.plans.find(
         (plan) => plan.currentVersion.planVersionId === line.planVersionId
     );
+    useEffect(() => {
+        if (!plans.isSuccess || !plans.isFetchedAfterMount || plans.isFetching) return;
+        if (!initialVersion.current) return;
+        const previousVersion = initialVersion.current;
+        initialVersion.current = '';
+        if (line.planVersionId !== previousVersion || selected) return;
+        setUnavailable(true);
+        onChange({ ...line, planVersionId: '' });
+    }, [plans.isSuccess, plans.isFetchedAfterMount, plans.isFetching, line, selected, onChange]);
     return (
         <section className="space-y-3 rounded border p-4">
             <h3>{t(`admin-billing.subscriptionAdmin.verticals.${line.vertical}`)}</h3>
@@ -36,6 +49,11 @@ export function AgreementLineRow({
                 <p>{t('admin-billing.agreements.wizard.partner.noProfile')}</p>
             )}
             {plans.isPending && <p role="status">{t('admin-billing.agreements.wizard.loading')}</p>}
+            {unavailable && !line.planVersionId && (
+                <p role="status">
+                    {t('admin-billing.agreements.reasons.AGREEMENT_LINE_NOT_CURRENT')}
+                </p>
+            )}
             {plans.error && (
                 <div role="alert">
                     <p>{agreementErrorMessage({ error: plans.error, t })}</p>

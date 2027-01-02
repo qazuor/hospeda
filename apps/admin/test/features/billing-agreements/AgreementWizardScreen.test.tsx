@@ -1,7 +1,9 @@
 import { AGREEMENT_DEFAULTS, PermissionEnum } from '@repo/schemas';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgreementWizardScreen } from '@/features/billing-agreements/components/wizard/AgreementWizardScreen';
+import { createTestQueryClient } from '../../helpers/create-test-query-client';
 import { renderWithProviders } from '../../helpers/render-with-providers';
 import { BASE, PLAN, privatePlan, VERSION } from './private-plan-fixture';
 
@@ -168,6 +170,193 @@ const writes = () =>
         ([input]) => input.url.endsWith('/agreements') && input.init.method === 'POST'
     );
 describe('complete agreement wizard', () => {
+    it('clears a prefilled private version absent from the current catalog', async () => {
+        renderWithProviders(
+            <AgreementWizardScreen
+                initialDraft={{
+                    customer: {
+                        kind: 'NEW',
+                        email: 'guest@example.com',
+                        name: 'Guest Name',
+                        customerAsked: true
+                    },
+                    tradeName: 'Prefilled',
+                    lines: [{ vertical: 'partner', planVersionId: PLAN }]
+                }}
+            />
+        );
+        await next();
+        await screen.findByText('El plan cambió. Elegí su versión vigente.');
+        expect(screen.getByLabelText('Elegí un plan')).toHaveValue('');
+        expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+    });
+    it('opens an editable prefill, rereads eligibility and sends nothing until Offer', async () => {
+        renderWithProviders(
+            <AgreementWizardScreen
+                initialDraft={{
+                    customer: { kind: 'EXISTING', userId: BASE },
+                    tradeName: 'Prefilled',
+                    lines: [{ vertical: 'partner', planVersionId: VERSION }],
+                    items: ['Photos'],
+                    paymentMethod: 'CARD',
+                    cycle: 'annual',
+                    amountMinor: 100000,
+                    graceDays: 5
+                }}
+            />
+        );
+        await screen.findByDisplayValue('Prefilled');
+        expect(state.http.mock.calls.some(([input]) => input.url.endsWith('/eligibility'))).toBe(
+            true
+        );
+        fireEvent.change(screen.getByLabelText('Nombre comercial'), {
+            target: { value: 'Edited' }
+        });
+        await next();
+        await screen.findByRole('option', { name: 'Plan negociado' });
+        expect(screen.queryByText(/Partner sugerido/)).toBeNull();
+        expect(screen.getByLabelText('Elegí un plan')).toHaveValue(VERSION);
+        await next();
+        expect(screen.getByLabelText('Beneficio 1')).toHaveValue('Photos');
+        fireEvent.change(screen.getByLabelText('Beneficio 1'), {
+            target: { value: 'Edited photos' }
+        });
+        await next();
+        expect(screen.getByLabelText('Importe en pesos enteros')).toHaveValue('1000');
+        fireEvent.change(screen.getByLabelText('Importe en pesos enteros'), {
+            target: { value: '2000' }
+        });
+        await next();
+        await screen.findByRole('button', { name: 'Ofrecer' });
+        expect(writes()).toHaveLength(0);
+        fireEvent.click(screen.getByLabelText(/Revisé las condiciones/));
+        fireEvent.click(screen.getByRole('button', { name: 'Ofrecer' }));
+        await waitFor(() => expect(writes()).toHaveLength(1));
+        expect(JSON.parse(writes()[0]?.[0].init.body)).toMatchObject({
+            tradeName: 'Edited',
+            amountMinor: 200000,
+            items: ['Edited photos']
+        });
+    });
+    it('keeps the edited wizard mounted when a later eligibility reread fails', async () => {
+        const { queryClient } = renderWithProviders(
+            <AgreementWizardScreen
+                initialDraft={{
+                    customer: { kind: 'EXISTING', userId: BASE },
+                    tradeName: 'Prefilled'
+                }}
+                initialCustomerName="Client label"
+            />
+        );
+        await screen.findByText('Cliente elegido: Client label');
+        fireEvent.change(screen.getByLabelText('Nombre comercial'), {
+            target: { value: 'Edited' }
+        });
+        state.http.mockImplementation(async () => {
+            throw new TypeError('offline');
+        });
+        await act(async () => {
+            await queryClient.refetchQueries();
+        });
+        await waitFor(() =>
+            expect(
+                queryClient.getQueryState(['billing-agreements', 'eligibility', BASE])?.status
+            ).toBe('error')
+        );
+        // The query notifies its observers on a timer.
+        await act(async () => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+        expect(screen.getByLabelText('Nombre comercial')).toHaveValue('Edited');
+    });
+    it('opens no field until eligibility is read now, even over a cached answer', async () => {
+        let release: () => void = () => {};
+        const respond = state.http.getMockImplementation();
+        state.http.mockImplementation(async (input: { url: string; init: RequestInit }) => {
+            if (input.url.endsWith('/eligibility'))
+                await new Promise<void>((resolve) => {
+                    release = resolve;
+                });
+            return respond?.(input);
+        });
+        const client = createTestQueryClient();
+        client.setQueryData(['billing-agreements', 'eligibility', BASE], eligibility);
+        render(
+            <QueryClientProvider client={client}>
+                <AgreementWizardScreen
+                    initialDraft={{ customer: { kind: 'EXISTING', userId: BASE } }}
+                />
+            </QueryClientProvider>
+        );
+        expect(screen.queryByLabelText('Nombre comercial')).toBeNull();
+        await act(async () => release());
+        expect(await screen.findByLabelText('Nombre comercial')).toBeVisible();
+    });
+    it('clears every unavailable prefilled plan, not only the last one', async () => {
+        renderWithProviders(
+            <AgreementWizardScreen
+                initialDraft={{
+                    customer: { kind: 'NEW', email: 'guest@example.com', name: 'Guest Name' },
+                    tradeName: 'Prefilled',
+                    lines: [
+                        { vertical: 'partner', planVersionId: PLAN },
+                        { vertical: 'venue', planVersionId: PLAN }
+                    ]
+                }}
+            />
+        );
+        await waitFor(() =>
+            expect(screen.getAllByText('El plan cambió. Elegí su versión vigente.')).toHaveLength(2)
+        );
+        for (const select of screen.getAllByLabelText('Elegí un plan'))
+            expect(select).toHaveValue('');
+    });
+    it('keeps prefilled terms when the first customer is picked over an unusable one', async () => {
+        renderWithProviders(
+            <AgreementWizardScreen
+                initialDraft={{
+                    customer: { kind: 'NEW', email: 'not-an-email', name: 'Guest Name' },
+                    tradeName: 'Prefilled',
+                    items: ['Photos'],
+                    lines: [{ vertical: 'partner', planVersionId: VERSION }]
+                }}
+            />
+        );
+        expect(screen.getByLabelText('Buscá por correo o nombre')).toHaveValue('');
+        expect(screen.getByLabelText('Nombre comercial')).toHaveValue('Prefilled');
+        fireEvent.change(screen.getByLabelText('Buscá por correo o nombre'), {
+            target: { value: 'Client' }
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+        fireEvent.click(await screen.findByRole('button', { name: /Client/ }));
+        await screen.findByText('Cliente elegido: Client · client');
+        expect(screen.getByLabelText('Nombre comercial')).toHaveValue('Prefilled');
+        await next();
+        expect(await screen.findByLabelText('Elegí un plan')).toHaveValue(VERSION);
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'Siguiente' })).toBeEnabled()
+        );
+        await next();
+        expect(screen.getByLabelText('Beneficio 1')).toHaveValue('Photos');
+    });
+    it('does not inject Partner when a partial prefill has no lines', async () => {
+        renderWithProviders(
+            <AgreementWizardScreen
+                initialDraft={{
+                    customer: {
+                        kind: 'NEW',
+                        email: 'guest@example.com',
+                        name: 'Guest Name',
+                        customerAsked: true
+                    },
+                    tradeName: 'Prefilled'
+                }}
+            />
+        );
+        expect(screen.getByLabelText('Buscá por correo o nombre')).toHaveValue('guest@example.com');
+        await next();
+        expect(screen.queryByLabelText('Elegí un plan')).toBeNull();
+        expect(screen.getByRole('button', { name: /Agregar Partner/ })).toBeEnabled();
+        expect(writes()).toHaveLength(0);
+    });
     it('clears the prior customer terms with a visible notice', async () => {
         await review('CARD');
         for (let index = 0; index < 4; index++)
