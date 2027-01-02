@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@repo/i18n';
-import type { AdminCatalogPlan, PublishedPlanVersion } from '@repo/schemas';
+import type { AdminCatalogPlan } from '@repo/schemas';
 import { VerticalEnum } from '@repo/schemas';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -26,8 +26,8 @@ export function PlanCatalogScreen() {
         catalog.error && isApiError(catalog.error) && catalog.error.status === 403
             ? tr(`${root}errors.forbidden`)
             : tr(`${root}errors.load`);
-    const onPublished = (version: PublishedPlanVersion) => {
-        setSuccess(tr(`${root}published`, { id: version.id }));
+    const onPublished = (name: string) => {
+        setSuccess(tr(`${root}published`, { name }));
         setEditingPlanId(null);
     };
     const columns = [
@@ -160,7 +160,7 @@ function PlanRow({
     readonly onCancel: () => void;
     readonly onCyclePrice: () => void;
     readonly onCancelCyclePrice: () => void;
-    readonly onPublished: (version: PublishedPlanVersion) => void;
+    readonly onPublished: (name: string) => void;
     readonly tr: (key: string, values?: Record<string, string | number>) => string;
     readonly root: string;
 }) {
@@ -231,7 +231,7 @@ function PlanRow({
                         <PlanVersionForm
                             plan={plan}
                             onCancel={onCancel}
-                            onPublished={onPublished}
+                            onPublished={() => onPublished(plan.name)}
                         />
                     </td>
                 </tr>

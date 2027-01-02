@@ -14,9 +14,11 @@ import {
     useReactTable
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AiUsageBlockState } from '@/features/ai-usage/components/AiUsageBlockState';
+import { useEntityRefs } from '@/hooks/use-entity-refs';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
@@ -37,6 +39,12 @@ export interface AiConversationsTableProps {
 export function AiConversationsTable({ search, onPageChange }: AiConversationsTableProps) {
     const { t } = useTranslations();
     const { data, isLoading, isError } = useAiConversationsQuery(search);
+    const refs = useEntityRefs({
+        refs: (data?.items ?? []).map(({ entityType, entityId }) => ({
+            type: entityType,
+            id: entityId
+        }))
+    });
     const base = 'admin-pages.ai.conversations';
 
     const columns = useMemo(
@@ -54,7 +62,18 @@ export function AiConversationsTable({ search, onPageChange }: AiConversationsTa
             }),
             columnHelper.accessor('entityId', {
                 header: () => t('admin-pages.ai.conversations.table.colListing'),
-                cell: (info) => <span className="font-mono text-xs">{info.getValue()}</span>
+                cell: (info) => {
+                    if (refs.loadError) return <EntityRef loadError={refs.loadError} />;
+                    const entity = refs.refFor({
+                        type: info.row.original.entityType,
+                        id: info.getValue()
+                    });
+                    return entity ? (
+                        <EntityRef entity={entity} />
+                    ) : (
+                        <span>{t('admin-common.listStates.loading')}</span>
+                    );
+                }
             }),
             columnHelper.accessor('messageCount', {
                 header: () => t('admin-pages.ai.conversations.table.colMessages'),
@@ -73,7 +92,7 @@ export function AiConversationsTable({ search, onPageChange }: AiConversationsTa
                 )
             })
         ],
-        [t]
+        [t, refs]
     );
 
     const table = useReactTable({

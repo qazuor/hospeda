@@ -235,11 +235,14 @@ describe('listingLocationModel (HOS-1810)', () => {
             // Unique keys so the shared test DB cannot add foreign groups to the assertion.
             const cross = `cross-${crypto.randomUUID()}`;
             const excepted = `excepted-${crypto.randomUUID()}`;
-            await insertAccommodation(tx, {
+            const addressed = await insertAccommodation(tx, {
                 ownerId: owner.id,
                 destinationId: dest.id,
                 key: cross
             });
+            await tx.execute(
+                sql`UPDATE accommodations SET location = '{"street":"Mitre","number":"10"}'::jsonb WHERE id = ${addressed.id}`
+            );
             await insertAccommodation(tx, {
                 ownerId: other.id,
                 destinationId: dest.id,
@@ -266,6 +269,11 @@ describe('listingLocationModel (HOS-1810)', () => {
             const byKey = new Map(items.map((g) => [g.locationKey, g]));
             expect(byKey.get(cross)).toMatchObject({ ownerCount: 2, sameOwner: false });
             expect(byKey.get(cross)?.listings).toHaveLength(2);
+            expect(byKey.get(cross)?.listings).toContainEqual({
+                id: addressed.id,
+                ownerId: owner.id,
+                address: 'Mitre 10'
+            });
             expect(byKey.has(excepted)).toBe(false);
         });
     });

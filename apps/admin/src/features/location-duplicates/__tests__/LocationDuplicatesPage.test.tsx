@@ -44,7 +44,25 @@ vi.mock('../hooks', async () => {
                                   ownerCount: 2,
                                   sameOwner: false,
                                   listings: [
-                                      { id: 'aaaaaaaa-0000-4000-8000-000000000001', ownerId: 'o1' },
+                                      {
+                                          id: 'aaaaaaaa-0000-4000-8000-000000000001',
+                                          ownerId: 'o1',
+                                          address: 'Mitre 10',
+                                          target: {
+                                              type: 'accommodation',
+                                              id: 'a1',
+                                              status: 'ok',
+                                              name: 'Cabaña',
+                                              context: []
+                                          },
+                                          owner: {
+                                              type: 'user',
+                                              id: 'o1',
+                                              status: 'ok',
+                                              name: 'Ana',
+                                              context: [{ kind: 'text', value: 'ana@example.test' }]
+                                          }
+                                      },
                                       { id: 'bbbbbbbb-0000-4000-8000-000000000002', ownerId: 'o2' }
                                   ]
                               }
@@ -71,7 +89,10 @@ describe('buildLocationDuplicatesPath', () => {
 describe('LocationDuplicatesPage', () => {
     it('lists groups with the owner flag and an empty state for the other vertical', () => {
         render(<LocationDuplicatesPage />);
-        expect(screen.getByText('mitre|10|dest')).toBeInTheDocument();
+        expect(screen.getByText('Mitre 10')).toBeInTheDocument();
+        expect(screen.getByText('Cabaña')).toBeInTheDocument();
+        expect(screen.getByText('Ana')).toBeInTheDocument();
+        expect(screen.queryByText('mitre|10|dest')).not.toBeInTheDocument();
         expect(
             screen.getByText('admin-pages.locationDuplicates.differentOwners')
         ).toBeInTheDocument();

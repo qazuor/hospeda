@@ -106,6 +106,7 @@ describe('TEST:B13b:3 AC:B13b:3 the action 20 editor creates an addon, a version
             versions: [
                 {
                     id: created.version.id,
+                    createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
                     addonId: created.addon.id,
                     validity: 'WHILE_SUBSCRIPTION_ALIVE',
                     validityDays: null,

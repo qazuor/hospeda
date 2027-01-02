@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
+import { formatShortDate } from '@/lib/format-helpers';
 import { AddonProductRetirement } from './AddonProductRetirement';
 import { AddonVersionForm } from './AddonVersionForm';
 import { CreateAddonDialog } from './CreateAddonDialog';
@@ -12,11 +13,12 @@ import { addonCatalogErrorMessage } from './lib/addon-catalog-error';
 /** Lists the action 20 catalog and composes creation and publication in one screen. */
 export function AddonCatalogScreen() {
     const { t } = useTranslations();
-    const tr = (key: string) => t(`admin-billing.addonCatalogEditor.${key}` as TranslationKey);
+    const tr = (key: string, values?: Record<string, string>) =>
+        t(`admin-billing.addonCatalogEditor.${key}` as TranslationKey, values);
     const catalog = useAddonCatalog();
     const [createOpen, setCreateOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
-    const [success, setSuccess] = useState(false);
+    const [success, setSuccess] = useState<string>();
     return (
         <section
             data-testid="addon-catalog-screen"
@@ -27,7 +29,7 @@ export function AddonCatalogScreen() {
                 data-testid="addon-catalog-create"
                 type="button"
                 onClick={() => {
-                    setSuccess(false);
+                    setSuccess(undefined);
                     setCreateOpen(true);
                 }}
             >
@@ -38,7 +40,7 @@ export function AddonCatalogScreen() {
                     data-testid="addon-version-published"
                     role="status"
                 >
-                    {tr('published')}
+                    {tr('published', { name: success })}
                 </p>
             ) : null}
             {catalog.isLoading ? <p role="status">{tr('loading')}</p> : null}
@@ -71,7 +73,7 @@ export function AddonCatalogScreen() {
                                 type="button"
                                 variant="outline"
                                 onClick={() => {
-                                    setSuccess(false);
+                                    setSuccess(undefined);
                                     setEditingId(addon.id);
                                 }}
                             >
@@ -81,8 +83,13 @@ export function AddonCatalogScreen() {
                     </div>
                     {addon.product ? (
                         <p className="text-sm">
-                            {tr('currentVersion')}: {addon.product.versionId} · {tr('priceDisplay')}
-                            :{' '}
+                            {tr('currentVersion')}:{' '}
+                            {formatShortDate({
+                                date: addon.versions.find(
+                                    (version) => version.id === addon.product?.versionId
+                                )?.createdAt
+                            })}{' '}
+                            · {tr('priceDisplay')}:{' '}
                             {formatCurrency({
                                 value: addon.product.price / 100,
                                 locale: 'es-AR',
@@ -101,7 +108,7 @@ export function AddonCatalogScreen() {
                             onCancel={() => setEditingId(null)}
                             onPublished={() => {
                                 setEditingId(null);
-                                setSuccess(true);
+                                setSuccess(addon.name);
                             }}
                         />
                     ) : null}
@@ -110,7 +117,7 @@ export function AddonCatalogScreen() {
             <CreateAddonDialog
                 open={createOpen}
                 onOpenChange={setCreateOpen}
-                onCreated={() => setSuccess(true)}
+                onCreated={setSuccess}
             />
         </section>
     );

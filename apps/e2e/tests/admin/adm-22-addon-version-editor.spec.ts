@@ -232,7 +232,9 @@ test.describe('TEST:B13b:3 AC:B13b:3 AC:B13b:4 the action 20 editor @p0 @admin @
             copy.anchoredNote
         );
         await review.getByTestId('addon-version-publish').click();
-        await expect(page.getByTestId('addon-version-published')).toHaveText(copy.published);
+        await expect(page.getByTestId('addon-version-published')).toHaveText(
+            copy.published.replace('{name}', name)
+        );
         const [after] = await execSQL<{
             current_version_id: string;
             purchased_version_id: string;

@@ -11,6 +11,7 @@ import type { AppBindings } from '../../src/types.js';
 const mocks = vi.hoisted(() => ({
     grantException: vi.fn(),
     revokeException: vi.fn(),
+    resolveRefs: vi.fn(),
     listDuplicateGroups: vi.fn(),
     actor: {
         value: {
@@ -39,7 +40,8 @@ vi.mock('@repo/service-core', async () => {
     return {
         ...actual,
         grantLocationException: mocks.grantException,
-        revokeLocationException: mocks.revokeException
+        revokeLocationException: mocks.revokeException,
+        resolveEntityRefs: mocks.resolveRefs
     };
 });
 vi.mock('../../src/lib/location-exception-notifications.js', () => ({
@@ -207,11 +209,25 @@ describe('venue one-address admin routes', () => {
             ],
             total: 1
         });
+        mocks.resolveRefs.mockResolvedValue({
+            refFor: ({ type, id }: { type: string; id: string }) => ({
+                type,
+                id,
+                status: 'ok',
+                name: `${type} ${id.slice(0, 1)}`,
+                context: []
+            })
+        });
         const res = await app.request('/location-duplicates?page=2&pageSize=5');
         expect(res.status).toBe(200);
         const body = await res.json();
         expect(body.data).toMatchObject({ total: 1, page: 2, pageSize: 5 });
         expect(body.data.items[0].sameOwner).toBe(false);
+        expect(mocks.resolveRefs).toHaveBeenCalledOnce();
+        expect(body.data.items[0].listings[1]).toMatchObject({
+            target: { type: 'venue', name: 'venue c', status: 'ok' },
+            owner: { type: 'user', status: 'ok' }
+        });
         expect(mocks.listDuplicateGroups).toHaveBeenCalledWith({
             vertical: 'venue',
             page: 2,

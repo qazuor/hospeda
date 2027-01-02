@@ -1,5 +1,6 @@
-import { PermissionEnum } from '@repo/schemas';
+import { type EntityRef, PermissionEnum } from '@repo/schemas';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatShortDate } from '@/lib/format-helpers';
 import { Route } from '@/routes/_authed/pendientes/resenas';
@@ -23,6 +24,15 @@ vi.mock('@/lib/api/client', async (original) => ({
 }));
 vi.mock('@tanstack/react-router', async (original) => ({
     ...(await original<typeof import('@tanstack/react-router')>()),
+    Link: ({
+        to,
+        params,
+        children
+    }: {
+        to: string;
+        params: { id: string };
+        children: ReactNode;
+    }) => <a href={to.replace('$id', params.id)}>{children}</a>,
     createFileRoute: () => (options: object) => ({
         options,
         useSearch: () => mocks.search,
@@ -53,6 +63,24 @@ const second = {
     createdAt: '2026-03-14T12:00:00Z',
     content: 'Respuesta anterior'
 };
+const targetTypes = {
+    accommodations: 'accommodation',
+    venues: 'venue',
+    experiences: 'experience'
+} as const;
+const targetOf = ({
+    type,
+    reply
+}: {
+    type: EntityRef['type'];
+    reply: typeof first;
+}): EntityRef => ({
+    type,
+    id: type === 'accommodation' ? reply.accommodationId : reply.listingId,
+    status: 'ok',
+    name: `Ficha ${reply.id}`,
+    context: []
+});
 const list = (items: readonly (typeof first)[]) => ({
     data: {
         data: { items, pagination: { page: 1, pageSize: 20, total: items.length, totalPages: 1 } }
@@ -106,21 +134,27 @@ describe('pending owner replies', () => {
             'alojamientos',
             PermissionEnum.ACCOMMODATION_REVIEW_MODERATE,
             PermissionEnum.ACCOMMODATION_VIEW_ALL,
+            'accommodation',
             '/catalogo/alojamientos/acc-'
         ],
         [
             'locales',
             PermissionEnum.VENUE_MODERATE_REVIEW,
             PermissionEnum.VENUE_VIEW_ALL,
+            'venue',
             '/catalogo/comer-y-salir/listing-'
         ],
         [
             'experiencias',
             PermissionEnum.EXPERIENCE_MODERATE_REVIEW,
             PermissionEnum.EXPERIENCE_VIEW_ALL,
+            'experience',
             '/catalogo/experiencias/listing-'
         ]
-    ] as const)('links each %s reply to its own detail page', async (tipo, moderate, view, hrefPrefix) => {
+    ] as const)('names the listing of each %s reply and links to it', async (tipo, moderate, view, type, hrefPrefix) => {
+        mocks.request.mockResolvedValue(
+            list([first, second].map((reply) => ({ ...reply, target: targetOf({ type, reply }) })))
+        );
         mocks.search = validateSearch({ vista: 'respuestas', tipo });
         mocks.permissions.push(moderate, view);
         mount();
@@ -128,21 +162,27 @@ describe('pending owner replies', () => {
         const rows = await screen.findAllByRole('listitem');
         expect(rows).toHaveLength(2);
         for (const [index, row] of rows.entries()) {
-            expect(
-                within(row).getByRole('link', { name: 'admin-pages.reviewQueue.target' })
-            ).toHaveAttribute('href', `${hrefPrefix}${index + 1}`);
+            expect(within(row).getByRole('link', { name: `Ficha ${index + 1}` })).toHaveAttribute(
+                'href',
+                `${hrefPrefix}${index + 1}`
+            );
         }
     });
 
     it.each(
         cases
-    )('displays each %s reply date without linking when target view is denied', async (tipo, _segment, moderate) => {
+    )('displays each %s reply date without linking when target view is denied', async (tipo, segment, moderate) => {
+        const type = targetTypes[segment];
+        mocks.request.mockResolvedValue(
+            list([first, second].map((reply) => ({ ...reply, target: targetOf({ type, reply }) })))
+        );
         mocks.search = validateSearch({ vista: 'respuestas', tipo });
         mocks.permissions.push(moderate);
         mount();
 
         await screen.findByText(first.content);
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        expect(screen.getByText('Ficha 1')).toBeInTheDocument();
         for (const reply of [first, second]) {
             expect(screen.getByText(formatShortDate({ date: reply.createdAt }))).toHaveAttribute(
                 'datetime',

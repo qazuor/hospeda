@@ -60,6 +60,7 @@ export const CreateAddonProductRequestSchema = z
 /** One version with its grants and count of live purchases. */
 export const AdminAddonVersionSchema = z.strictObject({
     id: Id,
+    createdAt: z.iso.datetime().optional(),
     addonId: Id,
     validity: Validity,
     validityDays: z.int().positive().nullable(),

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 import { EntityCommentIdSchema } from '../../common/id.schema.js';
 import { PaginationResultSchema } from '../../common/pagination.schema.js';
 import { EntityTypeEnumSchema, ModerationStatusEnumSchema } from '../../enums/index.js';
@@ -81,7 +82,8 @@ export type EntityCommentPublicListResponse = z.infer<typeof EntityCommentPublic
  * moderation/restore responses.
  */
 export const EntityCommentAdminItemSchema = EntityCommentSchema.extend({
-    authorName: z.string()
+    authorName: z.string(),
+    target: EntityRefSchema.optional()
 });
 export type EntityCommentAdminItem = z.infer<typeof EntityCommentAdminItemSchema>;
 

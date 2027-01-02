@@ -42,7 +42,11 @@ export interface ListingLocationState {
 /** One group of listings sharing a place key (the admin report). */
 export interface LocationDuplicateGroup {
     readonly locationKey: string;
-    readonly listings: readonly { readonly id: string; readonly ownerId: string }[];
+    readonly listings: readonly {
+        readonly id: string;
+        readonly ownerId: string;
+        readonly address: string | null;
+    }[];
     readonly ownerCount: number;
     /** `true` when every listing of the group belongs to the same owner. */
     readonly sameOwner: boolean;
@@ -212,7 +216,9 @@ export const listingLocationModel = {
         const groups = await db.execute(
             sql`SELECT location_key,
                        count(DISTINCT owner_id)::int AS owner_count,
-                       json_agg(json_build_object('id', id, 'ownerId', owner_id) ORDER BY created_at) AS listings,
+                       json_agg(json_build_object('id', id, 'ownerId', owner_id, 'address',
+                           nullif(concat_ws(' ', nullif(location->>'street', ''), nullif(location->>'number', '')), '')
+                       ) ORDER BY created_at) AS listings,
                        count(*) OVER () AS total_groups
                 ${duplicateGroupSource(args.vertical)}
                 ORDER BY location_key
@@ -221,7 +227,7 @@ export const listingLocationModel = {
         const rows = rowsOf<{
             location_key: string;
             owner_count: number;
-            listings: { id: string; ownerId: string }[];
+            listings: LocationDuplicateGroup['listings'];
             total_groups: number | string;
         }>(groups);
         return {

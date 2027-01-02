@@ -97,8 +97,9 @@ describe('TEST:1704:16 PlanVersionPublish', () => {
         expect(prices).toHaveTextContent(/Anual.*350\.000,00.*Sin precio/);
         fireEvent.click(screen.getByRole('button', { name: es.planCatalogEditor.review.confirm }));
         expect(await screen.findByRole('status')).toHaveTextContent(
-            es.planCatalogEditor.published.replace('{id}', published.id)
+            es.planCatalogEditor.published.replace('{name}', plan.name)
         );
+        expect(screen.queryByText(new RegExp(published.id))).not.toBeInTheDocument();
         expect(fetchApi.mock.calls[1][0]).toEqual({
             path: `/api/v1/admin/plan-catalog/plans/${plan.planId}/versions/preview`,
             method: 'POST',
