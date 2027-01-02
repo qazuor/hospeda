@@ -20,15 +20,15 @@ export function cycleLabel(args: { readonly cycle: string; readonly t: Translate
     return isMissingTranslation({ key, value: translated }) ? args.cycle : translated;
 }
 
-/** Derives the reviewed path from the catalog direction and billing cycles. */
+/**
+ * What the confirmation says about when the change applies. The server decides it (`timing`); the
+ * panel never works it out from the direction or the cycle (HOS-55, AC-14.15).
+ */
 export function resolvePlanChangePreview(args: {
-    readonly direction: 'UP' | 'DOWN' | 'CYCLE' | 'NONE';
-    readonly currentCycle: string | null;
-    readonly targetCycle: string;
+    readonly timing: 'IMMEDIATE' | 'PERIOD_END' | null;
     readonly nextChargeAt: string | null;
 }): { readonly mode: 'AT_CYCLE_END' | 'NEEDS_CHECKOUT'; readonly date: string | null } {
-    if (args.direction === 'DOWN' && args.currentCycle === args.targetCycle) {
-        return { mode: 'AT_CYCLE_END', date: args.nextChargeAt };
-    }
-    return { mode: 'NEEDS_CHECKOUT', date: null };
+    return args.timing === 'PERIOD_END'
+        ? { mode: 'AT_CYCLE_END', date: args.nextChargeAt }
+        : { mode: 'NEEDS_CHECKOUT', date: null };
 }

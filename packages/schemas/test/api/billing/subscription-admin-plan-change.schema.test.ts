@@ -23,7 +23,8 @@ describe('AC:B8b:22 administrative plan change request', () => {
                     amountMinor: 10000,
                     currency: 'ARS',
                     current: true,
-                    direction: 'NONE'
+                    direction: 'NONE',
+                    timing: null
                 }
             ]
         };
@@ -32,6 +33,14 @@ describe('AC:B8b:22 administrative plan change request', () => {
             AdminSubscriptionPlanChangeOptionsResponseSchema.safeParse({
                 ...base,
                 options: [{ ...base.options[0], direction: 'SIDEWAYS' }]
+            }).success
+        ).toBe(false);
+        // The panel never works the timing out itself (HOS-55): the server has to say it.
+        const { timing: _timing, ...withoutTiming } = base.options[0] ?? {};
+        expect(
+            AdminSubscriptionPlanChangeOptionsResponseSchema.safeParse({
+                ...base,
+                options: [withoutTiming]
             }).success
         ).toBe(false);
     });
@@ -43,6 +52,14 @@ describe('AC:B8b:22 administrative plan change request', () => {
 
     it('accepts an explicit confirmation', () => {
         expect(AdminSubscriptionPlanChangeRequestSchema.safeParse(body).success).toBe(true);
+    });
+
+    it('accepts what stays published, by limit key, also empty', () => {
+        for (const keepSelection of [{}, { max_accommodations: [] }])
+            expect(
+                AdminSubscriptionPlanChangeRequestSchema.safeParse({ ...body, keepSelection })
+                    .success
+            ).toBe(true);
     });
 
     it.each([

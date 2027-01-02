@@ -33,7 +33,11 @@ import {
     adminSubscriptionPausePreviewRoute
 } from './pause';
 import { adminSubscriptionPaymentsRoute } from './payments';
-import { adminPlanChangeOptionsRoute, adminPlanChangeRoute } from './plan-change';
+import {
+    adminPlanChangeOptionsRoute,
+    adminPlanChangePreviewRoute,
+    adminPlanChangeRoute
+} from './plan-change';
 import {
     adminRevokeSubscriptionRoute,
     adminSubscriptionRevocationPreviewRoute
@@ -90,6 +94,7 @@ router.route('/', adminPauseSubscriptionRoute);
 router.route('/', adminResumeSubscriptionRoute);
 router.route('/', adminPlanChangeRoute);
 router.route('/', adminPlanChangeOptionsRoute);
+router.route('/', adminPlanChangePreviewRoute);
 router.route('/', adminListManualPaymentsRoute);
 router.route('/', adminManualPaymentRegistrationPreviewRoute);
 router.route('/', adminRegisterManualPaymentRoute);

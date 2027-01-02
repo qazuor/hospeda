@@ -169,7 +169,8 @@ describe('ACC_10 plan change options and enriched inspection', () => {
                 amountMinor: 10000,
                 cycle: 'monthly',
                 current: true,
-                direction: 'NONE'
+                direction: 'NONE',
+                timing: null
             })
         );
         expect(data.options).toContainEqual(
@@ -180,7 +181,8 @@ describe('ACC_10 plan change options and enriched inspection', () => {
                 amountMinor: 20000,
                 cycle: 'monthly',
                 current: false,
-                direction: expect.stringMatching(/^(UP|DOWN)$/)
+                direction: expect.stringMatching(/^(UP|DOWN)$/),
+                timing: expect.stringMatching(/^(IMMEDIATE|PERIOD_END)$/)
             })
         );
         expect(data.nextChargeAt).toBe(NEXT_CHARGE_AT.toISOString());

@@ -6,13 +6,23 @@ import {
     AdminSubscriptionPlanChangeResponseSchema,
     PermissionEnum,
     PublicPlanCatalogVerticalSchema,
-    ServiceErrorCode
+    ServiceErrorCode,
+    SubscriptionPlanChangePreviewQuerySchema,
+    SubscriptionPlanChangePreviewResponseSchema
 } from '@repo/schemas';
-import { requestPlanChange } from '@repo/service-core';
+import {
+    entityNotFoundError,
+    previewPlanChange,
+    readPlanChangeOrigin,
+    requestPlanChange,
+    resolvePlanChangeTiming
+} from '@repo/service-core';
 import { createPlanCatalogInverse } from '@repo/verticals';
 import { getActorFromContext } from '../../../utils/actor';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
+import { getClock } from '../../../utils/clock';
 import { env } from '../../../utils/env';
+import { getListingAccessPorts } from '../../../utils/listing-access/ports';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
 import { readSellablePlanCatalog } from '../../plan-catalog/public/read-sellable-catalog';
@@ -35,6 +45,41 @@ function partnerPlanChangeUnsupported(ctx: Parameters<typeof createErrorResponse
     );
 }
 
+/**
+ * The subscription an administrative read is about, or the answer that refuses it: it does not
+ * exist, it is the administrator's own, or it is a Partner's.
+ */
+async function readAdminSubject(
+    ctx: Parameters<typeof createErrorResponse>[1],
+    { subscriptionId, actorId }: { readonly subscriptionId: string; readonly actorId: string }
+) {
+    const found = await readSubscription(subscriptionId);
+    if (!found)
+        return createErrorResponse(
+            {
+                code: ServiceErrorCode.NOT_FOUND,
+                message: 'Subscription not found',
+                reason: 'SUBSCRIPTION_NOT_FOUND',
+                details: { reason: 'SUBSCRIPTION_NOT_FOUND' }
+            },
+            ctx,
+            404
+        );
+    if (found.subjectId?.toLowerCase() === actorId.toLowerCase())
+        return createErrorResponse(
+            {
+                code: ServiceErrorCode.FORBIDDEN,
+                message: 'Administrative action forbidden',
+                reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN',
+                details: { reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN' }
+            },
+            ctx,
+            403
+        );
+    if (found.row.vertical === 'partner') return partnerPlanChangeUnsupported(ctx);
+    return { found };
+}
+
 /** Read sellable choices under the same permission and subject guard as ACC_10. */
 export const adminPlanChangeOptionsRoute = createAdminRoute({
     method: 'get',
@@ -48,59 +93,54 @@ export const adminPlanChangeOptionsRoute = createAdminRoute({
     handler: async (ctx, params) => {
         const actor = getActorFromContext(ctx);
         const subscriptionId = params.subscriptionId as string;
-        const found = await readSubscription(subscriptionId);
-        if (!found)
-            return createErrorResponse(
-                {
-                    code: ServiceErrorCode.NOT_FOUND,
-                    message: 'Subscription not found',
-                    reason: 'SUBSCRIPTION_NOT_FOUND',
-                    details: { reason: 'SUBSCRIPTION_NOT_FOUND' }
-                },
-                ctx,
-                404
-            );
-        if (found.subjectId?.toLowerCase() === actor.id.toLowerCase())
-            return createErrorResponse(
-                {
-                    code: ServiceErrorCode.FORBIDDEN,
-                    message: 'Administrative action forbidden',
-                    reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN',
-                    details: { reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN' }
-                },
-                ctx,
-                403
-            );
-        if (found.row.vertical === 'partner') return partnerPlanChangeUnsupported(ctx);
+        const read = await readAdminSubject(ctx, { subscriptionId, actorId: actor.id });
+        if (read instanceof Response) return read;
+        const { found } = read;
         const vertical = PublicPlanCatalogVerticalSchema.parse(found.row.vertical);
         const catalog = await readSellablePlanCatalog({ vertical });
         const inverse = createPlanCatalogInverse({ reader: planCatalogModel });
+        const currentCycle = found.currentPlan?.cycle ?? null;
+        // The family the change starts from, read as the change itself reads it (HOS-55).
+        const fromFamily = found.subjectId
+            ? (await readPlanChangeOrigin({ subscriptionId, userId: found.subjectId })).family
+            : null;
         const offeredOptions = await Promise.all(
             catalog.plans.flatMap((plan) =>
-                plan.billingOptions.map(async (option) => ({
-                    billingOptionId: option.id,
-                    planId: plan.planId,
-                    planName: plan.name,
-                    planSlug: plan.slug,
-                    planVersionId: plan.planVersionId,
-                    cycle: option.cycle,
-                    amountMinor: option.amount,
-                    currency: option.currency,
-                    current: option.id === found.row.billingOptionId,
-                    direction:
-                        option.id === found.row.billingOptionId
+                plan.billingOptions.map(async (option) => {
+                    const direction =
+                        option.id === found.row.billingOptionId || !found.row.planVersionId
                             ? ('NONE' as const)
-                            : found.row.planVersionId
-                              ? plan.planVersionId === found.row.planVersionId
-                                  ? ('CYCLE' as const)
-                                  : (
-                                        await inverse.changeDirection({
-                                            fromPlanVersionId: found.row.planVersionId,
-                                            toPlanVersionId: plan.planVersionId
-                                        })
-                                    ).direction
-                              : ('NONE' as const)
-                }))
+                            : plan.planVersionId === found.row.planVersionId
+                              ? ('CYCLE' as const)
+                              : (
+                                    await inverse.changeDirection({
+                                        fromPlanVersionId: found.row.planVersionId,
+                                        toPlanVersionId: plan.planVersionId
+                                    })
+                                ).direction;
+                    return {
+                        billingOptionId: option.id,
+                        planId: plan.planId,
+                        planName: plan.name,
+                        planSlug: plan.slug,
+                        planVersionId: plan.planVersionId,
+                        cycle: option.cycle,
+                        amountMinor: option.amount,
+                        currency: option.currency,
+                        current: option.id === found.row.billingOptionId,
+                        direction,
+                        timing:
+                            direction === 'NONE'
+                                ? null
+                                : resolvePlanChangeTiming({
+                                      direction,
+                                      crossesCycle:
+                                          direction === 'DOWN' && currentCycle !== option.cycle,
+                                      fromFamily,
+                                      toFamily: plan.family ?? null
+                                  })
+                    };
+                })
             )
         );
         auditLog({
@@ -114,15 +154,63 @@ export const adminPlanChangeOptionsRoute = createAdminRoute({
             subscriptionId,
             vertical,
             nextChargeAt: found.row.nextChargeAt?.toISOString() ?? null,
-            currentCycle: found.currentPlan?.cycle ?? null,
+            currentCycle,
             options:
                 found.currentBillingOption && !offeredOptions.some((option) => option.current)
                     ? [
-                          { ...found.currentBillingOption, direction: 'NONE' as const },
+                          {
+                              ...found.currentBillingOption,
+                              direction: 'NONE' as const,
+                              timing: null
+                          },
                           ...offeredOptions
                       ]
                     : offeredOptions
         };
+    }
+});
+
+/** What the change would leave over, with the lists the change itself validates (HOS-55). */
+export const adminPlanChangePreviewRoute = createAdminRoute({
+    method: 'get',
+    path: '/{subscriptionId}/plan-change-preview',
+    summary: 'Preview a customer subscription plan change (ACC:10)',
+    description: 'Reads what a plan change leaves to choose, without applying it.',
+    tags: ['Billing subscriptions', 'Admin'],
+    requiredPermissions: [PermissionEnum.BILLING_CHANGE_SUBSCRIPTION_PLAN],
+    requestParams: AdminSubscriptionPlanChangeParamsSchema.shape,
+    requestQuery: SubscriptionPlanChangePreviewQuerySchema.shape,
+    responseSchema: SubscriptionPlanChangePreviewResponseSchema,
+    handler: async (ctx, params, _body, query) => {
+        const actor = getActorFromContext(ctx);
+        const subscriptionId = params.subscriptionId as string;
+        const read = await readAdminSubject(ctx, { subscriptionId, actorId: actor.id });
+        if (read instanceof Response) return read;
+        const { subjectId } = read.found;
+        if (!subjectId) throw entityNotFoundError({ entityName: 'Subscription' });
+        const { billingOptionId } = SubscriptionPlanChangePreviewQuerySchema.parse(query);
+        const preview = await previewPlanChange(
+            { userId: subjectId, subscriptionId, billingOptionId },
+            {
+                clock: getClock().clock,
+                changeDirection: createPlanCatalogInverse({ reader: planCatalogModel })
+                    .changeDirection,
+                limitAfterPlanChange: getListingAccessPorts().limitAfterPlanChange
+            }
+        );
+        auditLog({
+            auditEvent: AuditEventType.BILLING_READ,
+            actorId: actor.id,
+            resourceType: 'subscription',
+            resourceId: subscriptionId,
+            metadata: { subjectId }
+        });
+        if (preview.outcome === 'SUCCESSION')
+            return { ...preview, firstChargeAt: preview.firstChargeAt.toISOString() };
+        if (preview.outcome === 'DOWNGRADE')
+            return { ...preview, effectiveAt: preview.effectiveAt.toISOString() };
+        const { availableFrom, ...rest } = preview;
+        return availableFrom ? { ...rest, availableFrom: availableFrom.toISOString() } : rest;
     }
 });
 
@@ -164,6 +252,7 @@ export const adminPlanChangeRoute = createAdminRoute({
                     actor: { id: found.subjectId },
                     subscriptionId,
                     billingOptionId: input.billingOptionId,
+                    keepSelection: input.keepSelection,
                     returnUrl: env.HOSPEDA_SITE_URL
                 },
                 await buildPlanChangePorts()

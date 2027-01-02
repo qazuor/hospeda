@@ -114,8 +114,6 @@
         "apps/admin/src/features/billing-plan-catalog/components/__tests__/PlanVersionPublish.test.tsx",
         "apps/admin/src/features/billing-plan-catalog/components/__tests__/PlanVersionReview.test.tsx",
         "apps/admin/src/features/billing-plan-catalog/lib/__tests__/plan-version-draft.test.ts",
-        "apps/admin/src/features/billing-plan-change/__tests__/billing-plan-change.test.tsx",
-        "apps/admin/src/features/billing-plan-change/__tests__/plan-change-preview.test.ts",
         "apps/admin/src/features/billing-plan-migration/components/__tests__/PlanMigrationIncrease.test.tsx",
         "apps/admin/src/features/billing-plan-migration/components/__tests__/PlanMigrationReads.test.tsx",
         "apps/admin/src/features/billing-plan-migration/components/__tests__/PlanMigrationScreen.test.tsx",
