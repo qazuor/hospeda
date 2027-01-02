@@ -63,6 +63,8 @@ function AnnouncementsListPage() {
 
     const items: AnnouncementsValue = query.data?.row?.value ?? [];
 
+    const deletingItem = items.find((item) => item.id === idToDelete);
+
     const handleDelete = (id: string): void => {
         setIdToDelete(id);
     };
@@ -166,6 +168,7 @@ function AnnouncementsListPage() {
             </Card>
 
             <DeleteConfirmDialog
+                subject={deletingItem ? { name: pickPreviewText(deletingItem) } : 'none'}
                 open={idToDelete != null}
                 onOpenChange={(open) => {
                     if (!open) setIdToDelete(null);

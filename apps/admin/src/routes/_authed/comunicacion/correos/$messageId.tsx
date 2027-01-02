@@ -107,7 +107,10 @@ function DirectEmailDetailPage() {
 
                     {data.recipientsPaged ? (
                         <>
-                            <GroupSendProgress messageId={messageId} />
+                            <GroupSendProgress
+                                messageId={messageId}
+                                subjectLine={data.subject}
+                            />
                             <GroupRecipientsTable
                                 messageId={messageId}
                                 search={search}

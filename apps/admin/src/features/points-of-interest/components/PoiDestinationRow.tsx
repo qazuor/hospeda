@@ -173,6 +173,7 @@ export function PoiDestinationRow({ pointOfInterestId, item }: PoiDestinationRow
             </div>
 
             <DeleteConfirmDialog
+                subject={{ name: item.destinationName, shownInDescription: true }}
                 open={removeConfirmOpen}
                 onOpenChange={setRemoveConfirmOpen}
                 title={t('admin-pages.poiDestinations.confirmRemove.title')}

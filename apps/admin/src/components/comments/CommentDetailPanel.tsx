@@ -244,6 +244,9 @@ export function CommentDetailPanel({ comment }: CommentDetailPanelProps) {
 
             {/* Hard-delete confirmation dialog */}
             <DeleteConfirmDialog
+                subject={{
+                    name: `«${comment.content.slice(0, 80)}» · ${comment.authorName}`
+                }}
                 open={hardDeleteOpen}
                 onOpenChange={setHardDeleteOpen}
                 title={t('comments.detail.hardDeleteTitle' as TranslationKey)}

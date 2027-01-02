@@ -485,8 +485,8 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
                 />
             )}
 
-            {/* Cancel-send confirmation dialog */}
             <DeleteConfirmDialog
+                subject={campaign ? { name: campaign.title } : 'none'}
                 open={cancelSendDialogOpen}
                 onOpenChange={setCancelSendDialogOpen}
                 title={t('admin-newsletter.campaigns.cancelSend')}

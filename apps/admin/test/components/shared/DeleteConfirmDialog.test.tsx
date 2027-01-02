@@ -32,6 +32,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 
 const defaultProps = {
+    subject: 'none' as const,
     open: true,
     onOpenChange: vi.fn(),
     title: 'Delete image?',
@@ -100,6 +101,7 @@ describe('DeleteConfirmDialog', () => {
     it('renders nothing when closed', () => {
         render(
             <DeleteConfirmDialog
+                subject="none"
                 open={false}
                 onOpenChange={vi.fn()}
                 title="Eliminar código QR"
@@ -116,6 +118,7 @@ describe('DeleteConfirmDialog', () => {
     it('renders the title, description, and button labels from props when open', () => {
         render(
             <DeleteConfirmDialog
+                subject="none"
                 open={true}
                 onOpenChange={vi.fn()}
                 title="Eliminar anuncio"
@@ -141,6 +144,7 @@ describe('DeleteConfirmDialog', () => {
 
         render(
             <DeleteConfirmDialog
+                subject="none"
                 open={true}
                 onOpenChange={onOpenChange}
                 title="Cancelar envío"
@@ -168,6 +172,7 @@ describe('DeleteConfirmDialog', () => {
 
         render(
             <DeleteConfirmDialog
+                subject="none"
                 open={true}
                 onOpenChange={onOpenChange}
                 title="Eliminar código QR"
@@ -191,6 +196,7 @@ describe('DeleteConfirmDialog', () => {
         // whatever description/labels it is re-rendered with for a new target.
         const { rerender } = render(
             <DeleteConfirmDialog
+                subject="none"
                 open={true}
                 onOpenChange={vi.fn()}
                 title="Eliminar código QR"
@@ -205,6 +211,7 @@ describe('DeleteConfirmDialog', () => {
 
         rerender(
             <DeleteConfirmDialog
+                subject="none"
                 open={true}
                 onOpenChange={vi.fn()}
                 title="Eliminar código QR"

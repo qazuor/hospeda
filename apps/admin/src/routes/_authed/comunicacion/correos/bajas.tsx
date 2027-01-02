@@ -281,6 +281,7 @@ function DirectEmailSuppressionsPage() {
             </div>
 
             <DeleteConfirmDialog
+                subject={{ name: pendingRemove?.email ?? '', shownInDescription: true }}
                 open={pendingRemove !== null}
                 onOpenChange={(open) => {
                     if (!open) setPendingRemove(null);
