@@ -66,6 +66,7 @@ Despublicar una publicación desde {{link:list:accommodation|Mis alojamientos}},
 ## Qué esperar
 
 - Al despublicar, la publicación vuelve a borrador y deja de verse en el sitio.
+- En locales y experiencias, las reservas pedidas o confirmadas no se cancelan: seguís viéndolas y respondiéndolas desde «Reservas».
 - Podés despublicar o pausar aunque no tengas un plan vigente. Volver a publicar sí lo pide.
 - Volver a publicar exige cumplir {{article:publish-requirements|los requisitos}} otra vez.
 - Los destaques recurrentes se siguen cobrando hasta que los des de baja en {{link:addons|Complementos}}.

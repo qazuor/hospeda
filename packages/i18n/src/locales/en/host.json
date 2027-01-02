@@ -568,7 +568,7 @@
             },
             "location": {
                 "searchOnMap": "Search on the map",
-                "searchHint": "This field only moves the map to find the spot. What you type here is not saved. The address that gets saved is the one above.",
+                "searchHint": "Use it to find the spot on the map. Choosing a result fills in the street and number; the text you type here is not saved.",
                 "searchPlaceholder": "Av. Belgrano 123, Concepción del Uruguay",
                 "useMyLocation": "Use my current location",
                 "mapSubtitle": "Location on the map",

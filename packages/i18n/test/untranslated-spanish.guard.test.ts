@@ -90,9 +90,7 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     'Reservas de {{name}}': ['pt'],
     'Motivo: {{note}}': ['pt'],
     'Repetir semanalmente': ['pt'],
-    'Pedir lugar': ['pt'],
     'Enviar pedido': ['pt'],
-    'Pedir lugar: {{date}}': ['pt'],
     'Ver reservas': ['pt'],
     Turistas: ['pt'],
     // HOS-2772 signup summary category: «turista» is the same word in Brazilian Portuguese.

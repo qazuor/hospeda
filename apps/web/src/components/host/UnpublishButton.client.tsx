@@ -70,6 +70,8 @@ export interface UnpublishButtonProps {
      * counted any.
      */
     readonly recurringNote?: string;
+    /** What happens to live reservations; venues and experiences only, already-translated. */
+    readonly reservationsNote?: string;
     readonly recurringAddonNames?: readonly string[];
     readonly withdrawHref?: string;
     readonly withdrawLabel?: string;
@@ -113,6 +115,7 @@ export function UnpublishButton({
     errorText,
     trialNote,
     recurringNote,
+    reservationsNote,
     recurringAddonNames,
     withdrawHref,
     withdrawLabel,
@@ -204,6 +207,14 @@ export function UnpublishButton({
                 >
                     {confirmText}
                 </span>
+                {reservationsNote && (
+                    <span
+                        className={styles.note}
+                        data-testid="unpublish-reservations-note"
+                    >
+                        {reservationsNote}
+                    </span>
+                )}
                 {trialNote && (
                     <span
                         className={styles.note}

@@ -69,7 +69,7 @@
         "booking": {
             "title": "Reservas e temporada",
             "accepts": "Receber reservas",
-            "acceptsHint": "A página mostra «Pedir lugar». Cada pedido é uma solicitação sem pagamento que você confirma ou recusa.",
+            "acceptsHint": "A página mostra «Solicitar vaga». Cada pedido é uma solicitação sem pagamento que você confirma ou recusa.",
             "lockedPlan": "Outro plano"
         },
         "season": {
@@ -114,12 +114,12 @@
             "nameInvalid": "Digite um nome de até 80 caracteres."
         },
         "request": {
-            "button": "Pedir lugar",
-            "buttonAria": "Pedir lugar na saída de {{date}}",
-            "title": "Pedir lugar: {{date}}",
+            "button": "Solicitar vaga",
+            "buttonAria": "Solicitar vaga na saída de {{date}}",
+            "title": "Solicitar vaga: {{date}}",
             "notice": "É uma solicitação: nada é cobrado. A resposta chega por email.",
             "close": "Fechar",
-            "signIn": "Entre para pedir lugar",
+            "signIn": "Entre para solicitar uma vaga",
             "sent": "Seu pedido foi enviado",
             "sentDetail": "É uma solicitação e nada é cobrado. Código {{code}}. Sem resposta, vence em {{date}}.",
             "myReservations": "Ver minhas reservas",
@@ -132,9 +132,9 @@
                 "partySize": "Revise a quantidade: de 1 a 50 e sem passar das vagas restantes.",
                 "name": "Digite seu nome.",
                 "phone": "Digite um telefone válido.",
-                "emailNotVerified": "Verifique seu email para pedir lugar.",
-                "rateLimited_one": "Você já pediu vários lugares seguidos. Pode pedir de novo em {{minutes}} minuto.",
-                "rateLimited_other": "Você já pediu vários lugares seguidos. Pode pedir de novo em {{minutes}} minutos."
+                "emailNotVerified": "Verifique seu email para solicitar uma vaga.",
+                "rateLimited_one": "Você já solicitou várias vagas seguidas. Pode solicitar de novo em {{minutes}} minuto.",
+                "rateLimited_other": "Você já solicitou várias vagas seguidas. Pode solicitar de novo em {{minutes}} minutos."
             },
             "reasons": {
                 "NO_AVAILABILITY": "Não há vagas suficientes nesta saída.",
@@ -216,6 +216,7 @@
                 "venue": "Despublicar este local? Ele deixará de aparecer no site.",
                 "experience": "Despublicar esta experiência? Ela deixará de aparecer no site."
             },
+            "unpublishReservationsNote": "Se você tem reservas solicitadas ou confirmadas, elas não são canceladas: você continua vendo e respondendo em «Reservas».",
             "deleteConfirm": {
                 "venue": "Excluir este local? O conteúdo é apagado, ele sai do site e não pode ser recuperado.",
                 "experience": "Excluir esta experiência? O conteúdo é apagado, ela sai do site e não pode ser recuperada."
