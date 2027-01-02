@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
+import { NamedEntitySelectField } from '@/components/entity-form/fields/entity-selects/NamedEntitySelectField';
 import { FormErrorSummary } from '@/components/entity-pages/FormErrorSummary';
 import { OwnerSelect } from '@/components/selects/OwnerSelect';
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
@@ -292,12 +293,14 @@ export function CreateSponsorshipDialog({ open, onOpenChange }: CreateSponsorshi
                                     setValues((prev) => ({
                                         ...prev,
                                         targetType: next,
+                                        targetId: '',
                                         levelId: ''
                                     }));
                                     setErrors((prev) => {
                                         const cleared = { ...prev };
                                         cleared.targetType = undefined as never;
                                         cleared.levelId = undefined as never;
+                                        cleared.targetId = undefined;
                                         return cleared;
                                     });
                                 }}
@@ -312,18 +315,20 @@ export function CreateSponsorshipDialog({ open, onOpenChange }: CreateSponsorshi
                             </Select>
                         </div>
                         <div className="grid gap-2">
-                            <Label htmlFor="cs-target-id">
-                                ID del {values.targetType === 'event' ? 'evento' : 'post'}*
-                            </Label>
-                            <Input
-                                id="cs-target-id"
+                            <NamedEntitySelectField
+                                key={values.targetType}
+                                kind={values.targetType}
+                                config={{
+                                    id: 'cs-target-id',
+                                    type: FieldTypeEnum.ENTITY_SELECT,
+                                    label: t(
+                                        `admin-billing.sponsorships.targetTypes.${values.targetType}`
+                                    )
+                                }}
                                 value={values.targetId}
-                                onChange={(e) => setField('targetId', e.target.value)}
-                                placeholder="UUID"
+                                onChange={(id) => setField('targetId', id ?? '')}
+                                error={errors.targetId}
                             />
-                            {errors.targetId && (
-                                <p className="text-destructive text-sm">{errors.targetId}</p>
-                            )}
                         </div>
                     </div>
 

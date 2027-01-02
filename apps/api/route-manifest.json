@@ -1142,6 +1142,10 @@
             "path": "/api/v1/admin/entities/:type/:id/tags/own"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/entity-refs/resolve"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/event-locations"
         },
@@ -1636,6 +1640,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/host-trades/:id/revoke"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/host-trades/options"
         },
         {
             "method": "GET",
@@ -2304,6 +2312,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/posts/batch"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/posts/options"
         },
         {
             "method": "GET",

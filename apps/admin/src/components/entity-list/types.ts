@@ -335,6 +335,12 @@ export type EntityConfig<TData = unknown> = {
         options?: CreateColumnsOptions
     ) => readonly ColumnConfig<TData>[];
 
+    /** Optional scope for table-wide data shared by individual row renderers. */
+    readonly ResultsScope?: ComponentType<{
+        readonly rows: readonly TData[];
+        readonly children: ReactNode;
+    }>;
+
     /**
      * Curated list of fields to display in the peek drawer.
      *

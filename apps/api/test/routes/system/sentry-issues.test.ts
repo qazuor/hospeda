@@ -156,4 +156,13 @@ it('returns an unconfigured state, coalesces refreshes, and preserves the last g
         time += 1;
     }
     expect(fetchMock).toHaveBeenCalledTimes(5);
+
+    fetchMock.mockResolvedValueOnce(
+        Response.json([
+            { ...issues[0], lastSeen: clock.now().toISOString() },
+            { ...issues[1], lastSeen: new Date(time - 7 * 86_400_000 - 1).toISOString() }
+        ])
+    );
+    const recent = await request();
+    expect(await recent.json()).toMatchObject({ data: { issues: [{ id: '0' }], hasMore: false } });
 });

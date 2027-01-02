@@ -7,6 +7,8 @@
  * - the `data` payload pretty-printed as JSON.
  */
 import { useState } from 'react';
+import { LogPerson } from '@/components/entity-ref/LogPeople';
+import { useTranslations } from '@/hooks/use-translations';
 
 /** Props for AppLogMessageCell */
 export interface AppLogMessageCellProps {
@@ -68,6 +70,7 @@ export function AppLogMessageCell({
     method,
     path
 }: AppLogMessageCellProps) {
+    const { t } = useTranslations();
     const [expanded, setExpanded] = useState(false);
 
     const hasData = data !== null && data !== undefined && Object.keys(data).length > 0;
@@ -127,11 +130,10 @@ export function AppLogMessageCell({
                         />
                     )}
                     {userId && (
-                        <DetailField
-                            label="User ID"
-                            value={userId}
-                            testId="log-detail-user-id"
-                        />
+                        <div data-testid="log-detail-user-id">
+                            <span>{t('admin-filters.mcpActivity.userId.label')}</span>
+                            <LogPerson id={userId} />
+                        </div>
                     )}
                 </div>
             )}

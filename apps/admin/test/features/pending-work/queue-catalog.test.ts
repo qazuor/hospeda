@@ -2,12 +2,24 @@ import { existsSync, readFileSync } from 'node:fs';
 import { trans } from '@repo/i18n';
 import { PendingQueueKeySchema } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
+import { calendarSearchSchema } from '@/features/calendar-connections/hooks';
 import { photoQueueSearch } from '@/features/moderation-queue/hooks/usePhotoReviewQueue';
 import { reviewQueueSearch } from '@/features/moderation-queue/hooks/useReviewQueue';
 import { videoQueueSearch } from '@/features/moderation-queue/hooks/useVideoReviewQueue';
 import { QUEUE_CATALOG } from '@/features/pending-work/queue-catalog';
 
 describe('Pending work queue catalog', () => {
+    it('links recent Sentry issues to Errors', () => {
+        expect(QUEUE_CATALOG.sentryIssues).toMatchObject({ to: '/plataforma/errores', search: {} });
+    });
+    it('links calendar errors to the active-only error list', () => {
+        const queue = QUEUE_CATALOG.calendarErrors;
+        expect(queue.to).toBe('/plataforma/calendarios');
+        expect(calendarSearchSchema.parse(queue.search)).toMatchObject({
+            status: 'ERROR',
+            isActive: true
+        });
+    });
     it.each([
         ['destinationReviews', 'destinos', undefined],
         ['accommodationReviews', 'alojamientos', undefined],

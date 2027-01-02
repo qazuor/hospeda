@@ -7,9 +7,8 @@
  * 1. Summary tiles — WindowToggle (7d / 30d, default 30d) above one KPI
  *    Card per trackable entity type (`TRACKABLE_ENTITY_TYPES` from
  *    `@repo/schemas`) showing unique + total counts.
- * 2. Top-10 ranked tables (fixed 30d) — entity name resolved via individual
- *    admin GET calls (no batch-by-ids endpoint exists on the backend).
- *    Falls back to entityId when resolution fails (AC-35).
+ * 2. Top-10 ranked tables (fixed 30d) — the names of every table are
+ *    resolved in a single batch.
  * 3. 30-day daily time-series LineChart (recharts) — one line per type, zero-filled
  *    by the API (AC-37).
  *
@@ -25,13 +24,14 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { type TimeWindow, WindowToggle } from '@/components/views/WindowToggle';
+import { useEntityRefs } from '@/hooks/use-entity-refs';
 import { useTranslations } from '@/hooks/use-translations';
 import {
     createZeroedViewCounts,
-    VIEW_ENTITY_ADMIN_SEGMENTS,
     VIEW_ENTITY_CHART_COLORS,
     VIEW_ENTITY_CHART_LABEL_KEYS,
     VIEW_ENTITY_LABEL_KEYS,
@@ -98,11 +98,15 @@ interface ViewsDailyRow {
 /** Pivoted shape for recharts — one entry per calendar day */
 type ChartDay = { readonly date: string } & Readonly<Record<TrackableEntityType, number>>;
 
-/** Name shape from admin accommodation/post/event getById */
-interface EntityNameData {
-    readonly name?: string;
-    readonly title?: string;
-}
+/** Reference type that names each trackable entity. */
+const viewRefTypes = {
+    ACCOMMODATION: 'accommodation',
+    POST: 'post',
+    EVENT: 'event',
+    VENUE: 'venue',
+    EXPERIENCE: 'experience',
+    PARTNER: 'partner'
+} as const;
 
 // ============================================================================
 // FETCH HELPERS
@@ -146,32 +150,6 @@ async function fetchViewsDailySeries(): Promise<readonly ViewsDailyRow[]> {
         path: '/api/v1/admin/views/daily-series'
     });
     return result.data.data ?? [];
-}
-
-/**
- * Resolve a display name for a single entity ID.
- *
- * Falls back to `null` when the endpoint returns no data or errors, so
- * callers can show the raw `entityId` instead (AC-35).
- *
- * @param entityType - `'ACCOMMODATION'`, `'POST'`, or `'EVENT'`
- * @param entityId   - UUID of the entity.
- * @returns The entity name/title, or `null` on failure.
- */
-async function resolveEntityName(
-    entityType: TrackableEntityType,
-    entityId: string
-): Promise<string | null> {
-    const segmentMap = VIEW_ENTITY_ADMIN_SEGMENTS;
-    try {
-        const result = await fetchApi<{ success: boolean; data?: EntityNameData | null }>({
-            path: `/api/v1/admin/${segmentMap[entityType]}/${entityId}`
-        });
-        const entity = result.data.data;
-        return entity?.name ?? entity?.title ?? null;
-    } catch {
-        return null;
-    }
 }
 
 // ============================================================================
@@ -321,32 +299,19 @@ function SummaryTilesSection({ window, onWindowChange }: SummaryTilesSectionProp
 // SECTION 2 — TOP-10 RANKED TABLES
 // ============================================================================
 
-/**
- * Single entity-type top-10 table including async name resolution.
- *
- * Names are fetched individually via Promise.all once the top-ID list is
- * available (enabled: `!!topRows.length`). Falls back to entityId (AC-35).
- */
-function TopEntityTable({ entityType }: { readonly entityType: TrackableEntityType }) {
+/** Single entity-type top-10 table; the section resolves the names of all of them. */
+function TopEntityTable({
+    entityType,
+    topRows,
+    isLoadingTop,
+    names
+}: {
+    readonly entityType: TrackableEntityType;
+    readonly topRows?: readonly ViewsTopRow[];
+    readonly isLoadingTop: boolean;
+    readonly names: ReturnType<typeof useEntityRefs>;
+}) {
     const { t } = useTranslations();
-
-    const { data: topRows, isLoading: isLoadingTop } = useQuery({
-        // INVARIANT: top-10 table is fixed to 30d; key includes it defensively.
-        queryKey: ['admin-views-top', entityType, '30d'] as const,
-        queryFn: () => fetchViewsTop(entityType),
-        staleTime: STALE_5_MIN
-    });
-
-    // Batch-resolve names after top IDs are known.
-    const entityIds = topRows?.map((r) => r.entityId) ?? [];
-    const nameQueries = useQueries({
-        queries: entityIds.map((id) => ({
-            queryKey: ['admin-entity-name', entityType, id] as const,
-            queryFn: () => resolveEntityName(entityType, id),
-            staleTime: STALE_5_MIN,
-            enabled: entityIds.length > 0
-        }))
-    });
 
     const entityLabel = t(VIEW_ENTITY_LABEL_KEYS[entityType]);
 
@@ -392,9 +357,10 @@ function TopEntityTable({ entityType }: { readonly entityType: TrackableEntityTy
                     </thead>
                     <tbody>
                         {topRows.map((row, idx) => {
-                            const nameQuery = nameQueries[idx];
-                            const resolvedName = nameQuery?.data ?? null;
-                            const displayName = resolvedName ?? row.entityId;
+                            const entity = names.refFor({
+                                type: viewRefTypes[entityType],
+                                id: row.entityId
+                            });
 
                             return (
                                 <tr
@@ -404,11 +370,14 @@ function TopEntityTable({ entityType }: { readonly entityType: TrackableEntityTy
                                     <td className="py-1.5 pr-3 text-muted-foreground tabular-nums">
                                         {idx + 1}
                                     </td>
-                                    <td
-                                        className="max-w-[160px] truncate py-1.5 pr-3"
-                                        title={displayName}
-                                    >
-                                        {displayName}
+                                    <td className="max-w-[160px] py-1.5 pr-3">
+                                        {names.loadError ? (
+                                            <EntityRef loadError={names.loadError} />
+                                        ) : entity ? (
+                                            <EntityRef entity={entity} />
+                                        ) : (
+                                            t('admin-common.listStates.loading')
+                                        )}
                                     </td>
                                     <td className="py-1.5 pr-3 tabular-nums">{row.unique}</td>
                                     <td className="py-1.5 tabular-nums">{row.total}</td>
@@ -428,6 +397,24 @@ function TopEntityTable({ entityType }: { readonly entityType: TrackableEntityTy
 function Top10Section() {
     const { t } = useTranslations();
     const entityTypes = VIEW_ENTITY_TYPES;
+    const tops = useQueries({
+        queries: entityTypes.map((type) => ({
+            queryKey: ['admin-views-top', type, '30d'],
+            queryFn: () => fetchViewsTop(type),
+            staleTime: STALE_5_MIN
+        }))
+    });
+    const names = useEntityRefs({
+        refs: tops.some((query) => query.isLoading)
+            ? []
+            : entityTypes.flatMap(
+                  (type, index) =>
+                      tops[index]?.data?.map(({ entityId }) => ({
+                          type: viewRefTypes[type],
+                          id: entityId
+                      })) ?? []
+              )
+    });
 
     return (
         <section aria-labelledby="top10-section-heading">
@@ -438,10 +425,15 @@ function Top10Section() {
                 {t('admin-pages.analytics.views.top10Title')}
             </h3>
             <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-                {entityTypes.map((entityType) => (
+                {entityTypes.map((entityType, index) => (
                     <Card key={entityType}>
                         <CardContent className="pt-4">
-                            <TopEntityTable entityType={entityType} />
+                            <TopEntityTable
+                                entityType={entityType}
+                                topRows={tops[index]?.data}
+                                isLoadingTop={tops[index]?.isLoading ?? false}
+                                names={names}
+                            />
                         </CardContent>
                     </Card>
                 ))}

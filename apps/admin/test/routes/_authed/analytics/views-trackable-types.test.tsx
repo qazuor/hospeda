@@ -60,7 +60,7 @@ vi.mock('@tanstack/react-query', async (importActual) => {
             return { data: undefined, isLoading: false, isError: false };
         }),
         useQueries: vi.fn(({ queries }: { queries: unknown[] }) =>
-            queries.map(() => ({ data: null, isLoading: false, isError: false }))
+            queries.map(() => ({ data: TOP_ROWS, isLoading: false, isError: false }))
         )
     };
 });

@@ -5,7 +5,11 @@
  * Renders filter controls, active filter chips, and action buttons.
  */
 
+import type { TranslationKey } from '@repo/i18n';
 import { type ReactNode, useMemo } from 'react';
+import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
+import { NamedEntitySelectField } from '@/components/entity-form/fields/entity-selects/NamedEntitySelectField';
+import { useTranslations } from '@/hooks/use-translations';
 import { ActiveFilterChips } from './ActiveFilterChips';
 import { FilterActions } from './FilterActions';
 import { FilterBoolean } from './FilterBoolean';
@@ -15,6 +19,32 @@ import { FilterNumberRange } from './FilterNumberRange';
 import { FilterSelect } from './FilterSelect';
 import { FilterText } from './FilterText';
 import type { ActiveFilters, FilterBarConfig, FilterChipData } from './filter-types';
+
+function UserFilter({
+    labelKey,
+    paramKey,
+    value,
+    onChange
+}: {
+    readonly labelKey: string;
+    readonly paramKey: string;
+    readonly value?: string;
+    readonly onChange: (id: string | undefined) => void;
+}) {
+    const { t } = useTranslations();
+    return (
+        <NamedEntitySelectField
+            kind="user"
+            config={{
+                id: `filter-${paramKey}`,
+                type: FieldTypeEnum.USER_SELECT,
+                label: t(labelKey as TranslationKey)
+            }}
+            value={value}
+            onChange={onChange}
+        />
+    );
+}
 
 type FilterBarProps = {
     readonly config: FilterBarConfig;
@@ -134,6 +164,18 @@ export function FilterBar({
                                     onFilterChange(filterConfig.paramKeyFrom, val)
                                 }
                                 onChangeTo={(val) => onFilterChange(filterConfig.paramKeyTo, val)}
+                            />
+                        );
+                    }
+
+                    if (filterConfig.type === 'user') {
+                        return (
+                            <UserFilter
+                                key={filterConfig.paramKey}
+                                labelKey={filterConfig.labelKey}
+                                paramKey={filterConfig.paramKey}
+                                value={value}
+                                onChange={(next) => onFilterChange(filterConfig.paramKey, next)}
                             />
                         );
                     }

@@ -8,6 +8,7 @@ import { adminDeleteHostTradeRoute } from './delete';
 import { adminGetHostTradeByIdRoute } from './getById';
 import { adminHardDeleteHostTradeRoute } from './hardDelete';
 import { adminListHostTradesRoute } from './list';
+import { adminHostTradeOptionsRoute } from './options';
 import { adminPatchHostTradeRoute } from './patch';
 import { adminRestoreHostTradeRoute } from './restore';
 import { adminReviewHostTradeBenefitRoute } from './review-benefit';
@@ -39,6 +40,9 @@ adminRouter.route('/', adminSetDeclarationSuspensionRoute);
 
 // GET / - List all host-trade entries (including deleted)
 adminRouter.route('/', adminListHostTradesRoute);
+
+// GET /options - Selector lookup; must stay before /:id
+adminRouter.route('/', adminHostTradeOptionsRoute);
 
 // GET /:id - Get host-trade entry by ID
 adminRouter.route('/', adminGetHostTradeByIdRoute);

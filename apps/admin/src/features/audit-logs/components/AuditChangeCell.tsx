@@ -1,22 +1,9 @@
-import type { AuditLogListItem, EntityRefType } from '@repo/schemas';
-import { z } from 'zod';
+import type { AuditLogListItem } from '@repo/schemas';
 import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatDateWithTime } from '@/lib/format-helpers';
-import { auditActionLabel, auditEntityLabel } from '../audit-labels';
-
-const targetTypes = {
-    accommodations: 'accommodation',
-    experiences: 'experience',
-    venues: 'venue',
-    destinations: 'destination',
-    events: 'event',
-    posts: 'post',
-    users: 'user',
-    partners: 'partner',
-    'host-trades': 'hostTrade',
-    'billing-subscription': 'subscription'
-} as const satisfies Readonly<Record<string, EntityRefType>>;
+import { auditActionLabel } from '../audit-labels';
+import { AuditReferenceCell } from './AuditReferences';
 
 /** The six columns of the admin-change list (security events retain their own columns). */
 export const auditChangeColumns = ['when', 'who', 'action', 'target', 'fields', 'result'] as const;
@@ -66,26 +53,13 @@ export function AuditChangeCell({
         }
         case 'action':
             return auditActionLabel({ action: row.action ?? row.eventType });
-        case 'target': {
-            if (!row.entity) return noData;
-            const label = auditEntityLabel({ entity: row.entity });
-            const type = Object.hasOwn(targetTypes, row.entity)
-                ? targetTypes[row.entity as keyof typeof targetTypes]
-                : undefined;
-            return type && row.targetId && z.uuid().safeParse(row.targetId).success ? (
-                <EntityRef
-                    entity={{
-                        type,
-                        id: row.targetId,
-                        status: 'ok',
-                        name: label,
-                        context: []
-                    }}
+        case 'target':
+            return (
+                <AuditReferenceCell
+                    row={row}
+                    field="target"
                 />
-            ) : (
-                label
             );
-        }
         case 'fields':
             return row.changedFields == null
                 ? noData

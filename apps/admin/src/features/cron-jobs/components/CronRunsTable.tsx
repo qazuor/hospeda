@@ -29,11 +29,13 @@ const count = new Intl.NumberFormat('es-AR');
 export function CronRunsTable({
     rows,
     names,
-    stale
+    stale,
+    onOpenRun
 }: {
     readonly rows: readonly CronRunRow[];
     readonly names: ReadonlyMap<string, string>;
     readonly stale: boolean;
+    readonly onOpenRun?: (id: string) => void;
 }) {
     const { t } = useTranslations();
     const noData = t('admin-pages.cronRuns.noData');
@@ -46,7 +48,8 @@ export function CronRunsTable({
                 t('admin-pages.cronRuns.columns.mode'),
                 t('admin-pages.cronRuns.columns.startedAt'),
                 t('admin-pages.cronRuns.columns.duration'),
-                t('admin-pages.cronRuns.columns.processed')
+                t('admin-pages.cronRuns.columns.processed'),
+                ...(onOpenRun ? [t('admin-pages.cronRuns.detail.action')] : [])
             ]}
         >
             {rows.map((row) => (
@@ -62,6 +65,18 @@ export function CronRunsTable({
                     </td>
                     <td>{row.durationMs === null ? noData : duration.format(row.durationMs)}</td>
                     <td>{row.processed === null ? noData : count.format(row.processed)}</td>
+                    {onOpenRun && (
+                        <td>
+                            <button
+                                type="button"
+                                className="text-primary underline"
+                                disabled={stale}
+                                onClick={() => onOpenRun(row.id)}
+                            >
+                                {t('admin-pages.cronRuns.detail.open')}
+                            </button>
+                        </td>
+                    )}
                 </tr>
             ))}
         </ReadTable>

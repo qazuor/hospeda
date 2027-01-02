@@ -32,7 +32,7 @@ export const adminSentryIssuesRoute = createAdminRoute({
     path: '/sentry-issues',
     summary: 'Get open Sentry issues (admin)',
     description:
-        'Returns the latest issues and per-project counts on the first page. With more results, counts are lower bounds.',
+        'Returns open issues last seen in the past seven days and per-project counts on the first page. With more results, counts are lower bounds.',
     tags: ['System'],
     requiredPermissions: [PermissionEnum.SYSTEM_MAINTENANCE_MODE],
     responseSchema: sentryIssuesStatusSchema,

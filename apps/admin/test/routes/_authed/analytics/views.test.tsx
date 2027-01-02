@@ -18,6 +18,7 @@
  * - Summary section only contains WindowToggle (not top-10 or chart sections).
  */
 
+import { useQuery } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../helpers/render-with-providers';
@@ -94,16 +95,23 @@ vi.mock('@tanstack/react-query', async (importActual) => {
             if (key === 'admin-views-summary') {
                 return { data: mockSummaryRows, isLoading: false, isError: false };
             }
-            if (key === 'admin-views-top') {
-                const entityType = queryKey[1] as string;
-                if (entityType === 'ACCOMMODATION') {
-                    return { data: mockTopAccommodations, isLoading: false, isError: false };
-                }
-                if (entityType === 'POST') {
-                    return { data: mockTopPosts, isLoading: false, isError: false };
-                }
-                // EVENT — empty
-                return { data: mockTopEvents, isLoading: false, isError: false };
+            if (key === 'entity-refs') {
+                const refs = queryKey[2] as { type: string; id: string }[];
+                return {
+                    data: new Map(
+                        refs.map((ref) => [
+                            `${ref.type}:${ref.id}`,
+                            {
+                                ...ref,
+                                status: ref.id === 'acc-001' ? 'ok' : 'missing',
+                                name: ref.id === 'acc-001' ? 'Hospedaje Los Robles' : null,
+                                context: []
+                            }
+                        ])
+                    ),
+                    isLoading: false,
+                    isError: false
+                };
             }
             if (key === 'admin-views-daily-series') {
                 return { data: mockDailySeries, isLoading: false, isError: false };
@@ -113,10 +121,17 @@ vi.mock('@tanstack/react-query', async (importActual) => {
         useQueries: vi.fn(
             ({ queries }: { queries: Array<{ queryKey: readonly [string, string, string] }> }) =>
                 queries.map(({ queryKey }) => {
-                    const entityId = queryKey[2];
-                    // Resolve acc-001 → 'Hospedaje Los Robles', others → null (fallback)
-                    const name = entityId === 'acc-001' ? 'Hospedaje Los Robles' : null;
-                    return { data: name, isLoading: false, isError: false };
+                    const type = queryKey[1];
+                    return {
+                        data:
+                            type === 'ACCOMMODATION'
+                                ? mockTopAccommodations
+                                : type === 'POST'
+                                  ? mockTopPosts
+                                  : mockTopEvents,
+                        isLoading: false,
+                        isError: false
+                    };
                 })
         )
     };
@@ -210,17 +225,28 @@ describe('AnalyticsViewsPage (SPEC-197 T-019)', () => {
             await waitFor(() => {
                 expect(getByText('Hospedaje Los Robles')).toBeTruthy();
             });
+            expect(useQuery).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    queryKey: [
+                        'entity-refs',
+                        'resolve',
+                        [
+                            { type: 'accommodation', id: 'acc-001' },
+                            { type: 'accommodation', id: 'acc-002' },
+                            { type: 'post', id: 'post-001' }
+                        ]
+                    ]
+                })
+            );
         });
 
-        it('falls back to entityId when name cannot be resolved', async () => {
+        it('shows an explicit missing state without exposing the entity ID', async () => {
             const Page = Route.options.component;
             if (!Page) throw new Error('Component not found in Route.options');
 
-            const { getByText } = renderWithProviders(<Page />);
-            await waitFor(() => {
-                // acc-002 resolves to null → shows entityId
-                expect(getByText('acc-002')).toBeTruthy();
-            });
+            const { getAllByText, queryByText } = renderWithProviders(<Page />);
+            expect(getAllByText(/que ya no existe|\.missing/i)).toHaveLength(2);
+            expect(queryByText('acc-002')).not.toBeInTheDocument();
         });
     });
 

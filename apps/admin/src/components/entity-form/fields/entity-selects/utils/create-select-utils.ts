@@ -8,6 +8,7 @@
  * most entity-selects only carry a single initial value.
  */
 
+import { EntityOptionsListSchema } from '@repo/schemas';
 import type { SelectOption } from '@/components/entity-form/types/field-config.types';
 import { fetchApi } from '@/lib/api/client';
 import { adminLogger } from '@/utils/logger';
@@ -39,15 +40,6 @@ interface OptionsItem {
 }
 
 /**
- * Standard /options response envelope (as returned after fetchApi unwrapping).
- */
-interface OptionsListResponse {
-    readonly data: {
-        readonly items: OptionsItem[];
-    };
-}
-
-/**
  * Configuration for the /options-based factory.
  */
 interface CreateOptionsSelectUtilsOptions {
@@ -64,7 +56,7 @@ interface CreateOptionsSelectUtilsOptions {
      * Base endpoint used for the single-item fallback in loadByIds when no
      * batchEndpoint is provided.  e.g. `/api/v1/admin/accommodations`.
      */
-    readonly baseEndpoint?: string;
+    readonly baseEndpoint: string;
     /** Log prefix for error messages. */
     readonly entityName: string;
 }
@@ -90,7 +82,7 @@ export function createOptionsSelectUtils(
 ): EntitySelectUtils {
     const { optionsEndpoint, batchEndpoint, batchFields, baseEndpoint, entityName } = options;
 
-    const toOption = (item: OptionsItem): SelectOption => ({
+    const toOption = (item: Pick<OptionsItem, 'id' | 'label' | 'slug'>): SelectOption => ({
         value: item.id,
         label: item.label,
         description: item.slug || undefined
@@ -111,12 +103,12 @@ export function createOptionsSelectUtils(
     const search = async (query: string): Promise<SelectOption[]> => {
         if (!query.trim()) return [];
         try {
-            const response = await fetchApi<OptionsListResponse>({
+            const { data } = await fetchApi({
                 path: `${optionsEndpoint}?q=${encodeURIComponent(query)}&limit=20`,
-                method: 'GET'
+                method: 'GET',
+                schema: EntityOptionsListSchema
             });
-            const items = response.data?.data?.items ?? [];
-            return items.map(toOption);
+            return data.items.map(toOption);
         } catch (error) {
             adminLogger.error(
                 `Error searching ${entityName} (options):`,
@@ -140,11 +132,10 @@ export function createOptionsSelectUtils(
             }
 
             // Fallback: N parallel getById requests.
-            const resolvedBase = baseEndpoint ?? optionsEndpoint.replace('/options', '');
             const fetchOne = async (id: string): Promise<OptionsItem | null> => {
                 try {
                     const r = await fetchApi<SingleResponse<OptionsItem>>({
-                        path: `${resolvedBase}/${id}`,
+                        path: `${baseEndpoint}/${id}`,
                         method: 'GET'
                     });
                     return r.data?.data ?? null;
@@ -165,12 +156,12 @@ export function createOptionsSelectUtils(
 
     const loadAll = async (): Promise<SelectOption[]> => {
         try {
-            const response = await fetchApi<OptionsListResponse>({
+            const { data } = await fetchApi({
                 path: `${optionsEndpoint}?limit=20`,
-                method: 'GET'
+                method: 'GET',
+                schema: EntityOptionsListSchema
             });
-            const items = response.data?.data?.items ?? [];
-            return items.map(toOption);
+            return data.items.map(toOption);
         } catch (error) {
             adminLogger.error(
                 `Error loading initial ${entityName} (options):`,

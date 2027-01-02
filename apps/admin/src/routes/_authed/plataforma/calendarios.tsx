@@ -69,6 +69,16 @@ function CalendarsPage() {
                         label: t(calendarProviderKeys[value])
                     }))}
                 />
+                <label className="flex items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={search.isActive === true}
+                        onChange={(event) =>
+                            setSearch({ isActive: event.currentTarget.checked || undefined })
+                        }
+                    />
+                    {t('admin-pages.calendarConnections.activeOnly')}
+                </label>
                 {hasActiveFilters && rows.length > 0 && (
                     <Button
                         variant="outline"
