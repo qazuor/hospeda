@@ -221,7 +221,8 @@ describe('owner texts cannot break the twin', () => {
         // The group, the area and the one FAQ of the listing.
         expect(ofDepth(3).filter((line) => line.includes('Falso'))).toHaveLength(2);
         expect(headings.filter((line) => line.endsWith('{#precios}'))).toHaveLength(1);
-        expect(html).not.toMatch(/<script|<\/script|<b>|href="javascript/);
+        for (const unsafe of ['<script', '</script', '<b>', 'href="javascript'])
+            expect(html).not.toContain(unsafe);
         expect(html).not.toContain('<table');
     });
 
