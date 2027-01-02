@@ -5,8 +5,7 @@ import {
     type IntegrationClientScope,
     type IntegrationEventType
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -20,9 +19,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
+import { checkPayload, refusalOr, SubmitNotice, useAppForm } from '@/lib/forms';
 import { adminLogger } from '@/utils/logger';
 import { useCreateIntegrationClient } from '../hooks/useIntegrations';
 import { EventTypeCheckboxes } from './EventTypeCheckboxes';
+import { FieldError } from './FieldError';
 import type { RevealedCredentials } from './SecretRevealDialog';
 
 type CreateFormValues = {
@@ -53,50 +54,56 @@ export type ClientCreateDialogProps = {
 export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCreateDialogProps) {
     const { t } = useTranslations();
     const mutation = useCreateIntegrationClient();
-    const [error, setError] = useState<string | null>(null);
-
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, clearNotice, isSubmitting } = useAppForm({
+        schema: z
+            .custom<CreateFormValues>()
+            .transform((value) => {
+                const webhookUrl = value.webhookUrl.trim();
+                return {
+                    slug: value.slug.trim(),
+                    name: value.name,
+                    webhookUrl: webhookUrl === '' ? null : webhookUrl,
+                    eventTypes: value.eventTypes,
+                    scopes: value.scopes
+                };
+            })
+            .superRefine(
+                checkPayload({
+                    schema: CreateIntegrationClientInputSchema,
+                    t: t as (key: string, params?: Record<string, unknown>) => string,
+                    message: t('admin-integrations.form.invalid')
+                })
+            )
+            .transform((body) => body as z.input<typeof CreateIntegrationClientInputSchema>)
+            .pipe(CreateIntegrationClientInputSchema),
         defaultValues: INITIAL_VALUES,
-        onSubmit: async ({ value }) => {
-            setError(null);
-            const webhookUrl = value.webhookUrl.trim();
-            const parsed = CreateIntegrationClientInputSchema.safeParse({
-                slug: value.slug.trim(),
-                name: value.name,
-                webhookUrl: webhookUrl === '' ? null : webhookUrl,
-                eventTypes: value.eventTypes,
-                scopes: value.scopes
+        onSave: async (body) => {
+            const reveal = await mutation.mutateAsync(body);
+            onCreated({
+                title: 'created',
+                ...(reveal.apiKey ? { apiKey: reveal.apiKey } : {}),
+                ...(reveal.signingSecret ? { signingSecret: reveal.signingSecret } : {})
             });
-            if (!parsed.success) {
-                setError(t('admin-integrations.form.invalid'));
-                return;
-            }
-            try {
-                const reveal = await mutation.mutateAsync(parsed.data);
-                onCreated({
-                    title: 'created',
-                    ...(reveal.apiKey ? { apiKey: reveal.apiKey } : {}),
-                    ...(reveal.signingSecret ? { signingSecret: reveal.signingSecret } : {})
-                });
-                // Drop the mutation's own copy of the plaintext result.
-                mutation.reset();
-                form.reset();
-                onOpenChange(false);
-            } catch (createError) {
-                adminLogger.error('[ClientCreateDialog] create failed', {
-                    error: createError instanceof Error ? createError.message : 'unknown'
-                });
-                setError(t('admin-integrations.form.createError'));
-            }
+            // Drop the mutation's own copy of the plaintext result.
+            mutation.reset();
+            form.reset();
+            onOpenChange(false);
+        },
+        onSaveError: ({ error }) => {
+            adminLogger.error('[ClientCreateDialog] create failed', {
+                error: error instanceof Error ? error.message : 'unknown'
+            });
+            return refusalOr({ error, t, fallback: t('admin-integrations.form.createError') });
         }
     });
 
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open,
         isDirty: () => form.state.isDirty,
+        isPending: isSubmitting || mutation.isPending,
         onOpenChange: (next) => {
             if (!next) {
-                setError(null);
+                clearNotice();
                 form.reset();
             }
             onOpenChange(next);
@@ -118,12 +125,8 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
                     </DialogDescription>
                 </DialogHeader>
                 <form
-                    noValidate
+                    {...formProps}
                     className="space-y-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void form.handleSubmit();
-                    }}
                 >
                     <form.Field name="slug">
                         {(field) => (
@@ -134,12 +137,21 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
                                 <Input
                                     id="integration-slug"
                                     data-testid="integration-slug"
+                                    name="slug"
+                                    aria-invalid={Boolean(errors.slug)}
+                                    aria-describedby={
+                                        errors.slug ? 'integration-slug-error' : undefined
+                                    }
                                     value={field.state.value}
                                     onChange={(event) => field.handleChange(event.target.value)}
                                 />
                                 <p className="text-muted-foreground text-xs">
                                     {t('admin-integrations.form.slugHint')}
                                 </p>
+                                <FieldError
+                                    id="integration-slug-error"
+                                    message={errors.slug}
+                                />
                             </div>
                         )}
                     </form.Field>
@@ -152,8 +164,17 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
                                 <Input
                                     id="integration-name"
                                     data-testid="integration-name"
+                                    name="name"
+                                    aria-invalid={Boolean(errors.name)}
+                                    aria-describedby={
+                                        errors.name ? 'integration-name-error' : undefined
+                                    }
                                     value={field.state.value}
                                     onChange={(event) => field.handleChange(event.target.value)}
+                                />
+                                <FieldError
+                                    id="integration-name-error"
+                                    message={errors.name}
                                 />
                             </div>
                         )}
@@ -167,6 +188,13 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
                                 <Input
                                     id="integration-webhook-url"
                                     data-testid="integration-webhook-url"
+                                    name="webhookUrl"
+                                    aria-invalid={Boolean(errors.webhookUrl)}
+                                    aria-describedby={
+                                        errors.webhookUrl
+                                            ? 'integration-webhook-url-error'
+                                            : undefined
+                                    }
                                     type="url"
                                     value={field.state.value}
                                     onChange={(event) => field.handleChange(event.target.value)}
@@ -174,6 +202,10 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
                                 <p className="text-muted-foreground text-xs">
                                     {t('admin-integrations.form.webhookUrlHint')}
                                 </p>
+                                <FieldError
+                                    id="integration-webhook-url-error"
+                                    message={errors.webhookUrl}
+                                />
                             </div>
                         )}
                     </form.Field>
@@ -187,6 +219,9 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
                                     idPrefix="integration-create-type"
                                     value={field.state.value}
                                     onChange={field.handleChange}
+                                    name={field.name}
+                                    groupLabel={t('admin-integrations.form.eventTypes')}
+                                    error={errors.eventTypes}
                                 />
                             </fieldset>
                         )}
@@ -197,7 +232,7 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
                                 <legend className="font-medium text-sm">
                                     {t('admin-integrations.form.scopes')}
                                 </legend>
-                                {INTEGRATION_CLIENT_SCOPES.map((scope) => (
+                                {INTEGRATION_CLIENT_SCOPES.map((scope, index) => (
                                     <label
                                         key={scope}
                                         htmlFor={`integration-scope-${scope}`}
@@ -206,6 +241,15 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
                                         <input
                                             id={`integration-scope-${scope}`}
                                             type="checkbox"
+                                            {...(index === 0
+                                                ? {
+                                                      name: field.name,
+                                                      'aria-invalid': Boolean(errors.scopes),
+                                                      'aria-describedby': errors.scopes
+                                                          ? 'integration-scopes-error'
+                                                          : undefined
+                                                  }
+                                                : {})}
                                             checked={field.state.value.includes(scope)}
                                             onChange={(event) =>
                                                 field.handleChange(
@@ -220,17 +264,14 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
                                         {t(`admin-integrations.scopes.${scope}`)}
                                     </label>
                                 ))}
+                                <FieldError
+                                    id="integration-scopes-error"
+                                    message={errors.scopes}
+                                />
                             </fieldset>
                         )}
                     </form.Field>
-                    {error ? (
-                        <p
-                            role="alert"
-                            className="text-destructive text-sm"
-                        >
-                            {error}
-                        </p>
-                    ) : null}
+                    <SubmitNotice {...noticeProps} />
                     <DialogFooter>
                         <Button
                             type="button"
@@ -242,7 +283,7 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
                         <Button
                             type="submit"
                             data-testid="integration-create-submit"
-                            disabled={mutation.isPending}
+                            disabled={isSubmitting || mutation.isPending}
                         >
                             {mutation.isPending
                                 ? t('admin-integrations.form.creating')

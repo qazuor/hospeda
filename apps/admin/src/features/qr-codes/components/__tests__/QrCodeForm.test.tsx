@@ -349,8 +349,9 @@ describe('QrCodeForm — a refused submit says so', () => {
         submit();
 
         await waitFor(() =>
-            expect(screen.getByTestId('qr-code-form-error')).toHaveTextContent(/requiredTargetUrl/)
+            expect(screen.getByTestId('qr-code-form-error')).toHaveTextContent(/targetUrlLabel/)
         );
+        expect(screen.getByLabelText(/targetUrlLabel/i)).toHaveAttribute('aria-invalid', 'true');
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
@@ -363,8 +364,9 @@ describe('QrCodeForm — a refused submit says so', () => {
         submit();
 
         await waitFor(() =>
-            expect(screen.getByTestId('qr-code-form-error')).toHaveTextContent(/requiredLabel/)
+            expect(screen.getByTestId('qr-code-form-error')).toHaveTextContent(/labelLabel/)
         );
+        expect(screen.getByLabelText(/labelLabel/i)).toHaveAttribute('aria-invalid', 'true');
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
@@ -419,11 +421,10 @@ describe('QrCodeForm — a refused submit says so', () => {
         submit();
 
         await waitFor(() =>
-            expect(screen.getByTestId('qr-code-form-error')).toHaveTextContent(/messages\.invalid/)
+            expect(screen.getByTestId('qr-code-form-error')).toHaveTextContent(/slugLabel/)
         );
+        expect(screen.getByLabelText(/slugLabel/i)).toHaveAttribute('aria-invalid', 'true');
         expect(onSubmit).not.toHaveBeenCalled();
-        // The banner names the form; this names the input.
-        expect(screen.getAllByText(/messages\.fieldInvalid/)).not.toHaveLength(0);
     });
 
     /**
