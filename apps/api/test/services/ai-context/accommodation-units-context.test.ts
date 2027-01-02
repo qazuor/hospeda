@@ -320,9 +320,16 @@ describe('buildUnitsContextBlock', () => {
             for (let maxChars = 300; maxChars < 1300; maxChars += 7) {
                 const block = build({ groups, maxChars });
                 outsideFences(block);
-                // Half a surrogate pair is an invalid character.
-                expect(block).not.toMatch(/\p{Cs}/u);
             }
+        });
+
+        it('never leaves half an emoji where the cut falls', () => {
+            // Every cut is at an even length: the first letter puts it in the middle of a pair.
+            const groups = [makeGroup({ description: `x${'😀'.repeat(499)}` })];
+            const block = build({ groups, maxChars: 1100 });
+
+            expect(block).toContain('😀…');
+            expect(block).not.toMatch(/\p{Cs}/u);
         });
     });
 
