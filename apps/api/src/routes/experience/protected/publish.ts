@@ -1,6 +1,7 @@
 import { ExperienceProtectedSchema, VerticalEnum } from '@repo/schemas';
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { wasAlreadyPublished } from '../../../services/listing-publication/already-published';
 import { ListingPublicationService } from '../../../services/listing-publication/listing-publication.service';
 import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
@@ -18,6 +19,7 @@ export const protectedPublishExperienceRoute = createProtectedRoute({
     tags: ['Experience'],
     requestParams: { id: z.string().uuid() },
     responseSchema: ExperienceProtectedSchema,
+    successStatusCode: (result) => (wasAlreadyPublished({ result }) ? 200 : 201),
     handler: async (ctx: Context, params: Record<string, unknown>) => {
         const actor = getActorFromContext(ctx);
         return listingPublicationService.publish({

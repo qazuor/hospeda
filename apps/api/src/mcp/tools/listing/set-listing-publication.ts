@@ -64,6 +64,7 @@ import {
     throwListingAccessRefusal
 } from '../../../middlewares/listing-access';
 import { captureAccommodationPublished } from '../../../services/listing-publication/accommodation-published-analytics';
+import { wasAlreadyPublished } from '../../../services/listing-publication/already-published';
 import { ListingPublicationService } from '../../../services/listing-publication/listing-publication.service';
 import { defineTool, type ToolErrorPayload, type ToolHandlerResult } from '../tool-definition';
 import { type ListingDetail, readOwnListingDetail } from './get-listing';
@@ -339,7 +340,7 @@ async function runStep(input: {
         return;
     }
     const published = await listingPublicationService.publish({ actor, id, vertical });
-    if (vertical === VerticalEnum.ACCOMMODATION) {
+    if (vertical === VerticalEnum.ACCOMMODATION && !wasAlreadyPublished({ result: published })) {
         captureAccommodationPublished({ actorId: actor.id, accommodation: published });
     }
 }

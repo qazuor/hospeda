@@ -10,6 +10,10 @@ import {
 } from '@repo/schemas';
 import type { Context } from 'hono';
 import { captureAccommodationPublished } from '../../../services/listing-publication/accommodation-published-analytics';
+import {
+    markAlreadyPublished,
+    wasAlreadyPublished
+} from '../../../services/listing-publication/already-published';
 import { ListingPublicationService } from '../../../services/listing-publication/listing-publication.service';
 import { getActorFromContext } from '../../../utils/actor';
 import { stripRichDescriptionFields } from '../../../utils/entitlement-filter';
@@ -37,6 +41,7 @@ export const protectedPublishAccommodationRoute = createProtectedRoute({
         id: AccommodationIdSchema
     },
     responseSchema: AccommodationProtectedSchema,
+    successStatusCode: (result) => (wasAlreadyPublished({ result }) ? 200 : 201),
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'PUBLISH', idParam: 'id' },
     ownership: {
         entityType: 'accommodation',
@@ -48,11 +53,13 @@ export const protectedPublishAccommodationRoute = createProtectedRoute({
         const visitor = getVisitorContext(ctx);
         const data = await listingPublicationService.publish({ actor, id: params.id as string });
 
-        captureAccommodationPublished({
-            actorId: actor.id,
-            accommodation: data,
-            ...(visitor ? { visitor } : {})
-        });
+        const noop = wasAlreadyPublished({ result: data });
+        if (!noop)
+            captureAccommodationPublished({
+                actorId: actor.id,
+                accommodation: data,
+                ...(visitor ? { visitor } : {})
+            });
 
         // BETA-199: `AccommodationProtectedSchema` declares the premium
         // rich-description pair so the owner's editor GET can show translation
@@ -62,6 +69,8 @@ export const protectedPublishAccommodationRoute = createProtectedRoute({
         // an unconditional drop keeps the payload identical to what it was before
         // the pair was declared, with no entitlement lookup and no gate to
         // get wrong. See the schema comment for the full contract.
+        // The marker has to sit on the object the factory receives, and stripping copies.
+        if (noop) return markAlreadyPublished({ result: stripRichDescriptionFields(data) });
         return stripRichDescriptionFields(data);
     }
 });
