@@ -15,9 +15,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { useFormValues } from '@/lib/forms/form-store';
 import { isApprovedPhoto } from '../hooks/useConversionListings';
 import type { ConversionSnapshot, SnapshotReading } from '../hooks/useConversionSnapshot';
 import { isWithOwner, type PlanBasis, useSaveConversionPlan } from '../hooks/useConversions';
+import type { EditorState } from '../utils/conversion-actions';
 import {
     ConversionSaveError,
     describePlanIssues,
@@ -45,6 +47,10 @@ export interface ConversionPlanEditorProps {
     readonly onReread: () => Promise<SnapshotReading>;
     /** Opens the editor again over what was just read, losing what was written. */
     readonly onReopen: (snapshot: ConversionSnapshot | null) => void;
+    /** An action of the conversion is on its way: nothing is changed meanwhile. */
+    readonly isLocked?: boolean;
+    /** Tells whether what is on the screen is what is saved. */
+    readonly onStateChange?: (state: Exclude<EditorState, string>) => void;
 }
 
 /** What the plan is made of, as it was read. */
@@ -75,7 +81,9 @@ function readParts({ detail, proposal, listings, existing }: ConversionSnapshot)
 export function ConversionPlanEditor({
     snapshot: openedWith,
     onReread,
-    onReopen
+    onReopen,
+    isLocked = false,
+    onStateChange
 }: ConversionPlanEditorProps) {
     const { t } = useTranslations();
     const { addToast } = useToast();
@@ -206,7 +214,15 @@ export function ConversionPlanEditor({
         form.setFieldValue('draft', draft as never);
         setFailure((now) => (now?.exit === 'reload' ? now : null));
     };
-    const isBusy = savePlan.isPending || isReading;
+    const isBusy = savePlan.isPending || isReading || isLocked;
+    const shownPlan = (useFormValues({ form }).draft as ConversionDraft).plan;
+    // While it is being saved or read, what will end up saved is not known yet.
+    const isUnsaved = !isSavedOnce || shownPlan !== savedPlan || savePlan.isPending || isReading;
+    const preparedAt = basis.preparedAt?.getTime() ?? null;
+
+    useEffect(() => {
+        onStateChange?.({ isUnsaved, preparedAt, status: basis.status });
+    }, [isUnsaved, preparedAt, basis.status, onStateChange]);
 
     return (
         <form
@@ -319,7 +335,7 @@ export function ConversionPlanEditor({
                     type="submit"
                     disabled={isBusy || failure?.exit === 'reload'}
                 >
-                    {t(`${ROOT}.${isReading ? 'reading' : isBusy ? 'saving' : 'save'}`)}
+                    {t(`${ROOT}.${isReading ? 'reading' : savePlan.isPending ? 'saving' : 'save'}`)}
                 </Button>
                 <p className="text-muted-foreground text-sm">{t(`${ROOT}.nothingChanges`)}</p>
             </div>

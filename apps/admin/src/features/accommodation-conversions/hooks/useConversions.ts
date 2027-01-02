@@ -76,7 +76,8 @@ export function useConversionsQuery({
     });
 }
 
-async function fetchConversion({
+/** Reads a conversion from the API, whatever the screen has in memory. */
+export async function fetchConversion({
     id,
     signal
 }: {
@@ -101,6 +102,41 @@ export function useConversionQuery({ id }: { readonly id: string }) {
     });
 }
 
+/** Reads the preview of the saved plan from the API. It changes nothing. */
+export async function fetchConversionPreview({
+    id,
+    signal
+}: {
+    readonly id: string;
+    readonly signal?: AbortSignal;
+}) {
+    const { data } = await fetchApi({
+        path: `/api/v1/admin/accommodations/conversions/${id}/preview`,
+        schema: ConversionPreviewResultSchema,
+        route: `${ROOT}/:id/preview`,
+        signal: withTimeLimit({ signal })
+    });
+    return data;
+}
+
+/** Sends, cancels or applies a conversion. None of them takes a body. */
+export async function postConversionAction({
+    id,
+    action
+}: {
+    readonly id: string;
+    readonly action: 'send' | 'cancel' | 'apply';
+}): Promise<ConversionAdmin> {
+    const { data } = await fetchApi({
+        path: `/api/v1/admin/accommodations/conversions/${id}/${action}`,
+        method: 'POST',
+        schema: ConversionAdminSchema,
+        route: `${ROOT}/:id/${action}`,
+        signal: withTimeLimit()
+    });
+    return data;
+}
+
 /**
  * Reads what the saved plan would do. It changes nothing.
  *
@@ -115,15 +151,7 @@ export function useConversionPreviewQuery({
 }) {
     return useQuery({
         queryKey: conversionsQueryKeys.preview(id),
-        queryFn: async ({ signal }) => {
-            const { data } = await fetchApi({
-                path: `/api/v1/admin/accommodations/conversions/${id}/preview`,
-                schema: ConversionPreviewResultSchema,
-                route: `${ROOT}/:id/preview`,
-                signal: withTimeLimit({ signal })
-            });
-            return data;
-        },
+        queryFn: ({ signal }) => fetchConversionPreview({ id, signal }),
         enabled,
         staleTime: 0,
         // A refusal says that the plan does not fit: asking again answers the same.
