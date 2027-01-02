@@ -942,7 +942,7 @@
             "labelEvent": "Eventos",
             "labelVenue": "Comer y salir",
             "labelExperience": "Experiencias",
-            "labelPartner": "Partners",
+            "labelPartner": "Aliados",
             "labelUnique": "Únicos",
             "labelTotal": "Totales",
             "colRank": "#",
@@ -956,7 +956,7 @@
                 "event": "Eventos",
                 "venue": "Comer y salir",
                 "experience": "Experiencias",
-                "partner": "Partners"
+                "partner": "Aliados"
             }
         }
     },
@@ -1240,7 +1240,7 @@
                 "VENUE": "Comer y salir",
                 "EXPERIENCE": "Experiencias",
                 "HOST_TRADE": "Canje entre Anfitriones",
-                "PARTNER": "Partners",
+                "PARTNER": "Aliados",
                 "ALLIANCE_LEAD": "Solicitudes de Alianza",
                 "INTEGRATION": "Integraciones",
                 "QR_CODE": "Códigos QR"
@@ -1366,9 +1366,9 @@
                 },
                 "PARTNER_OWNER": {
                     "name": "Socio",
-                    "description": "Titular de la presencia pública de un Partner (página y carrusel). Se otorga cuando reclama su presencia",
+                    "description": "Titular de la presencia pública de un aliado (página y carrusel). Se otorga cuando reclama su presencia",
                     "capabilities": {
-                        "cap1": "Gestionar la presencia de su Partner"
+                        "cap1": "Gestionar la presencia de su aliado"
                     }
                 },
                 "SPONSOR": {
@@ -2988,7 +2988,7 @@
             "slug": "Identificador",
             "weight": "Peso",
             "state": "Estado",
-            "partners": "Partners",
+            "partners": "Aliados",
             "actions": "Acciones"
         },
         "actions": {
@@ -3071,7 +3071,7 @@
             "listing": "Fichas",
             "host-trade": "Intercambios entre anfitriones",
             "alliance": "Alianzas",
-            "partner": "Partners",
+            "partner": "Aliados",
             "conversation": "Conversaciones",
             "admin": "Administración",
             "newsletter": "Newsletter",

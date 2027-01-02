@@ -260,6 +260,7 @@ function FeaturePromptEditor({ feature }: { readonly feature: AiPromptFeature })
                                                         month: 'long',
                                                         day: 'numeric',
                                                         hour: '2-digit',
+                                                        hourCycle: 'h23',
                                                         minute: '2-digit'
                                                     }
                                                 )}

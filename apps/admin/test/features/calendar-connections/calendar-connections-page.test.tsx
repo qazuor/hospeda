@@ -198,7 +198,9 @@ it.each([
 
 it.each([
     ['The feed responded with HTTP 500', 'httpStatus'],
-    ['Google Calendar events.list failed with status 403', 'reconnect'],
+    ['Google Calendar events.list failed with status 401', 'reconnect'],
+    // Also a usage limit or a feed that blocks robots: reconnecting would not fix it.
+    ['Google Calendar events.list failed with status 403', 'httpStatus'],
     [
         'Google Calendar connection has no refresh token — the host must reconnect the calendar',
         'reconnect'

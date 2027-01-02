@@ -20,6 +20,7 @@ export const cronRunModeKeys = {
 const dateTime = new Intl.DateTimeFormat('es-AR', {
     dateStyle: 'short',
     timeStyle: 'short',
+    hourCycle: 'h23',
     timeZone: 'America/Argentina/Buenos_Aires'
 });
 const duration = new Intl.NumberFormat('es-AR', { style: 'unit', unit: 'millisecond' });

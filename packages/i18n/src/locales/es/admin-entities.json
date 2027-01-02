@@ -143,7 +143,7 @@
         "partner": {
             "singular": "Aliado",
             "plural": "Aliados",
-            "description": "Gestiona aliados y patrocinadores institucionales"
+            "description": "Gestioná aliados y patrocinadores institucionales"
         }
     },
     "experience": {
@@ -1153,11 +1153,11 @@
             "intro": "Todavía no se puede dar de baja. Falta:",
             "canCharge": "Le queda una suscripción que todavía puede cobrar: cancelala primero (y esperá a que Mercado Pago confirme la cancelación).",
             "listings": "Le quedan fichas sin borrar ({count}): borralas con «Borrar a pedido del dueño».",
-            "partnerPresence": "Tiene una presencia de Partner con contenido: hay que vaciarla primero."
+            "partnerPresence": "Tiene una presencia de aliado con contenido: hay que vaciarla primero."
         },
         "whatHappens": {
             "account": "Vas a dar de baja la cuenta de {name} ({email}) a pedido de su dueño.",
-            "nothingLeft": "No le queda cobro, ficha ni presencia de Partner.",
+            "nothingLeft": "No le queda cobro, ficha ni presencia de aliado.",
             "pseudonymised": "La cuenta no se borra: se seudonimiza y queda sin acceso para siempre. Su nombre, correo y teléfono se reemplazan, se borran su contraseña y sus accesos con Google, y se cierran sus sesiones.",
             "untouched": "Los comprobantes y el registro no se tocan."
         },
@@ -1172,14 +1172,14 @@
         "stateChanged": "La cuenta cambió desde que abriste esta confirmación y no se dio de baja. Volvimos a revisar qué le queda."
     },
     "partnerBillingSetup": {
-        "title": "Plan y pago del Partner",
+        "title": "Plan y pago del aliado",
         "state": "No hay una suscripción manual configurada.",
         "configure": "Configurar plan y pago",
         "planLabel": "Plan",
         "reasonLabel": "Motivo",
         "review": "Revisar",
         "confirmationTitle": "Vas a crear una suscripción de pago manual en espera de autorización y su primera cuota.",
-        "partner": "Partner",
+        "partner": "Aliado",
         "owner": "Dueño",
         "amount": "Monto",
         "method": "Método",
@@ -1189,7 +1189,7 @@
         "cancel": "Cancelar",
         "previewError": "No se pudieron cargar las opciones de plan.",
         "loading": "Cargando opciones de plan…",
-        "readError": "No se pudo leer la suscripción manual del Partner.",
+        "readError": "No se pudo leer la suscripción manual del aliado.",
         "registerError": "No se pudo registrar el pago. Revisá la cuota y volvé a intentar.",
         "configured": "Suscripción manual",
         "noOpenInstallments": "No hay cuotas abiertas para registrar.",
@@ -1203,7 +1203,7 @@
         },
         "errors": {
             "forbidden": "No tenés permiso para configurar el plan y el pago.",
-            "partnerWithoutOwner": "Este Partner todavía no tiene dueño.",
+            "partnerWithoutOwner": "Este aliado todavía no tiene dueño.",
             "commitmentTaken": "El dueño ya tiene una suscripción incompatible.",
             "planNotForSale": "El plan ya no está disponible para la venta.",
             "generic": "No se pudo configurar el plan y el pago.",
@@ -1215,7 +1215,7 @@
         "card": "Tarjeta (suscripción de Mercado Pago)",
         "confirmationTitleCard": "Vas a crear una suscripción con tarjeta en espera de autorización. Se genera el link de Mercado Pago para que el dueño la autorice.",
         "linkTitle": "Link de autorización de Mercado Pago",
-        "linkHelp": "Compartilo con el dueño del Partner. Es de un solo uso, está atado a esta suscripción y deja de servir cuando se cierra la ventana de alta.",
+        "linkHelp": "Compartilo con el dueño del aliado. Es de un solo uso, está atado a esta suscripción y deja de servir cuando se cierra la ventana de alta.",
         "copy": "Copiar link",
         "copied": "Link copiado",
         "close": "Cerrar"
@@ -1351,7 +1351,7 @@
         "page": "Página {page} de {totalPages}"
     },
     "partnerApplicationPanel": {
-        "intro": "Revisá las postulaciones de Partner. Las pendientes no vencen: las atrasadas se marcan para darles visibilidad.",
+        "intro": "Revisá las postulaciones de aliado. Las pendientes no vencen: las atrasadas se marcan para darles visibilidad.",
         "views": "Vistas de postulaciones",
         "pending": "Pendientes",
         "approvedUnclaimed": "Aprobadas sin reclamar",
@@ -1361,7 +1361,7 @@
             "received": "Recibida",
             "status": "Estado",
             "actions": "Acciones",
-            "partner": "Partner",
+            "partner": "Aliado",
             "approved": "Aprobada",
             "claim": "Reclamo",
             "rejected": "Rechazada",
@@ -1390,8 +1390,8 @@
                 "title": "Anular la espera",
                 "confirm": "Anular la espera"
             },
-            "partnerName": "Nombre del Partner",
-            "partnerType": "Tipo de Partner",
+            "partnerName": "Nombre del aliado",
+            "partnerType": "Tipo de aliado",
             "reason": "Motivo",
             "cancel": "Volver"
         },
@@ -1406,16 +1406,16 @@
         "page": "Página {page} de {totalPages}"
     },
     "partnerEmptyPresence": {
-        "title": "Vaciar la presencia del Partner",
+        "title": "Vaciar la presencia del aliado",
         "description": "A pedido de su dueño, como parte de la baja manual de la cuenta. No es una moderación.",
         "action": "Vaciar presencia",
         "dialog": {
             "title": "Vaciar la presencia de {name}",
             "deletes": "Se borra el contenido de la presencia de {name}: el logo, la descripción, el sitio web, las redes y los datos de contacto, y los archivos del logo guardados en nuestro almacenamiento externo. Este contenido se borra y no vuelve.",
-            "pending": "También se borra lo que el Partner había enviado y todavía esperaba revisión.",
-            "untouched": "El Partner, su cobro y su postulación no se tocan.",
+            "pending": "También se borra lo que el aliado había enviado y todavía esperaba revisión.",
+            "untouched": "El aliado, su cobro y su postulación no se tocan.",
             "reasonLabel": "Por qué",
-            "reasonHelp": "Queda en el registro, junto con quién la vació y de qué Partner es.",
+            "reasonHelp": "Queda en el registro, junto con quién la vació y de qué aliado es.",
             "cancel": "Cancelar",
             "confirm": "Vaciar la presencia",
             "confirming": "Vaciando…"
@@ -1427,7 +1427,7 @@
             "alreadyEmpty": "La presencia ya no tiene contenido. Recargá la página.",
             "stateChanged": "El contenido cambió desde que abriste esta confirmación y no se vació. Cerrala y volvé a abrirla.",
             "storage": "No pudimos borrar los archivos del almacenamiento externo. No se vació nada: probá de nuevo en unos minutos.",
-            "forbidden": "No podés vaciar la presencia de un Partner que es tuyo: lo hace otra cuenta del equipo con el permiso."
+            "forbidden": "No podés vaciar la presencia de un aliado que es tuyo: lo hace otra cuenta del equipo con el permiso."
         }
     },
     "locationException": {

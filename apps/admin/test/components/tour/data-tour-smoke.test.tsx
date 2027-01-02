@@ -347,7 +347,7 @@ describe('QuickCreate — data-tour attribute (SPEC-174 T-012)', () => {
         render(<QuickCreate />);
         const trigger = document.querySelector('[data-tour="quick-create"]');
         expect(trigger).toBeTruthy();
-        expect(trigger?.getAttribute('aria-label')).toBe('Quick create');
+        expect(trigger?.getAttribute('aria-label')).toBe('Crear');
     });
 });
 

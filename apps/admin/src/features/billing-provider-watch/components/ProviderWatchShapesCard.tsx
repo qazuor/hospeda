@@ -39,7 +39,7 @@ export function ProviderWatchShapesCard() {
             (text, [name, value]) => text.replaceAll(`{${name}}`, value),
             copy[key]
         );
-    const date = (iso: string) => new Date(iso).toLocaleString(locale);
+    const date = (iso: string) => new Date(iso).toLocaleString(locale, { hourCycle: 'h23' });
 
     return (
         <Card data-testid="provider-watch-shapes-card">

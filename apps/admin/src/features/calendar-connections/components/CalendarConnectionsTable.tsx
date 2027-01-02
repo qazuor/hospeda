@@ -28,6 +28,7 @@ const retryProviders: Record<OccupancySourceEnum, CalendarProviderToken | null> 
 const dateTime = new Intl.DateTimeFormat('es-AR', {
     dateStyle: 'short',
     timeStyle: 'short',
+    hourCycle: 'h23',
     timeZone: 'America/Argentina/Buenos_Aires'
 });
 type Outcome = AdminCalendarRetryResult | { readonly status: 'request-failed' };

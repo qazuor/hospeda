@@ -53,7 +53,7 @@ export function calendarReason({ message }: { readonly message: string }): {
     if (/reconnect|connect the calendar|refresh token|invalid_grant/i.test(message))
         return { key: `${base}.reconnect` };
     const status = /(?:HTTP|status) (\d{3})/i.exec(message)?.[1];
-    if (status === '401' || status === '403') return { key: `${base}.reconnect` };
+    if (status === '401') return { key: `${base}.reconnect` };
     if (status) return { key: `${base}.httpStatus`, status };
     if (/valid iCalendar|parse/i.test(message)) return { key: `${base}.notCalendar` };
     if (/maximum allowed size/i.test(message)) return { key: `${base}.tooLarge` };

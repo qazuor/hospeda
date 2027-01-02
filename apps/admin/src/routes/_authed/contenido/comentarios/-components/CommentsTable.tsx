@@ -34,6 +34,7 @@ function formatDate(value: string | Date | null | undefined): string {
         month: 'short',
         year: 'numeric',
         hour: '2-digit',
+        hourCycle: 'h23',
         minute: '2-digit'
     }).format(date);
 }

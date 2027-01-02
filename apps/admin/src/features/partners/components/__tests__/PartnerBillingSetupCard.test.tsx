@@ -83,7 +83,7 @@ describe('PartnerBillingSetupCard', () => {
 
     it('shows the action to a permitted user and requires an option and a nonblank reason', async () => {
         render(<PartnerBillingSetupCard partnerId={preview.data.partner.id} />);
-        expect(screen.getByText('Plan y pago del Partner')).toBeInTheDocument();
+        expect(screen.getByText('Plan y pago del aliado')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Configurar plan y pago' }));
         expect(screen.getByText(/\$ 1\.200,00/)).toBeInTheDocument();
         const review = screen.getByRole('button', { name: 'Revisar' });
@@ -168,7 +168,7 @@ describe('PartnerBillingSetupCard', () => {
             PermissionEnum.BILLING_SUBSCRIPTION_INSPECT
         ];
         render(<PartnerBillingSetupCard partnerId={preview.data.partner.id} />);
-        expect(screen.getByText('Plan y pago del Partner')).toBeInTheDocument();
+        expect(screen.getByText('Plan y pago del aliado')).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 

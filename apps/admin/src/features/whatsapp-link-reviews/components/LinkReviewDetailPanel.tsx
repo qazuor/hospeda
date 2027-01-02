@@ -70,7 +70,8 @@ export function LinkReviewDetailPanel({
     onClose
 }: LinkReviewDetailPanelProps) {
     const { t, locale } = useTranslations();
-    const formatDate = (value: string) => new Date(value).toLocaleString(locale);
+    const formatDate = (value: string) =>
+        new Date(value).toLocaleString(locale, { hourCycle: 'h23' });
     const key = 'admin-pages.whatsappLinkReviews.detail';
 
     return (

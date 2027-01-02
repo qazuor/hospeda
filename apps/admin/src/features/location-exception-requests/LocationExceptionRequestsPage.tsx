@@ -196,7 +196,8 @@ export function LocationExceptionRequestsPage({
             {
                 id: 'requestedAt',
                 header: t('admin-pages.locationExceptionRequests.columns.requestedAt'),
-                cell: ({ row }) => new Date(row.original.requestedAt).toLocaleString(locale)
+                cell: ({ row }) =>
+                    new Date(row.original.requestedAt).toLocaleString(locale, { hourCycle: 'h23' })
             },
             {
                 id: 'actions',

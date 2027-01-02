@@ -425,8 +425,8 @@
             "5": "Campaña previa al vencimiento de la prueba",
             "6": "Campaña de recuperación",
             "7": "Techo de días de prueba acumulados",
-            "8": "Postulación de Partner atrasada",
-            "9": "Espera tras un rechazo de Partner",
+            "8": "Postulación de aliado atrasada",
+            "9": "Espera tras un rechazo de aliado",
             "10": "Ventana de autorización de un alta",
             "11": "Aviso previo de un aumento de precio",
             "12": "Aviso previo de la migración de un plan retirado",
@@ -2009,7 +2009,7 @@
             "listing": "Comercio",
             "venue": "Comer y salir",
             "experience": "Experiencia",
-            "partner": "Partner",
+            "partner": "Aliado",
             "tourist": "Turista",
             "addon": "Complemento",
             "unknown": "Otro"
@@ -2328,7 +2328,7 @@
                 "venue": "Comer y salir",
                 "experience": "Experiencias",
                 "tourist": "Turismo",
-                "partner": "Partners"
+                "partner": "Aliados"
             },
             "uses": {
                 "quota": "Hasta {{count}} canjes en total, uno por persona",
@@ -2979,7 +2979,7 @@
         "loading": "Cargando opciones…",
         "error": "No se pudo completar el cambio. Revisá el estado y volvé a intentar.",
         "payerEmailUndeclared": "Esta suscripción no tiene un correo de pagador declarado, así que Mercado Pago no puede abrir el checkout. Pedile al cliente que cambie de plan desde «Mi suscripción», donde declara el correo.",
-        "partnerUnsupported": "El cambio de plan de un Partner todavía no está soportado. Para cambiarlo, revocá la suscripción y configurá el plan nuevo de nuevo.",
+        "partnerUnsupported": "El cambio de plan de un aliado todavía no está soportado. Para cambiarlo, revocá la suscripción y configurá el plan nuevo de nuevo.",
         "unavailable": "La suscripción no está activa.",
         "customer": "Cliente: {customer}",
         "current": "Plan actual: {plan}",
@@ -3063,7 +3063,7 @@
             "venue": "Comer y salir",
             "experience": "Experiencias",
             "tourist": "Turista",
-            "partner": "Partner"
+            "partner": "Aliado"
         },
         "refusals": {
             "ADMINISTRATIVE_ACTION_FORBIDDEN": "No tenés permiso para este acto.",
@@ -3257,7 +3257,7 @@
             "venue": "Comer y salir",
             "experience": "Experiencias",
             "tourist": "Turista",
-            "partner": "Partner"
+            "partner": "Aliado"
         },
         "cycles": {
             "monthly": "Mensual",

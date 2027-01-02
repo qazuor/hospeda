@@ -326,7 +326,8 @@ function ReferralProgramForm({
                 {t('admin-billing.referrals.program.updatedAt' as TranslationKey, {
                     date: new Intl.DateTimeFormat(locale, {
                         dateStyle: 'medium',
-                        timeStyle: 'short'
+                        timeStyle: 'short',
+                        hourCycle: 'h23'
                     }).format(new Date(baseline.updatedAt))
                 })}
             </p>

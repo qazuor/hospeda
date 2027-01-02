@@ -496,10 +496,10 @@
             },
             "partner": {
                 "deleted": "{{name}} (borrado)",
-                "deletedUnnamed": "Partner borrado",
-                "missing": "Partner que ya no existe",
-                "forbidden": "Partner (sin permiso para verlo)",
-                "unnamed": "Partner sin nombre"
+                "deletedUnnamed": "Aliado borrado",
+                "missing": "Aliado que ya no existe",
+                "forbidden": "Aliado (sin permiso para verlo)",
+                "unnamed": "Aliado sin nombre"
             },
             "subscription": {
                 "deleted": "{{name}} (borrada)",

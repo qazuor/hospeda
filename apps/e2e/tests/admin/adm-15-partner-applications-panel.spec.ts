@@ -131,9 +131,9 @@ test.describe('TEST:V8b:2 AC:V8b:2 partner application panel lists, marks overdu
             .getByTestId(`partner-application-row-${pendingNewId}`);
         await newPendingRow.getByRole('button', { name: 'Aprobar' }).click();
         const approveDialog = page.getByTestId('partner-application-action-dialog');
-        await approveDialog.getByLabel('Nombre del Partner').fill('Partner aprobado HOS-1496');
+        await approveDialog.getByLabel('Nombre del aliado').fill('Partner aprobado HOS-1496');
         // Options come from the partner type catalog (HOS-2336): value is the type id.
-        await approveDialog.getByLabel('Tipo de Partner').selectOption({ label: 'Comercio' });
+        await approveDialog.getByLabel('Tipo de aliado').selectOption({ label: 'Comercio' });
         await approveDialog.getByLabel('Motivo').fill('Aprobado en prueba e2e');
         await approveDialog.getByRole('button', { name: 'Aprobar', exact: true }).click();
         await expect
