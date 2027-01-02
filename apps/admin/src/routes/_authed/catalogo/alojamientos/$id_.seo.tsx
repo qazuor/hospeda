@@ -7,6 +7,8 @@ import {
     useAccommodationQuery,
     useUpdateAccommodationMutation
 } from '@/features/accommodations/hooks/useAccommodationQuery';
+import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 
 export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id_/seo')({
     component: AccommodationSeoPage
@@ -14,6 +16,7 @@ export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id_/seo')(
 
 function AccommodationSeoPage() {
     const { id } = Route.useParams();
+    const { t } = useTranslations();
     const { data: accommodation, isLoading } = useAccommodationQuery(id);
     const updateAccommodation = useUpdateAccommodationMutation(id);
 
@@ -45,8 +48,12 @@ function AccommodationSeoPage() {
                     previewUrl={previewUrl}
                     isSaving={updateAccommodation.isPending}
                     saveError={
-                        updateAccommodation.error instanceof Error
-                            ? updateAccommodation.error.message
+                        updateAccommodation.error
+                            ? describeError({
+                                  error: updateAccommodation.error,
+                                  t,
+                                  fallback: t('error.form.save-failed')
+                              })
                             : undefined
                     }
                     onSave={(seo) =>

@@ -229,7 +229,7 @@ describe('ListingPurgeOnRequestCard — the confirmation says what happens (AC:V
         expect(onPurged).not.toHaveBeenCalled();
     });
 
-    it('shows any other failure as an error with its message', async () => {
+    it('shows any other failure as an error with a general text', async () => {
         // Arrange
         mutateAsync.mockRejectedValue(new ApiError('Listing not found', { status: 404 }));
         renderCard();
@@ -242,7 +242,7 @@ describe('ListingPurgeOnRequestCard — the confirmation says what happens (AC:V
         // Assert
         await waitFor(() =>
             expect(addToast).toHaveBeenCalledWith(
-                expect.objectContaining({ variant: 'error', message: 'Listing not found' })
+                expect.objectContaining({ variant: 'error', message: 'common.apiError.GENERIC' })
             )
         );
     });

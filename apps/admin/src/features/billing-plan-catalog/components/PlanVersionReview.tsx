@@ -7,6 +7,7 @@ import type {
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 import { isApiError } from '@/lib/errors/api-error';
 import { formatMinorUnits } from '@/lib/format-helpers';
 import { usePublishPlanVersion } from '../hooks/usePlanCatalog';
@@ -47,9 +48,12 @@ export function PlanVersionReview({
             setError(
                 isApiError(reason) && reason.status === 403
                     ? tr(`${root}errors.forbidden`)
-                    : isApiError(reason) && (reason.status === 400 || reason.status === 409)
-                      ? tr(`${root}errors.rejected`, { message: reason.message })
-                      : tr(`${root}errors.generic`)
+                    : describeError({
+                          error: reason,
+                          t,
+                          fallback: tr(`${root}errors.generic`),
+                          wrapReason: (message) => tr(`${root}errors.rejected`, { message })
+                      })
             );
         }
     };

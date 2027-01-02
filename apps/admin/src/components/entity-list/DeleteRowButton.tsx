@@ -20,7 +20,7 @@ import { PermissionGate } from '@/components/auth/PermissionGate';
 import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTranslations } from '@/hooks/use-translations';
-import { translateRefusalReason } from '@/lib/errors';
+import { describeError } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 
 interface DeleteMutationLike {
@@ -100,13 +100,10 @@ export function DeleteRowButton({
             setOpen(false);
             addToast({
                 title: t('admin-entities.messages.error.delete', { entity: entityLabel }),
-                message: translateRefusalReason({
+                message: describeError({
                     error,
                     t,
-                    fallback:
-                        error instanceof Error
-                            ? error.message
-                            : t('admin-entities.messages.error.delete', { entity: entityLabel })
+                    fallback: t('admin-entities.messages.error.delete', { entity: entityLabel })
                 }),
                 variant: 'error'
             });

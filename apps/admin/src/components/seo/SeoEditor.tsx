@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import {
     buildSeoFormValues,
@@ -194,7 +195,7 @@ export function SeoEditor({
         } catch (error) {
             addToast({
                 title: t('error.form.save-failed'),
-                message: error instanceof Error ? error.message : t('error.form.unexpected-error'),
+                message: describeError({ error, t, fallback: t('error.form.unexpected-error') }),
                 variant: 'error'
             });
         }

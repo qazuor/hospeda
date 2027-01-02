@@ -30,6 +30,7 @@ import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
 import { fetchApi } from '@/lib/api/client';
+import { describeError } from '@/lib/errors';
 import { createEntityQueryKeys } from '@/lib/query-keys/factory';
 import { adminLogger } from '@/utils/logger';
 
@@ -136,10 +137,11 @@ export function CreateHostAccountAction() {
             adminLogger.error('[CreateHostAccountAction] Submit failed', error);
             addToast({
                 title: t('admin-common.createHost.errorTitle'),
-                message:
-                    error instanceof Error
-                        ? error.message
-                        : t('admin-common.createHost.errorMessage'),
+                message: describeError({
+                    error,
+                    t,
+                    fallback: t('admin-common.createHost.errorMessage')
+                }),
                 variant: 'error'
             });
         } finally {

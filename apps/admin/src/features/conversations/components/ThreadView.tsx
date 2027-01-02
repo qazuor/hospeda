@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
+import { describeError, isApiError } from '@/lib/errors';
 import { useConversation } from '../hooks/useConversation';
 import type { MessageWithSender } from '../types';
 import { MessageBubble } from './MessageBubble';
@@ -105,8 +106,13 @@ export function ThreadView({ conversationId }: ThreadViewProps) {
         return (
             <div className="flex min-h-[200px] items-center justify-center">
                 <p className="text-destructive text-sm">
-                    {(mainQuery.error as Error)?.message ??
-                        t('conversations.errors.conversationNotFound')}
+                    {isApiError(mainQuery.error) && mainQuery.error.isNotFoundError()
+                        ? t('conversations.errors.conversationNotFound')
+                        : describeError({
+                              error: mainQuery.error,
+                              t,
+                              fallback: t('common.apiError.GENERIC')
+                          })}
                 </p>
             </div>
         );

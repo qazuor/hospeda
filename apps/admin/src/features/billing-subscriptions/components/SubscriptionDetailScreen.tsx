@@ -9,7 +9,7 @@ import { EntityRefText } from '@/components/entity-ref/EntityRef';
 import { entityRefTitle } from '@/components/entity-ref/entity-ref-text';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
-import { ApiError, isApiContractError } from '@/lib/errors';
+import { ApiError, describeError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAdminSubscriptionDetail } from '../hooks/useAdminSubscriptionDetail';
@@ -50,9 +50,11 @@ function DetailBody({ subscriptionId }: { readonly subscriptionId: string }) {
     }
     if (query.isError && !query.data) {
         const notFound = isNotFound(query.error);
-        const failure = isApiContractError(query.error)
-            ? query.error.message
-            : t('admin-billing.subscriptionAdmin.detail.error');
+        const failure = describeError({
+            error: query.error,
+            t,
+            fallback: t('admin-billing.subscriptionAdmin.detail.error')
+        });
         return (
             <div
                 data-testid="subscription-detail"

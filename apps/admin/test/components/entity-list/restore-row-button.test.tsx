@@ -82,7 +82,7 @@ describe('RestoreRowButton', () => {
         await waitFor(() => expect(addToast).toHaveBeenCalledTimes(1));
         expect(addToast).toHaveBeenCalledWith({
             title: 'Error al restaurar Ubicación',
-            message: 'Permission denied',
+            message: 'Error al restaurar Ubicación',
             variant: 'error'
         });
     });

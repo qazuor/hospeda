@@ -5,6 +5,8 @@ import { SeoEditor } from '@/components/seo/SeoEditor';
 import { buildSeoPreviewUrl, SEO_DEFAULT_LOCALE } from '@/components/seo/seo-editor.utils';
 import { env } from '@/env';
 import { useExperienceQuery, useUpdateExperienceMutation } from '@/features/experience';
+import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 
 export const Route = createFileRoute('/_authed/catalogo/experiencias/$id_/seo')({
     component: ExperienceSeoPage
@@ -12,6 +14,7 @@ export const Route = createFileRoute('/_authed/catalogo/experiencias/$id_/seo')(
 
 function ExperienceSeoPage() {
     const { id } = Route.useParams();
+    const { t } = useTranslations();
     const { data: experience, isLoading } = useExperienceQuery(id);
     const updateExperience = useUpdateExperienceMutation();
 
@@ -46,8 +49,12 @@ function ExperienceSeoPage() {
                         previewUrl={previewUrl}
                         isSaving={updateExperience.isPending}
                         saveError={
-                            updateExperience.error instanceof Error
-                                ? updateExperience.error.message
+                            updateExperience.error
+                                ? describeError({
+                                      error: updateExperience.error,
+                                      t,
+                                      fallback: t('error.form.save-failed')
+                                  })
                                 : undefined
                         }
                         onSave={(seo) =>

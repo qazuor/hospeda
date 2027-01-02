@@ -32,7 +32,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
-import { isApiError } from '@/lib/errors';
+import { describeError, isApiError } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 import { canPurgeListingOnRequest } from '../config/listing-moderation-actions';
 import {
@@ -118,10 +118,7 @@ export function ListingPurgeOnRequestCard({
             }
             addToast({
                 title: t('admin-entities.listingPurgeOnRequest.errorTitle'),
-                message:
-                    error instanceof Error
-                        ? error.message
-                        : t('admin-entities.listingPurgeOnRequest.errorTitle'),
+                message: describeError({ error, t, fallback: t('common.apiError.GENERIC') }),
                 variant: 'error'
             });
         }

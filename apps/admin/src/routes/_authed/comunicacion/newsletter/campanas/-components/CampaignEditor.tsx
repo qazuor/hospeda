@@ -32,6 +32,7 @@ import {
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 import { SubmitNotice, useAppForm } from '@/lib/forms';
 import { AutosaveIndicator, CampaignEditorFields } from './CampaignEditorFields';
 import { CampaignPreview } from './CampaignPreview';
@@ -278,7 +279,11 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
             });
         } catch (err) {
             addToast({
-                message: err instanceof Error ? err.message : 'Error al enviar email de prueba.',
+                message: describeError({
+                    error: err,
+                    t,
+                    fallback: 'Error al enviar email de prueba.'
+                }),
                 variant: 'error'
             });
         }
@@ -296,7 +301,7 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
             addToast({ message: 'Envío cancelado.', variant: 'success' });
         } catch (err) {
             addToast({
-                message: err instanceof Error ? err.message : 'Error al cancelar el envío.',
+                message: describeError({ error: err, t, fallback: 'Error al cancelar el envío.' }),
                 variant: 'error'
             });
         }

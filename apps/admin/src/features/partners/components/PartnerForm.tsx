@@ -15,7 +15,7 @@ import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui-wrapped/Button';
 import { usePartnerTypeOptions } from '@/hooks/use-partner-types';
 import { useTranslations } from '@/hooks/use-translations';
-import { isApiContractError, isApiError } from '@/lib/errors';
+import { describeError, isApiContractError, isApiError } from '@/lib/errors';
 import { hasFormChanges } from '@/lib/form-changes';
 import { checkPayload, fieldErrorsText, SubmitNotice, useAppForm } from '@/lib/forms';
 import { PartnerClaimEmailField } from './PartnerClaimEmailField';
@@ -265,11 +265,17 @@ export function PartnerForm({
             if (isApiContractError(error)) return undefined;
             if (isApiError(error) && error.status === 409) {
                 const field = extractConflictField(error.message);
-                if (field) setConflictField({ field, message: error.message });
+                if (field) {
+                    const message = t('admin-pages.partnerForm.conflict');
+                    setConflictField({ field, message });
+                    return message;
+                }
             }
-            return error instanceof Error
-                ? error.message
-                : 'No pudimos guardar los cambios. Intentá de nuevo.';
+            return describeError({
+                error,
+                t,
+                fallback: 'No pudimos guardar los cambios. Intentá de nuevo.'
+            });
         }
     });
     const busy = isSubmitting || saving;

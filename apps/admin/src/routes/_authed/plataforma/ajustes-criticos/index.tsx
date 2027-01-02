@@ -13,6 +13,7 @@ import {
 } from '@/hooks/use-platform-setting';
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
+import { describeError } from '@/lib/errors';
 
 export const Route = createFileRoute('/_authed/plataforma/ajustes-criticos/')({
     beforeLoad: ({ context }) => {
@@ -139,9 +140,11 @@ function CriticalSettingsPage() {
                         </div>
                         {maintenanceMutation.isError && (
                             <p className="text-destructive text-xs">
-                                {maintenanceMutation.error instanceof Error
-                                    ? maintenanceMutation.error.message
-                                    : String(maintenanceMutation.error)}
+                                {describeError({
+                                    error: maintenanceMutation.error,
+                                    t,
+                                    fallback: t('common.apiError.GENERIC')
+                                })}
                             </p>
                         )}
                     </CardContent>

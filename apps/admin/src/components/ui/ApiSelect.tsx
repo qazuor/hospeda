@@ -1,12 +1,14 @@
 import { LoaderIcon } from '@repo/icons';
+import { useQuery } from '@tanstack/react-query';
+import type { FC } from 'react';
 /**
  * Generic API Select Component
  *
  * A reusable select component that fetches options from an API endpoint
  * and provides a consistent interface for selection.
  */
-import { useQuery } from '@tanstack/react-query';
-import type { FC } from 'react';
+import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 import { fetchApi } from '../../lib/api/client';
 
 /**
@@ -106,6 +108,7 @@ export const ApiSelect: FC<ApiSelectProps> = ({
     getOptionLabel = (option) => option.name,
     getOptionValue = (option) => option.id
 }) => {
+    const { t } = useTranslations();
     const {
         data: options = [],
         isLoading,
@@ -131,7 +134,15 @@ export const ApiSelect: FC<ApiSelectProps> = ({
 
     const selectId = `${queryKey.join('-')}-select`;
     const hasError = error || isError;
-    const errorMessage = error || queryError?.message || 'Failed to load options';
+    const errorMessage =
+        error ||
+        (queryError
+            ? describeError({
+                  error: queryError,
+                  t,
+                  fallback: t('ui.entitySelect.errors.loadingOptions')
+              })
+            : '');
 
     return (
         <div className="space-y-1">

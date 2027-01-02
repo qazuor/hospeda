@@ -34,6 +34,7 @@ import {
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -165,14 +166,15 @@ export function SendConfirmDialog({ open, onOpenChange, campaign }: SendConfirmD
                 );
                 return;
             }
-            const msg =
-                err instanceof Error
-                    ? err.message
-                    : t('admin-newsletter.campaigns.sendUnknownError');
-
             // 409 conflict — campaign no longer in draft
             setInlineError(
-                msg.includes('409') ? t('admin-newsletter.campaigns.sendNoLongerSendable') : msg
+                err instanceof Error && err.message.includes('409')
+                    ? t('admin-newsletter.campaigns.sendNoLongerSendable')
+                    : describeError({
+                          error: err,
+                          t,
+                          fallback: t('admin-newsletter.campaigns.sendUnknownError')
+                      })
             );
         }
     }

@@ -18,6 +18,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
 import { fetchApi } from '@/lib/api/client';
+import { describeError } from '@/lib/errors';
 import { TranslationStatus } from './TranslationStatus';
 import {
     deriveTranslationFieldStates,
@@ -100,10 +101,11 @@ export function TranslationSection({ entityType, entityId, entity }: Translation
             } catch (error) {
                 addToast({
                     title: t('admin-common.aiTranslate.batchError'),
-                    message:
-                        error instanceof Error
-                            ? error.message
-                            : t('admin-common.aiTranslate.error.default'),
+                    message: describeError({
+                        error,
+                        t,
+                        fallback: t('admin-common.aiTranslate.error.default')
+                    }),
                     variant: 'error'
                 });
             }
@@ -129,7 +131,11 @@ export function TranslationSection({ entityType, entityId, entity }: Translation
             } catch (error) {
                 addToast({
                     title: t('admin-common.aiTranslate.error.default'),
-                    message: error instanceof Error ? error.message : '',
+                    message: describeError({
+                        error,
+                        t,
+                        fallback: t('admin-common.aiTranslate.error.default')
+                    }),
                     variant: 'error'
                 });
             }

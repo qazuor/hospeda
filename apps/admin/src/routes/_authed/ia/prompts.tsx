@@ -28,7 +28,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAiAccess } from '@/lib/ai-access';
-import { getFriendlyErrorInfo, reportError } from '@/lib/errors';
+import { describeError, getFriendlyErrorInfo, reportError } from '@/lib/errors';
 
 export const Route = createFileRoute('/_authed/ia/prompts')({
     beforeLoad: ({ context }) => requireAiAccess(context),
@@ -106,7 +106,11 @@ function FeaturePromptEditor({ feature }: { readonly feature: AiPromptFeature })
         } catch (err) {
             addToast({
                 title: 'Error al guardar',
-                message: err instanceof Error ? err.message : 'No se pudo guardar el prompt.',
+                message: describeError({
+                    error: err,
+                    t,
+                    fallback: 'No se pudo guardar el prompt.'
+                }),
                 variant: 'error'
             });
         }
@@ -128,7 +132,11 @@ function FeaturePromptEditor({ feature }: { readonly feature: AiPromptFeature })
         } catch (err) {
             addToast({
                 title: 'Error al activar',
-                message: err instanceof Error ? err.message : 'No se pudo activar el prompt.',
+                message: describeError({
+                    error: err,
+                    t,
+                    fallback: 'No se pudo activar el prompt.'
+                }),
                 variant: 'error'
             });
         }

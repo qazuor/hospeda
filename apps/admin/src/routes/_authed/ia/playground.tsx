@@ -40,7 +40,9 @@ import {
     useUpdateAiSettingsMutation
 } from '@/features/ai-settings';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslations } from '@/hooks/use-translations';
 import { requireAiAccess } from '@/lib/ai-access';
+import { describeError } from '@/lib/errors';
 import { AccommodationCombobox } from './-components/AccommodationCombobox';
 import { AdvancedSettingsPanel } from './-components/AdvancedSettingsPanel';
 import { MessagesArea } from './-components/MessagesArea';
@@ -123,6 +125,7 @@ interface StreamMetadata {
 // ---------------------------------------------------------------------------
 
 function AiPlaygroundPage() {
+    const { t } = useTranslations();
     // Feature selector
     const [selectedFeature, setSelectedFeature] = useState<AiFeatureId>('chat');
     const [accommodationId, setAccommodationId] = useState('');
@@ -261,7 +264,11 @@ function AiPlaygroundPage() {
                             ...prev,
                             {
                                 role: 'error',
-                                content: `[${event.code}] ${event.message}`,
+                                content: describeError({
+                                    error: new Error(event.message),
+                                    t,
+                                    fallback: `No se pudo generar la respuesta (${event.code}).`
+                                }),
                                 timestamp: Date.now()
                             }
                         ]);
@@ -275,7 +282,11 @@ function AiPlaygroundPage() {
                             ...prev,
                             {
                                 role: 'error',
-                                content: event.error.message,
+                                content: describeError({
+                                    error: event.error,
+                                    t,
+                                    fallback: 'No se pudo generar la respuesta.'
+                                }),
                                 timestamp: Date.now()
                             }
                         ]);

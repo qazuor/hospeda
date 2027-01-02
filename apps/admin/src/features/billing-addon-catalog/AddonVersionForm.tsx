@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
+import { describeError } from '@/lib/errors';
 import { isApiError } from '@/lib/errors/api-error';
 import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import { AddonVersionFields } from './AddonVersionFields';
@@ -71,9 +72,12 @@ export function AddonVersionForm({
                 rejection.data.error.reason === 'ADDON_PRODUCT_HAS_LIVE_INSTANCES';
             return liveConflict && current
                 ? tr('livePriceConflict', { count: current.liveInstances })
-                : isApiError(reason)
-                  ? tr('rejected', { message: reason.message })
-                  : tr('genericError');
+                : describeError({
+                      error: reason,
+                      t,
+                      fallback: tr('genericError'),
+                      wrapReason: (message) => tr('rejected', { message })
+                  });
         }
     });
     if (!product || !current) return <p>{tr('noProduct')}</p>;
