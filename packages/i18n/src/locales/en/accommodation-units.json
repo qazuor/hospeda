@@ -890,7 +890,7 @@
         "blocked": {
             "title": "It cannot be accepted yet",
             "help": "The team has to solve it and send you the proposal again.",
-            "about": "{{text}} Listings: {{names}}.",
+            "about": "Listings: {{names}}.",
             "reason": {
                 "DELETED": "A listing of the proposal is deleted.",
                 "MODERATED": "A listing of the proposal is under review.",

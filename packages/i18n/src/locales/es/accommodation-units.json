@@ -890,7 +890,7 @@
         "blocked": {
             "title": "Todavía no se puede aceptar",
             "help": "El equipo lo tiene que resolver y mandarte la propuesta de nuevo.",
-            "about": "{{text}} Fichas: {{names}}.",
+            "about": "Fichas: {{names}}.",
             "reason": {
                 "DELETED": "Una ficha de la propuesta está eliminada.",
                 "MODERATED": "Una ficha de la propuesta está en revisión.",

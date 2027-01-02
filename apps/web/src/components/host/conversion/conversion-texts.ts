@@ -181,13 +181,13 @@ export function describeImpediment({
     const known = [code, details.reason ?? ''].find((one) => KNOWN_IMPEDIMENTS.includes(one));
     const text = t(`${root}.reason.${known ?? 'unknown'}`);
     if (listingIds.length === 0) return text;
-    return t(`${root}.about`, undefined, {
-        text,
+    const about = t(`${root}.about`, undefined, {
         names: joinList({
             items: listingIds.map((id) => nameOfListing({ id, preview, t })),
             locale
         })
     });
+    return `${text} ${about}`;
 }
 
 /** What does not pass from the listings that disappear. */

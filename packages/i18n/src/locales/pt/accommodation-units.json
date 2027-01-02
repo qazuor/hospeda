@@ -890,7 +890,7 @@
         "blocked": {
             "title": "Ainda não dá para aceitar",
             "help": "A equipe precisa resolver e mandar a proposta de novo.",
-            "about": "{{text}} Anúncios: {{names}}.",
+            "about": "Anúncios: {{names}}.",
             "reason": {
                 "DELETED": "Um anúncio da proposta está excluído.",
                 "MODERATED": "Um anúncio da proposta está em revisão.",
