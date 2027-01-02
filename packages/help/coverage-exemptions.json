@@ -118,6 +118,7 @@
 {"anchor":"page:mi-cuenta/propiedades","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"listing-states"},
 {"anchor":"page:mi-cuenta/propiedades/[id]/badge","kind":"out-of-scope","reason":"HOS-3095: the per-listing «Sumá el badge a tu web» page. It names a record (a listing id), so no article can link to it as an entryFor; the owner reaches it from the «Herramientas» block of the listing hub."},
 {"anchor":"page:mi-cuenta/propiedades/[id]/codigo-qr","kind":"pending-content","reason":"HOS-2688: the per-listing QR page; covered by the planned brochure/QR article (docs/catalog.md).","plannedArticle":"listing-brochure-qr"},
+{"anchor":"page:mi-cuenta/propiedades/[id]/conversion","kind":"out-of-scope","reason":"HOS-55: help does not mention complexes or hotels until their plans are turned on."},
 {"anchor":"page:mi-cuenta/propiedades/[id]/editar","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"accommodation-editor"},
 {"anchor":"page:mi-cuenta/propiedades/[id]/editar/unidades/[groupId]","kind":"out-of-scope","reason":"HOS-55: help does not mention complexes or hotels until their plans are turned on."},
 {"anchor":"page:mi-cuenta/proveedor","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"provider-ficha"},
