@@ -139,7 +139,11 @@ export function Menu({
 
     // Move DOM focus to the active entry once it is rendered.
     useEffect(() => {
-        if (open && active >= 0) itemRefs.current[active]?.focus();
+        if (!open || active < 0) return;
+        const item = itemRefs.current[active];
+        // A plain focus() can jump the whole page; bring the entry in only when it is cut off.
+        item?.focus({ preventScroll: true });
+        item?.scrollIntoView?.({ block: 'nearest' });
     }, [open, active]);
 
     // A click outside closes without stealing focus from where it went.

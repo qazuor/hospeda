@@ -384,6 +384,7 @@ const publishCopy = actions.republish
                 confirmYes: t('host.properties.card.actions.confirmYes', 'Sí, despublicar'),
                 confirmNo: t('host.properties.card.actions.confirmNo', 'Cancelar'),
                 errorText: t('host.properties.card.unpublishError', 'No se pudo despublicar. Intentá de nuevo.'),
+                reservationsNote: vertical === 'accommodation' ? undefined : t('listing.owner.actions.unpublishReservationsNote'),
                 trialNote: unpublishNotes.trialNote,
                 recurringNote: unpublishNotes.recurringNote,
                 recurringAddonNames: unpublishNotes.recurringAddonNames,
