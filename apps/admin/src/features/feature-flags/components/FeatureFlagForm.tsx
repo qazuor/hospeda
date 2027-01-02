@@ -9,10 +9,10 @@ import {
     getFeatureFlagDefinition,
     RoleEnum
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
+import { z } from 'zod';
 import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import { UserSelectField } from '@/components/entity-form/fields/entity-selects/UserSelectField';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,7 @@ import { buildRoleLabelKey } from '@/features/users/utils/role-label';
 import { useTranslations } from '@/hooks/use-translations';
 import { fetchApi } from '@/lib/api/client';
 import { ApiError, translateRefusalReason } from '@/lib/errors';
+import { SubmitNotice, useAppForm } from '@/lib/forms';
 
 const USER_FIELDS = ['forceOnUserIds', 'forceOffUserIds'] as const;
 const sameMembers = (a: readonly string[], b: readonly string[]) =>
@@ -35,8 +36,7 @@ export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) 
     const text = (key: string) => t(`admin-pages.featureFlags.${key}` as TranslationKey);
     const navigate = useNavigate();
     const queryClient = useQueryClient();
-    const [errors, setErrors] = useState<Record<string, string>>({});
-    const [failure, setFailure] = useState('');
+    const [keyTaken, setKeyTaken] = useState(false);
     // Fixed when the form opens: a reload while editing must not turn an untouched field into a
     // change that overwrites what someone else saved.
     const [initial] = useState(() => ({
@@ -67,15 +67,25 @@ export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) 
             });
         }
     });
-    const form = useForm({
-        defaultValues: initial,
-        onSubmit: async ({ value }) => {
-            setErrors({});
-            setFailure('');
+    /** Builds the request body, or reports what blocks the save on its own field. */
+    const schema = z
+        .object({
+            key: z.string(),
+            description: z.string(),
+            enabled: z.boolean(),
+            forceOnUserIds: z.array(z.string()),
+            forceOffUserIds: z.array(z.string()),
+            enabledForRoles: z.array(z.enum(RoleEnum)),
+            reason: z.string()
+        })
+        .transform((value, ctx): FeatureFlagCreateHttp | FeatureFlagUpdateHttp => {
+            const block = (path: string[], message: string) => {
+                ctx.issues.push({ code: 'custom', input: value, path, message: text(message) });
+            };
             const global = getFeatureFlagDefinition({ key: value.key })?.scope === 'global';
             if (!global && value.forceOffUserIds.some((id) => value.forceOnUserIds.includes(id))) {
-                setErrors({ forceOffUserIds: 'form.overlap' });
-                return;
+                block(['forceOffUserIds'], 'form.overlap');
+                return z.NEVER;
             }
             const description = value.description.trim();
             const audience = global
@@ -105,59 +115,64 @@ export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) 
                       enabled: value.enabled
                   });
             if (!result.success) {
-                const messages: Record<string, string> = {};
                 for (const issue of result.error.issues) {
                     switch (issue.path[0]) {
                         case 'key':
-                            messages.key = 'form.keyError';
+                            block(['key'], 'form.keyError');
                             break;
                         case 'description':
-                            messages.description = 'form.descriptionError';
+                            block(['description'], 'form.descriptionError');
                             break;
                         case 'reason':
-                            messages.reason = 'form.reasonError';
+                            block(['reason'], 'form.reasonError');
                             break;
                         default:
-                            messages.form = 'form.invalid';
+                            block([], 'form.invalid');
                     }
                 }
-                setErrors(messages);
-                return;
+                return z.NEVER;
             }
             if (flag && Object.keys(result.data).every((name) => name === 'reason')) {
-                setErrors({ form: 'form.unchanged' });
-                return;
+                block([], 'form.unchanged');
+                return z.NEVER;
             }
-            try {
-                await save.mutateAsync(result.data);
-            } catch (error) {
-                if (
-                    !flag &&
-                    error instanceof ApiError &&
-                    error.status === 409 &&
-                    String(error.code) === 'ALREADY_EXISTS'
-                ) {
-                    setErrors({ key: 'form.duplicate' });
-                } else {
-                    setFailure(
-                        translateRefusalReason({ error, t, fallback: text('dialog.error') })
-                    );
-                }
-                return;
-            }
+            return result.data;
+        });
+    const { form, formProps, noticeProps, errors } = useAppForm({
+        schema,
+        defaultValues: initial,
+        resetOnSuccess: false,
+        onSave: async (body) => {
+            setKeyTaken(false);
+            await save.mutateAsync(body);
             if (flag) void queryClient.invalidateQueries({ queryKey: ['feature-flag', flag.id] });
             void queryClient.invalidateQueries({ queryKey: ['feature-flags'] });
             void navigate({ to: '/plataforma/flags' });
+        },
+        onSaveError: ({ error }) => {
+            if (
+                !flag &&
+                error instanceof ApiError &&
+                error.status === 409 &&
+                String(error.code) === 'ALREADY_EXISTS'
+            ) {
+                setKeyTaken(true);
+                // The key field says it: no second notice next to the buttons.
+                return '';
+            }
+            return translateRefusalReason({ error, t, fallback: text('dialog.error') });
         }
     });
+    const errorOf = (name: string): string | undefined =>
+        errors[name] ?? (name === 'key' && keyTaken ? text('form.duplicate') : undefined);
     const fieldError = (name: string) =>
-        errors[name] && (
+        errorOf(name) && (
             <p
                 id={`flag-${name}-error`}
                 role="alert"
                 className="text-destructive text-sm"
             >
-                {text(errors[name])}
+                {errorOf(name)}
             </p>
         );
 
@@ -165,11 +180,8 @@ export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) 
         <div className="container mx-auto max-w-4xl space-y-6 py-8">
             <h1 className="font-bold text-3xl">{text(flag ? 'form.edit' : 'create')}</h1>
             <form
+                {...formProps}
                 className="space-y-6"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    void form.handleSubmit();
-                }}
             >
                 <fieldset
                     disabled={save.isPending}
@@ -183,9 +195,12 @@ export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) 
                                     id="flag-key"
                                     readOnly={!!flag}
                                     value={field.state.value}
-                                    aria-invalid={!!errors.key}
-                                    aria-describedby={errors.key ? 'flag-key-error' : undefined}
-                                    onChange={(event) => field.handleChange(event.target.value)}
+                                    aria-invalid={!!errorOf('key')}
+                                    aria-describedby={errorOf('key') ? 'flag-key-error' : undefined}
+                                    onChange={(event) => {
+                                        setKeyTaken(false);
+                                        field.handleChange(event.target.value);
+                                    }}
                                 />
                                 {fieldError('key')}
                             </div>
@@ -240,11 +255,7 @@ export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) 
                                                         typeConfig: { multiple: true }
                                                     }}
                                                     value={field.state.value}
-                                                    error={
-                                                        errors[name]
-                                                            ? text(errors[name])
-                                                            : undefined
-                                                    }
+                                                    error={errors[name]}
                                                     onChange={(value) =>
                                                         field.handleChange(
                                                             Array.isArray(value) ? value : []
@@ -312,15 +323,12 @@ export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) 
                         </form.Field>
                     )}
                 </fieldset>
-                {fieldError('form')}
-                {failure && (
-                    <p
-                        role="alert"
-                        className="text-destructive text-sm"
-                    >
-                        {failure}
-                    </p>
-                )}
+                {fieldError('_form')}
+                {/* Field errors are shown next to their controls: only the save failure here. */}
+                <SubmitNotice
+                    {...noticeProps}
+                    errors={undefined}
+                />
                 <div className="flex gap-3">
                     <Button
                         type="submit"
