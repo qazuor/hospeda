@@ -766,5 +766,198 @@
             "losesStructure": "Al pasar a un solo alojamiento se borran las áreas comunes y los grupos que hayas cargado.",
             "lockedSingle": "Esta ficha ya se publicó o tiene un cambio en curso, así que no se puede cambiar desde acá. Si todavía no pediste pasarla a complejo, pedinos el cambio."
         }
+    },
+    "conversion": {
+        "title": {
+            "MERGE": "Unir tus fichas",
+            "CONVERT": "Propuesta para tu ficha"
+        },
+        "breadcrumb": "Propuesta del equipo",
+        "description": "Leé qué pasaría con tus fichas antes de decidir.",
+        "loadError": {
+            "title": "No pudimos abrir la propuesta",
+            "text": "Es un problema nuestro: la propuesta no cambió. Probá de nuevo en unos minutos.",
+            "retry": "Probar de nuevo"
+        },
+        "fromSource": "Abriste esto desde {{name}}, una de las fichas que desaparecen.",
+        "intro": {
+            "MERGE": {
+                "COMPLEX": "El equipo te propone juntar varias fichas en una sola, como complejo. Cada alojamiento pasa a ser una unidad de esa ficha.",
+                "HOTEL": "El equipo te propone juntar varias fichas en una sola, como hotel o hostel. Cada alojamiento pasa a ser una unidad de esa ficha."
+            },
+            "CONVERT": {
+                "COMPLEX": "El equipo te propone que tu ficha pase a ser un complejo, con sus unidades adentro.",
+                "HOTEL": "El equipo te propone que tu ficha pase a ser un hotel o hostel, con sus unidades adentro."
+            }
+        },
+        "state": {
+            "PREPARING": "El equipo todavía está preparando la propuesta. Cuando esté lista la vas a poder leer acá. Mientras tanto no cambia nada.",
+            "SENT": "Leé todo antes de decidir. No cambia nada hasta que aceptes y el equipo la aplique.",
+            "UPDATING": "Tus fichas cambiaron y el equipo tiene que actualizar la propuesta. Por ahora no se puede aceptar ni hace falta que hagas nada.",
+            "ACCEPTED": "Aceptaste esta propuesta. El equipo la va a aplicar.",
+            "ACCEPTED_ON": "Aceptaste esta propuesta el {{date}}. El equipo la va a aplicar.",
+            "ACCEPTED_NEEDS_PLAN": "El equipo la puede aplicar cuando tengas un plan que incluya unidades. Hasta entonces tus fichas siguen igual.",
+            "ACCEPTED_OUTDATED": "Aceptaste la propuesta, pero tus fichas cambiaron después. El equipo la tiene que revisar y vas a tener que leerla y aceptarla de nuevo.",
+            "DECLINED": "Rechazaste la propuesta. Tus fichas siguen como estaban.",
+            "CANCELLED": "El equipo canceló la propuesta. Tus fichas siguen como estaban.",
+            "APPLIED": "El equipo ya aplicó la propuesta.",
+            "GONE": "Esta propuesta ya no está abierta. Puede que se haya rechazado, que el equipo la haya cancelado o que ya esté aplicada.",
+            "openListing": "Ver la ficha",
+            "openListings": "Ver mis fichas"
+        },
+        "notice": {
+            "CHANGED": "El equipo cambió la propuesta mientras la leías, o cambiaron tus fichas. Tu respuesta no se registró. Leela de nuevo antes de decidir.",
+            "NOT_ACCEPTED": "No pudimos registrar tu respuesta: la propuesta sigue sin aceptar. Probá de nuevo.",
+            "NOT_DECLINED": "No pudimos registrar el rechazo. Fijate abajo cómo está la propuesta ahora.",
+            "UNCONFIRMED": "No pudimos confirmar si tu respuesta quedó registrada. Revisá la conexión y comprobalo antes de intentar de nuevo.",
+            "STILL_OPEN": "La propuesta sigue sin respuesta. Leela y decidí.",
+            "check": "Comprobar ahora"
+        },
+        "stays": {
+            "title": {
+                "MERGE": "La ficha que queda",
+                "CONVERT": "Cómo queda tu ficha"
+            },
+            "name": "Nombre",
+            "address": "Dirección web",
+            "kind": "Clase",
+            "noun": "Tus unidades se llaman",
+            "priceFrom": "Precio «Desde»",
+            "noPriceFrom": "Sin precio para mostrar",
+            "summary": "Resumen",
+            "text": "Descripción",
+            "empty": "Sin texto",
+            "units": "Las unidades que va a tener",
+            "noUnits": "No va a tener unidades.",
+            "quantity": "Cantidad: {{count}}",
+            "capacity": "Personas: {{count}}",
+            "noCapacity": "Personas: sin cargar",
+            "price": "Precio: {{price}}",
+            "noPrice": "Precio: sin cargar"
+        },
+        "moves": {
+            "title": "Lo que pasa a la ficha que queda",
+            "titleSingle": "Lo que pasa a tus unidades",
+            "reviews": "Reseñas",
+            "conversations": "Consultas",
+            "photos": "Fotos",
+            "favorites": "Veces guardada como favorita",
+            "calendars": "Calendarios conectados",
+            "calendarExports": "Enlaces de calendario para otros portales",
+            "none": "No hay nada que mover."
+        },
+        "lost": {
+            "title": "Lo que se pierde",
+            "none": "No se pierde nada: todo lo de tu ficha sigue en ella.",
+            "listings": "Estas fichas desaparecen:",
+            "redirect": "Quien entre a su dirección web llega a la ficha que queda.",
+            "items": "De las fichas que desaparecen se pierde:",
+            "item": {
+                "TEXTS": "Los textos",
+                "SEO": "Los datos para buscadores",
+                "VIDEOS": "Los videos",
+                "CONTACT": "Los datos de contacto",
+                "SOCIAL_NETWORKS": "Las redes sociales",
+                "POLICIES": "Las políticas",
+                "PROMOTIONS": "Las promociones",
+                "STATS": "Las estadísticas y las vistas",
+                "LOCATION_EXCEPTIONS": "Los permisos especiales de ubicación",
+                "PREVIEW_LINKS": "Los enlaces de vista previa",
+                "FIX_REQUESTS": "Los pedidos de corrección",
+                "unknown": "Otros datos que esta página no sabe nombrar"
+            },
+            "features": "Características que se pierden:",
+            "amenities": "Comodidades que se pierden:",
+            "unnamed": "Otras sin nombre disponible: {{count}}"
+        },
+        "warnings": {
+            "title": "Para tener en cuenta",
+            "targetName": "la ficha que queda",
+            "unnamedListing": "una de tus fichas",
+            "ADDRESS_CORRECTED": "El equipo corrigió la dirección de {{name}}. Dirección corregida: {{address}}. Motivo: {{reason}}",
+            "PRICE_CORRECTED": "El equipo corrigió el precio de {{name}}. Los precios de arriba ya son los que van a quedar.",
+            "PHOTOS_ARCHIVED": "Fotos que dejan de verse porque no entran en la ficha: {{count}}",
+            "REPEATED_REVIEWS": "Reseñas repetidas de una misma persona: {{count}}. Queda una por persona, la más nueva.",
+            "PROMOTIONS_ENDING": "Promociones que terminan: {{count}}",
+            "GROUP_INCOMPLETE": "A {{group}} le falta completar: {{fields}}. Hasta que lo cargues no se publica.",
+            "GROUP_PHOTOS_DEPEND_ON_PLAN": "Cuántas fotos se ven en cada unidad depende del plan que elijas. Las que no entren dejan de verse. Fotos por unidad: {{groups}}",
+            "groupPhotos": "{{group}} ({{count}})",
+            "unnamedGroup": "una de las unidades",
+            "missingOther": "otros datos",
+            "NO_COVER": "La ficha va a quedar sin foto de portada hasta que elijas una.",
+            "unknown": "Hay un aviso más que esta página no sabe mostrar. Pedile al equipo que te lo explique antes de aceptar."
+        },
+        "blocked": {
+            "title": "Todavía no se puede aceptar",
+            "help": "El equipo lo tiene que resolver y mandarte la propuesta de nuevo.",
+            "about": "{{text}} Fichas: {{names}}.",
+            "reason": {
+                "DELETED": "Una ficha de la propuesta está eliminada.",
+                "MODERATED": "Una ficha de la propuesta está en revisión.",
+                "ARCHIVED": "Una ficha de la propuesta está archivada.",
+                "NOT_SINGLE": "Una ficha que se quiere unir ya tiene unidades propias.",
+                "CONVERSION_ADDRESS_MISMATCH": "Las fichas no tienen la misma dirección.",
+                "CONVERSION_CURRENCY_MISMATCH": "Las fichas tienen precios en monedas distintas.",
+                "PAID_ADDON": "Una ficha que desaparece tiene un complemento pago en curso.",
+                "MIXED_OWNERS": "Las fichas no son todas tuyas.",
+                "CALENDAR_ALREADY_CONNECTED": "Hay un mismo calendario conectado en más de una ficha.",
+                "GROUP_INCOMPLETE": "A una ficha publicada le faltan datos o una foto para seguir publicada.",
+                "unknown": "Hay algo que impide aplicar la propuesta y que esta página no sabe explicar."
+            }
+        },
+        "plan": {
+            "title": "Qué pasa con tu plan",
+            "unchanged": "Aceptar no cambia tu plan ni te cobra nada.",
+            "COVERED": "Lo que tenés hoy alcanza para las unidades que se publican. No hace falta que cambies de plan.",
+            "PARTIAL": "Lo que tenés hoy no alcanza para publicar todas las unidades. Las que no entran quedan guardadas, con sus fotos y su calendario, y vuelven si cambiás a un plan que las incluya.",
+            "REQUIRED": {
+                "named": "Tu plan {{plan}} no incluye estas unidades. Si aceptás, el equipo aplica la propuesta recién cuando tengas un plan que las incluya.",
+                "inactive": "Tu suscripción al plan {{plan}} no está activa ahora. Si aceptás, el equipo aplica la propuesta recién cuando tengas activo un plan que incluya unidades.",
+                "none": "Hoy no tenés un plan vigente. Si aceptás, el equipo aplica la propuesta recién cuando tengas un plan que incluya unidades.",
+                "unread": "Lo que tenés hoy no incluye estas unidades. Si aceptás, el equipo aplica la propuesta recién cuando tengas un plan que las incluya."
+            },
+            "DRAFT_ONLY": "Tus fichas están en borrador, así que la propuesta se puede aplicar sin cambiar de plan. Para publicar las unidades después vas a necesitar un plan que las incluya.",
+            "max": "Unidades que podés tener publicadas",
+            "noMax": "Sin tope",
+            "inUse": "Ya publicadas en tus fichas",
+            "published": "Se publican",
+            "stored": "Quedan guardadas",
+            "draft": "Quedan en borrador",
+            "nobody": "Ninguna",
+            "scheduled": {
+                "date": "El {{date}} empieza tu cambio al plan {{plan}}.",
+                "noName": "El {{date}} empieza el cambio de plan que ya pediste.",
+                "fits": "Ese plan alcanza para todas las unidades.",
+                "notEnough": "Ese plan no alcanza para todas las unidades.",
+                "waits": "Lo que aceptes sigue valiendo hasta esa fecha, mientras tus fichas no cambien."
+            },
+            "options": {
+                "later": "Después de aceptar te mostramos qué planes alcanzan.",
+                "title": "Planes que alcanzan",
+                "units": "Unidades: {{max}}",
+                "photos": "Fotos por unidad: {{max}}",
+                "upTo": "hasta {{count}}",
+                "unlimited": "sin tope",
+                "help": "Acá no se cobra nada. Antes de confirmar el cambio vas a ver el precio y qué pasa con tus otras fichas.",
+                "change": "Cambiar de plan",
+                "see": "Ver los planes",
+                "unread": "No pudimos calcular qué planes alcanzan. Podés compararlos en la página de planes.",
+                "notEnough": "Ningún plan de los que se venden hoy alcanza para todas tus unidades. Escribinos y lo vemos con vos.",
+                "noneOnSale": "Hoy no hay a la venta ningún plan que incluya estas unidades. Tu respuesta queda registrada. Escribinos y te avisamos cómo seguir.",
+                "contact": "Escribir al equipo"
+            }
+        },
+        "decide": {
+            "title": "Tu decisión",
+            "irreversible": "Cuando el equipo la aplique, no se puede deshacer desde tu cuenta. Aceptá sólo si estás de acuerdo con todo lo que leíste.",
+            "accept": "Aceptar la propuesta",
+            "decline": "Rechazar",
+            "readOnly": "Estás viendo la cuenta de otra persona. Sólo ella puede aceptar o rechazar.",
+            "confirm": {
+                "title": "¿Rechazar la propuesta?",
+                "text": "Tus fichas siguen como están. Si después cambiás de idea, hay que empezar una propuesta nueva.",
+                "button": "Rechazar la propuesta"
+            }
+        }
     }
 }

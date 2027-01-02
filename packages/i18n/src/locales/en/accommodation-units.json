@@ -766,5 +766,198 @@
             "losesStructure": "Switching to a single accommodation deletes the common areas and groups you added.",
             "lockedSingle": "This listing has already been published or has a change in progress, so it cannot be changed here. If you have not asked to turn it into a complex yet, ask us for the change."
         }
+    },
+    "conversion": {
+        "title": {
+            "MERGE": "Join your listings",
+            "CONVERT": "Proposal for your listing"
+        },
+        "breadcrumb": "Proposal from the team",
+        "description": "Read what would happen to your listings before you decide.",
+        "loadError": {
+            "title": "We could not open the proposal",
+            "text": "This is a problem on our side: the proposal did not change. Try again in a few minutes.",
+            "retry": "Try again"
+        },
+        "fromSource": "You opened this from {{name}}, one of the listings that disappear.",
+        "intro": {
+            "MERGE": {
+                "COMPLEX": "The team proposes to join several listings into a single one, as a complex. Each accommodation becomes a unit of that listing.",
+                "HOTEL": "The team proposes to join several listings into a single one, as a hotel or hostel. Each accommodation becomes a unit of that listing."
+            },
+            "CONVERT": {
+                "COMPLEX": "The team proposes to turn your listing into a complex, with its units inside.",
+                "HOTEL": "The team proposes to turn your listing into a hotel or hostel, with its units inside."
+            }
+        },
+        "state": {
+            "PREPARING": "The team is still preparing the proposal. You will be able to read it here when it is ready. Nothing changes in the meantime.",
+            "SENT": "Read everything before you decide. Nothing changes until you accept and the team applies it.",
+            "UPDATING": "Your listings changed and the team has to update the proposal. It cannot be accepted for now and you do not need to do anything.",
+            "ACCEPTED": "You accepted this proposal. The team will apply it.",
+            "ACCEPTED_ON": "You accepted this proposal on {{date}}. The team will apply it.",
+            "ACCEPTED_NEEDS_PLAN": "The team can apply it once you have a plan that includes units. Until then your listings stay the same.",
+            "ACCEPTED_OUTDATED": "You accepted the proposal, but your listings changed afterwards. The team has to review it, and you will have to read it and accept it again.",
+            "DECLINED": "You declined the proposal. Your listings stay as they were.",
+            "CANCELLED": "The team cancelled the proposal. Your listings stay as they were.",
+            "APPLIED": "The team already applied the proposal.",
+            "GONE": "This proposal is no longer open. It may have been declined, cancelled by the team or already applied.",
+            "openListing": "See the listing",
+            "openListings": "See my listings"
+        },
+        "notice": {
+            "CHANGED": "The team changed the proposal while you were reading it, or your listings changed. Your answer was not recorded. Read it again before you decide.",
+            "NOT_ACCEPTED": "We could not record your answer: the proposal is still not accepted. Try again.",
+            "NOT_DECLINED": "We could not record that you declined. See below how the proposal stands now.",
+            "UNCONFIRMED": "We could not confirm whether your answer was recorded. Check your connection and verify it before you try again.",
+            "STILL_OPEN": "The proposal still has no answer. Read it and decide.",
+            "check": "Check now"
+        },
+        "stays": {
+            "title": {
+                "MERGE": "The listing that stays",
+                "CONVERT": "How your listing will look"
+            },
+            "name": "Name",
+            "address": "Web address",
+            "kind": "Kind",
+            "noun": "Your units are called",
+            "priceFrom": "\"From\" price",
+            "noPriceFrom": "No price to show",
+            "summary": "Summary",
+            "text": "Description",
+            "empty": "No text",
+            "units": "The units it will have",
+            "noUnits": "It will have no units.",
+            "quantity": "Quantity: {{count}}",
+            "capacity": "Guests: {{count}}",
+            "noCapacity": "Guests: not set",
+            "price": "Price: {{price}}",
+            "noPrice": "Price: not set"
+        },
+        "moves": {
+            "title": "What moves to the listing that stays",
+            "titleSingle": "What moves to your units",
+            "reviews": "Reviews",
+            "conversations": "Inquiries",
+            "photos": "Photos",
+            "favorites": "Times saved as a favorite",
+            "calendars": "Connected calendars",
+            "calendarExports": "Calendar links for other portals",
+            "none": "There is nothing to move."
+        },
+        "lost": {
+            "title": "What is lost",
+            "none": "Nothing is lost: everything in your listing stays in it.",
+            "listings": "These listings disappear:",
+            "redirect": "Anyone who opens their web address reaches the listing that stays.",
+            "items": "From the listings that disappear, this is lost:",
+            "item": {
+                "TEXTS": "The texts",
+                "SEO": "The search engine details",
+                "VIDEOS": "The videos",
+                "CONTACT": "The contact details",
+                "SOCIAL_NETWORKS": "The social networks",
+                "POLICIES": "The policies",
+                "PROMOTIONS": "The promotions",
+                "STATS": "The statistics and the views",
+                "LOCATION_EXCEPTIONS": "The special location permissions",
+                "PREVIEW_LINKS": "The preview links",
+                "FIX_REQUESTS": "The correction requests",
+                "unknown": "Other details this page cannot name"
+            },
+            "features": "Features that are lost:",
+            "amenities": "Amenities that are lost:",
+            "unnamed": "Others with no name available: {{count}}"
+        },
+        "warnings": {
+            "title": "Keep in mind",
+            "targetName": "the listing that stays",
+            "unnamedListing": "one of your listings",
+            "ADDRESS_CORRECTED": "The team corrected the address of {{name}}. Corrected address: {{address}}. Reason: {{reason}}",
+            "PRICE_CORRECTED": "The team corrected the price of {{name}}. The prices above are already the ones that will stay.",
+            "PHOTOS_ARCHIVED": "Photos that stop showing because they do not fit in the listing: {{count}}",
+            "REPEATED_REVIEWS": "Repeated reviews by the same person: {{count}}. One per person stays, the newest.",
+            "PROMOTIONS_ENDING": "Promotions that end: {{count}}",
+            "GROUP_INCOMPLETE": "{{group}} is missing: {{fields}}. It will not be published until you add it.",
+            "GROUP_PHOTOS_DEPEND_ON_PLAN": "How many photos each unit shows depends on the plan you choose. The ones that do not fit stop showing. Photos per unit: {{groups}}",
+            "groupPhotos": "{{group}} ({{count}})",
+            "unnamedGroup": "one of the units",
+            "missingOther": "other details",
+            "NO_COVER": "The listing will have no cover photo until you choose one.",
+            "unknown": "There is one more warning this page cannot show. Ask the team to explain it before you accept."
+        },
+        "blocked": {
+            "title": "It cannot be accepted yet",
+            "help": "The team has to solve it and send you the proposal again.",
+            "about": "{{text}} Listings: {{names}}.",
+            "reason": {
+                "DELETED": "A listing of the proposal is deleted.",
+                "MODERATED": "A listing of the proposal is under review.",
+                "ARCHIVED": "A listing of the proposal is archived.",
+                "NOT_SINGLE": "A listing to be joined already has units of its own.",
+                "CONVERSION_ADDRESS_MISMATCH": "The listings do not have the same address.",
+                "CONVERSION_CURRENCY_MISMATCH": "The listings have prices in different currencies.",
+                "PAID_ADDON": "A listing that disappears has a paid add-on running.",
+                "MIXED_OWNERS": "Not all the listings are yours.",
+                "CALENDAR_ALREADY_CONNECTED": "The same calendar is connected in more than one listing.",
+                "GROUP_INCOMPLETE": "A published listing is missing details or a photo to stay published.",
+                "unknown": "Something prevents the proposal from being applied and this page cannot explain it."
+            }
+        },
+        "plan": {
+            "title": "What happens with your plan",
+            "unchanged": "Accepting does not change your plan or charge you anything.",
+            "COVERED": "What you have today is enough for the units that are published. You do not need to change your plan.",
+            "PARTIAL": "What you have today is not enough to publish every unit. The ones that do not fit are stored, with their photos and calendar, and come back if you move to a plan that includes them.",
+            "REQUIRED": {
+                "named": "Your {{plan}} plan does not include these units. If you accept, the team applies the proposal only once you have a plan that includes them.",
+                "inactive": "Your subscription to the {{plan}} plan is not active now. If you accept, the team applies the proposal only once you have an active plan that includes units.",
+                "none": "You have no current plan. If you accept, the team applies the proposal only once you have a plan that includes units.",
+                "unread": "What you have today does not include these units. If you accept, the team applies the proposal only once you have a plan that includes them."
+            },
+            "DRAFT_ONLY": "Your listings are drafts, so the proposal can be applied without changing your plan. To publish the units later you will need a plan that includes them.",
+            "max": "Units you can have published",
+            "noMax": "No maximum",
+            "inUse": "Already published in your listings",
+            "published": "Published",
+            "stored": "Stored",
+            "draft": "Kept as drafts",
+            "nobody": "None",
+            "scheduled": {
+                "date": "Your change to the {{plan}} plan starts on {{date}}.",
+                "noName": "The plan change you already asked for starts on {{date}}.",
+                "fits": "That plan is enough for every unit.",
+                "notEnough": "That plan is not enough for every unit.",
+                "waits": "What you accept still counts until that date, as long as your listings do not change."
+            },
+            "options": {
+                "later": "After you accept, we show you which plans are enough.",
+                "title": "Plans that are enough",
+                "units": "Units: {{max}}",
+                "photos": "Photos per unit: {{max}}",
+                "upTo": "up to {{count}}",
+                "unlimited": "no maximum",
+                "help": "Nothing is charged here. Before you confirm the change you will see the price and what happens with your other listings.",
+                "change": "Change plan",
+                "see": "See the plans",
+                "unread": "We could not work out which plans are enough. You can compare them on the plans page.",
+                "notEnough": "None of the plans on sale today is enough for all your units. Write to us and we will look at it with you.",
+                "noneOnSale": "No plan that includes these units is on sale today. Your answer is recorded. Write to us and we will tell you how to go on.",
+                "contact": "Write to the team"
+            }
+        },
+        "decide": {
+            "title": "Your decision",
+            "irreversible": "Once the team applies it, it cannot be undone from your account. Accept only if you agree with everything you read.",
+            "accept": "Accept the proposal",
+            "decline": "Decline",
+            "readOnly": "You are viewing another person's account. Only they can accept or decline.",
+            "confirm": {
+                "title": "Decline the proposal?",
+                "text": "Your listings stay as they are. If you change your mind later, a new proposal has to be started.",
+                "button": "Decline the proposal"
+            }
+        }
     }
 }

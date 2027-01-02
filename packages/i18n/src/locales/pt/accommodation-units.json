@@ -766,5 +766,198 @@
             "losesStructure": "Ao passar para uma só hospedagem, as áreas comuns e os grupos que você cadastrou são apagados.",
             "lockedSingle": "Este anúncio já foi publicado ou tem uma mudança em andamento, por isso não pode ser mudado por aqui. Se você ainda não pediu para transformá-lo em complexo, peça a mudança para nós."
         }
+    },
+    "conversion": {
+        "title": {
+            "MERGE": "Unir seus anúncios",
+            "CONVERT": "Proposta para o seu anúncio"
+        },
+        "breadcrumb": "Proposta da equipe",
+        "description": "Leia o que aconteceria com seus anúncios antes de decidir.",
+        "loadError": {
+            "title": "Não conseguimos abrir a proposta",
+            "text": "É um problema nosso: a proposta não mudou. Tente de novo em alguns minutos.",
+            "retry": "Tentar de novo"
+        },
+        "fromSource": "Você abriu isto a partir de {{name}}, um dos anúncios que desaparecem.",
+        "intro": {
+            "MERGE": {
+                "COMPLEX": "A equipe propõe juntar vários anúncios em um só, como complexo. Cada hospedagem passa a ser uma unidade desse anúncio.",
+                "HOTEL": "A equipe propõe juntar vários anúncios em um só, como hotel ou hostel. Cada hospedagem passa a ser uma unidade desse anúncio."
+            },
+            "CONVERT": {
+                "COMPLEX": "A equipe propõe que o seu anúncio passe a ser um complexo, com suas unidades dentro.",
+                "HOTEL": "A equipe propõe que o seu anúncio passe a ser um hotel ou hostel, com suas unidades dentro."
+            }
+        },
+        "state": {
+            "PREPARING": "A equipe ainda está preparando a proposta. Quando estiver pronta, você vai poder ler aqui. Enquanto isso, nada muda.",
+            "SENT": "Leia tudo antes de decidir. Nada muda até você aceitar e a equipe aplicar.",
+            "UPDATING": "Seus anúncios mudaram e a equipe precisa atualizar a proposta. Por enquanto não dá para aceitar e você não precisa fazer nada.",
+            "ACCEPTED": "Você aceitou esta proposta. A equipe vai aplicá-la.",
+            "ACCEPTED_ON": "Você aceitou esta proposta em {{date}}. A equipe vai aplicá-la.",
+            "ACCEPTED_NEEDS_PLAN": "A equipe pode aplicá-la quando você tiver um plano que inclua unidades. Até lá, seus anúncios continuam iguais.",
+            "ACCEPTED_OUTDATED": "Você aceitou a proposta, mas seus anúncios mudaram depois. A equipe precisa revisá-la e você vai ter que ler e aceitar de novo.",
+            "DECLINED": "Você recusou a proposta. Seus anúncios continuam como estavam.",
+            "CANCELLED": "A equipe cancelou a proposta. Seus anúncios continuam como estavam.",
+            "APPLIED": "A equipe já aplicou a proposta.",
+            "GONE": "Esta proposta não está mais aberta. Pode ter sido recusada, cancelada pela equipe ou já aplicada.",
+            "openListing": "Ver o anúncio",
+            "openListings": "Ver meus anúncios"
+        },
+        "notice": {
+            "CHANGED": "A equipe mudou a proposta enquanto você lia, ou seus anúncios mudaram. Sua resposta não foi registrada. Leia de novo antes de decidir.",
+            "NOT_ACCEPTED": "Não conseguimos registrar sua resposta: a proposta continua sem aceitar. Tente de novo.",
+            "NOT_DECLINED": "Não conseguimos registrar a recusa. Veja abaixo como está a proposta agora.",
+            "UNCONFIRMED": "Não conseguimos confirmar se sua resposta foi registrada. Verifique a conexão e confira antes de tentar de novo.",
+            "STILL_OPEN": "A proposta continua sem resposta. Leia e decida.",
+            "check": "Conferir agora"
+        },
+        "stays": {
+            "title": {
+                "MERGE": "O anúncio que fica",
+                "CONVERT": "Como fica o seu anúncio"
+            },
+            "name": "Nome",
+            "address": "Endereço na web",
+            "kind": "Classe",
+            "noun": "Suas unidades se chamam",
+            "priceFrom": "Preço «A partir de»",
+            "noPriceFrom": "Sem preço para mostrar",
+            "summary": "Resumo",
+            "text": "Descrição",
+            "empty": "Sem texto",
+            "units": "As unidades que vai ter",
+            "noUnits": "Não vai ter unidades.",
+            "quantity": "Quantidade: {{count}}",
+            "capacity": "Pessoas: {{count}}",
+            "noCapacity": "Pessoas: sem informar",
+            "price": "Preço: {{price}}",
+            "noPrice": "Preço: sem informar"
+        },
+        "moves": {
+            "title": "O que passa para o anúncio que fica",
+            "titleSingle": "O que passa para suas unidades",
+            "reviews": "Avaliações",
+            "conversations": "Consultas",
+            "photos": "Fotos",
+            "favorites": "Vezes salvo como favorito",
+            "calendars": "Calendários conectados",
+            "calendarExports": "Links de calendário para outros portais",
+            "none": "Não há nada para mover."
+        },
+        "lost": {
+            "title": "O que se perde",
+            "none": "Nada se perde: tudo o que está no seu anúncio continua nele.",
+            "listings": "Estes anúncios desaparecem:",
+            "redirect": "Quem abrir o endereço na web deles chega ao anúncio que fica.",
+            "items": "Dos anúncios que desaparecem se perde:",
+            "item": {
+                "TEXTS": "Os textos",
+                "SEO": "Os dados para buscadores",
+                "VIDEOS": "Os vídeos",
+                "CONTACT": "Os dados de contato",
+                "SOCIAL_NETWORKS": "As redes sociais",
+                "POLICIES": "As políticas",
+                "PROMOTIONS": "As promoções",
+                "STATS": "As estatísticas e as visualizações",
+                "LOCATION_EXCEPTIONS": "As permissões especiais de localização",
+                "PREVIEW_LINKS": "Os links de pré-visualização",
+                "FIX_REQUESTS": "Os pedidos de correção",
+                "unknown": "Outros dados que esta página não sabe nomear"
+            },
+            "features": "Características que se perdem:",
+            "amenities": "Comodidades que se perdem:",
+            "unnamed": "Outras sem nome disponível: {{count}}"
+        },
+        "warnings": {
+            "title": "Para levar em conta",
+            "targetName": "o anúncio que fica",
+            "unnamedListing": "um dos seus anúncios",
+            "ADDRESS_CORRECTED": "A equipe corrigiu o endereço de {{name}}. Endereço corrigido: {{address}}. Motivo: {{reason}}",
+            "PRICE_CORRECTED": "A equipe corrigiu o preço de {{name}}. Os preços acima já são os que vão ficar.",
+            "PHOTOS_ARCHIVED": "Fotos que deixam de aparecer porque não cabem no anúncio: {{count}}",
+            "REPEATED_REVIEWS": "Avaliações repetidas da mesma pessoa: {{count}}. Fica uma por pessoa, a mais nova.",
+            "PROMOTIONS_ENDING": "Promoções que terminam: {{count}}",
+            "GROUP_INCOMPLETE": "Falta completar em {{group}}: {{fields}}. Não será publicado até você informar.",
+            "GROUP_PHOTOS_DEPEND_ON_PLAN": "Quantas fotos aparecem em cada unidade depende do plano que você escolher. As que não couberem deixam de aparecer. Fotos por unidade: {{groups}}",
+            "groupPhotos": "{{group}} ({{count}})",
+            "unnamedGroup": "uma das unidades",
+            "missingOther": "outros dados",
+            "NO_COVER": "O anúncio vai ficar sem foto de capa até você escolher uma.",
+            "unknown": "Há mais um aviso que esta página não sabe mostrar. Peça para a equipe explicar antes de aceitar."
+        },
+        "blocked": {
+            "title": "Ainda não dá para aceitar",
+            "help": "A equipe precisa resolver e mandar a proposta de novo.",
+            "about": "{{text}} Anúncios: {{names}}.",
+            "reason": {
+                "DELETED": "Um anúncio da proposta está excluído.",
+                "MODERATED": "Um anúncio da proposta está em revisão.",
+                "ARCHIVED": "Um anúncio da proposta está arquivado.",
+                "NOT_SINGLE": "Um anúncio que se quer unir já tem unidades próprias.",
+                "CONVERSION_ADDRESS_MISMATCH": "Os anúncios não têm o mesmo endereço.",
+                "CONVERSION_CURRENCY_MISMATCH": "Os anúncios têm preços em moedas diferentes.",
+                "PAID_ADDON": "Um anúncio que desaparece tem um complemento pago em andamento.",
+                "MIXED_OWNERS": "Nem todos os anúncios são seus.",
+                "CALENDAR_ALREADY_CONNECTED": "Há um mesmo calendário conectado em mais de um anúncio.",
+                "GROUP_INCOMPLETE": "Faltam dados ou uma foto para um anúncio publicado continuar publicado.",
+                "unknown": "Algo impede aplicar a proposta e esta página não sabe explicar."
+            }
+        },
+        "plan": {
+            "title": "O que acontece com o seu plano",
+            "unchanged": "Aceitar não muda o seu plano nem cobra nada.",
+            "COVERED": "O que você tem hoje é suficiente para as unidades que são publicadas. Você não precisa mudar de plano.",
+            "PARTIAL": "O que você tem hoje não é suficiente para publicar todas as unidades. As que não cabem ficam guardadas, com suas fotos e seu calendário, e voltam se você mudar para um plano que as inclua.",
+            "REQUIRED": {
+                "named": "Seu plano {{plan}} não inclui estas unidades. Se você aceitar, a equipe só aplica a proposta quando você tiver um plano que as inclua.",
+                "inactive": "Sua assinatura do plano {{plan}} não está ativa agora. Se você aceitar, a equipe só aplica a proposta quando você tiver ativo um plano que inclua unidades.",
+                "none": "Hoje você não tem um plano vigente. Se você aceitar, a equipe só aplica a proposta quando você tiver um plano que inclua unidades.",
+                "unread": "O que você tem hoje não inclui estas unidades. Se você aceitar, a equipe só aplica a proposta quando você tiver um plano que as inclua."
+            },
+            "DRAFT_ONLY": "Seus anúncios são rascunhos, então a proposta pode ser aplicada sem mudar de plano. Para publicar as unidades depois você vai precisar de um plano que as inclua.",
+            "max": "Unidades que você pode ter publicadas",
+            "noMax": "Sem limite",
+            "inUse": "Já publicadas nos seus anúncios",
+            "published": "São publicadas",
+            "stored": "Ficam guardadas",
+            "draft": "Ficam como rascunho",
+            "nobody": "Nenhuma",
+            "scheduled": {
+                "date": "Em {{date}} começa a sua mudança para o plano {{plan}}.",
+                "noName": "Em {{date}} começa a mudança de plano que você já pediu.",
+                "fits": "Esse plano é suficiente para todas as unidades.",
+                "notEnough": "Esse plano não é suficiente para todas as unidades.",
+                "waits": "O que você aceitar continua valendo até essa data, enquanto seus anúncios não mudarem."
+            },
+            "options": {
+                "later": "Depois de aceitar, mostramos quais planos são suficientes.",
+                "title": "Planos que são suficientes",
+                "units": "Unidades: {{max}}",
+                "photos": "Fotos por unidade: {{max}}",
+                "upTo": "até {{count}}",
+                "unlimited": "sem limite",
+                "help": "Aqui nada é cobrado. Antes de confirmar a mudança você vai ver o preço e o que acontece com seus outros anúncios.",
+                "change": "Mudar de plano",
+                "see": "Ver os planos",
+                "unread": "Não conseguimos calcular quais planos são suficientes. Você pode compará-los na página de planos.",
+                "notEnough": "Nenhum dos planos à venda hoje é suficiente para todas as suas unidades. Escreva para nós e vemos isso com você.",
+                "noneOnSale": "Hoje não há à venda nenhum plano que inclua estas unidades. Sua resposta fica registrada. Escreva para nós e avisamos como continuar.",
+                "contact": "Escrever para a equipe"
+            }
+        },
+        "decide": {
+            "title": "Sua decisão",
+            "irreversible": "Quando a equipe aplicar, não dá para desfazer pela sua conta. Aceite só se concordar com tudo o que leu.",
+            "accept": "Aceitar a proposta",
+            "decline": "Recusar",
+            "readOnly": "Você está vendo a conta de outra pessoa. Só ela pode aceitar ou recusar.",
+            "confirm": {
+                "title": "Recusar a proposta?",
+                "text": "Seus anúncios continuam como estão. Se mudar de ideia depois, será preciso começar uma proposta nova.",
+                "button": "Recusar a proposta"
+            }
+        }
     }
 }
