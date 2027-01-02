@@ -4,7 +4,7 @@ import { afterAll, expect, it, vi } from 'vitest';
 import { readExpectedMonth } from '../../../src/index.js';
 import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers.js';
-import { seedDecrease } from './support/agreement-insights-fixtures.js';
+import { seedDecrease, seedUncoveredInstallment } from './support/agreement-insights-fixtures.js';
 import { seedInsightsPrincipal } from './support/insights-fixtures.js';
 import {
     hideCommittedAccounts,
@@ -158,6 +158,42 @@ it('expects an agreement once: collected, upcoming, and an open installment at i
                 overdue: { amountMinor: 11_000, count: 2, unpricedCount: 0 },
                 expectedMinor: 19_000,
                 withoutDateCount: 0
+            });
+        } finally {
+            setDb(db);
+        }
+    });
+});
+
+it('counts an open installment no single version covers as unpriced, never at the current price', async () => {
+    await withServiceTestTransaction(async (tx) => {
+        const db = getServiceTestDb();
+        await hideCommittedAccounts(tx);
+        const agreement = await seedAgreement({
+            tx,
+            paymentMethod: 'MANUAL',
+            amountMinor: 9000,
+            lines: [{ vertical: 'accommodation' }, { vertical: 'venue' }]
+        });
+        await seedUncoveredInstallment(tx, {
+            ...agreement,
+            periodStart: new Date('2026-10-01T03:00:00Z')
+        });
+
+        setDb(tx);
+        try {
+            const actor = {
+                id: agreement.userId,
+                permissions: [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT],
+                roles: []
+            };
+            const result = await readExpectedMonth(
+                { actor },
+                { clock: { now: () => new Date('2026-10-10T15:00:00Z') } }
+            );
+            expect(result).toMatchObject({
+                overdue: { amountMinor: 0, count: 1, unpricedCount: 1 },
+                expectedMinor: 0
             });
         } finally {
             setDb(db);

@@ -4,7 +4,7 @@ import { afterAll, expect, it } from 'vitest';
 import { readChargeProjection } from '../../../src/index.js';
 import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, withServiceTestTransaction } from './helpers.js';
-import { seedDecrease } from './support/agreement-insights-fixtures.js';
+import { seedDecrease, seedUncoveredInstallment } from './support/agreement-insights-fixtures.js';
 import { seedInsightsPrincipal, seedInsightsPromo } from './support/insights-fixtures.js';
 import {
     hideCommittedAccounts,
@@ -182,5 +182,29 @@ it('counts a payer without a date once and its children never', async () => {
         expect(
             await readChargeProjection({ actor, executor }, { clock: { now: () => now } })
         ).toMatchObject({ unscheduledCount: 1, unpricedCount: 0 });
+    });
+});
+
+it('leaves an open installment no single version covers unpriced, never at the current price', async () => {
+    await withServiceTestTransaction(async (executor) => {
+        await hideCommittedAccounts(executor);
+        const agreement = await seedAgreement({
+            tx: executor,
+            paymentMethod: 'MANUAL',
+            amountMinor: 9000,
+            lines
+        });
+        await seedUncoveredInstallment(executor, {
+            ...agreement,
+            periodStart: new Date('2026-10-01T03:00:00Z')
+        });
+
+        const { months, unpricedCount } = await readChargeProjection(
+            { actor, executor },
+            { clock: { now: () => now } }
+        );
+
+        expect(unpricedCount).toBeGreaterThan(0);
+        expect(months[0]).toMatchObject({ month: '2026-10', amountMinor: 0 });
     });
 });

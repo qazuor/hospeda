@@ -65,3 +65,29 @@ export async function seedDecrease(
         .where(eq(subscriptions.id, input.payerId));
     return id;
 }
+
+/**
+ * A due MANUAL installment no single version covers: the first price closed before the period
+ * opened and the next one started after it.
+ */
+export async function seedUncoveredInstallment(
+    tx: DrizzleClient,
+    input: { readonly payerId: string; readonly versionId: string; readonly periodStart: Date }
+): Promise<void> {
+    const day = 24 * 60 * 60 * 1000;
+    const { payerId, versionId, periodStart } = input;
+    await seedDecrease(tx, {
+        payerId,
+        versionId,
+        amountMinor: 6000,
+        activatedAt: new Date(periodStart.getTime() + day)
+    });
+    await tx
+        .update(agreementVersions)
+        .set({ closedAt: new Date(periodStart.getTime() - day) })
+        .where(eq(agreementVersions.id, versionId));
+    await tx
+        .update(subscriptions)
+        .set({ nextChargeAt: periodStart })
+        .where(eq(subscriptions.id, payerId));
+}

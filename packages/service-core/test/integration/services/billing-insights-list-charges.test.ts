@@ -364,6 +364,22 @@ it('shows an agreement charge once, under its concept and every vertical it incl
             receiptAt: may,
             amount: 100
         });
+        // Another customer's agreement, with no vertical in common.
+        const other = await seedAgreement({
+            tx: executor,
+            amountMinor: 7000,
+            lines: [{ vertical: 'experience' }, { vertical: 'partner' }]
+        });
+        await executor
+            .update(users)
+            .set({ displayName: `${marker}-other` })
+            .where(eq(users.id, other.userId));
+        const foreign = await seedMoneyPayment(executor, {
+            subscriptionId: other.payerId,
+            factAt: may,
+            receiptAt: may,
+            amount: 7000
+        });
         const read = (filters: Partial<Parameters<typeof listCharges>[0]>) =>
             listCharges({ actor, executor, q: marker, ...filters });
 
@@ -384,8 +400,11 @@ it('shows an agreement charge once, under its concept and every vertical it incl
                 vertical: null
             });
         }
-        expect((await read({ vertical: VerticalEnum.EXPERIENCE })).total).toBe(0);
-        expect((await read({ concept: 'AGREEMENT' })).total).toBe(2);
+        const experience = await read({ vertical: VerticalEnum.EXPERIENCE });
+        expect(experience.total).toBe(1);
+        expect(experience.items.map(({ id }) => id)).toEqual([foreign]);
+        expect((await read({ vertical: VerticalEnum.TOURIST })).total).toBe(0);
+        expect((await read({ concept: 'AGREEMENT' })).total).toBe(3);
         const accommodation = await read({ vertical: VerticalEnum.ACCOMMODATION });
         expect(accommodation.total).toBe(3);
         expect(accommodation.items.find(({ id }) => id === plain)).toMatchObject({
