@@ -11,7 +11,7 @@ import {
     PriceCurrencyEnumSchema
 } from '@repo/schemas';
 import { onlineManager, type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
     accommodationUnitsQueryKeys,
     fetchAccommodationUnits
@@ -109,8 +109,14 @@ export function useConversionSnapshot({ id }: { readonly id: string }) {
     const conversion = useConversionQuery({ id });
     // A failed reading leaves the old data behind: only its date tells whether it is of this visit.
     const detail = conversion.dataUpdatedAt >= openedAt ? conversion.data : undefined;
-    const canPrepare =
-        detail !== undefined && isOpenConversion(detail.status) && detail.proposal !== null;
+    // The same test as the reading: a proposal nobody can read would be waited for forever.
+    const canPrepare = useMemo(
+        () =>
+            detail !== undefined &&
+            isOpenConversion(detail.status) &&
+            ConversionPlanSchema.safeParse(detail.proposal).success,
+        [detail]
+    );
 
     const snapshot = useQuery({
         queryKey: ['accommodation-conversion-snapshot', id, visit],

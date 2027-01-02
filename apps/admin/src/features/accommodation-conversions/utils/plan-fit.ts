@@ -26,6 +26,8 @@ export interface FitInput {
     readonly featureIds: ReadonlySet<string>;
     /** The photos that can be a cover. */
     readonly approvedPhotoIds: ReadonlySet<string>;
+    /** What the groups had on the screen, for a listing that has to get its own again. */
+    readonly remembered?: ConversionDraft['remembered'];
 }
 
 /** Whether two plans say the same. The database does not keep the order of the keys, the schema does. */
@@ -42,7 +44,8 @@ export function openPlan({
     facts,
     existingGroupIds,
     featureIds,
-    approvedPhotoIds
+    approvedPhotoIds,
+    remembered = {}
 }: FitInput): OpenedPlan {
     const proposed: ConversionDraft = { plan: facts.proposal, remembered: {} };
     if (saved === null) return { draft: proposed, origin: 'proposal' };
@@ -78,7 +81,7 @@ export function openPlan({
                 ? before.coverPhotoId
                 : null
     };
-    let draft: ConversionDraft = { plan, remembered: {} };
+    let draft: ConversionDraft = { plan, remembered };
     const newGroupIds = new Set<string>(plan.groups.map(({ id }) => id));
     for (const { groupId, sourceListingId } of plan.units) {
         const isGone = !newGroupIds.has(groupId) && !existingGroupIds.has(groupId);
@@ -103,6 +106,8 @@ export interface RefittedPlan {
     readonly isChanged: boolean;
     /** Photos and amenities the screen did not show before, or that another listing has now. */
     readonly newIds: ReadonlySet<string>;
+    /** Whether the chosen cover cannot be one any more. */
+    readonly isCoverLost: boolean;
 }
 
 /**
@@ -117,22 +122,23 @@ export function refitPlan({
     draft,
     before,
     ...fit
-}: Omit<FitInput, 'saved'> & {
+}: Omit<FitInput, 'saved' | 'remembered'> & {
     readonly draft: ConversionDraft;
     readonly before: ConversionFacts;
 }): RefittedPlan | null {
     const { facts } = fit;
     if (facts.isExistingTarget !== before.isExistingTarget) return null;
-    const opened = openPlan({ ...fit, saved: draft.plan });
+    // What a group had before its listings were joined is still there to come back to.
+    const opened = openPlan({ ...fit, saved: draft.plan, remembered: draft.remembered });
     if (opened.origin === 'discarded') return null;
     const newPhotos = [...facts.photos.keys()].filter((id) => !before.photos.has(id));
     const newAmenities = [...facts.amenities].flatMap(([id, having]) =>
         [...having].some((listingId) => !before.amenities.get(id)?.has(listingId)) ? [id] : []
     );
     return {
-        // What a group had before its listings were joined is still there to come back to.
-        draft: { ...opened.draft, remembered: { ...draft.remembered, ...opened.draft.remembered } },
+        draft: opened.draft,
         isChanged: opened.origin === 'adjusted',
-        newIds: new Set([...newPhotos, ...newAmenities])
+        newIds: new Set([...newPhotos, ...newAmenities]),
+        isCoverLost: draft.plan.coverPhotoId !== null && opened.draft.plan.coverPhotoId === null
     };
 }

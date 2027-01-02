@@ -350,6 +350,26 @@ describe('opening a saved plan', () => {
         expect(openPlan({ ...input, saved: { family: 'COMPLEX' } }).origin).toBe('discarded');
     });
 
+    it('gives a listing back what was written for it when its group is gone', () => {
+        const now = factsOf(proposalToExisting(), true);
+        const [first, ...others] = proposalToExisting().groups;
+        const own = first?.sourceListingId as string;
+        const written = {
+            ...proposalToExisting(),
+            groups: [{ ...first, price: 4_000_000 }, ...others]
+        };
+        const base = { ...input, facts: now, existingGroupIds: new Set<string>() };
+        const draft = moveListing({
+            draft: open(written as ConversionPlan),
+            facts: now,
+            listingId: own,
+            to: EXISTING_GROUP
+        });
+        const refitted = refitPlan({ ...base, before: now, draft });
+        const group = refitted?.draft.plan.groups.find((one) => one.sourceListingId === own);
+        expect(group?.price).toBe(4_000_000);
+    });
+
     it('does not adjust a plan on the screen to other listings', () => {
         const draft = open(proposal());
         const refit = (now: ConversionPlan) =>

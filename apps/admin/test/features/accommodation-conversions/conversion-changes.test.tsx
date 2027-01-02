@@ -172,6 +172,13 @@ describe('loading the last version', () => {
 });
 
 describe('opening it again', () => {
+    it('says that it cannot be prepared when nobody can read the proposal', async () => {
+        network.details = [conversion({ proposal: { family: 'COMPLEX' } })];
+        await open({ hasEditor: false });
+        expect(await screen.findByText(/no permiten preparar un plan/)).toBeVisible();
+        expect(screen.queryByText(/^Cargando/)).toBeNull();
+    });
+
     it('does not use what was read on another visit', async () => {
         network.photos = { [photoId(1, 2)]: { moderationState: 'PENDING' } };
         const { client, unmount } = await open();
@@ -254,6 +261,36 @@ describe('a listing that changes while the plan is written', () => {
         fireEvent.click(again);
         expect(await screen.findByText(/Foto 2 de Cabaña Timbó/)).toBeVisible();
         expect(screen.getByLabelText(UNIT)).toHaveValue('Timbó');
+    });
+
+    it('lets save the plan as it is when what was in the way is gone', async () => {
+        await open();
+        change(UNIT, 'Timbó');
+        network.writes.push(() => {
+            network.onRead = (pathname) => (pathname.endsWith('/media') ? refuse(500, {}) : null);
+            return refuseWith('PHOTO_WITHOUT_DESTINATION');
+        });
+        click(SAVE);
+        const again = await screen.findByRole('button', { name: 'Volver a leer las fichas' });
+        network.onRead = () => null;
+        fireEvent.click(again);
+        expect(await screen.findByText(/sin perder lo que escribiste/)).toBeVisible();
+        expect(screen.queryByRole('button', { name: RELOAD })).toBeNull();
+        network.writes.push(saves());
+        click(SAVE);
+        await isSaved();
+        expect(sentPlan().units[1]?.name).toBe('Timbó');
+    });
+
+    it('tells that the chosen cover cannot be used any more', async () => {
+        await open();
+        fireEvent.click(screen.getByLabelText('Portada: Foto 2 de Cabaña Ceibo'));
+        network.writes.push(() => {
+            network.photos = { [photoId(1, 2)]: { moderationState: 'REJECTED' } };
+            return refuseWith('COVER_NOT_APPROVED');
+        });
+        click(SAVE);
+        expect(await screen.findByText(/La portada que habías elegido ya no/)).toBeVisible();
     });
 
     it('takes an origin out of a group of the complex that was deleted', async () => {

@@ -87,6 +87,7 @@ export function ConversionPlanEditor({
     /** What the listings have since the plan was adjusted. */
     const [newIds, setNewIds] = useState<ReadonlySet<string>>(new Set());
     const [isRefitted, setIsRefitted] = useState(false);
+    const [isCoverLost, setIsCoverLost] = useState(false);
     const [isReading, setIsReading] = useState(false);
     const [readError, setReadError] = useState<string | null>(null);
     const [basis, setBasis] = useState<PlanBasis>({
@@ -144,8 +145,11 @@ export function ConversionPlanEditor({
         return reading;
     }
 
-    /** Adjusts the plan on the screen to what the listings have now, after a refusal about them. */
-    async function refit(refusal: PlanFailure): Promise<void> {
+    /**
+     * Adjusts the plan on the screen to what the listings have now, after a refusal about them.
+     * In a second attempt, what was in the way may be gone: then the plan is good as it is.
+     */
+    async function refit(refusal: PlanFailure, isRetry = false): Promise<void> {
         const reading = await read();
         // Another object, so that the message takes the focus the button lost.
         if (!reading.ok) return setFailure({ ...refusal });
@@ -158,10 +162,11 @@ export function ConversionPlanEditor({
                 before: facts
             });
         // Adjusting it did not help, or it is of other listings: only the last version is left.
-        if (!reading.snapshot || !fitted?.isChanged)
+        if (!reading.snapshot || !fitted || !(fitted.isChanged || isRetry))
             return setFailure({ ...refusal, exit: 'reload' });
         setSnapshot(reading.snapshot);
         setNewIds(fitted.newIds);
+        setIsCoverLost(fitted.isCoverLost);
         setIsRefitted(true);
         form.setFieldValue('draft', fitted.draft as never);
         setFailure({ ...refusal, exit: 'edit' });
@@ -288,6 +293,9 @@ export function ConversionPlanEditor({
                         ))}
                     </ul>
                     {isRefitted && failure.exit === 'edit' ? <p>{t(`${ROOT}.refitted`)}</p> : null}
+                    {isRefitted && isCoverLost && failure.exit === 'edit' ? (
+                        <p>{t(`${ROOT}.coverLost`)}</p>
+                    ) : null}
                     {failure.exit === 'reload' ? <p>{t(`${ROOT}.reloadWarning`)}</p> : null}
                     {readError ? <p className="text-destructive">{readError}</p> : null}
                     {failure.exit === 'edit' ? null : (
@@ -297,7 +305,7 @@ export function ConversionPlanEditor({
                             size="sm"
                             disabled={isBusy}
                             onClick={() =>
-                                void (failure.exit === 'refit' ? refit(failure) : reload())
+                                void (failure.exit === 'refit' ? refit(failure, true) : reload())
                             }
                         >
                             {t(`${ROOT}.${failure.exit === 'refit' ? 'readListings' : 'reload'}`)}

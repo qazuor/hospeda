@@ -3574,6 +3574,7 @@
             "notSaved": "El plan no se guardó.",
             "nothingChanges": "Guardar el plan no cambia las fichas.",
             "new": "Cambió",
+            "coverLost": "La portada que habías elegido ya no se puede usar. Elegí otra entre las fotos generales.",
             "refitted": "Las fichas cambiaron mientras editabas. Las leímos de nuevo y ajustamos el plan sin perder lo que escribiste. Revisá lo marcado como «Cambió» y guardá.",
             "readListings": "Volver a leer las fichas",
             "reading": "Leyendo las fichas…",
