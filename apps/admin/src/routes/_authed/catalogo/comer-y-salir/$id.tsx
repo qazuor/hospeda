@@ -125,13 +125,17 @@ function VenueViewPage() {
                 sitting full-bleed against the page edges. */}
             <div className="space-y-4 px-6 pt-6">
                 <div className="flex flex-wrap justify-end gap-2">
-                    <DisableExternalReputationButton
-                        key={id}
-                        collection="venues"
-                        id={id}
-                        entityName={venue?.name || t('admin-common.entityRef.types.venue.unnamed')}
-                        permission={PermissionEnum.VENUE_EDIT_ALL}
-                    />
+                    {venue && (
+                        <DisableExternalReputationButton
+                            key={id}
+                            collection="venues"
+                            id={id}
+                            entityName={
+                                venue.name || t('admin-common.entityRef.types.venue.unnamed')
+                            }
+                            permission={PermissionEnum.VENUE_EDIT_ALL}
+                        />
+                    )}
                     {/* HOS-1493 action 23: purge at the owner's request, with reason. */}
                     {venue && (
                         <ListingPurgeOnRequestCard

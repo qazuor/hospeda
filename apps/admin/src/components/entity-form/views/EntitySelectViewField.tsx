@@ -36,6 +36,8 @@ export interface EntitySelectViewFieldProps {
     loading?: boolean;
     /** The selected entities could not be read. */
     loadFailed?: boolean;
+    /** Reads the selected entities again; offered together with `loadFailed`. */
+    onRetry?: () => void;
 }
 
 /**
@@ -56,6 +58,7 @@ export const EntitySelectViewField = React.forwardRef<HTMLDivElement, EntitySele
             getLinkUrl,
             loading = false,
             loadFailed = false,
+            onRetry,
             ...props
         },
         ref
@@ -127,8 +130,22 @@ export const EntitySelectViewField = React.forwardRef<HTMLDivElement, EntitySele
             // Something is selected: a name that is not here is never "no selection".
             if (loadFailed) {
                 return (
-                    <span className="text-destructive">
-                        {t('admin-common.entityRef.selection.loadError')}
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                        <span className="text-destructive">
+                            {t('admin-common.entityRef.selection.loadError')}
+                        </span>
+                        {onRetry && (
+                            <button
+                                type="button"
+                                className="underline"
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    onRetry();
+                                }}
+                            >
+                                {t('admin-common.listStates.retry')}
+                            </button>
+                        )}
                     </span>
                 );
             }

@@ -3133,6 +3133,8 @@
         "empty": "No hay suscripciones para estos filtros.",
         "deletedOwner": "Cuenta borrada",
         "unknownValue": "—",
+        "noOwner": "Sin dueño",
+        "noPlan": "Sin plan",
         "columns": {
             "owner": "Dueño",
             "name": "Nombre",

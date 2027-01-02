@@ -107,6 +107,15 @@ describe('PromotionFormDialog edit (HOS-3247)', () => {
         expect(await screen.findByDisplayValue('Cabaña del Río')).toHaveAttribute('readonly');
     });
 
+    it('keeps the label of the target when its name cannot be read', async () => {
+        fetchApi.mockRejectedValue(new Error('down'));
+
+        openOnRow();
+
+        expect(await screen.findByRole('button', { name: /reintentar|retry/i })).toBeVisible();
+        expect(screen.getByText(/columns\.accommodation|^Alojamiento$/)).toBeInTheDocument();
+    });
+
     it('writes nothing when saved without changes', () => {
         openOnRow();
 

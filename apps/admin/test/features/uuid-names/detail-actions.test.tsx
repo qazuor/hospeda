@@ -53,7 +53,9 @@ vi.mock('@/features/listing/components/ListingModerationCard', () => ({
     )
 }));
 vi.mock('@/features/listing/components/DisableExternalReputationButton', () => ({
-    DisableExternalReputationButton: () => null
+    DisableExternalReputationButton: ({ entityName }: { readonly entityName: string }) => (
+        <span data-testid="named">{entityName}</span>
+    )
 }));
 vi.mock('@/components/entity-pages/EntityPageBase', () => ({ EntityPageBase: () => null }));
 vi.mock('@/components/layout/PageTabs', () => ({

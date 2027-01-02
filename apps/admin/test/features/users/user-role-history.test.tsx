@@ -94,3 +94,26 @@ it.each([
     expect(screen.getByText('Historial de roles')).toBeVisible();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
 });
+
+it.each([
+    ['ok', 'Bruno', true],
+    ['missing', null, false]
+])('links an unnamed actor only when the person could be read (%s)', async (status, name, linked) => {
+    const actorId = granted.by.id;
+    vi.mocked(adminFetch).mockImplementation(async (request) =>
+        String(request?.url).includes('role-history')
+            ? reply([{ ...granted, by: { id: actorId, name: null } }])
+            : Response.json({
+                  success: true,
+                  data: { refs: [{ type: 'user', id: actorId, status, name, context: [] }] }
+              })
+    );
+    showHistory();
+
+    expect(
+        await screen.findByText(
+            name ? /Bruno le dio el rol/ : /Persona que ya no existe le dio el rol/
+        )
+    ).toBeVisible();
+    expect(screen.queryByText('Ver la cuenta de quien lo hizo') !== null).toBe(linked);
+});

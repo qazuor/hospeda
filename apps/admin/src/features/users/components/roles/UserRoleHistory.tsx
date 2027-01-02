@@ -82,6 +82,10 @@ export function UserRoleHistory({ userId }: { readonly userId: string }) {
             : t('admin-common.listStates.loading');
     };
 
+    // A link to somebody who could not be read would open an error or an empty page.
+    const canOpenActor = (by: { readonly id: string; readonly name: string | null }) =>
+        Boolean(by.name) || unnamed.refFor({ type: 'user', id: by.id })?.status === 'ok';
+
     return (
         <Card>
             <CardHeader>
@@ -115,7 +119,7 @@ export function UserRoleHistory({ userId }: { readonly userId: string }) {
                                                 : 'admin-pages.access.users.roleHistory.revoked',
                                             { actor, role: t(buildRoleLabelKey({ role })) }
                                         )}
-                                        {by ? (
+                                        {by && canOpenActor(by) ? (
                                             <Link
                                                 to={ADMIN_ROUTES.users.detail}
                                                 params={{ id: by.id }}

@@ -124,15 +124,17 @@ function ExperienceViewPage() {
             />
 
             <div className="flex flex-wrap justify-end gap-2">
-                <DisableExternalReputationButton
-                    key={id}
-                    collection="experiences"
-                    id={id}
-                    entityName={
-                        experience?.name || t('admin-common.entityRef.types.experience.unnamed')
-                    }
-                    permission={PermissionEnum.EXPERIENCE_EDIT_ALL}
-                />
+                {experience && (
+                    <DisableExternalReputationButton
+                        key={id}
+                        collection="experiences"
+                        id={id}
+                        entityName={
+                            experience.name || t('admin-common.entityRef.types.experience.unnamed')
+                        }
+                        permission={PermissionEnum.EXPERIENCE_EDIT_ALL}
+                    />
+                )}
                 {/* HOS-1493 action 23: purge at the owner's request, with reason. */}
                 {experience && (
                     <ListingPurgeOnRequestCard

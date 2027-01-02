@@ -47,7 +47,14 @@ export function PromotionTargetField({ entityType, entityId }: PromotionTargetFi
         );
     }
 
-    if (loadError) return <EntityRef loadError={loadError} />;
+    if (loadError) {
+        return (
+            <div className="grid gap-2">
+                <Label>{label}</Label>
+                <EntityRef loadError={loadError} />
+            </div>
+        );
+    }
 
     return (
         <div className="grid gap-2">

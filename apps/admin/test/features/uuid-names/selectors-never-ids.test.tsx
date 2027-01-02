@@ -3,8 +3,9 @@
  * @description Shared selectors never offer an id as a text, and read mode tells empty, gone
  * and unreadable apart (HOS-4594: F14, F15).
  */
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { EntityViewSection } from '@/components/entity-form/EntityViewSection';
 import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import { createOptionsSelectUtils } from '@/components/entity-form/fields/entity-selects/utils/create-select-utils';
 import { loadUsersByIds } from '@/components/entity-form/fields/entity-selects/utils/user-api.utils';
@@ -70,5 +71,32 @@ describe('EntitySelectViewField (F15)', () => {
         );
         expect(screen.getByText(shown)).toBeInTheDocument();
         expect(screen.queryByText(new RegExp(ID))).not.toBeInTheDocument();
+    });
+
+    it('reads the selection again when the section is asked to retry', async () => {
+        const loadByIdsFn = vi
+            .fn()
+            .mockRejectedValueOnce(new Error('down'))
+            .mockResolvedValue([{ value: ID, label: 'Ana' }]);
+        const section = {
+            id: 'basic',
+            title: 'Basic',
+            modes: ['view'],
+            fields: [{ ...(config as object), modes: ['view'], typeConfig: { loadByIdsFn } }]
+        } as never;
+        const values = { ownerId: ID };
+        const permissions: never[] = [];
+        render(
+            <EntityViewSection
+                config={section}
+                values={values}
+                userPermissions={permissions}
+            />
+        );
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+
+        expect(await screen.findByText('Ana')).toBeInTheDocument();
+        expect(loadByIdsFn).toHaveBeenCalledTimes(2);
     });
 });
