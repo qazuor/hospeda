@@ -38,6 +38,7 @@ vi.mock('@tanstack/react-router', () => ({
             options: routeOptions,
             useSearch: vi.fn(() => ({ page: 1, pageSize: 20 })),
             useParams: vi.fn(() => ({})),
+            useNavigate: () => vi.fn(),
             useLoaderData: vi.fn(() => null)
         })
 }));
@@ -63,7 +64,7 @@ describe('Analytics smoke tests', () => {
 
         const { findByText } = renderWithProviders(<Page />);
 
-        expect(await findByText('admin-pages.analytics.business.title')).toBeInTheDocument();
+        expect(await findByText('Resumen del negocio')).toBeInTheDocument();
     });
 
     it('renders analytics debug page without crashing', async () => {

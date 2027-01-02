@@ -1,4 +1,243 @@
 {
+    "auditChanges": {
+        "title": "Auditoría",
+        "retention": "Se guardan los nombres de los campos, no lo que decían. Cambios de contenido: 12 meses.",
+        "columns": {
+            "when": "Cuándo",
+            "who": "Quién",
+            "action": "Acción",
+            "target": "Sobre qué",
+            "fields": "Campos",
+            "result": "Resultado"
+        },
+        "actorPlaceholder": "Buscar una persona",
+        "entityFilter": "Entidad",
+        "targetFilter": "ID afectado",
+        "targetApplied": "ID aplicado",
+        "fromDate": "Desde",
+        "toDate": "Hasta",
+        "eventType": "Tipo de evento: {{type}}",
+        "retryFacets": "Reintentar la carga de opciones",
+        "apply": "Buscar",
+        "empty": "No hay cambios registrados",
+        "emptyFiltered": "Ningún cambio coincide con estos filtros",
+        "noFields": "Sin campos registrados",
+        "unconfirmed": "Sin confirmar",
+        "unconfirmedHelp": "Se intentó, pero no sabemos si llegó a hacerse",
+        "success": "Confirmado ({{code}})",
+        "failure": "Falló ({{code}})",
+        "actions": {
+            "create": "Creó",
+            "update": "Actualizó",
+            "delete": "Borró",
+            "restore": "Restauró",
+            "publish": "Publicó",
+            "unpublish": "Retiró la publicación",
+            "approve": "Aprobó",
+            "reject": "Rechazó"
+        },
+        "entities": {
+            "accommodations": "Alojamientos",
+            "experiences": "Experiencias",
+            "venues": "Locales",
+            "destinations": "Destinos",
+            "events": "Eventos",
+            "posts": "Notas",
+            "users": "Usuarios",
+            "partners": "Aliados",
+            "hostTrades": "Oficios",
+            "subscriptions": "Suscripciones"
+        }
+    },
+    "externalReputation": {
+        "action": "Ocultar reputación externa",
+        "confirmation": "Se ocultan el enlace y las reseñas externas. Sólo el dueño de la ficha puede volver a mostrarlas",
+        "cancel": "Cancelar",
+        "confirm": "Confirmar ocultación",
+        "pending": "Ocultando reputación externa…",
+        "none": "Esta ficha no tenía reputación externa visible",
+        "done": "Reputación externa oculta. Fuentes procesadas: {{count}}",
+        "error": "No se pudo ocultar la reputación externa. Volvé a intentarlo."
+    },
+    "cronRuns": {
+        "detail": {
+            "title": "Detalle de la corrida",
+            "description": "Resultado y datos registrados por la tarea.",
+            "action": "Acción",
+            "open": "Ver detalle",
+            "notFound": "No se encontró esta corrida.",
+            "errors": "Errores",
+            "message": "Mensaje de error",
+            "details": "Datos de la corrida",
+            "hiddenId": "[identificador oculto]"
+        },
+        "title": "Corridas",
+        "viewHistory": "Ver historial",
+        "retention": "Las corridas correctas se guardan 60 días y las fallidas 180",
+        "empty": "No hay corridas registradas",
+        "noData": "Sin datos",
+        "jobNamesUnavailable": "Sin datos: no se pudieron cargar los nombres de las tareas",
+        "dryRun": "Simulación",
+        "fromDate": "Desde",
+        "toDate": "Hasta",
+        "columns": {
+            "job": "Tarea",
+            "status": "Estado",
+            "mode": "Modo",
+            "startedAt": "Inicio",
+            "duration": "Duración",
+            "processed": "Procesados"
+        },
+        "status": {
+            "success": "Correcta",
+            "partial": "Parcial",
+            "failed": "Fallida",
+            "timeout": "Tiempo agotado"
+        },
+        "mode": { "scheduled": "Programada", "manual": "Manual" }
+    },
+    "calendarConnections": {
+        "activeOnly": "Solo conexiones activas",
+        "title": "Calendarios",
+        "empty": "Todos los calendarios activos están sincronizando",
+        "noData": "Sin datos",
+        "inactive": "Inactivo",
+        "contactHost": "Ver ficha del anfitrión",
+        "columns": {
+            "accommodation": "Alojamiento",
+            "provider": "Proveedor",
+            "status": "Estado",
+            "lastRun": "Última corrida",
+            "reason": "Motivo",
+            "action": "Acción"
+        },
+        "status": { "error": "Con error", "ok": "Sincronizado", "pending": "Pendiente" },
+        "providers": {
+            "manual": "Manual",
+            "google": "Google Calendar",
+            "airbnb": "Airbnb",
+            "booking": "Booking",
+            "other": "Otro proveedor"
+        },
+        "retry": {
+            "label": "Reintentar",
+            "ok": "Calendario sincronizado",
+            "skipped": "No había nada para sincronizar",
+            "terminal": "El anfitrión tiene que volver a conectar su calendario",
+            "transient": "El proveedor no está disponible temporalmente",
+            "api": "El proveedor rechazó la sincronización",
+            "unknown": "La sincronización falló por un motivo desconocido",
+            "fetchError": "No se pudo leer el calendario del proveedor",
+            "parseError": "No se pudo interpretar el calendario del proveedor",
+            "empty": "El calendario del proveedor está vacío",
+            "requestFailed": "No se pudo completar el reintento"
+        }
+    },
+    "outgoingMail": {
+        "pendingFilter": "Mails fallidos sin resolver de los últimos 7 días de la bandeja de Pendientes.",
+        "summary": {
+            "title": "Estado de Brevo",
+            "day": "Últimas 24 horas",
+            "week": "Últimos 7 días",
+            "loading": "Consultando el estado de Brevo…",
+            "ok": "Estamos recibiendo avisos de Brevo.",
+            "noNotices": "Mandamos mails pero Brevo no nos avisa si llegan. Revisar el webhook en Brevo.",
+            "unknown": "Sin datos de entrega todavía."
+        },
+        "resend": {
+            "action": "Reenviar",
+            "confirm": "Se va a mandar otra vez a {{recipient}} con los mismos datos. Si el mail tiene fechas o importes, pueden estar viejos.",
+            "cancel": "Cancelar",
+            "submit": "Confirmar reenvío",
+            "queued": "Reenvío en cola",
+            "view": "Ver el mail nuevo",
+            "bounced": "La dirección rebotó de forma definitiva. Verificá si la persona tiene otra dirección.",
+            "closed": "La cuenta de la persona está cerrada. No se puede reenviar el mail.",
+            "error": "No se pudo reenviar el mail. Volvé a intentar."
+        },
+        "title": "Correo saliente",
+        "apply": "Buscar",
+        "noData": "Sin datos",
+        "empty": "No hay mails registrados",
+        "emptyRecipient": "No tenemos registro de mails a esta dirección",
+        "emptyFiltered": "No hay mails con esos filtros",
+        "retention": "Los mails fuera de la cola se guardan 120 días. Los de verificación, clave y consultas se registran recién desde que se publicó esta función.",
+        "sentHelp": "Brevo lo aceptó, todavía no avisó que llegó",
+        "attempts_one": "{{count}} intento",
+        "attempts_other": "{{count}} intentos",
+        "filters": {
+            "recipient": "Dirección de correo",
+            "templateId": "Clave de la plantilla",
+            "fromDate": "Desde",
+            "toDate": "Hasta"
+        },
+        "columns": {
+            "template": "Plantilla",
+            "subject": "Asunto",
+            "recipient": "Destinatario",
+            "origin": "Origen",
+            "date": "Fecha",
+            "state": "Estado"
+        },
+        "source": {
+            "queue": "Cola",
+            "notification": "Notificaciones",
+            "app": "Envío de la aplicación"
+        },
+        "status": {
+            "waiting": "En espera",
+            "retrying": "Reintentando",
+            "sent": "Enviado",
+            "delivered": "Entregado",
+            "delayed": "Demorado",
+            "bounced": "Rebotó",
+            "blocked": "Bloqueado por el correo de destino",
+            "failed": "Falló",
+            "suppressed": "No se mandó"
+        },
+        "errors": {
+            "optOut": "La persona pidió no recibir este tipo de mail",
+            "dailyCap": "Ya recibió el máximo de mails por hoy",
+            "allowlist": "En este entorno sólo se manda a direcciones permitidas",
+            "exhausted": "Brevo lo rechazó en todos los intentos",
+            "accountDeleted": "La cuenta de esa persona fue borrada",
+            "hardBounce": "Esa dirección rechazó el mail de forma definitiva",
+            "mailboxFull": "La casilla está llena",
+            "mailboxNotFound": "Esa dirección no existe",
+            "spam": "El correo de destino lo tomó como no deseado",
+            "domain": "El dominio de esa dirección tiene un problema",
+            "temporary": "Un problema pasajero del correo de destino",
+            "unknownNotice": "Brevo no dio un motivo que reconozcamos",
+            "generic": "Falló por un motivo que no reconocemos"
+        },
+        "timeline": {
+            "created": "Creado",
+            "attempt": "Intento de envío",
+            "sent": "Enviado",
+            "suppressed": "No se mandó",
+            "escalated": "Escalado",
+            "notice": "Aviso de Brevo"
+        },
+        "notice": {
+            "delivered": "Entregado",
+            "deferred": "Demorado",
+            "softBounce": "Rebote temporal",
+            "hardBounce": "Rebote definitivo",
+            "blocked": "Bloqueado por el correo de destino",
+            "invalidEmail": "Dirección inválida",
+            "spam": "Marcado como correo no deseado",
+            "error": "Error de entrega"
+        },
+        "detail": {
+            "title": "Detalle del mail",
+            "description": "Historial de envío y entrega",
+            "notFound": "No encontramos ese mail",
+            "stillQueued": "Este mail sigue en la cola. Esperá a que termine el envío antes de reenviarlo.",
+            "notInQueue": "No se guardaron los datos de este mail. La persona debe volver a solicitarlo desde donde inició el trámite.",
+            "notResendable": "No se puede reenviar este mail.",
+            "preview": "Ver la vista previa de correos con datos de ejemplo"
+        }
+    },
     "titles": {
         "myAccommodations": "Mis Alojamientos",
         "myProfile": "Mi Perfil",
@@ -74,6 +313,8 @@
             "venueReviewReplies": "Respuestas a reseñas de locales para moderar",
             "experienceReviewReplies": "Respuestas a reseñas de experiencias para moderar",
             "hostTradeReviews": "Reseñas y respuestas de oficios para moderar",
+            "sentryIssues": "Errores abiertos en los últimos 7 días",
+            "calendarErrors": "Calendarios activos con error",
             "destinationModeration": "Destinos para moderar",
             "postModeration": "Notas para moderar",
             "eventModeration": "Eventos para moderar",
@@ -89,12 +330,15 @@
             "partnerContent": "Contenido de aliados para revisar",
             "conversations": "Consultas sin responder",
             "failedJobs": "Tareas con fallas",
+            "outgoingMailFailed": "Mails fallidos sin resolver",
             "fixRequests": "Arreglos informados",
             "locationDuplicates": "Direcciones repetidas",
             "accommodationLocationExceptions": "Pedidos de excepción de alojamientos",
             "venueLocationExceptions": "Pedidos de excepción de Comer y salir"
         },
-        "approximateAge": "aprox."
+        "approximateAge": "aprox.",
+        "lastRun": "Última corrida",
+        "lastSeen": "Última vez visto"
     },
     "auth": {
         "signin": {
@@ -446,19 +690,6 @@
         }
     },
     "analytics": {
-        "business": {
-            "title": "Entidades Totales",
-            "subtitle": "Resumen de todas las entidades de contenido en el sistema",
-            "totalCount": "Total",
-            "statusBreakdown": "Desglose por Estado",
-            "statusBreakdownDesc": "Analíticas detalladas por estado (borrador, publicado, archivado) próximamente.",
-            "totalCountNote": "Actualmente mostrando solo conteos totales de entidades.",
-            "entityAccommodations": "Alojamientos",
-            "entityDestinations": "Destinos",
-            "entityEvents": "Eventos",
-            "entityPosts": "Publicaciones",
-            "entityAttractions": "Atracciones"
-        },
         "debug": {
             "title": "Debug del Sistema",
             "subtitle": "Verificaciones de salud y diagnósticos del sistema",
@@ -540,8 +771,8 @@
             "filter": {
                 "vertical": "Vertical",
                 "allVerticals": "Todas las verticales",
-                "listingId": "Ficha (UUID)",
-                "listingIdPlaceholder": "UUID de la ficha",
+                "listingId": "Ficha",
+                "listingNeedsVertical": "Elegí una vertical para buscar por ficha.",
                 "from": "Desde",
                 "to": "Hasta",
                 "reset": "Restablecer"
@@ -997,6 +1228,7 @@
                 "failed": "No pudimos desbloquear la cuenta. Probá de nuevo."
             },
             "relatedLinks": {
+                "outgoingMail": "Ver correos",
                 "title": "Ver también",
                 "accommodations": "Alojamientos",
                 "venues": "Locales",
@@ -2320,11 +2552,12 @@
             "venues": "Comercios (Comer y salir)"
         },
         "columns": {
-            "address": "Dirección normalizada",
+            "address": "Dirección",
             "listings": "Fichas",
             "owners": "Dueños"
         },
         "sameOwner": "El mismo dueño",
+        "addressUnavailable": "Dirección no disponible",
         "differentOwners": "Dueños distintos",
         "grantException": "Conceder excepción",
         "empty": "No hay direcciones repetidas.",
@@ -2636,6 +2869,29 @@
             "alerts": "Alertas",
             "contact-feedback": "Contacto y feedback",
             "ai": "Inteligencia artificial"
+        }
+    },
+    "sentryIssues": {
+        "title": "Errores",
+        "apps": { "api": "API", "web": "Web", "admin": "Panel" },
+        "noData": "Sin datos",
+        "lastGood": "Datos de las {time}.",
+        "empty": "No hay problemas abiertos",
+        "atLeast": "{count}+",
+        "application": "Aplicación",
+        "problem": "Problema",
+        "occurrences": "Veces",
+        "people": "Personas afectadas",
+        "lastSeen": "Última vez",
+        "link": "Enlace",
+        "open": "Abrir en Sentry",
+        "reasons": {
+            "notConfigured": "Sentry no está configurado en este entorno",
+            "unauthorized": "Sentry rechazó el acceso",
+            "rateLimited": "Sentry limitó las consultas",
+            "timeout": "Sentry no respondió a tiempo",
+            "invalidResponse": "Sentry devolvió una respuesta inesperada",
+            "error": "No se pudieron leer los problemas de Sentry"
         }
     },
     "cloudinaryUsage": {

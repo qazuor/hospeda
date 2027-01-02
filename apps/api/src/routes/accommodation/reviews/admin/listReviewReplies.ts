@@ -15,6 +15,7 @@ import {
 import { AccommodationReviewReplyAdminService, ServiceError } from '@repo/service-core';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
+import { nameListingTargets } from '../../../../utils/name-listing-targets';
 import { extractPaginationParams, getPaginationResponse } from '../../../../utils/pagination';
 import { createAdminListRoute } from '../../../../utils/route-factory';
 
@@ -51,7 +52,11 @@ export const adminListAccommodationReviewRepliesRoute = createAdminListRoute({
         }
 
         return {
-            items: result.data?.items ?? [],
+            items: await nameListingTargets({
+                rows: result.data?.items ?? [],
+                permissions: actor.permissions,
+                targetOf: (row) => ({ type: 'accommodation', id: row.accommodationId })
+            }),
             pagination: getPaginationResponse(result.data?.total ?? 0, { page, pageSize })
         };
     }

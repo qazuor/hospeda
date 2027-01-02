@@ -140,6 +140,9 @@ export type DateRangeFilterConfig = Omit<BaseFilterConfig, 'paramKey'> & {
     readonly paramKeyTo: string;
 };
 
+/** Picks an account by name or email and stores its id in the URL param. */
+export type UserFilterConfig = BaseFilterConfig & { readonly type: 'user' };
+
 /**
  * Configuration for a free-text input filter control.
  * Renders a debounced text input that writes its value directly to the URL param.
@@ -194,6 +197,7 @@ export type FilterControlConfig =
     | NumberRangeFilterConfig
     | DateRangeFilterConfig
     | TextFilterConfig
+    | UserFilterConfig
     | MultiSelectFilterConfig;
 
 /** Sentinel value used for the "All" option in Radix Select, which does not support empty strings. */

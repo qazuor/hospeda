@@ -142,7 +142,7 @@ const operations: readonly Screen[] = [
         old: ['platform', 'ops', 'audit-logs'],
         route: '/auditoria',
         itemId: 'audit-log',
-        title: listTitle,
+        title: 'admin-pages.auditChanges.title',
         permission: P.AUDIT_LOG_VIEW,
         query: `?actorId=${userId}`,
         search: { actorId: userId }

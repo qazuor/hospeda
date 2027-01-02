@@ -1,5 +1,7 @@
 import { InsightsChargesQuerySchema, PermissionEnum, VerticalEnum } from '@repo/schemas';
 import { useState } from 'react';
+import { Filter } from '@/components/screen-shell/Filter';
+import { InsightPagination } from '@/components/screen-shell/InsightPagination';
 import { QueryState } from '@/components/screen-shell/QueryState';
 import { ScreenShell } from '@/components/screen-shell/ScreenShell';
 import { useListSearch } from '@/components/screen-shell/useListSearch';
@@ -7,8 +9,6 @@ import { Button } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
 import { type ChargeSearch, chargeSearchDefaults, useCharges } from '../hooks/useCharges';
 import { ChargeCells, chargeSources, chargeStates } from './charges-columns';
-import { Filter } from './Filter';
-import { InsightPagination } from './InsightPagination';
 import { useInsightVerticalLabel } from './insight-format';
 
 const columns = [

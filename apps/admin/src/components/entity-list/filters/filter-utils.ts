@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type {
     ActiveFilters,
     DateRangeFilterConfig,
@@ -77,6 +78,7 @@ export const extractActiveFilters = ({
 
         // --- Select / Boolean: single param with optional default ---
         const rawValue = searchParams[filter.paramKey];
+        if (filter.type === 'user' && !z.uuid().safeParse(rawValue).success) continue;
 
         if (rawValue === FILTER_CLEARED_SENTINEL) {
             // Explicitly cleared — do not apply default
@@ -254,6 +256,8 @@ export const buildFilterChips = ({
         if (simpleConfig) {
             let displayValue: string;
 
+            // The named picker already displays the active selection and can clear it.
+            if (simpleConfig.type === 'user') continue;
             if (simpleConfig.type === 'select') {
                 const option = simpleConfig.options?.find((o) => o.value === activeValue);
                 displayValue = option ? t(option.labelKey) : activeValue;

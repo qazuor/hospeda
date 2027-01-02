@@ -133,15 +133,13 @@ export const createBasicInfoConsolidatedSection = (
             id: 'isVerified',
             type: FieldTypeEnum.SWITCH,
             required: false,
-            modes: ['view', 'edit'],
+            modes: ['view'],
+            readonly: true,
             label: t('fields.accommodation.isVerified.label'),
             description: t('fields.accommodation.isVerified.description'),
             permissions: {
-                view: [PermissionEnum.ACCOMMODATION_VIEW_ALL],
-                edit: [PermissionEnum.ACCOMMODATION_VERIFY]
+                view: [PermissionEnum.ACCOMMODATION_VIEW_ALL]
             },
-            // No entitlementKey: verification is an admin-only action gated by
-            // ACCOMMODATION_VERIFY, not by the owner's plan (SPEC-291).
             typeConfig: {}
         },
         {

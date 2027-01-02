@@ -30,11 +30,13 @@ function renderEditor(editor: React.ReactNode) {
     vi.mocked(fetchApi).mockImplementation(async ({ path, method, schema }) => {
         const items = path.includes('/users/options?')
             ? [{ id: ID, label: 'Ana', slug: 'ana' }]
-            : path.includes('/sponsorship-levels?')
-              ? [{ id: ID, name: 'Nivel uno', targetType: 'post' }]
-              : path.includes('/host-trade-category-groups?')
-                ? [{ id: ID, slug: 'group', nameI18n: { es: 'Grupo' }, lifecycleState: 'ACTIVE' }]
-                : [];
+            : path.includes('/api/v1/admin/posts/options?')
+              ? [{ id: ID, label: 'Nota de prueba' }]
+              : path.includes('/sponsorship-levels?')
+                ? [{ id: ID, name: 'Nivel uno', targetType: 'post' }]
+                : path.includes('/host-trade-category-groups?')
+                  ? [{ id: ID, slug: 'group', nameI18n: { es: 'Grupo' }, lifecycleState: 'ACTIVE' }]
+                  : [];
         if (schema) {
             return {
                 data: { items, pagination: { total: items.length, pageSize: 100 } }
@@ -133,10 +135,18 @@ it('closes after saving a sponsorship without asking to discard', async () => {
     fireEvent.click(screen.getByRole('combobox', { name: /Patrocinador/ }));
     fireEvent.click(await screen.findByText('Ana'));
     await selectOption(/Nivel/, 'Nivel uno');
-    change('#cs-target-id', ID);
+    fireEvent.click(screen.getByRole('combobox', { name: 'Publicación' }));
+    fireEvent.click(await screen.findByText('Nota de prueba'));
     change('#cs-starts', '2025-01-01');
     fireEvent.click(screen.getByRole('button', { name: 'Crear patrocinio' }));
     await expectClosed('sponsorships');
+    expect(fetchApi).toHaveBeenCalledWith(
+        expect.objectContaining({
+            path: '/api/v1/admin/sponsorships',
+            method: 'POST',
+            body: expect.objectContaining({ targetType: 'post', targetId: ID })
+        })
+    );
 });
 
 it('closes after saving a sponsorship package without asking to discard', async () => {

@@ -13,7 +13,7 @@ import { useVisibleSidebarItems } from '@/hooks/use-visible-sidebar-items';
 import { hasSidebarAccessibleItem } from '@/lib/nav/permission-visibility';
 import { Route as BillingSettingsRoute } from '@/routes/_authed/clientes/ajustes-de-cobro';
 import { Route as PlanCatalogRoute } from '@/routes/_authed/clientes/planes';
-import { Route as AnalyticsBusinessRoute } from '@/routes/_authed/clientes/resumen';
+import { Route as BusinessSummaryRoute } from '@/routes/_authed/clientes/resumen';
 import { Route as SubscriptionsRoute } from '@/routes/_authed/clientes/suscripciones/index';
 import { Route as AiSettingsRoute } from '@/routes/_authed/ia/ajustes';
 import { Route as AiUsageRoute } from '@/routes/_authed/ia/consumo';
@@ -22,7 +22,10 @@ import { Route as WhatsappSpendRoute } from '@/routes/_authed/ia/gasto-whatsapp'
 import { Route as AiPlaygroundRoute } from '@/routes/_authed/ia/playground';
 import { Route as AiPromptsRoute } from '@/routes/_authed/ia/prompts';
 import { Route as CriticalRoute } from '@/routes/_authed/plataforma/ajustes-criticos/index';
+import { Route as CalendarsRoute } from '@/routes/_authed/plataforma/calendarios';
 import { Route as CloudinaryRoute } from '@/routes/_authed/plataforma/cloudinary';
+import { Route as CronRunsRoute } from '@/routes/_authed/plataforma/corridas';
+import { Route as SentryIssuesRoute } from '@/routes/_authed/plataforma/errores';
 import { Route as FlagRoute } from '@/routes/_authed/plataforma/flags/$id';
 import { Route as FlagEditRoute } from '@/routes/_authed/plataforma/flags/$id_.edit';
 import { Route as FlagsRoute } from '@/routes/_authed/plataforma/flags/index';
@@ -72,8 +75,10 @@ const RESTRICTED = [
     '/plataforma/estadisticas-publicas',
     '/plataforma/estadisticas-publicas/enlaces',
     '/plataforma/tareas',
+    '/plataforma/corridas',
     '/plataforma/logs',
     '/plataforma/cloudinary',
+    '/plataforma/errores',
     '/plataforma/roles',
     '/plataforma/permisos',
     '/ia/ajustes',
@@ -98,7 +103,6 @@ describe('the menu of an ADMIN (HOS-4497)', () => {
     it('keeps people and allies, and leaves charging out', () => {
         expect(drawn('clientes', ADMIN)).toEqual([
             '/clientes/usuarios',
-            '/clientes/resumen',
             '/clientes/promociones',
             '/clientes/aliados',
             '/clientes/aliados/contactos',
@@ -179,6 +183,7 @@ describe('an address typed by hand (HOS-4497)', () => {
         ['/ia/consumo', AiUsageRoute],
         ['/ia/gasto-whatsapp', WhatsappSpendRoute],
         ['/clientes/suscripciones', SubscriptionsRoute],
+        ['/clientes/resumen', BusinessSummaryRoute],
         ['/clientes/planes', PlanCatalogRoute],
         ['/clientes/ajustes-de-cobro', BillingSettingsRoute],
         ['/plataforma/ajustes-criticos', CriticalRoute],
@@ -187,16 +192,27 @@ describe('an address typed by hand (HOS-4497)', () => {
         ['/plataforma/flags/$id', FlagRoute],
         ['/plataforma/flags/$id/edit', FlagEditRoute],
         ['/plataforma/cloudinary', CloudinaryRoute],
+        ['/plataforma/errores', SentryIssuesRoute],
         ['/plataforma/tareas', CronRoute],
+        ['/plataforma/corridas', CronRunsRoute],
         ['/plataforma/logs', AppLogsRoute]
     ])('%s says «sin permiso» to an ADMIN and opens for SUPER_ADMIN', (_address, route) => {
         expect(sentTo(route, ADMIN)).toBe('/auth/forbidden');
         expect(sentTo(route, SUPER_ADMIN)).toBeNull();
     });
 
+    it('opens Calendarios only with the accommodation update permission', () => {
+        expect(
+            sentTo(
+                CalendarsRoute,
+                ADMIN.filter((permission) => permission !== PermissionEnum.ACCOMMODATION_UPDATE_ANY)
+            )
+        ).toBe('/auth/forbidden');
+        expect(sentTo(CalendarsRoute, ADMIN)).toBeNull();
+    });
+
     it.each([
-        ['/plataforma/metricas/uso', AnalyticsUsageRoute],
-        ['/clientes/resumen', AnalyticsBusinessRoute]
+        ['/plataforma/metricas/uso', AnalyticsUsageRoute]
     ])('%s opens with ANALYTICS_VIEW and nothing else', (_address, route) => {
         const without = SUPER_ADMIN.filter((held) => held !== PermissionEnum.ANALYTICS_VIEW);
         expect(sentTo(route, without)).toBe('/auth/forbidden');

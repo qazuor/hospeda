@@ -4,7 +4,7 @@ import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { extractPaginationParams, getPaginationResponse } from '../../../utils/pagination';
 import { createAdminListRoute } from '../../../utils/route-factory';
-import { type AdminCommentRow, mapAuthorName } from './comment-admin.helpers';
+import { type AdminCommentRow, nameAdminComments } from './comment-admin.helpers';
 
 const service = new EntityCommentService({ logger: apiLogger });
 
@@ -33,7 +33,10 @@ export const adminListCommentsRoute = createAdminListRoute({
             throw new ServiceError(result.error.code, result.error.message);
         }
         return {
-            items: (result.data?.items || []).map((item) => mapAuthorName(item as AdminCommentRow)),
+            items: await nameAdminComments({
+                comments: (result.data?.items ?? []) as AdminCommentRow[],
+                permissions: actor.permissions
+            }),
             pagination: getPaginationResponse(result.data?.total || 0, { page, pageSize })
         };
     }

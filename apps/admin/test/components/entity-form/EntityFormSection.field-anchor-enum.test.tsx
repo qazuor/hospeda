@@ -14,7 +14,10 @@ vi.mock('@/features/billing/use-effective-set', () => ({
 }));
 
 vi.mock('@/lib/api/client', () => ({
-    fetchApi: vi.fn(async () => ({ data: { success: true, data: { items: [] } } }))
+    // With a schema the real client returns the payload already out of its envelope.
+    fetchApi: vi.fn(async ({ schema }: { readonly schema?: unknown }) => ({
+        data: schema ? { items: [] } : { success: true, data: { items: [] } }
+    }))
 }));
 
 // Leaflet does not load under jsdom.

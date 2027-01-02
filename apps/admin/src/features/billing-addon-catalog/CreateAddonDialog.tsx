@@ -75,7 +75,7 @@ export function CreateAddonDialog({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onCreated: () => void;
+    onCreated: (name: string) => void;
 }) {
     const { t } = useTranslations();
     const id = useId();
@@ -118,7 +118,7 @@ export function CreateAddonDialog({
             productAttempted.current = true;
             await createProduct.mutateAsync({ ...product, ...ids });
             setCreated(null);
-            onCreated();
+            onCreated(addon.name);
             onOpenChange(false);
         },
         onSaveError: ({ error }) =>
@@ -156,7 +156,9 @@ export function CreateAddonDialog({
                     {...formProps}
                 >
                     {created ? (
-                        <p role="status">{tr('productRetry', { versionId: created.versionId })}</p>
+                        <p role="status">
+                            {tr('productRetry', { name: form.state.values.name.trim() })}
+                        </p>
                     ) : null}
                     <div className="grid gap-3 sm:grid-cols-2">
                         <form.Field name="slug">

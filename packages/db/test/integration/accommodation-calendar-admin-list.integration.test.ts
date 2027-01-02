@@ -91,6 +91,32 @@ async function seedConnection(
 const PAGE = { page: 1, pageSize: 20 };
 
 describe('AccommodationCalendarSyncModel.listForAdmin', () => {
+    it('counts the same active errors as the list and uses the oldest known last run', async () => {
+        await withTestTransaction(async (tx) => {
+            await tx.delete(accommodationCalendarSync);
+            const owner = await seedOwner(tx);
+            const status = CalendarSyncStatusEnum.ERROR;
+            const oldestAt = new Date('2026-12-01');
+            await seedConnection(tx, owner, {
+                name: 'old',
+                status,
+                lastSyncAt: oldestAt.toISOString()
+            });
+            await seedConnection(tx, owner, { name: 'new', status, lastSyncAt: '2026-12-10' });
+            await seedConnection(tx, owner, { name: 'unknown', status });
+            await seedConnection(tx, owner, { name: 'inactive', status, isActive: false });
+            await seedConnection(tx, owner, { name: 'deleted', status, deleted: true });
+            await seedConnection(tx, owner, {
+                name: 'purged',
+                status,
+                remoteDeletionPending: true
+            });
+            await seedConnection(tx, owner, { name: 'ok' });
+            const list = await model.listForAdmin({ ...PAGE, status, isActive: true }, tx);
+            expect(list.total).toBe(3);
+            expect(await model.countActiveErrors({ tx })).toEqual({ count: list.total, oldestAt });
+        });
+    });
     it('lists errors first, then pending, then healthy, each group by its latest run', async () => {
         await withTestTransaction(async (tx) => {
             await tx.delete(accommodationCalendarSync);

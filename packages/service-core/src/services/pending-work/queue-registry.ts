@@ -1,3 +1,4 @@
+import { calendarErrorsPendingQueue } from './providers/calendar-errors.js';
 import { communityPendingQueues } from './providers/community.js';
 import { contentPendingQueues } from './providers/content.js';
 import { integrationPendingQueue } from './providers/integrations.js';
@@ -5,6 +6,7 @@ import { allianceLeadPendingQueue } from './providers/leads.js';
 import { listingPendingQueues } from './providers/listings.js';
 import { mediaPendingQueues } from './providers/media.js';
 import { conversationPendingQueue, failedJobsPendingQueue } from './providers/operations.js';
+import { outgoingMailFailedPendingQueue } from './providers/outgoing-mail.js';
 import { reconciliationPendingQueue } from './providers/reconciliation.js';
 import { refundPendingQueues } from './providers/refunds.js';
 import { reviewPendingQueues } from './providers/reviews.js';
@@ -19,6 +21,8 @@ export const pendingQueueRegistry: readonly PendingQueueProvider[] = [
     allianceLeadPendingQueue,
     whatsappPendingQueue,
     integrationPendingQueue,
+    calendarErrorsPendingQueue,
+    outgoingMailFailedPendingQueue,
     ...communityPendingQueues,
     conversationPendingQueue,
     ...listingPendingQueues,

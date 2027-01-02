@@ -86,6 +86,15 @@ export function resolvedStatusExpression(): SQL {
     END`;
 }
 
+/** Matches unresolved failures against the same reference instant as Pendientes. */
+function pendingOutboxCondition(now: Date): SQL {
+    const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
+    return sql`o.status = 'failed'
+        AND o.created_at BETWEEN ${weekAgo} AND ${now}
+        AND (o.last_error IS NULL OR o.last_error NOT LIKE 'suppressed:%')
+        AND NOT EXISTS (SELECT 1 FROM email_outbox r WHERE r.resent_from_id = o.id)`;
+}
+
 /** The outer filters of the list, all on the union output. */
 function filterConditions(filter: OutgoingMailFilter, id?: string): SQL[] {
     const conditions: SQL[] = [];
@@ -109,6 +118,12 @@ function filterConditions(filter: OutgoingMailFilter, id?: string): SQL[] {
     if (filter.source !== undefined) conditions.push(sql`m.source = ${filter.source}`);
     if (filter.fromDate !== undefined) conditions.push(sql`m.created_at >= ${filter.fromDate}`);
     if (filter.toDate !== undefined) conditions.push(sql`m.created_at <= ${filter.toDate}`);
+    if (filter.pendingAsOf !== undefined) {
+        conditions.push(sql`m.source = 'queue' AND m.id IN (
+            SELECT 'outbox:' || o.id::text FROM email_outbox o
+            WHERE ${pendingOutboxCondition(new Date(filter.pendingAsOf))}
+        )`);
+    }
     return conditions;
 }
 
@@ -300,6 +315,20 @@ export class OutgoingMailModel {
             windows: rows.map(({ lastNoticeAt: _, ...window }) => window),
             lastNoticeAt: lastNoticeAt ? new Date(lastNoticeAt) : null
         };
+    }
+
+    /** Reads the unresolved queue size and oldest creation time in one query. */
+    async countPendingFailures(now: Date) {
+        const { rows } = await getDb().execute<{
+            count: number;
+            oldest_at: Date | string | null;
+        }>(sql`
+            SELECT count(*)::int AS count, min(o.created_at) AS oldest_at
+            FROM email_outbox o WHERE ${pendingOutboxCondition(now)}
+        `);
+        const [row] = rows;
+        if (!row) throw new Error('Outgoing mail aggregate returned no row');
+        return { count: row.count, oldestAt: row.oldest_at ? new Date(row.oldest_at) : null };
     }
 
     /** Finds one mail by its public ID using the same safe projection as the list. */

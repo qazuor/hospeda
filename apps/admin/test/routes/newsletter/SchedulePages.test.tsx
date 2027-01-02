@@ -62,6 +62,16 @@ vi.mock('@/hooks/newsletter/use-newsletter-schedules', () => ({
     useScheduleRuns: mocks.runs,
     useScheduleRun: mocks.run
 }));
+vi.mock('@/hooks/use-entity-refs', () => ({
+    useEntityRefs: () => ({
+        refFor: (ref: { type: string; id: string }) => ({
+            ...ref,
+            status: 'ok',
+            name: 'Nota de reemplazo',
+            context: []
+        })
+    })
+}));
 
 afterEach(() => {
     cleanup();
@@ -230,7 +240,9 @@ it('shows recorded replacement and repeat items, warnings and locale campaign li
                 report: {}
             },
             itemsByBlock: {
-                'k-aaaa1111': [{ id: 'item', entityId: 'replacement-id', isRepeat: true }]
+                'k-aaaa1111': [
+                    { id: 'item', entityType: 'POST', entityId: 'replacement-id', isRepeat: true }
+                ]
             },
             campaignIdsByLocale: { es: 'campaign', en: 'sent-campaign' },
             campaigns: [
@@ -253,7 +265,8 @@ it('shows recorded replacement and repeat items, warnings and locale campaign li
     render(<RunPage />);
 
     await waitFor(() => expect(screen.getByText('locale_without_body en')).toBeVisible());
-    expect(screen.getByText('replacement-id')).toBeVisible();
+    expect(screen.getByText('Nota de reemplazo')).toBeVisible();
+    expect(screen.queryByText('replacement-id')).not.toBeInTheDocument();
     expect(screen.getByText('repeat')).toBeVisible();
     expect(screen.getByText('version 8')).toBeVisible();
     expect(screen.getByRole('link', { name: 'es' })).toBeVisible();

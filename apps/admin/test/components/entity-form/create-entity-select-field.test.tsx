@@ -80,8 +80,9 @@ describe.each(PICKERS)('$name', ({ name, Field, base }) => {
             if (url.pathname === `${base}/options`) {
                 const query = url.searchParams.get('q') ?? '';
                 const items = ROWS.filter((row) => row.label.includes(query));
+                const payload = { items: items.slice(0, Number(url.searchParams.get('limit'))) };
                 return {
-                    data: { data: { items: items.slice(0, Number(url.searchParams.get('limit'))) } }
+                    data: base === '/api/v1/admin/destinations' ? { data: payload } : payload
                 };
             }
             const stored = { id: 'id-140', name: 'Opción 140' };

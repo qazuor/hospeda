@@ -65,13 +65,8 @@ function ChargeAction({ mark }: { readonly mark: Mark }) {
     const confirm = async () => {
         setErrorKey(null);
         try {
-            const response = await mutation.mutateAsync(body);
-            setResult(
-                t('admin-billing.reconciliationMarks.action14.chargeSuccess', {
-                    chargeId,
-                    reception: response.reception
-                })
-            );
+            await mutation.mutateAsync(body);
+            setResult(t('admin-billing.reconciliationMarks.action14.chargeSuccess', { chargeId }));
         } catch (error) {
             setErrorKey(readAction14Rejection({ error }));
             setConfirming(false);

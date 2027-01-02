@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
 
-/** Shares server-side paging controls and the result count across the insight lists. */
+/** Shares server-side paging controls and the result count across paginated screens. */
 export function InsightPagination({
     page,
     pagination,

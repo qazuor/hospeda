@@ -129,6 +129,7 @@ describe('sidebars', () => {
                 'newsletter',
                 'direct-emails',
                 'announcements',
+                'outgoing-mail',
                 'email-previews'
             ]);
 
@@ -172,6 +173,11 @@ describe('sidebars', () => {
     });
 
     describe('SUPER_ADMIN-only items with onMissing: hide', () => {
+        it('hides calendar operations and run history without their permissions', () => {
+            expect(
+                collectHiddenItems(sidebars.plataformaSidebar.items).map((item) => item.id)
+            ).toEqual(expect.arrayContaining(['platform-calendars', 'platform-cron-runs']));
+        });
         it('should have onMissing: "hide" on plataforma critical-settings item', () => {
             // Arrange
             const hiddenItems = collectHiddenItems(sidebars.plataformaSidebar.items);
@@ -188,6 +194,7 @@ describe('sidebars', () => {
 
             // Assert
             expect(ids).toContain('audit-log');
+            expect(ids).toContain('platform-errors');
         });
 
         it('should have onMissing: "hide" on analisis debug item', () => {

@@ -58,6 +58,8 @@ describe('sponsorship owner lookup', () => {
                     const items = people.filter(({ label }) => label.includes(q)).slice(0, 20);
                     return { data: { data: { items } } };
                 }
+                if (pathname === '/api/v1/admin/posts/options')
+                    return { data: { items: [{ id: 'post-1', label: 'Nota de prueba' }] } };
                 const data = {
                     items: [{ id: '1', name: 'Nivel uno', targetType: 'post' }],
                     pagination: { total: 150, pageSize: 100 }
@@ -82,7 +84,8 @@ describe('sponsorship owner lookup', () => {
         );
         fireEvent.keyDown(screen.getByRole('combobox', { name: /Nivel/ }), { key: 'Enter' });
         fireEvent.click(await screen.findByRole('option', { name: 'Nivel uno' }));
-        fireEvent.change(screen.getByLabelText('ID del post*'), { target: { value: 'post-1' } });
+        fireEvent.click(screen.getByRole('combobox', { name: /post|nota/i }));
+        fireEvent.click(await screen.findByText('Nota de prueba'));
         fireEvent.change(screen.getByLabelText('Inicio*'), { target: { value: '2026-12-31' } });
 
         permissions.mockReturnValue([]);

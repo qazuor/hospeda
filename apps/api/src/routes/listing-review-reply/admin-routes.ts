@@ -20,6 +20,7 @@ import { ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { getActorFromContext } from '../../utils/actor';
+import { nameListingTargets } from '../../utils/name-listing-targets';
 import { extractPaginationParams, getPaginationResponse } from '../../utils/pagination';
 import { createAdminListRoute, createAdminRoute } from '../../utils/route-factory';
 
@@ -28,7 +29,7 @@ interface ReplyQueueReader {
     listForModeration: (
         input: Record<string, unknown> & { readonly actor: ReturnType<typeof getActorFromContext> }
     ) => Promise<{
-        data?: { items: unknown[]; total: number };
+        data?: { items: { readonly listingId: string }[]; total: number };
         error?: { code: ConstructorParameters<typeof ServiceError>[0]; message: string };
     }>;
 }
@@ -48,7 +49,7 @@ export function createListingReviewReplyAdminRoutes(input: {
     readonly service: ListingReviewReplyService;
     readonly queue: ReplyQueueReader;
     readonly tag: string;
-    readonly label: string;
+    readonly label: 'venue' | 'experience';
 }) {
     const { permission, service, queue, tag, label } = input;
 
@@ -77,7 +78,11 @@ export function createListingReviewReplyAdminRoutes(input: {
             });
             if (result.error) throw new ServiceError(result.error.code, result.error.message);
             return {
-                items: result.data?.items ?? [],
+                items: await nameListingTargets({
+                    rows: result.data?.items ?? [],
+                    permissions: actor.permissions,
+                    targetOf: (row) => ({ type: label, id: row.listingId })
+                }),
                 pagination: getPaginationResponse(result.data?.total ?? 0, { page, pageSize })
             };
         }

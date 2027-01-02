@@ -15,6 +15,7 @@
 import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
+import { z } from 'zod';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import { Button } from '@/components/ui/button';
 import { buildUsageQueryParams } from '@/features/host-trades/lib/usage-filter-params';
@@ -39,6 +40,10 @@ import {
 import { UsagesTable } from './-components/UsagesTable';
 
 export const Route = createFileRoute('/_authed/clientes/oficios/usos/')({
+    validateSearch: z.object({
+        hostTradeId: z.uuid().optional().catch(undefined),
+        hostUserId: z.uuid().optional().catch(undefined)
+    }),
     component: HostTradeUsagesPage,
     errorComponent: createErrorComponent('HostTradeUsages'),
     pendingComponent: createPendingComponent()
@@ -51,7 +56,27 @@ function HostTradeUsagesPage() {
     const { t, tPlural } = useTranslations();
     const { addToast } = useToast();
     const [page, setPage] = useState(1);
-    const [filters, setFilters] = useState<UsageFiltersValue>(EMPTY_USAGE_FILTERS);
+    const search = Route.useSearch();
+    const navigate = Route.useNavigate();
+    const [localFilters, setLocalFilters] = useState<UsageFiltersValue>(EMPTY_USAGE_FILTERS);
+    const filters = useMemo(
+        () => ({
+            ...localFilters,
+            hostTradeId: search.hostTradeId ?? '',
+            hostUserId: search.hostUserId ?? ''
+        }),
+        [localFilters, search.hostTradeId, search.hostUserId]
+    );
+    const setFilters = (next: UsageFiltersValue) => {
+        setLocalFilters(next);
+        void navigate({
+            search: {
+                hostTradeId: next.hostTradeId || undefined,
+                hostUserId: next.hostUserId || undefined
+            },
+            resetScroll: false
+        });
+    };
     const [target, setTarget] = useState<SuspensionTarget | null>(null);
 
     const queryParams = useMemo(

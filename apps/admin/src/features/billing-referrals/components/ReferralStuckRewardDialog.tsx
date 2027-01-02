@@ -27,6 +27,8 @@ import { referralRejectionLabel } from '../referral-labels';
 /** The stuck reward and the action the dialog confirms. */
 export type ReferralStuckRewardTarget = {
     readonly rewardId: string;
+    readonly referrerEmail?: string | null;
+    readonly refereeEmail?: string | null;
     readonly operation: StuckReferralRewardOperation;
 };
 
@@ -122,7 +124,14 @@ export function ReferralStuckRewardDialog({
             <DialogContent data-testid="referral-stuck-dialog">
                 <DialogHeader>
                     <DialogTitle>{key(`${base}.title`)}</DialogTitle>
-                    <DialogDescription>{key(`${base}.description`)}</DialogDescription>
+                    <DialogDescription>
+                        {key(`${base}.description`)}
+                        <br />
+                        {key('admin-billing.referrals.columns.referrer')}:{' '}
+                        {target?.referrerEmail ?? key('admin-billing.referrals.personUnavailable')}{' '}
+                        · {key('admin-billing.referrals.columns.referee')}:{' '}
+                        {target?.refereeEmail ?? key('admin-billing.referrals.personUnavailable')}
+                    </DialogDescription>
                 </DialogHeader>
                 <form
                     className="space-y-4"

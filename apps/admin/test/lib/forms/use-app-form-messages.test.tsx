@@ -84,6 +84,7 @@ describe('useAppForm messages', () => {
             new ApiError('raw English text', {
                 status: 422,
                 body: {
+                    success: false,
                     error: {
                         code: 'VALIDATION_ERROR',
                         message: 'raw English text',

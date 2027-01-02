@@ -75,7 +75,7 @@ export const createBasicInfoConsolidatedSection = (): ConsolidatedSectionConfig 
         },
         {
             id: 'logo',
-            type: FieldTypeEnum.IMAGE,
+            type: FieldTypeEnum.URL,
             required: false,
             modes: ['view', 'edit'],
             label: 'Logo',
@@ -83,11 +83,6 @@ export const createBasicInfoConsolidatedSection = (): ConsolidatedSectionConfig 
             permissions: {
                 view: [PermissionEnum.EVENT_ORGANIZER_VIEW],
                 edit: [PermissionEnum.EVENT_ORGANIZER_UPDATE]
-            },
-            typeConfig: {
-                type: 'IMAGE',
-                allowedTypes: ['image/png', 'image/jpeg', 'image/webp'],
-                maxSize: 2 * 1024 * 1024 // 2MB
             }
         }
     ]

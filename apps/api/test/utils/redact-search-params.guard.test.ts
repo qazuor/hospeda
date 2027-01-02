@@ -30,8 +30,7 @@ const NOT_PERSONAL: ReadonlySet<string> = new Set([
     'roles',
     'authProvider',
     'entityIds',
-    'publicId',
-    'templateId'
+    'publicId'
 ]);
 
 /** Text formats that cannot carry what a person typed. */

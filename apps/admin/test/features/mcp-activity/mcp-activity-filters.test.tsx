@@ -12,6 +12,7 @@ import { MCP_TOOL_NAMES } from '@repo/schemas';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TextFilterConfig } from '@/components/entity-list/filters/filter-types';
+import { extractActiveFilters } from '@/components/entity-list/filters/filter-utils';
 
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key, locale: 'es' })
@@ -29,12 +30,30 @@ const USER_ID = '2f6e1c3a-8b9d-4a7e-b5c4-d3e2f1a0b9c8';
 const filters = mcpActivityConfig.filterBarConfig?.filters ?? [];
 const filterFor = (paramKey: string) => filters.find((filter) => filter.paramKey === paramKey);
 
-/** The real userId filter config of the screen. */
+/** Legacy text control fixture: keep its input validation regression tests. */
 function userIdConfig(): TextFilterConfig {
-    const filter = filterFor('userId');
-    if (filter?.type !== 'text') throw new Error('userId is not a text filter');
-    return { ...filter, debounceMs: 100 };
+    return {
+        type: 'text',
+        paramKey: 'userId',
+        labelKey: 'admin-filters.mcpActivity.userId.label',
+        invalidHintKey: 'admin-filters.mcpActivity.userId.invalidHint',
+        validPattern: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+        debounceMs: 100
+    };
 }
+
+it('uses a named picker and restores only a valid user identity from the URL', () => {
+    const filter = filterFor('userId');
+    expect(filter?.type).toBe('user');
+    if (!filter) throw new Error('Missing user filter');
+    const filterBarConfig = { filters: [filter] };
+    expect(extractActiveFilters({ searchParams: { userId: USER_ID }, filterBarConfig })).toEqual({
+        userId: USER_ID
+    });
+    expect(
+        extractActiveFilters({ searchParams: { userId: USER_ID.slice(0, 12) }, filterBarConfig })
+    ).toEqual({});
+});
 
 describe('tool filter', () => {
     it('is a select whose options are exactly MCP_TOOL_NAMES', () => {

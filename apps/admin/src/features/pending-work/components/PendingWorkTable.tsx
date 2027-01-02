@@ -79,6 +79,7 @@ function QueueRows({
                                             dateTime={queue.oldestAt ?? undefined}
                                             title={age.title}
                                         >
+                                            {'ageLabel' in entry ? `${t(entry.ageLabel)}: ` : null}
                                             {age.label}
                                             {'approximateAge' in entry && entry.approximateAge
                                                 ? ` ${t('admin-pages.pendingWork.approximateAge')}`
@@ -91,7 +92,11 @@ function QueueRows({
                                 <td className="p-3">
                                     <Link
                                         to={to}
-                                        search={search}
+                                        search={
+                                            'windowedSearch' in entry
+                                                ? entry.windowedSearch(generatedAt)
+                                                : search
+                                        }
                                         hash={'hash' in entry ? entry.hash : undefined}
                                         aria-label={`${action}: ${label}`}
                                         className="font-medium text-primary underline underline-offset-4"

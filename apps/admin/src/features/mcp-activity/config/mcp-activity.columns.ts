@@ -9,29 +9,22 @@
 import type { McpActivityItem } from '@repo/schemas';
 import { createElement } from 'react';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
+import { LogPerson } from '@/components/entity-ref/LogPeople';
 import { ColumnType } from '@/components/table/DataTable';
 import { formatDateWithSeconds } from '@/lib/format-helpers';
 import { McpActivityOutcomeBadge } from '../components/McpActivityOutcomeBadge';
 
-/** Length of the id prefix shown when nothing better names a user or target. */
-const SHORT_ID_LENGTH = 8;
-
 /**
  * Renders the user the assistant acted for: display name, else email, else
- * the short id. The full id and email are on hover.
+ * the account resolved for the page. The id is never shown.
  *
  * @param props.row - The activity item.
  */
 export function McpActivityUserCell({ row }: { readonly row: McpActivityItem }) {
-    const label = row.actorName ?? row.actorEmail ?? row.actorId?.slice(0, SHORT_ID_LENGTH) ?? '—';
-    const title = [row.actorId, row.actorEmail].filter(Boolean).join(' · ') || undefined;
     return createElement(
-        'span',
-        { className: 'flex flex-col text-xs', title, 'data-testid': 'mcp-activity-cell-user' },
-        createElement('span', { className: 'font-medium' }, label),
-        row.actorName && row.actorEmail
-            ? createElement('span', { className: 'text-muted-foreground' }, row.actorEmail)
-            : null
+        'div',
+        { 'data-testid': 'mcp-activity-cell-user' },
+        createElement(LogPerson, { id: row.actorId, name: row.actorName, email: row.actorEmail })
     );
 }
 
@@ -152,13 +145,9 @@ export const createMcpActivityColumns = (
                 'span',
                 {
                     className: 'break-all text-xs',
-                    title: row.target ? `${row.target.type}:${row.target.id}` : undefined,
                     'data-testid': 'mcp-activity-cell-target'
                 },
-                row.target
-                    ? (row.target.label ??
-                          `${row.target.type}:${row.target.id.slice(0, SHORT_ID_LENGTH)}`)
-                    : '—'
+                row.target ? (row.target.label ?? t('admin-common.states.noData')) : '—'
             )
     }
 ];

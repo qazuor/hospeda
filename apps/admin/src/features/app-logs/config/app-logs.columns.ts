@@ -10,6 +10,7 @@
 import type { AppLogEntry } from '@repo/schemas';
 import { createElement } from 'react';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
+import { LogPerson } from '@/components/entity-ref/LogPeople';
 import { ColumnType } from '@/components/table/DataTable';
 import { AppLogLevelBadge } from '../components/AppLogLevelBadge';
 import { AppLogMessageCell } from '../components/AppLogMessageCell';
@@ -153,14 +154,11 @@ export const createAppLogsColumns = (t: ColumnTFunction): readonly ColumnConfig<
         columnType: ColumnType.WIDGET,
         widgetRenderer: (row) =>
             createElement(
-                'span',
+                'div',
                 {
-                    className: 'font-mono text-muted-foreground text-xs',
-                    // Full UUID available on hover; cell shows the first block only
-                    title: row.userId ?? undefined,
                     'data-testid': 'log-cell-user'
                 },
-                row.userId ? row.userId.slice(0, 8) : '—'
+                createElement(LogPerson, { id: row.userId })
             )
     },
     {

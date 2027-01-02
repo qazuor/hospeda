@@ -31,6 +31,11 @@ export interface AdminAuditExemption {
 export const READS_SENT_AS_ADMIN_POST: readonly AdminAuditExemption[] = [
     {
         method: 'POST',
+        pattern: '/api/v1/admin/entity-refs/resolve',
+        reason: 'Reads names for a bounded list of references without changing records'
+    },
+    {
+        method: 'POST',
         pattern: '/api/v1/admin/accommodations/batch',
         reason: 'Loads the accommodations of a list of ids for the pickers; only calls getById'
     },

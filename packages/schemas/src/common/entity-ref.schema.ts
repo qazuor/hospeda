@@ -132,3 +132,11 @@ export const EntityRefSchema = z.discriminatedUnion('status', [
 ]);
 /** A reference of {@link EntityRefSchema}. */
 export type EntityRef = z.infer<typeof EntityRefSchema>;
+
+/** At most one screen's worth of references, including any legacy UUIDs. */
+export const ResolveEntityRefsInputSchema = z.object({
+    refs: z.array(z.object({ ...identity, id: identity.id.max(128) })).max(100)
+});
+
+/** The distinct references returned by the admin lookup. */
+export const ResolveEntityRefsOutputSchema = z.object({ refs: z.array(EntityRefSchema) });

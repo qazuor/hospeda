@@ -10,9 +10,11 @@
  */
 
 import { AppLogEntrySchema } from '@repo/schemas';
+import { createElement, type ReactNode } from 'react';
 import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
+import { LogPeople } from '@/components/entity-ref/LogPeople';
 import { EntityType } from '@/components/table/DataTable';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createAppLogsColumns } from './app-logs.columns';
@@ -118,11 +120,9 @@ export const appLogsConfig: EntityConfig<AppLogItem> = {
                 maxLength: 64
             },
             {
-                type: 'text',
+                type: 'user',
                 paramKey: 'userId',
-                labelKey: 'admin-filters.appLog.userId.label',
-                placeholderKey: 'admin-filters.appLog.userId.placeholder',
-                debounceMs: 400
+                labelKey: 'admin-filters.mcpActivity.userId.label'
             },
             {
                 type: 'text',
@@ -142,7 +142,14 @@ export const appLogsConfig: EntityConfig<AppLogItem> = {
     },
 
     // Columns
-    createColumns: createAppLogsColumns
+    createColumns: createAppLogsColumns,
+    ResultsScope: ({
+        rows,
+        children
+    }: {
+        readonly rows: readonly AppLogItem[];
+        readonly children: ReactNode;
+    }) => createElement(LogPeople, { ids: rows.map(({ userId }) => userId), children })
 };
 
 const { component, route } = createEntityListPage(appLogsConfig);

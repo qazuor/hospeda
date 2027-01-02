@@ -12,6 +12,7 @@ import { createElement } from 'react';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { ColumnType } from '@/components/table/DataTable';
 import { AuditMessageCell } from '../components/AuditMessageCell';
+import { AuditReferenceCell } from '../components/AuditReferences';
 import { AuditSeverityBadge } from '../components/AuditSeverityBadge';
 
 /**
@@ -33,18 +34,19 @@ function formatTimestamp(value: Date | string): string {
 }
 
 /**
- * Renders the actor cell: short UUID with the full value on hover.
+ * Renders the actor cell using the page's resolved account reference.
  * Exported for direct unit testing.
  */
 export function ActorCell({ row }: { readonly row: AuditLogEntry }) {
     return createElement(
         'span',
         {
-            className: 'font-mono text-muted-foreground text-xs',
-            title: row.actorId ?? row.actorRole ?? undefined,
             'data-testid': 'audit-cell-actor'
         },
-        row.actorId ? row.actorId.slice(0, 8) : (row.actorRole ?? '—')
+        // Events without an account (a job, an anonymous visitor) still say which role acted.
+        row.actorId || !row.actorRole
+            ? createElement(AuditReferenceCell, { row, field: 'actor' })
+            : row.actorRole
     );
 }
 
@@ -118,11 +120,9 @@ export const createAuditLogsColumns = (
             createElement(
                 'span',
                 {
-                    className: 'break-all text-xs',
-                    title: row.targetId ?? undefined,
                     'data-testid': 'audit-cell-target'
                 },
-                row.targetId ?? '—'
+                createElement(AuditReferenceCell, { row, field: 'target' })
             )
     },
     {

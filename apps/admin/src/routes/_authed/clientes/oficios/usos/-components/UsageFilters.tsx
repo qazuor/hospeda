@@ -10,6 +10,8 @@
  * pattern gets read.
  */
 
+import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
+import { NamedEntitySelectField } from '@/components/entity-form/fields/entity-selects/NamedEntitySelectField';
 import type {
     UsageChannelFilter,
     UsageDeclaredByFilter,
@@ -150,38 +152,28 @@ export function UsageFilters({ value, onChange }: UsageFiltersProps) {
             </div>
 
             <div className="flex flex-col gap-1">
-                <label
-                    htmlFor="usage-filter-provider"
-                    className={LABEL_CLASS}
-                >
-                    {t('admin-pages.hostTradeUsages.usages.filters.provider')}
-                </label>
-                <input
-                    id="usage-filter-provider"
-                    type="search"
-                    className={CONTROL_CLASS}
-                    placeholder={t(
-                        'admin-pages.hostTradeUsages.usages.filters.providerPlaceholder'
-                    )}
+                <NamedEntitySelectField
+                    kind="hostTrade"
+                    config={{
+                        id: 'usage-filter-provider',
+                        type: FieldTypeEnum.ENTITY_SELECT,
+                        label: t('admin-pages.hostTradeUsages.usages.filters.provider')
+                    }}
                     value={value.hostTradeId}
-                    onChange={(e) => onChange({ ...value, hostTradeId: e.target.value })}
+                    onChange={(id) => onChange({ ...value, hostTradeId: id ?? '' })}
                 />
             </div>
 
             <div className="flex flex-col gap-1">
-                <label
-                    htmlFor="usage-filter-host"
-                    className={LABEL_CLASS}
-                >
-                    {t('admin-pages.hostTradeUsages.usages.filters.host')}
-                </label>
-                <input
-                    id="usage-filter-host"
-                    type="search"
-                    className={CONTROL_CLASS}
-                    placeholder={t('admin-pages.hostTradeUsages.usages.filters.hostPlaceholder')}
+                <NamedEntitySelectField
+                    kind="user"
+                    config={{
+                        id: 'usage-filter-host',
+                        type: FieldTypeEnum.USER_SELECT,
+                        label: t('admin-pages.hostTradeUsages.usages.filters.host')
+                    }}
                     value={value.hostUserId}
-                    onChange={(e) => onChange({ ...value, hostUserId: e.target.value })}
+                    onChange={(id) => onChange({ ...value, hostUserId: id ?? '' })}
                 />
             </div>
 

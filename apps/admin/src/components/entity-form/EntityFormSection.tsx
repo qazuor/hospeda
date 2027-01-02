@@ -22,6 +22,7 @@ import {
 } from '@/components/entity-form/fields';
 import type { CoordinatesValue } from '@/components/entity-form/fields/CoordinatesField';
 import type { CurrencyValue } from '@/components/entity-form/fields/CurrencyField';
+import { NamedEntitySelectField } from '@/components/entity-form/fields/entity-selects/NamedEntitySelectField';
 import type { GalleryImage } from '@/components/entity-form/fields/GalleryField';
 import type { ImageValue } from '@/components/entity-form/fields/ImageField';
 import type { VideoEntry } from '@/components/entity-form/fields/VideoGalleryField';
@@ -155,7 +156,6 @@ const FIELD_TYPES_WITHOUT_FIELD_ID_ELEMENT = new Set<FieldTypeEnum>([
     FieldTypeEnum.SLIDER,
     FieldTypeEnum.RANGE,
     FieldTypeEnum.COLOR,
-    FieldTypeEnum.POST_SELECT,
     FieldTypeEnum.TAG_SELECT,
     FieldTypeEnum.POI_CATEGORY_SELECT,
     FieldTypeEnum.FILE,
@@ -378,6 +378,15 @@ const EntityFormSectionComponent = React.forwardRef<HTMLDivElement, EntityFormSe
                             <EventSelectField
                                 {...fieldProps}
                                 value={fieldValue as string | string[]}
+                            />
+                        );
+
+                    case FieldTypeEnum.POST_SELECT:
+                        return (
+                            <NamedEntitySelectField
+                                {...fieldProps}
+                                kind="post"
+                                value={typeof fieldValue === 'string' ? fieldValue : undefined}
                             />
                         );
 

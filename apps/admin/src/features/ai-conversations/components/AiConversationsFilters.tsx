@@ -5,6 +5,8 @@
  * @module features/ai-conversations/components/AiConversationsFilters
  */
 
+import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
+import { NamedEntitySelectField } from '@/components/entity-form/fields/entity-selects/NamedEntitySelectField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,8 +22,6 @@ import type { AiConversationsSearch } from '../types';
 
 /** Verticals a listing chat can target (identifiers; labels via i18n). */
 const ENTITY_TYPES = ['accommodation', 'venue', 'experience'] as const;
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Props for {@link AiConversationsFilters}. */
 export interface AiConversationsFiltersProps {
@@ -52,6 +52,7 @@ export function AiConversationsFilters({ search, onChange, onReset }: AiConversa
                     value={search.entityType ?? 'all'}
                     onValueChange={(v) =>
                         onChange({
+                            entityId: undefined,
                             entityType:
                                 v === 'all' ? undefined : (v as (typeof ENTITY_TYPES)[number])
                         })
@@ -81,26 +82,23 @@ export function AiConversationsFilters({ search, onChange, onReset }: AiConversa
                 </Select>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-                <Label
-                    htmlFor="conv-entity-id"
-                    className="text-xs"
-                >
-                    {t('admin-pages.ai.conversations.filter.listingId')}
-                </Label>
-                <Input
-                    id="conv-entity-id"
-                    type="text"
-                    className="w-80 font-mono text-xs"
-                    placeholder={t('admin-pages.ai.conversations.filter.listingIdPlaceholder')}
-                    defaultValue={search.entityId ?? ''}
-                    onChange={(e) => {
-                        const value = e.target.value.trim();
-                        if (value === '') onChange({ entityId: undefined });
-                        else if (UUID_RE.test(value)) onChange({ entityId: value });
+            {search.entityType ? (
+                <NamedEntitySelectField
+                    key={search.entityType}
+                    kind={search.entityType}
+                    config={{
+                        id: 'conv-entity-id',
+                        type: FieldTypeEnum.ENTITY_SELECT,
+                        label: t('admin-pages.ai.conversations.filter.listingId')
                     }}
+                    value={search.entityId}
+                    onChange={(entityId) => onChange({ entityId })}
                 />
-            </div>
+            ) : (
+                <p className="self-center text-muted-foreground text-xs">
+                    {t('admin-pages.ai.conversations.filter.listingNeedsVertical')}
+                </p>
+            )}
 
             <div className="flex flex-col gap-1.5">
                 <Label

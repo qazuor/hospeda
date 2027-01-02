@@ -25,9 +25,13 @@ import { useVoidReferralMutation, useVoidReferralRewardMutation } from '../hooks
 import { referralRejectionLabel } from '../referral-labels';
 
 /** What the dialog is voiding. */
-export type ReferralVoidTarget =
+export type ReferralVoidTarget = {
+    readonly referrerEmail?: string | null;
+    readonly refereeEmail?: string | null;
+} & (
     | { readonly kind: 'referral'; readonly id: string }
-    | { readonly kind: 'reward'; readonly id: string };
+    | { readonly kind: 'reward'; readonly id: string }
+);
 
 /**
  * Confirmation dialog that voids a referral (note required) or a pending reward
@@ -124,7 +128,14 @@ export function ReferralVoidDialog({
             <DialogContent data-testid="referral-void-dialog">
                 <DialogHeader>
                     <DialogTitle>{key(`${base}.title`)}</DialogTitle>
-                    <DialogDescription>{key(`${base}.description`)}</DialogDescription>
+                    <DialogDescription>
+                        {key(`${base}.description`)}
+                        <br />
+                        {key('admin-billing.referrals.columns.referrer')}:{' '}
+                        {target?.referrerEmail ?? key('admin-billing.referrals.personUnavailable')}{' '}
+                        · {key('admin-billing.referrals.columns.referee')}:{' '}
+                        {target?.refereeEmail ?? key('admin-billing.referrals.personUnavailable')}
+                    </DialogDescription>
                 </DialogHeader>
                 <form
                     className="space-y-4"

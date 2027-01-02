@@ -31,6 +31,8 @@ import { filterClientOptions } from './entity-selects/utils/option-search-terms'
  * Props for the EntitySelectField component
  */
 export interface EntitySelectFieldProps {
+    /** Label resolved independently for the current single selection. */
+    readonly resolvedSelectionLabel?: string;
     /** Field configuration */
     config: FieldConfig;
     /** Current field value */
@@ -92,6 +94,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
             sourceKey = '',
             noResultsMessage,
             showSearchMinimum,
+            resolvedSelectionLabel,
             listFooter,
             ...props
         },
@@ -438,7 +441,12 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                     : placeholder || t('ui.entitySelect.selectItems');
             }
             const selectedOption = selectedOptions.find((opt) => opt.value === value);
-            return selectedOption?.label || placeholder || t('ui.entitySelect.selectItem');
+            return (
+                resolvedSelectionLabel ||
+                selectedOption?.label ||
+                placeholder ||
+                t('ui.entitySelect.selectItem')
+            );
         };
 
         // Combine search results with selected options for display

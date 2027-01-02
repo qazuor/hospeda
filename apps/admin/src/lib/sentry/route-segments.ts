@@ -16,9 +16,9 @@ const SEGMENTS = `
     terminos umbrales uso vistas
     accesos-permanentes actividad-mcp ajustes-de-cobro arreglos auditoria cobros codigos-promocionales complementos conciliacion
     aliados alojamientos contactos direcciones-repetidas excepciones-de-ubicacion postulaciones tipos vinculos-whatsapp
-    cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
-    billing-insights categorias charges oficios patrocinadores patrocinios suscripciones usos
-    ajustes avisos bajas consumo conversaciones correos credenciales gasto-whatsapp ia plantillas vista-previa
+    calendarios corridas cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
+    billing-insights categorias charges conversion oficios pagos-manuales patrocinadores patrocinios pruebas suscripciones trials unpaid usos
+    ajustes avisos bajas consumo conversaciones correo-saliente correos credenciales gasto-whatsapp ia outgoing-mail plantillas vista-previa
     activate activity addon-catalog addons admin ai alliance alliance-leads amenidades amenities
     analytics ancestors anchors announcements api approve approve-and-provision-partner
     archive assign-owner attendees atracciones attractions audience-count audiences audit audit-log
@@ -34,7 +34,7 @@ const SEGMENTS = `
     declare-unpaid decline deliveries departures descendants destination-attractions destinations destinos
     direct-email-suppressions direct-email-templates direct-emails disable download duplicate
     dynamic-sources edit effective-set email-previews emails empty-presence end entities
-    entity errors etiquetas event-locations event-organizers eventos events exchange-rates experiencias experiences extend
+    entity errores errors etiquetas event-locations event-organizers eventos events exchange-rates experiencias experiences extend
     external external-charge external-reputation facets faqs feature-flags featured features
     fetch-now fix-requests footers forbidden forward fotos gallery geocoding gpt-action-schema grant
     grant-preview hard hashtag-sets hashtags health history host-trade-categories

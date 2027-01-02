@@ -14,6 +14,7 @@ import type { TranslationKey } from '@repo/i18n';
 import type { EntityCommentAdminItem } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { ModerationStateBadge } from '@/components/comments/ModerationStateBadge';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { Button } from '@/components/ui/button';
 import { useModerateComment, useSoftDeleteComment } from '@/hooks/use-comment-moderation';
 import { useTranslations } from '@/hooks/use-translations';
@@ -102,6 +103,7 @@ export function CommentsTable({ items }: CommentsTableProps) {
                                     >
                                         {t('comments.table.viewDetail' as TranslationKey)}
                                     </Link>
+                                    {item.target ? <EntityRef entity={item.target} /> : null}
                                 </div>
                             </td>
 

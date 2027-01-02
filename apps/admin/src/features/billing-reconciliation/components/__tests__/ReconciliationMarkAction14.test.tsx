@@ -300,7 +300,7 @@ describe('TEST:1621:6 action 14 from reconciliation marks', () => {
             body: { chargeId: 'charge-19', note: 'checked' }
         });
         expect(plainText(await screen.findByRole('status'))).toBe(
-            'Cobro charge-19 asentado; recepción: P1. La marca sigue para revisión.'
+            'Cobro charge-19 asentado. La marca sigue para revisión.'
         );
     });
 

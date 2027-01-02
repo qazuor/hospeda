@@ -122,6 +122,7 @@ const FINAL_SECTIONS: Readonly<
             ],
             ['Correos directos', 'Bajas', '/comunicacion/correos/bajas', ['DIRECT_EMAIL_VIEW']],
             [null, 'Avisos globales', '/comunicacion/avisos', ['MAINTENANCE_MODE_WRITE']],
+            [null, 'Correo saliente', '/comunicacion/correo-saliente', ['DIRECT_EMAIL_VIEW']],
             [
                 null,
                 'Vista previa de correos',
@@ -134,9 +135,21 @@ const FINAL_SECTIONS: Readonly<
         label: 'Clientes y cobros',
         entries: [
             ['Personas', 'Usuarios', '/clientes/usuarios', ['USER_READ_ALL']],
-            ['Cobros', 'Resumen del negocio', '/clientes/resumen', ['ANALYTICS_VIEW']],
+            [
+                'Cobros',
+                'Resumen del negocio',
+                '/clientes/resumen',
+                ['BILLING_SUBSCRIPTION_INSPECT']
+            ],
             ['Cobros', 'Suscriptores', '/clientes/suscriptores', ['BILLING_SUBSCRIPTION_INSPECT']],
             ['Cobros', 'Cobros', '/clientes/cobros', ['BILLING_SUBSCRIPTION_INSPECT']],
+            ['Cobros', 'Pruebas', '/clientes/pruebas', ['BILLING_SUBSCRIPTION_INSPECT']],
+            [
+                'Cobros',
+                'Impagos y pagos manuales',
+                '/clientes/pagos-manuales',
+                ['BILLING_SUBSCRIPTION_INSPECT']
+            ],
             [
                 'Cobros',
                 'Suscripciones',
@@ -392,6 +405,41 @@ describe('the whole menu', () => {
             '/plataforma/estadisticas-publicas',
             '/plataforma/estadisticas-publicas/enlaces'
         ]);
+    });
+
+    it('puts Calendarios in Operación with the calendar API permission', () => {
+        expect(linksOf({ sectionId: 'plataforma' })).toContainEqual(
+            expect.objectContaining({
+                group: 'Operación',
+                link: expect.objectContaining({
+                    label: 'Calendarios',
+                    route: '/plataforma/calendarios',
+                    permissions: ['ACCOMMODATION_UPDATE_ANY']
+                })
+            })
+        );
+    });
+
+    it('shows Errores under Operación', () => {
+        expect(linksOf({ sectionId: 'plataforma' })).toContainEqual(
+            expect.objectContaining({
+                group: 'Operación',
+                link: expect.objectContaining({ route: '/plataforma/errores', label: 'Errores' })
+            })
+        );
+    });
+
+    it('puts Corridas immediately after Tareas with the cron API permission', () => {
+        const links = linksOf({ sectionId: 'plataforma' }).filter(
+            ({ group }) => group === 'Operación'
+        );
+        const tasks = links.findIndex(({ link }) => link.route === '/plataforma/tareas');
+        expect(tasks).toBeGreaterThanOrEqual(0);
+        expect(links[tasks + 1]?.link).toMatchObject({
+            label: 'Corridas',
+            route: '/plataforma/corridas',
+            permissions: ['SYSTEM_MAINTENANCE_MODE']
+        });
     });
 
     it('gives emails the name each screen has in the menu', () => {

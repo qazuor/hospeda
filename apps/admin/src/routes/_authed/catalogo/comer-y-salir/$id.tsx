@@ -8,7 +8,7 @@
  *    the panel has no other listing delete or restore (HOS-1477, AC:V6:25)
  */
 
-import type { PublicationStatusEnum } from '@repo/schemas';
+import { PermissionEnum, type PublicationStatusEnum } from '@repo/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
@@ -19,6 +19,7 @@ import { OwnerSelect } from '@/components/selects/OwnerSelect';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui-wrapped';
+import { DisableExternalReputationButton } from '@/features/listing/components/DisableExternalReputationButton';
 import { ListingModerationCard } from '@/features/listing/components/ListingModerationCard';
 import { ListingPurgeOnRequestCard } from '@/features/listing/components/ListingPurgeOnRequestCard';
 import { canEditListing } from '@/features/listing/config/listing-moderation-actions';
@@ -123,7 +124,13 @@ function VenueViewPage() {
                 and assign-owner card align with the entity card below instead of
                 sitting full-bleed against the page edges. */}
             <div className="space-y-4 px-6 pt-6">
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
+                    <DisableExternalReputationButton
+                        key={id}
+                        collection="venues"
+                        id={id}
+                        permission={PermissionEnum.VENUE_EDIT_ALL}
+                    />
                     {/* HOS-1493 action 23: purge at the owner's request, with reason. */}
                     <ListingPurgeOnRequestCard
                         vertical="venue"
