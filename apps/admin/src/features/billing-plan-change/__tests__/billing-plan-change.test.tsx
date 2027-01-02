@@ -401,7 +401,7 @@ describe('AC-14.15 regression: what does not involve complexes or hotels reads a
 
     it.each([
         ['accommodation', 'DOWN', 'PERIOD_END', commonDowngrade],
-        ['gastronomy', 'DOWN', 'PERIOD_END', commonDowngrade],
+        ['venue', 'DOWN', 'PERIOD_END', commonDowngrade],
         ['experience', 'DOWN', 'PERIOD_END', commonDowngrade],
         [
             'accommodation',
@@ -603,7 +603,7 @@ describe('HOS-4488 admin: complexes and hotels', () => {
         expect(posts()[0]?.body?.keepSelection).toEqual({ max_complex_units: [] });
     });
 
-    it.each(['gastronomy', 'experience'])('asks nothing more for %s', async (vertical) => {
+    it.each(['venue', 'experience'])('asks nothing more for %s', async (vertical) => {
         await choose({ vertical, timing: 'PERIOD_END' });
         await press(es.subscriptionPlanChange.review);
         await press(es.subscriptionPlanChange.confirm);
