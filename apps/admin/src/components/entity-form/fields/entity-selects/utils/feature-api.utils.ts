@@ -20,9 +20,9 @@ import { defaultLocale, trans } from '@repo/i18n';
 import type { SelectOption } from '@/components/entity-form/types/field-config.types';
 import { fetchApi } from '@/lib/api/client';
 import { adminLogger } from '@/utils/logger';
-
 /** Maximum number of pages fetched as a defensive hard-cap (100 items/page = 2000 items). */
 import { loadCatalogPages } from './load-catalog-pages';
+import { unnamedOptionLabel } from './unnamed-label';
 
 const MAX_PAGES = 20;
 
@@ -101,10 +101,9 @@ interface PublicListResponse {
  * Falls back to humanizeSlug when the translation key is absent.
  */
 const toSelectOption = (item: PublicFeatureItem): SelectOption => {
-    const slug = item.slug ?? item.id;
     return {
         value: item.id,
-        label: translateFeatureName(slug),
+        label: item.slug ? translateFeatureName(item.slug) : unnamedOptionLabel(),
         description: item.slug
     };
 };
@@ -158,7 +157,7 @@ export const loadAllFeatures = async ({
             'Error loading admin feature catalog:',
             error instanceof Error ? error.message : String(error)
         );
-        return [];
+        throw error;
     }
 };
 
@@ -182,6 +181,6 @@ export const loadFeaturesByIds = async (ids: string[]): Promise<SelectOption[]> 
             'Error loading features by IDs:',
             error instanceof Error ? error.message : String(error)
         );
-        return [];
+        throw error;
     }
 };

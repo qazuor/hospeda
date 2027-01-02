@@ -16,6 +16,7 @@
 import type { SelectOption } from '@/components/entity-form/types/field-config.types';
 import { fetchApi } from '@/lib/api/client';
 import { adminLogger } from '@/utils/logger';
+import { unnamedUserLabel } from './unnamed-label';
 
 /**
  * Minimal user item returned by the /options endpoint.
@@ -117,7 +118,7 @@ export const loadUsersByIds = async (ids: string[]): Promise<SelectOption[]> => 
                     user.displayName ||
                     `${user.firstName || ''} ${user.lastName || ''}`.trim() ||
                     user.email ||
-                    user.id,
+                    unnamedUserLabel(),
                 description: user.email
             }));
     } catch (error) {
@@ -125,7 +126,7 @@ export const loadUsersByIds = async (ids: string[]): Promise<SelectOption[]> => 
             'Error loading users by IDs:',
             error instanceof Error ? error.message : String(error)
         );
-        return [];
+        throw error;
     }
 };
 

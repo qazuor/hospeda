@@ -165,6 +165,11 @@ const EntityViewSectionComponent = React.forwardRef<HTMLDivElement, EntityViewSe
             Record<string, SelectOption[]>
         >({});
 
+        // Fields whose selected entities could not be read
+        const [failedSelectFields, setFailedSelectFields] = React.useState<Record<string, boolean>>(
+            {}
+        );
+
         // Load options for ENTITY_SELECT fields
         React.useEffect(() => {
             const loadEntitySelectOptions = async () => {
@@ -227,8 +232,10 @@ const EntityViewSectionComponent = React.forwardRef<HTMLDivElement, EntityViewSe
                             ...prev,
                             [field.id]: options
                         }));
+                        setFailedSelectFields((prev) => ({ ...prev, [field.id]: false }));
                     } catch (error) {
                         adminLogger.error(`Failed to load options for field ${field.id}`, error);
+                        setFailedSelectFields((prev) => ({ ...prev, [field.id]: true }));
                     }
                 }
             };
@@ -338,7 +345,12 @@ const EntityViewSectionComponent = React.forwardRef<HTMLDivElement, EntityViewSe
                             {...baseFieldProps}
                             value={fieldValue as string}
                             options={entitySelectOptions[field.id] || []}
-                            loading={!entitySelectOptions[field.id] && !!fieldValue}
+                            loading={
+                                !entitySelectOptions[field.id] &&
+                                !failedSelectFields[field.id] &&
+                                !!fieldValue
+                            }
+                            loadFailed={failedSelectFields[field.id]}
                         />
                     );
 

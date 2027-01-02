@@ -542,6 +542,20 @@
                 "forbidden": "Plan (sin permiso para verlo)",
                 "unnamed": "Plan sin nombre"
             }
+        },
+        "unnamedRecord": {
+            "attraction": "Atracción sin nombre",
+            "pointOfInterest": "Punto de interés sin nombre",
+            "option": "Sin nombre"
+        },
+        "poiCategory": {
+            "loading": "Cargando categoría…",
+            "missing": "Categoría que no está en el catálogo"
+        },
+        "selection": {
+            "loadError": "No pudimos cargar el nombre de lo elegido.",
+            "missing_one": "Hay {{count}} elegido que no encontramos: pudo borrarse o no tenés permiso para verlo.",
+            "missing_other": "Hay {{count}} elegidos que no encontramos: pudieron borrarse o no tenés permiso para verlos."
         }
     }
 }

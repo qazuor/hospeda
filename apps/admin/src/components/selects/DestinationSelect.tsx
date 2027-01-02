@@ -15,6 +15,7 @@
  */
 
 import type { FC } from 'react';
+import { unnamedOptionLabel } from '@/components/entity-form/fields/entity-selects/utils/unnamed-label';
 import { useTranslations } from '@/hooks/use-translations';
 import { ApiSelect, type ApiSelectOption } from '../ui/ApiSelect';
 
@@ -70,7 +71,7 @@ const transformDestinationResponse = (data: unknown): DestinationOption[] => {
 
     return (items as Record<string, unknown>[]).map((item) => ({
         id: String(item.id ?? ''),
-        name: String(item.label ?? item.id ?? 'Unknown Destination'),
+        name: String(item.label || unnamedOptionLabel()),
         slug: String(item.slug ?? '')
     }));
 };
@@ -80,7 +81,7 @@ const transformDestinationResponse = (data: unknown): DestinationOption[] => {
  * The label field already contains the display name.
  */
 const getDestinationLabel = (option: DestinationOption): string =>
-    option.name || 'Unknown Destination';
+    option.name || unnamedOptionLabel();
 
 /**
  * Destination Select Component

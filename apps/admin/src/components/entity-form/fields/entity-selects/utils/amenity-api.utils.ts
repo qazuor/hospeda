@@ -21,9 +21,9 @@ import { defaultLocale, trans } from '@repo/i18n';
 import type { SelectOption } from '@/components/entity-form/types/field-config.types';
 import { fetchApi } from '@/lib/api/client';
 import { adminLogger } from '@/utils/logger';
-
 /** Maximum number of pages fetched as a defensive hard-cap (100 items/page = 2000 items). */
 import { loadCatalogPages } from './load-catalog-pages';
+import { unnamedOptionLabel } from './unnamed-label';
 
 const MAX_PAGES = 20;
 
@@ -111,10 +111,9 @@ interface PublicListResponse {
  * The `value` stays as the amenity UUID so form submission is unaffected.
  */
 const toSelectOption = (item: PublicAmenityItem): SelectOption => {
-    const slug = item.slug ?? item.id;
     return {
         value: item.id,
-        label: translateAmenityName(slug),
+        label: item.slug ? translateAmenityName(item.slug) : unnamedOptionLabel(),
         description: item.slug
     };
 };
@@ -168,7 +167,7 @@ export const loadAllAmenities = async ({
             'Error loading admin amenity catalog:',
             error instanceof Error ? error.message : String(error)
         );
-        return [];
+        throw error;
     }
 };
 
@@ -192,6 +191,6 @@ export const loadAmenitiesByIds = async (ids: string[]): Promise<SelectOption[]>
             'Error loading amenities by IDs:',
             error instanceof Error ? error.message : String(error)
         );
-        return [];
+        throw error;
     }
 };

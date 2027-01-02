@@ -14,6 +14,7 @@ import {
     UserSelectField,
     type UserSelectFieldProps
 } from '@/components/entity-form/fields/entity-selects/UserSelectField';
+import { unnamedUserLabel } from '@/components/entity-form/fields/entity-selects/utils/unnamed-label';
 import { useTranslations } from '@/hooks/use-translations';
 import { ApiSelect, type ApiSelectOption } from '../ui/ApiSelect';
 
@@ -71,7 +72,7 @@ const transformUserResponse = (data: unknown): UserOption[] => {
 
     return (items as Record<string, unknown>[]).map((item) => ({
         id: String(item.id ?? ''),
-        name: String(item.label ?? item.id ?? 'Unknown User'),
+        name: String(item.label || unnamedUserLabel()),
         slug: String(item.slug ?? '')
     }));
 };
@@ -80,7 +81,7 @@ const transformUserResponse = (data: unknown): UserOption[] => {
  * Get display label for user option.
  * The label field already contains the best display string (D4 addendum).
  */
-const getUserLabel = (option: UserOption): string => option.name || 'Unknown User';
+const getUserLabel = (option: UserOption): string => option.name || unnamedUserLabel();
 
 /**
  * Owner Select Component
