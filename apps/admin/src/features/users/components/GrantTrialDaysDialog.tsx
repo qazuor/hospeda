@@ -70,6 +70,8 @@ export interface GrantTrialDaysDialogProps {
     readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
     readonly userId: string;
+    /** Name of the account that receives the days. */
+    readonly userName: string;
     readonly vertical: (typeof SubscribeDestinationVerticalSchema.options)[number];
     /** `extend` for a running trial, `reopen` for an expired one. */
     readonly mode: GrantTrialDaysMode;
@@ -88,6 +90,7 @@ function OpenGrantTrialDaysDialog({
     open,
     onOpenChange,
     userId,
+    userName,
     vertical,
     mode,
     currentEndsAt,
@@ -137,6 +140,7 @@ function OpenGrantTrialDaysDialog({
                                 ? `${KEY}.descriptionActive`
                                 : `${KEY}.descriptionExpired`
                         )}
+                        <span className="mt-2 block font-medium">{userName}</span>
                     </DialogDescription>
                 </DialogHeader>
                 <form

@@ -29,6 +29,8 @@ import { useDeleteConversationMutation } from '../hooks/useDeleteConversationMut
 export interface DeleteDialogProps {
     /** Conversation ID to delete */
     conversationId: string;
+    /** Guest and listing of the conversation, shown in the confirmation. */
+    subject: string;
     /** Callback after successful deletion (e.g., navigate away) */
     onSuccess?: () => void;
 }
@@ -39,7 +41,7 @@ export interface DeleteDialogProps {
  *
  * @param props - DeleteDialogProps
  */
-export function DeleteDialog({ conversationId, onSuccess }: DeleteDialogProps) {
+export function DeleteDialog({ conversationId, subject, onSuccess }: DeleteDialogProps) {
     const { t } = useTranslations();
     const canDelete = useHasPermission(PermissionEnum.CONVERSATION_DELETE_ANY);
     const [open, setOpen] = useState(false);
@@ -83,6 +85,7 @@ export function DeleteDialog({ conversationId, onSuccess }: DeleteDialogProps) {
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                         {t('conversations.dialogs.deleteDescription')}
+                        <span className="mt-2 block font-medium">{subject}</span>
                     </AlertDialogDescription>
                 </AlertDialogHeader>
 

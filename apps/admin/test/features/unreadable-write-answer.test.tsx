@@ -66,6 +66,7 @@ const screens: readonly {
         name: 'hiding the external reputation',
         ui: (
             <DisableExternalReputationButton
+                entityName="Cabaña Pepe"
                 collection="accommodations"
                 id={id}
                 permission={PermissionEnum.ACCOMMODATION_UPDATE_ANY}

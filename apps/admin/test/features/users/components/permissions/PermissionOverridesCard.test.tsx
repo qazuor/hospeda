@@ -54,14 +54,24 @@ beforeEach(() => {
 describe('PermissionOverridesCard', () => {
     it('renders the loading indicator while fetching', () => {
         overrides.value = { data: undefined, isLoading: true, isError: false };
-        renderWithProviders(<PermissionOverridesCard userId="u1" />);
+        renderWithProviders(
+            <PermissionOverridesCard
+                userName="Ana Pérez"
+                userId="u1"
+            />
+        );
 
         expect(screen.getByText('…')).toBeInTheDocument();
     });
 
     it('renders an error message when the query fails', () => {
         overrides.value = { data: undefined, isLoading: false, isError: true };
-        renderWithProviders(<PermissionOverridesCard userId="u1" />);
+        renderWithProviders(
+            <PermissionOverridesCard
+                userName="Ana Pérez"
+                userId="u1"
+            />
+        );
 
         expect(screen.getByText(`${K}.error`)).toBeInTheDocument();
     });
@@ -77,7 +87,12 @@ describe('PermissionOverridesCard', () => {
             isLoading: false,
             isError: false
         };
-        renderWithProviders(<PermissionOverridesCard userId="u1" />);
+        renderWithProviders(
+            <PermissionOverridesCard
+                userName="Ana Pérez"
+                userId="u1"
+            />
+        );
 
         expect(screen.getByText(`${K}.noDirectOverrides`)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: `${K}.addOverride` })).toBeInTheDocument();
@@ -94,7 +109,12 @@ describe('PermissionOverridesCard', () => {
             isLoading: false,
             isError: false
         };
-        renderWithProviders(<PermissionOverridesCard userId="u1" />);
+        renderWithProviders(
+            <PermissionOverridesCard
+                userName="Ana Pérez"
+                userId="u1"
+            />
+        );
 
         expect(screen.getByText(`${K}.grantOverrides`)).toBeInTheDocument();
         expect(screen.getByText(`${K}.denyOverrides`)).toBeInTheDocument();
@@ -114,7 +134,12 @@ describe('PermissionOverridesCard', () => {
             isError: false
         };
         const user = userEvent.setup({ delay: null });
-        renderWithProviders(<PermissionOverridesCard userId="u1" />);
+        renderWithProviders(
+            <PermissionOverridesCard
+                userName="Ana Pérez"
+                userId="u1"
+            />
+        );
 
         await user.click(screen.getByRole('button', { name: `${K}.removeOverride` }));
         const dialog = await screen.findByRole('alertdialog');
@@ -138,21 +163,36 @@ describe('PermissionOverridesCard — trusted editor (HOS-374)', () => {
 
     it('does not render the toggle before the overrides have loaded', () => {
         overrides.value = { data: undefined, isLoading: true, isError: false };
-        renderWithProviders(<PermissionOverridesCard userId="u1" />);
+        renderWithProviders(
+            <PermissionOverridesCard
+                userName="Ana Pérez"
+                userId="u1"
+            />
+        );
 
         expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     });
 
     it('reflects the derived status: unchecked when the user is not a trusted editor', () => {
         overrides.value = dataWith(false);
-        renderWithProviders(<PermissionOverridesCard userId="u1" />);
+        renderWithProviders(
+            <PermissionOverridesCard
+                userName="Ana Pérez"
+                userId="u1"
+            />
+        );
 
         expect(screen.getByRole('switch', { name: `${K}.trustedEditor` })).not.toBeChecked();
     });
 
     it('reflects the derived status: checked when the user is a trusted editor', () => {
         overrides.value = dataWith(true);
-        renderWithProviders(<PermissionOverridesCard userId="u1" />);
+        renderWithProviders(
+            <PermissionOverridesCard
+                userName="Ana Pérez"
+                userId="u1"
+            />
+        );
 
         expect(screen.getByRole('switch', { name: `${K}.trustedEditor` })).toBeChecked();
     });
@@ -160,7 +200,12 @@ describe('PermissionOverridesCard — trusted editor (HOS-374)', () => {
     it('marks the user as a trusted editor when the toggle is switched on', async () => {
         overrides.value = dataWith(false);
         const user = userEvent.setup({ delay: null });
-        renderWithProviders(<PermissionOverridesCard userId="u1" />);
+        renderWithProviders(
+            <PermissionOverridesCard
+                userName="Ana Pérez"
+                userId="u1"
+            />
+        );
 
         await user.click(screen.getByRole('switch', { name: `${K}.trustedEditor` }));
 
@@ -171,7 +216,12 @@ describe('PermissionOverridesCard — trusted editor (HOS-374)', () => {
         overrides.value = dataWith(true);
         trustedEditorMutate.mockResolvedValue({ isTrustedEditor: false, changed: true });
         const user = userEvent.setup({ delay: null });
-        renderWithProviders(<PermissionOverridesCard userId="u1" />);
+        renderWithProviders(
+            <PermissionOverridesCard
+                userName="Ana Pérez"
+                userId="u1"
+            />
+        );
 
         await user.click(screen.getByRole('switch', { name: `${K}.trustedEditor` }));
 
@@ -188,7 +238,12 @@ describe('PermissionOverridesCard — trusted editor (HOS-374)', () => {
         overrides.value = dataWith(false);
         trustedEditorMutate.mockRejectedValue(new Error('user is a super admin'));
         const user = userEvent.setup({ delay: null });
-        renderWithProviders(<PermissionOverridesCard userId="u1" />);
+        renderWithProviders(
+            <PermissionOverridesCard
+                userName="Ana Pérez"
+                userId="u1"
+            />
+        );
 
         await user.click(screen.getByRole('switch', { name: `${K}.trustedEditor` }));
 

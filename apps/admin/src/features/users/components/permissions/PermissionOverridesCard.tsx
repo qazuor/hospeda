@@ -23,9 +23,11 @@ import { TrustedEditorToggle } from './TrustedEditorToggle';
 
 export interface PermissionOverridesCardProps {
     readonly userId: string;
+    /** Name of the account, shown when removing one of its overrides. */
+    readonly userName: string;
 }
 
-export function PermissionOverridesCard({ userId }: PermissionOverridesCardProps) {
+export function PermissionOverridesCard({ userId, userName }: PermissionOverridesCardProps) {
     const { t } = useTranslations();
     const { addToast } = useToast();
 
@@ -166,6 +168,7 @@ export function PermissionOverridesCard({ userId }: PermissionOverridesCardProps
                                 {grantOverrides.map((permission) => (
                                     <OverrideRow
                                         key={permission}
+                                        userName={userName}
                                         permission={permission}
                                         effect={PermissionEffectEnum.GRANT}
                                         isRemoving={revoke.isPending}
@@ -183,6 +186,7 @@ export function PermissionOverridesCard({ userId }: PermissionOverridesCardProps
                                 {denyOverrides.map((permission) => (
                                     <OverrideRow
                                         key={permission}
+                                        userName={userName}
                                         permission={permission}
                                         effect={PermissionEffectEnum.DENY}
                                         isRemoving={revoke.isPending}

@@ -41,6 +41,8 @@ import { useSetInternalAccountMutation } from '../hooks/useInternalAccount';
 export interface InternalAccountCardProps {
     /** UUID of the account. */
     readonly userId: string;
+    /** Name of the account, shown in the confirmation. */
+    readonly userName: string;
     /** The stored flag, as read from the user detail. */
     readonly isInternalAccount: boolean;
 }
@@ -52,7 +54,11 @@ export interface InternalAccountCardProps {
  *
  * @param props - The account id and its stored flag.
  */
-export function InternalAccountCard({ userId, isInternalAccount }: InternalAccountCardProps) {
+export function InternalAccountCard({
+    userId,
+    userName,
+    isInternalAccount
+}: InternalAccountCardProps) {
     const { t } = useTranslations();
     const { addToast } = useToast();
     const mutation = useSetInternalAccountMutation({ userId });
@@ -154,6 +160,7 @@ export function InternalAccountCard({ userId, isInternalAccount }: InternalAccou
                                     ? 'admin-pages.access.users.internalAccount.confirmMarkBody'
                                     : 'admin-pages.access.users.internalAccount.confirmUnmarkBody'
                             )}
+                            <span className="mt-2 block font-medium">{userName}</span>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

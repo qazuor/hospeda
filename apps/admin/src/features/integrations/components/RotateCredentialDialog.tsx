@@ -27,6 +27,8 @@ import type { RevealedCredentials } from './SecretRevealDialog';
 export type RotateCredentialDialogProps = {
     readonly clientId: string;
     /** Which credential to rotate; null keeps the dialog closed. */
+    /** Name of the client whose credential is rotated. */
+    readonly clientName: string;
     readonly kind: RotateKind | null;
     readonly onOpenChange: (open: boolean) => void;
     /** Receives the freshly generated value(s) to show once. */
@@ -39,6 +41,7 @@ export type RotateCredentialDialogProps = {
  */
 export function RotateCredentialDialog({
     clientId,
+    clientName,
     kind,
     onOpenChange,
     onRevealed
@@ -116,6 +119,7 @@ export function RotateCredentialDialog({
                         {kind === 'secret'
                             ? t('admin-integrations.rotate.secretDescription')
                             : t('admin-integrations.rotate.keyDescription')}
+                        <span className="mt-2 block font-medium">{clientName}</span>
                     </DialogDescription>
                 </DialogHeader>
                 <form

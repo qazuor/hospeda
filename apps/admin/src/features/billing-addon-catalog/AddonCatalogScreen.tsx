@@ -101,7 +101,12 @@ export function AddonCatalogScreen() {
                     ) : (
                         <p>{tr('noProduct')}</p>
                     )}
-                    {addon.product ? <AddonProductRetirement productId={addon.product.id} /> : null}
+                    {addon.product ? (
+                        <AddonProductRetirement
+                            productId={addon.product.id}
+                            addonName={addon.name}
+                        />
+                    ) : null}
                     {editingId === addon.id ? (
                         <AddonVersionForm
                             addon={addon}

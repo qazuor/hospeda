@@ -58,6 +58,12 @@ it.each([
     expect(document.body).not.toHaveTextContent(INSTALLMENT);
 });
 
+it('says whose subscription the payment belongs to', async () => {
+    show({ preview });
+    const dialog = await open(title);
+    expect(dialog.getByText(/Ana Pérez · Plan Pro/)).toBeVisible();
+});
+
 it('shows Sin datos when the preview date is null', async () => {
     show({ preview: { ...preview, nextChargeAt: null } });
     const dialog = await open(title);

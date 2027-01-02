@@ -271,12 +271,25 @@ describe('WhatsAppLinkReviewsPage', () => {
     });
 
     describe('revoke dialog', () => {
+        it('names the number and the account that loses it', () => {
+            render(<WhatsAppLinkReviewsPage />);
+            openDetail();
+
+            fireEvent.click(screen.getByText(`${KEY}.detail.revoke`));
+
+            expect(
+                screen.getByText(`${KEY}.revokeDialog.description`, { exact: false })
+            ).toHaveTextContent('+5493442111111 · vieja@example.com');
+        });
+
         it('warns about the old account, blocks a short reason and sends a valid one', async () => {
             render(<WhatsAppLinkReviewsPage />);
             openDetail();
 
             fireEvent.click(screen.getByText(`${KEY}.detail.revoke`));
-            expect(screen.getByText(`${KEY}.revokeDialog.description`)).toBeInTheDocument();
+            expect(
+                screen.getByText(`${KEY}.revokeDialog.description`, { exact: false })
+            ).toBeInTheDocument();
             const field = screen.getByLabelText(`${KEY}.revokeDialog.reasonLabel`);
 
             fireEvent.click(screen.getByText(`${KEY}.revokeDialog.confirm`));
@@ -332,7 +345,9 @@ describe('WhatsAppLinkReviewsPage', () => {
             openDetail();
 
             fireEvent.click(screen.getByText(`${KEY}.detail.reject`));
-            expect(screen.getByText(`${KEY}.rejectDialog.description`)).toBeInTheDocument();
+            expect(
+                screen.getByText(`${KEY}.rejectDialog.description`, { exact: false })
+            ).toBeInTheDocument();
 
             fireEvent.click(screen.getByText(`${KEY}.rejectDialog.confirm`));
             await screen.findByRole('alert');

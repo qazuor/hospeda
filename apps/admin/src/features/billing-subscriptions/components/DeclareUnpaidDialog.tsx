@@ -11,10 +11,12 @@ const NOTICE = {
 /** Shows the S6 effect before declaring the installment unpaid. */
 export function DeclareUnpaidDialog({
     subscriptionId,
+    subject,
     installmentId,
     onClose
 }: {
     readonly subscriptionId: string;
+    readonly subject: string;
     readonly installmentId: string;
     readonly onClose: (uncertain: boolean) => void;
 }) {
@@ -22,6 +24,7 @@ export function DeclareUnpaidDialog({
     return (
         <ManualInstallmentDialog
             subscriptionId={subscriptionId}
+            subject={subject}
             confirmationId={`declare:${installmentId}`}
             action={declareUnpaidAction({ subscriptionId, installmentId })}
             title={t('admin-billing.subscriptionAdmin.manualInstallments.declare.title')}

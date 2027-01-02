@@ -38,6 +38,7 @@ function RotateHarness() {
     return (
         <>
             <RotateCredentialDialog
+                clientName="CRM"
                 clientId={CLIENT_ID}
                 kind={open ? 'secret' : null}
                 onOpenChange={setOpen}
@@ -136,5 +137,10 @@ describe('HOS-2780 one-time reveal', () => {
         await user.keyboard('{Escape}');
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('names the client whose credential is rotated', () => {
+        renderWithClient(<RotateHarness />);
+        expect(screen.getByRole('dialog')).toHaveTextContent('CRM');
     });
 });

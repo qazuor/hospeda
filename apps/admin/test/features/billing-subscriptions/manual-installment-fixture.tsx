@@ -83,6 +83,7 @@ export function show({
     render(
         <QueryClientProvider client={client}>
             <ManualInstallmentsSection
+                subject="Ana Pérez · Plan Pro"
                 subscriptionId={SUBSCRIPTION}
                 paymentMethod={paymentMethod}
                 subscriptionStatus={status}

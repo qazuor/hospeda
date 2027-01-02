@@ -89,6 +89,7 @@ function AccommodationViewContent({
                         key={id}
                         collection="accommodations"
                         id={id}
+                        entityName={name}
                         permission={PermissionEnum.ACCOMMODATION_UPDATE_ANY}
                     />
                     <ListingPurgeOnRequestCard

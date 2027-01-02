@@ -21,6 +21,8 @@ export type BackfillControlProps = {
     readonly clientId: string;
     /** The client's slug, for the script command shown when the dry run is too large. */
     readonly clientSlug: string;
+    /** Name of the client, shown in the dialog. */
+    readonly clientName: string;
 };
 
 /**
@@ -31,7 +33,7 @@ export type BackfillControlProps = {
  * run already going on (409) is reported as such. A dry run too large to run inside
  * the request (422) shows the script command to run it on the server. MANAGE only.
  */
-export function BackfillControl({ clientId, clientSlug }: BackfillControlProps) {
+export function BackfillControl({ clientId, clientSlug, clientName }: BackfillControlProps) {
     const { t } = useTranslations();
     const mutation = useIntegrationBackfill();
     const [open, setOpen] = useState(false);
@@ -89,6 +91,7 @@ export function BackfillControl({ clientId, clientSlug }: BackfillControlProps) 
                         <DialogTitle>{t('admin-integrations.backfill.title')}</DialogTitle>
                         <DialogDescription>
                             {t('admin-integrations.backfill.description')}
+                            <span className="mt-2 block font-medium">{clientName}</span>
                         </DialogDescription>
                     </DialogHeader>
                     {mutation.isPending && !report ? (

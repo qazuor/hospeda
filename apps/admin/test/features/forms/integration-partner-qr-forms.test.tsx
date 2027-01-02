@@ -140,6 +140,7 @@ describe('credential rotation', () => {
     const setup = () =>
         renderWithClient(
             <RotateCredentialDialog
+                clientName="CRM"
                 clientId="c1"
                 kind="key"
                 onOpenChange={onOpenChange}

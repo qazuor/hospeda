@@ -70,7 +70,12 @@ function makeRows(data: unknown = none) {
     return verticals.map((vertical) => ({ vertical, data, isLoading: false, isError: false }));
 }
 function renderCard() {
-    return render(<UserTrialSummaryCard userId="user-1" />);
+    return render(
+        <UserTrialSummaryCard
+            userName="Ana Pérez"
+            userId="user-1"
+        />
+    );
 }
 
 beforeEach(() => {
@@ -133,7 +138,12 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
             '1 día de prueba en total'
         );
         rows = makeRows({ ...trial, summary: { ...trial.summary, totalDays: 1 }, ceilingDays: 1 });
-        rerender(<UserTrialSummaryCard userId="user-1" />);
+        rerender(
+            <UserTrialSummaryCard
+                userName="Ana Pérez"
+                userId="user-1"
+            />
+        );
         expect(screen.getByTestId('user-trial-summary-accommodation')).toHaveTextContent(
             '1 de 1 día máx.'
         );
@@ -153,7 +163,12 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
             },
             ceilingDays: null
         });
-        rerender(<UserTrialSummaryCard userId="user-1" />);
+        rerender(
+            <UserTrialSummaryCard
+                userName="Ana Pérez"
+                userId="user-1"
+            />
+        );
         expect(
             screen.getAllByText('La prueba ya se consumió; no tiene reloj ni días.')
         ).toHaveLength(3);
@@ -222,7 +237,12 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
                 origins: { base: 30, promo: 10, support: 5, reopen: 45, uncovered: 50 }
             }
         });
-        rerender(<UserTrialSummaryCard userId="user-1" />);
+        rerender(
+            <UserTrialSummaryCard
+                userName="Ana Pérez"
+                userId="user-1"
+            />
+        );
         expect(screen.getAllByText(/Llegó al techo de días de prueba/)).toHaveLength(3);
     });
 
@@ -242,13 +262,28 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
         );
         expect(screen.queryByText(/Llegó al techo/)).not.toBeInTheDocument();
         rows = makeRows({ ...trial, summary: { ...trial.summary, totalDays: 90 } });
-        rerender(<UserTrialSummaryCard userId="user-1" />);
+        rerender(
+            <UserTrialSummaryCard
+                userName="Ana Pérez"
+                userId="user-1"
+            />
+        );
         expect(screen.getAllByText(/Llegó al techo de días de prueba/)).toHaveLength(3);
         rows = makeRows({ ...trial, summary: { ...trial.summary, totalDays: 100 } });
-        rerender(<UserTrialSummaryCard userId="user-1" />);
+        rerender(
+            <UserTrialSummaryCard
+                userName="Ana Pérez"
+                userId="user-1"
+            />
+        );
         expect(screen.getAllByText(/Llegó al techo de días de prueba/)).toHaveLength(3);
         rows = makeRows({ ...trial, ceilingDays: null });
-        rerender(<UserTrialSummaryCard userId="user-1" />);
+        rerender(
+            <UserTrialSummaryCard
+                userName="Ana Pérez"
+                userId="user-1"
+            />
+        );
         expect(screen.getByTestId('user-trial-summary-accommodation')).toHaveTextContent(
             '45 días de prueba en total'
         );
@@ -281,10 +316,20 @@ describe('HOS-2966 AC-10 "Dar días" on the trial card', () => {
         expect(screen.queryByText('Dar días')).not.toBeInTheDocument();
         permissionMock.mockReturnValue(extendAndInspect);
         rows = makeRows({ ...trial, summary: { ...trial.summary, status: 'TRIAL_CONVERTED' } });
-        rerender(<UserTrialSummaryCard userId="user-1" />);
+        rerender(
+            <UserTrialSummaryCard
+                userName="Ana Pérez"
+                userId="user-1"
+            />
+        );
         expect(screen.queryByText('Dar días')).not.toBeInTheDocument();
         rows = makeRows(none);
-        rerender(<UserTrialSummaryCard userId="user-1" />);
+        rerender(
+            <UserTrialSummaryCard
+                userName="Ana Pérez"
+                userId="user-1"
+            />
+        );
         expect(screen.queryByText('Dar días')).not.toBeInTheDocument();
     });
 

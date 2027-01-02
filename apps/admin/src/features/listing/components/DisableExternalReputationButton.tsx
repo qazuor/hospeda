@@ -23,10 +23,13 @@ import {
 export function DisableExternalReputationButton({
     collection,
     id,
+    entityName,
     permission
 }: {
     readonly collection: ReputationCollection;
     readonly id: string;
+    /** Name of the listing, shown in the confirmation. */
+    readonly entityName: string;
     readonly permission: PermissionEnum;
 }) {
     const { t } = useTranslations();
@@ -69,6 +72,7 @@ export function DisableExternalReputationButton({
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {t('admin-pages.externalReputation.confirmation')}
+                            <span className="mt-2 block font-medium">{entityName}</span>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     {mutation.isError && (

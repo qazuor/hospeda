@@ -31,6 +31,8 @@ import { useUpdateStatusMutation } from '../hooks/useUpdateStatusMutation';
 
 /** Props for BlockDialog */
 export interface BlockDialogProps {
+    /** Guest and listing of the conversation, shown in the confirmation. */
+    subject: string;
     /** Conversation ID to block */
     conversationId: string;
     /** Optional callback after block succeeds */
@@ -44,7 +46,7 @@ const blockReasonValidator = z.string().max(1000, 'conversations.errors.blockRea
  *
  * @param props - BlockDialogProps
  */
-export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
+export function BlockDialog({ conversationId, subject, onSuccess }: BlockDialogProps) {
     const { t } = useTranslations();
     const [open, setOpen] = useState(false);
     const mutation = useUpdateStatusMutation({ errorNotice: 'silent' });
@@ -102,6 +104,7 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
                     <AlertDialogTitle>{t('conversations.actions.block')}</AlertDialogTitle>
                     <AlertDialogDescription>
                         {t('conversations.dialogs.blockDescription')}
+                        <span className="mt-2 block font-medium">{subject}</span>
                     </AlertDialogDescription>
                 </AlertDialogHeader>
 

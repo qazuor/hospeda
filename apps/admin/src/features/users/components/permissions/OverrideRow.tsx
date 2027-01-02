@@ -24,6 +24,8 @@ import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 
 export interface OverrideRowProps {
+    /** Account that loses the override, named in the confirmation. */
+    readonly userName: string;
     readonly permission: PermissionEnum;
     readonly effect: PermissionEffect;
     readonly onRemove: () => void;
@@ -31,6 +33,7 @@ export interface OverrideRowProps {
 }
 
 export function OverrideRow({
+    userName,
     permission,
     effect,
     onRemove,
@@ -73,6 +76,9 @@ export function OverrideRow({
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {t('admin-pages.access.users.permissions.confirmRemoveDesc')}
+                            <span className="mt-2 block font-medium">
+                                {userName} · {permission}
+                            </span>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

@@ -115,7 +115,10 @@ function UserViewPage() {
                     permissions={entityData.userPermissions}
                     email={typeof user?.email === 'string' ? user.email : undefined}
                 />
-                <UserTrialSummaryCard userId={id} />
+                <UserTrialSummaryCard
+                    userId={id}
+                    userName={displayName}
+                />
                 <UserPublicationsCard
                     userId={id}
                     permissions={entityData.userPermissions}

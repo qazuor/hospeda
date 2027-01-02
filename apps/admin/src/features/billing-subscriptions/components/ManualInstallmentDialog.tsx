@@ -27,6 +27,7 @@ export function ManualInstallmentDialog<Preview, Result>({
     subscriptionId,
     confirmationId,
     action,
+    subject,
     title,
     description,
     editableProof = false,
@@ -38,6 +39,8 @@ export function ManualInstallmentDialog<Preview, Result>({
     readonly subscriptionId: string;
     readonly confirmationId: string;
     readonly action: ManualInstallmentAction<Preview, Result>;
+    /** Who and what plan the payment belongs to. */
+    readonly subject: string;
     readonly title: string;
     readonly description: string;
     readonly editableProof?: boolean;
@@ -84,7 +87,10 @@ export function ManualInstallmentDialog<Preview, Result>({
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{title}</DialogTitle>
-                        <DialogDescription>{description}</DialogDescription>
+                        <DialogDescription>
+                            {description}
+                            <span className="mt-2 block font-medium">{subject}</span>
+                        </DialogDescription>
                     </DialogHeader>
                     {preview.isPending ? (
                         <p role="status">

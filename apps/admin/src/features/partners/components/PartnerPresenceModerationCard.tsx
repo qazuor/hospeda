@@ -25,12 +25,15 @@ export interface PartnerPresenceModerationCardProps {
     /** Partner UUID. AC:V7:14; ACC:12 (sources: action 13). */
     readonly partnerId: string;
     /** Current public presence moderation bit. AC:V7:14; ACC:12 (sources: action 13). */
+    /** Name of the Partner, shown in the confirmation. */
+    readonly partnerName: string;
     readonly presenceModerated: boolean;
 }
 
 /** Shows a Partner presence state and its single ACC:12 control. AC:V7:14; ACC:12 (sources: action 13). */
 export function PartnerPresenceModerationCard({
     partnerId,
+    partnerName,
     presenceModerated
 }: PartnerPresenceModerationCardProps) {
     const { t } = useTranslations();
@@ -99,6 +102,7 @@ export function PartnerPresenceModerationCard({
                                     {t(
                                         'admin-entities.partnerPresenceModeration.dialog.reasonHelp'
                                     )}
+                                    <span className="mt-2 block font-medium">{partnerName}</span>
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <div className="space-y-2">

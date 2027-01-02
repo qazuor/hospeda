@@ -81,6 +81,7 @@ function UserEditPage() {
                 {userEntity && (
                     <InternalAccountCard
                         userId={id}
+                        userName={displayName}
                         isInternalAccount={userEntity.isInternalAccount === true}
                     />
                 )}

@@ -167,6 +167,7 @@ export function ScheduleControls({
                             {t(
                                 `${scheduleKey}.${dialog === 'end' ? 'endDescription' : 'skipDescription'}`
                             )}
+                            <span className="mt-2 block font-medium">{schedule.name}</span>
                         </DialogDescription>
                     </DialogHeader>
                     {dialog === 'skipUntil' && (

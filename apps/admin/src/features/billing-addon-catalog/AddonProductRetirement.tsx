@@ -18,7 +18,11 @@ import {
 } from './hooks/useAddonCatalog';
 
 /** Action 20 saleability control for one product. */
-export function AddonProductRetirement(input: { readonly productId: string }) {
+export function AddonProductRetirement(input: {
+    readonly productId: string;
+    /** Name of the add-on, shown in the confirmation. */
+    readonly addonName: string;
+}) {
     const { t } = useTranslations();
     const tr = (key: string) => t(`admin-billing.addonCatalogEditor.${key}` as TranslationKey);
     const [confirmOpen, setConfirmOpen] = useState(false);
@@ -55,6 +59,7 @@ export function AddonProductRetirement(input: { readonly productId: string }) {
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {tr(retired ? 'unretireConfirm' : 'retireConfirm')}
+                            <span className="mt-2 block font-medium">{input.addonName}</span>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

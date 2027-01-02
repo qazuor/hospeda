@@ -136,10 +136,26 @@ describe('HOS-2780 BackfillControl', () => {
         );
     });
 
+    it('names the client in the backfill dialog', async () => {
+        state.permissions = MANAGE;
+        renderWithClient(
+            <BackfillControl
+                clientName="CRM"
+                clientId={CLIENT_ID}
+                clientSlug="crm"
+            />
+        );
+
+        fireEvent.click(screen.getByTestId('integration-backfill-button'));
+
+        expect(await screen.findByRole('dialog')).toHaveTextContent('CRM');
+    });
+
     it('runs a dry run first and only starts the real backfill after the confirm', async () => {
         state.permissions = MANAGE;
         renderWithClient(
             <BackfillControl
+                clientName="CRM"
                 clientId={CLIENT_ID}
                 clientSlug="crm"
             />
@@ -177,6 +193,7 @@ describe('HOS-2780 BackfillControl', () => {
         });
         renderWithClient(
             <BackfillControl
+                clientName="CRM"
                 clientId={CLIENT_ID}
                 clientSlug="crm"
             />
@@ -197,6 +214,7 @@ describe('HOS-2780 BackfillControl', () => {
         });
         renderWithClient(
             <BackfillControl
+                clientName="CRM"
                 clientId={CLIENT_ID}
                 clientSlug="crm"
             />
@@ -218,6 +236,7 @@ describe('HOS-2780 BackfillControl', () => {
         });
         renderWithClient(
             <BackfillControl
+                clientName="CRM"
                 clientId={CLIENT_ID}
                 clientSlug="crm"
             />
@@ -240,6 +259,7 @@ describe('HOS-2780 BackfillControl', () => {
         state.permissions = [PermissionEnum.INTEGRATION_CLIENT_VIEW];
         renderWithClient(
             <BackfillControl
+                clientName="CRM"
                 clientId={CLIENT_ID}
                 clientSlug="crm"
             />

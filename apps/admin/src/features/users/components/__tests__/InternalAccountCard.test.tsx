@@ -73,6 +73,7 @@ describe('InternalAccountCard', () => {
         // Act
         render(
             <InternalAccountCard
+                userName="Ana Pérez"
                 userId={USER_ID}
                 isInternalAccount={false}
             />
@@ -87,6 +88,7 @@ describe('InternalAccountCard', () => {
         // Act
         render(
             <InternalAccountCard
+                userName="Ana Pérez"
                 userId={USER_ID}
                 isInternalAccount={stored}
             />
@@ -102,6 +104,7 @@ describe('InternalAccountCard', () => {
         mutate.mockImplementation((_body, options) => options?.onSuccess?.());
         render(
             <InternalAccountCard
+                userName="Ana Pérez"
                 userId={USER_ID}
                 isInternalAccount={false}
             />
@@ -126,6 +129,7 @@ describe('InternalAccountCard', () => {
         mutate.mockImplementation((_body, options) => options?.onSuccess?.());
         render(
             <InternalAccountCard
+                userName="Ana Pérez"
                 userId={USER_ID}
                 isInternalAccount={true}
             />
@@ -150,6 +154,7 @@ describe('InternalAccountCard', () => {
         mutate.mockImplementation((_body, options) => options?.onError?.(new Error('403')));
         render(
             <InternalAccountCard
+                userName="Ana Pérez"
                 userId={USER_ID}
                 isInternalAccount={false}
             />
@@ -181,6 +186,7 @@ describe('InternalAccountCard', () => {
         mutate.mockImplementation((_body, options) => options?.onError?.(refusal));
         render(
             <InternalAccountCard
+                userName="Ana Pérez"
                 userId={USER_ID}
                 isInternalAccount={false}
             />
@@ -204,6 +210,7 @@ describe('InternalAccountCard', () => {
         // Arrange
         render(
             <InternalAccountCard
+                userName="Ana Pérez"
                 userId={USER_ID}
                 isInternalAccount={stored}
             />
@@ -230,6 +237,7 @@ describe('InternalAccountCard', () => {
         // Arrange
         render(
             <InternalAccountCard
+                userName="Ana Pérez"
                 userId={USER_ID}
                 isInternalAccount={stored}
             />
@@ -251,6 +259,7 @@ describe('InternalAccountCard', () => {
         // Act
         render(
             <InternalAccountCard
+                userName="Ana Pérez"
                 userId={USER_ID}
                 isInternalAccount={false}
             />
@@ -258,5 +267,19 @@ describe('InternalAccountCard', () => {
 
         // Assert
         expect(screen.getByRole('switch')).toBeDisabled();
+    });
+
+    it('names the account in the confirmation', async () => {
+        render(
+            <InternalAccountCard
+                userName="Ana Pérez"
+                userId={USER_ID}
+                isInternalAccount={false}
+            />
+        );
+
+        await userEvent.click(screen.getByRole('switch'));
+
+        expect(screen.getByRole('alertdialog')).toHaveTextContent('Ana Pérez');
     });
 });

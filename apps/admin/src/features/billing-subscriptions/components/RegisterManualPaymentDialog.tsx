@@ -13,10 +13,12 @@ const EFFECTS = {
 /** Previews and registers a payment for an awaiting installment. */
 export function RegisterManualPaymentDialog({
     subscriptionId,
+    subject,
     installmentId,
     onClose
 }: {
     readonly subscriptionId: string;
+    readonly subject: string;
     readonly installmentId: string;
     readonly onClose: (uncertain: boolean) => void;
 }) {
@@ -24,6 +26,7 @@ export function RegisterManualPaymentDialog({
     return (
         <ManualInstallmentDialog
             subscriptionId={subscriptionId}
+            subject={subject}
             confirmationId={`register:${installmentId}`}
             action={registerInstallmentAction({ subscriptionId, installmentId })}
             title={t('admin-billing.subscriptionAdmin.manualInstallments.register.title')}

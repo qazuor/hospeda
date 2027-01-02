@@ -34,6 +34,8 @@ import { LocationExceptionReasonDialog } from './LocationExceptionReasonDialog';
 export interface ListingLocationExceptionCardProps {
     readonly vertical: LocationExceptionVertical;
     readonly listingId: string;
+    /** Name of the listing, shown in the grant and revoke confirmations. */
+    readonly listingName: string;
 }
 
 /**
@@ -49,7 +51,7 @@ export function ListingLocationExceptionCard(props: ListingLocationExceptionCard
     );
 }
 
-function CardBody({ vertical, listingId }: ListingLocationExceptionCardProps) {
+function CardBody({ vertical, listingId, listingName }: ListingLocationExceptionCardProps) {
     const { t, locale } = useTranslations();
     const { addToast } = useToast();
     const { data, isLoading, isError } = useLocationExceptionStateQuery({ vertical, listingId });
@@ -229,9 +231,9 @@ function CardBody({ vertical, listingId }: ListingLocationExceptionCardProps) {
                     if (!next) close();
                 }}
                 title={t(`admin-entities.locationException.${dialog ?? 'revoke'}Dialog.title`)}
-                description={t(
+                description={`${listingName}. ${t(
                     `admin-entities.locationException.${dialog ?? 'revoke'}Dialog.description`
-                )}
+                )}`}
                 reasonLabel={t(
                     `admin-entities.locationException.${dialog ?? 'revoke'}Dialog.reasonLabel`
                 )}

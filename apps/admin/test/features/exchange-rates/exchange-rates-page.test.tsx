@@ -119,3 +119,55 @@ it('loads and displays older rates when clicking Next in history', async () => {
     expect(screen.getByText('Página 2 de 2')).toBeVisible();
     expect(requestedPages).toEqual(['1', '2']);
 });
+
+it('says which manual rate is about to be deleted, without its id', async () => {
+    const rateId = '7b60b17e-4599-4b41-a3b9-c877fab7f473';
+    vi.mocked(fetchApi).mockImplementation(async ({ path }) => {
+        if (path.endsWith('/config'))
+            return { data: { data: {} } } as Awaited<ReturnType<typeof fetchApi>>;
+        return {
+            data: {
+                success: true,
+                data: {
+                    items: [
+                        {
+                            id: rateId,
+                            fromCurrency: 'USD',
+                            toCurrency: 'ARS',
+                            rate: 1234,
+                            inverseRate: 1 / 1234,
+                            rateType: 'oficial',
+                            source: 'manual',
+                            isManualOverride: true,
+                            fetchedAt: '2025-01-01',
+                            createdAt: '2025-01-01',
+                            updatedAt: '2025-01-01'
+                        }
+                    ],
+                    pagination: {
+                        page: 1,
+                        pageSize: 50,
+                        total: 1,
+                        totalPages: 1,
+                        hasNextPage: false,
+                        hasPreviousPage: false
+                    }
+                }
+            }
+        } as Awaited<ReturnType<typeof fetchApi>>;
+    });
+    const Page = Route.options.component;
+    if (!Page) throw new Error('Missing page');
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+        <QueryClientProvider client={client}>
+            <ToastProvider>
+                <Page />
+            </ToastProvider>
+        </QueryClientProvider>
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /eliminar/i }));
+    const subject = within(screen.getByRole('alertdialog')).getByTestId('confirm-subject');
+    expect(subject).toHaveTextContent(/USD → ARS · .* · 1234/);
+    expect(subject).not.toHaveTextContent(rateId);
+});

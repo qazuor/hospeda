@@ -126,7 +126,9 @@ export function PartnerApplicationActionDialog({
                                 `admin-entities.partnerApplicationPanel.${key}.title` as TranslationKey
                             )}
                         </AlertDialogTitle>
-                        <AlertDialogDescription>{item.email}</AlertDialogDescription>
+                        <AlertDialogDescription>
+                            {[item.partner?.name, item.email].filter(Boolean).join(' · ')}
+                        </AlertDialogDescription>
                     </AlertDialogHeader>
                     {action === 'approve' && (
                         <>

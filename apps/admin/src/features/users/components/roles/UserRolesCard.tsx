@@ -72,9 +72,15 @@ const ROLE_CONFIRMATION: Partial<Record<RoleEnum, true>> = { [RoleEnum.SUPER_ADM
 export interface UserRolesCardProps {
     /** User whose hats are being administered. */
     readonly userId: string;
+    /** Name of that user, shown in the revoke confirmation. */
+    readonly userName: string;
 }
 
 interface RevokeRoleDialogProps {
+    /** Account that loses the hat. */
+    readonly userName: string;
+    /** Visible label of the hat. */
+    readonly roleName: string;
     /** Hat this dialog revokes. */
     readonly role: RoleEnum;
     /** Disables the trigger (a pending mutation, or the last remaining hat). */
@@ -104,7 +110,14 @@ interface RevokeRoleDialogProps {
  *
  * @param props - See {@link RevokeRoleDialogProps}.
  */
-function RevokeRoleDialog({ role, disabled, isLastRole, onConfirm }: RevokeRoleDialogProps) {
+function RevokeRoleDialog({
+    userName,
+    roleName,
+    role,
+    disabled,
+    isLastRole,
+    onConfirm
+}: RevokeRoleDialogProps) {
     const { t } = useTranslations();
     const [reason, setReason] = useState('');
 
@@ -136,6 +149,9 @@ function RevokeRoleDialog({ role, disabled, isLastRole, onConfirm }: RevokeRoleD
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                         {t('admin-pages.access.users.roles.confirmRevokeDesc')}
+                        <span className="mt-2 block font-medium">
+                            {userName} · {roleName}
+                        </span>
                     </AlertDialogDescription>
                 </AlertDialogHeader>
 
@@ -167,7 +183,7 @@ function RevokeRoleDialog({ role, disabled, isLastRole, onConfirm }: RevokeRoleD
  *
  * @param props.userId - User whose hats are being administered.
  */
-export function UserRolesCard({ userId }: UserRolesCardProps) {
+export function UserRolesCard({ userId, userName }: UserRolesCardProps) {
     const { t } = useTranslations();
     const { addToast } = useToast();
     const canChangeRoles = useUserPermissions().includes(PermissionEnum.USER_UPDATE_ROLES);
@@ -381,6 +397,8 @@ export function UserRolesCard({ userId }: UserRolesCardProps) {
                                             />
                                         ) : (
                                             <RevokeRoleDialog
+                                                userName={userName}
+                                                roleName={roleLabel(entry.role)}
                                                 role={entry.role}
                                                 disabled={revoke.isPending || isLastRole}
                                                 isLastRole={isLastRole}

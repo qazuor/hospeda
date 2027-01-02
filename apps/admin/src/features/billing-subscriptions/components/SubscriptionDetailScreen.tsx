@@ -127,6 +127,9 @@ function DetailBody({ subscriptionId }: { readonly subscriptionId: string }) {
             <ManualInstallmentsSection
                 key={subscriptionId}
                 subscriptionId={subscriptionId}
+                subject={[detail.owner?.displayName ?? detail.owner?.email, detail.plan?.planName]
+                    .filter(Boolean)
+                    .join(' · ')}
                 paymentMethod={detail.paymentMethod}
                 subscriptionStatus={detail.status}
                 detailRefreshing={query.isFetching || query.isError}

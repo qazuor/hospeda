@@ -97,6 +97,7 @@ function PartnerViewPage() {
 
                 <PartnerPresenceModerationCard
                     partnerId={partner.id}
+                    partnerName={partner.name}
                     presenceModerated={partner.presenceModerated}
                 />
 

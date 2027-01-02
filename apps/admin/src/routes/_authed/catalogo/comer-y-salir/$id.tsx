@@ -129,6 +129,7 @@ function VenueViewPage() {
                         key={id}
                         collection="venues"
                         id={id}
+                        entityName={venue?.name || t('admin-common.entityRef.types.venue.unnamed')}
                         permission={PermissionEnum.VENUE_EDIT_ALL}
                     />
                     {/* HOS-1493 action 23: purge at the owner's request, with reason. */}

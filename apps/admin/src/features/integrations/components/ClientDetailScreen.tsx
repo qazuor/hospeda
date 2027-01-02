@@ -131,6 +131,7 @@ export function ClientDetailScreen({ clientId }: ClientDetailScreenProps) {
                                             <BackfillControl
                                                 clientId={client.id}
                                                 clientSlug={client.slug}
+                                                clientName={client.name}
                                             />
                                         </div>
                                     </PermissionGate>
@@ -142,6 +143,7 @@ export function ClientDetailScreen({ clientId }: ClientDetailScreenProps) {
                         </Tabs>
                         <RotateCredentialDialog
                             clientId={client.id}
+                            clientName={client.name}
                             kind={rotating}
                             onOpenChange={(open) => {
                                 if (!open) setRotating(null);

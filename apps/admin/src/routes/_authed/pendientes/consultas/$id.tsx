@@ -84,6 +84,8 @@ function ConversationDetailPage() {
     const guestName =
         conversation.guest.name ?? conversation.guest.anonName ?? conversation.guest.email ?? '—';
 
+    const subject = [guestName, conversation.accommodation?.name].filter(Boolean).join(' · ');
+
     const isBlocked = conversation.status === 'BLOCKED';
     const isClosed = conversation.status === 'CLOSED';
 
@@ -145,11 +147,17 @@ function ConversationDetailPage() {
                         ))}
 
                     {/* Block dialog — only when not already blocked */}
-                    {canBlock && !isBlocked && <BlockDialog conversationId={id} />}
+                    {canBlock && !isBlocked && (
+                        <BlockDialog
+                            conversationId={id}
+                            subject={subject}
+                        />
+                    )}
 
                     {/* Delete dialog — gated by CONVERSATION_DELETE_ANY in the component itself */}
                     <DeleteDialog
                         conversationId={id}
+                        subject={subject}
                         onSuccess={() => navigate({ to: '/pendientes/consultas' })}
                     />
                 </div>
