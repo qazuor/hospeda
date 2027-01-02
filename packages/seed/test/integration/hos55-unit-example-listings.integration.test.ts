@@ -22,6 +22,7 @@ import {
     destinations,
     eq,
     initializeDb,
+    ownerPromotions,
     rAccommodationAmenity,
     rAccommodationUnitGroupAmenity,
     sql,
@@ -216,6 +217,8 @@ describe('example listings with units, on a real database', () => {
         expect([count('hotel', 'PUBLISHED'), count('hotel', 'STORED')]).toEqual([19, 1]);
         expect(count('hostel', 'PUBLISHED')).toBe(7);
         expect(of('complex').filter((u) => u.outOfService)).toHaveLength(1);
+        // The stored unit never went out: it was stored from draft.
+        expect(of('hotel').find((u) => u.status === 'STORED')?.firstPublishedAt).toBeNull();
 
         const occupancy = await db.select().from(accommodationOccupancy);
         expect(occupancy).toHaveLength(6);
@@ -270,6 +273,21 @@ describe('example listings with units, on a real database', () => {
             'tourist-free@local.test': [],
             'venue-owner@local.test': []
         });
+    });
+
+    it('gives the three owners no promotion of the common listing', async () => {
+        const promoted = await db
+            .selectDistinct({ email: users.email })
+            .from(ownerPromotions)
+            .innerJoin(users, eq(users.id, ownerPromotions.ownerId));
+
+        expect(promoted.map(({ email }) => email).sort()).toEqual([
+            'host-basico@local.test',
+            'host-premium@local.test',
+            'host-pro@local.test',
+            'host-provider@local.test',
+            'host-venue@local.test'
+        ]);
     });
 
     it('writes nothing twice, also on a later day', async () => {
