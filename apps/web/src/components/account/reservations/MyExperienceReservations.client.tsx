@@ -174,7 +174,9 @@ export function MyExperienceReservations({
                         wrapDescription
                         trailing={
                             <StatusPill tone={EXPERIENCE_RESERVATION_TONE[item.status]}>
-                                {t(`listing.departures.reservationStatus.${item.status}`)}
+                                {item.status === 'CANCELLED_BY_GUEST'
+                                    ? t('account.venueReservations.cancelledByYou')
+                                    : t(`listing.departures.reservationStatus.${item.status}`)}
                             </StatusPill>
                         }
                         actions={
