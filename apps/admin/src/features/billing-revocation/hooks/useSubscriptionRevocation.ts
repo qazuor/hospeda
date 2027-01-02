@@ -21,6 +21,7 @@ import {
 } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
+import { isApiContractError } from '@/lib/errors';
 
 /**
  * Builds the admin path of the revocation routes for one subscription.
@@ -124,8 +125,10 @@ export function useRevokeSubscriptionMutation() {
             });
             return response.data;
         },
-        onSuccess: (_result, { subscriptionId }) => {
-            queryClient.invalidateQueries({
+        onSettled: (_result, error, { subscriptionId }) => {
+            // An uncertain answer may hide a done revocation: read the real state again.
+            if (error && !isApiContractError(error)) return undefined;
+            return queryClient.invalidateQueries({
                 queryKey: subscriptionRevocationPreviewQueryKey({ subscriptionId })
             });
         }

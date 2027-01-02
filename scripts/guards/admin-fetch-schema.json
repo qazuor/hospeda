@@ -134,7 +134,7 @@
         "apps/admin/src/hooks/use-host-trade-moderation.ts": 5,
         "apps/admin/src/hooks/use-host-trade-usages.ts": 3,
         "apps/admin/src/hooks/use-internal-tags.ts": 6,
-        "apps/admin/src/hooks/use-listing-review-reply-moderation.ts": 2,
+        "apps/admin/src/hooks/use-listing-review-reply-moderation.ts": 1,
         "apps/admin/src/hooks/use-media-upload.ts": 1,
         "apps/admin/src/hooks/use-own-tags.ts": 6,
         "apps/admin/src/hooks/use-partner-types.ts": 3,

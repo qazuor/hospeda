@@ -9,7 +9,7 @@ import {
 } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
-import { isApiError } from '@/lib/errors';
+import { isApiContractError, isApiError } from '@/lib/errors';
 
 /** Builds the admin API path shared by cancellation preview and submission.
  * @param input - Subscription identifier for the path.
@@ -106,7 +106,8 @@ export function useCancelSubscriptionMutation() {
             const reason = isApiError(error)
                 ? (error.body as { error?: { reason?: unknown } } | undefined)?.error?.reason
                 : undefined;
-            if (!error || reason === 'CANCELLATION_ORIGIN_CHANGED') {
+            // An uncertain answer may hide a done cancellation: read the real state again.
+            if (!error || isApiContractError(error) || reason === 'CANCELLATION_ORIGIN_CHANGED') {
                 return queryClient.invalidateQueries({
                     queryKey: subscriptionCancellationPreviewQueryKey({ subscriptionId })
                 });

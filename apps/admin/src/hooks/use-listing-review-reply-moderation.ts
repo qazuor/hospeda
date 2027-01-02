@@ -6,8 +6,9 @@
  * verticals, keyed by the vertical.
  */
 
-import type { ListingReviewReply, ListingReviewReplyAdminItem } from '@repo/schemas';
+import type { ListingReviewReplyAdminItem } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
 import { fetchApi } from '@/lib/api/client';
 
 import type { ModerationDecision, ModerationStateFilter } from './use-host-trade-moderation';
@@ -80,18 +81,23 @@ async function fetchReplies(
     return result.data.data;
 }
 
+/** Only proves that the verdict was answered: the lists read the reply again. */
+const moderatedReplySchema = z.object({ id: z.string() });
+
 async function moderateReplyRequest(
     vertical: ListingReplyVertical,
     input: ModerateListingReviewReplyInput
-): Promise<ListingReviewReply> {
+) {
     const body: Record<string, unknown> = { decision: input.decision };
     if (input.reason !== undefined && input.reason !== '') body.reason = input.reason;
-    const result = await fetchApi<{ data: ListingReviewReply }>({
+    const result = await fetchApi({
         path: `/api/v1/admin/${SEGMENT[vertical]}/reviews/replies/${input.id}/moderate`,
         method: 'POST',
-        body
+        body,
+        // An answer nobody can read must not pass for a recorded verdict.
+        schema: moderatedReplySchema
     });
-    return result.data.data;
+    return result.data;
 }
 
 /**

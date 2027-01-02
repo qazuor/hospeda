@@ -10,6 +10,7 @@ import { useCancelSubscriptionMutation } from '@/features/billing-cancellation/h
 import { useRevokeSubscriptionMutation } from '@/features/billing-revocation/hooks/useSubscriptionRevocation';
 import { venueHooks } from '@/features/venue/hooks/useVenueQuery';
 import { useModerateAccommodationReviewReply } from '@/hooks/use-accommodation-review-reply-moderation';
+import { useModerateListingReviewReply } from '@/hooks/use-listing-review-reply-moderation';
 import { isApiContractError } from '@/lib/errors';
 
 const id = '10000000-0000-4000-8000-000000000001';
@@ -30,6 +31,10 @@ const writes: Readonly<Record<string, () => () => Promise<unknown>>> = {
     'moderating a review': () => {
         const act = venueHooks.useModerateReviewMutation();
         return () => act.mutateAsync({ reviewId: id, decision: 'APPROVED' });
+    },
+    'moderating a reply of a venue': () => {
+        const act = useModerateListingReviewReply('venue');
+        return () => act.mutateAsync({ id, decision: 'APPROVED' });
     },
     'moderating a reply': () => {
         const act = useModerateAccommodationReviewReply();
