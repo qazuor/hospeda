@@ -839,7 +839,7 @@
             "title": "O que passa para o anúncio que fica",
             "titleSingle": "O que passa para suas unidades",
             "reviews": "Avaliações",
-            "conversations": "Consultas",
+            "conversations": "Mensagens de hóspedes",
             "photos": "Fotos",
             "favorites": "Vezes salvo como favorito",
             "calendars": "Calendários conectados",
@@ -934,7 +934,7 @@
             "options": {
                 "later": "Depois de aceitar, mostramos quais planos são suficientes.",
                 "title": "Planos que são suficientes",
-                "units": "Unidades: {{max}}",
+                "units": "Unidades publicadas: {{max}}",
                 "photos": "Fotos por unidade: {{max}}",
                 "upTo": "até {{count}}",
                 "unlimited": "sem limite",
