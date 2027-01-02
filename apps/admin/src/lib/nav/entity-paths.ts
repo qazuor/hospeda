@@ -11,6 +11,10 @@ import type { EntityRefType } from '@repo/schemas';
 
 /** The list address of each section plus its detail, edit, create or action pages; a section without one omits it. */
 export const ADMIN_ROUTES = {
+    accommodationConversions: {
+        list: '/pendientes/conversiones',
+        detail: '/pendientes/conversiones/$id'
+    },
     accommodations: {
         list: '/catalogo/alojamientos',
         detail: '/catalogo/alojamientos/$id',

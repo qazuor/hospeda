@@ -31,6 +31,8 @@ export interface UnitGroupFormFieldsProps {
     readonly unitNoun: UnitNoun;
     /** A new group also says how many units it has. */
     readonly isNew: boolean;
+    /** The plan of a conversion has no description for a group. */
+    readonly hasDescription?: boolean;
     readonly onChange: (changes: Partial<UnitGroupFormValues>) => void;
 }
 
@@ -43,6 +45,7 @@ export function UnitGroupFormFields({
     isHotel,
     unitNoun,
     isNew,
+    hasDescription = true,
     onChange
 }: UnitGroupFormFieldsProps) {
     const { t } = useTranslations();
@@ -262,22 +265,24 @@ export function UnitGroupFormFields({
                 </Button>
             </fieldset>
 
-            <FieldRow
-                id="unit-group-description"
-                label={t(`${FORM}.description`)}
-                error={fieldErrors.description}
-                className="space-y-1 sm:col-span-2"
-            >
-                {(control) => (
-                    <Textarea
-                        {...control}
-                        rows={4}
-                        maxLength={UNIT_GROUP_TEXT_LIMITS.description}
-                        value={values.description}
-                        onChange={({ target }) => onChange({ description: target.value })}
-                    />
-                )}
-            </FieldRow>
+            {hasDescription ? (
+                <FieldRow
+                    id="unit-group-description"
+                    label={t(`${FORM}.description`)}
+                    error={fieldErrors.description}
+                    className="space-y-1 sm:col-span-2"
+                >
+                    {(control) => (
+                        <Textarea
+                            {...control}
+                            rows={4}
+                            maxLength={UNIT_GROUP_TEXT_LIMITS.description}
+                            value={values.description}
+                            onChange={({ target }) => onChange({ description: target.value })}
+                        />
+                    )}
+                </FieldRow>
+            ) : null}
         </div>
     );
 }

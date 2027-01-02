@@ -54,7 +54,7 @@ const humanizeSlug = (slug: string): string =>
  * @param slug - The snake_case feature slug (e.g. 'sea_view', 'private_pool').
  * @returns Human-readable display label in the default locale.
  */
-const translateFeatureName = (slug: string): string => {
+export const translateFeatureName = (slug: string): string => {
     const key = `accommodations.featureNames.${slug}`;
     const translated = trans[defaultLocale as keyof typeof trans]?.[key];
     if (translated && !translated.startsWith('[MISSING:')) {

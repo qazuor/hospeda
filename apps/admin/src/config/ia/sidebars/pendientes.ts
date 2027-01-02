@@ -84,6 +84,16 @@ export const pendientesSidebar: SidebarInput = {
         },
         {
             type: 'link',
+            id: 'accommodation-conversions',
+            label: 'Conversiones',
+            icon: 'AccommodationIcon',
+            route: '/pendientes/conversiones',
+            permissions: ['ACCOMMODATION_CONVERT'],
+            onMissing: 'hide',
+            aliases: ['Complejos', 'Hoteles']
+        },
+        {
+            type: 'link',
             id: 'ai-whatsapp-link-reviews',
             label: 'Vínculos de WhatsApp',
             icon: 'ChatIcon',

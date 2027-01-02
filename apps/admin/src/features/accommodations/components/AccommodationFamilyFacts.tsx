@@ -5,6 +5,7 @@ import {
     resolveUnitNoun,
     type UnitNoun
 } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -12,6 +13,7 @@ import { canEditListing } from '@/features/listing/config/listing-moderation-act
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasAllPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { getAccommodationFamilyBadgeOptions } from '../config/accommodation-family-options';
 import { useSetUnitNoun } from '../hooks/useAccommodationUnits';
 import { UNIT_NOUNS_BY_FAMILY } from '../utils/create-family';
@@ -48,6 +50,7 @@ export function AccommodationFamilyFacts({
         PermissionEnum.ACCOMMODATION_UPDATE_ANY,
         PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT
     ]);
+    const canConvert = useHasAllPermissions([PermissionEnum.ACCOMMODATION_CONVERT]);
     const nouns = UNIT_NOUNS_BY_FAMILY[family];
     const nameOf = (noun: UnitNoun): string => t(`accommodation-units.unit_noun.${noun}.plural`);
     const saved = family === 'SINGLE' || !unitNoun ? null : resolveUnitNoun({ family, unitNoun });
@@ -83,6 +86,16 @@ export function AccommodationFamilyFacts({
                     }
                 </dd>
                 <dd className="text-muted-foreground text-xs">{t(`${ROOT}.readOnly`)}</dd>
+                {canConvert ? (
+                    <dd className="text-xs">
+                        <Link
+                            to={ADMIN_ROUTES.accommodationConversions.list}
+                            className="underline"
+                        >
+                            {t(`${ROOT}.conversion`)}
+                        </Link>
+                    </dd>
+                ) : null}
             </div>
             {saved && value ? (
                 <div>

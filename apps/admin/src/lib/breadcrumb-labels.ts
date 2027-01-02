@@ -17,7 +17,8 @@
  * trailing-segment dictionary.
  */
 export const breadcrumbRoutePatternLabels: Readonly<Record<string, string>> = {
-    '/clientes/suscripciones/$subscriptionId': 'admin-menu.billing.subscription'
+    '/clientes/suscripciones/$subscriptionId': 'admin-menu.billing.subscription',
+    '/pendientes/conversiones/$id': 'admin-pages.accommodationConversions.one'
 };
 
 /**
