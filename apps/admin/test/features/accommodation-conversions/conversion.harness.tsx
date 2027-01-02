@@ -2,7 +2,7 @@
  * The network and the ways to use the screen of a conversion (HOS-55, U13.14). The API client is
  * the real one: only `fetch` is replaced.
  */
-import { QueryClientProvider } from '@tanstack/react-query';
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/ToastProvider';
@@ -58,7 +58,7 @@ const PHOTOS: Record<string, readonly string[]> = {
 };
 
 /** The complex the target already is, with one group. */
-const units = {
+export const units = {
     unitNoun: 'CABIN',
     plannedUnitCount: null,
     groups: [
@@ -138,6 +138,13 @@ interface Network {
     preview: () => Response;
     listings: Record<string, object>;
     photos: Record<string, object>;
+    /** Photos uploaded after the listing was first read, by listing. */
+    uploads: Record<string, readonly string[]>;
+    units: object;
+    /** Answers a read instead of the network, when it has something to say. */
+    onRead: (pathname: string) => Response | null;
+    /** Every read, in order. */
+    reads: string[];
     /** Answers of the writes, in order. */
     writes: ((body: unknown) => Response | Promise<Response>)[];
     search: (params: URLSearchParams) => Response;
@@ -150,6 +157,10 @@ export const network: Network = {
     preview: () => ok(preview()),
     listings: {},
     photos: {},
+    uploads: {},
+    units,
+    onRead: () => null,
+    reads: [],
     writes: [],
     search: () => refuse(500, {}),
     list: () => refuse(500, {}),
@@ -166,6 +177,9 @@ async function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Res
         if (!next) throw new Error(`Unexpected ${request.method} ${pathname}`);
         return next(body);
     }
+    network.reads.push(pathname.replace(BASE, ''));
+    const other = network.onRead(pathname);
+    if (other) return other;
     if (pathname === '/api/v1/admin/destinations/options') return refuse(500, {});
     if (pathname === BASE) return network.search(searchParams);
     if (pathname === `${BASE}/conversions`) return network.list(searchParams);
@@ -174,14 +188,16 @@ async function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Res
         const detail = network.details.length > 1 ? network.details.shift() : network.details[0];
         return detail instanceof Response ? detail.clone() : ok(detail);
     }
-    if (pathname === `${BASE}/${TARGET}/units`) return ok(units);
+    if (pathname === `${BASE}/${TARGET}/units`) return ok(network.units);
     const [, id = '', media] = pathname.replace(BASE, '').split('/');
     if (media) {
         return ok({
-            media: (PHOTOS[id] ?? []).map((photo, sortOrder) => ({
-                ...buildPhoto({ id: photo, accommodationId: id, alt: photo, sortOrder }),
-                ...network.photos[photo]
-            }))
+            media: [...(PHOTOS[id] ?? []), ...(network.uploads[id] ?? [])].map(
+                (photo, sortOrder) => ({
+                    ...buildPhoto({ id: photo, accommodationId: id, alt: photo, sortOrder }),
+                    ...network.photos[photo]
+                })
+            )
         });
     }
     if (!NAMES.has(id)) throw new Error(`Unexpected GET ${pathname}`);
@@ -195,6 +211,10 @@ export function resetNetwork(): void {
         preview: () => ok(preview()),
         listings: {},
         photos: {},
+        uploads: {},
+        units,
+        onRead: () => null,
+        reads: [],
         writes: [],
         sent: []
     });
@@ -218,8 +238,14 @@ export const saves =
     };
 
 /** Opens the page. With an editor, it waits for it. */
-export async function open({ hasEditor = true }: { readonly hasEditor?: boolean } = {}) {
-    const client = createTestQueryClient();
+export async function open({
+    hasEditor = true,
+    client = createTestQueryClient()
+}: {
+    readonly hasEditor?: boolean;
+    /** One with what was read on another visit. */
+    readonly client?: QueryClient;
+} = {}) {
     const view = render(
         <QueryClientProvider client={client}>
             <ToastProvider>

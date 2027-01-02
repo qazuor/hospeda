@@ -8,7 +8,7 @@ import {
     AccommodationMediaListOutputSchema,
     ModerationStatusEnum
 } from '@repo/schemas';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { fetchApi, paginatedSchema } from '@/lib/api/client';
 import { withTimeLimit } from '@/lib/api/time-limit';
@@ -104,37 +104,11 @@ async function fetchListing({
     };
 }
 
-/** What is known of the listings of a conversion. */
-export interface ConversionListingsState {
-    /** By id. `null` until every one was read. */
-    readonly listings: ReadonlyMap<string, ConversionListingData> | null;
-    readonly isError: boolean;
-    readonly retry: () => void;
-}
-
-/** Reads every listing of a conversion with its visible photos. */
-export function useConversionListings({
-    ids
-}: {
-    readonly ids: readonly string[];
-}): ConversionListingsState {
-    return useQueries({
-        queries: ids.map((id) => ({
-            queryKey: [KEY, 'one', id] as const,
-            queryFn: ({ signal }: { readonly signal: AbortSignal }) => fetchListing({ id, signal }),
-            staleTime: 0
-        })),
-        combine: (results) => ({
-            listings: results.every(({ data, isFetchedAfterMount }) => data && isFetchedAfterMount)
-                ? new Map(results.flatMap(({ data }) => (data ? [[data.id, data] as const] : [])))
-                : null,
-            isError: results.some(({ isError, data }) => isError && !data),
-            retry: () => {
-                for (const result of results) if (result.isError) void result.refetch();
-            }
-        })
-    });
-}
+/** The query of a listing with its visible photos. */
+export const conversionListingQuery = (id: string) => ({
+    queryKey: [KEY, 'one', id] as const,
+    queryFn: ({ signal }: { readonly signal: AbortSignal }) => fetchListing({ id, signal })
+});
 
 /** Whether a photo can be a cover: the API refuses one that was not approved. */
 export function isApprovedPhoto({ moderationState }: AccommodationMedia): boolean {

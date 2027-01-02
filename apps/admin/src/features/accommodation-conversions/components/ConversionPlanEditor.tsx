@@ -1,12 +1,6 @@
-import {
-    type ConversionAdminDetail,
-    type ConversionPlan,
-    type OwnerUnits,
-    type PriceCurrencyEnum,
-    SaveConversionPlanInputSchema
-} from '@repo/schemas';
+import { type ConversionPlan, SaveConversionPlanInputSchema } from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import {
     AlertDialog,
@@ -21,16 +15,18 @@ import {
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
-import { type ConversionListingData, isApprovedPhoto } from '../hooks/useConversionListings';
+import { isApprovedPhoto } from '../hooks/useConversionListings';
+import type { ConversionSnapshot, SnapshotReading } from '../hooks/useConversionSnapshot';
 import { isWithOwner, type PlanBasis, useSaveConversionPlan } from '../hooks/useConversions';
 import {
     ConversionSaveError,
     describePlanIssues,
+    describeReadError,
     describeSaveError,
     type PlanFailure
 } from '../utils/conversion-errors';
 import { readConversionFacts } from '../utils/conversion-facts';
-import { openPlan } from '../utils/plan-fit';
+import { openPlan, refitPlan } from '../utils/plan-fit';
 import type { ConversionDraft } from '../utils/plan-groups';
 import { readConversionCurrency } from '../utils/plan-money';
 import { AmenitiesBlock, FeaturesBlock } from './AmenitiesBlock';
@@ -43,17 +39,29 @@ const ROOT = 'admin-pages.accommodationConversions.editor';
 
 /** Props of {@link ConversionPlanEditor}. */
 export interface ConversionPlanEditorProps {
-    readonly detail: ConversionAdminDetail;
-    /** The plan the API proposes for the listings as they are now. */
-    readonly proposal: ConversionPlan;
-    /** The listings of the conversion, by id. */
-    readonly listings: ReadonlyMap<string, ConversionListingData>;
-    /** The units of a target that already is a complex or hotel. */
-    readonly existing: OwnerUnits | null;
-    /** The currency that target sells in. */
-    readonly existingCurrency: PriceCurrencyEnum | null;
-    /** Opens the editor again over what is saved now, losing what was written. */
-    readonly onReload: () => void;
+    /** What it is opened with. It does not follow later values. */
+    readonly snapshot: ConversionSnapshot;
+    /** Reads the conversion and its listings again, without touching the editor. */
+    readonly onReread: () => Promise<SnapshotReading>;
+    /** Opens the editor again over what was just read, losing what was written. */
+    readonly onReopen: (snapshot: ConversionSnapshot | null) => void;
+}
+
+/** What the plan is made of, as it was read. */
+function readParts({ detail, proposal, listings, existing }: ConversionSnapshot) {
+    const all = [...listings.values()];
+    return {
+        facts: readConversionFacts({
+            proposal,
+            targetId: detail.targetAccommodationId,
+            isExistingTarget: existing !== null
+        }),
+        existingGroupIds: new Set<string>(existing?.groups.map(({ id }) => id)),
+        featureIds: new Set(all.flatMap(({ features }) => features.map(({ id }) => id))),
+        approvedPhotoIds: new Set<string>(
+            all.flatMap(({ photos }) => photos.filter(isApprovedPhoto).map(({ id }) => id))
+        )
+    };
 }
 
 /**
@@ -62,42 +70,25 @@ export interface ConversionPlanEditorProps {
  *
  * It works over what it was opened with and does not follow later reads, so nobody loses what they
  * wrote. Before saving, the conversion is read again: a plan somebody else saved is never replaced.
+ * When a listing changed meanwhile, its data is read again and the plan on the screen is adjusted.
  */
 export function ConversionPlanEditor({
-    detail,
-    proposal,
-    listings,
-    existing,
-    existingCurrency,
-    onReload
+    snapshot: openedWith,
+    onReread,
+    onReopen
 }: ConversionPlanEditorProps) {
     const { t } = useTranslations();
     const { addToast } = useToast();
+    const [snapshot, setSnapshot] = useState(openedWith);
+    const { detail, listings, existing } = snapshot;
     const savePlan = useSaveConversionPlan({ id: detail.id });
-    const [opened] = useState(() => {
-        const facts = readConversionFacts({
-            proposal,
-            targetId: detail.targetAccommodationId,
-            isExistingTarget: existing !== null
-        });
-        const all = [...listings.values()];
-        return {
-            facts,
-            listings,
-            existing,
-            existingCurrency,
-            ...openPlan({
-                saved: detail.plan,
-                facts,
-                existingGroupIds: new Set(existing?.groups.map(({ id }) => id)),
-                featureIds: new Set(all.flatMap(({ features }) => features.map(({ id }) => id))),
-                approvedPhotoIds: new Set(
-                    all.flatMap(({ photos }) => photos.filter(isApprovedPhoto).map(({ id }) => id))
-                )
-            })
-        };
-    });
-    const { facts } = opened;
+    const [opened] = useState(() => openPlan({ ...readParts(openedWith), saved: detail.plan }));
+    const facts = useMemo(() => readParts(snapshot).facts, [snapshot]);
+    /** What the listings have since the plan was adjusted. */
+    const [newIds, setNewIds] = useState<ReadonlySet<string>>(new Set());
+    const [isRefitted, setIsRefitted] = useState(false);
+    const [isReading, setIsReading] = useState(false);
+    const [readError, setReadError] = useState<string | null>(null);
     const [basis, setBasis] = useState<PlanBasis>({
         preparedAt: detail.preparedAt,
         status: detail.status
@@ -119,11 +110,14 @@ export function ConversionPlanEditor({
         // A second click may come before the button is disabled.
         if (isSending.current) return;
         isSending.current = true;
+        setReadError(null);
         try {
             const saved = await savePlan.mutateAsync({ plan, basis });
             setBasis({ preparedAt: saved.preparedAt, status: saved.status });
             setSavedPlan(form.state.values.draft.plan);
             setIsSavedOnce(true);
+            setIsRefitted(false);
+            setNewIds(new Set());
             addToast({ message: t(`${ROOT}.saved`), variant: 'success' });
         } catch (error) {
             if (error instanceof ConversionSaveError && error.status) {
@@ -132,10 +126,51 @@ export function ConversionPlanEditor({
                 setIsAsking(true);
                 return;
             }
-            setFailure(describeSaveError({ error, plan, t }));
+            const next = describeSaveError({ error, plan, t });
+            if (next.exit === 'refit') await refit(next);
+            else setFailure(next);
         } finally {
             isSending.current = false;
         }
+    }
+
+    /** Reads everything again. What is on the screen stays when it cannot. */
+    async function read(): Promise<SnapshotReading> {
+        setReadError(null);
+        setIsReading(true);
+        const reading = await onReread();
+        setIsReading(false);
+        if (!reading.ok) setReadError(describeReadError({ error: reading.error, t }).message);
+        return reading;
+    }
+
+    /** Adjusts the plan on the screen to what the listings have now, after a refusal about them. */
+    async function refit(refusal: PlanFailure): Promise<void> {
+        const reading = await read();
+        // Another object, so that the message takes the focus the button lost.
+        if (!reading.ok) return setFailure({ ...refusal });
+        const { draft } = form.state.values;
+        const fitted =
+            reading.snapshot &&
+            refitPlan({
+                ...readParts(reading.snapshot),
+                draft: draft as ConversionDraft,
+                before: facts
+            });
+        // Adjusting it did not help, or it is of other listings: only the last version is left.
+        if (!reading.snapshot || !fitted?.isChanged)
+            return setFailure({ ...refusal, exit: 'reload' });
+        setSnapshot(reading.snapshot);
+        setNewIds(fitted.newIds);
+        setIsRefitted(true);
+        form.setFieldValue('draft', fitted.draft as never);
+        setFailure({ ...refusal, exit: 'edit' });
+    }
+
+    async function reload(): Promise<void> {
+        const reading = await read();
+        if (reading.ok) onReopen(reading.snapshot);
+        else setFailure((now) => now && { ...now });
     }
 
     /** Checks the plan with the schema of the API: what is sent is what it takes. */
@@ -164,9 +199,9 @@ export function ConversionPlanEditor({
 
     const changeDraft = (draft: ConversionDraft): void => {
         form.setFieldValue('draft', draft as never);
-        setFailure((now) => (now?.isStale ? now : null));
+        setFailure((now) => (now?.exit === 'reload' ? now : null));
     };
-    const isBusy = savePlan.isPending;
+    const isBusy = savePlan.isPending || isReading;
 
     return (
         <form
@@ -199,12 +234,12 @@ export function ConversionPlanEditor({
                     const { currency, mismatchedIds } = readConversionCurrency({
                         plan,
                         facts,
-                        existingCurrency: opened.existingCurrency
+                        existingCurrency: snapshot.existingCurrency
                     });
                     const block = {
                         plan,
                         facts,
-                        listings: opened.listings,
+                        listings,
                         isDisabled: isBusy,
                         onPlanChange: (next: ConversionPlan) =>
                             changeDraft({ ...form.state.values.draft, plan: next })
@@ -215,7 +250,7 @@ export function ConversionPlanEditor({
                             <GroupsBlock
                                 {...block}
                                 draft={draft}
-                                existing={opened.existing}
+                                existing={existing}
                                 currency={currency}
                                 unitErrors={failure?.unitErrors ?? {}}
                                 onDraftChange={changeDraft}
@@ -226,9 +261,15 @@ export function ConversionPlanEditor({
                                 mismatchedIds={mismatchedIds}
                             />
                             <AddressesBlock {...block} />
-                            <AmenitiesBlock {...block} />
+                            <AmenitiesBlock
+                                {...block}
+                                newIds={newIds}
+                            />
                             <FeaturesBlock {...block} />
-                            <PhotosBlock {...block} />
+                            <PhotosBlock
+                                {...block}
+                                newIds={newIds}
+                            />
                         </>
                     );
                 }}
@@ -246,28 +287,31 @@ export function ConversionPlanEditor({
                             <li key={message}>{message}</li>
                         ))}
                     </ul>
-                    {failure.isStale ? (
-                        <>
-                            <p>{t(`${ROOT}.reloadWarning`)}</p>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={onReload}
-                            >
-                                {t(`${ROOT}.reload`)}
-                            </Button>
-                        </>
-                    ) : null}
+                    {isRefitted && failure.exit === 'edit' ? <p>{t(`${ROOT}.refitted`)}</p> : null}
+                    {failure.exit === 'reload' ? <p>{t(`${ROOT}.reloadWarning`)}</p> : null}
+                    {readError ? <p className="text-destructive">{readError}</p> : null}
+                    {failure.exit === 'edit' ? null : (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isBusy}
+                            onClick={() =>
+                                void (failure.exit === 'refit' ? refit(failure) : reload())
+                            }
+                        >
+                            {t(`${ROOT}.${failure.exit === 'refit' ? 'readListings' : 'reload'}`)}
+                        </Button>
+                    )}
                 </div>
             ) : null}
             <div className="flex flex-wrap items-center gap-3">
                 <Button
                     ref={saveButton}
                     type="submit"
-                    disabled={isBusy || failure?.isStale === true}
+                    disabled={isBusy || failure?.exit === 'reload'}
                 >
-                    {t(`${ROOT}.${isBusy ? 'saving' : 'save'}`)}
+                    {t(`${ROOT}.${isReading ? 'reading' : isBusy ? 'saving' : 'save'}`)}
                 </Button>
                 <p className="text-muted-foreground text-sm">{t(`${ROOT}.nothingChanges`)}</p>
             </div>

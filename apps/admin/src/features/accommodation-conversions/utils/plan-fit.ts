@@ -95,3 +95,44 @@ export function openPlan({
                 : 'adjusted'
     };
 }
+
+/** A plan being edited, over what the listings have now. */
+export interface RefittedPlan {
+    readonly draft: ConversionDraft;
+    /** `false` when the listings gave no reason to touch the plan. */
+    readonly isChanged: boolean;
+    /** Photos and amenities the screen did not show before, or that another listing has now. */
+    readonly newIds: ReadonlySet<string>;
+}
+
+/**
+ * Adjusts a plan somebody is editing to what the listings have now. What was written stays.
+ *
+ * @param input.draft - The plan as it is on the screen
+ * @param input.before - What the screen knew of the listings
+ * @returns `null` when the plan cannot be about these listings, such as when the one that stays
+ *   became a complex meanwhile
+ */
+export function refitPlan({
+    draft,
+    before,
+    ...fit
+}: Omit<FitInput, 'saved'> & {
+    readonly draft: ConversionDraft;
+    readonly before: ConversionFacts;
+}): RefittedPlan | null {
+    const { facts } = fit;
+    if (facts.isExistingTarget !== before.isExistingTarget) return null;
+    const opened = openPlan({ ...fit, saved: draft.plan });
+    if (opened.origin === 'discarded') return null;
+    const newPhotos = [...facts.photos.keys()].filter((id) => !before.photos.has(id));
+    const newAmenities = [...facts.amenities].flatMap(([id, having]) =>
+        [...having].some((listingId) => !before.amenities.get(id)?.has(listingId)) ? [id] : []
+    );
+    return {
+        // What a group had before its listings were joined is still there to come back to.
+        draft: { ...opened.draft, remembered: { ...draft.remembered, ...opened.draft.remembered } },
+        isChanged: opened.origin === 'adjusted',
+        newIds: new Set([...newPhotos, ...newAmenities])
+    };
+}

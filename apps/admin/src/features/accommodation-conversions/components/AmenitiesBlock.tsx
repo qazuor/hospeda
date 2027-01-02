@@ -3,7 +3,7 @@ import { translateAmenityName } from '@/components/entity-form/fields/entity-sel
 import { translateFeatureName } from '@/components/entity-form/fields/entity-selects/utils/feature-api.utils';
 import { useTranslations } from '@/hooks/use-translations';
 import { placeAmenity } from '../utils/plan-edits';
-import { PlanBlock, type PlanBlockProps } from './plan-block';
+import { NewMark, PlanBlock, type PlanBlockProps } from './plan-block';
 
 const ROOT = 'admin-pages.accommodationConversions';
 const CHOICE_CLASS = 'flex items-center gap-2 text-sm';
@@ -13,9 +13,10 @@ export function AmenitiesBlock({
     plan,
     facts,
     listings,
+    newIds,
     isDisabled,
     onPlanChange
-}: PlanBlockProps) {
+}: PlanBlockProps & { readonly newIds: ReadonlySet<string> }) {
     const { t } = useTranslations();
     const slugs = new Map(
         [...listings.values()].flatMap(({ amenities }) =>
@@ -45,7 +46,8 @@ export function AmenitiesBlock({
                             <legend className="px-1 font-medium text-sm">
                                 {translateAmenityName(
                                     slugs.get(amenity.amenityId) ?? amenity.amenityId
-                                )}
+                                )}{' '}
+                                {newIds.has(amenity.amenityId) ? <NewMark /> : null}
                             </legend>
                             {facts.isExistingTarget ? null : (
                                 <label className={CHOICE_CLASS}>

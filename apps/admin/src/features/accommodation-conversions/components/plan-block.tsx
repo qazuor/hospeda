@@ -1,5 +1,6 @@
 import type { ConversionPlan } from '@repo/schemas';
 import { type ReactNode, useId } from 'react';
+import { useTranslations } from '@/hooks/use-translations';
 import type { ConversionListingData } from '../hooks/useConversionListings';
 import type { ConversionFacts } from '../utils/conversion-facts';
 
@@ -44,5 +45,15 @@ export function PlanBlock({
             </div>
             {children}
         </section>
+    );
+}
+
+/** Marks what a listing has since the plan was adjusted to it. */
+export function NewMark() {
+    const { t } = useTranslations();
+    return (
+        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-medium text-xs">
+            {t('admin-pages.accommodationConversions.editor.new')}
+        </span>
     );
 }

@@ -3573,6 +3573,10 @@
             "saved": "Plan guardado.",
             "notSaved": "El plan no se guardó.",
             "nothingChanges": "Guardar el plan no cambia las fichas.",
+            "new": "Cambió",
+            "refitted": "Las fichas cambiaron mientras editabas. Las leímos de nuevo y ajustamos el plan sin perder lo que escribiste. Revisá lo marcado como «Cambió» y guardá.",
+            "readListings": "Volver a leer las fichas",
+            "reading": "Leyendo las fichas…",
             "reload": "Cargar la última versión",
             "reloadWarning": "Lo que escribiste sigue acá para que lo copies. Al cargar la última versión se pierde."
         },
@@ -3589,6 +3593,9 @@
         "errors": {
             "offline": "No hay conexión. No se envió nada.",
             "unconfirmed": "No pudimos confirmar si se hizo. Revisá la conexión y probá de nuevo.",
+            "unread": "No se pudo leer. Revisá la conexión y probá de nuevo.",
+            "readForbidden": "Te falta permiso para ver estas fichas o sus fotos.",
+            "tooMany": "Hay demasiados pedidos seguidos. Esperá un minuto y probá de nuevo.",
             "changed": "Otra persona guardó un plan mientras editabas. No pisamos el suyo.",
             "closed": "La conversión se cerró mientras editabas. Ya no se puede guardar un plan.",
             "moved": "La conversión cambió de estado mientras editabas.",

@@ -9,7 +9,7 @@ import {
 } from '@repo/schemas';
 import type { AdminTranslate } from '@/features/accommodations/utils/unit-errors';
 import { mayHaveHappened, UnitWriteError } from '@/features/accommodations/utils/unit-write-error';
-import { ApiContractError, readApiRefusal, translateAdminApiError } from '@/lib/errors';
+import { ApiContractError, isApiError, readApiRefusal, translateAdminApiError } from '@/lib/errors';
 
 const ROOT = 'admin-pages.accommodationConversions.errors';
 
@@ -36,24 +36,39 @@ export class ConversionSaveError extends Error {
     }
 }
 
-/** Why a plan does not fit its listings, as the API names it. */
-const PLAN_PROBLEMS = [
-    'TOO_MANY_GROUPS',
-    'TOO_MANY_UNITS',
-    'UNKNOWN_LISTING',
-    'LISTING_WITHOUT_UNIT',
-    'UNKNOWN_PHOTO',
-    'PHOTO_WITHOUT_DESTINATION',
-    'PHOTO_ALREADY_ARCHIVED',
-    'COVER_NOT_APPROVED',
-    'UNKNOWN_AMENITY',
-    'AMENITY_WITHOUT_SCOPE',
-    'UNKNOWN_FEATURE',
-    'UNKNOWN_GROUP',
-    'REPEATED_UNIT_NAME',
-    'UNIT_WITHOUT_LISTING',
-    'TARGET_CHANGED'
-] as const;
+/** Something could not be read. Nothing was sent. The cause is what the request gave. */
+export class ConversionReadError extends Error {
+    constructor({ cause }: { readonly cause?: unknown } = {}) {
+        super('unread', { cause });
+        this.name = 'ConversionReadError';
+    }
+}
+
+/**
+ * Why a plan does not fit its listings, as the API names it, and how to go on. With `edit` the
+ * screen has what it takes. With `refit` the listings are not the ones the screen shows: they are
+ * read again and the plan is adjusted to them.
+ */
+const PLAN_PROBLEMS = {
+    TOO_MANY_GROUPS: 'edit',
+    TOO_MANY_UNITS: 'edit',
+    UNKNOWN_LISTING: 'refit',
+    LISTING_WITHOUT_UNIT: 'refit',
+    UNKNOWN_PHOTO: 'refit',
+    PHOTO_WITHOUT_DESTINATION: 'refit',
+    PHOTO_ALREADY_ARCHIVED: 'refit',
+    COVER_NOT_APPROVED: 'refit',
+    UNKNOWN_AMENITY: 'refit',
+    AMENITY_WITHOUT_SCOPE: 'refit',
+    UNKNOWN_FEATURE: 'refit',
+    UNKNOWN_GROUP: 'refit',
+    REPEATED_UNIT_NAME: 'edit',
+    UNIT_WITHOUT_LISTING: 'refit',
+    TARGET_CHANGED: 'refit'
+} as const;
+
+const isPlanProblem = (reason: unknown): reason is keyof typeof PLAN_PROBLEMS =>
+    typeof reason === 'string' && Object.hasOwn(PLAN_PROBLEMS, reason);
 
 /** A part of a Zod issue, of the panel or of the API. */
 export interface PlanIssue {
@@ -66,8 +81,11 @@ export interface PlanFailure {
     readonly messages: readonly string[];
     /** The message of each unit whose name is wrong, by the id of the unit. */
     readonly unitErrors: Readonly<Record<string, string>>;
-    /** The plan shown is not the last one: it can be loaded again. */
-    readonly isStale: boolean;
+    /**
+     * How to go on. `edit`: correcting the plan, or trying again. `refit`: reading the listings
+     * again, which keeps what was written. `reload`: only opening the last version, which loses it.
+     */
+    readonly exit: 'edit' | 'refit' | 'reload';
 }
 
 const unique = (messages: readonly string[]): readonly string[] => [...new Set(messages)];
@@ -101,7 +119,7 @@ export function describePlanIssues({
         if (section === 'priceCorrections') return t(`${ROOT}.issues.price`);
         return t(`${ROOT}.issues.other`, { field: path.map(String).join('.') });
     });
-    return { messages: unique(messages), unitErrors, isStale: false };
+    return { messages: unique(messages), unitErrors, exit: 'edit' };
 }
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -134,15 +152,18 @@ function describeProblems({
 }): PlanFailure | null {
     if (!Array.isArray(details?.problems)) return null;
     const unitErrors: Record<string, string> = {};
+    let exit: PlanFailure['exit'] = 'edit';
     const messages = details.problems.filter(isRecord).map(({ reason, ids }) => {
-        const known = PLAN_PROBLEMS.find((one) => one === reason);
-        const text = known ? t(`${ROOT}.problems.${known}`) : t(`${ROOT}.problems.unknown`);
+        const known = isPlanProblem(reason) ? reason : null;
+        // A reason nobody knows may be about what the screen does not show.
+        if (!known || PLAN_PROBLEMS[known] === 'refit') exit = 'refit';
+        const text = t(`${ROOT}.problems.${known ?? 'unknown'}`);
         if (known === 'REPEATED_UNIT_NAME' && Array.isArray(ids)) {
             for (const { id } of plan.units) if (ids.includes(id)) unitErrors[id] = text;
         }
         return text;
     });
-    return messages.length > 0 ? { messages: unique(messages), unitErrors, isStale: false } : null;
+    return messages.length > 0 ? { messages: unique(messages), unitErrors, exit } : null;
 }
 
 /** The text of a listing that cannot take part, or `null` for a reason nobody knows. */
@@ -157,6 +178,34 @@ export function describeSourceReason({
     return known ? t(`${ROOT}.sources.${known}`) : null;
 }
 
+/** The API, or what is in front of it, asked to slow down. */
+const isTooMany = (error: unknown): boolean => isApiError(error) && error.status === 429;
+
+/** What to tell when something could not be read. */
+export interface ReadFailure {
+    readonly message: string;
+    /** `false` when asking again answers the same. */
+    readonly canRetry: boolean;
+}
+
+/** Explains why something could not be read. Nothing was being changed. */
+export function describeReadError({
+    error,
+    t
+}: {
+    readonly error: unknown;
+    readonly t: AdminTranslate;
+}): ReadFailure {
+    const cause = error instanceof ConversionReadError ? error.cause : error;
+    if (isApiError(cause) && cause.status === 403) {
+        return { message: t(`${ROOT}.readForbidden`), canRetry: false };
+    }
+    if (isTooMany(cause)) return { message: t(`${ROOT}.tooMany`), canRetry: true };
+    const refusal = readApiRefusal(cause);
+    if (!refusal || refusal.status >= 500) return { message: t(`${ROOT}.unread`), canRetry: true };
+    return { message: describeConversionError({ error: cause, t }), canRetry: true };
+}
+
 /** Explains any other refusal of the conversion routes. */
 export function describeConversionError({
     error,
@@ -166,6 +215,7 @@ export function describeConversionError({
     readonly t: AdminTranslate;
 }): string {
     if (error instanceof UnitWriteError) return t(`${ROOT}.offline`);
+    if (isTooMany(error)) return t(`${ROOT}.tooMany`);
     const refusal = readApiRefusal(error);
     if (
         refusal?.code === 'CONVERSION_SOURCES_INVALID' ||
@@ -195,7 +245,14 @@ export function describeSaveError({
     readonly t: AdminTranslate;
 }): PlanFailure {
     if (error instanceof ConversionSaveError) {
-        return { messages: [t(`${ROOT}.${error.kind}`)], unitErrors: {}, isStale: true };
+        return { messages: [t(`${ROOT}.${error.kind}`)], unitErrors: {}, exit: 'reload' };
+    }
+    if (error instanceof ConversionReadError) {
+        return {
+            messages: [describeReadError({ error, t }).message],
+            unitErrors: {},
+            exit: 'edit'
+        };
     }
     const refusal = readApiRefusal(error);
     const problems = describeProblems({ details: refusal?.details ?? null, plan, t });
@@ -205,6 +262,6 @@ export function describeSaveError({
     return {
         messages: [describeConversionError({ error, t })],
         unitErrors: {},
-        isStale: [refusal?.reason, refusal?.code].includes('CONVERSION_STALE')
+        exit: [refusal?.reason, refusal?.code].includes('CONVERSION_STALE') ? 'reload' : 'edit'
     };
 }

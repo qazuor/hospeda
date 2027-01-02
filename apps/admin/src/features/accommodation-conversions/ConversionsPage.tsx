@@ -20,7 +20,7 @@ import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { PageButtons } from './components/PageButtons';
 import { StartConversionDialog } from './components/StartConversionDialog';
 import { useConversionsQuery } from './hooks/useConversions';
-import { describeConversionError } from './utils/conversion-errors';
+import { describeReadError } from './utils/conversion-errors';
 
 const ROOT = 'admin-pages.accommodationConversions';
 
@@ -59,6 +59,7 @@ export function ConversionsPage({
     const { t, locale } = useTranslations();
     const [isStarting, setIsStarting] = useState(false);
     const { data, error, isLoading, refetch } = useConversionsQuery({ status, page });
+    const readFailure = error ? describeReadError({ error, t }) : null;
     const rows = data?.items ?? [];
     const totalPages = Math.max(1, data?.pagination.totalPages ?? 1);
 
@@ -151,20 +152,22 @@ export function ConversionsPage({
                         </select>
                     </label>
                     {isLoading ? <p>{t(`${ROOT}.loading`)}</p> : null}
-                    {error ? (
+                    {readFailure ? (
                         <div
                             role="alert"
                             className="space-y-2 text-destructive"
                         >
-                            <p>{describeConversionError({ error, t })}</p>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => void refetch()}
-                            >
-                                {t(`${ROOT}.retry`)}
-                            </Button>
+                            <p>{readFailure.message}</p>
+                            {readFailure.canRetry ? (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => void refetch()}
+                                >
+                                    {t(`${ROOT}.retry`)}
+                                </Button>
+                            ) : null}
                         </div>
                     ) : null}
                     {data && rows.length === 0 ? (

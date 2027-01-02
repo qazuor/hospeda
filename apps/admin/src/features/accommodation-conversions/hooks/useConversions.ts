@@ -16,11 +16,13 @@ import {
     ConversionPreviewResultSchema
 } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { requireConnection } from '@/features/accommodations/hooks/useAccommodationUnits';
+import { mayHaveHappened } from '@/features/accommodations/utils/unit-write-error';
 import { fetchApi, paginatedSchema } from '@/lib/api/client';
 import { withTimeLimit } from '@/lib/api/time-limit';
 import { readApiRefusal } from '@/lib/errors';
-import { ConversionSaveError } from '../utils/conversion-errors';
+import { ConversionReadError, ConversionSaveError } from '../utils/conversion-errors';
 import { isSamePlan } from '../utils/plan-fit';
 
 const ROOT = '/api/v1/admin/accommodations/conversions';
@@ -182,34 +184,45 @@ export interface SavePlanInput {
  *
  * The API replaces the plan without asking which one was read, so the conversion is read again just
  * before: if somebody else saved, or it moved, nothing is sent and a {@link ConversionSaveError}
- * tells it. What is already saved as it was going to be sent counts as saved: that is what a lost
- * answer leaves.
+ * tells it. What is already saved as it was going to be sent counts as saved. A plan this screen
+ * sent without getting a clear answer is its own too: what was written after it is sent over it.
  */
 export function useSaveConversionPlan({ id }: { readonly id: string }) {
     const queryClient = useQueryClient();
+    /** Plans that may have been saved although nobody answered it. */
+    const unconfirmed = useRef<readonly ConversionPlan[]>([]);
     return useMutation({
         meta: { errorNotice: 'silent' },
         networkMode: 'always',
         onMutate: requireConnection,
         mutationFn: async ({ plan, basis }: SavePlanInput): Promise<ConversionAdmin> => {
-            const now = await fetchConversion({ id });
+            const now = await fetchConversion({ id }).catch((cause: unknown) => {
+                throw new ConversionReadError({ cause });
+            });
             if (!isOpenConversion(now.status)) throw new ConversionSaveError({ kind: 'closed' });
             if (now.preparedAt?.getTime() !== basis.preparedAt?.getTime()) {
                 if (now.status === 'PREPARED' && isSamePlan(now.plan, plan)) return now;
-                throw new ConversionSaveError({ kind: 'changed' });
+                const isOwn = unconfirmed.current.some((sent) => isSamePlan(now.plan, sent));
+                if (!isOwn) throw new ConversionSaveError({ kind: 'changed' });
             }
             if (now.status !== basis.status && isWithOwner(now.status)) {
                 throw new ConversionSaveError({ kind: 'moved', status: now.status });
             }
-            const { data } = await fetchApi({
-                path: `/api/v1/admin/accommodations/conversions/${id}/plan`,
-                method: 'PUT',
-                body: { plan },
-                schema: ConversionAdminSchema,
-                route: `${ROOT}/:id/plan`,
-                signal: withTimeLimit()
-            });
-            return data;
+            try {
+                const { data } = await fetchApi({
+                    path: `/api/v1/admin/accommodations/conversions/${id}/plan`,
+                    method: 'PUT',
+                    body: { plan },
+                    schema: ConversionAdminSchema,
+                    route: `${ROOT}/:id/plan`,
+                    signal: withTimeLimit()
+                });
+                unconfirmed.current = [];
+                return data;
+            } catch (error) {
+                if (mayHaveHappened(error)) unconfirmed.current = [...unconfirmed.current, plan];
+                throw error;
+            }
         },
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: conversionsQueryKeys.one(id) });

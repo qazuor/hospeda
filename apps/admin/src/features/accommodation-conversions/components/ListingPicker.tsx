@@ -6,7 +6,7 @@ import { getPublicationStatusBadgeOptions } from '@/features/listing/config/publ
 import { useDebounce } from '@/hooks/use-debounce';
 import { useTranslations } from '@/hooks/use-translations';
 import { type ListingOption, useListingSearch } from '../hooks/useConversionListings';
-import { describeConversionError } from '../utils/conversion-errors';
+import { describeReadError } from '../utils/conversion-errors';
 import { PageButtons } from './PageButtons';
 
 const ROOT = 'admin-pages.accommodationConversions.start';
@@ -43,6 +43,7 @@ export function ListingPicker({
         page,
         enabled: isEnabled
     });
+    const readFailure = error ? describeReadError({ error, t }) : null;
     const shown = (isEnabled ? (data?.items ?? []) : []).filter(
         ({ id }) => !hiddenIds.includes(id)
     );
@@ -78,20 +79,22 @@ export function ListingPicker({
                     <p>{t(`${ROOT}.noListings`)}</p>
                 ) : null}
             </div>
-            {error ? (
+            {readFailure ? (
                 <div
                     role="alert"
                     className="space-y-2 text-destructive text-sm"
                 >
-                    <p>{describeConversionError({ error, t })}</p>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void refetch()}
-                    >
-                        {t('admin-pages.accommodationConversions.retry')}
-                    </Button>
+                    <p>{readFailure.message}</p>
+                    {readFailure.canRetry ? (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void refetch()}
+                        >
+                            {t('admin-pages.accommodationConversions.retry')}
+                        </Button>
+                    ) : null}
                 </div>
             ) : null}
             <ul className="divide-y rounded-md border empty:hidden">

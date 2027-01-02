@@ -3,12 +3,19 @@ import type { AccommodationMedia } from '@repo/schemas';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApprovedPhoto } from '../hooks/useConversionListings';
 import { placePhoto } from '../utils/plan-edits';
-import { PlanBlock, type PlanBlockProps, SELECT_CLASS } from './plan-block';
+import { NewMark, PlanBlock, type PlanBlockProps, SELECT_CLASS } from './plan-block';
 
 const ROOT = 'admin-pages.accommodationConversions.photos';
 
 /** Where each photo goes, and the only cover, which is one of the general ones. */
-export function PhotosBlock({ plan, facts, listings, isDisabled, onPlanChange }: PlanBlockProps) {
+export function PhotosBlock({
+    plan,
+    facts,
+    listings,
+    newIds,
+    isDisabled,
+    onPlanChange
+}: PlanBlockProps & { readonly newIds: ReadonlySet<string> }) {
     const { t } = useTranslations();
     const media = new Map<string, AccommodationMedia>(
         [...listings.values()].flatMap(({ photos }) => photos.map((photo) => [photo.id, photo]))
@@ -56,7 +63,9 @@ export function PhotosBlock({ plan, facts, listings, isDisabled, onPlanChange }:
                                     className="aspect-video w-full rounded object-cover"
                                 />
                             ) : null}
-                            <p className="text-sm">{name}</p>
+                            <p className="text-sm">
+                                {name} {newIds.has(photo.photoId) ? <NewMark /> : null}
+                            </p>
                             <select
                                 className={SELECT_CLASS}
                                 aria-label={t(`${ROOT}.destination`, { photo: name })}

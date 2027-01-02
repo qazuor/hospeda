@@ -10,7 +10,11 @@ import {
     placePhoto,
     setForListing
 } from '@/features/accommodation-conversions/utils/plan-edits';
-import { isSamePlan, openPlan } from '@/features/accommodation-conversions/utils/plan-fit';
+import {
+    isSamePlan,
+    openPlan,
+    refitPlan
+} from '@/features/accommodation-conversions/utils/plan-fit';
 import {
     addUnit,
     type ConversionDraft,
@@ -344,6 +348,15 @@ describe('opening a saved plan', () => {
 
     it('starts again when the saved plan cannot be read', () => {
         expect(openPlan({ ...input, saved: { family: 'COMPLEX' } }).origin).toBe('discarded');
+    });
+
+    it('does not adjust a plan on the screen to other listings', () => {
+        const draft = open(proposal());
+        const refit = (now: ConversionPlan) =>
+            refitPlan({ ...input, draft, before: facts, facts: factsOf(now) });
+        const fewer = { ...proposal(), groups: proposal().groups.slice(0, 2) };
+        expect(refit(fewer)).toBeNull();
+        expect(refit(proposal())).toMatchObject({ isChanged: false, newIds: new Set() });
     });
 
     it('compares plans without looking at the order of the keys', () => {
