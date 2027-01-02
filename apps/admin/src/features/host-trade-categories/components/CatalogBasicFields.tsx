@@ -64,6 +64,8 @@ export function CatalogBasicFields({
                 <Input
                     id={`${testPrefix}-slug`}
                     data-testid={`${testPrefix}-slug`}
+                    name="slug"
+                    aria-describedby={errors.slug ? `${testPrefix}-slug-error` : undefined}
                     value={value.slug}
                     disabled={disabled || mode === 'edit'}
                     onChange={(e) => onChange({ ...value, slug: e.target.value })}
@@ -75,6 +77,7 @@ export function CatalogBasicFields({
                 </p>
                 {errors.slug ? (
                     <p
+                        id={`${testPrefix}-slug-error`}
                         className="text-destructive text-xs"
                         role="alert"
                     >
@@ -84,6 +87,7 @@ export function CatalogBasicFields({
             </div>
 
             <I18nTextField
+                name="nameI18n"
                 config={{
                     id: 'nameI18n',
                     type: FieldTypeEnum.I18N_TEXT,
@@ -108,6 +112,10 @@ export function CatalogBasicFields({
                 <Input
                     id={`${testPrefix}-weight`}
                     data-testid={`${testPrefix}-weight`}
+                    name="displayWeight"
+                    aria-describedby={
+                        errors.displayWeight ? `${testPrefix}-weight-error` : undefined
+                    }
                     type="number"
                     min={1}
                     max={1000}
@@ -121,6 +129,7 @@ export function CatalogBasicFields({
                 </p>
                 {errors.displayWeight ? (
                     <p
+                        id={`${testPrefix}-weight-error`}
                         className="text-destructive text-xs"
                         role="alert"
                     >
@@ -141,11 +150,25 @@ export function CatalogBasicFields({
                 <Switch
                     id={`${testPrefix}-active`}
                     data-testid={`${testPrefix}-active`}
+                    name="lifecycleState"
+                    aria-invalid={Boolean(errors.lifecycleState)}
+                    aria-describedby={
+                        errors.lifecycleState ? `${testPrefix}-active-error` : undefined
+                    }
                     checked={value.active}
                     disabled={disabled}
                     onCheckedChange={(active) => onChange({ ...value, active })}
                 />
             </div>
+            {errors.lifecycleState ? (
+                <p
+                    id={`${testPrefix}-active-error`}
+                    className="text-destructive text-xs"
+                    role="alert"
+                >
+                    {errors.lifecycleState}
+                </p>
+            ) : null}
         </div>
     );
 }

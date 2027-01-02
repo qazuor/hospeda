@@ -30,6 +30,8 @@ export interface I18nTextFieldProps {
     value?: Partial<I18nText> | null;
     /** Change handler — receives the updated i18n object */
     onChange?: (value: I18nText) => void;
+    /** Form path of the group: each locale input is named `<name>.<locale>`. */
+    name?: string;
     /** Blur handler */
     onBlur?: () => void;
     /** Whether the field has an error */
@@ -69,6 +71,7 @@ export const I18nTextField = React.forwardRef<HTMLDivElement, I18nTextFieldProps
             value,
             onChange,
             onBlur,
+            name,
             hasError = false,
             errorMessage,
             localeErrors,
@@ -93,6 +96,14 @@ export const I18nTextField = React.forwardRef<HTMLDivElement, I18nTextFieldProps
         const handleLocaleChange = (locale: Locale, newLocaleValue: string) => {
             onChange?.({ ...safeValue, [locale]: newLocaleValue });
         };
+
+        const namedProps = (locale: Locale) =>
+            name
+                ? {
+                      name: `${name}.${locale}`,
+                      'aria-label': `${config.label} ${LOCALE_LABELS[locale]}`
+                  }
+                : {};
 
         return (
             <div
@@ -142,6 +153,7 @@ export const I18nTextField = React.forwardRef<HTMLDivElement, I18nTextFieldProps
                                     {multiline ? (
                                         <Textarea
                                             id={localeFieldId}
+                                            {...namedProps(locale)}
                                             value={localeValue}
                                             onChange={(e) =>
                                                 handleLocaleChange(locale, e.target.value)
@@ -165,6 +177,7 @@ export const I18nTextField = React.forwardRef<HTMLDivElement, I18nTextFieldProps
                                     ) : (
                                         <Input
                                             id={localeFieldId}
+                                            {...namedProps(locale)}
                                             type="text"
                                             value={localeValue}
                                             onChange={(e) =>

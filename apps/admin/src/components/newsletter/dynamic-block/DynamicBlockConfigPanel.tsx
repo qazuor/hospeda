@@ -7,8 +7,8 @@ import {
     NewsletterDynamicSourceEnum,
     NewsletterIfBelowMinEnum
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { useEffect, useState } from 'react';
+import { z } from 'zod';
 import { DestinationSelect } from '@/components/selects/DestinationSelect';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ import {
     SelectValue
 } from '@/components/ui/select';
 import { useTranslations } from '@/hooks/use-translations';
+import { checkPayload, SubmitNotice, useAppForm } from '@/lib/forms';
 import type { DynamicBlockEditInput } from './dynamic-block.extension';
 
 /** Configuration form for an existing atomic newsletter block. */
@@ -39,25 +40,21 @@ export function DynamicBlockConfigPanel({
     const isTemplateOnly = (type: NewsletterDynamicEntityTypeEnum) =>
         !allowWhatsNew && type === NewsletterDynamicEntityTypeEnum.WHATS_NEW;
     const [manual, setManual] = useState(selection.ifBelowMinManual);
-    const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, clearNotice } = useAppForm({
+        schema: z
+            .custom<DynamicBlockEditInput['config']>()
+            .superRefine(
+                checkPayload({
+                    schema: DynamicBlockConfigSchema,
+                    t: t as (key: string, params?: Record<string, unknown>) => string,
+                    message: t('admin-newsletter.dynamicBlock.invalidField')
+                })
+            )
+            .transform((value) => DynamicBlockConfigSchema.parse(value)),
         defaultValues: selection.config,
-        onSubmit: ({ value }) => {
-            const result = DynamicBlockConfigSchema.safeParse(value);
-            if (!result.success) {
-                setErrors(
-                    Object.fromEntries(
-                        result.error.issues.map((issue) => [
-                            issue.path.join('.'),
-                            t('admin-newsletter.dynamicBlock.invalidField')
-                        ])
-                    )
-                );
-                return;
-            }
-            setErrors({});
-            onSave({ blockKey: selection.blockKey, config: result.data, ifBelowMinManual: manual });
-        }
+        resetOnSuccess: false,
+        onSave: (config) =>
+            onSave({ blockKey: selection.blockKey, config, ifBelowMinManual: manual })
     });
     useEffect(() => {
         if (manual || form.state.values.entityType === NewsletterDynamicEntityTypeEnum.WHATS_NEW)
@@ -94,7 +91,7 @@ export function DynamicBlockConfigPanel({
         form.setFieldValue('params', defaults.params);
         form.setFieldValue('excludeRecentEditions', defaults.excludeRecentEditions);
         form.setFieldValue('fillWithRepeats', defaults.fillWithRepeats);
-        setErrors({});
+        clearNotice();
         setManual(false);
     };
 
@@ -102,7 +99,6 @@ export function DynamicBlockConfigPanel({
         errors[name] ? (
             <p
                 id={`error-${name}`}
-                role="alert"
                 className="text-destructive text-sm"
             >
                 {errors[name]}
@@ -112,12 +108,7 @@ export function DynamicBlockConfigPanel({
     return (
         <form
             className="space-y-4"
-            noValidate
-            onSubmit={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                void form.handleSubmit();
-            }}
+            {...formProps}
         >
             <form.Field name="entityType">
                 {(field) => (
@@ -131,7 +122,14 @@ export function DynamicBlockConfigPanel({
                                 changeEntityType(value as NewsletterDynamicEntityTypeEnum)
                             }
                         >
-                            <SelectTrigger id="dynamic-entity">
+                            <SelectTrigger
+                                id="dynamic-entity"
+                                name="entityType"
+                                aria-invalid={!!errors.entityType}
+                                aria-describedby={
+                                    errors.entityType ? 'error-entityType' : undefined
+                                }
+                            >
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -179,6 +177,9 @@ export function DynamicBlockConfigPanel({
                                 </label>
                                 <select
                                     id="dynamic-source"
+                                    name="source"
+                                    aria-invalid={!!errors['source']}
+                                    aria-describedby={errors['source'] ? 'error-source' : undefined}
                                     className="w-full rounded-md border bg-background p-2"
                                     value={field.state.value}
                                     onChange={(event) => {
@@ -249,6 +250,7 @@ export function DynamicBlockConfigPanel({
                                         </label>
                                         <Input
                                             id={`dynamic-${name}`}
+                                            name={name}
                                             type="number"
                                             disabled={isWhatsNew && name === 'minItems'}
                                             value={field.state.value}
@@ -273,6 +275,11 @@ export function DynamicBlockConfigPanel({
                                     </label>
                                     <select
                                         id="dynamic-policy"
+                                        name="ifBelowMin"
+                                        aria-invalid={!!errors['ifBelowMin']}
+                                        aria-describedby={
+                                            errors['ifBelowMin'] ? 'error-ifBelowMin' : undefined
+                                        }
                                         disabled={isWhatsNew}
                                         className="w-full rounded-md border bg-background p-2"
                                         value={field.state.value}
@@ -308,6 +315,8 @@ export function DynamicBlockConfigPanel({
                         <DestinationSelect
                             value={field.state.value}
                             onValueChange={(value) => field.handleChange(value || undefined)}
+                            name={field.name}
+                            aria-label={t('admin-newsletter.dynamicBlock.destination')}
                             error={errors['params.destinationId']}
                         />
                         <Button
@@ -343,9 +352,13 @@ export function DynamicBlockConfigPanel({
                                         </label>
                                         <Input
                                             id={name}
+                                            name={name}
                                             type="number"
                                             value={field.state.value ?? ''}
                                             aria-invalid={!!errors[name]}
+                                            aria-describedby={
+                                                errors[name] ? `error-${name}` : undefined
+                                            }
                                             onChange={(event) =>
                                                 field.handleChange(event.target.valueAsNumber)
                                             }
@@ -366,18 +379,27 @@ export function DynamicBlockConfigPanel({
                                 <label className="flex items-center gap-2">
                                     <input
                                         type="checkbox"
+                                        name={field.name}
+                                        aria-invalid={!!errors.fillWithRepeats}
+                                        aria-describedby={
+                                            errors.fillWithRepeats
+                                                ? 'error-fillWithRepeats'
+                                                : undefined
+                                        }
                                         checked={field.state.value}
                                         onChange={(event) =>
                                             field.handleChange(event.target.checked)
                                         }
                                     />
                                     {t('admin-newsletter.dynamicBlock.fillWithRepeats')}
+                                    {error('fillWithRepeats')}
                                 </label>
                             )}
                         </form.Field>
                     )
                 }
             </form.Subscribe>
+            <SubmitNotice {...noticeProps} />
             <Button type="submit">{t('admin-newsletter.dynamicBlock.save')}</Button>
         </form>
     );

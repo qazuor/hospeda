@@ -9,15 +9,15 @@
  */
 
 import { adminCreatePartnerSchema, createPartnerSchema, LifecycleStatusEnum } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import * as React from 'react';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui-wrapped/Button';
 import { usePartnerTypeOptions } from '@/hooks/use-partner-types';
-import { isApiError } from '@/lib/errors';
+import { useTranslations } from '@/hooks/use-translations';
+import { isApiContractError, isApiError } from '@/lib/errors';
 import { hasFormChanges } from '@/lib/form-changes';
-import { fieldErrorsText } from '@/lib/forms';
+import { checkPayload, fieldErrorsText, SubmitNotice, useAppForm } from '@/lib/forms';
 import { PartnerClaimEmailField } from './PartnerClaimEmailField';
 
 // ---------------------------------------------------------------------------
@@ -113,23 +113,59 @@ interface FieldMetaLike {
 }
 
 /**
- * Field error copy, or `undefined` when the field has nothing to say yet.
- *
- * Gated on `isTouched` **or a submit having been attempted** — never on
- * `isTouched` alone. `form.handleSubmit()` runs every field validator and, when
- * one refuses, resolves normally WITHOUT invoking the submit handler: no throw,
- * no request, no rejection to catch. Gating the message on touch alone meant a
- * field the operator never opened could veto the save while displaying nothing
- * at all, which is exactly how H-161 stayed invisible through four save
- * attempts across three input methods.
+ * Field error copy from the field's own state, for an error that did not come
+ * through the save notice.
  *
  * @param meta - The field's `state.meta`.
- * @param submitAttempted - Whether the operator has pressed save at least once.
  * @returns The joined error copy, or `undefined` when there is nothing to show.
  */
-function fieldError(meta: FieldMetaLike, submitAttempted: boolean): string | undefined {
-    if (!meta.isTouched && !submitAttempted) return undefined;
+function fieldError(meta: FieldMetaLike): string | undefined {
+    if (!meta.isTouched) return undefined;
     return fieldErrorsText({ errors: meta.errors });
+}
+
+/** The attributes tying a control to its inline message. */
+function invalidProps({ id, error }: { readonly id: string; readonly error?: string }) {
+    return {
+        'aria-invalid': Boolean(error),
+        'aria-describedby': error ? `${id}-error` : undefined
+    };
+}
+
+/** Required-field checks with the form's own copy, then the request schema. */
+function partnerFormSchema({
+    withClaimEmail,
+    t
+}: {
+    readonly withClaimEmail: boolean;
+    readonly t: (key: string, params?: Record<string, unknown>) => string;
+}) {
+    const schema = withClaimEmail ? adminCreatePartnerSchema : createPartnerSchema;
+    return z
+        .custom<PartnerFormSubmitValues>()
+        .superRefine((value, ctx) => {
+            const required = [
+                ['name', value.name?.trim(), 'El nombre es requerido'],
+                ['slug', value.slug?.trim(), 'El slug es requerido'],
+                ['typeId', value.typeId, 'El tipo es requerido'],
+                ...(withClaimEmail
+                    ? [
+                          [
+                              'claimEmail',
+                              value.claimEmail?.trim(),
+                              'El correo para el aviso de reclamo es requerido'
+                          ]
+                      ]
+                    : [])
+            ] as const;
+            for (const [path, filled, message] of required) {
+                if (!filled) {
+                    ctx.addIssue({ code: 'custom', path: [path as string], message, input: value });
+                }
+            }
+            checkPayload({ schema, t })(value, ctx);
+        })
+        .pipe(schema as z.ZodType<PartnerFormSubmitValues, PartnerFormSubmitValues>);
 }
 
 function FieldWrapper({ label, htmlFor, required, error, children }: FieldWrapperProps) {
@@ -140,10 +176,24 @@ function FieldWrapper({ label, htmlFor, required, error, children }: FieldWrappe
                 className="block font-medium text-foreground text-sm"
             >
                 {label}
-                {required && <span className="ml-1 text-destructive">*</span>}
+                {required && (
+                    <span
+                        aria-hidden="true"
+                        className="ml-1 text-destructive"
+                    >
+                        *
+                    </span>
+                )}
             </label>
             {children}
-            {error && <p className="text-destructive text-xs">{error}</p>}
+            {error && (
+                <p
+                    id={`${htmlFor}-error`}
+                    className="text-destructive text-xs"
+                >
+                    {error}
+                </p>
+            )}
         </div>
     );
 }
@@ -155,8 +205,7 @@ function FieldWrapper({ label, htmlFor, required, error, children }: FieldWrappe
 /**
  * Partner create / edit form.
  *
- * Validates at submit via `createPartnerSchema.safeParse`.
- * Field-level errors are surfaced after a failed submit attempt.
+ * Validated at submit by `useAppForm`.
  *
  * @param props - {@link PartnerFormProps}
  */
@@ -168,14 +217,7 @@ export function PartnerForm({
     onCancel,
     onSubmit
 }: PartnerFormProps) {
-    const [globalError, setGlobalError] = React.useState<string | null>(null);
-    // Whether save has been pressed at least once — the gate that lets field
-    // errors surface for fields the operator never touched (see `fieldError`).
-    const [submitAttempted, setSubmitAttempted] = React.useState(false);
-    // Set by the submit handler itself, so the wrapper below can tell "the save
-    // ran" from "the save was vetoed". Nothing else distinguishes the two:
-    // `form.handleSubmit()` resolves the same way either way.
-    const submitHandlerRan = React.useRef(false);
+    const { t } = useTranslations();
     // HOS-1061: a 409 ALREADY_EXISTS rejection from `onSubmit` (e.g. a slug
     // already used by another partner) names its conflicting field here so
     // the field itself gets marked, on top of the `globalError` alert below.
@@ -201,73 +243,50 @@ export function PartnerForm({
         lifecycleState: initialData?.lifecycleState ?? LifecycleStatusEnum.ACTIVE,
         ...(withClaimEmail ? { claimEmail: '' } : {})
     };
-    const form = useForm({
+    const {
+        form,
+        formProps,
+        noticeProps,
+        errors,
+        isSubmitting: saving
+    } = useAppForm({
+        schema: partnerFormSchema({
+            withClaimEmail,
+            t: t as (key: string, params?: Record<string, unknown>) => string
+        }),
         defaultValues,
-        onSubmit: async ({ value }) => {
-            submitHandlerRan.current = true;
-            setGlobalError(null);
+        resetOnSuccess: false,
+        onSave: async (values) => {
             setConflictField(null);
-            const result = withClaimEmail
-                ? adminCreatePartnerSchema.safeParse(value)
-                : createPartnerSchema.safeParse(value);
-            if (!result.success) {
-                const firstIssue = result.error.issues[0];
-                setGlobalError(firstIssue?.message ?? 'Datos inválidos. Revisá el formulario.');
-                return;
+            await onSubmit(values);
+        },
+        // HOS-1061: a rejected save keeps its message, and a 409 also marks its field.
+        onSaveError: ({ error }) => {
+            if (isApiContractError(error)) return undefined;
+            if (isApiError(error) && error.status === 409) {
+                const field = extractConflictField(error.message);
+                if (field) setConflictField({ field, message: error.message });
             }
-
-            // HOS-1061: `onSubmit` (the caller's mutation) rejects on any API
-            // failure — including a 409 slug conflict, previously uncaught
-            // here. An uncaught rejection left the operator with no error, no
-            // marked field, and their stale input still on screen: the worst
-            // failure mode, because it reads exactly like a successful save.
-            try {
-                await onSubmit(result.data);
-            } catch (error) {
-                if (isApiError(error) && error.status === 409) {
-                    const field = extractConflictField(error.message);
-                    if (field) setConflictField({ field, message: error.message });
-                    setGlobalError(error.message);
-                    return;
-                }
-
-                const message =
-                    error instanceof Error
-                        ? error.message
-                        : 'No pudimos guardar los cambios. Intentá de nuevo.';
-                setGlobalError(message);
-            }
+            return error instanceof Error
+                ? error.message
+                : 'No pudimos guardar los cambios. Intentá de nuevo.';
         }
     });
+    const busy = isSubmitting || saving;
+
+    /** The message of one control: the server conflict, the notice, then its own state. */
+    const errorOf = (name: string, meta: FieldMetaLike) =>
+        (conflictField?.field === name ? conflictField.message : undefined) ??
+        errors[name] ??
+        fieldError(meta);
 
     const INPUT_CLASS =
         'w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
 
     return (
         <form
-            onSubmit={async (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setGlobalError(null);
-                setSubmitAttempted(true);
-                submitHandlerRan.current = false;
-
-                await form.handleSubmit();
-
-                // A field validator that refuses aborts the submit INSIDE
-                // `handleSubmit`, which then resolves normally — no throw, no
-                // rejected promise, no request. Without this line the operator
-                // presses save and gets absolutely nothing back: not a success,
-                // not a failure. That silence is H-161, and it is worse than a
-                // loud refusal because it reads as "saved".
-                if (!submitHandlerRan.current) {
-                    setGlobalError(
-                        'No pudimos guardar: revisá los campos marcados y volvé a intentar.'
-                    );
-                }
-            }}
+            {...formProps}
             aria-label="Formulario de partner"
-            noValidate
         >
             <UnsavedChangesGuard
                 isDirty={() => hasFormChanges({ form })}
@@ -284,25 +303,21 @@ export function PartnerForm({
                     </h3>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         {/* Name */}
-                        <form.Field
-                            name="name"
-                            validators={{
-                                onChange: ({ value }) =>
-                                    !value || value.trim().length < 1
-                                        ? 'El nombre es requerido'
-                                        : undefined
-                            }}
-                        >
+                        <form.Field name="name">
                             {(field) => (
                                 <FieldWrapper
                                     label="Nombre"
                                     htmlFor={field.name}
                                     required
-                                    error={fieldError(field.state.meta, submitAttempted)}
+                                    error={errorOf(field.name, field.state.meta)}
                                 >
                                     <input
                                         id={field.name}
                                         name={field.name}
+                                        {...invalidProps({
+                                            id: field.name,
+                                            error: errorOf(field.name, field.state.meta)
+                                        })}
                                         value={(field.state.value as string) ?? ''}
                                         onBlur={field.handleBlur}
                                         onChange={(e) => {
@@ -315,7 +330,7 @@ export function PartnerForm({
                                         }}
                                         placeholder="Ej: Municipalidad de Concepción"
                                         className={INPUT_CLASS}
-                                        disabled={isSubmitting}
+                                        disabled={busy}
                                         aria-required="true"
                                     />
                                 </FieldWrapper>
@@ -323,29 +338,21 @@ export function PartnerForm({
                         </form.Field>
 
                         {/* Slug */}
-                        <form.Field
-                            name="slug"
-                            validators={{
-                                onChange: ({ value }) =>
-                                    !value || value.trim().length < 1
-                                        ? 'El slug es requerido'
-                                        : undefined
-                            }}
-                        >
+                        <form.Field name="slug">
                             {(field) => (
                                 <FieldWrapper
                                     label="Slug"
                                     htmlFor={field.name}
                                     required
-                                    error={
-                                        conflictField?.field === 'slug'
-                                            ? conflictField.message
-                                            : fieldError(field.state.meta, submitAttempted)
-                                    }
+                                    error={errorOf(field.name, field.state.meta)}
                                 >
                                     <input
                                         id={field.name}
                                         name={field.name}
+                                        {...invalidProps({
+                                            id: field.name,
+                                            error: errorOf(field.name, field.state.meta)
+                                        })}
                                         value={(field.state.value as string) ?? ''}
                                         onBlur={field.handleBlur}
                                         onChange={(e) => {
@@ -359,7 +366,7 @@ export function PartnerForm({
                                         }}
                                         placeholder="ej: municipalidad-cdu"
                                         className={INPUT_CLASS}
-                                        disabled={isSubmitting}
+                                        disabled={busy}
                                         aria-required="true"
                                     />
                                 </FieldWrapper>
@@ -367,28 +374,26 @@ export function PartnerForm({
                         </form.Field>
 
                         {/* Type */}
-                        <form.Field
-                            name="typeId"
-                            validators={{
-                                onChange: ({ value }) =>
-                                    value ? undefined : 'El tipo es requerido'
-                            }}
-                        >
+                        <form.Field name="typeId">
                             {(field) => (
                                 <FieldWrapper
                                     label="Tipo"
                                     htmlFor={field.name}
                                     required
-                                    error={fieldError(field.state.meta, submitAttempted)}
+                                    error={errorOf(field.name, field.state.meta)}
                                 >
                                     <select
                                         id={field.name}
                                         name={field.name}
+                                        {...invalidProps({
+                                            id: field.name,
+                                            error: errorOf(field.name, field.state.meta)
+                                        })}
                                         value={(field.state.value as string) ?? ''}
                                         onBlur={field.handleBlur}
                                         onChange={(e) => field.handleChange(e.target.value)}
                                         className={INPUT_CLASS}
-                                        disabled={isSubmitting || typeOptions.isLoading}
+                                        disabled={busy || typeOptions.isLoading}
                                         aria-required="true"
                                         data-testid="partner-type-select"
                                     >
@@ -409,22 +414,14 @@ export function PartnerForm({
                         </form.Field>
                     </div>
                     {withClaimEmail && (
-                        <form.Field
-                            name="claimEmail"
-                            validators={{
-                                onChange: ({ value }) =>
-                                    !value || !value.trim()
-                                        ? 'El correo para el aviso de reclamo es requerido'
-                                        : undefined
-                            }}
-                        >
+                        <form.Field name="claimEmail">
                             {(field) => (
                                 <PartnerClaimEmailField
                                     value={field.state.value ?? ''}
                                     onBlur={field.handleBlur}
                                     onChange={field.handleChange}
-                                    error={fieldError(field.state.meta, submitAttempted)}
-                                    disabled={isSubmitting}
+                                    error={errorOf(field.name, field.state.meta)}
+                                    disabled={busy}
                                 />
                             )}
                         </form.Field>
@@ -446,18 +443,22 @@ export function PartnerForm({
                                 <FieldWrapper
                                     label="Logo URL"
                                     htmlFor={field.name}
-                                    error={fieldError(field.state.meta, submitAttempted)}
+                                    error={errorOf(field.name, field.state.meta)}
                                 >
                                     <input
                                         id={field.name}
                                         name={field.name}
+                                        {...invalidProps({
+                                            id: field.name,
+                                            error: errorOf(field.name, field.state.meta)
+                                        })}
                                         type="url"
                                         value={(field.state.value as string) ?? ''}
                                         onBlur={field.handleBlur}
                                         onChange={(e) => field.handleChange(e.target.value || null)}
                                         placeholder="https://ejemplo.com/logo.png"
                                         className={INPUT_CLASS}
-                                        disabled={isSubmitting}
+                                        disabled={busy}
                                     />
                                 </FieldWrapper>
                             )}
@@ -469,18 +470,22 @@ export function PartnerForm({
                                 <FieldWrapper
                                     label="Sitio web"
                                     htmlFor={field.name}
-                                    error={fieldError(field.state.meta, submitAttempted)}
+                                    error={errorOf(field.name, field.state.meta)}
                                 >
                                     <input
                                         id={field.name}
                                         name={field.name}
+                                        {...invalidProps({
+                                            id: field.name,
+                                            error: errorOf(field.name, field.state.meta)
+                                        })}
                                         type="url"
                                         value={(field.state.value as string) ?? ''}
                                         onBlur={field.handleBlur}
                                         onChange={(e) => field.handleChange(e.target.value || null)}
                                         placeholder="https://ejemplo.com"
                                         className={INPUT_CLASS}
-                                        disabled={isSubmitting}
+                                        disabled={busy}
                                     />
                                 </FieldWrapper>
                             )}
@@ -501,33 +506,29 @@ export function PartnerForm({
                             <FieldWrapper
                                 label="Descripción"
                                 htmlFor={field.name}
-                                error={fieldError(field.state.meta, submitAttempted)}
+                                error={errorOf(field.name, field.state.meta)}
                             >
                                 <textarea
                                     id={field.name}
                                     name={field.name}
+                                    {...invalidProps({
+                                        id: field.name,
+                                        error: errorOf(field.name, field.state.meta)
+                                    })}
                                     value={(field.state.value as string) ?? ''}
                                     onBlur={field.handleBlur}
                                     onChange={(e) => field.handleChange(e.target.value || null)}
                                     placeholder="Descripción del partner (opcional, máx. 5000 caracteres)"
                                     rows={4}
                                     className={INPUT_CLASS}
-                                    disabled={isSubmitting}
+                                    disabled={busy}
                                 />
                             </FieldWrapper>
                         )}
                     </form.Field>
                 </section>
 
-                {/* ---- Global error ---- */}
-                {globalError && (
-                    <p
-                        role="alert"
-                        className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-destructive text-sm"
-                    >
-                        {globalError}
-                    </p>
-                )}
+                <SubmitNotice {...noticeProps} />
 
                 {/* ---- Actions ---- */}
                 <div className="flex justify-end gap-3">
@@ -536,16 +537,16 @@ export function PartnerForm({
                             type="button"
                             variant="outline"
                             onClick={onCancel}
-                            disabled={isSubmitting}
+                            disabled={busy}
                         >
                             Cancelar
                         </Button>
                     )}
                     <Button
                         type="submit"
-                        disabled={isSubmitting}
+                        disabled={busy}
                     >
-                        {isSubmitting ? 'Guardando…' : submitLabel}
+                        {busy ? 'Guardando…' : submitLabel}
                     </Button>
                 </div>
             </div>

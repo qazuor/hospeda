@@ -3,8 +3,7 @@ import {
     INTEGRATION_ROTATION_MAX_GRACE_HOURS,
     RotateIntegrationClientCredentialInputSchema
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -18,8 +17,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
+import { checkPayload, refusalOr, SubmitNotice, useAppForm } from '@/lib/forms';
 import { adminLogger } from '@/utils/logger';
 import { type RotateKind, useRotateIntegrationCredential } from '../hooks/useIntegrations';
+import { FieldError } from './FieldError';
 import type { RevealedCredentials } from './SecretRevealDialog';
 
 /** Props of {@link RotateCredentialDialog}. */
@@ -34,7 +35,7 @@ export type RotateCredentialDialogProps = {
 
 /**
  * Asks the grace period (0..168 hours, default 24) and rotates the API key or
- * the signing secret. Validated with `schema.safeParse`, never `zodResolver`.
+ * the signing secret. Validated by `useAppForm`.
  */
 export function RotateCredentialDialog({
     clientId,
@@ -44,55 +45,55 @@ export function RotateCredentialDialog({
 }: RotateCredentialDialogProps) {
     const { t } = useTranslations();
     const mutation = useRotateIntegrationCredential();
-    const [error, setError] = useState<string | null>(null);
-
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, clearNotice, isSubmitting } = useAppForm({
+        schema: z
+            .object({ graceHours: z.string() })
+            .transform(({ graceHours }) => ({
+                graceHours: graceHours.trim() === '' ? Number.NaN : Number(graceHours)
+            }))
+            .superRefine(
+                checkPayload({
+                    schema: RotateIntegrationClientCredentialInputSchema,
+                    t: t as (key: string, params?: Record<string, unknown>) => string,
+                    message: t('admin-integrations.rotate.invalid')
+                })
+            )
+            .transform(
+                (body) => body as z.input<typeof RotateIntegrationClientCredentialInputSchema>
+            )
+            .pipe(RotateIntegrationClientCredentialInputSchema),
         defaultValues: { graceHours: String(INTEGRATION_ROTATION_DEFAULT_GRACE_HOURS) },
-        onSubmit: async ({ value }) => {
+        onSave: async ({ graceHours }) => {
             if (!kind) return;
-            setError(null);
-            const parsed = RotateIntegrationClientCredentialInputSchema.safeParse({
-                graceHours: value.graceHours.trim() === '' ? Number.NaN : Number(value.graceHours)
+            const reveal = await mutation.mutateAsync({ id: clientId, kind, graceHours });
+            onRevealed(
+                kind === 'key'
+                    ? { title: 'key', ...(reveal.apiKey ? { apiKey: reveal.apiKey } : {}) }
+                    : {
+                          title: 'secret',
+                          ...(reveal.signingSecret ? { signingSecret: reveal.signingSecret } : {})
+                      }
+            );
+            // Drop the mutation's own copy of the plaintext result.
+            mutation.reset();
+            form.reset();
+            onOpenChange(false);
+        },
+        onSaveError: ({ error }) => {
+            adminLogger.error('[RotateCredentialDialog] rotation failed', {
+                error: error instanceof Error ? error.message : 'unknown'
             });
-            if (!parsed.success) {
-                setError(t('admin-integrations.rotate.invalid'));
-                return;
-            }
-            try {
-                const reveal = await mutation.mutateAsync({
-                    id: clientId,
-                    kind,
-                    graceHours: parsed.data.graceHours
-                });
-                onRevealed(
-                    kind === 'key'
-                        ? { title: 'key', ...(reveal.apiKey ? { apiKey: reveal.apiKey } : {}) }
-                        : {
-                              title: 'secret',
-                              ...(reveal.signingSecret
-                                  ? { signingSecret: reveal.signingSecret }
-                                  : {})
-                          }
-                );
-                // Drop the mutation's own copy of the plaintext result.
-                mutation.reset();
-                form.reset();
-                onOpenChange(false);
-            } catch (rotationError) {
-                adminLogger.error('[RotateCredentialDialog] rotation failed', {
-                    error: rotationError instanceof Error ? rotationError.message : 'unknown'
-                });
-                setError(t('admin-integrations.common.actionError'));
-            }
+            return refusalOr({ error, t, fallback: t('admin-integrations.common.actionError') });
         }
     });
 
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open: kind !== null,
         isDirty: () => form.state.isDirty,
+        isPending: isSubmitting || mutation.isPending,
         onOpenChange: (open) => {
             if (!open) {
-                setError(null);
+                clearNotice();
                 form.reset();
             }
             onOpenChange(open);
@@ -118,12 +119,8 @@ export function RotateCredentialDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <form
-                    noValidate
+                    {...formProps}
                     className="space-y-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void form.handleSubmit();
-                    }}
                 >
                     <form.Field name="graceHours">
                         {(field) => (
@@ -134,6 +131,13 @@ export function RotateCredentialDialog({
                                 <Input
                                     id="integration-grace-hours"
                                     data-testid="integration-grace-hours"
+                                    name="graceHours"
+                                    aria-invalid={Boolean(errors.graceHours)}
+                                    aria-describedby={
+                                        errors.graceHours
+                                            ? 'integration-grace-hours-error'
+                                            : undefined
+                                    }
                                     type="number"
                                     inputMode="numeric"
                                     min={0}
@@ -144,17 +148,14 @@ export function RotateCredentialDialog({
                                 <p className="text-muted-foreground text-xs">
                                     {t('admin-integrations.rotate.graceHint')}
                                 </p>
+                                <FieldError
+                                    id="integration-grace-hours-error"
+                                    message={errors.graceHours}
+                                />
                             </div>
                         )}
                     </form.Field>
-                    {error ? (
-                        <p
-                            role="alert"
-                            className="text-destructive text-sm"
-                        >
-                            {error}
-                        </p>
-                    ) : null}
+                    <SubmitNotice {...noticeProps} />
                     <DialogFooter>
                         <Button
                             type="button"
@@ -166,7 +167,7 @@ export function RotateCredentialDialog({
                         <Button
                             type="submit"
                             data-testid="integration-rotate-confirm"
-                            disabled={mutation.isPending}
+                            disabled={isSubmitting || mutation.isPending}
                         >
                             {mutation.isPending
                                 ? t('admin-integrations.rotate.rotating')

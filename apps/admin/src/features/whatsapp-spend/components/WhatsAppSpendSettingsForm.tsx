@@ -3,14 +3,20 @@
  * category and recipients (HOS-3020).
  */
 import { WHATSAPP_PRICING_CATEGORIES, type WhatsAppSpendAlertSettings } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/hooks/use-translations';
-import { formValuesToSettings, settingsToFormValues } from '../form-values';
+import { FieldNotice, refusalOr, SubmitNotice, useAppForm } from '@/lib/forms';
+import {
+    formValuesToSettings,
+    type SpendSettingsFormValues,
+    settingsToFormValues
+} from '../form-values';
+import { inputToMicro } from '../format';
 
 export interface WhatsAppSpendSettingsFormProps {
     /** The stored setting, `null` when never saved. */
@@ -20,24 +26,38 @@ export interface WhatsAppSpendSettingsFormProps {
 
 export function WhatsAppSpendSettingsForm({ stored, onSave }: WhatsAppSpendSettingsFormProps) {
     const { t } = useTranslations();
-    const [result, setResult] = useState<
-        'saved' | 'failed' | 'thresholds' | 'prices' | 'recipients' | null
-    >(null);
-    const form = useForm({
+    const [saved, setSaved] = useState(false);
+    const { form, formProps, noticeProps, errors, clearNotice, isSubmitting } = useAppForm({
+        schema: z.custom<SpendSettingsFormValues>().transform((values, ctx) => {
+            const built = formValuesToSettings({ values, stored });
+            if (built.ok) return built.settings;
+            // The mapping names the price list, not the category: find the unreadable one.
+            const path =
+                built.field === 'prices'
+                    ? [
+                          'prices',
+                          WHATSAPP_PRICING_CATEGORIES.find((category) => {
+                              const text = values.prices[category]?.trim() ?? '';
+                              return text !== '' && inputToMicro(text) === null;
+                          }) ?? WHATSAPP_PRICING_CATEGORIES[0]
+                      ]
+                    : [built.field];
+            ctx.issues.push({
+                code: 'custom',
+                path,
+                input: values,
+                message: t(`admin-pages.whatsappSpend.form.result.${built.field}`)
+            });
+            return z.NEVER;
+        }),
         defaultValues: settingsToFormValues(stored),
-        onSubmit: async ({ value }) => {
-            const built = formValuesToSettings({ values: value, stored });
-            if (!built.ok) {
-                setResult(built.field);
-                return;
-            }
-            try {
-                await onSave(built.settings);
-                setResult('saved');
-            } catch {
-                setResult('failed');
-            }
-        }
+        resetOnSuccess: false,
+        onSave: async (settings) => {
+            await onSave(settings);
+            setSaved(true);
+        },
+        onSaveError: ({ error }) =>
+            refusalOr({ error, t, fallback: t('admin-pages.whatsappSpend.form.result.failed') })
     });
 
     const textField = ({
@@ -55,15 +75,24 @@ export function WhatsAppSpendSettingsForm({ stored, onSave }: WhatsAppSpendSetti
             {(field) => (
                 <div className="space-y-1">
                     <Label htmlFor={id}>{label}</Label>
-                    <Input
-                        id={id}
-                        value={field.state.value ?? ''}
-                        onBlur={field.handleBlur}
-                        onChange={(event) => {
-                            setResult(null);
-                            field.handleChange(event.target.value);
-                        }}
-                    />
+                    <FieldNotice
+                        name={name}
+                        errors={errors}
+                    >
+                        {(props) => (
+                            <Input
+                                {...props}
+                                id={id}
+                                value={field.state.value ?? ''}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => {
+                                    setSaved(false);
+                                    clearNotice();
+                                    field.handleChange(event.target.value);
+                                }}
+                            />
+                        )}
+                    </FieldNotice>
                     {help && <p className="text-muted-foreground text-xs">{help}</p>}
                 </div>
             )}
@@ -79,9 +108,10 @@ export function WhatsAppSpendSettingsForm({ stored, onSave }: WhatsAppSpendSetti
                 <form
                     className="space-y-4"
                     data-testid="whatsapp-spend-form"
+                    {...formProps}
                     onSubmit={(event) => {
-                        event.preventDefault();
-                        void form.handleSubmit();
+                        setSaved(false);
+                        void formProps.onSubmit(event);
                     }}
                 >
                     {textField({
@@ -115,15 +145,21 @@ export function WhatsAppSpendSettingsForm({ stored, onSave }: WhatsAppSpendSetti
                         label: t('admin-pages.whatsappSpend.form.recipients'),
                         help: t('admin-pages.whatsappSpend.form.recipientsHelp')
                     })}
-                    {result && (
+                    <SubmitNotice {...noticeProps} />
+                    {saved && (
                         <p
                             role="status"
-                            className={result === 'saved' ? 'text-sm' : 'text-destructive text-sm'}
+                            className="text-sm"
                         >
-                            {t(`admin-pages.whatsappSpend.form.result.${result}`)}
+                            {t('admin-pages.whatsappSpend.form.result.saved')}
                         </p>
                     )}
-                    <Button type="submit">{t('admin-pages.whatsappSpend.form.save')}</Button>
+                    <Button
+                        type="submit"
+                        disabled={isSubmitting}
+                    >
+                        {t('admin-pages.whatsappSpend.form.save')}
+                    </Button>
                 </form>
             </CardContent>
         </Card>

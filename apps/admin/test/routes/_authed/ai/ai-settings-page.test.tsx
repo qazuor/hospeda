@@ -144,8 +144,50 @@ describe('AI settings page (HOS-3018)', () => {
             const temp = (await screen.findAllByLabelText('Temperature'))[0] as HTMLInputElement;
             fireEvent.change(temp, { target: { value: '1' } });
             fireEvent.submit(temp.closest('form') as HTMLFormElement);
-            await waitFor(() => expect(addToast).toHaveBeenCalledTimes(1));
-            expect(addToast.mock.calls[0]?.[0]).toMatchObject({ variant: 'error' });
+            const alert = await screen.findByRole('alert');
+            expect(alert).toHaveTextContent('Chat (alojamientos): Proveedor principal');
+            expect(mutateAsync).not.toHaveBeenCalled();
+        },
+        HEAVY_PAGE_TIMEOUT_MS
+    );
+
+    it(
+        'keeps the draft and shows the reason when the server refuses',
+        async () => {
+            mutateAsync.mockRejectedValue(new Error('El modelo no existe'));
+            renderWithProviders(<Page />);
+            const temp = (await screen.findAllByLabelText('Temperature'))[0] as HTMLInputElement;
+            fireEvent.change(temp, { target: { value: '1' } });
+            fireEvent.submit(temp.closest('form') as HTMLFormElement);
+            expect(await screen.findByRole('alert')).toHaveTextContent('El modelo no existe');
+            expect(temp.value).toBe('1');
+        },
+        HEAVY_PAGE_TIMEOUT_MS
+    );
+
+    it(
+        'keeps unsaved changes when the settings are fetched again',
+        async () => {
+            const { rerender } = renderWithProviders(<Page />);
+            const temp = (await screen.findAllByLabelText('Temperature'))[0] as HTMLInputElement;
+            fireEvent.change(temp, { target: { value: '1' } });
+            state.settings = buildSettings();
+            rerender(<Page />);
+            expect(temp.value).toBe('1');
+        },
+        HEAVY_PAGE_TIMEOUT_MS
+    );
+
+    it(
+        'focuses the refused number and does not save',
+        async () => {
+            renderWithProviders(<Page />);
+            const temp = (await screen.findAllByLabelText('Temperature'))[0] as HTMLInputElement;
+            fireEvent.change(temp, { target: { value: '99' } });
+            fireEvent.submit(temp.closest('form') as HTMLFormElement);
+            expect(await screen.findByRole('alert')).toBeVisible();
+            await waitFor(() => expect(temp).toHaveFocus());
+            expect(temp).toHaveAttribute('aria-invalid', 'true');
             expect(mutateAsync).not.toHaveBeenCalled();
         },
         HEAVY_PAGE_TIMEOUT_MS

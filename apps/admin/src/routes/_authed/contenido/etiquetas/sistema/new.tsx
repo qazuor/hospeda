@@ -65,15 +65,6 @@ function SystemTagNewPage() {
                     </p>
                 </div>
 
-                {createMutation.isError && (
-                    <div
-                        className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-destructive text-sm"
-                        role="alert"
-                    >
-                        Error al crear la etiqueta. Por favor revisá los datos e intentá de nuevo.
-                    </div>
-                )}
-
                 <AdminTagForm
                     mode="create"
                     tagType="SYSTEM"

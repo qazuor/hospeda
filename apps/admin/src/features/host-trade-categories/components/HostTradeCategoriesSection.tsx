@@ -35,6 +35,7 @@ import {
 } from '@/hooks/use-host-trade-categories';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { refusalOr } from '@/lib/forms';
 import { resolveI18nText } from '@/utils/i18n-text';
 import { catalogKey } from '../lib/i18n-keys';
 import { CatalogDeleteDialog, type CatalogDeleteTarget } from './CatalogDeleteDialog';
@@ -145,33 +146,26 @@ export function HostTradeCategoriesSection() {
 
     const handleSubmit = async (payload: Record<string, unknown>) => {
         if (!dialog) return;
-        try {
-            if (dialog.mode === 'create') {
-                await createMutation.mutateAsync(payload as HostTradeCategoryCreateInput);
-            } else {
-                await updateMutation.mutateAsync({
-                    id: dialog.row.id,
-                    data: payload as HostTradeCategoryUpdateInput
-                });
-            }
-            addToast({
-                message: t(
-                    catalogKey({
-                        path:
-                            dialog.mode === 'create'
-                                ? 'categories.messages.created'
-                                : 'categories.messages.updated'
-                    })
-                ),
-                variant: 'success'
-            });
-            setDialog(null);
-        } catch {
-            addToast({
-                message: t(catalogKey({ path: 'categories.messages.saveError' })),
-                variant: 'error'
+        if (dialog.mode === 'create') {
+            await createMutation.mutateAsync(payload as HostTradeCategoryCreateInput);
+        } else {
+            await updateMutation.mutateAsync({
+                id: dialog.row.id,
+                data: payload as HostTradeCategoryUpdateInput
             });
         }
+        addToast({
+            message: t(
+                catalogKey({
+                    path:
+                        dialog.mode === 'create'
+                            ? 'categories.messages.created'
+                            : 'categories.messages.updated'
+                })
+            ),
+            variant: 'success'
+        });
+        setDialog(null);
     };
 
     const handleDelete = async () => {
@@ -404,6 +398,13 @@ export function HostTradeCategoriesSection() {
                     groups={groups}
                     isPending={createMutation.isPending || updateMutation.isPending}
                     onSubmit={handleSubmit}
+                    onSaveError={({ error }) =>
+                        refusalOr({
+                            error,
+                            t,
+                            fallback: t(catalogKey({ path: 'categories.messages.saveError' }))
+                        })
+                    }
                     onOpenChange={(open) => {
                         if (!open) setDialog(null);
                     }}

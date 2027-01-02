@@ -1,6 +1,6 @@
 import type { TagCreateInput } from '@repo/schemas';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -10,6 +10,7 @@ import {
     DialogTitle,
     DialogTrigger
 } from '@/components/ui/dialog';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useCreateOwnTag } from '@/hooks/use-own-tags';
 import { OwnTagForm } from './OwnTagForm';
 
@@ -41,6 +42,13 @@ export function CreateOwnTagDialog({
 }: CreateOwnTagDialogProps) {
     const [open, setOpen] = useState(false);
     const { mutateAsync, isPending } = useCreateOwnTag();
+    const dirtyRef = useRef<(() => boolean) | null>(null);
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => dirtyRef.current?.() ?? false,
+        isPending,
+        onOpenChange: setOpen
+    });
 
     async function handleSubmit(values: Omit<TagCreateInput, 'type' | 'ownerId'>) {
         await mutateAsync(values);
@@ -64,7 +72,7 @@ export function CreateOwnTagDialog({
     return (
         <Dialog
             open={open}
-            onOpenChange={setOpen}
+            onOpenChange={handleOpenChange}
         >
             <DialogTrigger asChild>{trigger}</DialogTrigger>
             <DialogContent
@@ -81,8 +89,10 @@ export function CreateOwnTagDialog({
                     mode="create"
                     onSubmit={handleSubmit}
                     isSubmitting={isPending}
+                    dirtyRef={dirtyRef}
                 />
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }
