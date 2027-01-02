@@ -7,8 +7,9 @@
  * shapes, API helpers, and named export hooks.
  */
 
-import type { AccommodationReviewReply, AccommodationReviewReplyAdminItem } from '@repo/schemas';
+import type { AccommodationReviewReplyAdminItem } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
 import { fetchApi } from '@/lib/api/client';
 
 import type { ModerationDecision, ModerationStateFilter } from './use-host-trade-moderation';
@@ -79,20 +80,24 @@ async function fetchReplies(
     return result.data.data;
 }
 
+/** Only proves that the verdict was answered: the lists read the reply again. */
+const moderatedReplySchema = z.object({ id: z.string() });
+
 async function moderateReplyRequest(
     input: ModerateAccommodationReviewReplyInput
-): Promise<AccommodationReviewReply> {
+): Promise<z.infer<typeof moderatedReplySchema>> {
     const body: Record<string, unknown> = { decision: input.decision };
     if (input.reason !== undefined && input.reason !== '') {
         body.reason = input.reason;
     }
 
-    const result = await fetchApi<{ data: AccommodationReviewReply }>({
+    const result = await fetchApi({
         path: `/api/v1/admin/accommodations/reviews/replies/${input.id}/moderate`,
         method: 'POST',
-        body
+        body,
+        schema: moderatedReplySchema
     });
-    return result.data.data;
+    return result.data;
 }
 
 /**

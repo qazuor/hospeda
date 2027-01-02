@@ -82,7 +82,8 @@ describe('reviews tab of an accommodation', () => {
             expect(fetchApi).toHaveBeenCalledWith({
                 path: '/api/v1/admin/accommodations/reviews/replies/reply-1/moderate',
                 method: 'POST',
-                body: { decision: 'APPROVED' }
+                body: { decision: 'APPROVED' },
+                schema: expect.anything()
             })
         );
     });

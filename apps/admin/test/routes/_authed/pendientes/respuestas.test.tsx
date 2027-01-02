@@ -242,12 +242,14 @@ describe('pending owner replies', () => {
         expect(mocks.request).toHaveBeenNthCalledWith(2, {
             path: '/api/v1/admin/accommodations/reviews/replies/1/moderate',
             method: 'POST',
-            body: { decision: 'APPROVED' }
+            body: { decision: 'APPROVED' },
+            schema: expect.anything()
         });
         expect(mocks.request).toHaveBeenNthCalledWith(4, {
             path: '/api/v1/admin/accommodations/reviews/replies/2/moderate',
             method: 'POST',
-            body: { decision: 'REJECTED', reason: 'Contiene insultos' }
+            body: { decision: 'REJECTED', reason: 'Contiene insultos' },
+            schema: expect.anything()
         });
     });
 });

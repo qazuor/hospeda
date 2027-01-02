@@ -60,12 +60,17 @@ export function ConfirmActButton({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>{title}</AlertDialogTitle>
-                    <AlertDialogDescription>{description}</AlertDialogDescription>
+                    <AlertDialogDescription>
+                        <span className="block pb-2 text-foreground">
+                            <EntityRefText entity={subject} />
+                        </span>
+                        {description}
+                    </AlertDialogDescription>
                 </AlertDialogHeader>
-                <EntityRefText entity={subject} />
                 <AlertDialogFooter>
                     <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
                     <AlertDialogAction
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         disabled={isPending}
                         onClick={onConfirm}
                         data-testid={`${testId}-act`}

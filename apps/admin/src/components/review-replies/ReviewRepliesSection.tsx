@@ -15,6 +15,7 @@ import type {
 } from '@/hooks/use-accommodation-review-reply-moderation';
 import { useModerationReason } from '@/hooks/use-moderation-reason';
 import { useTranslations } from '@/hooks/use-translations';
+import { translateRefusalReason } from '@/lib/errors';
 
 const PAGE_SIZE = 20;
 
@@ -78,6 +79,7 @@ interface ReviewRepliesSectionProps<TRow extends ReplyRow> {
         readonly error: unknown;
     };
     readonly moderate: {
+        readonly error?: unknown;
         readonly isError: boolean;
         readonly mutate: (
             input: ModerateAccommodationReviewReplyInput,
@@ -174,7 +176,11 @@ export function ReviewRepliesSection<TRow extends ReplyRow>({
                     className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm"
                     role="alert"
                 >
-                    {t('moderateError')}
+                    {translateRefusalReason({
+                        error: moderate.error,
+                        t: translate,
+                        fallback: t('moderateError')
+                    })}
                 </p>
             ) : null}
 

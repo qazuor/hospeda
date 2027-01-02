@@ -22,7 +22,7 @@ import {
 import { useToast } from '@/components/ui/ToastProvider';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
-import { isApiError } from '@/lib/errors';
+import { isApiError, translateRefusalReason } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 import { formatCancellationDate } from '../cancellation-format';
 import {
@@ -154,11 +154,12 @@ function CancellationBody({ subscriptionId }: SubscriptionCancellationScreenProp
                 return;
             }
             addToast({
-                title: t('admin-billing.subscriptionCancellation.loadError'),
-                message:
-                    error instanceof Error
-                        ? error.message
-                        : t('admin-billing.subscriptionCancellation.loadError'),
+                title: t('admin-billing.subscriptionCancellation.title'),
+                message: translateRefusalReason({
+                    error,
+                    t,
+                    fallback: t('common.apiError.GENERIC')
+                }),
                 variant: 'error'
             });
         }

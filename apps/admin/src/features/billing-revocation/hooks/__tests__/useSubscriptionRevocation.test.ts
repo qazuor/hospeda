@@ -118,7 +118,7 @@ describe('HOS-1678 revocation hooks', () => {
 
     it('the act POSTs { expectedPaymentId, note } with the trimmed note', async () => {
         // Arrange
-        mockedFetchApi.mockResolvedValue({ data: { success: true, data: RESULT }, status: 200 });
+        mockedFetchApi.mockResolvedValue({ data: RESULT, status: 200 });
         const { result } = renderHook(() => useRevokeSubscriptionMutation(), {
             wrapper: createWrapper(createClient())
         });
@@ -135,14 +135,15 @@ describe('HOS-1678 revocation hooks', () => {
         expect(mockedFetchApi).toHaveBeenCalledWith({
             path: PATH,
             method: 'POST',
-            body: { expectedPaymentId: PAYMENT_ID, note: 'lo pidió por correo' }
+            body: { expectedPaymentId: PAYMENT_ID, note: 'lo pidió por correo' },
+            schema: expect.anything()
         });
         expect(outcome).toEqual(RESULT);
     });
 
     it('the act POSTs only { expectedPaymentId } without a note', async () => {
         // Arrange
-        mockedFetchApi.mockResolvedValue({ data: { success: true, data: RESULT }, status: 200 });
+        mockedFetchApi.mockResolvedValue({ data: RESULT, status: 200 });
         const { result } = renderHook(() => useRevokeSubscriptionMutation(), {
             wrapper: createWrapper(createClient())
         });
@@ -157,13 +158,14 @@ describe('HOS-1678 revocation hooks', () => {
         expect(mockedFetchApi).toHaveBeenCalledWith({
             path: PATH,
             method: 'POST',
-            body: { expectedPaymentId: PAYMENT_ID }
+            body: { expectedPaymentId: PAYMENT_ID },
+            schema: expect.anything()
         });
     });
 
     it('the act does not send a note made only of whitespace', async () => {
         // Arrange
-        mockedFetchApi.mockResolvedValue({ data: { success: true, data: RESULT }, status: 200 });
+        mockedFetchApi.mockResolvedValue({ data: RESULT, status: 200 });
         const { result } = renderHook(() => useRevokeSubscriptionMutation(), {
             wrapper: createWrapper(createClient())
         });
@@ -183,7 +185,7 @@ describe('HOS-1678 revocation hooks', () => {
 
     it('the act invalidates the preview of that subscription after succeeding', async () => {
         // Arrange
-        mockedFetchApi.mockResolvedValue({ data: { success: true, data: RESULT }, status: 200 });
+        mockedFetchApi.mockResolvedValue({ data: RESULT, status: 200 });
         const queryClient = createClient();
         const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
         const { result } = renderHook(() => useRevokeSubscriptionMutation(), {

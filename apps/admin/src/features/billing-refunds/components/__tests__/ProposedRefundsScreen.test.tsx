@@ -54,7 +54,7 @@ vi.mock('../../hooks/useStuckRefundReview', () => ({
     useStuckRefundReview: () => ({
         refund: null,
         isReading: false,
-        failure: null,
+        error: null,
         open: vi.fn(),
         close: vi.fn()
     })
