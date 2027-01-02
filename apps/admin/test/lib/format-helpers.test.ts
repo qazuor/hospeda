@@ -34,8 +34,9 @@ describe('HOS-4620 los instantes usan reloj de 24 horas', () => {
         formatDateWithSeconds,
         formatLongDate
     ])('%o never writes "p. m.", which doubles a sentence full stop', (format) => {
-        const text = format({ date: '2027-03-05T20:30:00Z', locale: 'es-AR' });
-        expect(text).toContain('17:30');
+        // 20:30 wherever the test runs: the helpers print the local time.
+        const text = format({ date: new Date(2027, 2, 5, 20, 30), locale: 'es-AR' });
+        expect(text).toContain('20:30');
         expect(text).not.toMatch(/[ap]\.\s*m\./);
     });
 });

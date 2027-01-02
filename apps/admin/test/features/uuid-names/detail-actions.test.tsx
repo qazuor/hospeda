@@ -5,7 +5,7 @@
  */
 import { render, screen } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const page = vi.hoisted(() => ({ entity: undefined as Record<string, unknown> | undefined }));
@@ -113,6 +113,9 @@ async function renderRoute(load: () => Promise<{ Route: unknown }>) {
 }
 
 describe.each(routes)('$kind detail actions', ({ load, named, shown, unnamed }) => {
+    // Importing a whole page can take longer than a test is given on a busy CI machine.
+    beforeAll(load, 60_000);
+
     it('name the record', async () => {
         page.entity = { ...named };
         await renderRoute(load);
