@@ -139,6 +139,7 @@ describe('TEST:B13b:3 AC:B13b:3 the action 20 editor routes', () => {
             versions: [
                 {
                     id: first.version.id,
+                    createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
                     addonId: first.addon.id,
                     validity: 'FIXED_DAYS',
                     validityDays: 30,
@@ -149,6 +150,7 @@ describe('TEST:B13b:3 AC:B13b:3 the action 20 editor routes', () => {
                 },
                 {
                     id: secondId,
+                    createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
                     addonId: first.addon.id,
                     validity: 'FIXED_DAYS',
                     validityDays: 60,
