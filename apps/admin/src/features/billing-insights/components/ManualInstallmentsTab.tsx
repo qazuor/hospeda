@@ -14,7 +14,7 @@ import {
     useManualCharges
 } from '../hooks/useCharges';
 import { chargeStates } from './charges-columns';
-import { InsightCustomer, insightLabel } from './InsightCustomer';
+import { customerLabel, InsightCustomer } from './InsightCustomer';
 import { useInsightFormatting } from './insight-format';
 
 const stateLabels = {
@@ -81,8 +81,7 @@ export function ManualInstallmentsTab({
                 >
                     {rows.map((row) => {
                         const label =
-                            insightLabel(row.customer?.displayName ?? null) ??
-                            insightLabel(row.customer?.email ?? null) ??
+                            (row.customer && customerLabel({ customer: row.customer, t })) ??
                             noData;
                         const open =
                             row.state === 'MANUAL_AWAITING' || row.state === 'MANUAL_UNPAID';

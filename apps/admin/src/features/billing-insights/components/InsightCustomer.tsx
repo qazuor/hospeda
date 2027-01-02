@@ -11,6 +11,34 @@ export function insightLabel(value: string | null) {
     return value?.trim() && !uuid.test(value) ? value.trim() : null;
 }
 
+/** What the billing reads say about a customer; not all of them say if it was deleted. */
+interface CustomerFacts {
+    readonly displayName: string | null;
+    readonly email: string | null;
+    readonly deleted?: boolean;
+}
+
+/** The stored data of a closed account are placeholders, not a name. */
+function readCustomer({ displayName, email, deleted = false }: CustomerFacts) {
+    if (isPseudonymizedEmail({ email })) return { name: null, deleted: true };
+    return { name: insightLabel(displayName) ?? insightLabel(email), deleted };
+}
+
+/** The customer in words, saying when the account was deleted, or `null` when nothing is known. */
+export function customerLabel({
+    customer,
+    t
+}: {
+    readonly customer: CustomerFacts;
+    readonly t: ReturnType<typeof useTranslations>['t'];
+}) {
+    const { name, deleted } = readCustomer(customer);
+    if (!deleted) return name;
+    return name
+        ? t('admin-common.entityRef.types.user.deleted', { name })
+        : t('admin-common.entityRef.types.user.deletedUnnamed');
+}
+
 /** Uses the customer identity as the label, and opens the requested entity. */
 export function InsightCustomer({
     customer,
@@ -24,25 +52,17 @@ export function InsightCustomer({
     readonly stale: boolean;
 }) {
     const { t } = useTranslations();
-    // The stored data of a closed account are placeholders, not a name.
-    const closed = isPseudonymizedEmail({ email: customer.email });
-    const deleted = customer.deleted || closed;
-    const known = closed
-        ? null
-        : (insightLabel(customer.displayName) ?? insightLabel(customer.email));
-    const nameOf = () => {
-        if (!deleted) return known ?? t('admin-billing.insights.noData');
-        if (!subscriptionId) return known;
-        return known
-            ? t('admin-common.entityRef.types.user.deleted', { name: known })
-            : t('admin-common.entityRef.types.user.deletedUnnamed');
-    };
+    const { name, deleted } = readCustomer(customer);
     const entity: EntityRefValue = {
         type: subscriptionId ? 'subscription' : 'user',
         id: subscriptionId ?? customer.id,
         // A deleted account does not delete its subscription: the link stays and the name says it.
         status: deleted && !subscriptionId ? 'deleted' : 'ok',
-        name: nameOf(),
+        // Without a subscription the reference itself says the account was deleted.
+        name:
+            deleted && !subscriptionId
+                ? name
+                : (customerLabel({ customer, t }) ?? t('admin-billing.insights.noData')),
         context: []
     };
     return stale ? <EntityRefText entity={entity} /> : <EntityRef entity={entity} />;

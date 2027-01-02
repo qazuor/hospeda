@@ -9,7 +9,8 @@ it.each([
     'host_trade_category',
     'manual',
     'partner_type',
-    'plan_catalog'
+    'plan_catalog',
+    'platform_settings'
 ])('names %s', (type) => {
     expect(es.entityType).toHaveProperty(type);
 });

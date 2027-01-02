@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { EntityRef, EntityRefText } from '@/components/entity-ref/EntityRef';
 import { useTranslations } from '@/hooks/use-translations';
 import type { ChargeRow } from '../hooks/useCharges';
+import { customerLabel } from './InsightCustomer';
 import { useInsightFormatting } from './insight-format';
 
 /** Exhaustive labels for the charge states accepted on the wire. */
@@ -93,7 +94,7 @@ export function ChargeCells({ row, stale }: { readonly row: ChargeRow; readonly 
             type: row.subscriptionId ? 'subscription' : 'user',
             id: row.subscriptionId ?? row.customer.id,
             status: 'ok',
-            name: visibleText(row.customer.displayName) ?? visibleText(row.customer.email),
+            name: customerLabel({ customer: row.customer, t }),
             context: []
         }) ||
         undefined;

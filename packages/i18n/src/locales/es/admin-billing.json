@@ -381,6 +381,7 @@
             "missingPrice": "Un plan a la venta necesita al menos un ciclo, con su precio.",
             "emptyRequiredNumber": "Los valores numéricos requeridos no pueden estar vacíos.",
             "rejected": "La API rechazó la publicación: {message}",
+            "slugOrRoleTaken": "Ya existe un plan con ese identificador o con ese rol en esta vertical. Cambiá uno de los dos.",
             "slugTaken": "Ya existe un plan con ese identificador. Elegí otro.",
             "forbidden": "Sólo SUPER_ADMIN puede publicar versiones de plan.",
             "generic": "No se pudo completar la acción. Probá de nuevo."

@@ -84,15 +84,18 @@ export function CreatePlanDialog({
             onCreated();
             onOpenChange(false);
         },
-        onSaveError: ({ error }) => {
+        onSaveError: ({ error }): string => {
             if (isApiError(error) && error.status === 403) return tr(`${root}errors.forbidden`);
             return translateRefusalReason({
                 error: error,
                 t,
                 fallback: tr(
-                    isApiError(error) && error.status === 409
-                        ? `${root}errors.slugTaken`
-                        : `${root}errors.generic`
+                    !isApiError(error) || error.status !== 409
+                        ? `${root}errors.generic`
+                        : // A vertical has one plan per role, and the API does not say which one clashed.
+                          form.state.values.role
+                          ? `${root}errors.slugOrRoleTaken`
+                          : `${root}errors.slugTaken`
                 )
             });
         }
