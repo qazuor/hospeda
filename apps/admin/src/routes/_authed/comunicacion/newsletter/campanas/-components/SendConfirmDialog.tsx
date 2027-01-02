@@ -35,6 +35,7 @@ import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { describeError } from '@/lib/errors';
+import { isApiError } from '@/lib/errors/api-error';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -168,7 +169,7 @@ export function SendConfirmDialog({ open, onOpenChange, campaign }: SendConfirmD
             }
             // 409 conflict — campaign no longer in draft
             setInlineError(
-                err instanceof Error && err.message.includes('409')
+                isApiError(err) && err.status === 409
                     ? t('admin-newsletter.campaigns.sendNoLongerSendable')
                     : describeError({
                           error: err,

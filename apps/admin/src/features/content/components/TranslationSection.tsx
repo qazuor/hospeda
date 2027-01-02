@@ -104,7 +104,7 @@ export function TranslationSection({ entityType, entityId, entity }: Translation
                     message: describeError({
                         error,
                         t,
-                        fallback: t('admin-common.aiTranslate.error.default')
+                        fallback: t('common.apiError.GENERIC')
                     }),
                     variant: 'error'
                 });
@@ -134,7 +134,7 @@ export function TranslationSection({ entityType, entityId, entity }: Translation
                     message: describeError({
                         error,
                         t,
-                        fallback: t('admin-common.aiTranslate.error.default')
+                        fallback: t('common.apiError.GENERIC')
                     }),
                     variant: 'error'
                 });

@@ -100,7 +100,11 @@ export function RestoreRowButton({
             const title = t('admin-entities.messages.error.restore', { entity: entityLabel });
             addToast({
                 title,
-                message: describeError({ error, t, fallback: title }),
+                message: describeError({
+                    error,
+                    t,
+                    fallback: t('common.apiError.GENERIC')
+                }),
                 variant: 'error'
             });
         }

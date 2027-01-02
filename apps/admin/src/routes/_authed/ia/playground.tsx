@@ -42,7 +42,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAiAccess } from '@/lib/ai-access';
-import { describeError } from '@/lib/errors';
+import { ApiError, describeError } from '@/lib/errors';
 import { AccommodationCombobox } from './-components/AccommodationCombobox';
 import { AdvancedSettingsPanel } from './-components/AdvancedSettingsPanel';
 import { MessagesArea } from './-components/MessagesArea';
@@ -264,10 +264,19 @@ function AiPlaygroundPage() {
                             ...prev,
                             {
                                 role: 'error',
+                                // Quota and moderation refusals travel inside a 200 stream:
+                                // the code is the reason, and none of them is a failure of ours.
                                 content: describeError({
-                                    error: new Error(event.message),
+                                    error: new ApiError(event.message, {
+                                        status: 200,
+                                        body: {
+                                            success: false,
+                                            error: { code: event.code, reason: event.code }
+                                        }
+                                    }),
                                     t,
-                                    fallback: `No se pudo generar la respuesta (${event.code}).`
+                                    fallback: 'No se pudo generar la respuesta.',
+                                    report: false
                                 }),
                                 timestamp: Date.now()
                             }

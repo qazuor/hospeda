@@ -103,7 +103,7 @@ export function DeleteRowButton({
                 message: describeError({
                     error,
                     t,
-                    fallback: t('admin-entities.messages.error.delete', { entity: entityLabel })
+                    fallback: t('common.apiError.GENERIC')
                 }),
                 variant: 'error'
             });

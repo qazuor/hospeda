@@ -19,6 +19,7 @@
 
 import type { AiSearchChatFiltersEvent } from '@repo/schemas';
 import { adminFetch } from '@/lib/api/admin-fetch';
+import { ApiError } from '@/lib/errors/api-error';
 
 function getApiBaseUrl(): string {
     const url = (import.meta.env as Record<string, string | undefined>).VITE_API_URL;
@@ -117,18 +118,14 @@ export async function streamChat(params: {
         });
 
         if (!response.ok || !response.body) {
-            const errBody = await response.json().catch(() => ({}));
+            const errBody: unknown = await response.json().catch(() => null);
+            const message = (errBody as { error?: { message?: unknown } } | null)?.error?.message;
             params.onEvent({
                 type: 'stream_error',
-                error: new Error(
-                    (errBody as Record<string, unknown>)?.error
-                        ? ((
-                              (errBody as Record<string, Record<string, unknown>>).error as Record<
-                                  string,
-                                  unknown
-                              >
-                          ).message as string)
-                        : `HTTP ${response.status}`
+                // The status and body let the screen say what happened; a 4xx is not reported.
+                error: new ApiError(
+                    typeof message === 'string' ? message : `HTTP ${response.status}`,
+                    { status: response.status, body: errBody }
                 )
             });
             return;

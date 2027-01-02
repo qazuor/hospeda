@@ -136,3 +136,29 @@ it('does not save an edit that changes nothing', async () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No hay cambios para guardar.');
     expect(adminFetch).not.toHaveBeenCalled();
 });
+
+it('says a refusal about a field that has no slot of its own', async () => {
+    vi.mocked(adminFetch).mockResolvedValueOnce(
+        Response.json(
+            {
+                success: false,
+                error: {
+                    code: 'VALIDATION_ERROR',
+                    messageKey: 'zodError.common.required',
+                    details: [
+                        {
+                            field: 'enabledForRoles',
+                            messageKey: 'zodError.common.required',
+                            code: 'INVALID_TYPE'
+                        }
+                    ]
+                }
+            },
+            { status: 400 }
+        )
+    );
+    show(flag);
+    change('Descripción', 'Nueva descripción');
+    save();
+    expect(await screen.findByTestId('form-error-summary')).toBeInTheDocument();
+});

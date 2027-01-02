@@ -18,6 +18,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../../../src/lib/errors/api-error';
 import type { SseEvent } from '../../../../src/routes/_authed/ia/-components/stream-chat';
 import { streamChat } from '../../../../src/routes/_authed/ia/-components/stream-chat';
 
@@ -195,6 +196,20 @@ describe('streamChat (playground SSE routing)', () => {
             expect(url).toBe('http://localhost:3001/api/v1/protected/ai/chat');
             const sentBody = JSON.parse(init.body as string) as Record<string, unknown>;
             expect(sentBody.accommodationId).toBeUndefined();
+        });
+    });
+
+    it('keeps the status of a refused request, so the screen can say what happened', async () => {
+        const body = { success: false, error: { code: 'RATE_LIMITED', message: 'Slow down' } };
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(body, { status: 429 })));
+        const events: SseEvent[] = [];
+
+        await streamChat({ feature: 'support', message: 'hola', onEvent: (e) => events.push(e) });
+
+        expect(events).toEqual([{ type: 'stream_error', error: expect.any(ApiError) }]);
+        expect((events[0] as Extract<SseEvent, { type: 'stream_error' }>).error).toMatchObject({
+            status: 429,
+            body
         });
     });
 });

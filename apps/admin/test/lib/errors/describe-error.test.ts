@@ -46,12 +46,29 @@ describe('describeError (HOS-4596)', () => {
     });
 
     it.each([
-        ['English text with an id', refusal({ message: 'Destination with id x not found.' })],
-        [
-            'Spanish text with a UUID',
-            refusal({ message: 'No existe la ficha 10000000-0000-4000-8000-000000000001' })
-        ],
-        ['a serialized payload', refusal({ message: '[{"message":"El aviso no puede"}]' })],
+        [403, 'No tenés permiso para hacer esto.'],
+        [404, 'No encontramos lo que buscabas. Puede que lo hayan borrado.'],
+        [409, 'Otra persona cambió esto o ya existe. Recargá y probá de nuevo.'],
+        [413, 'Lo que mandaste es demasiado grande. Probá con algo más chico.'],
+        [429, 'Hiciste muchas acciones seguidas. Esperá un momento.']
+    ])('says what a %s means when the API gives no reason', (status, text) => {
+        expect(show(new ApiError('Cannot do that', { status }))).toBe(text);
+    });
+
+    it.each([
+        ['a slug in an English message', 'Slug maria-del-carmen is taken'],
+        ['a quoted name in an English message', 'Partner "Casa de la Costa" is taken']
+    ])('does not take %s for Spanish', (_name, message) => {
+        expect(show(new Error(message))).toBe(FALLBACK);
+    });
+
+    it('does not report a refusal the caller says is not a failure', () => {
+        describeError({ error: new Error('Quota'), t, fallback: FALLBACK, report: false });
+
+        expect(reportError).not.toHaveBeenCalled();
+    });
+
+    it.each([
         ['a server error', new ApiError('Algo de la base', { status: 500 })],
         ['a browser failure', new TypeError('Failed to fetch')],
         ['a value that is not an error', 'la base no responde']

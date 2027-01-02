@@ -30,6 +30,24 @@ const USER_FIELDS = ['forceOnUserIds', 'forceOffUserIds'] as const;
 const sameMembers = (a: readonly string[], b: readonly string[]) =>
     a.length === b.length && a.every((value) => b.includes(value));
 
+/** The fields whose error is written next to their control. */
+const FIELDS_WITH_SLOT: readonly string[] = [
+    'key',
+    'description',
+    'reason',
+    'forceOnUserIds',
+    'forceOffUserIds',
+    '_form'
+];
+
+/** What is left for the submit notice, so no error of the API goes unseen. */
+function errorsWithoutSlot(
+    errors: Readonly<Record<string, string>> | undefined
+): Readonly<Record<string, string>> | undefined {
+    const left = Object.entries(errors ?? {}).filter(([name]) => !FIELDS_WITH_SLOT.includes(name));
+    return left.length > 0 ? Object.fromEntries(left) : undefined;
+}
+
 /** Creates a flag or edits its configuration without touching the emergency cut. */
 export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) {
     const { t } = useTranslations();
@@ -324,10 +342,10 @@ export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) 
                     )}
                 </fieldset>
                 {fieldError('_form')}
-                {/* Field errors are shown next to their controls: only the save failure here. */}
+                {/* The save failure, and any error of a field that has no slot of its own. */}
                 <SubmitNotice
                     {...noticeProps}
-                    errors={undefined}
+                    errors={errorsWithoutSlot(noticeProps.errors)}
                 />
                 <div className="flex gap-3">
                     <Button
