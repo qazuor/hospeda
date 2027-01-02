@@ -86,7 +86,7 @@
         "@biomejs/biome": "2.5.2",
         "@phosphor-icons/react": "^2.1.10",
         "@playwright/test": "^1.66.1",
-        "@sentry/vite-plugin": "^5.4.0",
+        "@sentry/vite-plugin": "^11.29.0",
         "@tanstack/react-query-devtools": "5.108.9",
         "@tanstack/react-router-devtools": "1.167.7",
         "@testing-library/dom": "10.4.2",
