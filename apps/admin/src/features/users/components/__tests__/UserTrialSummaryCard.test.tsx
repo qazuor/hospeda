@@ -343,17 +343,29 @@ describe('HOS-2966 AC-10 "Dar días" on the trial card', () => {
 
     it.each([
         {
+            field: 'Días',
             days: '0',
             reason: 'bonus',
             message: 'Los días tienen que ser un número entero entre 1 y 365.'
         },
         {
+            field: 'Días',
             days: '366',
             reason: 'bonus',
             message: 'Los días tienen que ser un número entero entre 1 y 365.'
         },
-        { days: '10', reason: '   ', message: 'Escribí el motivo (hasta 1000 caracteres).' }
-    ])('does not call the API for days=$days reason=$reason', async ({ days, reason, message }) => {
+        {
+            field: 'Motivo',
+            days: '10',
+            reason: '   ',
+            message: 'Escribí el motivo (hasta 1000 caracteres).'
+        }
+    ])('does not call the API for days=$days reason=$reason', async ({
+        field,
+        days,
+        reason,
+        message
+    }) => {
         permissionMock.mockReturnValue(extendAndInspect);
         rows = makeRows({ ...trial, summary: { ...trial.summary, status: 'TRIAL_EXPIRED' } });
         renderCard();
@@ -361,7 +373,9 @@ describe('HOS-2966 AC-10 "Dar días" on the trial card', () => {
         fireEvent.change(screen.getByLabelText('Días'), { target: { value: days } });
         fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: reason } });
         fireEvent.submit(screen.getByLabelText('Motivo').closest('form') as HTMLFormElement);
-        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(await screen.findByTestId('form-error-summary')).toHaveTextContent(message);
+        expect(screen.getByLabelText(field)).toHaveAttribute('aria-invalid', 'true');
+        expect(screen.getByLabelText(field)).toHaveAccessibleDescription(message);
         expect(mutateAsync).not.toHaveBeenCalled();
     });
 
@@ -374,14 +388,11 @@ describe('HOS-2966 AC-10 "Dar días" on the trial card', () => {
         fireEvent.click(screen.getByTestId('grant-trial-days-accommodation'));
         fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'bonus' } });
         fireEvent.click(screen.getByText('Confirmar'));
-        await waitFor(() =>
-            expect(addToast).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    variant: 'error',
-                    message:
-                        'La prueba cambió de estado mientras tanto. Recargá la página y probá de nuevo.'
-                })
-            )
+        // The refusal is read inside the dialog, which stays open; there is no toast (HOS-4286).
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'La prueba cambió de estado mientras tanto. Recargá la página y probá de nuevo.'
         );
+        expect(screen.getByTestId('grant-trial-days-dialog')).toBeInTheDocument();
+        expect(addToast).not.toHaveBeenCalled();
     });
 });

@@ -48,6 +48,7 @@ it.each([
     '',
     '0',
     '10,5',
+    '10.5',
     'abc'
 ])('blocks invalid centavos %j and focuses the amount', async (value) => {
     const { amount, submit } = setup();
@@ -56,6 +57,22 @@ it.each([
     expect(await screen.findByText('Revisá el campo marcado.')).toBeVisible();
     expect(amount).toHaveFocus();
     expect(fetchApi).not.toHaveBeenCalled();
+});
+
+it.each([
+    ['100.0', 100],
+    ['1e5', 100000]
+])('previews the integer spelled %j', async (value, cents) => {
+    const { amount, submit } = setup();
+    vi.mocked(fetchApi).mockResolvedValueOnce(preview);
+    fireEvent.change(amount, { target: { value } });
+    fireEvent.click(submit);
+    await screen.findByRole('button', { name: copy.confirm });
+    expect(fetchApi).toHaveBeenCalledExactlyOnceWith({
+        path: '/api/v1/admin/billing-prices/preview',
+        method: 'POST',
+        body: { ...draft, amount: cents }
+    });
 });
 
 it('names the hidden API field and preserves the price after a rejected preview', async () => {

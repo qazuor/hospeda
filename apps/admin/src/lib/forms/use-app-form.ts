@@ -3,9 +3,16 @@ import { createFormHook, createFormHookContexts, useSelector } from '@tanstack/r
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { ZodType } from 'zod';
 import { useTranslations } from '@/hooks/use-translations';
-import { isApiError, parseApiValidationErrors } from '@/lib/errors';
+import {
+    contractErrorMessage,
+    isApiContractError,
+    isApiError,
+    parseApiValidationErrors,
+    translateRefusalReason
+} from '@/lib/errors';
 import { fieldErrorText } from './field-error-text';
-import { focusFirstInvalid } from './focus-first-invalid';
+import { badInputControls, focusFirstInvalid } from './focus-first-invalid';
+import { isShowableProse } from './is-showable-prose';
 
 const contexts = createFormHookContexts();
 const formHook = createFormHook({
@@ -22,9 +29,10 @@ export const withForm = formHook.withForm;
 export type OnAppFormSaveError = (input: { readonly error: unknown }) => string | undefined;
 
 interface BlockedSubmission {
-    readonly attempt: number;
     readonly errors?: Record<string, string>;
     readonly message?: string;
+    /** Control to focus when the DOM order of `aria-invalid` is not enough. */
+    readonly focus?: HTMLElement;
 }
 
 const EMPTY_ERRORS: Readonly<Record<string, string>> = {};
@@ -34,6 +42,10 @@ const EMPTY_ERRORS: Readonly<Record<string, string>> = {};
  * Spread `formProps` on the native form and render `SubmitNotice` with `noticeProps`.
  * Controls use their field path as `name` and read `errors[field.name]` for their
  * inline message and invalid state. Save errors never reset the draft.
+ *
+ * A schema message is a translation key, or literal prose that is shown as written.
+ * A half-typed number or date (`validity.badInput`) blocks the save: the browser
+ * reports its value as empty, which a schema would take as "not filled in".
  */
 export function useAppForm<Input extends object, Output>({
     schema,
@@ -51,12 +63,16 @@ export function useAppForm<Input extends object, Output>({
     readonly fieldPath?: (path: string, values: NoInfer<Input>) => string;
 }) {
     const { t } = useTranslations();
-    const translate = (key: string, params?: Record<string, unknown>) =>
-        t(key as TranslationKey, params);
+    const translate = (key: string, params?: Record<string, unknown>) => {
+        // A key can point at a namespace of the catalog, which is not a text.
+        const value: unknown = t(key as TranslationKey, params);
+        return typeof value === 'string' ? value : key;
+    };
     const invalidValue = t('admin-entities.formErrors.invalidValue');
     const translateIssue = (key: string) => {
         const message = resolveValidationMessage({ key, t: translate });
-        return message === key ? invalidValue : message;
+        if (message !== key) return message;
+        return isShowableProse({ text: key }) ? key : invalidValue;
     };
     const ref = useRef<HTMLFormElement>(null);
     const submitting = useRef(false);
@@ -79,10 +95,7 @@ export function useAppForm<Input extends object, Output>({
             if (formKey) {
                 errors.set('_form', translateIssue(formKey));
             }
-            setBlocked({
-                attempt: formApi.state.submissionAttempts,
-                errors: Object.fromEntries(errors)
-            });
+            setBlocked({ errors: Object.fromEntries(errors) });
         },
         onSubmit: async ({ value }) => {
             // Standard Schema validates but TanStack supplies the original input here.
@@ -90,16 +103,29 @@ export function useAppForm<Input extends object, Output>({
         }
     });
     const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-    const invalidAttempt = blocked?.errors ? blocked.attempt : undefined;
+    // One object per blocked submission, so each attempt focuses again.
+    const invalid = blocked?.errors ? blocked : undefined;
 
     useEffect(() => {
-        if (invalidAttempt !== undefined) focusFirstInvalid({ form: ref.current });
-    }, [invalidAttempt]);
+        if (!invalid) return;
+        if (invalid.focus) invalid.focus.focus();
+        else focusFirstInvalid({ form: ref.current });
+    }, [invalid]);
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         event.stopPropagation();
         if (submitting.current || form.state.isSubmitting) return;
+        const halfTyped = badInputControls({ form: ref.current });
+        if (halfTyped.length > 0) {
+            setBlocked({
+                errors: Object.fromEntries(
+                    halfTyped.map((control) => [control.name || '_form', invalidValue])
+                ),
+                focus: halfTyped[0]
+            });
+            return;
+        }
         submitting.current = true;
         setBlocked(null);
         try {
@@ -111,7 +137,6 @@ export function useAppForm<Input extends object, Output>({
             await form.handleSubmit();
             if (resetOnSuccess && form.state.isSubmitSuccessful) form.reset();
         } catch (error) {
-            const attempt = form.state.submissionAttempts;
             const customMessage = onSaveError?.({ error });
             const errors = isApiError(error)
                 ? parseApiValidationErrors({
@@ -123,7 +148,6 @@ export function useAppForm<Input extends object, Output>({
             setBlocked(
                 Object.keys(errors).length > 0
                     ? {
-                          attempt,
                           errors: Object.fromEntries(
                               Object.entries(errors).map(([path, text]) => [
                                   fieldPath(path, form.state.values),
@@ -131,7 +155,18 @@ export function useAppForm<Input extends object, Output>({
                               ])
                           )
                       }
-                    : { attempt, message: customMessage ?? t('error.form.save-failed') }
+                    : {
+                          message:
+                              customMessage ??
+                              // An unreadable answer to a write: it may have been saved.
+                              (isApiContractError(error)
+                                  ? contractErrorMessage({ error, t })
+                                  : translateRefusalReason({
+                                        error,
+                                        t,
+                                        fallback: t('error.form.save-failed')
+                                    }))
+                      }
             );
         } finally {
             submitting.current = false;

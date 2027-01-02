@@ -254,6 +254,30 @@ describe('TEST:B12:2 AC:B12:2 la acción 17 y su previsualización en el panel',
             [request]
         ]);
     });
+    it.each([
+        'plan-migration-reason',
+        'plan-migration-source',
+        'plan-migration-target'
+    ])('drops a rejected preview when %s changes', async (testId) => {
+        setup();
+        await screen.findByTestId('plan-migration-source');
+        const from = screen.getByTestId('plan-migration-source');
+        fireEvent.change(from, { target: { value: source.id } });
+        const to = screen.getByTestId('plan-migration-target');
+        fireEvent.change(to, { target: { value: target.id } });
+        fetchApi.mockRejectedValueOnce(new Error('offline'));
+        fireEvent.click(screen.getByTestId('plan-migration-preview-button'));
+        expect(await screen.findByRole('alert')).toBeVisible();
+
+        const changed: Record<string, string> = {
+            'plan-migration-reason': 'PRICE_INCREASE',
+            'plan-migration-source': '',
+            'plan-migration-target': downTarget.id
+        };
+        fireEvent.change(screen.getByTestId(testId), { target: { value: changed[testId] } });
+
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
     it('AC:B12:2 antes de confirmar ve a cada cliente alcanzado con subida o bajada —según direcciónDeCambio—, su precio actual y el nuevo, y su fecha; la cuenta propia se muestra excluida', async () => {
         setup();
         await previewSelection();

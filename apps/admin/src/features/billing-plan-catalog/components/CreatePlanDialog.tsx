@@ -94,6 +94,7 @@ export function CreatePlanDialog({
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open,
         isDirty: () => hasFormChanges({ form }),
+        isPending: isSubmitting || create.isPending,
         onOpenChange: (next) => {
             if (!next) {
                 form.reset();

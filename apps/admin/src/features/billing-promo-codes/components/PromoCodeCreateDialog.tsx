@@ -122,6 +122,7 @@ export function PromoCodeCreateDialog({
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open,
         isDirty: () => hasFormChanges({ form }),
+        isPending: confirming || mutation.isPending,
         onOpenChange: close
     });
 

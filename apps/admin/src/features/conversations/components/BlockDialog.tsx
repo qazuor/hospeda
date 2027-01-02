@@ -70,6 +70,7 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open,
         isDirty: () => form.state.isDirty,
+        isPending: pending,
         onOpenChange: (next) => {
             if (!next) {
                 form.reset();

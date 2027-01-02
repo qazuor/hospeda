@@ -77,7 +77,7 @@ export function PlanMigrationScreen() {
             ? t(PLAN_MIGRATION_ERROR_KEYS[code])
             : tr('errors.generic');
     };
-    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+    const { form, formProps, noticeProps, errors, isSubmitting, clearNotice } = useAppForm({
         schema: z
             .object({
                 sourcePlanVersionId: z.string(),
@@ -176,6 +176,7 @@ export function PlanMigrationScreen() {
                                                 setPreview(null);
                                                 setResult(null);
                                                 setError(null);
+                                                clearNotice();
                                             }}
                                         >
                                             <option value="RETIREMENT">
@@ -227,6 +228,7 @@ export function PlanMigrationScreen() {
                                                                 setPreview(null);
                                                                 setResult(null);
                                                                 setError(null);
+                                                                clearNotice();
                                                             }}
                                                         >
                                                             <option value="">
@@ -302,6 +304,7 @@ export function PlanMigrationScreen() {
                                                                             setPreview(null);
                                                                             setResult(null);
                                                                             setError(null);
+                                                                            clearNotice();
                                                                         }}
                                                                     >
                                                                         <option value="">

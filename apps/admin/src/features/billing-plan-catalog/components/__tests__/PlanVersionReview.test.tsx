@@ -121,14 +121,14 @@ describe('TEST:1704:15 PlanVersionReview', () => {
     });
     it('rejects invalid grace values before making a request', async () => {
         renderForm();
+        const grace = screen.getByLabelText(es.planCatalogEditor.columns.graceDays);
         setGrace('');
         fireEvent.click(reviewButton());
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            es.planCatalogEditor.errors.invalid.replace(
-                '{message}',
-                es.planCatalogEditor.errors.emptyRequiredNumber
-            )
+            es.planCatalogEditor.errors.emptyRequiredNumber
         );
+        expect(grace).toHaveAttribute('aria-invalid', 'true');
+        expect(grace).toHaveAccessibleDescription(es.planCatalogEditor.errors.emptyRequiredNumber);
         expect(fetchApi).not.toHaveBeenCalled();
     });
     it('shows the literal server rejection and forbidden errors', async () => {

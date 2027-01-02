@@ -132,6 +132,7 @@ export function CreateAddonDialog({
         open,
         // Once the add-on exists nothing is lost on close: the draft stays for the product retry.
         isDirty: () => !created && hasFormChanges({ form }),
+        isPending: isSubmitting || createAddon.isPending || createProduct.isPending,
         onOpenChange: (next) => {
             if (!next && !created) {
                 form.reset();

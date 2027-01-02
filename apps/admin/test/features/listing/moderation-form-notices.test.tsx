@@ -241,3 +241,35 @@ it('includes hidden API validation fields without clearing the moderation reason
     );
     expect(input).toHaveValue(note);
 });
+
+it('does not let a moderation in flight be dismissed, so its failure is read', async () => {
+    let fail: (error: Error) => void = () => {
+        throw new Error('The write did not start');
+    };
+    vi.mocked(fetchApi)
+        .mockReset()
+        .mockImplementation((request) => {
+            if (request.method && request.method !== 'GET') {
+                return new Promise((_, reject) => {
+                    fail = reject;
+                });
+            }
+            return Promise.resolve({ data: { data: scenarios[0]?.read }, status: 200 });
+        });
+    renderWithProviders(
+        <ListingModerationActions
+            vertical="accommodation"
+            entityId={id}
+            entityName="Listing"
+        />
+    );
+    fireEvent.click(await screen.findByTestId('listing-moderation-action-TAKE_DOWN'));
+    fireEvent.change(screen.getByTestId('listing-moderation-reason'), { target: { value: note } });
+    fireEvent.click(screen.getByTestId('listing-moderation-confirm'));
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledTimes(2));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+    fail(new ApiError('Server error', { status: 500 }));
+    expect(await screen.findByText(entities.listingModeration.errors.generic)).toBeVisible();
+});

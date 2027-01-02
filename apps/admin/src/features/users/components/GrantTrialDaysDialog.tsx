@@ -119,6 +119,7 @@ function OpenGrantTrialDaysDialog({
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open,
         isDirty: () => form.state.isDirty,
+        isPending: isSubmitting,
         onOpenChange
     });
 

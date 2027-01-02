@@ -106,6 +106,7 @@ export function ReferralVoidDialog({
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open: target !== null,
         isDirty: () => form.state.isDirty,
+        isPending: pending,
         onOpenChange: (open) => {
             if (!open) {
                 clearNotice();

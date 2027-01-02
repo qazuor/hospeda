@@ -112,3 +112,30 @@ it('blocks invalid promo drafts, requires the existing confirmation and preserve
     fireEvent.click(screen.getByRole('button', { name: copy.back }));
     expect(screen.getByLabelText(copy.form.code)).toHaveValue('NEWCODE');
 });
+
+it.each([
+    'totalQuota',
+    'validUntil'
+] as const)('never reviews a half-typed %s as if it were empty', async (name) => {
+    const copy = es.promoCodes.editor;
+    vi.mocked(fetchApi).mockReset();
+    renderWithProviders(
+        <PromoCodeCreateDialog
+            open
+            onOpenChange={vi.fn()}
+        />
+    );
+    fireEvent.change(screen.getByLabelText(copy.form.code), { target: { value: 'NEWCODE' } });
+    fireEvent.change(screen.getByLabelText(copy.form.value), { target: { value: '25' } });
+    const control = document.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+    if (!control) throw new Error(`Missing ${name}`);
+    // jsdom never reports `badInput`, which is what a browser says of a half-typed control.
+    Object.defineProperty(control, 'validity', { configurable: true, value: { badInput: true } });
+    fireEvent.click(screen.getByRole('button', { name: copy.review }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Revisá el campo marcado.');
+    expect(control).toHaveAttribute('aria-invalid', 'true');
+    expect(control).toHaveFocus();
+    expect(screen.queryByTestId('promo-code-confirmation')).not.toBeInTheDocument();
+    expect(fetchApi).not.toHaveBeenCalled();
+});

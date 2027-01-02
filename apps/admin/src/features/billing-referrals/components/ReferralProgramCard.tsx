@@ -99,7 +99,20 @@ function createProgramFormSchema({ baseline }: { readonly baseline: AdminReferra
             enabled: z.boolean(),
             refereePromoCodeId: z.string().transform((value) => value || null)
         })
-        .pipe(ReferralProgramValuesSchema)
+        .transform((draft, ctx) => {
+            const parsed = ReferralProgramValuesSchema.safeParse(draft);
+            if (parsed.success) return parsed.data;
+            // The shared rules answer in English; the field keeps the screen's own sentence.
+            for (const { path } of parsed.error.issues) {
+                ctx.issues.push({
+                    code: 'custom',
+                    path: [...path],
+                    message: 'admin-billing.referrals.program.invalid',
+                    input: draft
+                });
+            }
+            return z.NEVER;
+        })
         .transform((current, ctx): AdminReferralProgramUpdate => {
             const changed = Object.fromEntries(
                 Object.entries(current).filter(

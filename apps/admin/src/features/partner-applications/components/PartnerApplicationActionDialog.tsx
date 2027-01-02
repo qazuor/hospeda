@@ -101,6 +101,7 @@ export function PartnerApplicationActionDialog({
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open: true,
         isDirty: () => form.state.isDirty,
+        isPending: pending || isSubmitting,
         onOpenChange: (open) => {
             if (!open) onClose();
         }

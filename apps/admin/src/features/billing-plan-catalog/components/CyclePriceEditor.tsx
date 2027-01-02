@@ -16,7 +16,13 @@ function createCyclePriceFormSchema({ planVersionId }: { readonly planVersionId:
     return z
         .object({
             cycle: z.enum(EDITABLE_CYCLES),
-            amount: z.string().regex(/^\d+$/, 'admin-billing.planCatalogEditor.cyclePrice.invalid')
+            // Any spelling of a positive integer the number input yields: "100.0", "1e5".
+            amount: z
+                .string()
+                .refine(
+                    (amount) => Number.isInteger(Number(amount)) && Number(amount) > 0,
+                    'admin-billing.planCatalogEditor.cyclePrice.invalid'
+                )
         })
         .transform(
             ({ cycle, amount }): z.input<typeof CyclePricePreviewRequestSchema> => ({

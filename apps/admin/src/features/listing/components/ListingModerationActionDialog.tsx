@@ -212,6 +212,7 @@ function OpenModerationDialog({
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open,
         isDirty: () => form.state.isDirty,
+        isPending: isPending || isSubmitting,
         onOpenChange
     });
 

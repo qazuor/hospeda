@@ -104,6 +104,7 @@ export function ReferralStuckRewardDialog({
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open: target !== null,
         isDirty: () => form.state.isDirty,
+        isPending: isSubmitting || resolve.isPending,
         onOpenChange: (open) => {
             if (!open) {
                 clearNotice();

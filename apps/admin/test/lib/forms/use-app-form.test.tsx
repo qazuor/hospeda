@@ -124,6 +124,8 @@ describe('useAppForm', () => {
         const alert = await screen.findByRole('alert');
         expect(alert).toHaveTextContent('Revisá los campos marcados: hay 2 para corregir.');
         expect(alert).toHaveTextContent('El dato "hiddenField" (no está en esta pantalla)');
+        // The buttons come with the labels, read from the controls after the commit.
+        await within(alert).findByRole('button', { name: /Primero/ });
         expect(within(alert).getAllByRole('button')).toHaveLength(1);
         expect(screen.getByLabelText('Primero')).toHaveAttribute('aria-invalid', 'true');
         expect(screen.getByLabelText('Primero')).toHaveValue('  Un dato  ');
@@ -170,5 +172,33 @@ describe('useAppForm', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('Otra persona guardó primero.');
         expect(onSaveError).toHaveBeenCalledWith({ error });
         expect(screen.getByLabelText('Primero')).toHaveValue('  Un dato  ');
+    });
+
+    it('stops a half-typed number or date instead of saving it as empty', async () => {
+        const onSave = vi.fn();
+        render(<Harness onSave={onSave} />);
+        fillValid();
+        const second = screen.getByLabelText('Segundo');
+        // jsdom never reports `badInput`, which is what a browser says of "5e".
+        Object.defineProperty(second, 'validity', {
+            configurable: true,
+            value: { badInput: true }
+        });
+        fireEvent.click(save());
+
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('Revisá el campo marcado.');
+        expect(alert).toHaveTextContent('Revisá el valor de este campo.');
+        expect(second).toHaveAttribute('aria-invalid', 'true');
+        expect(second).toHaveFocus();
+        expect(onSave).not.toHaveBeenCalled();
+
+        Object.defineProperty(second, 'validity', {
+            configurable: true,
+            value: { badInput: false }
+        });
+        fireEvent.click(save());
+        await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 });

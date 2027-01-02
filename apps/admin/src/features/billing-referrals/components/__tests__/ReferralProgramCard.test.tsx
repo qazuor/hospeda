@@ -172,7 +172,10 @@ describe('HOS-3059 ReferralProgramCard', () => {
             target: { value: '7' }
         });
         fireEvent.click(screen.getByTestId('referral-program-save'));
-        expect(await screen.findByRole('alert')).toHaveTextContent('Revisá el campo marcado.');
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('Revisá el campo marcado.');
+        expect(alert).toHaveTextContent('Revisá los valores: los números deben ser enteros');
+        expect(alert).not.toHaveTextContent('annualCapMonths must be');
         expect(screen.getByTestId('referral-program-annualCapMonths')).toHaveFocus();
         expect(fetchApi.mock.calls.filter(([arg]) => arg.method === 'PATCH')).toHaveLength(0);
     });

@@ -134,6 +134,7 @@ export function ManualOverrideDialog({
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open,
         isDirty: () => form.state.isDirty,
+        isPending: saving || isSubmitting,
         onOpenChange: (next) => {
             if (!next) {
                 form.reset();

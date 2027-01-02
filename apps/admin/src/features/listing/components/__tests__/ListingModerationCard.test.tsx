@@ -138,6 +138,12 @@ async function openAction(action: string) {
     return { user, dialog };
 }
 
+/**
+ * `fireEvent`, not `user.click`: jsdom submits a form only on a `MouseEvent`, and the
+ * `PointerEvent` polyfill of the test setup, which userEvent dispatches, is not one.
+ */
+const submitConfirm = () => fireEvent.click(screen.getByTestId('listing-moderation-confirm'));
+
 const actionButtons = () =>
     screen
         .queryAllByTestId(/^listing-moderation-action-/)
@@ -265,19 +271,29 @@ describe('TEST:1684:2 AC-1684:1 buttons by state and by permission', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('TAKE_DOWN says what happens and keeps confirm disabled without a real reason', async () => {
+    it('TAKE_DOWN says what happens and refuses a confirm without a real reason', async () => {
         renderCard({ publicationStatus: PublicationStatusEnum.PUBLISHED });
         const { user, dialog } = await openAction('TAKE_DOWN');
         const confirm = screen.getByTestId('listing-moderation-confirm');
+        const reason = screen.getByTestId('listing-moderation-reason');
 
         expect(dialog).toHaveTextContent(LISTING_NAME);
         expect(dialog).toHaveTextContent(es.dialog.takeDown.ownerNotice);
         expect(screen.queryAllByTestId('moderation-recurring-addon')).toHaveLength(0);
-        expect(confirm).toBeDisabled();
 
-        await user.type(screen.getByTestId('listing-moderation-reason'), '    ');
-        expect(confirm).toBeDisabled();
-        await user.click(confirm);
+        // Confirm is never greyed out for an invalid reason: it says what is missing (HOS-4295).
+        fireEvent.click(confirm);
+        expect(await screen.findByTestId('form-error-summary')).toHaveTextContent(
+            es.errors.invalid
+        );
+        expect(reason).toHaveAttribute('aria-invalid', 'true');
+        expect(reason).toHaveFocus();
+
+        await user.type(reason, '    ');
+        fireEvent.click(confirm);
+        expect(await screen.findByTestId('form-error-summary')).toHaveTextContent(
+            es.errors.invalid
+        );
         expect(mutateAsync).not.toHaveBeenCalled();
     });
 
@@ -286,7 +302,7 @@ describe('TEST:1684:2 AC-1684:1 buttons by state and by permission', () => {
         const { user } = await openAction('TAKE_DOWN');
 
         await user.type(screen.getByTestId('listing-moderation-reason'), '  Fotos falsas  ');
-        await user.click(screen.getByTestId('listing-moderation-confirm'));
+        submitConfirm();
 
         await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
         expect(mutateAsync.mock.calls[0]?.[0]).toEqual({
@@ -301,7 +317,7 @@ describe('TEST:1684:2 AC-1684:1 buttons by state and by permission', () => {
         const { user } = await openAction('LIFT');
 
         await user.type(screen.getByTestId('listing-moderation-reason'), 'Corregida');
-        await user.click(screen.getByTestId('listing-moderation-confirm'));
+        submitConfirm();
 
         await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
         expect(mutateAsync.mock.calls[0]?.[0]).toEqual({
@@ -317,7 +333,7 @@ describe('TEST:1684:2 AC-1684:1 buttons by state and by permission', () => {
 
         await user.click(screen.getByTestId('listing-moderation-keep-fix-request'));
         await user.type(screen.getByTestId('listing-moderation-reason'), 'Falta un detalle');
-        await user.click(screen.getByTestId('listing-moderation-confirm'));
+        submitConfirm();
 
         await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
         expect(mutateAsync.mock.calls[0]?.[0]).toEqual({
@@ -332,7 +348,7 @@ describe('TEST:1684:2 AC-1684:1 buttons by state and by permission', () => {
         const { user } = await openAction('REQUEST_FIX');
 
         await user.type(screen.getByTestId('listing-moderation-reason'), 'Cambiar fotos');
-        await user.click(screen.getByTestId('listing-moderation-confirm'));
+        submitConfirm();
 
         await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
         expect(mutateAsync.mock.calls[0]?.[0]).toEqual({
@@ -350,7 +366,7 @@ describe('TEST:1684:2 AC-1684:1 buttons by state and by permission', () => {
             target: { value: '2026-11-01' }
         });
         await user.type(screen.getByTestId('listing-moderation-reason'), 'Cambiar fotos');
-        await user.click(screen.getByTestId('listing-moderation-confirm'));
+        submitConfirm();
 
         await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
         expect(mutateAsync.mock.calls[0]?.[0]).toEqual({
@@ -371,7 +387,7 @@ describe('TEST:1684:2 AC-1684:1 buttons by state and by permission', () => {
         expect(screen.queryByTestId('listing-moderation-keep-fix-request')).toBeNull();
 
         await user.type(screen.getByTestId('listing-moderation-reason'), 'Ya está');
-        await user.click(screen.getByTestId('listing-moderation-confirm'));
+        submitConfirm();
 
         await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
         expect(mutateAsync.mock.calls[0]?.[0]).toEqual({
@@ -390,7 +406,7 @@ describe('TEST:1684:2 AC-1684:1 buttons by state and by permission', () => {
         const { user } = await openAction('TAKE_DOWN');
 
         await user.type(screen.getByTestId('listing-moderation-reason'), 'motivo');
-        await user.click(screen.getByTestId('listing-moderation-confirm'));
+        submitConfirm();
 
         await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
         expect(mutateAsync.mock.calls[0]?.[0]).toEqual({
@@ -405,7 +421,7 @@ describe('TEST:1684:4 AC-1684:2 the API answer and its typed rejections', () => 
     async function confirm(action: string) {
         const { user } = await openAction(action);
         await user.type(screen.getByTestId('listing-moderation-reason'), 'motivo');
-        await user.click(screen.getByTestId('listing-moderation-confirm'));
+        submitConfirm();
     }
 
     it.each([
