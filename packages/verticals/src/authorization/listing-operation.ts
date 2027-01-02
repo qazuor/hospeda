@@ -53,7 +53,13 @@ export const OWNER_ADMITTING_STATES: Readonly<
         PublicationStatusEnum.UNPUBLISHED_BY_BILLING,
         PublicationStatusEnum.MODERATED
     ],
-    PUBLISH: [PublicationStatusEnum.DRAFT, PublicationStatusEnum.UNPUBLISHED_BY_BILLING],
+    // PUBLISHED is admitted so a repeated publish is an idempotent no-op and not a
+    // 404 on the owner's own listing; the publication service returns before PB1.
+    PUBLISH: [
+        PublicationStatusEnum.DRAFT,
+        PublicationStatusEnum.PUBLISHED,
+        PublicationStatusEnum.UNPUBLISHED_BY_BILLING
+    ],
     // Same states EDIT admitted when the unpublish routes declared EDIT (HOS-2244),
     // so a state PB6 refuses still answers 409 and not 404.
     UNPUBLISH: [

@@ -32,6 +32,13 @@ export type ListingVideoApiResult<T> =
           readonly reason: string;
       };
 
+/** What the owner status read answers. */
+export interface ListingVideoStatus {
+    readonly video: ListingVideoAssetOwner | null;
+    /** Whether visitors currently get the video. */
+    readonly publiclyVisible: boolean;
+}
+
 /** Upload timeout: a 50 MiB file on a slow mobile uplink plus the server's verification. */
 const UPLOAD_TIMEOUT_MS = 5 * 60_000;
 
@@ -106,15 +113,22 @@ export function uploadListingVideo(input: {
 export async function getListingVideo(input: {
     readonly vertical: ListingVideoVertical;
     readonly listingId: string;
-}): Promise<ListingVideoApiResult<ListingVideoAssetOwner | null>> {
+}): Promise<ListingVideoApiResult<ListingVideoStatus>> {
     try {
         const response = await fetch(base(input), { credentials: 'include' });
         const body: unknown = await response.json().catch(() => null);
         if (!response.ok) {
             return { ok: false, status: response.status, reason: readReason(body) };
         }
-        const video = (body as { data?: { video?: ListingVideoAssetOwner | null } })?.data?.video;
-        return { ok: true, data: video ?? null };
+        const data = (body as { data?: Partial<ListingVideoStatus> })?.data;
+        // Only an explicit `false` hides: an API that does not send the field yet says nothing.
+        return {
+            ok: true,
+            data: {
+                video: data?.video ?? null,
+                publiclyVisible: data?.publiclyVisible !== false
+            }
+        };
     } catch {
         return { ok: false, status: 0, reason: 'NETWORK' };
     }

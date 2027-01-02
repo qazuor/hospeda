@@ -164,13 +164,17 @@ describe('publish route — authentication, permission, shape and ownership', ()
         expect(await statusOf(listingId)).toBe(PublicationStatusEnum.DRAFT);
     });
 
-    it('answers 404 NOT_FOUND for a state PUBLISH does not admit (already PUBLISHED)', async () => {
+    it('answers an idempotent 200 with the listing when it is already PUBLISHED', async () => {
         const { owner, listingId } = await ownerWithListing(PublicationStatusEnum.PUBLISHED);
         const { status, body } = await readResponse(
             await publish(listingId, actorHeaders({ id: owner.id }))
         );
-        expect(status).toBe(404);
-        expect(body.error?.code).toBe('NOT_FOUND');
+        expect(status).toBe(200);
+        expect(body.data?.id).toBe(listingId);
+        expect(await statusOf(listingId)).toBe(PublicationStatusEnum.PUBLISHED);
+        expect(await trialsOf(owner.id)).toHaveLength(0);
+        expect(publicationControls.emitCoverageChanged).not.toHaveBeenCalled();
+        expect(publicationControls.revalidate).not.toHaveBeenCalled();
     });
 });
 

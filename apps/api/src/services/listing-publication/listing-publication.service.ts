@@ -3,6 +3,7 @@ import { accommodations, getDb, listingLocationModel, users } from '@repo/db';
 import {
     buildPublishRequirementsReason,
     NO_PLANS_AVAILABLE_MESSAGE,
+    PublicationStatusEnum,
     ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
@@ -25,6 +26,7 @@ import { emitTrialAnalyticsFact } from '../../utils/analytics/analytics-facts';
 import { getClock } from '../../utils/clock';
 import { getListingPublicationPorts } from '../../utils/listing-publication/ports';
 import { loadListingMedia } from '../listing-media';
+import { markAlreadyPublished } from './already-published';
 import { evaluateListingPublishCompleteness } from './listing-publish-completeness';
 import { resolveSubscribeDestinationForUser } from './subscribe-destination.service';
 
@@ -55,7 +57,13 @@ async function assertOwnLocationFree(args: {
 
 /** API composition shared by the three listing verticals for PB1 and PB6. */
 export class ListingPublicationService {
-    /** Publishes a listing through PB1 and returns its updated protected projection. */
+    /**
+     * Publishes a listing through PB1 and returns its updated protected projection.
+     *
+     * Idempotent for the owner: an already-published listing answers with its
+     * current projection, flagged with {@link markAlreadyPublished}, without
+     * re-running the publish checks or the transition.
+     */
     async publish(args: {
         readonly actor: Actor;
         readonly id: string;
@@ -72,6 +80,10 @@ export class ListingPublicationService {
                     throw new ServiceError(existing.error.code, existing.error.message);
                 if (!existing.data)
                     throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
+                if (isOwnPublishedListing({ actor: args.actor, listing: existing.data }))
+                    return markAlreadyPublished({
+                        result: await this.readCurrentListing(args.actor, args.id, vertical)
+                    });
                 const completeness = await evaluateListingPublishCompleteness({
                     vertical,
                     listing: existing.data,
@@ -94,6 +106,10 @@ export class ListingPublicationService {
                     throw new ServiceError(existing.error.code, existing.error.message);
                 if (!existing.data)
                     throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Venue not found');
+                if (isOwnPublishedListing({ actor: args.actor, listing: existing.data }))
+                    return markAlreadyPublished({
+                        result: await this.readCurrentListing(args.actor, args.id, vertical)
+                    });
                 const media = await loadListingMedia({ entityType: vertical, entityId: args.id });
                 const completeness = await evaluateListingPublishCompleteness({
                     vertical,
@@ -115,6 +131,10 @@ export class ListingPublicationService {
                     throw new ServiceError(existing.error.code, existing.error.message);
                 if (!existing.data)
                     throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Experience not found');
+                if (isOwnPublishedListing({ actor: args.actor, listing: existing.data }))
+                    return markAlreadyPublished({
+                        result: await this.readCurrentListing(args.actor, args.id, vertical)
+                    });
                 const media = await loadListingMedia({ entityType: vertical, entityId: args.id });
                 const completeness = await evaluateListingPublishCompleteness({
                     vertical,
@@ -204,17 +224,7 @@ export class ListingPublicationService {
                 occurredAt: getClock().clock.now()
             });
 
-        if (vertical === VerticalEnum.ACCOMMODATION) {
-            const [updated] = await db
-                .select()
-                .from(accommodations)
-                .where(eq(accommodations.id, args.id))
-                .limit(1);
-            if (!updated)
-                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
-            return updated;
-        }
-        return this.readProtectedProjection(args.actor, args.id, vertical);
+        return this.readCurrentListing(args.actor, args.id, vertical);
     }
 
     /** Unpublishes a listing through PB6 and returns its updated protected projection. */
@@ -291,6 +301,19 @@ export class ListingPublicationService {
         return this.readProtectedProjection(args.actor, args.id, vertical);
     }
 
+    /** The projection a publish answers with: the stored row or the protected shape. */
+    private async readCurrentListing(actor: Actor, id: string, vertical: PublicationVertical) {
+        if (vertical !== VerticalEnum.ACCOMMODATION)
+            return this.readProtectedProjection(actor, id, vertical);
+        const [updated] = await getDb()
+            .select()
+            .from(accommodations)
+            .where(eq(accommodations.id, id))
+            .limit(1);
+        if (!updated) throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
+        return updated;
+    }
+
     private async readListing(
         actor: Actor,
         id: string,
@@ -338,6 +361,17 @@ export class ListingPublicationService {
         const { amenityIds, featureIds } = await experienceService.loadJunctionIds(id);
         return { ...result.data, amenityIds, featureIds, meetingPointDirectionsEnabled: true };
     }
+}
+
+/** Whether the actor is republishing their own listing that is already online. */
+function isOwnPublishedListing(args: {
+    readonly actor: Actor;
+    readonly listing: { readonly ownerId?: string | null; readonly publicationStatus?: string };
+}): boolean {
+    return (
+        args.listing.publicationStatus === PublicationStatusEnum.PUBLISHED &&
+        args.listing.ownerId === args.actor.id
+    );
 }
 
 /** Maps PB1's closed decision outcomes to the HTTP contract for every vertical. */

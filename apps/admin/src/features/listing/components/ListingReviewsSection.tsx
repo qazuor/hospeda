@@ -173,8 +173,8 @@ function ReviewCard({
     readonly children?: ReactNode;
 }) {
     const { t, locale } = useTranslations();
-    const reasonField = useModerationReason();
     const state = review.moderationState;
+    const reasonField = useModerationReason({ resetKey: state });
     const decisions = [
         { value: 'APPROVED', label: 'admin-pages.listingReviews.approve', variant: 'default' },
         { value: 'REJECTED', label: 'admin-pages.listingReviews.reject', variant: 'destructive' }
@@ -195,7 +195,7 @@ function ReviewCard({
                 {review.title && <p className="font-medium text-sm">{review.title}</p>}
                 {review.content && <p className="whitespace-pre-wrap text-sm">{review.content}</p>}
                 {children}
-                {review.moderationReason && (
+                {state === 'REJECTED' && review.moderationReason && (
                     <p className="text-muted-foreground text-sm">
                         {t('admin-pages.listingReviewReplies.reasonLabel')}:{' '}
                         {review.moderationReason}

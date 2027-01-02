@@ -34,6 +34,7 @@ import {
     type ListingVideoStoreVertical
 } from '../../services/listing-video/listing-video-store';
 import { buildEntityFolder } from '../../services/media/upload-helpers';
+import { isPublicVideoRow } from '../../utils/accommodation-video/public-hosted-video';
 import { resolveVideoProvider } from '../../utils/accommodation-video/resolve-video-provider';
 import { getActorFromContext } from '../../utils/actor';
 import {
@@ -189,18 +190,34 @@ export async function handleListingVideoUpload(input: {
  * @param input.ctx - Request context.
  * @param input.vertical - Venue or experience.
  * @param input.listingId - Path id.
- * @returns The live video, or `null`.
+ * @returns The live video (or `null`) and whether visitors currently get it, by the same
+ *   row and key rules as the public read.
  */
 export async function handleListingVideoGet(input: {
     readonly ctx: Context;
     readonly vertical: ListingVideoStoreVertical;
     readonly listingId: string;
-}): Promise<{ readonly video: ReturnType<typeof toOwnerView> | null }> {
+}): Promise<{
+    readonly video: ReturnType<typeof toOwnerView> | null;
+    readonly publiclyVisible: boolean;
+}> {
     input.ctx.header('Cache-Control', 'no-store');
     const row = await getListingVideoModel({ vertical: input.vertical }).findLiveByListing({
         listingId: input.listingId
     });
+    const ownerId = input.ctx.get('listingAccess')?.subjectId;
+    const publiclyVisible =
+        row !== null && ownerId && isPublicVideoRow(row)
+            ? (
+                  await canUploadListingVideo({
+                      vertical: input.vertical,
+                      ownerId,
+                      listingId: input.listingId
+                  })
+              ).eligible
+            : false;
     return {
+        publiclyVisible,
         video: row
             ? toOwnerView({
                   row: { ...row, accommodationId: row.listingId },

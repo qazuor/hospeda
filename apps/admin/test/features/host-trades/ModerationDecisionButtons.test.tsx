@@ -125,4 +125,34 @@ describe('ModerationDecisionButtons', () => {
             expect(button).toBeDisabled();
         }
     });
+    it('should clear the typed reason once the verdict lands, so an approval does not resend it', async () => {
+        // Smoke finding (01/01): reject with a reason, then approve the same row, and the
+        // rejection text travelled with the approval and stayed on screen.
+        const onDecide = vi.fn();
+        const { rerender } = render(
+            <ModerationDecisionButtons
+                currentState="PENDING"
+                onDecide={onDecide}
+                submitting={false}
+            />
+        );
+        await userEvent.type(screen.getByRole('textbox'), 'Incluye un teléfono');
+        await userEvent.click(
+            screen.getByRole('button', { name: 'host-trades.moderation.actions.reject' })
+        );
+
+        rerender(
+            <ModerationDecisionButtons
+                currentState="REJECTED"
+                onDecide={onDecide}
+                submitting={false}
+            />
+        );
+
+        expect(screen.getByRole('textbox')).toHaveValue('');
+        await userEvent.click(
+            screen.getByRole('button', { name: 'host-trades.moderation.actions.approve' })
+        );
+        expect(onDecide).toHaveBeenLastCalledWith({ decision: 'APPROVED', reason: undefined });
+    });
 });

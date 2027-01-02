@@ -40,7 +40,7 @@ export function ModerationDecisionButtons({
     onDecide
 }: ModerationDecisionButtonsProps) {
     const { t } = useTranslations();
-    const reasonField = useModerationReason();
+    const reasonField = useModerationReason({ resetKey: currentState });
 
     function handleDecision(decision: ModerationDecision) {
         const input = reasonField.decide(decision);

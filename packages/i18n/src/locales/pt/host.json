@@ -836,6 +836,7 @@
                 "processing": "Verificando o vídeo…",
                 "pendingReview": "Em revisão. É publicado quando for aprovado.",
                 "approved": "Publicado. Os visitantes veem uma imagem de capa e reproduzem quando quiserem.",
+                "approvedHidden": "Aprovado, mas o seu plano atual não mostra vídeos próprios. Os visitantes não o veem até você adicionar o complemento ou mudar para um plano que o inclua.",
                 "rejected": "Não foi aprovado: {{reason}}",
                 "rejectedNoReason": "Não foi aprovado.",
                 "remove": "Excluir vídeo",

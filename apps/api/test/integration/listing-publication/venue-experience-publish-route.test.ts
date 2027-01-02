@@ -141,13 +141,17 @@ describe.each(verticals)('PB1 route — %s (TEST:V6:2/3)', (vertical) => {
         expect(foreign.body.error).toEqual(missing.body.error);
     });
 
-    it('answers 404 NOT_FOUND for a PUBLISHED listing', async () => {
+    it('answers an idempotent 200 with the listing when it is already PUBLISHED', async () => {
         const { owner, listingId } = await listing(vertical, PublicationStatusEnum.PUBLISHED);
         const answer = await readResponse(
             await publish(vertical, listingId, actorHeaders({ id: owner.id }))
         );
-        expect(answer.status).toBe(404);
-        expect(answer.body.error?.code).toBe('NOT_FOUND');
+        expect(answer.status).toBe(200);
+        expect(answer.body.data?.id).toBe(listingId);
+        expect(await readVerticalStatus(vertical, listingId)).toBe(PublicationStatusEnum.PUBLISHED);
+        expect(await trialsOf(owner.id)).toHaveLength(0);
+        expect(publicationControls.emitCoverageChanged).not.toHaveBeenCalled();
+        expect(publicationControls.revalidate).not.toHaveBeenCalled();
     });
 
     it('answers 400 VALIDATION_ERROR with missing fields when completeness fails', async () => {

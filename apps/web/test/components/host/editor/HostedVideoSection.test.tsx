@@ -53,7 +53,7 @@ const file = (type: string, size = 10) => {
 
 beforeEach(() => {
     vi.clearAllMocks();
-    api.get.mockResolvedValue({ ok: true, data: null });
+    api.get.mockResolvedValue({ ok: true, data: { video: null, publiclyVisible: false } });
 });
 
 describe('HostedVideoSection (HOS-2033)', () => {
@@ -182,7 +182,10 @@ describe('HostedVideoSection (HOS-2033)', () => {
     it('lets the owner delete a rejected video and shows the reason', async () => {
         api.get.mockResolvedValue({
             ok: true,
-            data: { ...VIDEO, moderationState: 'REJECTED', rejectionReason: 'Con música' }
+            data: {
+                video: { ...VIDEO, moderationState: 'REJECTED', rejectionReason: 'Con música' },
+                publiclyVisible: false
+            }
         });
         api.remove.mockResolvedValue({ ok: true, data: true });
         render(
@@ -204,6 +207,26 @@ describe('HostedVideoSection (HOS-2033)', () => {
             })
         );
         expect(await screen.findByText('Elegir video')).toBeTruthy();
+    });
+
+    it.each([
+        [true, 'Publicado.', /Aprobado, pero tu plan actual/],
+        [false, /Aprobado, pero tu plan actual/, 'Publicado.']
+    ] as const)('an approved video with publiclyVisible %s says the truth', async (publiclyVisible, shown, hidden) => {
+        api.get.mockResolvedValue({
+            ok: true,
+            data: { video: { ...VIDEO, moderationState: 'APPROVED' }, publiclyVisible }
+        });
+        render(
+            <HostedVideoSection
+                locale="es"
+                vertical="accommodation"
+                listingId="a1"
+            />
+        );
+
+        expect(await screen.findByText(shown)).toBeTruthy();
+        expect(screen.queryByText(hidden)).toBeNull();
     });
 
     it('explains a fragmented MP4 refusal', async () => {

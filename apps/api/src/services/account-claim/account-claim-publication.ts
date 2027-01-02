@@ -20,6 +20,7 @@ import { findActiveUserForActor } from '../../middlewares/active-user-lookup';
 import { buildActorForUser } from '../../middlewares/actor';
 import { apiLogger } from '../../utils/logger';
 import { captureAccommodationPublished } from '../listing-publication/accommodation-published-analytics';
+import { wasAlreadyPublished } from '../listing-publication/already-published';
 import { ListingPublicationService } from '../listing-publication/listing-publication.service';
 import { notifyClaimOperator } from './account-claim-notices';
 import { claimRefusalReason } from './claim-refusal-reason';
@@ -61,7 +62,7 @@ export async function publishClaimedListings(input: {
         let reason: string | null = null;
         try {
             const data = await service.publish({ actor, id: listingId, vertical });
-            if (vertical === VerticalEnum.ACCOMMODATION) {
+            if (vertical === VerticalEnum.ACCOMMODATION && !wasAlreadyPublished({ result: data })) {
                 captureAccommodationPublished({
                     actorId: userId,
                     accommodation: data as Parameters<

@@ -66,6 +66,16 @@ export const AccommodationVideoUploadStatusSchema = z.object({
     video: AccommodationVideoAssetOwnerSchema.nullable()
 });
 
+/**
+ * Response of the owner `GET` video routes. `publiclyVisible` says whether the public read
+ * would serve the video: `false` when there is none, it is not approved yet, or the owner's
+ * plan or add-on no longer grants it (an entitlement read that fails also answers `false`).
+ * It does not look at the listing's own publication status.
+ */
+export const AccommodationVideoOwnerStatusSchema = AccommodationVideoUploadStatusSchema.extend({
+    publiclyVisible: z.boolean()
+});
+
 /** Review queue entry (admin). Preview URLs are private. */
 export const AccommodationVideoReviewItemSchema = AccommodationVideoAssetOwnerSchema.extend({
     accommodationId: z.string().uuid()
@@ -138,6 +148,9 @@ export const ListingVideoAssetOwnerSchema = AccommodationVideoAssetOwnerSchema;
 
 /** Response of the owner `GET`/`POST` video routes of any listing vertical. */
 export const ListingVideoUploadStatusSchema = AccommodationVideoUploadStatusSchema;
+
+/** Response of the owner `GET` video routes of any listing vertical. */
+export const ListingVideoOwnerStatusSchema = AccommodationVideoOwnerStatusSchema;
 
 /** Path id of one hosted video of any listing vertical. */
 export const ListingVideoAssetIdSchema = AccommodationVideoAssetIdSchema;
