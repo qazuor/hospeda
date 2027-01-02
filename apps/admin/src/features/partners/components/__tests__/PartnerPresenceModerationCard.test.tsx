@@ -45,6 +45,7 @@ describe('PartnerPresenceModerationCard', () => {
     it('shows visible state first and requires a non-whitespace reason before moderating', async () => {
         render(
             <PartnerPresenceModerationCard
+                partnerName="Marca X"
                 partnerId="partner-id"
                 presenceModerated={false}
             />
@@ -71,6 +72,7 @@ describe('PartnerPresenceModerationCard', () => {
     it('lifts an existing moderation', async () => {
         render(
             <PartnerPresenceModerationCard
+                partnerName="Marca X"
                 partnerId="partner-id"
                 presenceModerated
             />
@@ -90,6 +92,7 @@ describe('PartnerPresenceModerationCard', () => {
         mocks.permissions = [PermissionEnum.PARTNER_MANAGE];
         render(
             <PartnerPresenceModerationCard
+                partnerName="Marca X"
                 partnerId="partner-id"
                 presenceModerated={false}
             />
@@ -102,6 +105,7 @@ describe('PartnerPresenceModerationCard', () => {
         mocks.mutateAsync.mockRejectedValueOnce(new ApiError('Conflict', { status: 409 }));
         render(
             <PartnerPresenceModerationCard
+                partnerName="Marca X"
                 partnerId="partner-id"
                 presenceModerated={false}
             />
@@ -143,5 +147,18 @@ describe('PartnerPresenceModerationCard', () => {
         );
         client.clear();
         vi.restoreAllMocks();
+    });
+
+    it('names the partner in the moderation confirmation', async () => {
+        render(
+            <PartnerPresenceModerationCard
+                partnerName="Marca X"
+                partnerId="partner-id"
+                presenceModerated={false}
+            />
+        );
+        expect(screen.queryByText('Marca X')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Moderar presencia' }));
+        expect(screen.getByText('Marca X')).toBeInTheDocument();
     });
 });

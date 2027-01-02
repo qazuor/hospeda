@@ -123,6 +123,13 @@ export function WhatsAppLinkReviewsPage() {
     };
 
     const dialogKey = resolution === 'reject' ? 'rejectDialog' : 'revokeDialog';
+    const affectedAccount =
+        resolution === 'revoke'
+            ? detailQuery.data?.activeLink?.account
+            : detailQuery.data?.requesterAccount;
+    const dialogSubject = [detailQuery.data?.phoneE164, affectedAccount?.email]
+        .filter(Boolean)
+        .join(' · ');
 
     return (
         <RoutePermissionGuard permissions={[PermissionEnum.WHATSAPP_LINK_REVIEW_MANAGE]}>
@@ -257,7 +264,9 @@ export function WhatsAppLinkReviewsPage() {
                         if (!next) closeDialog();
                     }}
                     title={t(`${KEY}.${dialogKey}.title`)}
-                    description={t(`${KEY}.${dialogKey}.description`)}
+                    description={[t(`${KEY}.${dialogKey}.description`), dialogSubject]
+                        .filter(Boolean)
+                        .join(' ')}
                     reasonLabel={t(`${KEY}.${dialogKey}.reasonLabel`)}
                     confirmLabel={t(`${KEY}.${dialogKey}.confirm`)}
                     cancelLabel={t(`${KEY}.${dialogKey}.cancel`)}

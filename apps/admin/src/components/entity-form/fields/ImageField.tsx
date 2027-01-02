@@ -662,6 +662,7 @@ export const ImageField = React.forwardRef<HTMLInputElement, ImageFieldProps>(
 
                 {/* Delete confirmation dialog */}
                 <DeleteConfirmDialog
+                    subject={config.label ? { name: config.label } : 'none'}
                     open={confirmDeleteOpen}
                     onOpenChange={setConfirmDeleteOpen}
                     title={t('admin-entities.fields.image.deleteDialogTitle')}

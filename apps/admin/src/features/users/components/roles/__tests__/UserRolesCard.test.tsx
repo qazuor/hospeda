@@ -198,7 +198,10 @@ const renderCard = () => {
     });
     return render(
         <QueryClientProvider client={queryClient}>
-            <UserRolesCard userId={USER_ID} />
+            <UserRolesCard
+                userName="Ana Pérez"
+                userId={USER_ID}
+            />
         </QueryClientProvider>
     );
 };
@@ -383,6 +386,13 @@ describe('UserRolesCard (HOS-296)', () => {
             'REMOVE'
         );
         expect(screen.getAllByTestId('confirm-revoke')).toHaveLength(2);
+    });
+
+    it('names the person and the role in the revoke confirmation', async () => {
+        stubRoles(TWO_HATS);
+        const { container } = renderCard();
+        await waitFor(() => expect(screen.getAllByTestId('confirm-revoke').length).toBe(2));
+        expect(container.textContent).toMatch(/Ana Pérez · /);
     });
 
     it('sends the operator reason to the audit trail when one is typed', async () => {

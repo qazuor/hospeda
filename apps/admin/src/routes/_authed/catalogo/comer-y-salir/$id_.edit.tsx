@@ -90,6 +90,13 @@ function VenueEditPage() {
                                 <ListingLocationExceptionCard
                                     vertical="venues"
                                     listingId={id}
+                                    listingName={
+                                        (
+                                            entityData.entity as
+                                                | { readonly name?: string }
+                                                | undefined
+                                        )?.name || t('admin-common.entityRef.types.venue.unnamed')
+                                    }
                                 />
                             </div>
                             {/* HOS-2658: staff corrections follow the owner model (AC-30). */}

@@ -40,7 +40,8 @@ export const AdminSubscriptionListItemSchema = z.object({
     owner: z
         .object({
             id: z.string().uuid(),
-            email: z.string().email(),
+            /** Absent for a closed account, whose stored email names nobody. */
+            email: z.string().email().optional(),
             displayName: z.string().nullable(),
             deleted: z.boolean()
         })

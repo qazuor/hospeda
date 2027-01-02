@@ -45,6 +45,11 @@ export interface EntityPageBaseProps<T = Record<string, unknown>> {
      */
     headerMedia?: EntityPageHeaderMedia;
     /**
+     * Title to use instead of the one derived from the entity, for a screen that knows better
+     * what to call it (a person without a name is called by their email).
+     */
+    headerTitle?: string;
+    /**
      * Optional subtitle for the EntityPageHeader (e.g. "Hotel · Gualeguaychú").
      * When omitted, no subtitle is shown.
      */
@@ -143,6 +148,7 @@ export const EntityPageBase = <T = Record<string, unknown>>({
     className,
     zodSchema,
     headerMedia,
+    headerTitle,
     headerSubtitle,
     headerBadges,
     qualityScore = null,
@@ -270,6 +276,7 @@ export const EntityPageBase = <T = Record<string, unknown>>({
     // ------------------------------------------------------------------
     const entityRecord = entity as Record<string, unknown>;
     const entityName =
+        headerTitle ||
         (entityRecord?.name as string) ||
         (entityRecord?.placeName as string) ||
         (entityRecord?.title as string) ||

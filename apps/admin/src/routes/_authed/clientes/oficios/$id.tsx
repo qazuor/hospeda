@@ -33,16 +33,20 @@ function HostTradeViewPage() {
     return (
         <div className="space-y-4">
             <div className="flex justify-end">
-                <DeleteRowButton
-                    entityId={id}
-                    entityName={hostTrade?.name ?? id}
-                    entityLabel={t('admin-entities.entities.hostTrade.singular')}
-                    permission={PermissionEnum.HOST_TRADE_DELETE}
-                    useDeleteMutation={useDeleteHostTradeMutation}
-                    variant="full"
-                    entityGender="m"
-                    onDeleted={() => navigate({ to: '/clientes/oficios' })}
-                />
+                {hostTrade && (
+                    <DeleteRowButton
+                        entityId={id}
+                        entityName={
+                            hostTrade.name || t('admin-common.entityRef.types.hostTrade.unnamed')
+                        }
+                        entityLabel={t('admin-entities.entities.hostTrade.singular')}
+                        permission={PermissionEnum.HOST_TRADE_DELETE}
+                        useDeleteMutation={useDeleteHostTradeMutation}
+                        variant="full"
+                        entityGender="m"
+                        onDeleted={() => navigate({ to: '/clientes/oficios' })}
+                    />
+                )}
             </div>
             <EntityPageBase
                 entityType="hostTrade"

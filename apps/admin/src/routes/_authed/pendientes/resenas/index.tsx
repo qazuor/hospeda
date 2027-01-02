@@ -231,6 +231,10 @@ function Reviews({
                 getItemLabel={(item) =>
                     item.title ?? item.target.label ?? t('admin-pages.reviewQueue.target')
                 }
+                getRejectSubject={(item) =>
+                    [item.title, item.target.label].filter(Boolean).join(' · ') ||
+                    t('admin-pages.reviewQueue.target')
+                }
                 renderItem={(item) => (
                     <ReviewQueueCard
                         item={item}

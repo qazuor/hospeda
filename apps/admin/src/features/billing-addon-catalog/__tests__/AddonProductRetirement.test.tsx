@@ -30,7 +30,10 @@ describe('TEST:B13b:3 AC:B13b:3 the action 20 screen retires a product while pur
         }));
         render(
             <QueryClientProvider client={new QueryClient()}>
-                <AddonProductRetirement productId={productId} />
+                <AddonProductRetirement
+                    addonName="Destacado"
+                    productId={productId}
+                />
             </QueryClientProvider>
         );
         const button = await screen.findByTestId(`addon-product-retire-${productId}`);
@@ -46,5 +49,19 @@ describe('TEST:B13b:3 AC:B13b:3 the action 20 screen retires a product while pur
         expect(await screen.findByTestId(`addon-product-retired-${productId}`)).toHaveTextContent(
             es.addonCatalogEditor.retired
         );
+    });
+
+    it('names the product being retired in the confirmation', async () => {
+        fetchApi.mockResolvedValue({ data: { data: { productId, retiredAt: null } } });
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <AddonProductRetirement
+                    addonName="Destacado"
+                    productId={productId}
+                />
+            </QueryClientProvider>
+        );
+        fireEvent.click(await screen.findByTestId(`addon-product-retire-${productId}`));
+        expect(screen.getByRole('alertdialog')).toHaveTextContent('Destacado');
     });
 });

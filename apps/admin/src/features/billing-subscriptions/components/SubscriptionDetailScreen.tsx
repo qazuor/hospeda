@@ -2,16 +2,22 @@ import type { TranslationKey } from '@repo/i18n';
 import { formatCurrency } from '@repo/i18n';
 import type { AdminSubscriptionDetailHttp } from '@repo/schemas';
 import { PermissionEnum } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { EntityRefText } from '@/components/entity-ref/EntityRef';
+import { entityRefTitle } from '@/components/entity-ref/entity-ref-text';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { ApiError, isApiContractError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAdminSubscriptionDetail } from '../hooks/useAdminSubscriptionDetail';
 import { LateManualPaymentSection } from './LateManualPaymentSection';
 import { ManualInstallmentsSection } from './ManualInstallmentsSection';
 import { SubscriptionActionLinks } from './SubscriptionActionLinks';
 import { SubscriptionMoneySection } from './SubscriptionMoneySection';
+import { subscriptionOwnerRef } from './subscription-owner-ref';
 
 type Detail = AdminSubscriptionDetailHttp;
 
@@ -100,14 +106,24 @@ function DetailBody({ subscriptionId }: { readonly subscriptionId: string }) {
                     </h2>
                     {detail.succeedsId ? (
                         <p>
-                            {t('admin-billing.subscriptionAdmin.detail.succeeds')}:{' '}
-                            {detail.succeedsId}
+                            <Link
+                                to={ADMIN_ROUTES.subscriptions.detail}
+                                params={{ subscriptionId: detail.succeedsId }}
+                                className="underline"
+                            >
+                                {t('admin-billing.subscriptionAdmin.detail.viewPrevious')}
+                            </Link>
                         </p>
                     ) : null}
                     {detail.succeededById ? (
                         <p>
-                            {t('admin-billing.subscriptionAdmin.detail.succeededBy')}:{' '}
-                            {detail.succeededById}
+                            <Link
+                                to={ADMIN_ROUTES.subscriptions.detail}
+                                params={{ subscriptionId: detail.succeededById }}
+                                className="underline"
+                            >
+                                {t('admin-billing.subscriptionAdmin.detail.viewNext')}
+                            </Link>
                         </p>
                     ) : null}
                 </section>
@@ -115,6 +131,12 @@ function DetailBody({ subscriptionId }: { readonly subscriptionId: string }) {
             <ManualInstallmentsSection
                 key={subscriptionId}
                 subscriptionId={subscriptionId}
+                subject={[
+                    detail.owner
+                        ? entityRefTitle({ entity: subscriptionOwnerRef(detail.owner), t })
+                        : t('admin-billing.subscriptionAdmin.noOwner'),
+                    detail.plan?.planName ?? t('admin-billing.subscriptionAdmin.noPlan')
+                ].join(' · ')}
                 paymentMethod={detail.paymentMethod}
                 subscriptionStatus={detail.status}
                 detailRefreshing={query.isFetching || query.isError}
@@ -140,6 +162,12 @@ function DetailFields({
     readonly t: Translate;
 }) {
     const unknown = t('admin-billing.subscriptionAdmin.unknownValue');
+    const noOwner = t('admin-billing.subscriptionAdmin.noOwner');
+    const ownerName = detail.owner ? (
+        <EntityRefText entity={subscriptionOwnerRef(detail.owner)} />
+    ) : (
+        noOwner
+    );
     const statusLabel = t(
         `admin-billing.subscriptionAdmin.statuses.${detail.status}` as TranslationKey
     );
@@ -151,11 +179,11 @@ function DetailFields({
         <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
             <Field
                 label={t('admin-billing.subscriptionAdmin.detail.owner')}
-                value={detail.owner ? detail.owner.email : unknown}
+                value={detail.owner ? (detail.owner.email ?? ownerName) : noOwner}
             />
             <Field
                 label={t('admin-billing.subscriptionAdmin.detail.name')}
-                value={detail.owner?.displayName ?? unknown}
+                value={ownerName}
             />
             <Field
                 label={t('admin-billing.subscriptionAdmin.detail.status')}
@@ -177,7 +205,7 @@ function DetailFields({
             />
             <Field
                 label={t('admin-billing.subscriptionAdmin.detail.plan')}
-                value={detail.plan?.planName ?? unknown}
+                value={detail.plan?.planName ?? t('admin-billing.subscriptionAdmin.noPlan')}
             />
             <Field
                 label={t('admin-billing.subscriptionAdmin.detail.planVersion')}
@@ -306,7 +334,7 @@ function CourtesySection({
     );
 }
 
-function Field({ label, value }: { readonly label: string; readonly value: string }) {
+function Field({ label, value }: { readonly label: string; readonly value: ReactNode }) {
     return (
         <div>
             <dt className="text-muted-foreground text-sm">{label}</dt>

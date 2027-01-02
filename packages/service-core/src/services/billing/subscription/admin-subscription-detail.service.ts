@@ -25,6 +25,7 @@ import { readLastCreditedCharges } from '../insights/last-credited-charge.js';
 import { priceSubscriptions } from '../insights/price-subscriptions.js';
 import { resolvePlanDisplayName } from '../plan-display-name.js';
 import { readLivePromosBatch } from '../promo/live-promos.js';
+import { describeAdminSubscriptionOwner } from './admin-subscription-owner.js';
 import { assertAdminSubscriptionReadPermitted } from './admin-subscription-read-authorization.js';
 import { computeCourtesyBalanceMonths } from './courtesy-balance.js';
 
@@ -53,6 +54,8 @@ export async function getAdminSubscriptionDetail(
                     userId: users.id,
                     ownerEmail: users.email,
                     displayName: users.displayName,
+                    firstName: users.firstName,
+                    lastName: users.lastName,
                     deletedAt: users.deletedAt,
                     planId: plans.id,
                     planSlug: plans.slug,
@@ -154,15 +157,14 @@ export async function getAdminSubscriptionDetail(
         status: row.status,
         class: row.class,
         vertical: row.vertical,
-        owner:
-            row.userId && row.ownerEmail
-                ? {
-                      id: row.userId,
-                      email: row.ownerEmail,
-                      displayName: row.displayName,
-                      deleted: row.deletedAt !== null
-                  }
-                : null,
+        owner: describeAdminSubscriptionOwner({
+            userId: row.userId,
+            displayName: row.displayName,
+            firstName: row.firstName,
+            lastName: row.lastName,
+            email: row.ownerEmail,
+            deletedAt: row.deletedAt
+        }),
         plan:
             row.planId && row.planSlug && row.storedPlanName && row.planVersionId
                 ? {

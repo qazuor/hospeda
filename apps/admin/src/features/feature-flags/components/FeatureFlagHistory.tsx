@@ -1,7 +1,8 @@
 import type { TranslationKey } from '@repo/i18n';
 import { FeatureFlagAuditLogResponseSchema } from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
-import { loadUsersByIds } from '@/components/entity-form/fields/entity-selects/utils/user-api.utils';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
+import { useEntityRefs } from '@/hooks/use-entity-refs';
 import { useTranslations } from '@/hooks/use-translations';
 import { fetchApi } from '@/lib/api/client';
 
@@ -39,12 +40,9 @@ export function FeatureFlagHistory({ id }: { readonly id: string }) {
             ).data
     });
     const ids = [...new Set(history.data?.map((entry) => entry.performedById))].sort();
-    const actors = useQuery({
-        queryKey: ['feature-flags', 'audit-actors', ids],
-        queryFn: () => loadUsersByIds(ids),
-        enabled: ids.length > 0
+    const actors = useEntityRefs({
+        refs: ids.flatMap((actorId) => (actorId ? [{ type: 'user', id: actorId }] : []))
     });
-    const names = new Map(actors.data?.map((actor) => [actor.value, actor.label]));
 
     return (
         <section
@@ -69,6 +67,10 @@ export function FeatureFlagHistory({ id }: { readonly id: string }) {
                             const changes = fields
                                 .filter((field) => entry.changedFields.includes(field))
                                 .map((field) => text(`history.fields.${field}`));
+                            const actor = actors.refFor({
+                                type: 'user',
+                                id: entry.performedById
+                            });
                             return (
                                 <li
                                     key={entry.id}
@@ -85,13 +87,18 @@ export function FeatureFlagHistory({ id }: { readonly id: string }) {
                                                   : text('history.updated')}
                                         </strong>
                                     </p>
-                                    <p className="text-muted-foreground text-sm">
+                                    <div className="text-muted-foreground text-sm">
                                         <time dateTime={entry.createdAt.toISOString()}>
                                             {dateFormat.format(entry.createdAt)}
                                         </time>
-                                        {' · '}
-                                        {names.get(entry.performedById) ?? entry.performedById}
-                                    </p>
+                                        {actors.loadError ? (
+                                            <EntityRef loadError={actors.loadError} />
+                                        ) : actor ? (
+                                            <EntityRef entity={actor} />
+                                        ) : (
+                                            <p>{t('admin-common.listStates.loading')}</p>
+                                        )}
+                                    </div>
                                     {entry.reason && <p>{entry.reason}</p>}
                                 </li>
                             );

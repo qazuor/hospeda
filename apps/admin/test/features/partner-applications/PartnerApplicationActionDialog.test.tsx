@@ -76,4 +76,22 @@ describe('PartnerApplicationActionDialog approve', () => {
         ) as { partnerApplicationPanel: { errors: { action: string } } };
         expect(messages.partnerApplicationPanel.errors.action).not.toMatch(/motivo/i);
     });
+
+    it('says whose application it is', () => {
+        render(
+            <PartnerApplicationActionDialog
+                item={
+                    {
+                        id: 'application-1',
+                        email: 'owner@example.com',
+                        partner: { id: 'p1', name: 'Acme' }
+                    } as never
+                }
+                action="reject"
+                onClose={vi.fn()}
+                actions={build(vi.fn())}
+            />
+        );
+        expect(screen.getByRole('alertdialog')).toHaveTextContent('Acme · owner@example.com');
+    });
 });

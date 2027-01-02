@@ -151,3 +151,29 @@ describe('subscription charge details over HTTP', () => {
         expect(screen.queryByRole('heading', { name: 'Qué paga' })).not.toBeInTheDocument();
     });
 });
+
+describe('subscription detail owner and plan', () => {
+    beforeEach(() => {
+        vi.stubGlobal('fetch', fetchMock);
+        vi.stubEnv('VITE_API_URL', 'http://api.test');
+    });
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
+    });
+
+    const ownerId = '22222222-2222-4222-8222-222222222222';
+
+    it.each([
+        [{ id: ownerId, displayName: null, deleted: true }, 'Cuenta borrada', 2],
+        [{ id: ownerId, email: 'a@x.test', displayName: '', deleted: false }, 'a@x.test', 2],
+        [null, 'Sin dueño', 2]
+    ])('says who owns it: %j', async (owner, shown, times) => {
+        show(<SubscriptionDetailScreen subscriptionId={validDetail.id} />, {
+            success: true,
+            data: { ...validDetail, owner }
+        });
+        expect(await screen.findAllByText(shown)).toHaveLength(times);
+        expect(screen.getByText('Sin plan')).toBeInTheDocument();
+    });
+});

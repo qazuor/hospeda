@@ -145,6 +145,7 @@ export function DeleteRowButton({
                 </button>
             )}
             <DeleteConfirmDialog
+                subject={{ name: entityName }}
                 open={open}
                 onOpenChange={setOpen}
                 title={t('admin-entities.confirmations.delete.title', { entity: entityLabel })}

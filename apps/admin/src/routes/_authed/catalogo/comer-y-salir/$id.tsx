@@ -125,30 +125,41 @@ function VenueViewPage() {
                 sitting full-bleed against the page edges. */}
             <div className="space-y-4 px-6 pt-6">
                 <div className="flex flex-wrap justify-end gap-2">
-                    <DisableExternalReputationButton
-                        key={id}
-                        collection="venues"
-                        id={id}
-                        permission={PermissionEnum.VENUE_EDIT_ALL}
-                    />
+                    {venue && (
+                        <DisableExternalReputationButton
+                            key={id}
+                            collection="venues"
+                            id={id}
+                            entityName={
+                                venue.name || t('admin-common.entityRef.types.venue.unnamed')
+                            }
+                            permission={PermissionEnum.VENUE_EDIT_ALL}
+                        />
+                    )}
                     {/* HOS-1493 action 23: purge at the owner's request, with reason. */}
-                    <ListingPurgeOnRequestCard
-                        vertical="venue"
-                        entityId={id}
-                        entityName={venue?.name ?? id}
-                        onPurged={() => navigate({ to: '/catalogo/comer-y-salir' })}
-                        publicationStatus={venue?.publicationStatus}
-                    />
+                    {venue && (
+                        <ListingPurgeOnRequestCard
+                            vertical="venue"
+                            entityId={id}
+                            entityName={
+                                venue.name || t('admin-common.entityRef.types.venue.unnamed')
+                            }
+                            onPurged={() => navigate({ to: '/catalogo/comer-y-salir' })}
+                            publicationStatus={venue?.publicationStatus}
+                        />
+                    )}
                 </div>
 
                 {/* HOS-686 AC-26 + HOS-1684: the listing's publication state and its
                     moderation by action, with reason (`POST /:id/moderate`). */}
-                <ListingModerationCard
-                    vertical="venue"
-                    entityId={id}
-                    entityName={venue?.name ?? id}
-                    publicationStatus={venue?.publicationStatus}
-                />
+                {venue && (
+                    <ListingModerationCard
+                        vertical="venue"
+                        entityId={id}
+                        entityName={venue.name || t('admin-common.entityRef.types.venue.unnamed')}
+                        publicationStatus={venue?.publicationStatus}
+                    />
+                )}
 
                 <VenueAssignOwner
                     venueId={id}

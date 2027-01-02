@@ -12,7 +12,7 @@
  */
 import { getDb, userRole, users } from '@repo/db';
 import { PermissionEnum, TagAdminSearchSchema, TagSchema } from '@repo/schemas';
-import { ServiceError, TagService } from '@repo/service-core';
+import { describeEntityRefPerson, ServiceError, TagService } from '@repo/service-core';
 import { eq, inArray } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -43,6 +43,8 @@ const DeleteResponseSchema = z.object({
 const UserTagWithOwnerResponseSchema = TagSchema.extend({
     ownerDisplayName: z.string().nullable().optional(),
     ownerEmail: z.string().nullable().optional(),
+    /** The owner's account was closed or deleted. */
+    ownerDeleted: z.boolean().optional(),
     /**
      * Every role the tag's owner holds (HOS-296 OQ-5).
      *
@@ -96,7 +98,7 @@ const adminListAllUserTagsRoute = createAdminListRoute({
         const ownerIds = [...new Set(items.map((t) => t.ownerId).filter(Boolean))] as string[];
         const ownerMap = new Map<
             string,
-            { displayName: string | null; email: string; roles: string[] }
+            { displayName: string | null; email: string | null; deleted: boolean; roles: string[] }
         >();
 
         if (ownerIds.length > 0) {
@@ -110,6 +112,7 @@ const adminListAllUserTagsRoute = createAdminListRoute({
                     id: users.id,
                     displayName: users.displayName,
                     email: users.email,
+                    deletedAt: users.deletedAt,
                     role: userRole.role
                 })
                 .from(users)
@@ -122,9 +125,19 @@ const adminListAllUserTagsRoute = createAdminListRoute({
                 if (u.role) {
                     roles.push(u.role);
                 }
-                ownerMap.set(u.id, {
-                    displayName: u.displayName ?? null,
+                // A closed account keeps placeholders instead of data: none is a name.
+                const person = describeEntityRefPerson({
+                    displayName: u.displayName,
+                    firstName: null,
+                    lastName: null,
                     email: u.email,
+                    deletedAt: u.deletedAt ?? null
+                });
+                const closed = person?.deleted === true && person.name === null;
+                ownerMap.set(u.id, {
+                    displayName: closed ? null : (u.displayName ?? null),
+                    email: closed ? null : u.email,
+                    deleted: person?.deleted === true,
                     roles
                 });
             }
@@ -136,6 +149,7 @@ const adminListAllUserTagsRoute = createAdminListRoute({
                 ...tag,
                 ownerDisplayName: owner?.displayName ?? null,
                 ownerEmail: owner?.email ?? null,
+                ownerDeleted: owner?.deleted ?? false,
                 ownerRoles: owner?.roles ?? []
             };
         });

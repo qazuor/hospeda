@@ -7,6 +7,7 @@ export interface PausePreview {
         readonly id: string;
         readonly displayName?: string;
         readonly email?: string;
+        readonly deleted?: boolean;
     };
     readonly currentPlan?: { readonly planName: string; readonly cycle: string };
     readonly subscriptionId: string;

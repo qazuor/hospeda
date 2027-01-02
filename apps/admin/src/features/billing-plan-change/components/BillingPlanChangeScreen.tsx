@@ -2,6 +2,7 @@ import type { TranslationKey } from '@repo/i18n';
 import { AdminSubscriptionPlanChangeParamsSchema, PermissionEnum } from '@repo/schemas';
 import { useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { subscriptionSubjectName } from '@/components/entity-ref/subscription-subject';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -39,11 +40,7 @@ export function BillingPlanChangeScreen({ subscriptionId }: { readonly subscript
     const options = data.data?.options.options.filter((option) => !option.current) ?? [];
     const selected = options.find((option) => option.billingOptionId === selectedId);
     const inspection = data.data?.inspection;
-    const customer =
-        inspection?.subject?.displayName ||
-        inspection?.subject?.email ||
-        inspection?.subject?.id ||
-        subscriptionId;
+    const customer = subscriptionSubjectName({ subject: inspection?.subject, t });
     const currentOption = data.data?.options.options.find((option) => option.current);
     const current = currentOption
         ? planLabel({ slug: currentOption.planSlug, name: currentOption.planName, t })

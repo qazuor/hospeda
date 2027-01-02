@@ -20,6 +20,7 @@ import { useAccommodationQuery } from '@/features/accommodations/hooks/useAccomm
 import { EffectiveSetSubjectProvider } from '@/features/billing/effective-set-subject';
 import { TranslationSection } from '@/features/content/components/TranslationSection';
 import { ListingLocationExceptionCard } from '@/features/location-exception-requests/components/ListingLocationExceptionCard';
+import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
 /**
@@ -59,6 +60,7 @@ const AccommodationPending = createPendingComponent();
 
 function AccommodationEditContent({ id }: { readonly id: string }) {
     const entityData = useAccommodationPage(id);
+    const { t } = useTranslations();
 
     // SPEC-198 AC-12 (SHOULD-only): client-side audit hint tracking which
     // fields were AI-assisted. This ref is NOT sent to the API — it exists
@@ -161,6 +163,10 @@ function AccommodationEditContent({ id }: { readonly id: string }) {
                     <ListingLocationExceptionCard
                         vertical="accommodations"
                         listingId={id}
+                        listingName={
+                            (entityData.entity as { readonly name?: string } | undefined)?.name ||
+                            t('admin-common.entityRef.types.accommodation.unnamed')
+                        }
                     />
                     {entityData.entity && (
                         <TranslationSection

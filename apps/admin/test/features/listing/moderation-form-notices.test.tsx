@@ -62,6 +62,7 @@ const scenarios = [
         role: 'dialog',
         component: (
             <ListingLocationExceptionCard
+                listingName="Cabaña Pepe"
                 vertical="accommodations"
                 listingId={id}
             />

@@ -1439,7 +1439,10 @@
             "lifecycleStateLabel": "Estado *",
             "cancelButton": "Cancelar",
             "createSubmit": "Crear",
-            "editSubmit": "Guardar"
+            "editSubmit": "Guardar",
+            "targetVenue": "Local",
+            "targetExperience": "Experiencia",
+            "targetLoading": "Cargando nombre…"
         },
         "detail": {
             "subtitle": "Detalles de la promoción",
@@ -3130,6 +3133,8 @@
         "empty": "No hay suscripciones para estos filtros.",
         "deletedOwner": "Cuenta borrada",
         "unknownValue": "—",
+        "noOwner": "Sin dueño",
+        "noPlan": "Sin plan",
         "columns": {
             "owner": "Dueño",
             "name": "Nombre",
@@ -3204,7 +3209,9 @@
             "succeededBy": "Sucedida por",
             "notFound": "Esta suscripción no existe.",
             "error": "No se pudo cargar el detalle de la suscripción.",
-            "retry": "Reintentar"
+            "retry": "Reintentar",
+            "viewPrevious": "Ver suscripción anterior",
+            "viewNext": "Ver suscripción siguiente"
         },
         "actions": {
             "title": "Acciones",

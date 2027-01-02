@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { destinationTabs, PageTabs } from '@/components/layout/PageTabs';
+import { useTranslations } from '@/hooks/use-translations';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 /**
@@ -11,8 +12,8 @@ export interface DestinationSubTabLayoutProps {
     readonly destinationId: string;
     /**
      * Display name of the destination. Shown as the page `<h1>` and used to
-     * resolve the entity segment in the breadcrumb. Falls back to the ID while
-     * loading so the layout never has an empty heading.
+     * resolve the entity segment in the breadcrumb. While unknown the heading
+     * says the kind of record, never its id.
      */
     readonly entityName?: string;
     /** Content rendered below the tabs. */
@@ -33,7 +34,12 @@ export function DestinationSubTabLayout({
     entityName,
     children
 }: DestinationSubTabLayoutProps) {
-    const displayName = entityName?.trim() ? entityName : destinationId;
+    const { t } = useTranslations();
+    // Never the id. Without data only the kind is known; a blank name is said as such.
+    const displayName =
+        entityName === undefined
+            ? t('admin-entities.entities.destination.singular')
+            : entityName.trim() || t('admin-common.entityRef.types.destination.unnamed');
 
     return (
         <div className="space-y-4">

@@ -27,6 +27,7 @@ function mount(collection: (typeof targets)[number][1], permission: PermissionEn
     return render(
         <QueryClientProvider client={client}>
             <DisableExternalReputationButton
+                entityName="Cabaña Pepe"
                 collection={collection}
                 id={id}
                 permission={permission}
@@ -106,4 +107,11 @@ it('shows a visible error, then reports zero without claiming a change', async (
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
     expect(await screen.findByText('Esta ficha no tenía reputación externa visible')).toBeVisible();
+});
+
+it('names the listing in the confirmation', () => {
+    current.permissions = [PermissionEnum.ACCOMMODATION_UPDATE_ANY];
+    mount('accommodations', PermissionEnum.ACCOMMODATION_UPDATE_ANY);
+    open();
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Cabaña Pepe');
 });

@@ -23,6 +23,7 @@ function Harness() {
                 Abrir
             </button>
             <GrantTrialDaysDialog
+                userName="Ana Pérez"
                 open={open}
                 onOpenChange={setOpen}
                 userId="11111111-1111-4111-8111-111111111111"
@@ -188,4 +189,9 @@ describe('GrantTrialDaysDialog with unsaved data', () => {
         expect(days()).toHaveValue(30);
         expect(reason()).toHaveValue('');
     });
+});
+
+it('says whose trial the days are for', () => {
+    renderWithProviders(<Harness />);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Ana Pérez');
 });

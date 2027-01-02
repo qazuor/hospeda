@@ -143,3 +143,14 @@ it('offers Duplicate inside the end confirmation only with permission and does n
     );
     expect(mocks.apply).not.toHaveBeenCalled();
 });
+
+it('names the schedule in the end confirmation', () => {
+    render(
+        <ScheduleControls
+            schedule={schedule}
+            canDuplicate
+        />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'end' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Digest');
+});

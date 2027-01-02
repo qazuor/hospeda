@@ -94,6 +94,7 @@ describe('ListingLocationExceptionCard', () => {
     it('shows who, when and why, and the history newest first', () => {
         render(
             <ListingLocationExceptionCard
+                listingName="Cabaña Pepe"
                 vertical="venues"
                 listingId={LISTING}
             />
@@ -124,6 +125,7 @@ describe('ListingLocationExceptionCard', () => {
         };
         render(
             <ListingLocationExceptionCard
+                listingName="Cabaña Pepe"
                 vertical="venues"
                 listingId={LISTING}
             />
@@ -136,6 +138,7 @@ describe('ListingLocationExceptionCard', () => {
     it('revokes without a body reason when none is typed', async () => {
         render(
             <ListingLocationExceptionCard
+                listingName="Cabaña Pepe"
                 vertical="venues"
                 listingId={LISTING}
             />
@@ -154,6 +157,7 @@ describe('ListingLocationExceptionCard', () => {
     it('sends the typed revoke reason and refuses a typed one shorter than 10', async () => {
         render(
             <ListingLocationExceptionCard
+                listingName="Cabaña Pepe"
                 vertical="venues"
                 listingId={LISTING}
             />
@@ -183,6 +187,7 @@ describe('ListingLocationExceptionCard', () => {
         mocks.mutateAsync.mockRejectedValue(new Error('409'));
         render(
             <ListingLocationExceptionCard
+                listingName="Cabaña Pepe"
                 vertical="venues"
                 listingId={LISTING}
             />
@@ -200,6 +205,7 @@ describe('ListingLocationExceptionCard', () => {
         mocks.state = { ...mocks.state, hasException: false, by: null, reason: null, at: null };
         render(
             <ListingLocationExceptionCard
+                listingName="Cabaña Pepe"
                 vertical="accommodations"
                 listingId={LISTING}
             />
@@ -214,5 +220,17 @@ describe('ListingLocationExceptionCard', () => {
                 expect.objectContaining({ action: 'grant', reason: 'Complejo de cabanas' })
             )
         );
+    });
+
+    it('names the listing in the revoke dialog', () => {
+        render(
+            <ListingLocationExceptionCard
+                listingName="Cabaña Pepe"
+                vertical="venues"
+                listingId={LISTING}
+            />
+        );
+        fireEvent.click(screen.getAllByText(`${KEY}.revoke`)[0] as HTMLElement);
+        expect(screen.getByRole('dialog')).toHaveTextContent('Cabaña Pepe.');
     });
 });

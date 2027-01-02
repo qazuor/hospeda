@@ -160,8 +160,11 @@ export function PromotionFormDialog({
                             />
                         )}
 
-                        {mode === 'edit' && promotion?.entityType === 'accommodation' && (
-                            <PromotionTargetField entityId={formData.entityId} />
+                        {mode === 'edit' && promotion && (
+                            <PromotionTargetField
+                                entityType={promotion.entityType}
+                                entityId={promotion.entityId ?? undefined}
+                            />
                         )}
 
                         <div className="grid gap-2">

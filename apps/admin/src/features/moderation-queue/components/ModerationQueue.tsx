@@ -53,6 +53,8 @@ export interface ModerationQueueProps<TItem extends ModerationQueueItem> {
     readonly renderItem: (item: TItem) => ReactNode;
     /** Short name of the item, to tell its buttons apart. */
     readonly getItemLabel: (item: TItem) => string;
+    /** Subject named in the rejection dialog title. Defaults to the item label. */
+    readonly getRejectSubject?: (item: TItem) => string;
     readonly approvalWarning?: (item: TItem) => string | undefined;
     readonly onDecide: (input: ModerationDecisionInput<TItem>) => Promise<ModerationOutcome>;
     readonly onPageChange: (page: number) => void;
@@ -102,6 +104,7 @@ export function ModerationQueue<TItem extends ModerationQueueItem>({
     emptyAction,
     renderItem,
     getItemLabel,
+    getRejectSubject,
     approvalWarning,
     onDecide,
     onPageChange,
@@ -312,7 +315,11 @@ export function ModerationQueue<TItem extends ModerationQueueItem>({
                     if (rejecting) void confirmReject(rejecting, reason);
                 }}
                 open={isRejectOpen}
-                title={rejecting ? texts.rejectTitle(getItemLabel(rejecting)) : ''}
+                title={
+                    rejecting
+                        ? texts.rejectTitle((getRejectSubject ?? getItemLabel)(rejecting))
+                        : ''
+                }
             />
         </section>
     );

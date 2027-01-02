@@ -6,15 +6,20 @@ import {
     UserRoleHistoryEntrySchema
 } from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { z } from 'zod';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
+import { entityRefTitle } from '@/components/entity-ref/entity-ref-text';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { userRoleKeys } from '@/features/users/hooks/useUserRoles';
 import { buildRoleLabelKey } from '@/features/users/utils/role-label';
+import { useEntityRefs } from '@/hooks/use-entity-refs';
 import { useTranslations } from '@/hooks/use-translations';
 import { fetchApi, paginatedSchema } from '@/lib/api/client';
 import { formatDateWithTime } from '@/lib/format-helpers';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 const route = '/api/v1/admin/users/:id/role-history';
 const schema = paginatedSchema(UserRoleHistoryEntrySchema.extend({ at: z.iso.datetime() }));
@@ -61,6 +66,26 @@ export function UserRoleHistory({ userId }: { readonly userId: string }) {
         }
     });
 
+    // Only actors the history could not name are looked up, in one batch.
+    const unnamed = useEntityRefs({
+        refs: (data?.items ?? []).flatMap(({ by }) =>
+            by && !by.name ? [{ type: 'user', id: by.id }] : []
+        )
+    });
+    const actorName = (by: { readonly id: string; readonly name: string | null } | null) => {
+        if (!by) return t('admin-pages.access.users.roleHistory.system');
+        if (by.name) return by.name;
+        if (unnamed.loadError) return t('admin-common.entityRef.loadError');
+        const person = unnamed.refFor({ type: 'user', id: by.id });
+        return person
+            ? entityRefTitle({ entity: person, t })
+            : t('admin-common.listStates.loading');
+    };
+
+    // A link to somebody who could not be read would open an error or an empty page.
+    const canOpenActor = (by: { readonly id: string; readonly name: string | null }) =>
+        Boolean(by.name) || unnamed.refFor({ type: 'user', id: by.id })?.status === 'ok';
+
     return (
         <Card>
             <CardHeader>
@@ -78,9 +103,7 @@ export function UserRoleHistory({ userId }: { readonly userId: string }) {
                         <ul className="divide-y">
                             {data.items.map(({ id, role, action, at, by, reason }) => {
                                 const key = reason ? reasonKey(reason) : undefined;
-                                const actor = by
-                                    ? by.name || by.id
-                                    : t('admin-pages.access.users.roleHistory.system');
+                                const actor = actorName(by);
                                 return (
                                     <li
                                         className="py-2"
@@ -96,6 +119,17 @@ export function UserRoleHistory({ userId }: { readonly userId: string }) {
                                                 : 'admin-pages.access.users.roleHistory.revoked',
                                             { actor, role: t(buildRoleLabelKey({ role })) }
                                         )}
+                                        {by && canOpenActor(by) ? (
+                                            <Link
+                                                to={ADMIN_ROUTES.users.detail}
+                                                params={{ id: by.id }}
+                                                className="ml-2 underline"
+                                            >
+                                                {t(
+                                                    'admin-pages.access.users.roleHistory.viewActor'
+                                                )}
+                                            </Link>
+                                        ) : null}
                                         {reason ? (
                                             <p className="text-muted-foreground">
                                                 {t('admin-pages.access.users.roleHistory.reason', {
@@ -109,6 +143,7 @@ export function UserRoleHistory({ userId }: { readonly userId: string }) {
                         </ul>
                     )
                 ) : null}
+                {unnamed.loadError ? <EntityRef loadError={unnamed.loadError} /> : null}
                 {page > 1 || (data?.pagination.totalPages ?? 0) > 1 ? (
                     <div className="flex gap-2">
                         <Button

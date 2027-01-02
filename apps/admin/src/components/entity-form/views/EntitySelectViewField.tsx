@@ -34,6 +34,10 @@ export interface EntitySelectViewFieldProps {
     getLinkUrl?: (entityId: string, entityType: string) => string;
     /** Loading state */
     loading?: boolean;
+    /** The selected entities could not be read. */
+    loadFailed?: boolean;
+    /** Reads the selected entities again; offered together with `loadFailed`. */
+    onRetry?: () => void;
 }
 
 /**
@@ -53,11 +57,13 @@ export const EntitySelectViewField = React.forwardRef<HTMLDivElement, EntitySele
             showLinks = false,
             getLinkUrl,
             loading = false,
+            loadFailed = false,
+            onRetry,
             ...props
         },
         ref
     ) => {
-        const { t } = useTranslations();
+        const { t, tPlural } = useTranslations();
 
         // Use direct translations from config
         const label = config.label;
@@ -113,13 +119,45 @@ export const EntitySelectViewField = React.forwardRef<HTMLDivElement, EntitySele
                 );
             }
 
-            if (selectedOptions.length === 0) {
+            if (values.length === 0) {
                 return (
                     <span className="text-muted-foreground italic">
                         {t('admin-common.states.noSelection')}
                     </span>
                 );
             }
+
+            // Something is selected: a name that is not here is never "no selection".
+            if (loadFailed) {
+                return (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                        <span className="text-destructive">
+                            {t('admin-common.entityRef.selection.loadError')}
+                        </span>
+                        {onRetry && (
+                            <button
+                                type="button"
+                                className="underline"
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    onRetry();
+                                }}
+                            >
+                                {t('admin-common.listStates.retry')}
+                            </button>
+                        )}
+                    </span>
+                );
+            }
+
+            const missing = values.length - selectedOptions.length;
+            const missingNotice =
+                missing > 0 ? (
+                    <span className="text-muted-foreground italic">
+                        {tPlural('admin-common.entityRef.selection.missing', missing)}
+                    </span>
+                ) : null;
+            if (selectedOptions.length === 0) return missingNotice;
 
             if (showAsBadges || isMultiple) {
                 return (
@@ -144,6 +182,7 @@ export const EntitySelectViewField = React.forwardRef<HTMLDivElement, EntitySele
                                 })()}
                             </Badge>
                         ))}
+                        {missingNotice}
                     </div>
                 );
             }

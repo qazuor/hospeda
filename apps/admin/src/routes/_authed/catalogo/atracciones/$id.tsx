@@ -32,16 +32,20 @@ function AttractionViewPage() {
     return (
         <div className="space-y-4">
             <div className="flex justify-end">
-                <DeleteRowButton
-                    entityId={id}
-                    entityName={attraction?.name || id}
-                    entityLabel={t('admin-entities.entities.attraction.singular')}
-                    permission={PermissionEnum.ATTRACTION_DELETE}
-                    useDeleteMutation={useDeleteAttractionMutation}
-                    variant="full"
-                    entityGender="f"
-                    onDeleted={() => navigate({ to: '/catalogo/atracciones' })}
-                />
+                {attraction && (
+                    <DeleteRowButton
+                        entityId={id}
+                        entityName={
+                            attraction.name || t('admin-common.entityRef.unnamedRecord.attraction')
+                        }
+                        entityLabel={t('admin-entities.entities.attraction.singular')}
+                        permission={PermissionEnum.ATTRACTION_DELETE}
+                        useDeleteMutation={useDeleteAttractionMutation}
+                        variant="full"
+                        entityGender="f"
+                        onDeleted={() => navigate({ to: '/catalogo/atracciones' })}
+                    />
+                )}
             </div>
             <EntityPageBase
                 entityType="attraction"

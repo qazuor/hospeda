@@ -24,11 +24,14 @@ const SECTION_ID = 'pagos-manuales';
 /** Lists manual installments for inspection, gating writes separately from reads. */
 export function ManualInstallmentsSection({
     subscriptionId,
+    subject,
     paymentMethod,
     subscriptionStatus,
     detailRefreshing = false
 }: {
     readonly subscriptionId: string;
+    /** Owner and plan of the subscription, shown in every confirmation. */
+    readonly subject: string;
     readonly paymentMethod: AdminSubscriptionDetailHttp['paymentMethod'];
     readonly subscriptionStatus: AdminSubscriptionDetailHttp['status'];
     readonly detailRefreshing?: boolean;
@@ -194,6 +197,7 @@ export function ManualInstallmentsSection({
             {selected?.kind === 'register' && canRegister ? (
                 <RegisterManualPaymentDialog
                     subscriptionId={subscriptionId}
+                    subject={subject}
                     installmentId={selected.installmentId}
                     onClose={close}
                 />
@@ -201,6 +205,7 @@ export function ManualInstallmentsSection({
             {selected?.kind === 'declare' && canDeclare ? (
                 <DeclareUnpaidDialog
                     subscriptionId={subscriptionId}
+                    subject={subject}
                     installmentId={selected.installmentId}
                     onClose={close}
                 />
@@ -208,6 +213,7 @@ export function ManualInstallmentsSection({
             {selected?.kind === 'unallocated' && canRegister ? (
                 <UnallocatedPaymentDialog
                     subscriptionId={subscriptionId}
+                    subject={subject}
                     alternative={alternative}
                     onClose={close}
                 />

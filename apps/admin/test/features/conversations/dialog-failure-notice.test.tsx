@@ -35,6 +35,7 @@ const CASES: readonly {
         failure: 'conversations.errors.deleteFailed',
         dialog: (onSuccess) => (
             <DeleteDialog
+                subject="Juan · Cabaña Pepe"
                 conversationId="conv-001"
                 onSuccess={onSuccess}
             />
@@ -47,6 +48,7 @@ const CASES: readonly {
         failure: 'conversations.errors.blockFailed',
         dialog: (onSuccess) => (
             <BlockDialog
+                subject="Juan · Cabaña Pepe"
                 conversationId="conv-001"
                 onSuccess={onSuccess}
             />
@@ -177,5 +179,15 @@ describe('conversation dialogs when the API fails', () => {
 
         await waitFor(() => expect(onSuccess).toHaveBeenCalled());
         expect(fetchApi).toHaveBeenCalledOnce();
+    });
+});
+
+describe('conversation dialogs name whom they act on', () => {
+    it.each(CASES)('$name', ({ open, dialog }) => {
+        render(
+            <QueryClientProvider client={new QueryClient()}>{dialog(vi.fn())}</QueryClientProvider>
+        );
+        fireEvent.click(screen.getByRole('button', { name: open }));
+        expect(screen.getByRole('alertdialog')).toHaveTextContent('Juan · Cabaña Pepe');
     });
 });

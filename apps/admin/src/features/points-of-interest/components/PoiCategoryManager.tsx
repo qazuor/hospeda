@@ -69,7 +69,12 @@ export function PoiCategoryManager({ pointOfInterestId }: PoiCategoryManagerProp
     // Full catalog, fetched once — used only to resolve labels for the
     // primary-radio list (the chip select field resolves its own labels
     // internally via the same `loadAllPoiCategories` loader).
-    const { data: catalogOptions = [] } = useQuery({
+    const {
+        data: catalogOptions = [],
+        isLoading: isCatalogLoading,
+        isError: isCatalogError,
+        refetch: refetchCatalog
+    } = useQuery({
         queryKey: POI_CATEGORY_CATALOG_QUERY_KEY,
         queryFn: loadAllPoiCategories,
         staleTime: 5 * 60_000
@@ -113,7 +118,16 @@ export function PoiCategoryManager({ pointOfInterestId }: PoiCategoryManagerProp
         return map;
     }, [assignedCategories, catalogOptions]);
 
-    const resolveLabel = (categoryId: string): string => labelById.get(categoryId) ?? categoryId;
+    // A failed catalog read never claims the category is gone.
+    const resolveLabel = (categoryId: string): string =>
+        labelById.get(categoryId) ??
+        t(
+            isCatalogError
+                ? 'admin-common.entityRef.loadError'
+                : isCatalogLoading
+                  ? 'admin-common.entityRef.poiCategory.loading'
+                  : 'admin-common.entityRef.poiCategory.missing'
+        );
 
     // ── Handlers ──────────────────────────────────────────────────────────
     const handleSelectionChange = (value: string | string[] | undefined) => {
@@ -229,6 +243,16 @@ export function PoiCategoryManager({ pointOfInterestId }: PoiCategoryManagerProp
                                     </label>
                                 ))}
                             </div>
+                            {isCatalogError &&
+                                selectedCategoryIds.some((id) => !labelById.has(id)) && (
+                                    <button
+                                        type="button"
+                                        className="text-sm underline"
+                                        onClick={() => void refetchCatalog()}
+                                    >
+                                        {t('admin-common.listStates.retry')}
+                                    </button>
+                                )}
                             {!primaryCategoryId && (
                                 <p
                                     data-testid="poi-category-primary-hint"

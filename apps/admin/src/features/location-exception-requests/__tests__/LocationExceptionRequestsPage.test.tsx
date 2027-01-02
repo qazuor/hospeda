@@ -235,4 +235,10 @@ describe('LocationExceptionRequestsPage', () => {
         const alert = await screen.findByRole('alert');
         expect(alert).toHaveTextContent(`${KEY}.${messageKey}`);
     });
+
+    it.each(['approve', 'reject'])('names the listing in the %s dialog', (decision) => {
+        render(<PageWithVertical />);
+        fireEvent.click(screen.getByText(`${KEY}.${decision}`));
+        expect(screen.getByRole('dialog')).toHaveTextContent('Cabana Sol.');
+    });
 });

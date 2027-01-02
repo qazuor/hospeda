@@ -12,7 +12,9 @@
  * - Enter on the Delete button confirms (native button behavior).
  */
 
+import type { EntityRef } from '@repo/schemas';
 import * as React from 'react';
+import { EntityRefText } from '@/components/entity-ref/EntityRef';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -26,9 +28,20 @@ import {
 import { cn } from '@/lib/utils';
 
 /**
+ * What a confirmation acts on: an entity reference, the name of a thing that has no entity
+ * type, or `'none'`. `shownInDescription` declares it without printing it twice.
+ */
+export type ConfirmSubject =
+    | EntityRef
+    | { readonly name: string; readonly shownInDescription?: boolean }
+    | 'none';
+
+/**
  * Props for {@link DeleteConfirmDialog}. RO-RO pattern.
  */
 export interface DeleteConfirmDialogProps {
+    /** Who or what the action falls on, or `'none'` when there really is nobody to name. */
+    readonly subject: ConfirmSubject;
     /** Whether the dialog is open. Controlled. */
     open: boolean;
     /** Called when the dialog requests to open/close (overlay click, Escape, Cancel). */
@@ -55,6 +68,7 @@ export interface DeleteConfirmDialogProps {
  * <DeleteConfirmDialog
  *     open={open}
  *     onOpenChange={setOpen}
+ *     subject={{ name: image.caption }}
  *     title={t('admin-entities.fields.image.deleteDialogTitle')}
  *     description={t('admin-entities.fields.image.deleteDialogDescription')}
  *     cancelLabel={t('admin-entities.fields.image.deleteDialogCancel')}
@@ -67,6 +81,7 @@ export interface DeleteConfirmDialogProps {
  * ```
  */
 export const DeleteConfirmDialog = ({
+    subject,
     open,
     onOpenChange,
     title,
@@ -105,6 +120,16 @@ export const DeleteConfirmDialog = ({
                 <AlertDialogHeader>
                     <AlertDialogTitle>{title}</AlertDialogTitle>
                     <AlertDialogDescription>{description}</AlertDialogDescription>
+                    {subject === 'none' ? null : 'type' in subject ? (
+                        <EntityRefText entity={subject} />
+                    ) : subject.shownInDescription ? null : (
+                        <p
+                            className="break-words font-medium text-sm"
+                            data-testid="confirm-subject"
+                        >
+                            {subject.name}
+                        </p>
+                    )}
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel

@@ -14,6 +14,7 @@ import { DisableExternalReputationButton } from '@/features/listing/components/D
 import { ListingModerationCard } from '@/features/listing/components/ListingModerationCard';
 import { ListingPurgeOnRequestCard } from '@/features/listing/components/ListingPurgeOnRequestCard';
 import { canEditListing } from '@/features/listing/config/listing-moderation-actions';
+import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
 /**
@@ -31,6 +32,7 @@ export const Route = createFileRoute('/_authed/catalogo/alojamientos/$id')({
  */
 function AccommodationViewPage() {
     const { id } = Route.useParams();
+    const { t } = useTranslations();
     const { data: accommodation, isLoading, error } = useAccommodationQuery(id);
     if (isLoading) return <AccommodationPending />;
     if (error) throw error;
@@ -41,7 +43,7 @@ function AccommodationViewPage() {
         >
             <AccommodationViewContent
                 id={id}
-                name={accommodation.name ?? id}
+                name={accommodation.name || t('admin-common.entityRef.types.accommodation.unnamed')}
                 publicationStatus={accommodation.publicationStatus}
             />
         </EffectiveSetSubjectProvider>
@@ -87,6 +89,7 @@ function AccommodationViewContent({
                         key={id}
                         collection="accommodations"
                         id={id}
+                        entityName={name}
                         permission={PermissionEnum.ACCOMMODATION_UPDATE_ANY}
                     />
                     <ListingPurgeOnRequestCard

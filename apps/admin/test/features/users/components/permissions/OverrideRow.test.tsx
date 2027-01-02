@@ -28,6 +28,7 @@ describe('OverrideRow', () => {
     it('renders a grant override with the granted badge', () => {
         renderWithProviders(
             <OverrideRow
+                userName="Ana Pérez"
                 permission={PermissionEnum.POST_CREATE}
                 effect={PermissionEffectEnum.GRANT}
                 onRemove={vi.fn()}
@@ -41,6 +42,7 @@ describe('OverrideRow', () => {
     it('renders a deny override with the denied badge', () => {
         renderWithProviders(
             <OverrideRow
+                userName="Ana Pérez"
                 permission={PermissionEnum.USER_DELETE}
                 effect={PermissionEffectEnum.DENY}
                 onRemove={vi.fn()}
@@ -55,6 +57,7 @@ describe('OverrideRow', () => {
         const user = userEvent.setup({ delay: null });
         renderWithProviders(
             <OverrideRow
+                userName="Ana Pérez"
                 permission={PermissionEnum.POST_CREATE}
                 effect={PermissionEffectEnum.GRANT}
                 onRemove={onRemove}
@@ -73,6 +76,7 @@ describe('OverrideRow', () => {
     it('disables the remove trigger while removing', () => {
         renderWithProviders(
             <OverrideRow
+                userName="Ana Pérez"
                 permission={PermissionEnum.POST_CREATE}
                 effect={PermissionEffectEnum.GRANT}
                 onRemove={vi.fn()}
@@ -81,5 +85,23 @@ describe('OverrideRow', () => {
         );
 
         expect(screen.getByRole('button', { name: REMOVE_LABEL })).toBeDisabled();
+    });
+
+    it('names the person and the permission in the confirmation', async () => {
+        const user = userEvent.setup({ delay: null });
+        renderWithProviders(
+            <OverrideRow
+                userName="Ana Pérez"
+                permission={PermissionEnum.POST_CREATE}
+                effect={PermissionEffectEnum.GRANT}
+                onRemove={vi.fn()}
+            />
+        );
+
+        await user.click(screen.getByRole('button', { name: REMOVE_LABEL }));
+
+        expect(await screen.findByRole('alertdialog')).toHaveTextContent(
+            `Ana Pérez · ${PermissionEnum.POST_CREATE}`
+        );
     });
 });

@@ -9,6 +9,7 @@ import { InternalAccountCard } from '@/features/users/components/InternalAccount
 import { useUserHeaderProps } from '@/features/users/hooks/useUserHeaderProps';
 import { useUserPage } from '@/features/users/hooks/useUserPage';
 import { useDeleteUserMutation } from '@/features/users/hooks/useUserQuery';
+import { userDisplayName } from '@/features/users/utils/user-display-name';
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
@@ -32,16 +33,16 @@ function UserEditPage() {
     const entityData = useUserPage(id);
 
     const userEntity = entityData.entity as
-        | { displayName?: string; slug?: string; isInternalAccount?: boolean }
+        | { displayName?: string; email?: string; isInternalAccount?: boolean }
         | undefined;
-    const displayName = userEntity?.displayName || userEntity?.slug || id;
+    const displayName = userDisplayName({ user: userEntity, t });
 
     const headerProps = useUserHeaderProps({
         entity: entityData.entity as Record<string, unknown> | undefined,
         userId: id
     });
 
-    const headerExtraActions = (
+    const headerExtraActions = userEntity && (
         <DeleteRowButton
             entityId={id}
             entityName={displayName}
@@ -68,6 +69,7 @@ function UserEditPage() {
                 entityId={id}
                 initialMode="edit"
                 entityData={entityData}
+                headerTitle={displayName}
                 zodSchema={UserUpdateInputSchema}
                 headerMedia={headerProps.media}
                 headerSubtitle={headerProps.subtitle}
@@ -79,6 +81,7 @@ function UserEditPage() {
                 {userEntity && (
                     <InternalAccountCard
                         userId={id}
+                        userName={displayName}
                         isInternalAccount={userEntity.isInternalAccount === true}
                     />
                 )}

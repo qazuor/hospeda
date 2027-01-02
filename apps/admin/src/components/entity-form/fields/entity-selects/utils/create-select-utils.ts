@@ -11,7 +11,9 @@
 import { EntityOptionsListSchema } from '@repo/schemas';
 import type { SelectOption } from '@/components/entity-form/types/field-config.types';
 import { fetchApi } from '@/lib/api/client';
+import { isApiError } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
+import { unnamedOptionLabel } from './unnamed-label';
 
 interface EntitySelectUtils {
     readonly search: (query: string) => Promise<SelectOption[]>;
@@ -71,8 +73,8 @@ interface CreateOptionsSelectUtilsOptions {
  * `loadByIds` still uses the batch or getById endpoint because the /options
  * endpoint does not support filtering by a list of IDs.
  *
- * `search` and `loadAll` log a failure and throw it: the field shows the error,
- * instead of a list that reads as "nothing matches".
+ * All three log a failure and throw it: the field shows the error, instead of a
+ * result that reads as "nothing matches" or "nothing selected".
  *
  * @param options - Configuration for the factory.
  * @returns Object with `search`, `loadByIds`, and `loadAll` functions.
@@ -93,11 +95,11 @@ export function createOptionsSelectUtils(
     // rule (`name`, or `placeName ?? slug` for event locations) so a stored
     // value outside the first options page still shows its text (HOS-3140).
     const entityToOption = (item: OptionsItem): SelectOption => {
-        const label = [item.label, item.name, item.placeName, item.slug, item.id].find(
+        const label = [item.label, item.name, item.placeName, item.slug].find(
             (candidate): candidate is string =>
                 typeof candidate === 'string' && candidate.trim().length > 0
         );
-        return { ...toOption(item), label: label ?? item.id };
+        return { ...toOption(item), label: label ?? unnamedOptionLabel() };
     };
 
     const search = async (query: string): Promise<SelectOption[]> => {
@@ -139,8 +141,10 @@ export function createOptionsSelectUtils(
                         method: 'GET'
                     });
                     return r.data?.data ?? null;
-                } catch {
-                    return null;
+                } catch (error) {
+                    // Only a 404 means there is nothing to name; anything else is a failed read.
+                    if (isApiError(error) && error.status === 404) return null;
+                    throw error;
                 }
             };
             const results = await Promise.all(ids.map(fetchOne));
@@ -150,7 +154,7 @@ export function createOptionsSelectUtils(
                 `Error loading ${entityName} by IDs (options):`,
                 error instanceof Error ? error.message : String(error)
             );
-            return [];
+            throw error;
         }
     };
 

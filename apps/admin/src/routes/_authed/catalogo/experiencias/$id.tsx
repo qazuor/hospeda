@@ -124,30 +124,43 @@ function ExperienceViewPage() {
             />
 
             <div className="flex flex-wrap justify-end gap-2">
-                <DisableExternalReputationButton
-                    key={id}
-                    collection="experiences"
-                    id={id}
-                    permission={PermissionEnum.EXPERIENCE_EDIT_ALL}
-                />
+                {experience && (
+                    <DisableExternalReputationButton
+                        key={id}
+                        collection="experiences"
+                        id={id}
+                        entityName={
+                            experience.name || t('admin-common.entityRef.types.experience.unnamed')
+                        }
+                        permission={PermissionEnum.EXPERIENCE_EDIT_ALL}
+                    />
+                )}
                 {/* HOS-1493 action 23: purge at the owner's request, with reason. */}
-                <ListingPurgeOnRequestCard
-                    vertical="experience"
-                    entityId={id}
-                    entityName={experience?.name ?? id}
-                    onPurged={() => navigate({ to: '/catalogo/experiencias' })}
-                    publicationStatus={experience?.publicationStatus}
-                />
+                {experience && (
+                    <ListingPurgeOnRequestCard
+                        vertical="experience"
+                        entityId={id}
+                        entityName={
+                            experience.name || t('admin-common.entityRef.types.experience.unnamed')
+                        }
+                        onPurged={() => navigate({ to: '/catalogo/experiencias' })}
+                        publicationStatus={experience?.publicationStatus}
+                    />
+                )}
             </div>
 
             {/* HOS-686 AC-26 + HOS-1684: the listing's publication state and its
                 moderation by action, with reason (`POST /:id/moderate`). */}
-            <ListingModerationCard
-                vertical="experience"
-                entityId={id}
-                entityName={experience?.name ?? id}
-                publicationStatus={experience?.publicationStatus}
-            />
+            {experience && (
+                <ListingModerationCard
+                    vertical="experience"
+                    entityId={id}
+                    entityName={
+                        experience.name || t('admin-common.entityRef.types.experience.unnamed')
+                    }
+                    publicationStatus={experience?.publicationStatus}
+                />
+            )}
 
             <ExperienceAssignOwner
                 experienceId={id}

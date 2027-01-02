@@ -208,6 +208,7 @@ function QrCodeDetailPage() {
                 </div>
 
                 <DeleteConfirmDialog
+                    subject={{ name: qrCode.label }}
                     open={deleteDialogOpen}
                     onOpenChange={setDeleteDialogOpen}
                     title={t('admin-qr-codes.actions.delete')}

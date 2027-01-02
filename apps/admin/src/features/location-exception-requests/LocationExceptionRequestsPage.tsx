@@ -407,7 +407,7 @@ export function LocationExceptionRequestsPage({
                         if (!next) close();
                     }}
                     title={t(`admin-pages.locationExceptionRequests.${dialogKey}.title`)}
-                    description={`${t(
+                    description={`${decision ? `${decision.row.listing.name}. ` : ''}${t(
                         `admin-pages.locationExceptionRequests.${dialogKey}.description`
                     )}${
                         decision?.kind === 'approve' && decision.row.targetsNewAddress

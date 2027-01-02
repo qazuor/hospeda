@@ -20,6 +20,7 @@ export interface CourtesyGrantPreview {
         readonly id: string;
         readonly displayName?: string;
         readonly email?: string;
+        readonly deleted?: boolean;
     };
 }
 

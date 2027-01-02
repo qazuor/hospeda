@@ -50,7 +50,13 @@ const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve
 const refuse = (error: Record<string, unknown>, status: number) =>
     new ApiError('Refused', { status, body: { success: false, error } });
 
-function Queue({ initialPage }: { readonly initialPage: number }) {
+function Queue({
+    initialPage,
+    getRejectSubject
+}: {
+    readonly initialPage: number;
+    readonly getRejectSubject?: (photo: Photo) => string;
+}) {
     const [page, setPage] = useState(initialPage);
     const [type, setType] = useState('hoteles');
     const queryKey = ['photos', type];
@@ -73,6 +79,7 @@ function Queue({ initialPage }: { readonly initialPage: number }) {
             <ModerationQueue
                 {...decision}
                 getItemLabel={(photo) => photo.id}
+                getRejectSubject={getRejectSubject}
                 isPageLoading={query.isPlaceholderData}
                 items={items}
                 onPageChange={setPage}
@@ -128,6 +135,21 @@ describe('ModerationQueue', () => {
             .mockImplementation(async ({ item }: ModerationDecisionInput<Photo>) => {
                 api.pending = api.pending.filter((id) => id !== item.id);
             });
+    });
+
+    it('names the fuller subject in the rejection dialog title', async () => {
+        api.pending = ['a'];
+        renderWithProviders(
+            <Queue
+                getRejectSubject={(photo) => `${photo.id} · Colón`}
+                initialPage={1}
+            />
+        );
+        await screen.findByText('Foto a');
+
+        fireEvent.click(button('Rechazar: a'));
+
+        expect(screen.getByRole('dialog')).toHaveAccessibleName('Rechazar foto de a · Colón');
     });
 
     describe('an answer nobody could read', () => {

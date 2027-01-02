@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 
 import type { FieldConfig, SelectOption } from '../types/field-config.types';
 import { filterClientOptions } from './entity-selects/utils/option-search-terms';
+import { useSelectedOptions } from './use-selected-options';
 
 /**
  * Props for the EntitySelectField component
@@ -117,15 +118,12 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
         const [open, setOpen] = React.useState(false);
         const [searchQuery, setSearchQuery] = React.useState('');
         const [searchOptions, setSearchOptions] = React.useState<SelectOption[]>([]);
-        const [selectedOptions, setSelectedOptions] = React.useState<SelectOption[]>([]);
         const [allOptions, setAllOptions] = React.useState<SelectOption[]>([]); // For client-side search
         const [isSearching, setIsSearching] = React.useState(false);
 
         // Refs for stable function references
         const searchFnRef = React.useRef(entityConfig?.searchFn);
-        const loadByIdsFnRef = React.useRef(entityConfig?.loadByIdsFn);
         const loadAllFnRef = React.useRef(entityConfig?.loadAllFn);
-        const loadedValuesRef = React.useRef<string>('');
         const loadedAllRef = React.useRef<boolean>(false);
         const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
         const sourceKeyRef = React.useRef(sourceKey);
@@ -136,9 +134,8 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
         // Update refs when functions change
         React.useEffect(() => {
             searchFnRef.current = entityConfig?.searchFn;
-            loadByIdsFnRef.current = entityConfig?.loadByIdsFn;
             loadAllFnRef.current = entityConfig?.loadAllFn;
-        }, [entityConfig?.searchFn, entityConfig?.loadByIdsFn, entityConfig?.loadAllFn]);
+        }, [entityConfig?.searchFn, entityConfig?.loadAllFn]);
 
         // Declared before the initial load, which then runs again for the new source.
         // `selectedOptions` is left alone on purpose.
@@ -160,65 +157,19 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
             config.type === FieldTypeEnum.ENTITY_MULTISELECT || entityConfig?.multiple || false;
         const values = Array.isArray(value) ? value : value ? [value] : [];
 
+        const { selectedOptions, missingCount, loadFailed, retryLoad } = useSelectedOptions({
+            values,
+            loadByIdsFn: entityConfig?.loadByIdsFn,
+            allOptions,
+            searchOptions
+        });
+        // A label resolved by the caller names the selection, whatever this load did.
+        const showLoadFailure = loadFailed && !resolvedSelectionLabel;
+
         // IDs for accessibility
         const fieldId = `field-${id}`;
         const descriptionId = description ? `${fieldId}-description` : undefined;
         const errorId = hasError && errorMessage ? `${fieldId}-error` : undefined;
-
-        // Load selected options by IDs
-        React.useEffect(() => {
-            // Use a sorted copy to build the stable key — never mutate the
-            // `values` array derived from the `value` prop.
-            const valuesKey = [...values].sort().join(',');
-
-            // Skip if we've already loaded options for these exact values
-            if (loadedValuesRef.current === valuesKey) {
-                return;
-            }
-
-            if (values.length > 0) {
-                // First, try to find options in our existing data (allOptions or searchOptions)
-                const availableOptions = [...allOptions, ...searchOptions];
-                const foundOptions = values
-                    .map((val) => availableOptions.find((opt) => opt.value === val))
-                    .filter(Boolean) as SelectOption[];
-
-                // If we found all needed options locally, use them
-                if (foundOptions.length === values.length) {
-                    setSelectedOptions(foundOptions);
-                    loadedValuesRef.current = valuesKey;
-                    return;
-                }
-
-                // Only call API if we don't have all the options locally
-                if (loadByIdsFnRef.current) {
-                    loadByIdsFnRef
-                        .current(values)
-                        .then((newOptions) => {
-                            // Only update if the values haven't changed while we were loading
-                            const currentValuesKey = [...values].sort().join(',');
-                            if (currentValuesKey === valuesKey) {
-                                setSelectedOptions(newOptions);
-                                loadedValuesRef.current = valuesKey;
-                            }
-                        })
-                        .catch((error) => {
-                            const errorMsg = t('ui.entitySelect.errors.failedToLoadSelected', {
-                                error: error.message || t('ui.entitySelect.errors.unknownError')
-                            });
-                            addToast({
-                                title: t('ui.entitySelect.errors.loadingSelection'),
-                                message: errorMsg,
-                                variant: 'error'
-                            });
-                        });
-                }
-            } else if (values.length === 0) {
-                // Clear options if no values
-                setSelectedOptions([]);
-                loadedValuesRef.current = '';
-            }
-        }, [values, allOptions, searchOptions, addToast, t]);
 
         // Search function with debouncing (defined early to avoid hoisting issues)
         const performSearch = React.useCallback(
@@ -435,15 +386,24 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
 
         // Get display text for selected value(s)
         const getDisplayText = () => {
+            if (showLoadFailure) {
+                return t('admin-common.entityRef.loadError');
+            }
             if (isMultiple) {
-                return selectedOptions.length > 0
-                    ? tPlural('ui.entitySelect.selectedCount', selectedOptions.length)
+                if (selectedOptions.length > 0) {
+                    return tPlural('ui.entitySelect.selectedCount', selectedOptions.length);
+                }
+                return missingCount > 0
+                    ? tPlural('admin-common.entityRef.selection.missing', missingCount)
                     : placeholder || t('ui.entitySelect.selectItems');
             }
             const selectedOption = selectedOptions.find((opt) => opt.value === value);
             return (
                 resolvedSelectionLabel ||
                 selectedOption?.label ||
+                (missingCount > 0
+                    ? tPlural('admin-common.entityRef.selection.missing', missingCount)
+                    : undefined) ||
                 placeholder ||
                 t('ui.entitySelect.selectItem')
             );
@@ -656,6 +616,23 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                         {listFooter}
                     </PopoverContent>
                 </Popover>
+
+                {showLoadFailure && (
+                    <button
+                        type="button"
+                        className="text-sm underline"
+                        onClick={retryLoad}
+                    >
+                        {t('admin-common.listStates.retry')}
+                    </button>
+                )}
+
+                {/* The button already says it when none of the chosen ones was found. */}
+                {isMultiple && selectedOptions.length > 0 && missingCount > 0 && (
+                    <p className="text-muted-foreground text-sm">
+                        {tPlural('admin-common.entityRef.selection.missing', missingCount)}
+                    </p>
+                )}
 
                 {/* Selected badges for multiple selection */}
                 {isMultiple && selectedOptions.length > 0 && (

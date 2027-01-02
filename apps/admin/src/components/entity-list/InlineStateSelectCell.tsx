@@ -255,6 +255,7 @@ export function InlineStateSelectCell<TPatch extends Record<string, unknown>>({
                 </DropdownMenuContent>
             </DropdownMenu>
             <DeleteConfirmDialog
+                subject={{ name: entityName }}
                 open={pendingValue !== null}
                 onOpenChange={(open) => {
                     if (!open) setPendingValue(null);

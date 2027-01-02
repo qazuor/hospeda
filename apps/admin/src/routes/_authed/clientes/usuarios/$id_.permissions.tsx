@@ -22,6 +22,8 @@ import { PermissionOverridesCard } from '@/features/users/components/permissions
 import { UserRoleHistory } from '@/features/users/components/roles/UserRoleHistory';
 import { UserRolesCard } from '@/features/users/components/roles/UserRolesCard';
 import { UserSiblingPageShell } from '@/features/users/components/UserSiblingPageShell';
+import { useUserPage } from '@/features/users/hooks/useUserPage';
+import { userDisplayName } from '@/features/users/utils/user-display-name';
 import { useTranslations } from '@/hooks/use-translations';
 
 export const Route = createFileRoute('/_authed/clientes/usuarios/$id_/permissions')({
@@ -40,11 +42,17 @@ function UserPermissionsPage() {
 
 function PermissionsBody({ userId }: { readonly userId: string }) {
     const { t } = useTranslations();
+    // Same query the shell already resolved before rendering this body.
+    const { entity } = useUserPage(userId);
+    const userName = userDisplayName({ user: entity as Record<string, string> | undefined, t });
 
     return (
         <div className="space-y-6">
             {/* Held roles + grant/revoke (HOS-296) */}
-            <UserRolesCard userId={userId} />
+            <UserRolesCard
+                userId={userId}
+                userName={userName}
+            />
 
             {/* Inherited permissions info */}
             <Card>
@@ -97,7 +105,10 @@ function PermissionsBody({ userId }: { readonly userId: string }) {
 
             {/* Direct permission overrides (SPEC-170): live grant/deny management. */}
             <PermissionGate permissions={[PermissionEnum.PERMISSION_VIEW]}>
-                <PermissionOverridesCard userId={userId} />
+                <PermissionOverridesCard
+                    userId={userId}
+                    userName={userName}
+                />
             </PermissionGate>
 
             <PermissionGate permissions={[PermissionEnum.USER_READ_ALL]}>

@@ -40,7 +40,12 @@ const makeMutation = (overrides = {}) =>
 describe('BlockDialog', () => {
     it('opens the dialog on trigger button click', () => {
         mockUseUpdateStatusMutation.mockReturnValue(makeMutation());
-        render(<BlockDialog conversationId="conv-001" />);
+        render(
+            <BlockDialog
+                subject="Juan · Cabaña Pepe"
+                conversationId="conv-001"
+            />
+        );
 
         const triggerBtn = screen.getByRole('button', { name: /conversations.actions.block/i });
         fireEvent.click(triggerBtn);
@@ -52,7 +57,12 @@ describe('BlockDialog', () => {
         const mutateAsync = vi.fn().mockResolvedValue({});
         mockUseUpdateStatusMutation.mockReturnValue(makeMutation({ mutateAsync }));
 
-        render(<BlockDialog conversationId="conv-001" />);
+        render(
+            <BlockDialog
+                subject="Juan · Cabaña Pepe"
+                conversationId="conv-001"
+            />
+        );
 
         // Open dialog
         fireEvent.click(screen.getByRole('button', { name: /conversations.actions.block/i }));
@@ -83,7 +93,12 @@ describe('BlockDialog', () => {
         const mutateAsync = vi.fn().mockResolvedValue({});
         mockUseUpdateStatusMutation.mockReturnValue(makeMutation({ mutateAsync }));
 
-        render(<BlockDialog conversationId="conv-001" />);
+        render(
+            <BlockDialog
+                subject="Juan · Cabaña Pepe"
+                conversationId="conv-001"
+            />
+        );
 
         fireEvent.click(screen.getByRole('button', { name: /conversations.actions.block/i }));
 
@@ -109,7 +124,12 @@ describe('BlockDialog', () => {
             makeMutation({ isError: true, error, mutateAsync: vi.fn().mockRejectedValue(error) })
         );
 
-        render(<BlockDialog conversationId="conv-001" />);
+        render(
+            <BlockDialog
+                subject="Juan · Cabaña Pepe"
+                conversationId="conv-001"
+            />
+        );
         fireEvent.click(screen.getByRole('button', { name: /conversations.actions.block/i }));
 
         fireEvent.click(
@@ -123,7 +143,12 @@ describe('BlockDialog', () => {
 
     it('blockReason textarea has maxLength of 1000', () => {
         mockUseUpdateStatusMutation.mockReturnValue(makeMutation());
-        render(<BlockDialog conversationId="conv-001" />);
+        render(
+            <BlockDialog
+                subject="Juan · Cabaña Pepe"
+                conversationId="conv-001"
+            />
+        );
 
         fireEvent.click(screen.getByRole('button', { name: /conversations.actions.block/i }));
 
@@ -138,6 +163,7 @@ describe('BlockDialog', () => {
 
         render(
             <BlockDialog
+                subject="Juan · Cabaña Pepe"
                 conversationId="conv-001"
                 onSuccess={onSuccess}
             />
@@ -161,7 +187,12 @@ describe('BlockDialog', () => {
         ['a text', 'conversations.errors.blockReasonTooLong']
     ])('shows the message when the error is %s (HOS-4278)', (_name, onChange) => {
         mockUseUpdateStatusMutation.mockReturnValue(makeMutation());
-        render(<BlockDialog conversationId="conv-001" />);
+        render(
+            <BlockDialog
+                subject="Juan · Cabaña Pepe"
+                conversationId="conv-001"
+            />
+        );
         fireEvent.click(screen.getByRole('button', { name: /conversations.actions.block/i }));
 
         setFieldErrors({ field: 'blockReason', onChange });
@@ -172,7 +203,12 @@ describe('BlockDialog', () => {
 
     it('shows the message of its own validator when the reason is too long (HOS-4278)', async () => {
         mockUseUpdateStatusMutation.mockReturnValue(makeMutation());
-        render(<BlockDialog conversationId="conv-001" />);
+        render(
+            <BlockDialog
+                subject="Juan · Cabaña Pepe"
+                conversationId="conv-001"
+            />
+        );
         fireEvent.click(screen.getByRole('button', { name: /conversations.actions.block/i }));
 
         fireEvent.change(screen.getByRole('textbox'), { target: { value: 'x'.repeat(1001) } });

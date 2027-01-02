@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { PersonFilterChip } from '@/components/entity-list/filters/PersonFilterChip';
+import { EntityRefText } from '@/components/entity-ref/EntityRef';
 import type { DataTableColumn } from '@/components/table/DataTable';
 import { DataTable } from '@/components/table/DataTable';
 import { useTranslations } from '@/hooks/use-translations';
@@ -12,6 +13,7 @@ import { formatDateWithTime } from '@/lib/format-helpers';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import type { AdminSubscriptionStatus } from '../hooks/useAdminSubscriptions';
 import { useAdminSubscriptions } from '../hooks/useAdminSubscriptions';
+import { subscriptionOwnerRef } from './subscription-owner-ref';
 
 const STATUS_VALUES: readonly AdminSubscriptionStatus[] = [
     'PENDING_AUTHORIZATION',
@@ -88,8 +90,12 @@ function SubscriptionsBody({
                         data-testid="subscriptions-row"
                         className="underline-offset-4 hover:underline"
                     >
-                        {row.owner ? row.owner.email : unknown}
-                        {row.owner?.deleted ? (
+                        {row.owner
+                            ? (row.owner.email ?? (
+                                  <EntityRefText entity={subscriptionOwnerRef(row.owner)} />
+                              ))
+                            : t('admin-billing.subscriptionAdmin.noOwner')}
+                        {row.owner?.email && row.owner.deleted ? (
                             <span className="text-muted-foreground">
                                 {' '}
                                 ({t('admin-billing.subscriptionAdmin.deletedOwner')})
@@ -102,7 +108,12 @@ function SubscriptionsBody({
                 id: 'name',
                 header: t('admin-billing.subscriptionAdmin.columns.name'),
                 enableSorting: false,
-                cell: ({ row }) => row.owner?.displayName ?? unknown
+                cell: ({ row }) =>
+                    row.owner ? (
+                        <EntityRefText entity={subscriptionOwnerRef(row.owner)} />
+                    ) : (
+                        t('admin-billing.subscriptionAdmin.noOwner')
+                    )
             },
             {
                 id: 'vertical',
@@ -114,7 +125,7 @@ function SubscriptionsBody({
                 id: 'plan',
                 header: t('admin-billing.subscriptionAdmin.columns.plan'),
                 enableSorting: false,
-                cell: ({ row }) => row.plan?.planName ?? unknown
+                cell: ({ row }) => row.plan?.planName ?? t('admin-billing.subscriptionAdmin.noPlan')
             },
             {
                 id: 'class',

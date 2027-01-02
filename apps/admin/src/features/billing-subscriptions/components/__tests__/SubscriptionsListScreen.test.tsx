@@ -235,6 +235,28 @@ describe('HOS-2081 CA-1 un admin con permiso encuentra una suscripción por el e
         renderScreen();
         expect(screen.getAllByText(/Cuenta borrada/)).toHaveLength(1);
     });
+
+    it('names a closed account as deleted and says when there is no owner or plan', () => {
+        const [first, second] = items;
+        listHook.result.current = {
+            ...listHook.result.current,
+            data: {
+                ...listPage,
+                items: [
+                    {
+                        ...first,
+                        owner: { id: first?.owner?.id, displayName: null, deleted: true }
+                    },
+                    { ...second, owner: null }
+                ]
+            }
+        };
+        renderScreen();
+        // Owner and name columns of the closed account.
+        expect(screen.getAllByText('Cuenta borrada')).toHaveLength(2);
+        expect(screen.getAllByText('Sin dueño')).toHaveLength(2);
+        expect(screen.getByText('Sin plan')).toBeInTheDocument();
+    });
 });
 
 describe('HOS-2081 estados de la lista', () => {

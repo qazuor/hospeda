@@ -6,6 +6,7 @@
  * and configuration management.
  */
 
+import type { TranslationKey } from '@repo/i18n';
 import { AddIcon, RefreshIcon, SettingsIcon } from '@repo/icons';
 import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
@@ -120,6 +121,7 @@ function ExchangeRatesPage() {
     });
 
     const ratesList = rates?.items ?? [];
+    const rateToDelete = ratesList.find((rate) => rate.id === overrideToDelete);
 
     return (
         <SidebarPageLayout>
@@ -237,6 +239,19 @@ function ExchangeRatesPage() {
                                     </AlertDialogTitle>
                                     <AlertDialogDescription>
                                         {t('admin-pages.exchangeRates.confirmDelete')}
+                                        {rateToDelete ? (
+                                            <span
+                                                className="mt-2 block font-medium"
+                                                data-testid="confirm-subject"
+                                            >
+                                                {rateToDelete.fromCurrency} →{' '}
+                                                {rateToDelete.toCurrency} ·{' '}
+                                                {t(
+                                                    `admin-billing.exchangeRates.rateTypes.${rateToDelete.rateType}` as TranslationKey
+                                                )}{' '}
+                                                · {rateToDelete.rate}
+                                            </span>
+                                        ) : null}
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>

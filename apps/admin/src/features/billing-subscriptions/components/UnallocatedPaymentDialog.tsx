@@ -12,10 +12,12 @@ const MARKS = {
 /** Reviews the reconciliation mark before recording a transfer without a matching installment. */
 export function UnallocatedPaymentDialog({
     subscriptionId,
+    subject,
     alternative,
     onClose
 }: {
     readonly subscriptionId: string;
+    readonly subject: string;
     readonly alternative?: { readonly label: string; readonly follow: () => void };
     readonly onClose: (uncertain: boolean) => void;
 }) {
@@ -23,6 +25,7 @@ export function UnallocatedPaymentDialog({
     return (
         <ManualInstallmentDialog
             subscriptionId={subscriptionId}
+            subject={subject}
             confirmationId="unallocated"
             action={unallocatedPaymentAction({ subscriptionId })}
             title={t('admin-billing.subscriptionAdmin.manualInstallments.unallocated.title')}

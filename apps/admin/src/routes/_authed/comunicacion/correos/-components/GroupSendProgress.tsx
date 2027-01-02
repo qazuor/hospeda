@@ -44,6 +44,8 @@ function readResolved({ total, counts }: Pick<DirectEmailGroupProgress, 'total' 
 /** Props for GroupSendProgress. */
 export interface GroupSendProgressProps {
     readonly messageId: string;
+    /** Subject of the message being sent, named in the stop confirmation. */
+    readonly subjectLine?: string;
 }
 
 /**
@@ -51,7 +53,7 @@ export interface GroupSendProgressProps {
  *
  * @param props - GroupSendProgressProps
  */
-export function GroupSendProgress({ messageId }: GroupSendProgressProps) {
+export function GroupSendProgress({ messageId, subjectLine }: GroupSendProgressProps) {
     const { t, tPlural } = useTranslations();
     const { addToast } = useToast();
     const canStop = useHasPermission(PermissionEnum.DIRECT_EMAIL_SEND);
@@ -169,6 +171,7 @@ export function GroupSendProgress({ messageId }: GroupSendProgressProps) {
                 ))}
             </dl>
             <DeleteConfirmDialog
+                subject={subjectLine ? { name: subjectLine } : 'none'}
                 open={confirmOpen}
                 onOpenChange={setConfirmOpen}
                 title={t('admin-direct-email.group.stopTitle')}

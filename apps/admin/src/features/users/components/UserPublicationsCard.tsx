@@ -206,7 +206,10 @@ export function UserPublicationsCard({ userId, permissions }: UserPublicationsCa
                                                     params={{ id: event.id }}
                                                     className="truncate font-medium text-primary hover:underline"
                                                 >
-                                                    {event.name || event.id}
+                                                    {event.name ||
+                                                        t(
+                                                            'admin-common.entityRef.types.event.unnamed'
+                                                        )}
                                                 </Link>
                                                 {event.visibility ? (
                                                     <BadgeCell
@@ -306,7 +309,10 @@ export function UserPublicationsCard({ userId, permissions }: UserPublicationsCa
                                                     params={{ id: post.id }}
                                                     className="truncate font-medium text-primary hover:underline"
                                                 >
-                                                    {post.title || post.id}
+                                                    {post.title ||
+                                                        t(
+                                                            'admin-common.entityRef.types.post.unnamed'
+                                                        )}
                                                 </Link>
                                                 {post.visibility ? (
                                                     <BadgeCell

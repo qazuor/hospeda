@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { PageTabs, pointOfInterestTabs } from '@/components/layout/PageTabs';
+import { useTranslations } from '@/hooks/use-translations';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 /**
@@ -40,7 +41,12 @@ export function PointOfInterestSubTabLayout({
     entityName,
     children
 }: PointOfInterestSubTabLayoutProps) {
-    const displayName = entityName?.trim() ? entityName : pointOfInterestId;
+    const { t } = useTranslations();
+    // Never the id. Without data only the kind is known; a blank name is said as such.
+    const displayName =
+        entityName === undefined
+            ? t('admin-entities.entities.pointOfInterest.singular')
+            : entityName.trim() || t('admin-common.entityRef.unnamedRecord.pointOfInterest');
 
     return (
         <div className="space-y-4">

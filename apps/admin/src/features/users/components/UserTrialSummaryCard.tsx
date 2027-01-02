@@ -27,7 +27,14 @@ interface GrantTarget {
  * and to `TRIAL_EXTEND` holders a "Dar días" action on an active trial
  * (extend) or an expired one (reopen, T9; HOS-2966).
  */
-export function UserTrialSummaryCard({ userId }: { readonly userId: string }) {
+export function UserTrialSummaryCard({
+    userId,
+    userName
+}: {
+    readonly userId: string;
+    /** Name of the account, shown when granting it trial days. */
+    readonly userName: string;
+}) {
     const { t, tPlural, locale } = useTranslations();
     const permissions = useUserPermissions();
     const canInspect = permissions.includes(PermissionEnum.BILLING_SUBSCRIPTION_INSPECT);
@@ -172,6 +179,7 @@ export function UserTrialSummaryCard({ userId }: { readonly userId: string }) {
                         if (!open) setGrantTarget(null);
                     }}
                     userId={userId}
+                    userName={userName}
                     vertical={grantTarget.vertical}
                     mode={grantTarget.mode}
                     currentEndsAt={grantTarget.endsAt}

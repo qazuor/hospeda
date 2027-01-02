@@ -228,6 +228,7 @@ function DirectEmailTemplatesPage() {
             </div>
 
             <DeleteConfirmDialog
+                subject={{ name: pendingDelete?.name ?? '', shownInDescription: true }}
                 open={pendingDelete !== null}
                 onOpenChange={(open) => {
                     if (!open) setPendingDelete(null);

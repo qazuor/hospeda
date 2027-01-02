@@ -165,7 +165,23 @@ const EntityViewSectionComponent = React.forwardRef<HTMLDivElement, EntityViewSe
             Record<string, SelectOption[]>
         >({});
 
+        // Fields whose selected entities could not be read
+        const [failedSelectFields, setFailedSelectFields] = React.useState<Record<string, boolean>>(
+            {}
+        );
+
+        // Bumped to read the selected entities again after a failure
+        const [selectRetry, setSelectRetry] = React.useState(0);
+
+        const retrySelectField = (fieldId: string) => {
+            // Back to the loading state until the new answer arrives.
+            setEntitySelectOptions(({ [fieldId]: _stale, ...rest }) => rest);
+            setFailedSelectFields((prev) => ({ ...prev, [fieldId]: false }));
+            setSelectRetry((attempt) => attempt + 1);
+        };
+
         // Load options for ENTITY_SELECT fields
+        // biome-ignore lint/correctness/useExhaustiveDependencies: selectRetry only asks for the read again after a failure
         React.useEffect(() => {
             const loadEntitySelectOptions = async () => {
                 const entitySelectFields = visibleFields.filter(
@@ -227,14 +243,16 @@ const EntityViewSectionComponent = React.forwardRef<HTMLDivElement, EntityViewSe
                             ...prev,
                             [field.id]: options
                         }));
+                        setFailedSelectFields((prev) => ({ ...prev, [field.id]: false }));
                     } catch (error) {
                         adminLogger.error(`Failed to load options for field ${field.id}`, error);
+                        setFailedSelectFields((prev) => ({ ...prev, [field.id]: true }));
                     }
                 }
             };
 
             loadEntitySelectOptions();
-        }, [visibleFields, values]);
+        }, [visibleFields, values, selectRetry]);
 
         // Dynamic view field component loading based on field type
         const renderViewField = (field: SectionConfig['fields'][0]) => {
@@ -338,7 +356,13 @@ const EntityViewSectionComponent = React.forwardRef<HTMLDivElement, EntityViewSe
                             {...baseFieldProps}
                             value={fieldValue as string}
                             options={entitySelectOptions[field.id] || []}
-                            loading={!entitySelectOptions[field.id] && !!fieldValue}
+                            loading={
+                                !entitySelectOptions[field.id] &&
+                                !failedSelectFields[field.id] &&
+                                !!fieldValue
+                            }
+                            loadFailed={failedSelectFields[field.id]}
+                            onRetry={() => retrySelectField(field.id)}
                         />
                     );
 

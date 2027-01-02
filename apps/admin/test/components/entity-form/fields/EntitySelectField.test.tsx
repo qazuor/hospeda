@@ -230,3 +230,66 @@ describe('EntitySelectField - unmount', () => {
         }
     });
 });
+
+describe('EntitySelectField - a selection that cannot be named', () => {
+    const single = (loadByIdsFn: LoadByIdsFn) =>
+        buildConfig({
+            type: FieldTypeEnum.ENTITY_SELECT,
+            multiple: false,
+            loadByIdsFn,
+            loadAllFn: vi.fn<LoadAllFn>(async () => [])
+        });
+
+    it('asks once after a failure, keeps the value and names it on retry', async () => {
+        // Arrange
+        const loadByIdsFn = vi
+            .fn<LoadByIdsFn>()
+            .mockRejectedValueOnce(new Error('down'))
+            .mockResolvedValue([{ value: 'cat-1', label: 'Plumbing' }]);
+        const onChange = vi.fn();
+        const config = single(loadByIdsFn);
+        const field = () => (
+            <EntitySelectField
+                config={config}
+                value="cat-1"
+                onChange={onChange}
+            />
+        );
+        const view = render(field());
+        const retry = await screen.findByRole('button', { name: 'admin-common.listStates.retry' });
+
+        // Act
+        await act(async () => view.rerender(field()));
+        await act(async () => view.rerender(field()));
+
+        // Assert
+        expect(loadByIdsFn).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('combobox')).toHaveTextContent('admin-common.entityRef.loadError');
+
+        // Act
+        await act(async () => fireEvent.click(retry));
+
+        // Assert
+        expect(loadByIdsFn).toHaveBeenCalledTimes(2);
+        expect(screen.getByRole('combobox')).toHaveTextContent('Plumbing');
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('does not show a value that no longer exists as nothing chosen', async () => {
+        // Arrange / Act
+        await act(async () => {
+            render(
+                <EntitySelectField
+                    config={single(vi.fn<LoadByIdsFn>(async () => []))}
+                    value="cat-gone"
+                    onChange={vi.fn()}
+                />
+            );
+        });
+
+        // Assert
+        expect(screen.getByRole('combobox')).toHaveTextContent(
+            'admin-common.entityRef.selection.missing:1'
+        );
+    });
+});

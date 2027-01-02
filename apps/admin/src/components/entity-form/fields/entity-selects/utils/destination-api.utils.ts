@@ -100,7 +100,7 @@ export const loadDestinationsByIds = async (ids: string[]): Promise<SelectOption
             'Error loading destinations by IDs:',
             error instanceof Error ? error.message : String(error)
         );
-        return [];
+        throw error;
     }
 };
 
