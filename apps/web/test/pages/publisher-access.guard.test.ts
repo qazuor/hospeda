@@ -88,7 +88,7 @@ describe('publisher directory direct guards', () => {
             })
         ).toThrow();
     });
-    it('covers exactly 72 real publisher pages, including the departures editor', () => {
+    it('covers exactly 73 real publisher pages, including the departures editor', () => {
         // 56 = 54 + the two per-listing QR pages (HOS-2688):
         // propiedades/[id]/codigo-qr and comercio/[vertical]/[id]/codigo-qr.
         // 57 = 56 + the venue promotions entry, comercio/promociones (HOS-2770).
@@ -106,8 +106,9 @@ describe('publisher directory direct guards', () => {
         // 70 = 69 + the unit list of a complex or hotel, propiedades/[id]/editar/unidades (HOS-4025).
         // 71 = 70 + the page that creates or edits a unit group, unidades/[groupId] (HOS-4043).
         // 72 = 71 + the common areas of a complex or hotel, editar/areas-comunes (HOS-4030).
+        // 73 = 72 + the proposal to join the listings of an owner, conversion (HOS-4062).
         expect(inventory.length).toBeGreaterThan(0);
-        expect(inventory).toHaveLength(72);
+        expect(inventory).toHaveLength(73);
         expect(inventory).toContain(resolve(root, 'comercio/[vertical]/[id]/editar/salidas.astro'));
     });
     it.each([...legacyPublicRedirects])('keeps %s public and ungated', (relative) => {

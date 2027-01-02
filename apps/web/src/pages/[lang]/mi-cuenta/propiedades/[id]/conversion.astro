@@ -1,0 +1,89 @@
+---
+/**
+ * @file mi-cuenta/propiedades/[id]/conversion.astro
+ * @description The proposal of the team to join the listings of an owner into a complex or hotel
+ * (HOS-55, US-18): the owner reads what would happen and accepts or declines. The email of the
+ * proposal leads here.
+ *
+ * Gate: signed-out → login with this URL as the return path; no publisher access → the shared
+ * denial; somebody else's listing, or one with no open proposal → the in-layout 404. A failed read
+ * answers 503 with a retry: it is not "there is no proposal".
+ *
+ * @route /{lang}/mi-cuenta/propiedades/{id}/conversion/
+ * @rendering SSR (prerender = false — authenticated, owner-scoped data)
+ */
+
+import { Alert, PageHeader } from '@/components/account/ui';
+import { ConversionReview } from '@/components/host/ConversionReview.client';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import { buildAccountBreadcrumbs } from '@/lib/account/account-breadcrumbs';
+import { guardPublisherArea } from '@/lib/account/publisher-access';
+import { buildAccountNotFoundTarget } from '@/lib/account-not-found';
+import { getAccountSectionLabel } from '@/lib/account-nav-model';
+import { conversionApi } from '@/lib/api/conversion-endpoints';
+import { resolveEditorPage } from '@/lib/editor/resolve-editor-page';
+import { createTranslations } from '@/lib/i18n';
+import { buildConversionNames } from '@/lib/units/conversion-names';
+import { loadConversionPlanContext } from '@/lib/units/conversion-plan-context';
+
+export const prerender = false;
+const denied = guardPublisherArea({ astro: Astro, area: 'accommodationEdit' });
+if (denied) return denied;
+
+const resolution = await resolveEditorPage({
+	astro: Astro,
+	sectionSlug: null,
+	need: ['catalog', 'destinations']
+});
+if (resolution.redirect) return resolution.redirect;
+
+const { data, locale, accommodationId } = resolution;
+const cookieHeader = Astro.request.headers.get('cookie') ?? undefined;
+
+const read = await conversionApi.read({ accommodationId, cookieHeader });
+const conversion = read.ok ? read.data : null;
+if (!conversion && (read.ok || read.error.status === 404)) {
+	return Astro.rewrite(buildAccountNotFoundTarget({ locale, back: 'properties' }));
+}
+
+// The answer of one person: no cache keeps it.
+Astro.response.headers.set('cache-control', 'no-store');
+if (!conversion) Astro.response.status = 503;
+
+const { t } = createTranslations(locale);
+const planContext = conversion ? await loadConversionPlanContext({ cookieHeader, locale }) : null;
+const names = buildConversionNames({ data, locale });
+const isSupportSession = Boolean(Astro.locals.user?.actingAs);
+
+const accountSection = 'propiedades';
+const ROOT = 'accommodation-units.conversion';
+const title = conversion ? t(`${ROOT}.title.${conversion.kind}`) : t(`${ROOT}.loadError.title`);
+const description = conversion ? t(`${ROOT}.description`) : undefined;
+const parents = [
+	{ label: getAccountSectionLabel({ t, section: accountSection }), path: 'mi-cuenta/propiedades' },
+	{ label: data.accommodation.name, path: `mi-cuenta/propiedades/${accommodationId}/editar` }
+];
+const retryHref = Astro.url.pathname + Astro.url.search;
+---
+
+<AccountLayout locale={locale} title={title} description={description} activeSection={accountSection}>
+	<PageHeader title={title} description={description} breadcrumbs={buildAccountBreadcrumbs({ t, parents, current: t(`${ROOT}.breadcrumb`) })} locale={locale} />
+
+	{conversion && planContext ? (
+		<ConversionReview
+			locale={locale}
+			accommodationId={accommodationId}
+			accommodationName={data.accommodation.name}
+			initial={conversion}
+			names={names}
+			planContext={planContext}
+			isReadOnly={isSupportSession}
+			client:load
+		/>
+	) : (
+		<Alert locale={locale} tone="danger">
+			<p>{t(`${ROOT}.loadError.text`)}</p>
+			<p><a href={retryHref}>{t(`${ROOT}.loadError.retry`)}</a></p>
+		</Alert>
+	)}
+</AccountLayout>

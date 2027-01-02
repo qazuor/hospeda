@@ -55,6 +55,8 @@
  * ordering is alphabetical purely so diffs stay readable.
  */
 export const CLIENT_I18N_KEY_PREFIXES = [
+    // HOS-55 — the proposal to join the listings of an owner.
+    'accommodation-units.conversion',
     // HOS-55 — the publish form of a complex or hotel.
     'accommodation-units.create',
     // HOS-55 — the stay and unit section titles of the editor nav, and the unit list.

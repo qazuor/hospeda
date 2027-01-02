@@ -1,0 +1,119 @@
+/* Conversion.module.css: the proposal to join the listings of an owner (HOS-55). */
+
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+}
+
+.status {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.status:focus {
+    outline: none;
+}
+
+.status:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: var(--space-6);
+    border-radius: var(--radius-card);
+    background-color: var(--core-card);
+    box-shadow: var(--shadow-card);
+    overflow-wrap: anywhere;
+    container-type: inline-size;
+}
+
+.block[data-tone] {
+    border-inline-start: 4px solid var(--status-warning-fg);
+}
+
+.block[data-tone="danger"] {
+    border-inline-start-color: var(--status-danger-fg);
+}
+
+.title {
+    margin: 0;
+    font: var(--app-section);
+    color: var(--core-foreground);
+}
+
+.subtitle {
+    margin: 0;
+    font: var(--app-control);
+    color: var(--core-foreground);
+}
+
+.text {
+    margin: 0;
+    font: var(--app-body);
+    color: var(--core-foreground);
+}
+
+.strong {
+    margin: 0;
+    font: var(--app-control);
+    color: var(--core-foreground);
+}
+
+.address {
+    overflow-wrap: anywhere;
+}
+
+.longText {
+    white-space: pre-line;
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    font: var(--app-body);
+    color: var(--core-foreground);
+}
+
+.groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    font: var(--app-ui);
+    color: var(--core-foreground);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+@media (width < 30rem) {
+    .block {
+        padding: var(--space-4);
+    }
+}
