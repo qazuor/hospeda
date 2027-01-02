@@ -64,7 +64,37 @@ describe('MyExperienceReservations', () => {
         fireEvent.click(confirm);
 
         expect(await screen.findByText('Cancelamos tu reserva.')).toBeInTheDocument();
-        expect(screen.getByText('Cancelada por el viajero')).toBeInTheDocument();
+        expect(screen.getByText('Cancelada por vos')).toBeInTheDocument();
         expect(api.cancelMine).toHaveBeenCalledWith({ id: 'r1' });
+    });
+    it('tells the traveller that they cancelled their own reservation', () => {
+        // Smoke finding (01/01/2027): the traveller's own list said «Cancelada por el
+        // viajero» about their own cancellation.
+        render(
+            <MyExperienceReservations
+                locale="es"
+                initialItems={
+                    [{ ...item, status: 'CANCELLED_BY_GUEST', canCancel: false }] as never
+                }
+                loadFailed={false}
+            />
+        );
+
+        expect(screen.getByText('Cancelada por vos')).toBeInTheDocument();
+        expect(screen.queryByText('Cancelada por el viajero')).not.toBeInTheDocument();
+    });
+
+    it('still names the provider when the provider cancelled', () => {
+        render(
+            <MyExperienceReservations
+                locale="es"
+                initialItems={
+                    [{ ...item, status: 'CANCELLED_BY_OWNER', canCancel: false }] as never
+                }
+                loadFailed={false}
+            />
+        );
+
+        expect(screen.getByText('Cancelada por el prestador')).toBeInTheDocument();
     });
 });
