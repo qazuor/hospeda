@@ -9,7 +9,12 @@ import {
     OwnerConversionDetailSchema
 } from '@repo/schemas';
 import type { ConversionNames } from '@/components/host/conversion/conversion-texts';
-import type { ConversionPlanContext, ConversionPlanOption } from '@/lib/units/conversion-plan';
+import type {
+    ConversionPlanContext,
+    ConversionPlanOption,
+    OwnerListing,
+    OwnerPlanNow
+} from '@/lib/units/conversion-plan';
 
 export const id = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
@@ -133,12 +138,36 @@ export const OPTIONS: readonly ConversionPlanOption[] = [
     option('hotel-basico', 'Hotel Básico', 0, 20)
 ];
 
+/** What the owner has contracted: the common Pro plan, which they can change. */
+export function planNow(
+    changes: Partial<Extract<OwnerPlanNow, { state: 'LIVE' | 'INACTIVE' }>> = {}
+): OwnerPlanNow {
+    return {
+        state: 'LIVE',
+        slug: 'owner-pro',
+        name: 'Pro',
+        change: { kind: 'OPEN', date: null },
+        scheduled: null,
+        ...changes
+    };
+}
+
+/** The two listings as the owner has them today. */
+export function ownListings(target: 'DRAFT' | 'PUBLISHED'): readonly OwnerListing[] {
+    const isDraft = target === 'DRAFT';
+    return [
+        { id: TARGET, name: 'Cabaña Coral', isDraft, isPublished: !isDraft },
+        { id: SOURCE, name: 'Cabaña El Sauce', isDraft: false, isPublished: true }
+    ];
+}
+
 /** An owner with the common Pro plan and nothing loaded in complexes. */
 export function planContext(changes: Partial<ConversionPlanContext> = {}): ConversionPlanContext {
     return {
-        now: { state: 'LIVE', name: 'Pro', scheduled: null },
+        now: planNow(),
         options: OPTIONS,
         loaded: { complexUnits: 0, hotelRooms: 0 },
+        listings: ownListings('PUBLISHED'),
         ...changes
     };
 }

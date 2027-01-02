@@ -20,6 +20,7 @@ import {
     NEW_HASH,
     NOT_COVERED,
     planContext,
+    planNow,
     preview,
     proposal,
     SOURCE,
@@ -81,6 +82,7 @@ function renderReview(props: Partial<ConversionReviewProps> = {}) {
             initial={proposal()}
             names={NAMES}
             planContext={planContext()}
+            accountEmail="owner@example.test"
             isReadOnly={false}
             {...props}
         />
@@ -102,11 +104,10 @@ async function confirmDecline(): Promise<void> {
 describe('what the owner reads', () => {
     it('tells what stays, what moves and what is lost', () => {
         renderReview();
-
         const stays = block('La ficha que queda');
         expect(stays.getByText('Cabañas del Río')).toBeInTheDocument();
         expect(stays.getByText('/es/alojamientos/cabanas-del-rio/')).toBeInTheDocument();
-        expect(stays.getByRole('listitem')).toHaveTextContent(
+        expect(stays.getAllByRole('listitem')[0]).toHaveTextContent(
             /Cabaña grande.*Cantidad: 2.*Personas: 4.*45\.000/
         );
         const moves = block('Lo que pasa a la ficha que queda');
@@ -145,7 +146,7 @@ describe('what the owner reads', () => {
             .map((item) => item.textContent);
         expect(notices).toEqual([
             'El equipo corrigió la dirección de Cabaña El Sauce. Dirección corregida: Los Ceibos 120, Concepción del Uruguay. Motivo: Tenía la calle de al lado',
-            'El equipo corrigió el precio de la ficha que queda. Los precios de arriba ya son los que van a quedar.'
+            'El equipo corrigió el precio de la ficha que queda. Queda en Cabaña grande, con este precio: $\u00a045.000.'
         ]);
     });
 
@@ -424,20 +425,19 @@ describe('the plan', () => {
         renderReview({
             initial: accepted({ plan: NOT_COVERED }),
             planContext: planContext({
-                now: {
-                    state: 'LIVE',
-                    name: 'Pro',
+                now: planNow({
                     scheduled: {
+                        kind: 'CHANGE',
                         date: '15 de enero de 2027',
                         slug: 'complex-basico',
                         name: 'Complejo Básico'
                     }
-                }
+                })
             })
         });
         expect(
             plan().getByText(
-                'El 15 de enero de 2027 empieza tu cambio al plan Complejo Básico. Ese plan alcanza para todas las unidades. Lo que aceptes sigue valiendo hasta esa fecha, mientras tus fichas no cambien.'
+                'El 15 de enero de 2027 empieza tu cambio al plan Complejo Básico. Ese plan alcanza para todas las unidades.'
             )
         ).toBeInTheDocument();
         expect(plan().queryByRole('link')).toBeNull();
@@ -448,7 +448,7 @@ describe('the plan', () => {
         [
             'none is enough',
             { loaded: { complexUnits: 9, hotelRooms: 0 } },
-            /Ningún plan de los que se venden hoy alcanza/,
+            /No hay a la venta otro plan que alcance/,
             'Escribir al equipo'
         ],
         ['they could not be read', { options: null }, /No pudimos calcular/, 'Cambiar de plan']

@@ -3,11 +3,20 @@
  * @description What the page of a proposal reads of the owner's plan (HOS-55, AC-18.4).
  */
 
-import { LimitKeyEnum, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
+import { LimitKeyEnum, PublicationStatusEnum, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolvePlanOffer, scheduledPlanFits } from '@/lib/units/conversion-plan';
+import {
+    resolveConversionCoverage,
+    resolvePlanOffer,
+    scheduledPlanFits
+} from '@/lib/units/conversion-plan';
 import { loadConversionPlanContext } from '@/lib/units/conversion-plan-context';
-import { NOT_COVERED, planContext, preview } from '../../components/host/conversion-fixture';
+import {
+    NOT_COVERED,
+    planContext,
+    planNow,
+    preview
+} from '../../components/host/conversion-fixture';
 
 const { get, listMine, listingNotices } = vi.hoisted(() => ({
     get: vi.fn(),
@@ -115,7 +124,12 @@ describe('the plans on sale', () => {
         get.mockRejectedValue(new Error('x'));
         listMine.mockRejectedValue(new Error('x'));
         listingNotices.mockRejectedValue(new Error('x'));
-        expect(await load()).toEqual({ now: { state: 'UNREAD' }, options: null, loaded: null });
+        expect(await load()).toEqual({
+            now: { state: 'UNREAD' },
+            options: null,
+            loaded: null,
+            listings: null
+        });
     });
 });
 
@@ -144,7 +158,13 @@ describe('what the owner has today', () => {
         owns([], {
             permanentGrants: [{ vertical: 'accommodation', plan: { slug: 'gift', name: 'gift' } }]
         });
-        expect((await load()).now).toEqual({ state: 'LIVE', name: 'gift', scheduled: null });
+        expect((await load()).now).toEqual({
+            state: 'LIVE',
+            slug: 'gift',
+            name: 'gift',
+            change: { kind: 'GRANTED', date: null },
+            scheduled: null
+        });
     });
 
     it('tells the change that waits with its day in Argentina', async () => {
@@ -157,8 +177,125 @@ describe('what the owner has today', () => {
             })
         ]);
         expect((await load()).now).toMatchObject({
-            scheduled: { date: '14 de enero de 2027', slug: 'second', name: 'second' }
+            scheduled: {
+                kind: 'CHANGE',
+                date: '14 de enero de 2027',
+                slug: 'second',
+                name: 'second'
+            }
         });
+    });
+});
+
+describe('how the owner gets another plan', () => {
+    const courtesy = { reason: 'COURTESY', expectedEndAt: null };
+    it.each([
+        [{}, 'OPEN', null],
+        [{ paymentMethod: 'MANUAL' }, 'MANUAL', null],
+        [{ status: 'GRACE_PERIOD' }, 'GRACE', null],
+        [{ status: 'SUSPENDED' }, 'SUSPENDED', null],
+        [{ status: 'CANCEL_SCHEDULED' }, 'ENDING', null],
+        [{ succession: { checkoutOpen: true } }, 'CHECKOUT_OPEN', null],
+        [
+            { status: 'PAUSED', pause: { reason: 'CUSTOMER_REQUEST', expectedEndAt: null } },
+            'PAUSED',
+            null
+        ],
+        [{ status: 'PAUSED', pause: courtesy }, 'COURTESY', null],
+        [
+            {
+                status: 'PAUSED',
+                pause: { ...courtesy, planChangeFrom: '2027-03-01T15:00:00.000Z' }
+            },
+            'COURTESY',
+            '1 de marzo de 2027'
+        ]
+    ])('with %o it is %s', async (changes, kind, date) => {
+        owns([subscription(changes)]);
+        expect((await load()).now).toMatchObject({ change: { kind, date } });
+    });
+
+    it('tells the day a cancelled plan ends, unless a permanent grant goes on', async () => {
+        const cancelled = subscription({
+            status: 'CANCEL_SCHEDULED',
+            serviceEndsAt: '2027-01-20T15:00:00.000Z'
+        });
+        owns([cancelled]);
+        expect((await load()).now).toMatchObject({
+            scheduled: { kind: 'END', date: '20 de enero de 2027' }
+        });
+        owns([cancelled], {
+            permanentGrants: [{ vertical: 'accommodation', plan: { slug: 'gift', name: 'gift' } }]
+        });
+        expect((await load()).now).toMatchObject({ name: 'gift', scheduled: null });
+    });
+
+    it('speaks of the active subscription, not of the one it replaces', async () => {
+        owns([
+            subscription({ status: 'CANCEL_SCHEDULED', plan: plan('old') }),
+            subscription({ id: uuid(2), plan: plan('new') })
+        ]);
+        expect((await load()).now).toMatchObject({ slug: 'new', change: { kind: 'OPEN' } });
+    });
+});
+
+describe('the listings of the owner', () => {
+    it('reads which ones are a draft, and counts as published the one down for billing', async () => {
+        const item = (n: number, publicationStatus: string) => ({
+            listingId: uuid(n),
+            name: `L${n}`,
+            publicationStatus,
+            activeRecurringAddonCount: 0,
+            notices: []
+        });
+        listingNotices.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    item(1, PublicationStatusEnum.DRAFT),
+                    item(2, PublicationStatusEnum.PUBLISHED),
+                    item(3, PublicationStatusEnum.UNPUBLISHED_BY_BILLING),
+                    item(4, PublicationStatusEnum.ARCHIVED)
+                ]
+            }
+        });
+        expect((await load()).listings).toEqual([
+            { id: uuid(1), name: 'L1', isDraft: true, isPublished: false },
+            { id: uuid(2), name: 'L2', isDraft: false, isPublished: true },
+            { id: uuid(3), name: 'L3', isDraft: false, isPublished: true },
+            { id: uuid(4), name: 'L4', isDraft: false, isPublished: false }
+        ]);
+    });
+});
+
+describe('whether today is enough', () => {
+    const coverage = (
+        maxUnits: number | null,
+        unitsInUse: number,
+        statuses: readonly ('PUBLISHED' | 'STORED' | 'DRAFT')[]
+    ) => {
+        const units = statuses.map((status, n) => ({
+            id: uuid(n),
+            groupId: uuid(50),
+            name: `U${n}`,
+            status
+        }));
+        const storedUnitIds = units.filter(({ status }) => status === 'STORED').map(({ id }) => id);
+        const { plan: answer } = preview({
+            plan: { maxUnits, unitsInUse, units, storedUnitIds }
+        });
+        return resolveConversionCoverage({ plan: answer });
+    };
+
+    it.each([
+        ['no cap', null, 0, ['STORED', 'STORED'], 'HELD'],
+        ['room for all', 5, 3, ['STORED', 'STORED'], 'HELD'],
+        ['the cap exceeded', 3, 2, ['PUBLISHED', 'STORED'], 'PARTIAL'],
+        ['no place left', 3, 3, ['STORED'], 'PARTIAL'],
+        ['both things', 3, 2, ['STORED', 'STORED'], 'PARTIAL_HELD'],
+        ['drafts that use no place', 1, 0, ['PUBLISHED', 'DRAFT'], 'COVERED']
+    ] as const)('with %s', (_, maxUnits, inUse, statuses, expected) => {
+        expect(coverage(maxUnits, inUse, statuses)).toBe(expected);
     });
 });
 
@@ -178,16 +315,27 @@ describe('which plans are enough', () => {
         expect(slugs({ loaded: { complexUnits: 0, hotelRooms: 1 } })).toBe('NOT_ENOUGH');
     });
 
+    it('never offers the plan the owner already has', () => {
+        const mine = { slug: 'complex-basico', name: 'Complejo Básico' };
+        expect(slugs({ now: planNow(mine) })).toBe('NOT_ENOUGH');
+        expect(slugs({ now: planNow({ ...mine, state: 'INACTIVE' }) })).toBe('CURRENT');
+    });
+
     it('claims nothing when what the owner loaded is not known', () => {
         expect(slugs({ loaded: null })).toBe('UNREAD');
     });
 
     it('does not know whether a waiting plan that is not on sale is enough', () => {
-        const scheduled = { date: 'x', slug: 'retired', name: 'Retired' };
+        const scheduled = {
+            kind: 'CHANGE',
+            date: 'x',
+            slug: 'retired',
+            name: 'Retired'
+        } as const;
         expect(
             scheduledPlanFits({
                 preview: short,
-                context: planContext({ now: { state: 'LIVE', name: 'Pro', scheduled } })
+                context: planContext({ now: planNow({ scheduled }) })
             })
         ).toBeNull();
     });
