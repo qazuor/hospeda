@@ -803,7 +803,9 @@
             "APPLIED": "The team already applied the proposal.",
             "GONE": "This proposal is no longer open. It may have been declined, cancelled by the team or already applied.",
             "openListing": "See the listing",
-            "openListings": "See my listings"
+            "openListings": "See my listings",
+            "ACCEPTED_BLOCKED": "You already accepted this proposal. There is something to solve before the team applies it: you can see it below.",
+            "ACCEPTED_BLOCKED_ON": "You already accepted this proposal on {{date}}. There is something to solve before the team applies it: you can see it below."
         },
         "notice": {
             "CHANGED": "The team changed the proposal while you were reading it, or your listings changed. Your answer was not recorded. Read it again before you decide.",
@@ -811,7 +813,16 @@
             "NOT_DECLINED": "We could not record that you declined. See below how the proposal stands now.",
             "UNCONFIRMED": "We could not confirm whether your answer was recorded. Check your connection and verify it before you try again.",
             "STILL_OPEN": "The proposal still has no answer. Read it and decide.",
-            "check": "Check now"
+            "check": "Check now",
+            "SIGN_IN": "Your session ended. Sign in again and we bring you back to this page, so you can see how the proposal stands and answer.",
+            "signIn": "Sign in again",
+            "VERIFY_EMAIL": "We did not record your answer: to accept or decline you first have to verify your email. Open the link we sent you and answer here again.",
+            "verify": {
+                "send": "Send me the email again",
+                "sent": "We sent the link to {{email}}. Opening it brings you back to this page.",
+                "error": "We could not send the email. Try again in a few minutes."
+            },
+            "FORBIDDEN": "We did not record your answer: your account is not allowed to answer this proposal. If you think this is a mistake, write to us."
         },
         "stays": {
             "title": {
@@ -833,7 +844,20 @@
             "capacity": "Guests: {{count}}",
             "noCapacity": "Guests: not set",
             "price": "Price: {{price}}",
-            "noPrice": "Price: not set"
+            "noPrice": "Price: not set",
+            "priceEach": "Price of each one: {{price}}",
+            "existing": "Already in the listing: {{count}}",
+            "shared": "They all take the price, the guests and the photos of this group, even if they had others before.",
+            "unit": {
+                "published": "it is published",
+                "needsPlan": "it needs a plan that includes it to be published",
+                "overPlan": "it is stored, because it does not fit in what you have today",
+                "held": "it is stored, because the listing is missing something to be published",
+                "stored": "it is stored",
+                "draftListing": "it is left as a draft, because the listing is a draft",
+                "draftIncomplete": "it is left as a draft, because it is missing details",
+                "draft": "it is left as a draft"
+            }
         },
         "moves": {
             "title": "What moves to the listing that stays",
@@ -868,15 +892,16 @@
             },
             "features": "Features that are lost:",
             "amenities": "Amenities that are lost:",
-            "unnamed": "Others with no name available: {{count}}"
+            "unnamed": "Others with no name available: {{count}}",
+            "seeWarnings": "No listing disappears, but something stops showing or ends. It is in \"Keep in mind\"."
         },
         "warnings": {
             "title": "Keep in mind",
             "targetName": "the listing that stays",
             "unnamedListing": "one of your listings",
             "ADDRESS_CORRECTED": "The team corrected the address of {{name}}. Corrected address: {{address}}. Reason: {{reason}}",
-            "PRICE_CORRECTED": "The team corrected the price of {{name}}. The prices above are already the ones that will stay.",
-            "PHOTOS_ARCHIVED": "Photos that stop showing because they do not fit in the listing: {{count}}",
+            "PRICE_CORRECTED": "The team corrected the price of {{name}}.",
+            "PHOTOS_ARCHIVED": "Photos that stop showing, because they do not fit in the listing or because the team left them out: {{count}}",
             "REPEATED_REVIEWS": "Repeated reviews by the same person: {{count}}. One per person stays, the newest.",
             "PROMOTIONS_ENDING": "Promotions that end: {{count}}",
             "GROUP_INCOMPLETE": "{{group}} is missing: {{fields}}. It will not be published until you add it.",
@@ -885,7 +910,9 @@
             "unnamedGroup": "one of the units",
             "missingOther": "other details",
             "NO_COVER": "The listing will have no cover photo until you choose one.",
-            "unknown": "There is one more warning this page cannot show. Ask the team to explain it before you accept."
+            "unknown": "There is one more warning this page cannot show. Ask the team to explain it before you accept.",
+            "priceGroup": "It ends up in {{group}}, with this price: {{price}}.",
+            "priceGroupUnknown": "This page does not know which of the units it ended up in. Ask the team to confirm it before you accept."
         },
         "blocked": {
             "title": "It cannot be accepted yet",
@@ -903,13 +930,17 @@
                 "CALENDAR_ALREADY_CONNECTED": "The same calendar is connected in more than one listing.",
                 "GROUP_INCOMPLETE": "A published listing is missing details or a photo to stay published.",
                 "unknown": "Something prevents the proposal from being applied and this page cannot explain it."
+            },
+            "accepted": {
+                "title": "What is left to solve before it is applied",
+                "help": "The team has to solve it. Your answer is recorded: if the proposal changes to solve it, you will have to read it and accept it again."
             }
         },
         "plan": {
             "title": "What happens with your plan",
             "unchanged": "Accepting does not change your plan or charge you anything.",
             "COVERED": "What you have today is enough for the units that are published. You do not need to change your plan.",
-            "PARTIAL": "What you have today is not enough to publish every unit. The ones that do not fit are stored, with their photos and calendar, and come back if you move to a plan that includes them.",
+            "PARTIAL": "There are more units than you can have published today. The ones that do not fit are stored, with their photos and calendar, and come back if you move to a plan that includes them.",
             "REQUIRED": {
                 "named": "Your {{plan}} plan does not include these units. If you accept, the team applies the proposal only once you have a plan that includes them.",
                 "inactive": "Your subscription to the {{plan}} plan is not active now. If you accept, the team applies the proposal only once you have an active plan that includes units.",
@@ -928,8 +959,10 @@
                 "date": "Your change to the {{plan}} plan starts on {{date}}.",
                 "noName": "The plan change you already asked for starts on {{date}}.",
                 "fits": "That plan is enough for every unit.",
-                "notEnough": "That plan is not enough for every unit.",
-                "waits": "What you accept still counts until that date, as long as your listings do not change."
+                "notEnough": "That plan is not enough for every unit. From that day the published ones that do not fit stop showing and are stored, with their photos and calendar, until you have a plan that includes them.",
+                "end": "You cancelled your {{plan}} plan: it ends on {{date}}.",
+                "endEffect": "From that day the published units stop showing and are stored, with their photos and calendar, until you have a plan that includes them.",
+                "unknown": "We do not know whether it is enough for every unit. If it is not, from that day the published ones that do not fit stop showing and are stored, with their photos and calendar."
             },
             "options": {
                 "later": "After you accept, we show you which plans are enough.",
@@ -942,10 +975,26 @@
                 "change": "Change plan",
                 "see": "See the plans",
                 "unread": "We could not work out which plans are enough. You can compare them on the plans page.",
-                "notEnough": "None of the plans on sale today is enough for all your units. Write to us and we will look at it with you.",
+                "notEnough": "There is no other plan on sale that is enough for all your units. Write to us and we will look at it with you.",
                 "noneOnSale": "No plan that includes these units is on sale today. Your answer is recorded. Write to us and we will tell you how to go on.",
-                "contact": "Write to the team"
-            }
+                "contact": "Write to the team",
+                "current": "Your {{plan}} plan includes every unit, but first it has to be active again.",
+                "manage": "Go to my subscription",
+                "way": {
+                    "CHECKOUT_OPEN": "You already have a plan change waiting for the payment. Finish it or cancel it from your subscription.",
+                    "GRACE": "You have a pending payment. Settle it from your subscription and then you will be able to change your plan.",
+                    "ENDING": "You cancelled your plan and it cannot be changed for another one. Once it ends you will be able to choose a new one.",
+                    "SUSPENDED": "Your subscription is suspended because of a payment problem. To come back, cancel it from your subscription and choose a plan again.",
+                    "PAUSED": "Your subscription is paused. Resume it from your subscription to get your plan back or change it.",
+                    "COURTESY": "Your plan is free for now. You will be able to change it when the free period ends.",
+                    "COURTESY_DATE": "Your plan is free for now. You can change it from {{date}}.",
+                    "MANUAL": "You do not pay your plan by card, so it cannot be changed from your account. Write to us and we will look at it with you.",
+                    "GRANTED": "Your plan is a benefit from Hospeda and it cannot be changed from your account. Write to us and we will look at it with you."
+                }
+            },
+            "COVERED_DRAFT": "None of these units is published when the proposal is applied, so you do not need to change your plan for now.",
+            "HELD": "The units are stored, with their photos and calendar, because today the listing is missing something to be published. It is not your plan and changing it does not solve it: the team has to review it.",
+            "PARTIAL_HELD": "The units are stored, with their photos and calendar, for two reasons. Today the listing is missing something to be published, and the team has to review that. Also, they are more than you can have published with what you have today."
         },
         "decide": {
             "title": "Your decision",
@@ -958,6 +1007,11 @@
                 "text": "Your listings stay as they are. If you change your mind later, a new proposal has to be started.",
                 "button": "Decline the proposal"
             }
+        },
+        "hidden": {
+            "title": "Once it is applied, nothing shows until you publish",
+            "published": "The listing that stays is a draft. When the team applies the proposal, these published listings disappear: {{names}}. Every unit is left as a draft and none of it shows on Hospeda until you publish the listing that stays.",
+            "text": "Every unit is left as a draft. When the team applies the proposal, none of it shows on Hospeda until you publish the listing."
         }
     }
 }

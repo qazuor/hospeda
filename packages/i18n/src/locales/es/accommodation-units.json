@@ -803,7 +803,9 @@
             "APPLIED": "El equipo ya aplicó la propuesta.",
             "GONE": "Esta propuesta ya no está abierta. Puede que se haya rechazado, que el equipo la haya cancelado o que ya esté aplicada.",
             "openListing": "Ver la ficha",
-            "openListings": "Ver mis fichas"
+            "openListings": "Ver mis fichas",
+            "ACCEPTED_BLOCKED": "Ya aceptaste esta propuesta. Antes de que el equipo la aplique hay algo que resolver: lo ves acá abajo.",
+            "ACCEPTED_BLOCKED_ON": "Ya aceptaste esta propuesta el {{date}}. Antes de que el equipo la aplique hay algo que resolver: lo ves acá abajo."
         },
         "notice": {
             "CHANGED": "El equipo cambió la propuesta mientras la leías, o cambiaron tus fichas. Tu respuesta no se registró. Leela de nuevo antes de decidir.",
@@ -811,7 +813,16 @@
             "NOT_DECLINED": "No pudimos registrar el rechazo. Fijate abajo cómo está la propuesta ahora.",
             "UNCONFIRMED": "No pudimos confirmar si tu respuesta quedó registrada. Revisá la conexión y comprobalo antes de intentar de nuevo.",
             "STILL_OPEN": "La propuesta sigue sin respuesta. Leela y decidí.",
-            "check": "Comprobar ahora"
+            "check": "Comprobar ahora",
+            "SIGN_IN": "Se cerró tu sesión. Volvé a ingresar y te traemos a esta página, para que veas cómo está la propuesta y respondas.",
+            "signIn": "Volver a ingresar",
+            "VERIFY_EMAIL": "No registramos tu respuesta: para aceptar o rechazar primero tenés que verificar tu email. Abrí el enlace que te mandamos y volvé a responder acá.",
+            "verify": {
+                "send": "Mandarme el email de nuevo",
+                "sent": "Te mandamos el enlace a {{email}}. Al abrirlo volvés a esta página.",
+                "error": "No pudimos mandar el email. Probá de nuevo en unos minutos."
+            },
+            "FORBIDDEN": "No registramos tu respuesta: tu cuenta no tiene permiso para responder esta propuesta. Si creés que es un error, escribinos."
         },
         "stays": {
             "title": {
@@ -833,7 +844,20 @@
             "capacity": "Personas: {{count}}",
             "noCapacity": "Personas: sin cargar",
             "price": "Precio: {{price}}",
-            "noPrice": "Precio: sin cargar"
+            "noPrice": "Precio: sin cargar",
+            "priceEach": "Precio de cada una: {{price}}",
+            "existing": "Ya estaban en la ficha: {{count}}",
+            "shared": "Todas quedan con el precio, las personas y las fotos de este grupo, aunque antes tuvieran otros.",
+            "unit": {
+                "published": "se publica",
+                "needsPlan": "necesita un plan que la incluya para publicarse",
+                "overPlan": "queda guardada, porque no entra en lo que tenés hoy",
+                "held": "queda guardada, porque a la ficha le falta algo para publicarse",
+                "stored": "queda guardada",
+                "draftListing": "queda en borrador, porque la ficha está en borrador",
+                "draftIncomplete": "queda en borrador, porque le faltan datos",
+                "draft": "queda en borrador"
+            }
         },
         "moves": {
             "title": "Lo que pasa a la ficha que queda",
@@ -868,15 +892,16 @@
             },
             "features": "Características que se pierden:",
             "amenities": "Comodidades que se pierden:",
-            "unnamed": "Otras sin nombre disponible: {{count}}"
+            "unnamed": "Otras sin nombre disponible: {{count}}",
+            "seeWarnings": "No desaparece ninguna ficha, pero hay algo que deja de verse o termina. Está en «Para tener en cuenta»."
         },
         "warnings": {
             "title": "Para tener en cuenta",
             "targetName": "la ficha que queda",
             "unnamedListing": "una de tus fichas",
             "ADDRESS_CORRECTED": "El equipo corrigió la dirección de {{name}}. Dirección corregida: {{address}}. Motivo: {{reason}}",
-            "PRICE_CORRECTED": "El equipo corrigió el precio de {{name}}. Los precios de arriba ya son los que van a quedar.",
-            "PHOTOS_ARCHIVED": "Fotos que dejan de verse porque no entran en la ficha: {{count}}",
+            "PRICE_CORRECTED": "El equipo corrigió el precio de {{name}}.",
+            "PHOTOS_ARCHIVED": "Fotos que dejan de verse, porque no entran en la ficha o porque el equipo las dejó afuera: {{count}}",
             "REPEATED_REVIEWS": "Reseñas repetidas de una misma persona: {{count}}. Queda una por persona, la más nueva.",
             "PROMOTIONS_ENDING": "Promociones que terminan: {{count}}",
             "GROUP_INCOMPLETE": "A {{group}} le falta completar: {{fields}}. Hasta que lo cargues no se publica.",
@@ -885,7 +910,9 @@
             "unnamedGroup": "una de las unidades",
             "missingOther": "otros datos",
             "NO_COVER": "La ficha va a quedar sin foto de portada hasta que elijas una.",
-            "unknown": "Hay un aviso más que esta página no sabe mostrar. Pedile al equipo que te lo explique antes de aceptar."
+            "unknown": "Hay un aviso más que esta página no sabe mostrar. Pedile al equipo que te lo explique antes de aceptar.",
+            "priceGroup": "Queda en {{group}}, con este precio: {{price}}.",
+            "priceGroupUnknown": "Esta página no sabe en cuál de las unidades quedó. Pedile al equipo que te lo confirme antes de aceptar."
         },
         "blocked": {
             "title": "Todavía no se puede aceptar",
@@ -903,13 +930,17 @@
                 "CALENDAR_ALREADY_CONNECTED": "Hay un mismo calendario conectado en más de una ficha.",
                 "GROUP_INCOMPLETE": "A una ficha publicada le faltan datos o una foto para seguir publicada.",
                 "unknown": "Hay algo que impide aplicar la propuesta y que esta página no sabe explicar."
+            },
+            "accepted": {
+                "title": "Lo que falta resolver antes de aplicarla",
+                "help": "El equipo lo tiene que resolver. Tu respuesta quedó registrada: si para resolverlo cambia la propuesta, vas a tener que leerla y aceptarla de nuevo."
             }
         },
         "plan": {
             "title": "Qué pasa con tu plan",
             "unchanged": "Aceptar no cambia tu plan ni te cobra nada.",
             "COVERED": "Lo que tenés hoy alcanza para las unidades que se publican. No hace falta que cambies de plan.",
-            "PARTIAL": "Lo que tenés hoy no alcanza para publicar todas las unidades. Las que no entran quedan guardadas, con sus fotos y su calendario, y vuelven si cambiás a un plan que las incluya.",
+            "PARTIAL": "Las unidades son más de las que podés tener publicadas hoy. Las que no entran quedan guardadas, con sus fotos y su calendario, y vuelven si cambiás a un plan que las incluya.",
             "REQUIRED": {
                 "named": "Tu plan {{plan}} no incluye estas unidades. Si aceptás, el equipo aplica la propuesta recién cuando tengas un plan que las incluya.",
                 "inactive": "Tu suscripción al plan {{plan}} no está activa ahora. Si aceptás, el equipo aplica la propuesta recién cuando tengas activo un plan que incluya unidades.",
@@ -928,8 +959,10 @@
                 "date": "El {{date}} empieza tu cambio al plan {{plan}}.",
                 "noName": "El {{date}} empieza el cambio de plan que ya pediste.",
                 "fits": "Ese plan alcanza para todas las unidades.",
-                "notEnough": "Ese plan no alcanza para todas las unidades.",
-                "waits": "Lo que aceptes sigue valiendo hasta esa fecha, mientras tus fichas no cambien."
+                "notEnough": "Ese plan no alcanza para todas las unidades. Desde ese día las publicadas que no entren dejan de verse y quedan guardadas, con sus fotos y su calendario, hasta que tengas un plan que las incluya.",
+                "end": "Diste de baja tu plan {{plan}}: termina el {{date}}.",
+                "endEffect": "Desde ese día las unidades que estén publicadas dejan de verse y quedan guardadas, con sus fotos y su calendario, hasta que tengas un plan que las incluya.",
+                "unknown": "No sabemos si alcanza para todas las unidades. Si no alcanza, desde ese día las publicadas que no entren dejan de verse y quedan guardadas, con sus fotos y su calendario."
             },
             "options": {
                 "later": "Después de aceptar te mostramos qué planes alcanzan.",
@@ -942,10 +975,26 @@
                 "change": "Cambiar de plan",
                 "see": "Ver los planes",
                 "unread": "No pudimos calcular qué planes alcanzan. Podés compararlos en la página de planes.",
-                "notEnough": "Ningún plan de los que se venden hoy alcanza para todas tus unidades. Escribinos y lo vemos con vos.",
+                "notEnough": "No hay a la venta otro plan que alcance para todas tus unidades. Escribinos y lo vemos con vos.",
                 "noneOnSale": "Hoy no hay a la venta ningún plan que incluya estas unidades. Tu respuesta queda registrada. Escribinos y te avisamos cómo seguir.",
-                "contact": "Escribir al equipo"
-            }
+                "contact": "Escribir al equipo",
+                "current": "Tu plan {{plan}} incluye todas las unidades, pero primero tiene que volver a estar activo.",
+                "manage": "Ir a mi suscripción",
+                "way": {
+                    "CHECKOUT_OPEN": "Ya tenés un cambio de plan esperando el pago. Terminalo o cancelalo desde tu suscripción.",
+                    "GRACE": "Tenés un pago pendiente. Regularizalo desde tu suscripción y después vas a poder cambiar de plan.",
+                    "ENDING": "Diste de baja tu plan y no se puede cambiar por otro. Cuando termine vas a poder elegir uno nuevo.",
+                    "SUSPENDED": "Tu suscripción está suspendida por un problema con el cobro. Para volver, dala de baja desde tu suscripción y elegí un plan de nuevo.",
+                    "PAUSED": "Tu suscripción está en pausa. Reanudala desde tu suscripción para recuperar tu plan o cambiarlo.",
+                    "COURTESY": "Tu plan está bonificado. Vas a poder cambiarlo cuando termine la bonificación.",
+                    "COURTESY_DATE": "Tu plan está bonificado. Podés cambiarlo desde el {{date}}.",
+                    "MANUAL": "Pagás tu plan por fuera de la tarjeta, así que el cambio no se hace desde tu cuenta. Escribinos y lo vemos con vos.",
+                    "GRANTED": "Tu plan es un beneficio de Hospeda y no se cambia desde tu cuenta. Escribinos y lo vemos con vos."
+                }
+            },
+            "COVERED_DRAFT": "Ninguna de estas unidades se publica al aplicar la propuesta, así que por ahora no hace falta que cambies de plan.",
+            "HELD": "Las unidades quedan guardadas, con sus fotos y su calendario, porque hoy a la ficha le falta algo para publicarse. No es por tu plan y cambiarlo no lo resuelve: el equipo lo tiene que revisar.",
+            "PARTIAL_HELD": "Las unidades quedan guardadas, con sus fotos y su calendario, por dos motivos. Hoy a la ficha le falta algo para publicarse, y eso lo tiene que revisar el equipo. Además, son más de las que podés tener publicadas con lo que tenés hoy."
         },
         "decide": {
             "title": "Tu decisión",
@@ -958,6 +1007,11 @@
                 "text": "Tus fichas siguen como están. Si después cambiás de idea, hay que empezar una propuesta nueva.",
                 "button": "Rechazar la propuesta"
             }
+        },
+        "hidden": {
+            "title": "Después de aplicarla no se ve hasta que publiques",
+            "published": "La ficha que queda está en borrador. Cuando el equipo aplique la propuesta, estas fichas publicadas desaparecen: {{names}}. Todas las unidades quedan en borrador y nada de eso se ve en Hospeda hasta que publiques la ficha que queda.",
+            "text": "Todas las unidades quedan en borrador. Cuando el equipo aplique la propuesta, nada de eso se ve en Hospeda hasta que publiques la ficha."
         }
     }
 }

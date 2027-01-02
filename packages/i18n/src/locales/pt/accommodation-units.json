@@ -803,7 +803,9 @@
             "APPLIED": "A equipe já aplicou a proposta.",
             "GONE": "Esta proposta não está mais aberta. Pode ter sido recusada, cancelada pela equipe ou já aplicada.",
             "openListing": "Ver o anúncio",
-            "openListings": "Ver meus anúncios"
+            "openListings": "Ver meus anúncios",
+            "ACCEPTED_BLOCKED": "Você já aceitou esta proposta. Antes de a equipe aplicá-la há algo a resolver: veja abaixo.",
+            "ACCEPTED_BLOCKED_ON": "Você já aceitou esta proposta em {{date}}. Antes de a equipe aplicá-la há algo a resolver: veja abaixo."
         },
         "notice": {
             "CHANGED": "A equipe mudou a proposta enquanto você lia, ou seus anúncios mudaram. Sua resposta não foi registrada. Leia de novo antes de decidir.",
@@ -811,7 +813,16 @@
             "NOT_DECLINED": "Não conseguimos registrar a recusa. Veja abaixo como está a proposta agora.",
             "UNCONFIRMED": "Não conseguimos confirmar se sua resposta foi registrada. Verifique a conexão e confira antes de tentar de novo.",
             "STILL_OPEN": "A proposta continua sem resposta. Leia e decida.",
-            "check": "Conferir agora"
+            "check": "Conferir agora",
+            "SIGN_IN": "Sua sessão foi encerrada. Entre de novo e trazemos você a esta página, para ver como está a proposta e responder.",
+            "signIn": "Entrar de novo",
+            "VERIFY_EMAIL": "Não registramos sua resposta: para aceitar ou recusar, primeiro você precisa verificar seu e-mail. Abra o link que enviamos e responda aqui de novo.",
+            "verify": {
+                "send": "Enviar o e-mail de novo",
+                "sent": "Enviamos o link para {{email}}. Ao abri-lo você volta a esta página.",
+                "error": "Não conseguimos enviar o e-mail. Tente de novo em alguns minutos."
+            },
+            "FORBIDDEN": "Não registramos sua resposta: sua conta não tem permissão para responder esta proposta. Se achar que é um erro, escreva para nós."
         },
         "stays": {
             "title": {
@@ -833,7 +844,20 @@
             "capacity": "Pessoas: {{count}}",
             "noCapacity": "Pessoas: sem informar",
             "price": "Preço: {{price}}",
-            "noPrice": "Preço: sem informar"
+            "noPrice": "Preço: sem informar",
+            "priceEach": "Preço de cada uma: {{price}}",
+            "existing": "Já estavam no anúncio: {{count}}",
+            "shared": "Todas ficam com o preço, as pessoas e as fotos deste grupo, mesmo que antes tivessem outros.",
+            "unit": {
+                "published": "é publicada",
+                "needsPlan": "precisa de um plano que a inclua para ser publicada",
+                "overPlan": "fica guardada, porque não cabe no que você tem hoje",
+                "held": "fica guardada, porque falta algo ao anúncio para ser publicado",
+                "stored": "fica guardada",
+                "draftListing": "fica como rascunho, porque o anúncio é um rascunho",
+                "draftIncomplete": "fica como rascunho, porque faltam dados",
+                "draft": "fica como rascunho"
+            }
         },
         "moves": {
             "title": "O que passa para o anúncio que fica",
@@ -868,15 +892,16 @@
             },
             "features": "Características que se perdem:",
             "amenities": "Comodidades que se perdem:",
-            "unnamed": "Outras sem nome disponível: {{count}}"
+            "unnamed": "Outras sem nome disponível: {{count}}",
+            "seeWarnings": "Nenhum anúncio desaparece, mas algo deixa de aparecer ou termina. Está em «Para levar em conta»."
         },
         "warnings": {
             "title": "Para levar em conta",
             "targetName": "o anúncio que fica",
             "unnamedListing": "um dos seus anúncios",
             "ADDRESS_CORRECTED": "A equipe corrigiu o endereço de {{name}}. Endereço corrigido: {{address}}. Motivo: {{reason}}",
-            "PRICE_CORRECTED": "A equipe corrigiu o preço de {{name}}. Os preços acima já são os que vão ficar.",
-            "PHOTOS_ARCHIVED": "Fotos que deixam de aparecer porque não cabem no anúncio: {{count}}",
+            "PRICE_CORRECTED": "A equipe corrigiu o preço de {{name}}.",
+            "PHOTOS_ARCHIVED": "Fotos que deixam de aparecer, porque não cabem no anúncio ou porque a equipe as deixou de fora: {{count}}",
             "REPEATED_REVIEWS": "Avaliações repetidas da mesma pessoa: {{count}}. Fica uma por pessoa, a mais nova.",
             "PROMOTIONS_ENDING": "Promoções que terminam: {{count}}",
             "GROUP_INCOMPLETE": "Falta completar em {{group}}: {{fields}}. Não será publicado até você informar.",
@@ -885,7 +910,9 @@
             "unnamedGroup": "uma das unidades",
             "missingOther": "outros dados",
             "NO_COVER": "O anúncio vai ficar sem foto de capa até você escolher uma.",
-            "unknown": "Há mais um aviso que esta página não sabe mostrar. Peça para a equipe explicar antes de aceitar."
+            "unknown": "Há mais um aviso que esta página não sabe mostrar. Peça para a equipe explicar antes de aceitar.",
+            "priceGroup": "Fica em {{group}}, com este preço: {{price}}.",
+            "priceGroupUnknown": "Esta página não sabe em qual das unidades ficou. Peça para a equipe confirmar antes de aceitar."
         },
         "blocked": {
             "title": "Ainda não dá para aceitar",
@@ -903,13 +930,17 @@
                 "CALENDAR_ALREADY_CONNECTED": "Há um mesmo calendário conectado em mais de um anúncio.",
                 "GROUP_INCOMPLETE": "Faltam dados ou uma foto para um anúncio publicado continuar publicado.",
                 "unknown": "Algo impede aplicar a proposta e esta página não sabe explicar."
+            },
+            "accepted": {
+                "title": "O que falta resolver antes de aplicá-la",
+                "help": "A equipe precisa resolver. Sua resposta ficou registrada: se a proposta mudar para resolver isso, você vai ter que ler e aceitar de novo."
             }
         },
         "plan": {
             "title": "O que acontece com o seu plano",
             "unchanged": "Aceitar não muda o seu plano nem cobra nada.",
             "COVERED": "O que você tem hoje é suficiente para as unidades que são publicadas. Você não precisa mudar de plano.",
-            "PARTIAL": "O que você tem hoje não é suficiente para publicar todas as unidades. As que não cabem ficam guardadas, com suas fotos e seu calendário, e voltam se você mudar para um plano que as inclua.",
+            "PARTIAL": "As unidades são mais do que você pode ter publicadas hoje. As que não cabem ficam guardadas, com suas fotos e seu calendário, e voltam se você mudar para um plano que as inclua.",
             "REQUIRED": {
                 "named": "Seu plano {{plan}} não inclui estas unidades. Se você aceitar, a equipe só aplica a proposta quando você tiver um plano que as inclua.",
                 "inactive": "Sua assinatura do plano {{plan}} não está ativa agora. Se você aceitar, a equipe só aplica a proposta quando você tiver ativo um plano que inclua unidades.",
@@ -928,8 +959,10 @@
                 "date": "Em {{date}} começa a sua mudança para o plano {{plan}}.",
                 "noName": "Em {{date}} começa a mudança de plano que você já pediu.",
                 "fits": "Esse plano é suficiente para todas as unidades.",
-                "notEnough": "Esse plano não é suficiente para todas as unidades.",
-                "waits": "O que você aceitar continua valendo até essa data, enquanto seus anúncios não mudarem."
+                "notEnough": "Esse plano não é suficiente para todas as unidades. A partir desse dia as publicadas que não couberem deixam de aparecer e ficam guardadas, com suas fotos e seu calendário, até você ter um plano que as inclua.",
+                "end": "Você cancelou seu plano {{plan}}: ele termina em {{date}}.",
+                "endEffect": "A partir desse dia as unidades publicadas deixam de aparecer e ficam guardadas, com suas fotos e seu calendário, até você ter um plano que as inclua.",
+                "unknown": "Não sabemos se ele é suficiente para todas as unidades. Se não for, a partir desse dia as publicadas que não couberem deixam de aparecer e ficam guardadas, com suas fotos e seu calendário."
             },
             "options": {
                 "later": "Depois de aceitar, mostramos quais planos são suficientes.",
@@ -942,10 +975,26 @@
                 "change": "Mudar de plano",
                 "see": "Ver os planos",
                 "unread": "Não conseguimos calcular quais planos são suficientes. Você pode compará-los na página de planos.",
-                "notEnough": "Nenhum dos planos à venda hoje é suficiente para todas as suas unidades. Escreva para nós e vemos isso com você.",
+                "notEnough": "Não há à venda outro plano que seja suficiente para todas as suas unidades. Escreva para nós e vemos isso com você.",
                 "noneOnSale": "Hoje não há à venda nenhum plano que inclua estas unidades. Sua resposta fica registrada. Escreva para nós e avisamos como continuar.",
-                "contact": "Escrever para a equipe"
-            }
+                "contact": "Escrever para a equipe",
+                "current": "Seu plano {{plan}} inclui todas as unidades, mas primeiro precisa voltar a ficar ativo.",
+                "manage": "Ir para minha assinatura",
+                "way": {
+                    "CHECKOUT_OPEN": "Você já tem uma mudança de plano esperando o pagamento. Conclua ou cancele pela sua assinatura.",
+                    "GRACE": "Você tem um pagamento pendente. Regularize pela sua assinatura e depois vai poder mudar de plano.",
+                    "ENDING": "Você cancelou seu plano e ele não pode ser trocado por outro. Quando terminar, você vai poder escolher um novo.",
+                    "SUSPENDED": "Sua assinatura está suspensa por um problema na cobrança. Para voltar, cancele-a na sua assinatura e escolha um plano de novo.",
+                    "PAUSED": "Sua assinatura está pausada. Retome-a na sua assinatura para recuperar o seu plano ou mudá-lo.",
+                    "COURTESY": "Seu plano está bonificado. Você vai poder mudá-lo quando a bonificação terminar.",
+                    "COURTESY_DATE": "Seu plano está bonificado. Você pode mudá-lo a partir de {{date}}.",
+                    "MANUAL": "Você não paga o seu plano com cartão, então a mudança não é feita pela sua conta. Escreva para nós e vemos isso com você.",
+                    "GRANTED": "Seu plano é um benefício da Hospeda e não pode ser mudado pela sua conta. Escreva para nós e vemos isso com você."
+                }
+            },
+            "COVERED_DRAFT": "Nenhuma destas unidades é publicada ao aplicar a proposta, então por enquanto você não precisa mudar de plano.",
+            "HELD": "As unidades ficam guardadas, com suas fotos e seu calendário, porque hoje falta algo ao anúncio para ser publicado. Não é pelo seu plano e mudá-lo não resolve: a equipe precisa revisar.",
+            "PARTIAL_HELD": "As unidades ficam guardadas, com suas fotos e seu calendário, por dois motivos. Hoje falta algo ao anúncio para ser publicado, e isso a equipe precisa revisar. Além disso, são mais do que você pode ter publicadas com o que tem hoje."
         },
         "decide": {
             "title": "Sua decisão",
@@ -958,6 +1007,11 @@
                 "text": "Seus anúncios continuam como estão. Se mudar de ideia depois, será preciso começar uma proposta nova.",
                 "button": "Recusar a proposta"
             }
+        },
+        "hidden": {
+            "title": "Depois de aplicada, nada aparece até você publicar",
+            "published": "O anúncio que fica é um rascunho. Quando a equipe aplicar a proposta, estes anúncios publicados desaparecem: {{names}}. Todas as unidades ficam como rascunho e nada disso aparece na Hospeda até você publicar o anúncio que fica.",
+            "text": "Todas as unidades ficam como rascunho. Quando a equipe aplicar a proposta, nada disso aparece na Hospeda até você publicar o anúncio."
         }
     }
 }
