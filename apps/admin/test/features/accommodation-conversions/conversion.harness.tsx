@@ -171,7 +171,9 @@ async function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Res
     const request = new Request(new URL(String(input), 'http://localhost'), init);
     const { pathname, searchParams } = new URL(request.url);
     if (request.method !== 'GET') {
-        const body: unknown = JSON.parse(await request.text());
+        // The actions of a conversion take no body.
+        const text = await request.text();
+        const body: unknown = text ? JSON.parse(text) : null;
         network.sent.push({ call: `${request.method} ${pathname.replace(BASE, '')}`, body });
         const next = network.writes.shift();
         if (!next) throw new Error(`Unexpected ${request.method} ${pathname}`);
@@ -187,6 +189,9 @@ async function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Res
     if (pathname === `${BASE}/conversions/${CONVERSION}`) {
         const detail = network.details.length > 1 ? network.details.shift() : network.details[0];
         return detail instanceof Response ? detail.clone() : ok(detail);
+    }
+    if (pathname.startsWith('/api/v1/admin/users/')) {
+        return ok({ displayName: `Persona ${pathname.slice(-3)}` });
     }
     if (pathname === `${BASE}/${TARGET}/units`) return ok(network.units);
     const [, id = '', media] = pathname.replace(BASE, '').split('/');
