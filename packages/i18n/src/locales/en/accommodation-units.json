@@ -718,6 +718,53 @@
                 "HOUSE": "Add the houses",
                 "ROOM": "Add the rooms"
             }
+        },
+        "change": {
+            "button": "Change what I chose",
+            "title": "Change what you chose",
+            "singleType": "What kind of accommodation is it?",
+            "singleTypePlaceholder": "Choose a kind",
+            "keepCountHint": "Optional. Leave it empty to keep the number you already told us.",
+            "save": "Save the change",
+            "saving": "Saving...",
+            "cancel": "Cancel",
+            "reload": "Reload the page",
+            "requestOnly": "To turn this listing into a complex, ask us for the change.",
+            "locked": "This listing has already been published or has a change in progress: what you chose cannot be changed here.",
+            "discard": {
+                "title": "Switch to a single accommodation?",
+                "countChanged": "The number changed since we told you.",
+                "description": {
+                    "feminine_one": "You are about to delete the {{noun}} you added. The general texts and photos stay. You lose the photos, blocked dates and calendars of each {{noun}}, and the common areas. Afterwards you have to add price, guests, bedrooms and bathrooms again.",
+                    "feminine_other": "You are about to delete the {{count}} {{nouns}} you added. The general texts and photos stay. You lose the photos, blocked dates and calendars of each {{noun}}, and the common areas. Afterwards you have to add price, guests, bedrooms and bathrooms again.",
+                    "masculine_one": "You are about to delete the {{noun}} you added. The general texts and photos stay. You lose the photos, blocked dates and calendars of each {{noun}}, and the common areas. Afterwards you have to add price, guests, bedrooms and bathrooms again.",
+                    "masculine_other": "You are about to delete the {{count}} {{nouns}} you added. The general texts and photos stay. You lose the photos, blocked dates and calendars of each {{noun}}, and the common areas. Afterwards you have to add price, guests, bedrooms and bathrooms again."
+                },
+                "confirm": {
+                    "feminine_one": "Delete the {{noun}}",
+                    "feminine_other": "Delete the {{nouns}}",
+                    "masculine_one": "Delete the {{noun}}",
+                    "masculine_other": "Delete the {{nouns}}"
+                }
+            },
+            "error": {
+                "incompatibleGroups": "Only a hotel or hostel sells by the bed, and these groups are sold that way: {{names}}. Nothing was changed.",
+                "calendar": "A calendar of this listing is already connected somewhere else (listing “{{listingName}}”). Keep it connected in one place only and try again. Nothing was changed.",
+                "notAvailable": "Your account cannot publish complexes or hotels for now. Nothing was changed.",
+                "typeNotAllowed": "That kind does not match what you chose. Choose another one.",
+                "doesNotFit": "Something on your listing (price, guests, bedrooms or bathrooms) does not fit a unit. Fix it in Capacity and price and try again.",
+                "changed": "The listing changed in the meantime. Reload the page and try again.",
+                "session": "You have been signed out. Sign in again and retry.",
+                "forbidden": "You do not have permission to change this listing.",
+                "gone": "This listing no longer exists.",
+                "tooMany": "Too many attempts in a row. Wait a moment and try again.",
+                "unconfirmed": "We could not confirm whether the change was made. Reload the page to see how it ended up.",
+                "generic": "We could not change what you chose. Please try again."
+            },
+            "retry": "Try again",
+            "loadError": "We could not open the form. Check your connection.",
+            "losesStructure": "Switching to a single accommodation deletes the common areas and groups you added.",
+            "lockedSingle": "This listing has already been published or has a change in progress, so it cannot be changed here. If you have not asked to turn it into a complex yet, ask us for the change."
         }
     }
 }

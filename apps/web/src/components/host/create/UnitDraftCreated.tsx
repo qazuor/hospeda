@@ -4,10 +4,13 @@
  * (HOS-55 US-1), with the link to load its units.
  */
 
+import { PublicationStatusEnum } from '@repo/schemas';
 import { useEffect, useRef } from 'react';
 import { LinkButton } from '@/components/account/ui/LinkButton';
+import { ChangeListingKind } from '@/components/host/editor/ChangeListingKind.client';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
 import { usePublishTrialEligibility } from '../use-publish-trial-eligibility';
 import styles from './PublishKindChooser.module.css';
 import { buildUnitsEditorUrl, type CreatedUnitDraft } from './publish-kind';
@@ -89,6 +92,19 @@ export function UnitDraftCreated({ locale, trialDays, draft }: UnitDraftCreatedP
                     {t(`accommodation-units.create.done.load.${draft.unitNoun}`)}
                 </LinkButton>
             </div>
+            <ChangeListingKind
+                locale={locale}
+                accommodationId={draft.accommodationId}
+                family={draft.family}
+                unitNoun={draft.unitNoun}
+                type={draft.type}
+                publicationStatus={PublicationStatusEnum.DRAFT}
+                // This screen is gone after a reload: the listing's editor shows the result.
+                doneHref={buildUrl({
+                    locale,
+                    path: `mi-cuenta/propiedades/${draft.accommodationId}/editar/datos`
+                })}
+            />
         </div>
     );
 }

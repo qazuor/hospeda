@@ -12,16 +12,14 @@
  * Both forms stay mounted while hidden, so changing the choice loses nothing.
  */
 
-import { BuildingsIcon, HomeIcon, TreeIcon } from '@repo/icons';
 import type { AccommodationFamily } from '@repo/schemas';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from '@/components/account/ui/Button';
-import { IconTile } from '@/components/account/ui/IconTile';
-import { Radio, RadioGroup } from '@/components/account/ui/Radio';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { CreatePropertyMiniForm } from '../CreatePropertyMiniForm.client';
+import { ListingKindCards } from './listing-kind-fields';
 import styles from './PublishKindChooser.module.css';
 import { type CreatedUnitDraft, HOTEL_TYPES, type UnitFamily } from './publish-kind';
 import { UnitDraftCreated } from './UnitDraftCreated';
@@ -37,12 +35,6 @@ export interface PublishKindChooserProps {
     /** Free-trial length in days, read from the live plans by the page. */
     readonly trialDays: number;
 }
-
-const KINDS = [
-    { value: 'SINGLE', Icon: HomeIcon },
-    { value: 'COMPLEX', Icon: TreeIcon },
-    { value: 'HOTEL', Icon: BuildingsIcon }
-] as const satisfies ReadonlyArray<{ value: AccommodationFamily; Icon: typeof HomeIcon }>;
 
 /**
  * The question and the form of the chosen answer.
@@ -75,9 +67,7 @@ export function PublishKindChooser({ locale, apiUrl, trialDays }: PublishKindCho
         }
     });
 
-    function handleKindChange(value: string): void {
-        const next = KINDS.find((option) => option.value === value)?.value;
-        if (next === undefined) return;
+    function handleKindChange(next: AccommodationFamily): void {
         setKind(next);
         setIsChoiceMissing(false);
         if (next !== 'SINGLE') setUnitFamily(next);
@@ -116,7 +106,7 @@ export function PublishKindChooser({ locale, apiUrl, trialDays }: PublishKindCho
         <div className={canChoose ? styles.root : undefined}>
             {canChoose ? (
                 <div className={styles.chooser}>
-                    <RadioGroup
+                    <ListingKindCards
                         locale={locale}
                         legend={
                             <span className={styles.question}>
@@ -129,38 +119,10 @@ export function PublishKindChooser({ locale, apiUrl, trialDays }: PublishKindCho
                                 ? t('accommodation-units.create.chooseToContinue')
                                 : undefined
                         }
-                        value={kind ?? ''}
-                        onValueChange={handleKindChange}
-                    >
-                        <div className={styles.kinds}>
-                            {KINDS.map(({ value, Icon }, index) => (
-                                <Radio
-                                    key={value}
-                                    ref={index === 0 ? firstKindRef : undefined}
-                                    variant="card"
-                                    value={value}
-                                    label={
-                                        <span className={styles.kindLabel}>
-                                            <IconTile size="md">
-                                                <Icon
-                                                    size="md"
-                                                    aria-hidden="true"
-                                                />
-                                            </IconTile>
-                                            <strong>
-                                                {t(
-                                                    `accommodation-units.create.kinds.${value}.title`
-                                                )}
-                                            </strong>
-                                        </span>
-                                    }
-                                    description={t(
-                                        `accommodation-units.create.kinds.${value}.description`
-                                    )}
-                                />
-                            ))}
-                        </div>
-                    </RadioGroup>
+                        value={kind}
+                        onChange={handleKindChange}
+                        firstRef={firstKindRef}
+                    />
                     {hasContinued ? null : (
                         <div className="form-actions">
                             <Button

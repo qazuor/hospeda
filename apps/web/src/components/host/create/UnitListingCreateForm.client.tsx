@@ -5,15 +5,10 @@
  * are loaded per unit and derived.
  */
 
-import {
-    AccommodationCreateDraftHttpSchema,
-    type AccommodationTypeEnum,
-    PLANNED_UNIT_COUNT_MAX
-} from '@repo/schemas';
+import { AccommodationCreateDraftHttpSchema, type AccommodationTypeEnum } from '@repo/schemas';
 import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/account/ui/Button';
 import { Field } from '@/components/account/ui/Field';
-import { Radio, RadioGroup } from '@/components/account/ui/Radio';
 import { Textarea } from '@/components/account/ui/Textarea';
 import { TextInput } from '@/components/account/ui/TextInput';
 import type { SelectableItem } from '@/components/form/SearchableSelect.client';
@@ -29,13 +24,11 @@ import { refreshSessionFromDatabase } from '@/lib/host/refresh-session-from-data
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { addToast } from '@/store/toast-store';
-import styles from './PublishKindChooser.module.css';
+import { UnitCountField, UnitWhatField } from './listing-kind-fields';
 import {
     buildUnitListingDraft,
-    COMPLEX_UNIT_NOUNS,
     type ComplexUnitNoun,
     type CreatedUnitDraft,
-    HOTEL_TYPES,
     type UnitFamily
 } from './publish-kind';
 
@@ -163,12 +156,12 @@ export function UnitListingCreateForm({
         }
         onCreated({
             accommodationId,
+            family,
+            type: parsed.data.type,
             name: parsed.data.name,
             unitNoun: parsed.data.unitNoun ?? 'ROOM'
         });
     }
-
-    const chooseError = t('accommodation-units.create.chooseToContinue');
 
     return (
         <form
@@ -200,61 +193,22 @@ export function UnitListingCreateForm({
                 />
             </Field>
 
-            {isHotel ? (
-                <RadioGroup
-                    key="hotel"
-                    locale={locale}
-                    legend={t('accommodation-units.create.form.whatIsIt')}
-                    error={fieldErrors.type ? chooseError : undefined}
-                    value={hotelType ?? ''}
-                    onValueChange={(value) => {
-                        setHotelType(HOTEL_TYPES.find((type) => type === value));
-                        clearError('type');
-                    }}
-                >
-                    <div className={styles.options}>
-                        {HOTEL_TYPES.map((type, index) => (
-                            <Radio
-                                key={type}
-                                id={
-                                    index === 0
-                                        ? buildFieldId({ prefix: ID_PREFIX, name: 'type' })
-                                        : undefined
-                                }
-                                value={type}
-                                label={t(`host.miniForm.types.${type}`)}
-                            />
-                        ))}
-                    </div>
-                </RadioGroup>
-            ) : (
-                <RadioGroup
-                    key="complex"
-                    locale={locale}
-                    legend={t('accommodation-units.create.form.whatDoYouRent')}
-                    error={fieldErrors.unitNoun ? chooseError : undefined}
-                    value={complexNoun ?? ''}
-                    onValueChange={(value) => {
-                        setComplexNoun(COMPLEX_UNIT_NOUNS.find((noun) => noun === value));
-                        clearError('unitNoun');
-                    }}
-                >
-                    <div className={styles.options}>
-                        {COMPLEX_UNIT_NOUNS.map((noun, index) => (
-                            <Radio
-                                key={noun}
-                                id={
-                                    index === 0
-                                        ? buildFieldId({ prefix: ID_PREFIX, name: 'unitNoun' })
-                                        : undefined
-                                }
-                                value={noun}
-                                label={t(`accommodation-units.create.form.nouns.${noun}`)}
-                            />
-                        ))}
-                    </div>
-                </RadioGroup>
-            )}
+            <UnitWhatField
+                locale={locale}
+                idPrefix={ID_PREFIX}
+                family={family}
+                complexNoun={complexNoun}
+                hotelType={hotelType}
+                hasError={Boolean(isHotel ? fieldErrors.type : fieldErrors.unitNoun)}
+                onComplexNoun={(noun) => {
+                    setComplexNoun(noun);
+                    clearError('unitNoun');
+                }}
+                onHotelType={(type) => {
+                    setHotelType(type);
+                    clearError('type');
+                }}
+            />
 
             <div className="form-field">
                 <SearchableSelect
@@ -285,36 +239,17 @@ export function UnitListingCreateForm({
                 />
             </div>
 
-            <Field
-                label={t(
-                    isHotel
-                        ? 'accommodation-units.create.form.roomCount'
-                        : 'accommodation-units.create.form.unitCount'
-                )}
-                hint={t(
-                    isHotel
-                        ? 'accommodation-units.create.form.roomCountHint'
-                        : 'accommodation-units.create.form.unitCountHint'
-                )}
+            <UnitCountField
                 locale={locale}
-                idParts={{ prefix: ID_PREFIX, name: 'plannedUnitCount' }}
+                idPrefix={ID_PREFIX}
+                family={family}
+                value={unitCount}
                 error={fieldErrors.plannedUnitCount}
-                required
-            >
-                <TextInput
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={PLANNED_UNIT_COUNT_MAX}
-                    step={1}
-                    className={styles.count}
-                    value={unitCount}
-                    onChange={(event) => {
-                        setUnitCount(event.target.value);
-                        clearError('plannedUnitCount');
-                    }}
-                />
-            </Field>
+                onChange={(value) => {
+                    setUnitCount(value);
+                    clearError('plannedUnitCount');
+                }}
+            />
 
             <Field
                 label={t('accommodation-units.create.form.summary')}

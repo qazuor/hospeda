@@ -718,6 +718,53 @@
                 "HOUSE": "Cadastrar as casas",
                 "ROOM": "Cadastrar os quartos"
             }
+        },
+        "change": {
+            "button": "Mudar o que escolhi",
+            "title": "Mudar o que você escolheu",
+            "singleType": "Que classe de hospedagem é?",
+            "singleTypePlaceholder": "Escolha uma classe",
+            "keepCountHint": "Opcional. Se deixar vazio, fica o número que você já informou.",
+            "save": "Salvar a mudança",
+            "saving": "Salvando...",
+            "cancel": "Cancelar",
+            "reload": "Atualizar a página",
+            "requestOnly": "Para transformar este anúncio em complexo, peça a mudança para nós.",
+            "locked": "Este anúncio já foi publicado ou tem uma mudança em andamento: o que você escolheu não pode ser mudado por aqui.",
+            "discard": {
+                "title": "Passar para uma só hospedagem?",
+                "countChanged": "A quantidade mudou desde o nosso aviso.",
+                "description": {
+                    "feminine_one": "Você vai apagar a {{noun}} que cadastrou. Os textos e as fotos gerais ficam. Você perde as fotos, as datas bloqueadas e os calendários de cada {{noun}}, e as áreas comuns. Depois é preciso cadastrar de novo preço, capacidade, dormitórios e banheiros.",
+                    "feminine_other": "Você vai apagar as {{count}} {{nouns}} que cadastrou. Os textos e as fotos gerais ficam. Você perde as fotos, as datas bloqueadas e os calendários de cada {{noun}}, e as áreas comuns. Depois é preciso cadastrar de novo preço, capacidade, dormitórios e banheiros.",
+                    "masculine_one": "Você vai apagar o {{noun}} que cadastrou. Os textos e as fotos gerais ficam. Você perde as fotos, as datas bloqueadas e os calendários de cada {{noun}}, e as áreas comuns. Depois é preciso cadastrar de novo preço, capacidade, dormitórios e banheiros.",
+                    "masculine_other": "Você vai apagar os {{count}} {{nouns}} que cadastrou. Os textos e as fotos gerais ficam. Você perde as fotos, as datas bloqueadas e os calendários de cada {{noun}}, e as áreas comuns. Depois é preciso cadastrar de novo preço, capacidade, dormitórios e banheiros."
+                },
+                "confirm": {
+                    "feminine_one": "Apagar a {{noun}}",
+                    "feminine_other": "Apagar as {{nouns}}",
+                    "masculine_one": "Apagar o {{noun}}",
+                    "masculine_other": "Apagar os {{nouns}}"
+                }
+            },
+            "error": {
+                "incompatibleGroups": "Só um hotel ou hostel vende por cama, e estes grupos são vendidos assim: {{names}}. Não mudamos nada.",
+                "calendar": "Um calendário deste anúncio já está conectado em outro lugar (anúncio “{{listingName}}”). Deixe-o conectado em um só lugar e tente novamente. Não mudamos nada.",
+                "notAvailable": "Sua conta não pode publicar complexos nem hotéis por enquanto. Não mudamos nada.",
+                "typeNotAllowed": "Essa classe não corresponde ao que você escolheu. Escolha outra.",
+                "doesNotFit": "Algum dado do seu anúncio (preço, pessoas, quartos ou banheiros) não cabe em uma unidade. Corrija em Capacidade e preço e tente novamente.",
+                "changed": "O anúncio mudou nesse meio-tempo. Atualize a página e tente novamente.",
+                "session": "Sua sessão foi encerrada. Entre novamente e tente de novo.",
+                "forbidden": "Você não tem permissão para mudar este anúncio.",
+                "gone": "Este anúncio não existe mais.",
+                "tooMany": "Muitas tentativas seguidas. Espere um momento e tente novamente.",
+                "unconfirmed": "Não conseguimos confirmar se a mudança foi feita. Atualize a página para ver como ficou.",
+                "generic": "Não conseguimos mudar o que você escolheu. Tente novamente."
+            },
+            "retry": "Tentar novamente",
+            "loadError": "Não conseguimos abrir o formulário. Verifique sua conexão.",
+            "losesStructure": "Ao passar para uma só hospedagem, as áreas comuns e os grupos que você cadastrou são apagados.",
+            "lockedSingle": "Este anúncio já foi publicado ou tem uma mudança em andamento, por isso não pode ser mudado por aqui. Se você ainda não pediu para transformá-lo em complexo, peça a mudança para nós."
         }
     }
 }

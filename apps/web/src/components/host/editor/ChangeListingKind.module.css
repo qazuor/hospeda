@@ -1,0 +1,46 @@
+/* ChangeListingKind.module.css — "change what I chose" (HOS-55). */
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: var(--space-6);
+    border-radius: var(--radius-card);
+    background-color: var(--core-card);
+    box-shadow: var(--shadow-card);
+    text-align: start;
+    container-type: inline-size;
+}
+
+.note {
+    margin: 0;
+    font: var(--app-body);
+    color: var(--core-muted-foreground);
+}
+
+.note:focus {
+    outline: none;
+}
+
+.notice {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.countChanged {
+    display: block;
+}
+
+.warning {
+    margin: 0;
+    font: var(--app-body);
+    color: var(--core-foreground);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}

@@ -6,6 +6,8 @@
  * @module lib/api/unit-endpoints
  */
 import type {
+    AccommodationFamilyHttpBody,
+    OwnerAccommodationFamily,
     OwnerUnit,
     OwnerUnitGroup,
     OwnerUnitGroupPhoto,
@@ -53,6 +55,26 @@ function photosPath({
 
 /** Reads and changes the units of an owned complex or hotel. */
 export const unitsApi = {
+    /**
+     * `PUT /family`: turns a listing that was never published into a common one, a complex or a
+     * hotel. Asking for what it already is writes nothing, so a lost answer can be asked again.
+     *
+     * @param input.accommodationId - The listing
+     * @param input.change - What it becomes
+     */
+    changeFamily({
+        accommodationId,
+        change
+    }: {
+        readonly accommodationId: string;
+        readonly change: AccommodationFamilyHttpBody;
+    }): Promise<ApiResult<OwnerAccommodationFamily>> {
+        return apiClient.put({
+            path: `${listingPath({ accommodationId })}/family`,
+            body: change
+        });
+    },
+
     /**
      * `GET /units`: the groups in order, with their units, cover and what each one still needs, and
      * how much of the plan is used.
