@@ -269,7 +269,7 @@ function ReplyModerationRow({
     onDecide
 }: ReplyModerationRowProps) {
     const t = useReplyCopy(copy);
-    const reasonField = useModerationReason();
+    const reasonField = useModerationReason({ resetKey: reply.moderationState });
 
     function handleDecision(decision: ModerationDecision) {
         const input = reasonField.decide(decision);
@@ -298,7 +298,7 @@ function ReplyModerationRow({
 
             <p className="text-sm">{reply.content}</p>
 
-            {reply.moderationReason ? (
+            {reply.moderationState === 'REJECTED' && reply.moderationReason ? (
                 <p className="text-muted-foreground text-xs">
                     {t('reasonLabel')}: {reply.moderationReason}
                 </p>

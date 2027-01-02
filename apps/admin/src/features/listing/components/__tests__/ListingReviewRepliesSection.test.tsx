@@ -215,4 +215,38 @@ describe('ListingReviewRepliesSection', () => {
 
         expect(screen.getByRole('alert')).toBeInTheDocument();
     });
+    it('should show the moderation reason only while the reply is rejected', () => {
+        // Smoke finding (01/01): an approved reply kept showing the reason it was once
+        // rejected with.
+        mocks.queue.mockReturnValue({
+            ...EMPTY,
+            data: {
+                ...EMPTY.data,
+                items: [
+                    {
+                        ...reply,
+                        id: 'r-approved',
+                        moderationState: 'APPROVED' as const,
+                        moderationReason: 'Motivo viejo'
+                    },
+                    {
+                        ...reply,
+                        id: 'r-rejected',
+                        moderationState: 'REJECTED' as const,
+                        moderationReason: 'Motivo vigente'
+                    }
+                ]
+            }
+        });
+
+        render(
+            <ListingReviewRepliesSection
+                vertical="venue"
+                listingId="acc-1"
+            />
+        );
+
+        expect(screen.queryByText(/Motivo viejo/)).not.toBeInTheDocument();
+        expect(screen.getByText(/Motivo vigente/)).toBeInTheDocument();
+    });
 });
