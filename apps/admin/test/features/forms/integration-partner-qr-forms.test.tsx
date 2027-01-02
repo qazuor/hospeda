@@ -263,6 +263,28 @@ describe('QR code form', () => {
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
+    it('explains a code outside the QR alphabet next to its field', async () => {
+        const onSubmit = vi.fn();
+        const { container } = renderWithClient(
+            <QrCodeForm
+                mode="create"
+                onSubmit={onSubmit}
+                onCancel={vi.fn()}
+            />
+        );
+        type(label(), 'Cartel');
+        type(url(), 'https://hospeda.com.ar/es/');
+        const slug = container.querySelector('input[name="slug"]') as HTMLInputElement;
+        type(slug, 'no-valido');
+        save();
+
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent(qr.messages.invalid);
+        expect(alert).toHaveTextContent(qr.messages.fieldInvalid);
+        expect(slug).toHaveAttribute('aria-invalid', 'true');
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
     it('keeps the draft and shows the screen text when saving fails', async () => {
         renderWithClient(
             <QrCodeForm
