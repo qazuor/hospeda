@@ -1,4 +1,4 @@
-import { agreementVersions, eq, getDb, subscriptions } from '@repo/db';
+import { agreementVersions, emailOutbox, eq, getDb, subscriptions } from '@repo/db';
 import { PaymentProviderError } from '@repo/payments';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as audit from '../../../src/utils/audit-logger';
@@ -70,6 +70,42 @@ describe('admin agreement versions', () => {
             applied: true,
             status: 'ACTIVE'
         });
+    });
+    it.each([
+        'CARD',
+        'MANUAL'
+    ] as const)('never turns a replacement of a %s offer activated meanwhile into a decrease', async (method) => {
+        const f = await h.active(method);
+        const mails = () =>
+            getDb().select().from(emailOutbox).where(eq(emailOutbox.recipientUserId, f.userId));
+        const before = (await mails()).length;
+        const calls = (['changeAmount', 'readAuthorization', 'cancel'] as const).map((name) =>
+            vi.spyOn(h.provider, name)
+        );
+
+        const r = await h.post(`${f.agreementId}/versions`, {
+            ...(await adminTerms(f.versionId, { amountMinor: 600000 })),
+            replacingVersionId: f.versionId
+        });
+
+        expect(r.status).toBe(409);
+        expect(r.json.error.reason).toBe('AGREEMENT_VERSION_NOT_OFFERED');
+        expect(await adminVersions(f.agreementId)).toHaveLength(1);
+        expect(await mails()).toHaveLength(before);
+        for (const call of calls) expect(call).not.toHaveBeenCalled();
+    });
+    it('replaces the named offer, and refuses it once another took its place', async () => {
+        const f = await h.offer();
+        const body = { ...(await adminTerms(f.versionId)), replacingVersionId: f.versionId };
+
+        const first = await h.post(`${f.agreementId}/versions`, body);
+        const stale = await h.post(`${f.agreementId}/versions`, body);
+
+        expect(first.status).toBe(201);
+        expect(first.json.data.changeKind).toBe('INITIAL');
+        expect(stale.status).toBe(409);
+        expect(stale.json.error.reason).toBe('AGREEMENT_VERSION_NOT_OFFERED');
+        expect(await adminVersions(f.agreementId)).toHaveLength(2);
     });
     it.each([
         'UNAVAILABLE',

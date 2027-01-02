@@ -93,8 +93,10 @@ beforeEach(() => {
     state.http.mockImplementation(async ({ url, init }: { url: string; init: RequestInit }) => {
         if (url.endsWith('/eligibility'))
             return reply({ ...eligibility, warnings: server.warnings });
-        if (url.includes('/private-plans'))
-            return reply({ plans: [{ ...privatePlan, vertical: VerticalEnum.PARTNER }] });
+        if (url.includes('/private-plans')) {
+            const vertical = new URL(url).searchParams.get('vertical') ?? VerticalEnum.PARTNER;
+            return reply({ plans: [{ ...privatePlan, vertical }] });
+        }
         if (url.endsWith(`/agreements/${ID}/versions/preview`))
             return reply({ valid: true, problems: [], blocking: [], warnings: [] });
         if (url.endsWith(`/agreements/${ID}/versions`) && init.method === 'POST')
@@ -148,6 +150,26 @@ describe('AgreementWizard replacing an offer', () => {
         expect(screen.getByLabelText('Importe en pesos enteros')).toHaveValue('100');
     });
 
+    it('adds no Partner line to an offer that has none', async () => {
+        const detail = offeredDetail();
+        const line = detail.versions[0]?.lines[0];
+        if (line) line.vertical = VerticalEnum.VENUE;
+        server.detail = detail;
+        show();
+
+        await waitFor(() => expect(screen.getByLabelText('Elegí un plan')).toHaveValue(VERSION));
+        expect(screen.getAllByLabelText('Elegí un plan')).toHaveLength(1);
+        expect(screen.queryByText(/Partner sugerido/)).toBeNull();
+        await next();
+        await next();
+        await next();
+        await screen.findByRole('button', { name: 'Reemplazar oferta' });
+        await confirmReplacement();
+        await waitFor(() => expect(publications()).toHaveLength(1));
+        const body = JSON.parse(publications()[0]?.[0].init.body);
+        expect(body.lines).toEqual([{ vertical: 'venue', planVersionId: VERSION }]);
+    });
+
     it('previews and publishes on the same agreement, without customer data', async () => {
         show();
         await waitFor(() => expect(screen.getByLabelText('Elegí un plan')).toHaveValue(VERSION));
@@ -171,6 +193,7 @@ describe('AgreementWizard replacing an offer', () => {
         expect(body).toMatchObject({ items: ['Video'], amountMinor: 10000, paymentMethod: 'CARD' });
         expect(body).not.toHaveProperty('customer');
         expect(body).not.toHaveProperty('tradeName');
+        expect(body.replacingVersionId).toBe(offeredDetail().versions[0]?.versionId);
         expect(calls('/versions/preview')).toHaveLength(1);
         expect(calls('/agreements')).toHaveLength(0);
         expect(publications()).toHaveLength(1);
@@ -276,20 +299,22 @@ describe('AgreementWizard replacing an offer', () => {
         expect(await screen.findByText(/ya activó el acuerdo/)).toBeInTheDocument();
     });
 
-    it('says when the terms went in as a price decrease instead', async () => {
-        server.publish = () =>
-            reply({
-                versionId: NEW_VERSION_ID,
-                changeKind: 'DECREASE',
-                applied: true,
-                status: 'ACTIVE'
-            });
+    it('says the offer changed when the server refuses the named one, keeping what was loaded', async () => {
+        server.publish = () => {
+            const detail = offeredDetail();
+            const [version] = detail.versions;
+            if (version) version.versionId = NEW_VERSION_ID;
+            server.detail = detail;
+            return refuse(409, 'AGREEMENT_VERSION_NOT_OFFERED');
+        };
         show();
         await toReview();
 
         await confirmReplacement();
 
-        expect(await screen.findByText(/entró como baja de precio/)).toBeInTheDocument();
+        expect(await screen.findByText(/hay una versión distinta/)).toBeInTheDocument();
+        expect(screen.getByText('Photo session')).toBeInTheDocument();
+        expect(replaceButton()).toBeDisabled();
         expect(state.navigate).not.toHaveBeenCalled();
     });
 

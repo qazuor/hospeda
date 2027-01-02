@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@repo/i18n';
-import type { PlanPublicationConfirmation } from '@repo/schemas';
+import { isUnlimitedLimit, type PlanPublicationConfirmation } from '@repo/schemas';
 import { Switch } from '@/components/ui/switch';
 import { useTranslations } from '@/hooks/use-translations';
 
@@ -56,7 +56,13 @@ export function PlanPrivatePlansNotice({
                                         ? `billing.comparison.limitLabel.${key}`
                                         : `billing.entitlement.${key}`) as TranslationKey
                                 )}
-                                {value === null ? '' : `: ${value}`}
+                                {value === null
+                                    ? ''
+                                    : `: ${
+                                          isUnlimitedLimit({ value })
+                                              ? t('admin-billing.agreements.privatePlan.unlimited')
+                                              : value
+                                      }`}
                             </li>
                         ))}
                     </ul>

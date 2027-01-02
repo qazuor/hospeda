@@ -84,10 +84,9 @@ export function useAgreementOfferReplacement({
             if (before === 'unreadable') setNotice('unreadable');
             if (before !== 'current') return 'stopped';
             try {
-                const result = await publish.mutateAsync(terms);
-                if (result.changeKind === 'INITIAL') return 'published';
-                setGone('loweredInstead');
-                return 'stopped';
+                // Naming the offer: these terms replace it or nothing is published.
+                await publish.mutateAsync({ ...terms, replacingVersionId: versionId });
+                return 'published';
             } catch (error) {
                 if (isUncertainOutcome({ error })) {
                     await settleUnknown();

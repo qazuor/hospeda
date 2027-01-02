@@ -121,6 +121,17 @@ describe('PlanVersionReview private plans', () => {
         expect(fetchApi).not.toHaveBeenCalled();
     });
 
+    it('says an uncapped limit in words', () => {
+        show({
+            privatePlans: {
+                ...REACHES,
+                additions: [{ kind: 'LIMIT', key: 'max_accommodations', value: 2147483647 }]
+            }
+        });
+
+        expect(screen.getByText('Alojamientos publicados: Sin límite')).toBeInTheDocument();
+    });
+
     it('forgets the reason warning once it is edited', () => {
         show();
         fireEvent.click(includeSwitch());

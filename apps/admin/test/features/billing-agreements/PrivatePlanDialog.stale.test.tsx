@@ -117,6 +117,22 @@ describe('PrivatePlanDialog stale notice', () => {
         expect(screen.queryByText(NOTICE)).toBeNull();
     });
 
+    it('stays quiet about a new key that staff already added to the draft', async () => {
+        await show();
+        fireEvent.click(screen.getByRole('button', { name: 'Agregar limit' }));
+        const keys = screen.getAllByLabelText('Clave');
+        fireEvent.change(keys[keys.length - 1] as HTMLElement, {
+            target: { value: 'max_photos_per_accommodation' }
+        });
+        const values = screen.getAllByLabelText('Valor');
+        fireEvent.change(values[values.length - 1] as HTMLElement, { target: { value: '5' } });
+        server.plan = launched.limit();
+
+        await tick();
+
+        expect(screen.queryByText(NOTICE)).toBeNull();
+    });
+
     it('stays quiet about a key that staff removed', async () => {
         await show();
         fireEvent.click(screen.getByLabelText('Destacado'));

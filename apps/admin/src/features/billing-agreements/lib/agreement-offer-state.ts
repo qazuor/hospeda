@@ -5,13 +5,7 @@ import type {
 import { isApiError } from '@/lib/errors';
 
 /** Why an offer that was being replaced is no longer the one on the table. */
-export type AgreementOfferGone =
-    | 'activated'
-    | 'expired'
-    | 'withdrawn'
-    | 'ended'
-    | 'replaced'
-    | 'loweredInstead';
+export type AgreementOfferGone = 'activated' | 'expired' | 'withdrawn' | 'ended' | 'replaced';
 
 /** What happened to the offer `versionId` according to a detail read now; null while it stands. */
 export function agreementOfferGone({

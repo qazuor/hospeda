@@ -8,7 +8,7 @@ import {
     AgreementRealignResponseSchema,
     type AgreementVersionApplyInput,
     AgreementVersionPublicationResponseSchema,
-    type AgreementVersionTerms,
+    type AgreementVersionPublishRequest,
     AgreementWriteResponseSchema
 } from '@repo/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -23,7 +23,7 @@ export function useAgreementMutations({ agreementId }: { readonly agreementId: s
     const client = useQueryClient();
     const invalidate = () => client.invalidateQueries({ queryKey: agreementKeys.all });
     const publish = useMutation({
-        mutationFn: async (body: AgreementVersionTerms) =>
+        mutationFn: async (body: AgreementVersionPublishRequest) =>
             (
                 await fetchApi({
                     path: `/api/v1/admin/billing/agreements/${agreementId}/versions`,

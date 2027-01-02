@@ -224,13 +224,6 @@ function Wizard({
             }
         }
     });
-    if (replacement?.gone)
-        return (
-            <OfferGoneNotice
-                agreementId={replacement.agreementId}
-                reason={replacement.gone}
-            />
-        );
     return (
         <div className="space-y-6">
             {replacement && (
@@ -238,6 +231,13 @@ function Wizard({
                     agreementId={replacement.agreementId}
                     customerName={customerName}
                     tradeName={draft.tradeName}
+                />
+            )}
+            {/* Said on top of what staff loaded, which stays readable and can no longer be sent. */}
+            {replacement?.gone && (
+                <OfferGoneNotice
+                    agreementId={replacement.agreementId}
+                    reason={replacement.gone}
                 />
             )}
             <UnsavedChangesGuard
@@ -400,7 +400,11 @@ function Wizard({
                             request={request}
                             preview={preview}
                             busy={busy}
-                            uncertain={uncertain || replacement?.notice === 'unverified'}
+                            uncertain={
+                                uncertain ||
+                                replacement?.notice === 'unverified' ||
+                                Boolean(replacement?.gone)
+                            }
                             replacing={Boolean(replacement)}
                             customerName={customerName}
                             onOffer={() => void offer()}
