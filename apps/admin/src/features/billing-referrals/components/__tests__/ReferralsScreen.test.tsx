@@ -220,7 +220,7 @@ describe('HOS-3059 ReferralsScreen', () => {
                 expect.objectContaining({ path: expect.stringContaining('status=QUALIFIED') })
             )
         );
-        expect(screen.queryByPlaceholderText('UUID del usuario')).not.toBeInTheDocument();
+        expect(screen.queryByPlaceholderText(/UUID|Pegá el ID/)).not.toBeInTheDocument();
         const lastList = fetchApi.mock.calls
             .map(([arg]) => arg.path as string)
             .filter((path) => !path.includes('/program'))

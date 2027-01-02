@@ -84,6 +84,24 @@ describe('AC:1704:12 TEST:1704:11 DeadlineChangeRejections', () => {
         expect(fetchApi).toHaveBeenCalledTimes(2);
     });
 
+    it('says a clash with a deadline of another row as a notice (HOS-4619)', async () => {
+        fetchApi.mockImplementation(({ path }: { path: string }) =>
+            response(path.includes('vertical') ? vertical : billing)
+        );
+        renderScreen();
+        const row = await screen.findByTestId('deadline-row-2');
+        fireEvent.click(within(row).getByRole('button', { name: es.deadlinesEditor.edit }));
+        fireEvent.change(within(row).getByLabelText(es.deadlinesEditor.fields.days), {
+            target: { value: '80' }
+        });
+        fireEvent.click(within(row).getByRole('button', { name: es.deadlinesEditor.review }));
+
+        expect(await within(row).findByRole('alert')).toHaveTextContent(
+            'El archivado tiene que ser anterior al borrado'
+        );
+        expect(fetchApi).toHaveBeenCalledTimes(2);
+    });
+
     it('names only its own fields when the deadline is blank (HOS-4619)', async () => {
         fetchApi.mockImplementation(({ path }: { path: string }) =>
             response(path.includes('vertical') ? vertical : billing)

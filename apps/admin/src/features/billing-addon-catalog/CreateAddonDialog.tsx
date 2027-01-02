@@ -22,9 +22,9 @@ import { AddonVersionFields } from './AddonVersionFields';
 import { useCreateAddon, useCreateAddonProduct } from './hooks/useAddonCatalog';
 import { addonCatalogErrorMessage } from './lib/addon-catalog-error';
 import {
-    addonPriceSchema,
     addonVersionFieldPath,
     addonVersionFieldsSchema,
+    checkWithPrice,
     toAddonVersionContent,
     toAddonVersionDraft
 } from './lib/addon-version-draft';
@@ -40,42 +40,34 @@ const createAddonSchema = z
         slug: z.string(),
         name: z.string(),
         description: z.string(),
-        version: addonVersionFieldsSchema.extend({ price: z.string() }),
+        version: addonVersionFieldsSchema,
         chargeKind: CreateAddonProductRequestSchema.shape.chargeKind,
         cycle: CreateAddonProductRequestSchema.shape.cycle.unwrap(),
         verticals: z.array(z.enum(VerticalEnum))
     })
     .transform((value, ctx) => {
-        const parsed = createAddonTarget.safeParse({
-            addon: {
-                slug: value.slug.trim(),
-                name: value.name.trim(),
-                description: value.description.trim() || null,
-                firstVersion: toAddonVersionContent({ draft: value.version })
-            },
-            product: {
-                addonId: pendingId,
-                versionId: pendingId,
-                price: Number(value.version.price),
-                chargeKind: value.chargeKind,
-                cycle: value.chargeKind === 'PERIODICO' ? value.cycle : null,
-                compatibleVerticals: value.verticals
+        return checkWithPrice({
+            target: createAddonTarget,
+            price: value.version.price,
+            pricePath: ['product', 'price'],
+            ctx,
+            value: {
+                addon: {
+                    slug: value.slug.trim(),
+                    name: value.name.trim(),
+                    description: value.description.trim() || null,
+                    firstVersion: toAddonVersionContent({ draft: value.version })
+                },
+                product: {
+                    addonId: pendingId,
+                    versionId: pendingId,
+                    price: Number(value.version.price),
+                    chargeKind: value.chargeKind,
+                    cycle: value.chargeKind === 'PERIODICO' ? value.cycle : null,
+                    compatibleVerticals: value.verticals
+                }
             }
         });
-        const price = addonPriceSchema.safeParse(value.version.price);
-        if (parsed.success && price.success) return parsed.data;
-        const issues = [
-            ...(parsed.error?.issues ?? []).filter(
-                ({ path }) => path.join('.') !== 'product.price'
-            ),
-            ...(price.error?.issues ?? []).map((issue) => ({
-                ...issue,
-                path: ['product', 'price']
-            }))
-        ];
-        for (const { path, message } of issues)
-            ctx.issues.push({ code: 'custom', input: value, path, message });
-        return z.NEVER;
     });
 
 type CreateValues = {
