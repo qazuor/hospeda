@@ -109,29 +109,6 @@ function nameOfGroup({
     return name || t(`${CONVERSION_ROOT}.warnings.unnamedGroup`);
 }
 
-/** A name as it is compared: no outer spaces and no case. */
-const comparable = (name: string): string => name.trim().toLowerCase();
-
-/**
- * The group a listing falls in. The API does not say it, so it is only told when it cannot be
- * another: there is one group, or exactly one new unit has the name of exactly one listing.
- */
-function groupOfListing({
-    id,
-    preview: { stays, lost, plan }
-}: {
-    readonly id: string;
-    readonly preview: ConversionPreviewResponse;
-}): ConversionPreviewResponse['stays']['groups'][number] | undefined {
-    if (stays.groups.length === 1) return stays.groups[0];
-    const name = lost.listings.find((listing) => listing.id === id)?.name;
-    if (!name) return undefined;
-    const isSame = (one: { readonly name: string }) => comparable(one.name) === comparable(name);
-    const [unit, ...others] = plan.units.filter(isSame);
-    if (!unit || others.length > 0 || lost.listings.filter(isSame).length > 1) return undefined;
-    return stays.groups.find((group) => group.id === unit.groupId);
-}
-
 /**
  * A corrected price, sentence by sentence: whose it is, and the group and the price it ends up
  * with. The old price and the reason are two more sentences once the API sends them.
@@ -143,12 +120,14 @@ function describePriceCorrection({
 }: Omit<ConversionTextInput, 'names'> & { readonly listingId: string }): string {
     const { t } = createTranslations(locale);
     const root = `${CONVERSION_ROOT}.warnings`;
-    const group = groupOfListing({ id: listingId, preview });
+    // The API does not say the group of a listing. A unit may carry the name of another listing, so
+    // the name proves nothing: it is only known when there is no other group.
+    const [group, ...others] = preview.stays.groups;
     const sentences = [
         t(`${root}.PRICE_CORRECTED`, undefined, {
             name: nameOfListing({ id: listingId, preview, t })
         }),
-        group && group.priceMinor !== null
+        group && others.length === 0 && group.priceMinor !== null
             ? t(`${root}.priceGroup`, undefined, {
                   group: nameOfGroup({ id: group.id, preview, t }),
                   price: formatAmount({

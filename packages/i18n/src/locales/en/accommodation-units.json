@@ -961,7 +961,7 @@
                 "fits": "That plan is enough for every unit.",
                 "notEnough": "That plan is not enough for every unit. From that day the published ones that do not fit stop showing and are stored, with their photos and calendar, until you have a plan that includes them.",
                 "end": "You cancelled your {{plan}} plan: it ends on {{date}}.",
-                "endEffect": "From that day the published units stop showing and are stored, with their photos and calendar, until you have a plan that includes them.",
+                "endEffect": "From that day the published units stop showing and are stored, with their photos and calendar. While you have no plan that includes them, the listing does not show. If that goes on for long, it is archived and later what you added is deleted.",
                 "unknown": "We do not know whether it is enough for every unit. If it is not, from that day the published ones that do not fit stop showing and are stored, with their photos and calendar."
             },
             "options": {
@@ -1011,6 +1011,7 @@
         "hidden": {
             "title": "Once it is applied, nothing shows until you publish",
             "published": "The listing that stays is a draft. When the team applies the proposal, these published listings disappear: {{names}}. Every unit is left as a draft and none of it shows on Hospeda until you publish the listing that stays.",
+            "unchecked": "We could not check whether the listing that stays is published. If it is a draft, once the proposal is applied nothing shows on Hospeda until you publish it. Check it before accepting.",
             "text": "Every unit is left as a draft. When the team applies the proposal, none of it shows on Hospeda until you publish the listing."
         }
     }

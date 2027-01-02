@@ -961,7 +961,7 @@
                 "fits": "Esse plano é suficiente para todas as unidades.",
                 "notEnough": "Esse plano não é suficiente para todas as unidades. A partir desse dia as publicadas que não couberem deixam de aparecer e ficam guardadas, com suas fotos e seu calendário, até você ter um plano que as inclua.",
                 "end": "Você cancelou seu plano {{plan}}: ele termina em {{date}}.",
-                "endEffect": "A partir desse dia as unidades publicadas deixam de aparecer e ficam guardadas, com suas fotos e seu calendário, até você ter um plano que as inclua.",
+                "endEffect": "A partir desse dia as unidades publicadas deixam de aparecer e ficam guardadas, com suas fotos e seu calendário. Enquanto você não tiver um plano que as inclua, o anúncio não aparece. Se isso durar muito tempo, ele é arquivado e depois o que você cadastrou é apagado.",
                 "unknown": "Não sabemos se ele é suficiente para todas as unidades. Se não for, a partir desse dia as publicadas que não couberem deixam de aparecer e ficam guardadas, com suas fotos e seu calendário."
             },
             "options": {
@@ -1011,6 +1011,7 @@
         "hidden": {
             "title": "Depois de aplicada, nada aparece até você publicar",
             "published": "O anúncio que fica é um rascunho. Quando a equipe aplicar a proposta, estes anúncios publicados desaparecem: {{names}}. Todas as unidades ficam como rascunho e nada disso aparece na Hospeda até você publicar o anúncio que fica.",
+            "unchecked": "Não conseguimos verificar se o anúncio que fica está publicado. Se for um rascunho, depois de aplicada a proposta nada aparece na Hospeda até você publicar. Verifique antes de aceitar.",
             "text": "Todas as unidades ficam como rascunho. Quando a equipe aplicar a proposta, nada disso aparece na Hospeda até você publicar o anúncio."
         }
     }

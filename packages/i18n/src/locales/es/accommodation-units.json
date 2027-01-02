@@ -961,7 +961,7 @@
                 "fits": "Ese plan alcanza para todas las unidades.",
                 "notEnough": "Ese plan no alcanza para todas las unidades. Desde ese día las publicadas que no entren dejan de verse y quedan guardadas, con sus fotos y su calendario, hasta que tengas un plan que las incluya.",
                 "end": "Diste de baja tu plan {{plan}}: termina el {{date}}.",
-                "endEffect": "Desde ese día las unidades que estén publicadas dejan de verse y quedan guardadas, con sus fotos y su calendario, hasta que tengas un plan que las incluya.",
+                "endEffect": "Desde ese día las unidades que estén publicadas dejan de verse y quedan guardadas, con sus fotos y su calendario. Mientras no tengas un plan que las incluya, la ficha no se ve. Si pasa mucho tiempo así, se archiva y después se borra lo que cargaste.",
                 "unknown": "No sabemos si alcanza para todas las unidades. Si no alcanza, desde ese día las publicadas que no entren dejan de verse y quedan guardadas, con sus fotos y su calendario."
             },
             "options": {
@@ -1011,6 +1011,7 @@
         "hidden": {
             "title": "Después de aplicarla no se ve hasta que publiques",
             "published": "La ficha que queda está en borrador. Cuando el equipo aplique la propuesta, estas fichas publicadas desaparecen: {{names}}. Todas las unidades quedan en borrador y nada de eso se ve en Hospeda hasta que publiques la ficha que queda.",
+            "unchecked": "No pudimos comprobar si la ficha que queda está publicada. Si está en borrador, después de aplicar la propuesta nada se ve en Hospeda hasta que la publiques. Comprobalo antes de aceptar.",
             "text": "Todas las unidades quedan en borrador. Cuando el equipo aplique la propuesta, nada de eso se ve en Hospeda hasta que publiques la ficha."
         }
     }

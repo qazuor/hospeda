@@ -92,6 +92,32 @@ describe('the units, before accepting', () => {
         ).toBeInTheDocument();
     });
 
+    it('says it could not check the listing when it already had units', () => {
+        const [group] = preview().stays.groups;
+        show(
+            {
+                stays: { groups: group ? [{ ...group, unitCount: 5 }] : [] },
+                plan: { units: units('DRAFT') }
+            },
+            { planContext: planContext({ listings: null }) }
+        );
+        expect(screen.queryByRole('region', { name: HIDDEN })).toBeNull();
+        expect(
+            screen.getByText(/^No pudimos comprobar si la ficha que queda está publicada/)
+        ).toBeInTheDocument();
+    });
+
+    it('does not say so when the listing was read, or nothing is left as a draft', () => {
+        const { unmount } = show(
+            { plan: { units: units('DRAFT') } },
+            { planContext: planContext({ listings: ownListings('PUBLISHED') }) }
+        );
+        expect(screen.queryByText(/No pudimos comprobar si la ficha/)).toBeNull();
+        unmount();
+        show({}, { planContext: planContext({ listings: null }) });
+        expect(screen.queryByText(/No pudimos comprobar si la ficha/)).toBeNull();
+    });
+
     it('does not warn when the listing that stays is published', () => {
         show({});
         expect(screen.queryByRole('region', { name: HIDDEN })).toBeNull();
@@ -187,15 +213,19 @@ describe('a corrected price', () => {
         };
     };
 
-    it('says whose it is, the group it ends up in and its price', () => {
-        show(two('Cabaña El Sauce'));
+    it('says whose it is, the only group and its price', () => {
+        show({ notices: [{ code: 'PRICE_CORRECTED', listingId: SOURCE }] });
         expect(block('Para tener en cuenta').getByRole('listitem')).toHaveTextContent(
-            /^El equipo corrigió el precio de Cabaña El Sauce\. Queda en Cabaña chica, con este precio: \$\s?30\.000\.$/
+            /^El equipo corrigió el precio de Cabaña El Sauce\. Queda en Cabaña grande, con este precio: \$\s?45\.000\.$/
         );
     });
 
-    it('does not guess the group when the unit has another name', () => {
-        show(two('Otra'));
+    // A unit may have the name of another listing: the team names them.
+    it.each([
+        'Cabaña El Sauce',
+        'Otra'
+    ])('does not guess among groups, with a unit called %s', (unitName) => {
+        show(two(unitName));
         expect(block('Para tener en cuenta').getByRole('listitem')).toHaveTextContent(
             'Esta página no sabe en cuál de las unidades quedó.'
         );

@@ -208,6 +208,23 @@ export interface HiddenByDraft {
 }
 
 /**
+ * Whether new units are left as drafts and the listing that stays could not be read: it may be a
+ * draft, and then nothing of the result is shown.
+ */
+export function isDraftUnknown({
+    preview: { stays, plan },
+    listings
+}: {
+    readonly preview: ConversionPreviewResponse;
+    readonly listings: ConversionPlanContext['listings'];
+}): boolean {
+    return (
+        !listings?.some(({ id }) => id === stays.listingId) &&
+        plan.units.some(({ status }) => status === 'DRAFT')
+    );
+}
+
+/**
  * Whether nothing of the result is shown until the owner publishes it. With the listings read it is
  * the rule of the admin panel; without them, only what the units of the preview prove.
  *

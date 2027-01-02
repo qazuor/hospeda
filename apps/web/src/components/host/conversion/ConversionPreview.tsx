@@ -11,6 +11,7 @@ import { createTranslations } from '@/lib/i18n';
 import {
     type ConversionPlanContext,
     type HiddenByDraft,
+    isDraftUnknown,
     resolveHiddenByDraft
 } from '@/lib/units/conversion-plan';
 import { joinList } from '@/lib/units/unit-beds';
@@ -295,6 +296,9 @@ export function ConversionPreview({
                             : t(`${ROOT}.hidden.text`)}
                     </p>
                 </ConversionBlock>
+            ) : null}
+            {!hidden && isDraftUnknown({ preview, listings }) ? (
+                <p className={styles.text}>{t(`${ROOT}.hidden.unchecked`)}</p>
             ) : null}
             <StaysBlock
                 preview={preview}
