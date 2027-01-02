@@ -6,6 +6,7 @@ import {
     AgreementWriteResponseSchema
 } from '@repo/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { proposalKeys } from '@/features/billing-proposals/hooks/use-proposal-queries';
 import { fetchApi } from '@/lib/api/client';
 import { agreementKeys } from './useAgreements';
 
@@ -38,6 +39,10 @@ export function useAgreementOffer() {
             ).data,
         onSuccess: () => {
             void client.invalidateQueries({ queryKey: agreementKeys.all });
+        },
+        // Settled, not success: a lost answer may have converted the proposal too.
+        onSettled: (_data, _error, body) => {
+            if (body.proposalId) void client.invalidateQueries({ queryKey: proposalKeys.all });
         },
         retry: false,
         meta: SHOWN_INLINE

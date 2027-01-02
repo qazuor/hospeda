@@ -142,3 +142,40 @@ export function complementHasCapabilities({
         ...candidate.grants.limits.map(({ key }) => getLimitKeyCapability({ key }))
     ].every((key) => !key || granted.has(key));
 }
+
+/**
+ * Whether the plan gained, after the editor was opened, a key that saving would drop: one the
+ * version in force has, the opened version did not, and neither the draft nor its complements
+ * send. A key staff removed themselves was in the opened version, so it does not count.
+ */
+export function privatePlanDropsNewKeys({
+    draft,
+    options,
+    opened,
+    current
+}: {
+    draft: PrivatePlanDraft;
+    options: PrivatePlanOptionsResponse;
+    opened: PrivatePlanListResponse['plans'][number]['currentVersion'];
+    current: PrivatePlanListResponse['plans'][number]['currentVersion'];
+}): boolean {
+    const content = privatePlanContent({ draft });
+    const grants = options.complements
+        .filter((option) =>
+            draft.complements.some((row) => row.addonVersionId === option.addonVersionId)
+        )
+        .map((option) => option.grants);
+    const known = new Set<string>(
+        [
+            opened,
+            content,
+            ...grants.map(({ entitlements, limits }) => ({
+                entitlements: entitlements.map((key) => ({ key })),
+                limits
+            }))
+        ].flatMap((source) =>
+            [...source.entitlements, ...source.limits].map((row) => row.key as string)
+        )
+    );
+    return [...current.entitlements, ...current.limits].some((row) => !known.has(row.key));
+}

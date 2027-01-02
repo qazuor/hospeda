@@ -24,6 +24,7 @@ export const ADMIN_ROUTES = {
         create: '/clientes/acuerdos/nuevo',
         list: '/clientes/acuerdos',
         detail: '/clientes/acuerdos/$agreementId',
+        replace: '/clientes/acuerdos/$agreementId/reemplazar',
         settings: '/clientes/acuerdos/ajustes'
     },
     aiConversations: {
@@ -175,6 +176,7 @@ export const ADMIN_ROUTES = {
     proposals: {
         list: '/clientes/propuestas',
         detail: '/clientes/propuestas/$id',
+        convert: '/clientes/propuestas/$id/convert',
         settings: '/clientes/propuestas/ajustes'
     },
     publicStats: {

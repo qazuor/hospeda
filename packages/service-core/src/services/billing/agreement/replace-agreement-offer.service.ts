@@ -30,6 +30,8 @@ interface Replacement {
     readonly customerUserId: string;
     readonly versionId: string;
     readonly terms: AgreementVersionTerms;
+    /** The caller named the offer: finding another one is "not offered", not "authorizing". */
+    readonly named: boolean;
 }
 
 /** Locks the agreement, checks the offer is the one first read and validates the new terms. */
@@ -48,7 +50,9 @@ async function lockAndValidate(input: {
     const scopeLock = await lockAgreementScope({ tx, agreementId });
     await readAgreementForVersionAct({ db: tx, actor: input.actor, agreementId, terms });
     const { offered, versions } = await readOfferedVersion({ tx, agreementId });
-    if (offered?.id !== versionId) throw agreementPayerAuthorizing();
+    // The decision that counts: nothing moves this offer while the agreement is locked.
+    if (offered?.id !== versionId)
+        throw input.replacement.named ? agreementVersionNotOffered() : agreementPayerAuthorizing();
     const { warnings } = await assertAgreementOfferable({
         tx,
         customerUserId,
@@ -78,6 +82,7 @@ async function lockAndValidate(input: {
  * @param input.actor - The staff member; needs `BILLING_MANAGE_AGREEMENTS` and is never the customer
  * @param input.agreementId - The agreement
  * @param input.terms - The terms of the new offer
+ * @param input.replacingVersionId - When given, only that offer is replaced
  * @param ports - Provider, clock and the after-commit sinks of the closure
  * @returns The new offered version
  * @throws {ServiceError} 403, 404; any refusal of the offer; 409 `AGREEMENT_VERSION_NOT_OFFERED`,
@@ -89,6 +94,7 @@ export async function replaceAgreementOffer(
         readonly actor: Actor;
         readonly agreementId: string;
         readonly terms: AgreementVersionTerms;
+        readonly replacingVersionId?: string;
     },
     ports: OfferedCardPayerClosurePorts
 ): Promise<AgreementReplacementResult> {
@@ -96,12 +102,14 @@ export async function replaceAgreementOffer(
     const db = getDb();
     const { agreement, terms } = await readAgreementForVersionAct({ ...input, db });
     const { offered } = await readOfferedVersion({ tx: db, agreementId });
-    if (!offered) throw agreementVersionNotOffered();
+    const named = input.replacingVersionId;
+    if (!offered || (named && offered.id !== named)) throw agreementVersionNotOffered();
     const replacement: Replacement = {
         agreementId,
         customerUserId: agreement.customerUserId,
         versionId: offered.id,
-        terms
+        terms,
+        named: Boolean(named)
     };
     // Refusals come before the provider hears anything (AC-8.15).
     await db

@@ -210,7 +210,9 @@ describe('toProposalPlanVersion', () => {
             vertical: VerticalEnum.EXPERIENCE,
             current: false,
             sellable: false,
-            entitlements: []
+            entitlements: [],
+            baseEntitlements: [{ key: 'subscribe_to_plan', quota: null }],
+            baseLimits: []
         });
     });
 });

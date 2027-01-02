@@ -59,6 +59,16 @@ export const AgreementVersionTermsSchema = z
 /** Parsed terms of one version. */
 export type AgreementVersionTerms = z.infer<typeof AgreementVersionTermsSchema>;
 
+/**
+ * Body of `POST /:id/versions`. `replacingVersionId` names the pending offer the caller saw: the
+ * terms then replace that offer or nothing, and are never published as a price decrease.
+ */
+export const AgreementVersionPublishRequestSchema = z
+    .strictObject({ ...agreementTermsShape, replacingVersionId: z.uuid().optional() })
+    .refine(graceMatchesMethod, graceMismatch);
+/** Parsed body of `POST /:id/versions`. */
+export type AgreementVersionPublishRequest = z.infer<typeof AgreementVersionPublishRequestSchema>;
+
 /** An existing account, or the data of the unclaimed one the offer creates (D47). */
 export const AgreementCustomerSchema = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('EXISTING'), userId: z.string().uuid() }),

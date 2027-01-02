@@ -184,7 +184,13 @@ export async function readProposalConversion({
             'The accepted version of the proposal is missing'
         );
     }
-    const catalog = await deps.catalogReader.readCatalog();
+    // By id: the version that was quoted, even when a newer one is on sale.
+    const [catalog, quoted] = await Promise.all([
+        deps.catalogReader.readCatalog(),
+        deps.catalogReader.readPlanVersions({
+            planVersionIds: [...new Set(accepted.content.lines.map((line) => line.planVersionId))]
+        })
+    ]);
 
     // Parsing drops every column the response does not name.
     return CommercialProposalConversionSchema.parse({
@@ -201,6 +207,12 @@ export async function readProposalConversion({
         items: accepted.content.items,
         acceptedAt: proposal.outcomeAt,
         priceAgeDays: calendarDaysBetween({ from: accepted.issuedAt, to: now }),
+        quotedPlans: quoted.map((version) => ({
+            planVersionId: version.planVersionId,
+            inheritsTouristVip: version.inheritsTouristVip,
+            entitlements: version.baseEntitlements,
+            limits: version.baseLimits
+        })),
         problems: findProblems({ version: accepted, catalog })
     });
 }

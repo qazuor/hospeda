@@ -1,7 +1,8 @@
 import {
     type AdminAgreementDetailResponse,
     AgreementCreateRequestSchema,
-    AgreementCustomerSchema
+    AgreementCustomerSchema,
+    AgreementLineInputSchema
 } from '@repo/schemas';
 import { z } from 'zod';
 import { type AgreementWizardDraft, createAgreementWizardDraft } from './agreement-wizard-draft';
@@ -15,8 +16,18 @@ export function parseAgreementPrefill({
     const empty = createAgreementWizardDraft();
     const fields = AgreementCreateRequestSchema.shape;
     const newCustomer = AgreementCustomerSchema.options[1].shape;
+    // A proposal's lines arrive without their private plan, which staff picks in the wizard.
+    const proposalId = z.object({ proposalId: fields.proposalId }).safeParse(initialDraft);
+    const lines = proposalId.data?.proposalId
+        ? z.array(
+              AgreementLineInputSchema.extend({
+                  planVersionId: AgreementLineInputSchema.shape.planVersionId.or(z.literal(''))
+              })
+          )
+        : fields.lines;
     const parsed = z
         .object({
+            proposalId: fields.proposalId.catch(undefined),
             customer: z
                 .discriminatedUnion('kind', [
                     AgreementCustomerSchema.options[0],
@@ -32,7 +43,7 @@ export function parseAgreementPrefill({
             tradeName: fields.tradeName.catch(''),
             internalNotes: fields.internalNotes.catch('').transform((value) => value ?? ''),
             items: fields.items.catch([]),
-            lines: fields.lines.catch([]),
+            lines: lines.catch([]),
             paymentMethod: fields.paymentMethod.nullable().catch(null),
             cycle: fields.cycle.or(z.literal('')).catch(''),
             amountMinor: fields.amountMinor.nullable().catch(null),
@@ -48,7 +59,11 @@ export function agreementReplacementDraft({
 }: {
     readonly detail: AdminAgreementDetailResponse;
 }): AgreementWizardDraft {
-    const version = detail.versions.find((row) => row.status === 'ACTIVE') ?? detail.versions[0];
+    // The terms in force, else the pending offer, else the last closed version.
+    const version =
+        detail.versions.find((row) => row.status === 'ACTIVE') ??
+        detail.versions.find((row) => row.status === 'OFFERED') ??
+        detail.versions[0];
     return parseAgreementPrefill({
         initialDraft: {
             ...version,

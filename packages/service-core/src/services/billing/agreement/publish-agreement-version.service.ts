@@ -21,7 +21,9 @@ import {
  *
  * @param input.actor - The staff member; needs `BILLING_MANAGE_AGREEMENTS` and is never the customer
  * @param input.agreementId - The agreement
- * @param input.terms - Body of `POST /:id/versions`
+ * @param input.terms - Terms of `POST /:id/versions`
+ * @param input.replacingVersionId - The pending offer the caller saw. With it the terms replace that
+ *   offer or nothing: an agreement activated meanwhile never turns them into a price decrease
  * @param ports - Provider, clock and the after-commit sinks of a replacement
  * @returns The published version and whether it is already in force
  * @throws {ServiceError} 403, 404, 409 `AGREEMENT_NOT_LIVE`, and the refusals of
@@ -33,10 +35,12 @@ export async function publishAgreementVersion(
         readonly actor: Actor;
         readonly agreementId: string;
         readonly terms: AgreementVersionTerms;
+        readonly replacingVersionId?: string;
     },
     ports: OfferedCardPayerClosurePorts
 ): Promise<AgreementReplacementResult | AgreementDecreaseResult> {
     const { agreement, terms } = await readAgreementForVersionAct({ ...input, db: getDb() });
+    if (input.replacingVersionId) return replaceAgreementOffer(input, ports);
     if (agreement.status === 'OFFERED') return replaceAgreementOffer(input, ports);
     if (agreement.status !== 'ACTIVE') throw agreementNotLive();
     // Each path refuses a method other than the one in force (D35).

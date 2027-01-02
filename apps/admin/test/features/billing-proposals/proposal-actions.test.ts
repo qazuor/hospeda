@@ -59,7 +59,15 @@ const TABLE: readonly (readonly [string, GetProposalActionsInput, readonly Propo
 
 describe('getProposalActions', () => {
     it.each(TABLE)('should offer the right actions for %s', (_, input, expected) => {
-        expect(getProposalActions(input)).toEqual(expected);
+        expect(getProposalActions({ ...input, canCreateAgreement: true })).toEqual(expected);
+    });
+
+    it('should not offer the agreement without its permission (AC-6.8)', () => {
+        const input = { status: 'ACCEPTED', hasDraft: false, lastIssued: valid } as const;
+        expect(getProposalActions(input)).not.toContain('convert');
+        expect(getProposalActions({ ...input, canCreateAgreement: false })).not.toContain(
+            'convert'
+        );
     });
 
     it('should cover every status', () => {

@@ -3,7 +3,9 @@ import {
     type AgreementCreateRequest,
     AgreementCreateRequestSchema,
     type AgreementCustomer,
-    type AgreementLineInput
+    type AgreementLineInput,
+    type AgreementVersionTerms,
+    AgreementVersionTermsSchema
 } from '@repo/schemas';
 
 /** In-memory, incomplete terms; never persisted before an offer. */
@@ -22,6 +24,8 @@ export interface AgreementWizardDraft {
     cycle: 'monthly' | 'annual' | '';
     amountMinor: number | null;
     graceDays: number | null;
+    /** The accepted proposal this offer converts (HOS-3250). */
+    proposalId?: string;
 }
 
 /** A trade name is public copy, never an account's personal display name. */
@@ -37,6 +41,19 @@ export function createAgreementWizardDraft(): AgreementWizardDraft {
         amountMinor: null,
         graceDays: null
     };
+}
+
+/** The terms of a request, without the customer data a new version never carries. */
+export function versionTerms(request: AgreementCreateRequest): AgreementVersionTerms {
+    const { paymentMethod, cycle, amountMinor, graceDays, lines, items } = request;
+    return AgreementVersionTermsSchema.parse({
+        paymentMethod,
+        cycle,
+        amountMinor,
+        graceDays,
+        lines,
+        items
+    });
 }
 
 /** Validate the draft at the request boundary without creating an account. */

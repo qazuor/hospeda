@@ -11,6 +11,9 @@ import {
     eq,
     getDb,
     plans,
+    planVersionEntitlements,
+    planVersionLimits,
+    planVersions,
     sql,
     users
 } from '@repo/db';
@@ -179,6 +182,71 @@ describe('commercial proposal conversion', () => {
             status: 409,
             reason: 'PROPOSAL_DRAFT_EXISTS'
         });
+    });
+
+    it.each([
+        ['takes Tourist VIP away', true],
+        ['adds Tourist VIP', false]
+    ])('keeps what was quoted when a newer version %s', async (_, quotedVip) => {
+        const db = getDb();
+        const [plan] = await db
+            .insert(plans)
+            .values({
+                vertical: 'accommodation',
+                slug: `proposal-quoted-${randomUUID()}`,
+                name: 'Quoted plan'
+            })
+            .returning();
+        if (!plan) throw new Error('plan fixture missing');
+        const rank = 700_000_000 + Math.floor(Math.random() * 1_000_000);
+        const publish = async (inheritsTouristVip: boolean, keys: readonly string[]) =>
+            db.transaction(async (tx) => {
+                await tx
+                    .update(planVersions)
+                    .set({ current: false })
+                    .where(eq(planVersions.planId, plan.id));
+                const [row] = await tx
+                    .insert(planVersions)
+                    .values({
+                        planId: plan.id,
+                        vertical: 'accommodation',
+                        rank,
+                        sellable: true,
+                        current: true,
+                        trialDays: 0,
+                        allowsPause: false,
+                        inheritsTouristVip
+                    })
+                    .returning();
+                if (!row) throw new Error('version fixture missing');
+                await tx
+                    .insert(planVersionEntitlements)
+                    .values(keys.map((key) => ({ planVersionId: row.id, key })));
+                await tx
+                    .insert(planVersionLimits)
+                    .values({ planVersionId: row.id, key: 'max_accommodations', value: 3 });
+                return row;
+            });
+        const v1 = await publish(quotedVip, ['publish_accommodations', 'recover_own_listing']);
+        const created = await send('POST', '', draftBody(v1.id));
+        await send('POST', `/${created.id}/issue`, { expectedUpdatedAt: created.updatedAt });
+        await send('POST', `/${created.id}/outcome`, { versionNumber: 1, outcome: 'ACCEPTED' });
+        await publish(!quotedVip, ['publish_accommodations', 'activate_trial']);
+
+        const { data } = await (await convert(created.id)).json();
+
+        expect(data.quotedPlans).toEqual([
+            {
+                planVersionId: v1.id,
+                inheritsTouristVip: quotedVip,
+                entitlements: [{ key: 'recover_own_listing', quota: null }],
+                limits: []
+            }
+        ]);
+        await db
+            .update(planVersions)
+            .set({ current: false })
+            .where(eq(planVersions.planId, plan.id));
     });
 
     // Last: it retires the catalog the others quote.

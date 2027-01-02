@@ -367,6 +367,8 @@ export const CommercialProposalDetailSchema = z.object({
     status: statusSchema,
     showsOutcome: outcomeSchema.nullable(),
     linkedUserId: z.string().uuid().nullable(),
+    /** The agreement this proposal was converted into (AC-6.4), if any. */
+    agreementId: z.string().uuid().nullable().optional(),
     outcome: outcomeSchema.nullable(),
     outcomeVersionNumber: z.number().int().positive().nullable(),
     outcomeNote: z.string().nullable(),

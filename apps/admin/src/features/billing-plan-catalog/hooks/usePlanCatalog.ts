@@ -68,15 +68,21 @@ export function usePublishPlanVersion() {
         meta: { errorNotice: 'silent' },
         mutationFn: async ({
             planId,
-            content
+            content,
+            optOut
         }: {
             readonly planId: string;
             readonly content: PlanVersionContentInput;
+            /** Leaves the private plans out of the launch, with the reason (AC-17.3). */
+            readonly optOut?: {
+                readonly includePrivatePlans: boolean;
+                readonly excludePrivatePlansReason: string;
+            };
         }): Promise<PublishedPlanVersion> => {
             const response = await fetchApi<{ data: unknown }>({
                 path: `/api/v1/admin/plan-catalog/plans/${planId}/versions`,
                 method: 'POST',
-                body: { ...content, confirmed: true }
+                body: { ...content, ...optOut, confirmed: true }
             });
             return PublishedPlanVersionSchema.parse(response.data.data);
         },

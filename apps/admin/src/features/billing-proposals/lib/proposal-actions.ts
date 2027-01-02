@@ -23,11 +23,13 @@ export interface GetProposalActionsInput {
     readonly hasDraft: boolean;
     /** The latest issued version, or `null` when nothing was ever issued. */
     readonly lastIssued: { readonly isExpired: boolean } | null;
+    /** Whether the actor also manages agreements; without it `convert` is not offered. */
+    readonly canCreateAgreement?: boolean;
 }
 
 /**
  * The actions of a proposal (HOS-3250, spec section 11). `convert` also needs the permission
- * over agreements, which the screen checks.
+ * over agreements (AC-6.8).
  *
  * @param input - Status of the proposal, whether it has a draft, and its latest issued version
  * @returns The available actions, in the order of {@link PROPOSAL_ACTIONS}
@@ -41,7 +43,8 @@ export interface GetProposalActionsInput {
 export function getProposalActions({
     status,
     hasDraft,
-    lastIssued
+    lastIssued,
+    canCreateAgreement = false
 }: GetProposalActionsInput): readonly ProposalAction[] {
     if (status === 'ERASED') return [];
     const canStartVersion = !hasDraft && status !== 'CONVERTED';
@@ -54,7 +57,7 @@ export function getProposalActions({
         accept: status === 'ISSUED',
         reject: status === 'ISSUED' || status === 'EXPIRED',
         undo: status === 'ACCEPTED' || status === 'REJECTED',
-        convert: status === 'ACCEPTED',
+        convert: status === 'ACCEPTED' && canCreateAgreement,
         // Only `EXPIRED` renews: one accepted in time has nothing to renew (AC-4.9).
         renew: canStartVersion && status === 'EXPIRED',
         newVersion: canStartVersion && status !== 'EXPIRED'

@@ -14,6 +14,7 @@ export function ReviewStep({
     preview,
     busy,
     uncertain = false,
+    replacing = false,
     customerName,
     onOffer
 }: {
@@ -21,6 +22,8 @@ export function ReviewStep({
     readonly preview: AdminAgreementPreviewResponse;
     readonly busy: boolean;
     readonly uncertain?: boolean;
+    /** The offer replaces the pending one of the same agreement. */
+    readonly replacing?: boolean;
     readonly customerName: string;
     readonly onOffer: () => void;
 }) {
@@ -126,7 +129,11 @@ export function ReviewStep({
                     checked={confirmed}
                     onChange={(event) => setConfirmed(event.target.checked)}
                 />
-                {t('admin-billing.agreements.review.confirm')}
+                {t(
+                    replacing
+                        ? 'admin-billing.agreements.replace.confirm'
+                        : 'admin-billing.agreements.review.confirm'
+                )}
             </label>
             <Button
                 disabled={
@@ -140,9 +147,13 @@ export function ReviewStep({
                 onClick={onOffer}
             >
                 {t(
-                    busy
-                        ? 'admin-billing.agreements.review.offering'
-                        : 'admin-billing.agreements.review.offer'
+                    replacing
+                        ? busy
+                            ? 'admin-billing.agreements.replace.submitting'
+                            : 'admin-billing.agreements.replace.action'
+                        : busy
+                          ? 'admin-billing.agreements.review.offering'
+                          : 'admin-billing.agreements.review.offer'
                 )}
             </Button>
         </section>

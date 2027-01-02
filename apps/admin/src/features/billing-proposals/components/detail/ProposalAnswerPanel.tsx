@@ -1,10 +1,12 @@
-import type { CommercialProposalDetail } from '@repo/schemas';
+import { type CommercialProposalDetail, PermissionEnum } from '@repo/schemas';
 import { getLocalDateString } from '@repo/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
+import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     proposalKeys,
     useAnswerProposal,
@@ -26,6 +28,7 @@ export function ProposalAnswerPanel({
 }) {
     const { t } = useTranslations();
     const navigate = useNavigate();
+    const permissions = useUserPermissions();
     const client = useQueryClient();
     const answer = useAnswerProposal();
     const undo = useUndoProposalAnswer();
@@ -51,7 +54,8 @@ export function ProposalAnswerPanel({
     const actions = getProposalActions({
         status: proposal.status,
         hasDraft,
-        lastIssued: latest ? { isExpired: expired } : null
+        lastIssued: latest ? { isExpired: expired } : null,
+        canCreateAgreement: permissions.includes(PermissionEnum.BILLING_MANAGE_AGREEMENTS)
     });
     const expiredError =
         Boolean(error) &&
@@ -156,6 +160,16 @@ export function ProposalAnswerPanel({
                             params={{ id: proposal.id }}
                         >
                             {t('admin-commercial-proposals.editor.editDraft')}
+                        </Link>
+                    </Button>
+                )}
+                {actions.includes('convert') && (
+                    <Button asChild>
+                        <Link
+                            to={ADMIN_ROUTES.proposals.convert}
+                            params={{ id: proposal.id }}
+                        >
+                            {t('admin-commercial-proposals.convert.createAgreement')}
                         </Link>
                     </Button>
                 )}

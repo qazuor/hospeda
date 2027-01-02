@@ -8,7 +8,8 @@ import {
     AgreementRealignResponseSchema,
     type AgreementVersionApplyInput,
     AgreementVersionPublicationResponseSchema,
-    type AgreementVersionTerms
+    type AgreementVersionPublishRequest,
+    AgreementWriteResponseSchema
 } from '@repo/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchApi, noContent } from '@/lib/api/client';
@@ -22,7 +23,7 @@ export function useAgreementMutations({ agreementId }: { readonly agreementId: s
     const client = useQueryClient();
     const invalidate = () => client.invalidateQueries({ queryKey: agreementKeys.all });
     const publish = useMutation({
-        mutationFn: async (body: AgreementVersionTerms) =>
+        mutationFn: async (body: AgreementVersionPublishRequest) =>
             (
                 await fetchApi({
                     path: `/api/v1/admin/billing/agreements/${agreementId}/versions`,
@@ -138,5 +139,18 @@ export function useAgreementMutations({ agreementId }: { readonly agreementId: s
         onSettled: invalidate,
         meta: SHOWN_INLINE
     });
-    return { claimLink, revokeLink, issueLink, end, realign, publish, apply, abandon };
+    const withdraw = useMutation({
+        mutationFn: async () =>
+            (
+                await fetchApi({
+                    path: `/api/v1/admin/billing/agreements/${agreementId}/withdraw`,
+                    method: 'POST',
+                    schema: AgreementWriteResponseSchema
+                })
+            ).data,
+        // A refusal or a lost answer means the page is out of date too.
+        onSettled: invalidate,
+        meta: SHOWN_INLINE
+    });
+    return { claimLink, revokeLink, issueLink, end, realign, publish, apply, abandon, withdraw };
 }

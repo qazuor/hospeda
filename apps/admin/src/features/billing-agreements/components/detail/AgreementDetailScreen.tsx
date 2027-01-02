@@ -19,6 +19,7 @@ import { AgreementCustomerCard } from './AgreementCustomerCard';
 import { AgreementDecreaseDialog } from './AgreementDecreaseDialog';
 import { AgreementEndDialog } from './AgreementEndDialog';
 import { AgreementLinkBlock } from './AgreementLinkBlock';
+import { AgreementOfferActions } from './AgreementOfferActions';
 import { AgreementPaymentsBlock } from './AgreementPaymentsBlock';
 import { AgreementRealignBlock } from './AgreementRealignBlock';
 
@@ -72,6 +73,10 @@ function AgreementDetail({ agreementId }: { readonly agreementId: string }) {
                     })}
                 </p>
             )}
+            <AgreementOfferActions
+                key={`offer-${agreementId}`}
+                detail={detail}
+            />
             <AgreementCustomerCard
                 key={agreementId}
                 agreementId={agreementId}

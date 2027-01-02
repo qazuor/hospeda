@@ -26,6 +26,16 @@ function setup() {
 
 /** Recovered from ffbf59b700's useAgreements.test.tsx, keeping only consumed mutations. */
 describe('agreement detail mutations', () => {
+    it('withdraw invalidates both list and detail, also when it is refused', async () => {
+        http.mockResolvedValue(new Response(JSON.stringify({ error: {} }), { status: 409 }));
+        const { client, result } = setup();
+        await act(async () => {
+            await expect(result.current.withdraw.mutateAsync()).rejects.toThrow();
+        });
+        expect(client.getQueryState(agreementKeys.detail('agreement'))?.isInvalidated).toBe(true);
+        expect(client.getQueryState(agreementKeys.list({}))?.isInvalidated).toBe(true);
+        client.clear();
+    });
     it.each([
         'claimLink',
         'revokeLink'

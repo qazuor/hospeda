@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { validatedConfig } from '@/config/ia/validate';
 import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
 import { Route as DetailRoute } from '@/routes/_authed/clientes/acuerdos/$agreementId.index';
+import { Route as ReplaceRoute } from '@/routes/_authed/clientes/acuerdos/$agreementId.reemplazar';
 import { Route as ListRoute } from '@/routes/_authed/clientes/acuerdos/index';
 import { Route as NewRoute } from '@/routes/_authed/clientes/acuerdos/nuevo';
 
@@ -29,7 +30,8 @@ const enterRoute = (route: unknown, permissions: readonly PermissionEnum[]) => {
 describe.each([
     ['list', ListRoute],
     ['new', NewRoute],
-    ['detail', DetailRoute]
+    ['detail', DetailRoute],
+    ['replace', ReplaceRoute]
 ])('agreement %s access (AC-1.2)', (_name, route) => {
     const enter = (permissions: readonly PermissionEnum[]) => enterRoute(route, permissions);
     it('opens with the agreement permission and API access', () => {

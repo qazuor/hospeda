@@ -97,7 +97,7 @@ function ready(): ProposalForm {
         }),
         recipientName: 'Client',
         recipientEmail: 'client@example.com',
-        amount: '100.00'
+        amount: '100'
     };
 }
 

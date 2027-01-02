@@ -1,8 +1,9 @@
 import type { TranslationKey } from '@repo/i18n';
-import type {
-    PlanPublicationConfirmation,
-    PlanVersionContentInput,
-    PublishedPlanVersion
+import {
+    type PlanPublicationConfirmation,
+    type PlanVersionContentInput,
+    type PublishedPlanVersion,
+    PublishPlanVersionRequestSchema
 } from '@repo/schemas';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
 import { formatMinorUnits } from '@/lib/format-helpers';
 import { usePublishPlanVersion } from '../hooks/usePlanCatalog';
+import { PlanPrivatePlansNotice, type PrivatePlansChoice } from './PlanPrivatePlansNotice';
 
 /** Shows a server preview and publishes its exact reviewed content. */
 export function PlanVersionReview({
@@ -30,6 +32,8 @@ export function PlanVersionReview({
         t(key as TranslationKey, values);
     const publish = usePublishPlanVersion();
     const [error, setError] = useState<string | null>(null);
+    const [choice, setChoice] = useState<PrivatePlansChoice>({ include: true, reason: '' });
+    const [reasonInvalid, setReasonInvalid] = useState(false);
     const root = 'admin-billing.planCatalogEditor.';
     const review = confirmation.changes;
     const absent = tr(`${root}review.absent`);
@@ -41,8 +45,26 @@ export function PlanVersionReview({
             : formatMinorUnits({ amountMinor: amount, currency: 'ARS' });
     const publishVersion = async () => {
         setError(null);
+        // The switch is only shown when some private plan gains something.
+        const optOut =
+            confirmation.privatePlans.affectedPlans.length > 0 && !choice.include
+                ? {
+                      includePrivatePlans: false,
+                      excludePrivatePlansReason: choice.reason.trim()
+                  }
+                : undefined;
+        const request = PublishPlanVersionRequestSchema.safeParse({
+            ...content,
+            ...optOut,
+            confirmed: true
+        });
+        const badReason = Boolean(
+            request.error?.issues.some((issue) => issue.path[0] === 'excludePrivatePlansReason')
+        );
+        setReasonInvalid(badReason);
+        if (badReason) return;
         try {
-            onPublished(await publish.mutateAsync({ planId, content }));
+            onPublished(await publish.mutateAsync({ planId, content, optOut }));
         } catch (reason) {
             setError(
                 isApiError(reason) && reason.status === 403
@@ -118,6 +140,16 @@ export function PlanVersionReview({
             <p>
                 {tPlural(`${root}review.reach` as TranslationKey, confirmation.anchoredCustomers)}
             </p>
+            <PlanPrivatePlansNotice
+                confirmation={confirmation}
+                choice={choice}
+                onChange={(next) => {
+                    setChoice(next);
+                    setReasonInvalid(false);
+                }}
+                reasonInvalid={reasonInvalid}
+                disabled={publish.isPending}
+            />
             {error ? <p role="alert">{error}</p> : null}
             <div className="flex gap-2">
                 <Button

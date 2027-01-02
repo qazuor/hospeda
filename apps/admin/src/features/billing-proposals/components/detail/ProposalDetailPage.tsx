@@ -3,12 +3,14 @@ import {
     type CommercialProposalVersion,
     PermissionEnum
 } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { StaleDataNotice } from '@/components/table/DataTableBody';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatCalendarShortDate } from '@/lib/format-helpers';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useProposalDetail } from '../../hooks';
 import { isProposalGone } from '../../lib/proposal-errors';
 import { formatProposalInstant, formatProposalNumber } from '../../lib/proposal-format';
@@ -69,6 +71,7 @@ function ProposalContent({
     readonly proposal: CommercialProposalDetail;
     readonly onGone: () => void;
 }) {
+    const { t } = useTranslations();
     const versions = [...proposal.versions].sort((a, b) => b.versionNumber - a.versionNumber);
     const current = versions[0];
     const lastIssued = versions.find(({ status }) => status === 'ISSUED');
@@ -80,6 +83,17 @@ function ProposalContent({
                 current={current}
                 lastIssued={lastIssued}
             />
+            {proposal.agreementId && (
+                <PermissionGate permissions={[PermissionEnum.BILLING_MANAGE_AGREEMENTS]}>
+                    <Link
+                        to={ADMIN_ROUTES.agreements.detail}
+                        params={{ agreementId: proposal.agreementId }}
+                        className="underline"
+                    >
+                        {t('admin-commercial-proposals.convert.viewAgreement')}
+                    </Link>
+                </PermissionGate>
+            )}
             <ProposalAnswerPanel
                 proposal={proposal}
                 onGone={onGone}

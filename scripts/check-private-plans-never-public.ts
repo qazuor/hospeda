@@ -164,6 +164,8 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
         'Action 28 editor options, permission checked first; private plans can be a base.',
     [`${SERVICES}plan-catalog/private-plan.service.ts#publishPrivatePlanVersion`]:
         'Action 28 writer reads its base version, public or private; returns only ids.',
+    [`${SERVICES}plan-catalog/plan-publication.confirmation.ts#hasPrivatePlans`]:
+        'Action 18 confirmation asks whether any PRIVATE plan is based on the plan; returns a boolean, and its callers check the permission first.',
     [`${SERVICES}plan-catalog/propagate-additions-to-private-plans.ts#lockPlans`]:
         'Locks the PRIVATE plans based on the public plans of a launch (HOS-3494); internal write path, returns only ids.',
     [`${SERVICES}plan-catalog/propagate-additions-to-private-plans.ts#previewAdditionsToPrivatePlans`]:

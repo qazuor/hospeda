@@ -6,7 +6,8 @@ import type {
     CommercialProposalOptions,
     CommercialProposalVersion
 } from '@repo/schemas';
-import { getProposalFormBlockers, type ProposalForm, parseAmountMinor } from './proposal-form';
+import { parseAgreementAmount } from '@/features/billing-agreements/lib/agreement-amount';
+import { getProposalFormBlockers, type ProposalForm } from './proposal-form';
 import { findPlanOption, type ProposalFormLine } from './proposal-form-line';
 import { ProposalFormValidationError, requireProposalNumber } from './proposal-form-numbers';
 
@@ -76,7 +77,7 @@ export function proposalFormFromDetail({
             });
         }),
         items: version.content.items,
-        amount: `${Math.floor(version.amountMinor / 100)}.${String(version.amountMinor % 100).padStart(2, '0')}`,
+        amount: storedAmountText({ amountMinor: version.amountMinor }),
         cycle: version.cycle,
         paymentMethod: version.paymentMethod,
         validityDays: version.validityDays,
@@ -85,12 +86,22 @@ export function proposalFormFromDetail({
     };
 }
 
+/**
+ * A stored total as the field text. Whole pesos have no decimals; an old draft with cents
+ * keeps them, so the field shows the error and staff corrects it. Never rounded.
+ */
+function storedAmountText({ amountMinor }: { readonly amountMinor: number }): string {
+    const cents = amountMinor % 100;
+    const pesos = Math.floor(amountMinor / 100);
+    return cents === 0 ? String(pesos) : `${pesos}.${String(cents).padStart(2, '0')}`;
+}
+
 /** Serializes fields shared by create and full-replacement update bodies. */
 function toDraftFields({ form }: { readonly form: ProposalForm }): CommercialProposalDraftInput {
     const blockers = getProposalFormBlockers({ form });
     if (blockers.length > 0) throw new ProposalFormValidationError(blockers);
-    const amountMinor = parseAmountMinor({ amount: form.amount });
-    if (amountMinor === null || amountMinor <= 0) throw new ProposalFormValidationError(['amount']);
+    const amountMinor = parseAgreementAmount({ text: form.amount });
+    if (amountMinor === null) throw new ProposalFormValidationError(['amount']);
     return {
         recipientName: form.recipientName,
         recipientEmail: form.recipientEmail,

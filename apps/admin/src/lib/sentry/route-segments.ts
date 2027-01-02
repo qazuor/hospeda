@@ -19,7 +19,7 @@ const SEGMENTS = `
     calendarios corridas cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
     billing-insights categorias charges conversion oficios pagos-manuales patrocinadores patrocinios pruebas suscripciones trials unpaid usos
     ajustes avisos bajas consumo conversaciones correo-saliente correos credenciales gasto-whatsapp ia outgoing-mail plantillas vista-previa
-    activate activity acuerdos addon-catalog addons admin agreements ai alliance alliance-leads amenidades amenities nuevo
+    activate activity acuerdos addon-catalog addons admin agreements ai alliance alliance-leads amenidades amenities nuevo reemplazar
     analytics ancestors anchors announcements api approve approve-and-provision-partner
     archive assign-owner attendees atracciones attractions audience-count audiences audit audit-log
     audit-logs auth authorization authorization-preview authorize autocomplete backfill ban
@@ -29,7 +29,7 @@ const SEGMENTS = `
     by-model by-preference by-provider by-user cache calendar callback campanas campaigns cancel
     cancel-wait cancellation caracteristicas catalogo categories change-password check-recipients children claim-link clients customer payment-link
     close close-on-request cloudinary cloudinary-usage codigos-qr comentarios comer-y-salir comments
-    commercial-proposals comunicacion config configuration confirm contact content content-moderation contenido conversations cost-report courtesy credentials critical
+    commercial-proposals comunicacion config configuration confirm contact content content-moderation contenido conversations convert cost-report courtesy credentials critical
     cron daily daily-series dashboard data deadlines debug declaration-suspension
     declare-unpaid decline deliveries departures descendants destination-attractions destinations destinos
     direct-email-suppressions direct-email-templates direct-emails disable download draft duplicate

@@ -1,6 +1,7 @@
 import type { TranslationKey } from '@repo/i18n';
 import {
     AgreementProblemCodeSchema,
+    COMMERCIAL_PROPOSAL_REASONS,
     DECLARE_MANUAL_UNPAID_REJECTIONS,
     PRIVATE_PLAN_COMPLEMENT_REFUSALS,
     REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS,
@@ -8,6 +9,7 @@ import {
     REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS
 } from '@repo/schemas';
 import { z } from 'zod';
+import { getProposalErrorKey } from '@/features/billing-proposals/lib/proposal-errors';
 import { isApiError } from '@/lib/errors';
 
 const reasons = new Set<string>([
@@ -87,6 +89,9 @@ export function agreementErrorMessage({
         });
     }
     const reason = parsed?.success ? parsed.data.error.reason : undefined;
+    // An offer that converts a proposal is refused with the proposal's own reasons.
+    if (reason && Object.hasOwn(COMMERCIAL_PROPOSAL_REASONS, reason))
+        return t(getProposalErrorKey({ error }));
     if (
         reason === 'PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE' &&
         PRIVATE_PLAN_COMPLEMENT_REFUSALS.some((why) => why === details?.why)

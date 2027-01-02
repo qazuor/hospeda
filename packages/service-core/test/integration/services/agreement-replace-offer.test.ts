@@ -82,6 +82,8 @@ async function offer(input: { readonly payer?: boolean } = {}) {
         terms,
         publish: (changes?: Partial<AgreementVersionTerms>) =>
             publishAgreementVersion(request(changes), ports),
+        publishNamed: (replacingVersionId: string) =>
+            publishAgreementVersion({ ...request(), replacingVersionId }, ports),
         preview: (changes?: Partial<AgreementVersionTerms>) =>
             previewAgreementVersion(request(changes)),
         read: vi.spyOn(f.provider, 'readAuthorization'),
@@ -281,6 +283,49 @@ describe('AC-8.6 replacement against activation', () => {
         expect(await statuses(o)).toEqual(['ACTIVE']);
         expect((await statusesOf(o.f))[0]).toBe('ACTIVE');
         expect(o.cancel).not.toHaveBeenCalled();
+    });
+});
+
+describe('replacing a named offer', () => {
+    /** Runs `act` once, right after the early read of the offer and before any lock. */
+    function afterFirstRead(act: () => Promise<unknown>) {
+        const original = db.agreementModel.findVersions.bind(db.agreementModel);
+        vi.spyOn(db.agreementModel, 'findVersions').mockImplementationOnce(async (input) => {
+            const versions = await original(input);
+            await act();
+            return versions;
+        });
+    }
+
+    it('replaces the offer it names', async () => {
+        const o = await offer();
+
+        await expect(o.publishNamed(o.f.versionId)).resolves.toMatchObject({ status: 'OFFERED' });
+        expect(await statuses(o)).toEqual(['WITHDRAWN', 'OFFERED']);
+    });
+
+    it('refuses an offer activated before the lock, rereading under it', async () => {
+        const o = await offer();
+        afterFirstRead(() =>
+            activateAgreementPayer({ subscriptionId: o.f.payerId, now: o.f.clock.now() }, o.ports)
+        );
+
+        await expect(o.publishNamed(o.f.versionId)).rejects.toMatchObject({
+            reason: 'AGREEMENT_VERSION_NOT_OFFERED'
+        });
+        expect(await statuses(o)).toEqual(['ACTIVE']);
+        expect(o.read).not.toHaveBeenCalled();
+        expect(o.cancel).not.toHaveBeenCalled();
+    });
+
+    it('refuses when another offer took its place before the lock', async () => {
+        const o = await offer({ payer: false });
+        afterFirstRead(() => o.publish({ amountMinor: 1_300_000 }));
+
+        await expect(o.publishNamed(o.f.versionId)).rejects.toMatchObject({
+            reason: 'AGREEMENT_VERSION_NOT_OFFERED'
+        });
+        expect(await statuses(o)).toEqual(['WITHDRAWN', 'OFFERED']);
     });
 });
 

@@ -30,6 +30,7 @@ import {
     type PrivatePlanDraft,
     privatePlanContent,
     privatePlanDraft,
+    privatePlanDropsNewKeys,
     privatePlanResult
 } from '../../lib/private-plan-draft';
 import { PrivatePlanComplements } from './PrivatePlanComplements';
@@ -62,6 +63,16 @@ export function PrivatePlanDialog({
     const [error, setError] = useState<unknown>();
     const [confirmed, setConfirmed] = useState(false);
     const locked = useRef(false);
+    // The version the draft was built from: a later reread must not move it.
+    const [opened] = useState(() => plan?.currentVersion);
+    const current = plans.data?.plans.find((row) => row.planId === plan?.planId)?.currentVersion;
+    const changedSinceOpened = Boolean(
+        draft &&
+            options.data &&
+            opened &&
+            current &&
+            privatePlanDropsNewKeys({ draft, options: options.data, opened, current })
+    );
     const busy = writes.create.isPending || writes.publish.isPending;
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open: true,
@@ -283,10 +294,21 @@ export function PrivatePlanDialog({
                                     <input
                                         type="checkbox"
                                         checked={confirmed}
-                                        onChange={(event) => setConfirmed(event.target.checked)}
+                                        onChange={(event) => {
+                                            setConfirmed(event.target.checked);
+                                            // A launch made meanwhile is said before saving.
+                                            if (event.target.checked && plan) void plans.refetch();
+                                        }}
                                     />
                                     {t('admin-billing.agreements.privatePlan.confirm')}
                                 </label>
+                                {changedSinceOpened && (
+                                    <p role="status">
+                                        {t(
+                                            'admin-billing.agreements.privatePlan.changedSinceOpened'
+                                        )}
+                                    </p>
+                                )}
                                 {Boolean(error) && (
                                     <p role="alert">{agreementErrorMessage({ error, t })}</p>
                                 )}

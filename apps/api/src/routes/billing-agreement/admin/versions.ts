@@ -1,6 +1,7 @@
 import {
     AdminAgreementPreviewResponseSchema,
     AgreementVersionPublicationResponseSchema,
+    AgreementVersionPublishRequestSchema,
     AgreementVersionTermsSchema,
     PermissionEnum
 } from '@repo/schemas';
@@ -50,18 +51,15 @@ export const adminPublishAgreementVersionRoute = createAdminRoute({
         AgreementVersionPublicationResponseSchema.parse(result).applied ? 201 : 202,
     requiredPermissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS],
     requestParams: { id: z.uuid() },
-    requestBody: AgreementVersionTermsSchema,
+    requestBody: AgreementVersionPublishRequestSchema,
     responseSchema: AgreementVersionPublicationResponseSchema,
     handler: async (ctx, params, body) => {
         ctx.header('Cache-Control', 'private, no-store');
         const actor = getActorFromContext(ctx);
         const agreementId = params.id as string;
+        const { replacingVersionId, ...terms } = AgreementVersionPublishRequestSchema.parse(body);
         const { httpStatus: _httpStatus, ...result } = await publishAgreementVersion(
-            {
-                actor,
-                agreementId,
-                terms: AgreementVersionTermsSchema.parse(body)
-            },
+            { actor, agreementId, terms, replacingVersionId },
             buildSelfCancellationPorts()
         ).catch(mapAgreementQueryError);
         auditLog({
