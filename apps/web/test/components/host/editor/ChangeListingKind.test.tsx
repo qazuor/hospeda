@@ -396,7 +396,7 @@ describe('ChangeListingKind: refusals', () => {
 
     it.each([
         ['FAMILY_NOT_AVAILABLE', 422, 'no puede publicar complejos ni hoteles'],
-        ['TYPE_NOT_ALLOWED_FOR_FAMILY', 422, 'Ese tipo no corresponde'],
+        ['TYPE_NOT_ALLOWED_FOR_FAMILY', 422, 'Esa clase no corresponde'],
         ['CALENDAR_ALREADY_CONNECTED', 409, 'ficha «Los Talas»'],
         ['VALIDATION_ERROR', 400, 'no entra en una unidad'],
         ['ALREADY_EXISTS', 409, 'La ficha cambió mientras tanto'],
