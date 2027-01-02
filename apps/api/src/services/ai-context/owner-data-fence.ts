@@ -80,6 +80,9 @@ const TRUNCATION_SUFFIX = '…';
  * delimiters are fixed strings, not patterns, so a regex buys nothing here and
  * introduces a metacharacter surface that did not exist.
  *
+ * It repeats until nothing changes (HOS-55): one pass over a marker written inside
+ * another one removes the inner copy and leaves the outer one whole.
+ *
  * EVERY owner-authored value interpolated into any context block must go through
  * this function. Each vertical's `ownerAuthoredValuesAreFenced` guard asserts the
  * invariant it protects (markers strictly alternate S,E,S,E…), so a new owner
@@ -93,7 +96,17 @@ export function sanitizeOwnerDelimiters(text: string | undefined | null): string
     if (text == null) {
         return '';
     }
-    return text.split(OWNER_DATA_DELIMITER_START).join('').split(OWNER_DATA_DELIMITER_END).join('');
+    let clean = text;
+    let previous: string;
+    do {
+        previous = clean;
+        clean = clean
+            .split(OWNER_DATA_DELIMITER_START)
+            .join('')
+            .split(OWNER_DATA_DELIMITER_END)
+            .join('');
+    } while (clean !== previous);
+    return clean;
 }
 
 /**

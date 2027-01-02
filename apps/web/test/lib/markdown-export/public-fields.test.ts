@@ -310,7 +310,14 @@ const AI_CONTEXT: Readonly<
             features: 'safeLoadFeatures',
             faqs: 'safeLoadFaqs',
             averageRating: 'accommodation.averageRating',
-            reviewsCount: 'accommodation.reviewsCount'
+            reviewsCount: 'accommodation.reviewsCount',
+            // HOS-55: a complex or hotel. The fields of a group or area are checked below.
+            family: 'accommodation.family',
+            unitNoun: 'units.unitNoun',
+            // The chat counts the units of each group; their sum is this field.
+            unitCount: 'units.unitGroups',
+            unitGroups: 'units.unitGroups',
+            commonAreas: 'units.commonAreas'
         }
     },
     venue: {
@@ -358,14 +365,40 @@ const AI_CONTEXT: Readonly<
  * - `slug`: the URL itself, not content.
  * - `destination`: a reference to another PUBLIC entity (its name and its own
  *   public URL), shown on every card of the site.
- * - `family` and the unit fields (HOS-55, AC-8.13): the page of a complex or
- *   hotel shows them and the spec asks the twin for them; the chat does not
- *   read them yet (docs/05 section 5). Move them to the evidence when it does.
  */
 const AI_EXEMPT: Readonly<Record<keyof typeof AI_CONTEXT, readonly string[]>> = {
-    accommodation: ['slug', 'family', 'unitNoun', 'unitCount', 'unitGroups', 'commonAreas'],
+    accommodation: ['slug'],
     venue: ['slug', 'destination'],
     experience: ['slug', 'destination']
+};
+
+/**
+ * What the units context builder reads of each group and common area (HOS-55), by the path of the
+ * Markdown field. Every `unitGroups.*` and `commonAreas.*` path needs an entry.
+ */
+const UNIT_EVIDENCE: Readonly<Record<string, string>> = {
+    'unitGroups.name': 'text: group.name',
+    'unitGroups.nameI18n': 'i18n: group.nameI18n',
+    'unitGroups.description': 'text: source.description',
+    'unitGroups.descriptionI18n': 'i18n: source.descriptionI18n',
+    'unitGroups.saleMode': "saleMode === 'BED'",
+    'unitGroups.price': 'amount: price',
+    'unitGroups.currency': 'formatContextPrice({ amount: price, currency',
+    'unitGroups.capacity': 'count: capacity',
+    'unitGroups.bedrooms': 'bedrooms === 0',
+    'unitGroups.bathrooms': 'count: bathrooms',
+    'unitGroups.bathroomKind': "bathroomKind === 'SHARED'",
+    'unitGroups.beds.kind': 'const { kind, count } of beds',
+    'unitGroups.beds.count': 'beds: group.beds',
+    'unitGroups.areaM2': 'Superficie: ',
+    'unitGroups.operativeCount': 'count: operativeCount',
+    'unitGroups.amenities.slug': 'group.amenities',
+    'commonAreas.name': 'text: area.name',
+    'commonAreas.nameI18n': 'i18n: area.nameI18n',
+    'commonAreas.description': 'source: area',
+    'commonAreas.descriptionI18n': 'source: area',
+    'commonAreas.schedule': 'area.schedule',
+    'commonAreas.isPaidExtra': 'area.isPaidExtra'
 };
 
 /** `nameI18n` → `name`, `richDescription(I18n)` → `description`. */
@@ -393,4 +426,23 @@ describe('alignment with the AI chat context (HOS-888)', () => {
             }
         });
     }
+
+    it('accommodation: every unit and common area field is read by the units context', () => {
+        const source = readFileSync(
+            resolve(
+                __dirname,
+                '../../../../api/src/services/ai-context/accommodation-units-context.ts'
+            ),
+            'utf8'
+        );
+        const unitPaths = paths(MARKDOWN_PUBLIC_FIELDS.accommodation).filter((path) =>
+            /^(unitGroups|commonAreas)\./.test(path)
+        );
+
+        expect(unitPaths.length).toBeGreaterThan(0);
+        expect(unitPaths.sort()).toEqual(Object.keys(UNIT_EVIDENCE).sort());
+        for (const [path, token] of Object.entries(UNIT_EVIDENCE)) {
+            expect(source, `the units context no longer reads ${path}`).toContain(token);
+        }
+    });
 });

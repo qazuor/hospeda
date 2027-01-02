@@ -199,3 +199,27 @@ export function formatContextMoney({
         })
     };
 }
+
+/**
+ * Formats a price for the context block, always with its currency code.
+ *
+ * The `en` formatter already prints the code ("ARS 85,000"); `es` prints a bare "$", so the code is
+ * appended only when the amount lacks it.
+ *
+ * @param input.amount - The amount in currency units (pesos, NOT centavos).
+ * @param input.currency - ISO currency code.
+ * @param input.locale - Page locale.
+ * @returns `{ text }`, e.g. `$ 85.000 ARS`.
+ */
+export function formatContextPrice({
+    amount,
+    currency,
+    locale
+}: {
+    readonly amount: number;
+    readonly currency: string;
+    readonly locale: Locale;
+}): { readonly text: string } {
+    const { text } = formatContextMoney({ amount, locale, currency });
+    return { text: text.includes(currency) ? text : `${text} ${currency}` };
+}

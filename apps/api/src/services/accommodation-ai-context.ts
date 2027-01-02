@@ -1,12 +1,22 @@
 import type { Locale } from '@repo/i18n';
-import { ServiceErrorCode } from '@repo/schemas';
+import {
+    type AccommodationFamily,
+    type AccommodationPublicUnitFields,
+    ServiceErrorCode,
+    type UnitNoun
+} from '@repo/schemas';
 import { AccommodationService, type Actor, ServiceError } from '@repo/service-core';
+import {
+    buildUnitsContextBlock,
+    buildUnitsUnavailableBlock
+} from './ai-context/accommodation-units-context.js';
 import {
     CONTEXT_IADATA_MAX,
     safeLoadAmenities,
     safeLoadFaqs,
     safeLoadFeatures,
-    safeLoadIaData
+    safeLoadIaData,
+    safeLoadUnitFields
 } from './ai-context/listing-accommodation-data-context.js';
 import {
     groupIaDataByCategory,
@@ -17,7 +27,8 @@ import {
     accommodationTypeLabel,
     amenityLabel,
     featureLabel,
-    formatContextMoney
+    formatContextPrice,
+    translateCatalogKey
 } from './ai-context/listing-labels.js';
 import { buildListingPetsLines } from './ai-context/listing-pets-context.js';
 import {
@@ -132,6 +143,10 @@ export interface AccommodationWithRelations {
     /** House rules (HOS-2060): pets, smoking, payment, check-in/out, stay length. */
     policies?: ListingPoliciesContextInput | null;
     price?: { price?: number; currency?: string } | null;
+    /** `SINGLE` (the default) is a common listing; a complex or hotel has units (HOS-55). */
+    family?: AccommodationFamily;
+    /** The owner's word for the units of a complex or hotel. */
+    unitNoun?: UnitNoun | null;
     faqs?: Array<{ question: string; answer: string }>;
 }
 
@@ -200,6 +215,10 @@ export interface AssembleAccommodationContextOutput {
  * @param iaData       - The accommodation's IA data entries (owner-authored content for AI).
  * @param locale       - Page locale for the closed-value labels (type, amenities,
  *                       features, money). Defaults to `es` (HOS-2095).
+ * @param units        - The public units of a complex or hotel (HOS-55). Without them the block
+ *                       says the detail is not available, and never gives the price and capacity
+ *                       of the listing row, which are false for the whole place. A common listing
+ *                       ignores them.
  * @returns The Markdown block to be prepended to the system message.
  */
 export function buildMarkdownContext(
@@ -208,7 +227,8 @@ export function buildMarkdownContext(
     amenities: ReadonlyArray<NameOnlyEntity>,
     features: ReadonlyArray<NameOnlyEntity>,
     iaData: ReadonlyArray<IaDataEntry> = [],
-    locale: Locale = 'es'
+    locale: Locale = 'es',
+    units: AccommodationPublicUnitFields | null = null
 ): string {
     const destinationName = accommodation.destination?.name ?? 'Unknown';
     // Sanitize BEFORE truncating: with the markers already gone, the cut cannot
@@ -228,6 +248,24 @@ export function buildMarkdownContext(
     const cappedFeatures = prioritizeCatalogEntries(features).slice(0, CONTEXT_FEATURE_MAX);
     const cappedIaData = iaData.slice(0, CONTEXT_IADATA_MAX);
 
+    const family = accommodation.family ?? 'SINGLE';
+    const unitsBlock =
+        family === 'SINGLE'
+            ? null
+            : units
+              ? buildUnitsContextBlock({
+                    groups: units.unitGroups,
+                    commonAreas: units.commonAreas,
+                    unitNoun: units.unitNoun,
+                    locale
+                }).block
+              : buildUnitsUnavailableBlock().block;
+    // A complex is saved with the class of its units ("cabin"): say what the page says.
+    const typeLabel =
+        (family === 'COMPLEX'
+            ? translateCatalogKey({ key: 'accommodations.units.listing.complex', locale }).label
+            : null) ?? accommodationTypeLabel({ type: accommodation.type, locale }).label;
+
     // The directive is line 1 so it precedes every fence below it. `type` and
     // `destino` stay unfenced on purpose: the first is a closed enum (rendered as
     // its localized label since HOS-2095), the second a catalog row — neither is
@@ -236,14 +274,17 @@ export function buildMarkdownContext(
         OWNER_DATA_DIRECTIVE,
         '',
         `## Accommodation: ${fenceOwnerValue(truncateAtWord(accommodation.name, CONTEXT_SHORT_TEXT_MAX_CHARS))}`,
-        `**Type**: ${accommodationTypeLabel({ type: accommodation.type, locale }).label}`,
+        `**Type**: ${typeLabel}`,
         `**Destino**: ${destinationName}${LOCATION_SUFFIX}`,
         `**Summary**: ${fenceOwnerValue(truncatedSummary)}`
     ];
 
+    // --- Units of a complex or hotel (HOS-55): instead of the single capacity and price ---
+    if (unitsBlock) lines.push('', unitsBlock);
+
     // --- Capacity & Space ---
     const ei = accommodation.extraInfo;
-    if (ei) {
+    if (ei && !unitsBlock) {
         lines.push('', '### Capacidad');
         if (ei.capacity != null) lines.push(`**Capacidad**: ${ei.capacity} huéspedes`);
         if (ei.bedrooms != null) lines.push(`**Dormitorios**: ${ei.bedrooms}`);
@@ -262,32 +303,35 @@ export function buildMarkdownContext(
     // rendered. FAQs are scanned pre-render (buildFencedFaqLines only
     // sanitizes and word-cuts each string, then may budget later ones out), so
     // the scan can only OVER-detect — it never hides a rendered pet word.
-    lines.push(
-        ...buildListingPetsLines({
+    // The groups are scanned uncut, and units that could not be read inform nothing (HOS-55).
+    const unitGroups = family === 'SINGLE' ? [] : units?.unitGroups;
+    const petsLines =
+        unitGroups &&
+        buildListingPetsLines({
             policies: accommodation.policies,
-            amenitySlugs: cappedAmenities.map((amenity) => amenity.name),
+            amenitySlugs: [
+                ...cappedAmenities.map((amenity) => amenity.name),
+                ...unitGroups.flatMap((group) => group.amenities.map(({ slug }) => slug))
+            ],
             featureSlugs: cappedFeatures.map((feature) => feature.name),
             texts: [
                 truncatedSummary,
                 truncatedDescription,
+                ...(unitsBlock ? [unitsBlock] : []),
                 ...cappedIaData.flatMap((entry) => renderIaDataTexts(entry)),
                 ...cappedFaqs.map((faq) => `${faq.question} ${faq.answer}`)
             ]
-        }).lines
-    );
+        }).lines;
+    lines.push(...(petsLines ?? []));
 
     // --- Pricing ---
-    if (accommodation.price?.price != null) {
-        const currency = accommodation.price.currency ?? 'ARS';
-        const amount = formatContextMoney({
+    if (accommodation.price?.price != null && !unitsBlock) {
+        const { text } = formatContextPrice({
             amount: accommodation.price.price,
-            locale,
-            currency
-        }).text;
-        // The `en` formatter already prints the code ("ARS 85,000"); `es` prints a
-        // bare "$", so the code is appended only when the amount lacks it.
-        const priced = amount.includes(currency) ? amount : `${amount} ${currency}`;
-        lines.push('', '### Precio', `**Precio base**: ${priced}/noche`);
+            currency: accommodation.price.currency ?? 'ARS',
+            locale
+        });
+        lines.push('', '### Precio', `**Precio base**: ${text}/noche`);
     }
 
     // --- Ratings ---
@@ -418,14 +462,16 @@ export async function assembleAccommodationContext(
     // 2. Load FAQs via the dedicated method (graceful — non-fatal on error).
     const faqs = await safeLoadFaqs(accommodationService, actor, accommodationId);
 
-    // 3. Load amenities + features + iaData via direct Drizzle queries
+    // 3. Load the units (only a complex or hotel has them) and, via direct Drizzle
+    //    queries, amenities + features + iaData
     //    (graceful — non-fatal on error, empty array on failure).
     //    The locale is forwarded so the I18nText `name` field is resolved to
     //    a single string in the user's language (fallback: 'es').
-    const [amenitiesList, featuresList, iaDataList] = await Promise.all([
+    const [amenitiesList, featuresList, iaDataList, units] = await Promise.all([
         safeLoadAmenities(accommodationId, locale),
         safeLoadFeatures(accommodationId, locale),
-        safeLoadIaData(accommodationId)
+        safeLoadIaData(accommodationId),
+        safeLoadUnitFields({ accommodation })
     ]);
 
     // 4. Assemble.
@@ -435,7 +481,8 @@ export async function assembleAccommodationContext(
         amenitiesList,
         featuresList,
         iaDataList,
-        locale
+        locale,
+        units
     );
     const systemMessage = buildChatSystemMessage(contextBlock, resolvedPrompt, locale);
 
