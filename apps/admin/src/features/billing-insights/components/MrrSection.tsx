@@ -22,6 +22,10 @@ function MrrBreakdown({ data }: { readonly data: MrrSummary }) {
                         <td>{t('admin-billing.insights.business.addon')}</td>
                         <td>{money(data.byKind.addon.mrrMinor)}</td>
                     </tr>
+                    <tr>
+                        <td>{t('admin-billing.insights.agreement')}</td>
+                        <td>{money(data.byKind.agreement.mrrMinor)}</td>
+                    </tr>
                 </ReadTable>
                 <ReadTable columns={[t('admin-billing.insights.columns.vertical'), value]}>
                     {data.byVertical.map((row) => (

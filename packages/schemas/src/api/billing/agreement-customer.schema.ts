@@ -210,8 +210,17 @@ export const AgreementContinuationPreviewSchema = z.strictObject({
         items: AgreementItemsSchema
     }),
     billingConsequences: z.array(AgreementContinuationConsequenceSchema),
-    /** No public quote exists yet (A8.26): no price claim can be made. */
-    comparison: z.null()
+    /**
+     * How much more the equivalent public plans cost per cycle (AC-19.6). null unless the
+     * public quote is complete and strictly greater than the offer: no claim otherwise.
+     */
+    comparison: z
+        .strictObject({
+            differenceMinor: z.number().int().positive(),
+            currency: z.literal('ARS'),
+            cycle: z.enum(['monthly', 'annual'])
+        })
+        .nullable()
 });
 
 const AgreementLinkSummarySchema = z.strictObject({

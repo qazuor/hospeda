@@ -252,7 +252,6 @@
         "apps/admin/src/features/users/components/__tests__/InternalAccountCard.test.tsx",
         "apps/admin/src/features/users/components/__tests__/UserAccommodationsCard.test.tsx",
         "apps/admin/src/features/users/components/__tests__/UserListCells.test.tsx",
-        "apps/admin/src/features/users/components/__tests__/UserPublicationsCard.test.tsx",
         "apps/admin/src/features/users/components/__tests__/UserTrialSummaryCard.test.tsx",
         "apps/admin/src/features/users/components/roles/__tests__/SuperAdminRoleDialog.test.tsx",
         "apps/admin/src/features/users/components/roles/__tests__/UserRolesCard.test.tsx",

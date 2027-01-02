@@ -15,6 +15,7 @@ import { BILLING_CYCLE_MONTHS, type BillingCycle, BillingCycleSchema } from '@re
 import { type LivePromo, readLivePromosBatch } from '../promo/live-promos.js';
 import { composePromoAmount } from '../promo/promo-composition.js';
 import { createCutExpectedAmountPolicy } from '../reconciliation/sweep/comparisons/expected-amount.js';
+import { type AgreementRowFacts, readAgreementRowFacts } from './price-agreements.js';
 
 /** The subscription columns pricing reads. Class and method stay open strings on purpose. */
 export type MoneySubscription = Pick<
@@ -29,7 +30,9 @@ export type UnpricedReason = 'NO_ANCHOR' | 'NO_ADDON_INSTANCE' | 'UNKNOWN_KIND' 
 export type SubscriptionPrice =
     | {
           readonly kind: 'PRICED';
-          readonly source: 'PLAN' | 'ADDON';
+          readonly source: 'PLAN' | 'ADDON' | 'AGREEMENT';
+          /** Set when the amount is an agreement's, which its payer carries. */
+          readonly agreementId?: string;
           /** The next charge, with every live promo that still applies to it. */
           readonly amountMinor: number;
           /** The same charge without any promo. */
@@ -41,7 +44,13 @@ export type SubscriptionPrice =
           /** The charge once the promos with a limited number of charges run out. */
           readonly amountWithoutTemporaryPromosMinor: number;
       }
-    | { readonly kind: 'UNPRICED'; readonly reason: UnpricedReason };
+    /** An agreement child: its payer is charged for it, so it adds nothing and is not unknown. */
+    | { readonly kind: 'INCLUDED'; readonly agreementId: string }
+    | {
+          readonly kind: 'UNPRICED';
+          readonly reason: UnpricedReason;
+          readonly agreementId?: string;
+      };
 
 /** Payment methods whose charges this code knows how to price. */
 const PRICED_PAYMENT_METHODS: ReadonlySet<string | null> = new Set(['CARD', 'MANUAL']);
@@ -49,7 +58,7 @@ const PRICED_PAYMENT_METHODS: ReadonlySet<string | null> = new Set(['CARD', 'MAN
 const unpriced = (reason: UnpricedReason): SubscriptionPrice => ({ kind: 'UNPRICED', reason });
 
 function priced(input: {
-    readonly source: 'PLAN' | 'ADDON';
+    readonly source: 'PLAN' | 'ADDON' | 'AGREEMENT';
     readonly listAmountMinor: number;
     readonly currency: string;
     readonly cycle: string | null;
@@ -58,7 +67,7 @@ function priced(input: {
     const { source, listAmountMinor, promos } = input;
     if (input.currency !== 'ARS') return unpriced('CURRENCY');
     const cycle = BillingCycleSchema.safeParse(input.cycle);
-    if (!cycle.success) return unpriced(source === 'PLAN' ? 'NO_ANCHOR' : 'NO_ADDON_INSTANCE');
+    if (!cycle.success) return unpriced(source === 'ADDON' ? 'NO_ADDON_INSTANCE' : 'NO_ANCHOR');
     return {
         kind: 'PRICED',
         source,
@@ -73,6 +82,25 @@ function priced(input: {
             promos: promos.filter((promo) => promo.remainingCharges === null)
         }).amountMinor
     };
+}
+
+/** The price of an agreement row: the payer's amount, or nothing of its own for a child. */
+function agreementPrice(input: {
+    readonly payer: boolean;
+    readonly facts: AgreementRowFacts;
+}): SubscriptionPrice {
+    const { agreementId, terms } = input.facts;
+    // A child has no price of its own: unreadable terms count once, on the payer.
+    if (!input.payer) return { kind: 'INCLUDED', agreementId };
+    if (!terms) return { kind: 'UNPRICED', reason: 'NO_ANCHOR', agreementId };
+    const price = priced({
+        source: 'AGREEMENT',
+        listAmountMinor: terms.amountMinor,
+        currency: terms.currency,
+        cycle: terms.cycle,
+        promos: []
+    });
+    return { ...price, agreementId };
 }
 
 /** Reads the recurring product behind each complement subscription. */
@@ -124,9 +152,11 @@ async function readMovingSubscriptionIds(input: {
  * promos, which is all that policy does for it; the few others go through the policy itself.
  * The provider's minimum amount is not applied, because the policy does not apply it either.
  *
- * Classes and payment methods are an allow list: anything else, such as an agreement, comes back
- * `UNPRICED` instead of adding a wrong amount. Every total built on this must report how many
- * rows were left out.
+ * An agreement payer is priced from its version in force; a child of an agreement comes back
+ * `INCLUDED`, which every total must neither add up nor count as unknown.
+ *
+ * Classes and payment methods are an allow list: anything else comes back `UNPRICED` instead of
+ * adding a wrong amount. Every total built on this must report how many rows were left out.
  *
  * @param input - The subscriptions to price and an optional transaction.
  * @returns One entry per subscription id, always.
@@ -141,9 +171,16 @@ export async function priceSubscriptions(input: {
         MoneySubscription & { readonly billingOptionId: string; readonly planVersionId: string }
     > = [];
     const complementIds: string[] = [];
+    const agreementRows: Array<{ readonly id: string; readonly payer: boolean }> = [];
     for (const row of rows) {
         const { billingOptionId, planVersionId } = row;
-        if (!PRICED_PAYMENT_METHODS.has(row.paymentMethod)) {
+        if (row.class === 'PRINCIPAL' && row.paymentMethod === 'AGREEMENT') {
+            prices.set(row.id, unpriced('UNKNOWN_KIND'));
+            agreementRows.push({ id: row.id, payer: false });
+        } else if (row.class === 'ACUERDO' && PRICED_PAYMENT_METHODS.has(row.paymentMethod)) {
+            prices.set(row.id, unpriced('UNKNOWN_KIND'));
+            agreementRows.push({ id: row.id, payer: true });
+        } else if (!PRICED_PAYMENT_METHODS.has(row.paymentMethod)) {
             prices.set(row.id, unpriced('UNKNOWN_KIND'));
         } else if (row.class === 'COMPLEMENTO') {
             prices.set(row.id, unpriced('NO_ADDON_INSTANCE'));
@@ -156,9 +193,18 @@ export async function priceSubscriptions(input: {
             prices.set(row.id, unpriced('UNKNOWN_KIND'));
         }
     }
-    if (principals.length === 0 && complementIds.length === 0) return prices;
+    if (principals.length === 0 && complementIds.length === 0 && agreementRows.length === 0)
+        return prices;
 
     const db = executor ?? getDb();
+    const facts = await readAgreementRowFacts({
+        subscriptionIds: agreementRows.map(({ id }) => id),
+        db
+    });
+    for (const { id, payer } of agreementRows) {
+        const own = facts.get(id);
+        if (own) prices.set(id, agreementPrice({ payer, facts: own }));
+    }
     for (const addon of await readAddonPrices({ subscriptionIds: complementIds, db })) {
         if (!addon.subscriptionId) continue;
         prices.set(

@@ -17,6 +17,7 @@ import { getLocalMonthWindow, type LocalMonthWindow } from '@repo/utils';
 import { exists } from 'drizzle-orm';
 import type { Actor } from '../../../types/index.js';
 import { assertAdminSubscriptionReadPermitted } from '../subscription/admin-subscription-read-authorization.js';
+import { trialPaidPeriodCondition } from './trial-paid-period.js';
 
 /** How many months {@link readTrialConversion} answers, the current one included. */
 export const TRIAL_CONVERSION_MONTHS = 6;
@@ -55,9 +56,10 @@ function lastMonths(now: Date): readonly LocalMonthWindow[] {
 }
 
 /**
- * HOS-3725 (M7): of the trials that ended each month, how many led to a payment: a paid period of
- * a principal of that customer in that vertical, credited since the trial started. Only money
- * leaves a `covered_period`, so a courtesy, a loose transfer or a held charge do not convert.
+ * HOS-3725 (M7): of the trials that ended each month, how many led to a payment, as
+ * {@link trialPaidPeriodCondition} reads it: the customer's principal or the agreement that pays
+ * it. Only money leaves a `covered_period`, so a courtesy, a loose transfer or a held charge do
+ * not convert.
  * `TRIAL_CONVERTED` is not used, because a courtesy sets it too.
  *
  * Whoever pays later improves a month already closed: that is on purpose. A trial with no clock
@@ -82,14 +84,7 @@ export async function readTrialConversion(
             .select({ one: sql`1` })
             .from(coveredPeriods)
             .innerJoin(subscriptions, eq(subscriptions.id, coveredPeriods.subscriptionId))
-            .where(
-                and(
-                    eq(subscriptions.class, 'PRINCIPAL'),
-                    eq(subscriptions.userId, trials.userId),
-                    eq(subscriptions.vertical, trials.vertical),
-                    gte(coveredPeriods.creditedAt, trials.startedAt)
-                )
-            )
+            .where(trialPaidPeriodCondition({ db }))
     );
     const ended = await db
         .select({

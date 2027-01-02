@@ -15,7 +15,11 @@ vi.mock('@/components/layout/SidebarPageLayout', () => ({
 const total = { mrrMinor: 4_000_000, subscriptions: 4 };
 const fixture = InsightsMrrSchema.parse({
     total: { ...total, annualRunRateMinor: 48_000_000 },
-    byKind: { principal: total, addon: { mrrMinor: 0, subscriptions: 0 } },
+    byKind: {
+        principal: total,
+        addon: { mrrMinor: 0, subscriptions: 0 },
+        agreement: { mrrMinor: 0, subscriptions: 0 }
+    },
     byVertical: [{ ...total, vertical: 'accommodation' }],
     byPlan: [
         {

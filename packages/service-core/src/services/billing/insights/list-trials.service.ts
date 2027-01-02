@@ -9,7 +9,6 @@ import {
     eq,
     getDb,
     gt,
-    gte,
     isNotNull,
     lt,
     lte,
@@ -27,6 +26,7 @@ import { z } from 'zod';
 import type { Actor } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
 import { assertAdminSubscriptionReadPermitted } from '../subscription/admin-subscription-read-authorization.js';
+import { trialPaidPeriodCondition } from './trial-paid-period.js';
 
 /** What a trial is, measured against the clock and not against the cron that closes it. */
 export const LISTED_TRIAL_STATES = ['ACTIVE', 'EXPIRED', 'CONVERTED'] as const;
@@ -67,7 +67,7 @@ export interface ListedTrial {
     readonly endsAt: Date;
     /** Argentine calendar days until it ends: 0 when it ends today. Null once it ended. */
     readonly daysLeft: number | null;
-    /** The first paid period of the customer in that vertical since the trial started. */
+    /** The first paid period of that vertical since the trial started, own or by agreement. */
     readonly paidAt: Date | null;
 }
 
@@ -157,14 +157,7 @@ export async function listTrials(
         .select({ at: sql`min(${coveredPeriods.creditedAt})` })
         .from(coveredPeriods)
         .innerJoin(subscriptions, eq(subscriptions.id, coveredPeriods.subscriptionId))
-        .where(
-            and(
-                eq(subscriptions.class, 'PRINCIPAL'),
-                eq(subscriptions.userId, trials.userId),
-                eq(subscriptions.vertical, trials.vertical),
-                gte(coveredPeriods.creditedAt, trials.startedAt)
-            )
-        );
+        .where(trialPaidPeriodCondition({ db }));
     const rows = await db
         .select({
             id: trials.id,

@@ -19,6 +19,7 @@ import {
     findAgreementBlockers,
     isAccountUnclaimed,
     isAccountUsable,
+    readAgreementPublicationBlock,
     readCustomerOpenAgreements,
     ServiceError
 } from '@repo/service-core';
@@ -69,6 +70,11 @@ export async function readAgreementCustomerEligibility(input: {
         hasPartnerProfile: Boolean(partner),
         warnings,
         blocking,
+        publicationBlock: await readAgreementPublicationBlock({
+            tx: db,
+            userId: input.userId,
+            now: getClock().clock.now()
+        }),
         currentAgreement: current
             ? {
                   agreementId: current.agreementId,

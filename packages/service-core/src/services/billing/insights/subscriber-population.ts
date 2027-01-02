@@ -63,6 +63,8 @@ export interface Subscriber {
     readonly internal: boolean;
     /** Null when the situation comes from a grant, a trial or add-ons alone. */
     readonly title: SubscriberTitle | null;
+    /** The agreement that pays this title, or that this payer pays; null otherwise. */
+    readonly agreementId: string | null;
     /** Every charge running in the vertical, plans and add-ons, with or without a known price. */
     readonly charging: readonly SubscriberCharge[];
     /** What the charges with a known price add up to in a year, in centavos. */
@@ -96,6 +98,15 @@ interface Claim {
 const isCharging = (row: MoneySubscriptionRow): boolean =>
     row.status === 'ACTIVE' || row.status === 'GRACE_PERIOD';
 const isAddon = (row: MoneySubscriptionRow): boolean => row.class === 'COMPLEMENTO';
+const isAgreementChild = (row: MoneySubscriptionRow): boolean => row.paymentMethod === 'AGREEMENT';
+/** The statuses in which a child is covered by its agreement; a closed child is no loss. */
+const LIVE_CHILD_STATUSES: ReadonlySet<string> = new Set([
+    'ACTIVE',
+    'GRACE_PERIOD',
+    'SUSPENDED',
+    'PAUSED',
+    'CANCEL_SCHEDULED'
+]);
 const effectiveNextCharge = (row: MoneySubscriptionRow): Date | null =>
     isCharging(row) ? row.nextChargeAt : null;
 const rankOf = (situation: SubscriberSituation): number => SUBSCRIBER_SITUATIONS.indexOf(situation);
@@ -110,6 +121,11 @@ function situationOf(input: {
 }): SubscriberSituation | null {
     const { row, price, inCourtesy } = input;
     if (isAddon(row)) return isCharging(row) ? 'ADDON_ONLY' : null;
+    // Only the payer counts arrears, cancellations and signups of an agreement (D54).
+    if (isAgreementChild(row)) {
+        if (!LIVE_CHILD_STATUSES.has(row.status)) return null;
+        return isCharging(row) && price?.kind !== 'INCLUDED' ? 'PRICE_UNKNOWN' : 'VIA_AGREEMENT';
+    }
     if (isCharging(row)) {
         if (price?.kind !== 'PRICED') return 'PRICE_UNKNOWN';
         return row.status === 'ACTIVE' ? 'PAYING' : 'GRACE';
@@ -264,7 +280,12 @@ export async function readSubscriberPopulation(
             { rows: population.length },
             'The subscriber population is resolved in memory and is getting large'
         );
-    const prices = await priceSubscriptions({ rows: population.filter(isCharging), executor: db });
+    const prices = await priceSubscriptions({
+        rows: population.filter(
+            (row) => isCharging(row) || isAgreementChild(row) || row.class === 'ACUERDO'
+        ),
+        executor: db
+    });
     const courtesyPauses = await readCourtesyPauses(db);
 
     const claims: Claim[] = [
@@ -278,9 +299,9 @@ export async function readSubscriberPopulation(
         const price = prices.get(id);
         const situation = situationOf({ row, price, inCourtesy: courtesyPauses.has(id) });
         if (situation) claims.push({ userId, vertical, internal, situation, row });
-        else if (!isAddon(row))
+        else if (!isAddon(row) && !isAgreementChild(row))
             unfinishedSignups.push({ subscriptionId: id, userId, vertical, status, internal });
-        if (isCharging(row)) {
+        if (isCharging(row) && price?.kind !== 'INCLUDED') {
             const key = keyOf({ userId, vertical });
             charges.set(key, [...(charges.get(key) ?? []), chargeOf(row, price)]);
         }
@@ -306,6 +327,7 @@ export async function readSubscriberPopulation(
             vertical,
             situation,
             internal,
+            agreementId: (row && prices.get(row.id)?.agreementId) ?? null,
             title:
                 row && !isAddon(row)
                     ? {

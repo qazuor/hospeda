@@ -1359,6 +1359,12 @@
             "forgone": "These plans, complements and extras from your proposal are not included when continuing without an agreement:",
             "closing": "We are closing the payment attempt. Once it is done you can continue from My account.",
             "continued": "You can now continue without the agreement from My account.",
+            "higherPrice": "With the compared public plans, you would pay {{amount}} more per {{cycle}}.",
+            "perCycle": {
+                "monthly": "month",
+                "annual": "year"
+            },
+            "continuedPublish": "You are continuing without an agreement. Press publish again whenever you want.",
             "contact": "Contact Hospeda to continue with the proposal.",
             "back": "Back to the proposal",
             "error": "We could not complete the action. Please try again.",

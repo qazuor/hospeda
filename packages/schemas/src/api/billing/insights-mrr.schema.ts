@@ -7,7 +7,7 @@ const vertical = z.string().nullable();
 /** Current monthly recurring revenue with its principal, add-on, vertical and plan breakdowns. */
 export const InsightsMrrSchema = z.object({
     total: group.extend({ annualRunRateMinor: count }),
-    byKind: z.object({ principal: group, addon: group }),
+    byKind: z.object({ principal: group, addon: group, agreement: group }),
     byVertical: z.array(group.extend({ vertical })),
     byPlan: z.array(group.extend({ vertical, planId: z.string().uuid(), planName: z.string() })),
     customers: count,

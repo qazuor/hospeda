@@ -38,6 +38,7 @@ const row: SubscriberRow = {
     vertical: 'accommodation',
     situation: 'PAYING',
     subscriptionId: null,
+    agreementId: null,
     planId: null,
     plan: 'Plan Uno',
     price: { amountMinor: 800000, currency: 'ARS', cycle: 'monthly' },

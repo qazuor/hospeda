@@ -1,16 +1,30 @@
+/**
+ * HOS-4560 (AC-19.4/19.9): the user file shows the team why the customer cannot publish, as the
+ * server decides it, and offers no way to answer the proposal or publish for the customer.
+ */
 import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Event } from '@/features/events/schemas/events.schemas';
 import type { Post } from '@/features/posts/schemas/posts.schemas';
+import { UserPublicationsCard } from '@/features/users/components/UserPublicationsCard';
 import { fetchApi } from '@/lib/api/client';
-import { UserPublicationsCard } from '../UserPublicationsCard';
+import { ApiError } from '@/lib/errors';
 
 vi.mock('@/lib/api/client', () => ({ fetchApi: vi.fn() }));
 
-const mockedFetchApi = vi.mocked(fetchApi);
+const userId = 'be7aa24c-8e7b-4c08-93c9-748b552bd002';
+const eligibility = {
+    accountLocale: 'es',
+    claimed: true,
+    hasPartnerProfile: false,
+    warnings: [],
+    blocking: [],
+    currentAgreement: null
+};
+const emptyList = { data: { success: true, data: { items: [], pagination: { total: 0 } } } };
 
 function createWrapper() {
     const queryClient = new QueryClient({
@@ -50,13 +64,102 @@ function createEvent(overrides: Partial<Event> = {}): Event {
     } as unknown as Event;
 }
 
-afterEach(() => {
-    vi.clearAllMocks();
+function serve(read: () => Promise<unknown>) {
+    vi.mocked(fetchApi).mockImplementation((({ path }: { path: string }) =>
+        path.includes('/eligibility') ? read() : Promise.resolve(emptyList)) as never);
+}
+
+const answer = (publicationBlock: string | null) =>
+    serve(async () => ({ data: { ...eligibility, publicationBlock }, status: 200 }));
+
+function mount(permissions: readonly PermissionEnum[]) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+        <QueryClientProvider client={client}>
+            <UserPublicationsCard
+                userId={userId}
+                permissions={permissions}
+            />
+        </QueryClientProvider>
+    );
+}
+
+const staff = [PermissionEnum.BILLING_MANAGE_AGREEMENTS];
+
+beforeEach(() => {
+    vi.mocked(fetchApi).mockReset();
+});
+
+describe('the publication block in the user file', () => {
+    it.each([
+        ['AGREEMENT_RESPONSE_REQUIRED', 'admin-billing.agreements.publicationNotice.required'],
+        ['AGREEMENT_RESPONSE_CLOSING', 'admin-billing.agreements.publicationNotice.closing']
+    ] as const)('explains %s, with nothing to press', async (reason, text) => {
+        answer(reason);
+        mount(staff);
+
+        expect(await screen.findByRole('status')).toHaveTextContent(text);
+        expect(screen.queryAllByRole('button')).toEqual([]);
+        expect(screen.queryAllByRole('link')).toEqual([]);
+        expect(vi.mocked(fetchApi).mock.calls[0]?.[0].path).toBe(
+            `/api/v1/admin/billing/agreements/customers/${userId}/eligibility`
+        );
+    });
+
+    it('shows it next to the publications of someone who can also see them', async () => {
+        answer('AGREEMENT_RESPONSE_REQUIRED');
+        mount([...staff, PermissionEnum.POST_VIEW_ALL]);
+
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'admin-billing.agreements.publicationNotice.required'
+        );
+        expect(screen.queryByRole('button', { name: /publicar/i })).toBeNull();
+    });
+
+    it('says nothing when the server reports no block', async () => {
+        answer(null);
+        mount(staff);
+
+        await waitFor(() => expect(fetchApi).toHaveBeenCalled());
+        await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('does not read anything without the agreements permission', () => {
+        answer('AGREEMENT_RESPONSE_REQUIRED');
+        mount([PermissionEnum.POST_VIEW_ALL]);
+
+        expect(
+            vi.mocked(fetchApi).mock.calls.filter(([call]) => call.path.includes('/eligibility'))
+        ).toEqual([]);
+    });
+
+    it('says it could not check when the read fails', async () => {
+        serve(async () => {
+            throw new ApiError('boom', { status: 500 });
+        });
+        mount(staff);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'admin-billing.agreements.publicationNotice.unavailable'
+        );
+    });
+
+    it.each([403, 422])('stays silent when the read refuses with %i', async (status) => {
+        serve(async () => {
+            throw new ApiError('refused', { status });
+        });
+        mount(staff);
+
+        await waitFor(() => expect(fetchApi).toHaveBeenCalled());
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
 });
 
 describe('UserPublicationsCard', () => {
     it('renders events and posts associated to the user', async () => {
-        mockedFetchApi.mockImplementation(async ({ path }) => {
+        vi.mocked(fetchApi).mockImplementation(async ({ path }) => {
             if (typeof path === 'string' && path.startsWith('/api/v1/admin/events?')) {
                 return {
                     data: {
@@ -103,12 +206,12 @@ describe('UserPublicationsCard', () => {
         });
 
         expect(screen.getByText('admin-pages.access.users.publications.title')).toBeInTheDocument();
-        expect(mockedFetchApi).toHaveBeenCalledWith(
+        expect(vi.mocked(fetchApi)).toHaveBeenCalledWith(
             expect.objectContaining({
                 path: '/api/v1/admin/events?authorId=user-1&pageSize=100&sort=createdAt%3Adesc'
             })
         );
-        expect(mockedFetchApi).toHaveBeenCalledWith(
+        expect(vi.mocked(fetchApi)).toHaveBeenCalledWith(
             expect.objectContaining({
                 path: '/api/v1/admin/posts?authorId=user-1&pageSize=100&sort=createdAt%3Adesc'
             })
@@ -116,7 +219,7 @@ describe('UserPublicationsCard', () => {
     });
 
     it('renders the empty state when the user has no events or posts', async () => {
-        mockedFetchApi.mockResolvedValue({
+        vi.mocked(fetchApi).mockResolvedValue({
             data: {
                 success: true,
                 data: {
@@ -153,6 +256,6 @@ describe('UserPublicationsCard', () => {
         expect(
             screen.queryByText('admin-pages.access.users.publications.title')
         ).not.toBeInTheDocument();
-        expect(mockedFetchApi).not.toHaveBeenCalled();
+        expect(vi.mocked(fetchApi)).not.toHaveBeenCalled();
     });
 });

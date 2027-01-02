@@ -2,6 +2,7 @@ import { eq, refunds, subscriptions } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, expect, it } from 'vitest';
 import { readCollectedMonth } from '../../../src/index.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, withServiceTestTransaction } from './helpers.js';
 import { seedInsightsPrincipal } from './support/insights-fixtures.js';
 import {
@@ -229,5 +230,91 @@ it('allocates gross, refunds and losses by their own dates, and segregates revie
                 count: beforeMarch.undated.count + 1
             });
         }
+    });
+});
+
+it('collects an agreement once under its own source, leaving common money where it was', async () => {
+    await withServiceTestTransaction(async (executor) => {
+        const card = await seedInsightsPrincipal(executor);
+        const actor = {
+            id: card.userId,
+            permissions: [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT],
+            roles: []
+        };
+        const read = () => readCollectedMonth({ actor, month: '2026-04', executor }, { clock });
+        const before = await read();
+        await seedMoneyPayment(executor, {
+            subscriptionId: card.id,
+            receiptAt: april,
+            amount: 100
+        });
+        const common = await read();
+        expect(common.bySource).toEqual({
+            ...before.bySource,
+            subscriptions: before.bySource.subscriptions + 100
+        });
+
+        const lines = [{ vertical: 'accommodation' }, { vertical: 'venue' }] as const;
+        const byCard = await seedAgreement({ tx: executor, amountMinor: 4000, lines });
+        const byHand = await seedAgreement({
+            tx: executor,
+            paymentMethod: 'MANUAL',
+            amountMinor: 7000,
+            lines
+        });
+        const paid = await seedMoneyPayment(executor, {
+            subscriptionId: byCard.payerId,
+            receiptAt: april,
+            amount: 4000
+        });
+        const installment = {
+            subscriptionId: byHand.payerId,
+            registeredBy: byHand.userId,
+            registeredAt: april
+        };
+        await seedMoneyManualPayment(executor, {
+            ...installment,
+            periodStart: april,
+            covers: true
+        });
+        // Neither an open installment nor a loose transfer is income.
+        await seedMoneyManualPayment(executor, {
+            ...installment,
+            periodStart: may,
+            status: 'AWAITING',
+            covers: false
+        });
+        await seedMoneyManualPayment(executor, {
+            ...installment,
+            periodStart: june,
+            entry: 'UNALLOCATED',
+            covers: false
+        });
+        await seedMoneyRefund(executor, { paymentId: paid, amount: 500, executedAt: april });
+        const lost = await seedMoneyPayment(executor, {
+            subscriptionId: byCard.payerId,
+            receiptAt: april,
+            amount: 900
+        });
+        await seedMoneyMark(executor, {
+            subscriptionId: byCard.payerId,
+            paymentId: lost,
+            reason: 'CONTRACARGO',
+            hungAt: april,
+            lifted: { at: april, by: byCard.userId, outcome: 'UPHELD' }
+        });
+
+        const after = await read();
+        expect(after.bySource).toEqual({
+            ...common.bySource,
+            agreements: common.bySource.agreements + 4000 + 900 + 7000
+        });
+        expect(after.grossMinor).toBe(common.grossMinor + 11_900);
+        expect(after.refundsMinor).toBe(common.refundsMinor + 500);
+        expect(after.chargebacksLostMinor).toBe(common.chargebacksLostMinor + 900);
+        expect(after.netMinor).toBe(common.netMinor + 11_900 - 500 - 900);
+        expect(after.payments).toBe(common.payments + 3);
+        expect(after.withoutAmountCount).toBe(common.withoutAmountCount);
+        expect(after.inReview.count).toBe(common.inReview.count + 1);
     });
 });

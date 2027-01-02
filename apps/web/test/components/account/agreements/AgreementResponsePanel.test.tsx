@@ -171,6 +171,38 @@ describe('AgreementResponsePanel', () => {
         );
         expect(api.refresh).toHaveBeenCalledWith({ delayMs: 0 });
     });
+    it.each([
+        [
+            'es',
+            'monthly',
+            'Seguir sin acuerdo',
+            /Con los planes públicos comparados pagarías .*1\.234,56 más por mes\./
+        ],
+        [
+            'en',
+            'annual',
+            'Continue without an agreement',
+            /With the compared public plans, you would pay .*1,234\.56 more per year\./
+        ],
+        [
+            'pt',
+            'monthly',
+            'Continuar sem acordo',
+            /Com os planos públicos comparados, você pagaria .*1\.234,56 a mais por mês\./
+        ]
+    ] as const)('says how much more the public plans cost in %s', async (locale, cycle, open, text) => {
+        api.continuationPreview.mockResolvedValue({
+            ok: true,
+            data: {
+                ...preview(),
+                comparison: { differenceMinor: 123456, currency: 'ARS', cycle }
+            }
+        });
+        show(entry(), locale);
+        fireEvent.click(screen.getByRole('button', { name: open }));
+
+        expect(await screen.findByText(text)).toBeVisible();
+    });
     it('uses certain dates only when the API says they differ', async () => {
         api.continuationPreview.mockResolvedValue({
             ok: true,

@@ -1,7 +1,9 @@
 import { and, type DrizzleClient, eq, gte, inArray, lt, setDb, subscriptions } from '@repo/db';
 import { afterAll, describe, expect, it } from 'vitest';
 import { moneyEventsQuery, parseInsightsMonth } from '../../../src/index.js';
+import { readLastCreditedCharges } from '../../../src/services/billing/insights/last-credited-charge.js';
 import { creditPayment } from '../../../src/services/billing/payment/credit-payment.service.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers.js';
 import { seedInsightsPrincipal } from './support/insights-fixtures.js';
 import { adjustmentsIn, adjustmentsOf } from './support/insights-money-adjustments.js';
@@ -363,5 +365,37 @@ describe('AC-F7a-1.5: whose money it is', () => {
                 });
             }
         });
+    });
+});
+
+it('has one event per agreement payment and shows it on the children without repeating it', async () => {
+    await withServiceTestTransaction(async (tx) => {
+        const agreement = await seedAgreement({
+            tx,
+            lines: [{ vertical: 'accommodation' }, { vertical: 'venue' }]
+        });
+        const common = await seedInsightsPrincipal(tx);
+        const at = new Date('2026-05-04T15:00:00.000Z');
+        const paid = await seedMoneyPayment(tx, {
+            subscriptionId: agreement.payerId,
+            receiptAt: at,
+            amount: 4000
+        });
+        await seedMoneyPayment(tx, { subscriptionId: common.id, receiptAt: at, amount: 100 });
+        const events = moneyEventsQuery();
+
+        const rows = await tx
+            .select({ id: events.id, userId: events.userId })
+            .from(events)
+            .where(eq(events.subscriptionId, agreement.payerId));
+        const charges = await readLastCreditedCharges({
+            subscriptionIds: [...agreement.childIds, common.id],
+            executor: tx
+        });
+
+        expect(rows).toEqual([{ id: paid, userId: agreement.userId }]);
+        expect(agreement.childIds.map((id) => charges.get(id)?.amountMinor)).toEqual([4000, 4000]);
+        expect(charges.get(common.id)?.amountMinor).toBe(100);
+        expect(charges.has(agreement.payerId)).toBe(false);
     });
 });

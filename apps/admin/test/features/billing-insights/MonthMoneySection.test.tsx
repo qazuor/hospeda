@@ -14,7 +14,7 @@ vi.mock('@/components/layout/SidebarPageLayout', () => ({
 const actual = {
     month: '2026-12',
     grossMinor: 6000,
-    bySource: { subscriptions: 3000, manual: 2000, oneTimeAddons: 1000 },
+    bySource: { subscriptions: 3000, manual: 2000, oneTimeAddons: 1000, agreements: 0 },
     refundsMinor: 7000,
     chargebacksLostMinor: 2000,
     netMinor: -3000,
@@ -55,7 +55,7 @@ it('shows gross, refunds, lost disputes, count and negative net without recomput
     expect(card({ label: 'Neto' }).getByText(/-\$\s*30,00/)).toBeVisible();
 });
 
-it('splits gross across its three sources', async () => {
+it('splits gross across its sources', async () => {
     mountInsight(Route, '/clientes/resumen');
     await screen.findByText('Complementos de una vez');
     expect(card({ label: 'Suscripciones' }).getByText(/30,00/)).toBeVisible();

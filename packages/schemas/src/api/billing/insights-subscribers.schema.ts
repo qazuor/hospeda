@@ -40,6 +40,8 @@ export const InsightsSubscriberSchema = z.object({
     vertical: z.string().nullable(),
     situation: SubscriberSituationSchema,
     subscriptionId: z.string().uuid().nullable(),
+    /** Set on the payer of an agreement and on every title that agreement pays. */
+    agreementId: z.string().uuid().nullable(),
     planId: z.string().uuid().nullable(),
     plan: z.string().nullable(),
     price: z

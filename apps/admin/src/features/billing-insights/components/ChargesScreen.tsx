@@ -102,6 +102,17 @@ export function ChargesScreen({
                         .options.map((value) => ({ value, label: t(chargeSources[value]) }))}
                 />
                 <Filter
+                    label={t('admin-billing.insights.charges.concept')}
+                    value={search.concept}
+                    onChange={(concept) => setSearch({ concept })}
+                    options={InsightsChargesQuerySchema.shape.concept
+                        .unwrap()
+                        .options.map((value) => ({
+                            value,
+                            label: t('admin-billing.insights.agreement')
+                        }))}
+                />
+                <Filter
                     label={t('admin-billing.insights.columns.vertical')}
                     value={search.vertical}
                     onChange={(vertical) => setSearch({ vertical })}
@@ -157,6 +168,11 @@ export function ChargesScreen({
                     </Button>
                 )}
             </div>
+            {search.vertical && (
+                <p className="text-muted-foreground text-sm">
+                    {t('admin-billing.insights.charges.agreementVerticalNote')}
+                </p>
+            )}
             <QueryState
                 query={{ ...query, isPending: query.isPending || (stale && !rows.length) }}
                 isEmpty={!rows.length}

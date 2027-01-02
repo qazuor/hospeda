@@ -2,7 +2,9 @@ import type { DrizzleClient } from '@repo/db';
 import { PermissionEnum, RoleEnum, TrialStatusEnum } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { readTrialConversion } from '../../../src/index.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, withServiceTestTransaction } from './helpers.js';
+import { joinChildren } from './support/agreement-insights-fixtures.js';
 import {
     seedCoveragePlanVersion,
     seedCoverageSubscription,
@@ -218,5 +220,86 @@ it('refuses without the permission', async () => {
                 { clock: { now: () => NOW }, executor: tx }
             )
         ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    });
+});
+
+/** A customer whose trial ended and who then joined an agreement, and what its payer paid. */
+async function seedAgreed(
+    tx: DrizzleClient,
+    input: {
+        readonly joinedAt?: Date;
+        readonly paidAt?: Date;
+        readonly vertical?: 'accommodation' | 'venue';
+        readonly paymentMethod?: 'CARD' | 'MANUAL';
+        readonly entry?: 'INSTALLMENT' | 'UNALLOCATED';
+    } = {}
+) {
+    const agreement = await seedAgreement({
+        tx,
+        paymentMethod: input.paymentMethod,
+        lines: [{ vertical: input.vertical ?? 'accommodation' }, { vertical: 'experience' }]
+    });
+    await joinChildren(tx, agreement.childIds, input.joinedAt ?? new Date('2026-11-01T15:00:00Z'));
+    await seedInsightsTrial(tx, {
+        userId: agreement.userId,
+        status: TrialStatusEnum.TRIAL_CONVERTED,
+        clock: { startedAt: STARTED, endsAt: ENDED }
+    });
+    const at = input.paidAt ?? PAID;
+    if (input.paymentMethod === 'MANUAL')
+        await seedMoneyManualPayment(tx, {
+            subscriptionId: agreement.payerId,
+            registeredBy: agreement.userId,
+            registeredAt: at,
+            entry: input.entry,
+            covers: input.entry !== 'UNALLOCATED'
+        });
+    else await pay(tx, agreement.payerId, at);
+    return agreement;
+}
+
+describe('AC-23.6: a trial converted by an agreement', () => {
+    it('counts the money credited to the payer, by card or by hand', async () => {
+        await alone(async (tx) => {
+            await seedAgreed(tx);
+            await seedAgreed(tx, { paymentMethod: 'MANUAL' });
+
+            expect(await november(tx)).toEqual({ ended: 2, converted: 2, rate: 1 });
+        });
+    });
+
+    it.each([
+        ['before the child joined', { joinedAt: new Date('2026-11-06T15:00:00Z') }],
+        [
+            'before the trial started',
+            {
+                joinedAt: new Date('2026-10-01T15:00:00Z'),
+                paidAt: new Date('2026-10-19T15:00:00Z')
+            }
+        ],
+        ['for another vertical', { vertical: 'venue' }],
+        ['not allocated to a period', { paymentMethod: 'MANUAL', entry: 'UNALLOCATED' }]
+    ] as const)('does not count money %s', async (_label, input) => {
+        await alone(async (tx) => {
+            await seedAgreed(tx, input);
+
+            expect(await november(tx)).toEqual({ ended: 1, converted: 0, rate: 0 });
+        });
+    });
+
+    it('counts neither an authorization alone nor what another customer paid', async () => {
+        await alone(async (tx) => {
+            const other = await seedAgreement({ tx, lines: [{ vertical: 'accommodation' }] });
+            await joinChildren(tx, other.childIds, new Date('2026-11-01T15:00:00Z'));
+            await pay(tx, other.payerId);
+            const authorized = await seedAgreement({ tx, lines: [{ vertical: 'accommodation' }] });
+            await seedInsightsTrial(tx, {
+                userId: authorized.userId,
+                status: TrialStatusEnum.TRIAL_CONVERTED,
+                clock: { startedAt: STARTED, endsAt: ENDED }
+            });
+
+            expect(await november(tx)).toEqual({ ended: 1, converted: 0, rate: 0 });
+        });
     });
 });

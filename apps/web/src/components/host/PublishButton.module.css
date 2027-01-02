@@ -50,3 +50,8 @@
 .subscribeToPublish > span {
     color: var(--core-muted-foreground);
 }
+
+/* HOS-4560: the agreement response panel takes the whole row of the card. */
+.agreementResponse {
+    width: 100%;
+}

@@ -181,7 +181,13 @@ function UnpaidTab({
                                     stale={stale}
                                 />
                             </td>
-                            <td>{insightLabel(row.plan) ?? noData}</td>
+                            {/* Only an agreement's payer has neither plan nor vertical. */}
+                            <td>
+                                {insightLabel(row.plan) ??
+                                    (row.vertical === null
+                                        ? t('admin-billing.insights.agreement')
+                                        : noData)}
+                            </td>
                             <td>{money(row.amountMinor)}</td>
                             <td>
                                 {t(states[row.state])}

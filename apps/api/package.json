@@ -14,7 +14,7 @@
         "clean": "rm -rf node_modules dist",
         "lint": "biome check .",
         "format": "biome format --write .",
-        "typecheck": "NODE_OPTIONS=--max-old-space-size=6144 tsc --noEmit --project ./tsconfig.json",
+        "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 tsc --noEmit --project ./tsconfig.json",
         "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest",
         "test:qr-sweep": "vitest run --config vitest.config.qr-sweep.ts",

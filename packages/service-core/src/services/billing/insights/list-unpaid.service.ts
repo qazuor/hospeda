@@ -77,7 +77,9 @@ async function readUnpaidPage(
                   : overdue
                     ? 'overdue'
                     : null;
+        // An agreement owes once, on its payer (D54); a row with no method is not a child.
         if (
+            row.paymentMethod === 'AGREEMENT' ||
             !row.userId ||
             !rowState ||
             (state === 'overdue' ? !overdue : state && rowState !== state)

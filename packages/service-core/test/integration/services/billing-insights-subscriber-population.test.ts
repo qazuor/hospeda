@@ -145,7 +145,11 @@ describe('AC-F7a-2.1: one row per customer and vertical, with the first situatio
 
             expect(seen).toEqual(
                 [...SUBSCRIBER_SITUATIONS]
-                    .filter((situation) => situation !== 'PRICE_UNKNOWN')
+                    // Those two need an unpriced title and an agreement, seeded elsewhere.
+                    .filter(
+                        (situation) =>
+                            situation !== 'PRICE_UNKNOWN' && situation !== 'VIA_AGREEMENT'
+                    )
                     .reverse()
             );
         });
@@ -285,6 +289,7 @@ describe('AC-F7a-2.3: a trial past its end', () => {
                     vertical: 'accommodation',
                     situation: 'TRIAL',
                     internal: false,
+                    agreementId: null,
                     title: null,
                     charging: [],
                     annualMinor: 0

@@ -35,10 +35,11 @@ import {
     DUPLICATE_LOCATION_REASON,
     parsePublishRequirementsReason
 } from '@repo/schemas';
-import { type JSX, useEffect, useState } from 'react';
+import { type JSX, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/account/ui/Button';
 import { LinkButton } from '@/components/account/ui/LinkButton';
 import { PaidSignupsPausedNotice } from '@/components/billing/PaidSignupsPausedNotice';
+import { PublishAgreementOutlet } from '@/components/host/PublishAgreementOutlet.client';
 import { LocationExceptionRequestForm } from '@/components/listing/LocationExceptionRequestForm.client';
 import type { PublishVerticalSlug } from '@/lib/api/endpoints-protected';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
@@ -71,6 +72,7 @@ import styles from './PublishButton.module.css';
 /** State machine for the publish button. */
 type PublishState =
     | 'firstPublishPaused'
+    | 'agreementResponse'
     | 'idle'
     | 'confirming'
     | 'pending'
@@ -203,6 +205,16 @@ export function PublishButton({
     >([]);
     /** HOS-2632: the catalog add-on that widens the cap, read once the cap is hit. */
     const [capAddon, setCapAddon] = useState<CapAddonOffer | null>(null);
+    /** HOS-4560: the customer left the offer here; publishing again is theirs to press. */
+    const [leftAgreement, setLeftAgreement] = useState(false);
+    /** The response panel replaces the button, so leaving it hands the focus back. */
+    const publishRef = useRef<HTMLButtonElement>(null);
+    const refocusPublish = useRef(false);
+    useEffect(() => {
+        if (state !== 'idle' || !refocusPublish.current) return;
+        refocusPublish.current = false;
+        publishRef.current?.focus();
+    }, [state]);
     const { t } = createTranslations(locale);
     useEffect(() => {
         if (state !== 'limitReached') return;
@@ -231,6 +243,7 @@ export function PublishButton({
     /** User clicked the main "Publicar" button → enter confirmation mode. */
     function handleRequestConfirm(): void {
         setApiError(null);
+        setLeftAgreement(false);
         setState('confirming');
     }
 
@@ -310,11 +323,14 @@ export function PublishButton({
                 setState('error');
                 return;
             }
-            // HOS-4549: an unanswered agreement proposal blocks uncovered publication.
-            // A retry fails identically, so the sentence says what to do.
+            // HOS-4560: an unanswered agreement proposal blocks uncovered publication. The
+            // way out is answering it, right here; a closing attempt only needs waiting.
+            if (result.error.reason === 'AGREEMENT_RESPONSE_REQUIRED') {
+                setState('agreementResponse');
+                return;
+            }
             setApiError(
-                result.error.reason === 'AGREEMENT_RESPONSE_REQUIRED' ||
-                    result.error.reason === 'AGREEMENT_RESPONSE_CLOSING'
+                result.error.reason === 'AGREEMENT_RESPONSE_CLOSING'
                     ? translateApiError({ error: result.error, t, fallback: errorText })
                     : errorText
             );
@@ -349,6 +365,25 @@ export function PublishButton({
                 variant="firstPublish"
                 testId="publish-paused-notice"
             />
+        );
+    }
+
+    if (state === 'agreementResponse') {
+        return (
+            <div className={styles.agreementResponse}>
+                <PublishAgreementOutlet
+                    locale={locale}
+                    onContinued={() => {
+                        refocusPublish.current = true;
+                        setLeftAgreement(true);
+                        setState('idle');
+                    }}
+                    onClose={() => {
+                        refocusPublish.current = true;
+                        setState('idle');
+                    }}
+                />
+            </div>
         );
     }
 
@@ -404,7 +439,20 @@ export function PublishButton({
     if (state === 'idle' || state === 'error') {
         return (
             <span style={{ display: 'contents' }}>
-                <Button onClick={handleRequestConfirm}>{label}</Button>
+                <Button
+                    ref={publishRef}
+                    onClick={handleRequestConfirm}
+                >
+                    {label}
+                </Button>
+                {leftAgreement && (
+                    <span
+                        role="status"
+                        className={styles.calloutNote}
+                    >
+                        {t('billing.agreements.response.continuedPublish')}
+                    </span>
+                )}
                 {state === 'error' && apiError && (
                     <span
                         role="alert"

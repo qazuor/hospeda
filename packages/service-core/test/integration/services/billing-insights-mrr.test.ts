@@ -11,6 +11,7 @@ import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { moneyEventsQuery, readBusinessMrr } from '../../../src/index.js';
 import { cancelPausedSubscription } from '../../../src/services/billing/subscription/cancel-paused-subscription.service.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers.js';
 import { seedCoverageUser } from './support/coverage-fixtures.js';
 import {
@@ -81,7 +82,8 @@ describe('readBusinessMrr', () => {
             });
             expect(mrr.byKind).toEqual({
                 principal: { mrrMinor: 5_000_000, subscriptions: 5 },
-                addon: { mrrMinor: 200_000, subscriptions: 1 }
+                addon: { mrrMinor: 200_000, subscriptions: 1 },
+                agreement: { mrrMinor: 0, subscriptions: 0 }
             });
             expect(mrr.byVertical).toEqual([
                 { vertical: 'accommodation', mrrMinor: 5_000_000, subscriptions: 5 },
@@ -342,5 +344,42 @@ describe('readBusinessMrr', () => {
         await expect(
             readBusinessMrr({ actor: { ...actor, permissions: [] } }, { clock: { now: () => NOW } })
         ).rejects.toMatchObject({ code: ServiceErrorCode.FORBIDDEN });
+    });
+});
+
+describe('AC-23.2: agreements in the monthly revenue', () => {
+    it('adds monthly and annual payers once, keeps leaving apart and the rest out', async () => {
+        await alone(async (tx) => {
+            const lines = [{ vertical: 'accommodation' }, { vertical: 'venue' }] as const;
+            const monthly = await seedAgreement({ tx, amountMinor: 4000, lines });
+            await seedMoneyPayment(tx, {
+                subscriptionId: monthly.payerId,
+                coveredAt: YESTERDAY
+            });
+            await seedAgreement({
+                tx,
+                paymentMethod: 'MANUAL',
+                cycle: 'annual',
+                amountMinor: 120_000,
+                lines
+            });
+            await seedAgreement({ tx, amountMinor: 3500, state: 'CANCEL_SCHEDULED', lines });
+            await seedAgreement({ tx, amountMinor: 7000, state: 'SUSPENDED', lines });
+            await seedAgreement({ tx, amountMinor: 8000, state: 'PENDING', lines });
+            const internal = await seedAgreement({ tx, amountMinor: 9000, lines });
+            await makeInternal(tx, internal.userId);
+
+            const mrr = await readMrr(tx);
+
+            expect(mrr.total).toMatchObject({ mrrMinor: 14_000, subscriptions: 2 });
+            expect(mrr.byKind.agreement).toEqual({ mrrMinor: 14_000, subscriptions: 2 });
+            expect(mrr.byKind.principal).toEqual({ mrrMinor: 0, subscriptions: 0 });
+            expect(mrr.byVertical).toEqual([]);
+            expect(mrr.byPlan).toEqual([]);
+            expect(mrr.leaving).toEqual({ mrrMinor: 3500, subscriptions: 1, unpricedCount: 0 });
+            expect(mrr.unpricedCount).toBe(0);
+            expect(mrr.customers).toBe(2);
+            expect(mrr.withoutFirstCharge).toBe(1);
+        });
     });
 });

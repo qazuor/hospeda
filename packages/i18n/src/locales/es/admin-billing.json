@@ -1,5 +1,10 @@
 {
     "agreements": {
+        "publicationNotice": {
+            "required": "Tiene una propuesta de acuerdo sin responder. No puede publicar ni empezar una prueba donde no tenga cobertura hasta que responda desde Mi cuenta. Lo que ya tiene cubierto sigue igual.",
+            "closing": "Todavía se está cerrando el intento de pago de su acuerdo. Hasta que termine no puede publicar donde no tenga cobertura.",
+            "unavailable": "No pudimos comprobar si una propuesta de acuerdo le frena la publicación."
+        },
         "responses": {
             "title": "Respuestas del cliente",
             "version": "Versión {{number}}",
@@ -521,6 +526,7 @@
             "title": "Cobros",
             "date": "Fecha",
             "concept": "Concepto",
+            "agreementVerticalNote": "El filtro por vertical también muestra los acuerdos que la incluyen, con el cobro completo. No reparte los ingresos entre verticales.",
             "amount": "Monto",
             "state": "Estado",
             "source": "Origen",
@@ -577,6 +583,7 @@
         },
         "subscribers": "Suscriptores",
         "agreement": "Acuerdos",
+        "viewAgreement": "Ver el acuerdo",
         "summary": "Resumen de suscriptores",
         "distinctPaying": "Clientes distintos que pagan",
         "byVertical": "Suscriptores por vertical",
@@ -642,6 +649,7 @@
             "PAYING": "Pagando",
             "GRACE": "En gracia",
             "PRICE_UNKNOWN": "Sin precio conocido",
+            "VIA_AGREEMENT": "Por acuerdo",
             "UNPAID": "Impago",
             "COURTESY": "En cortesía",
             "PAUSED": "En pausa",
