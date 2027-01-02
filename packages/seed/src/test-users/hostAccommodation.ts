@@ -4,18 +4,16 @@ import {
     AccommodationModel,
     amenities,
     and,
-    DestinationModel,
     features,
     isNull,
     rAccommodationAmenity,
     rAccommodationFeature,
     sql
 } from '@repo/db';
-import type { AccommodationCreateInput, Destination } from '@repo/schemas';
+import type { AccommodationCreateInput } from '@repo/schemas';
 import {
     AccommodationCreateInputSchema,
     AccommodationTypeEnum,
-    DestinationTypeEnum,
     PermissionEnum,
     PreferredContactEnum,
     PriceCurrencyEnum,
@@ -31,6 +29,7 @@ import {
 import { buildAccommodationMediaRows } from '../utils/accommodation-media-builder.js';
 import { STATUS_ICONS } from '../utils/icons.js';
 import { logger } from '../utils/logger.js';
+import { resolveHostAccommodationDestination } from './hostDestination.js';
 
 /**
  * Narrow spec shape this module needs from a `TestUserSpec` (see
@@ -41,21 +40,6 @@ export interface HostAccommodationSpec {
     readonly email: string;
     readonly displayName: string;
 }
-
-/**
- * Fallback CITY destination slug used when resolving where to place a host's
- * seed accommodation. Seeded by the required destination seed
- * (`src/data/destination/011-destination-concepcion-del-uruguay.json`), so it
- * is present on any DB that has run `--required` (the precondition for
- * `--test-users`, per `packages/seed/CLAUDE.md`).
- */
-const DEFAULT_DESTINATION_SLUG = 'concepcion-del-uruguay';
-
-/**
- * Fallback coordinates (Concepción del Uruguay) used only when the resolved
- * destination has no `location.coordinates` populated.
- */
-const DEFAULT_COORDINATES = { lat: '-32.4833', long: '-58.2283' } as const;
 
 /**
  * Deterministic accommodation type per HOST test user. Chosen from
@@ -311,41 +295,6 @@ export function buildHostAccommodationBirthRow(input: {
 }
 
 /**
- * Resolves the CITY destination to use for host seed accommodations.
- *
- * Tries the well-known `concepcion-del-uruguay` slug first (fast path — it is
- * required seed data). Falls back to the first available CITY destination
- * (sorted by slug for determinism) so this does not hard-fail on a DB where
- * that specific city was renamed or removed. Throws a clear, actionable error
- * if no CITY destination exists at all — the required seed must run first.
- *
- * @throws {Error} When no CITY destination exists in the database.
- */
-async function resolveHostAccommodationDestination(
-    destinationModel: DestinationModel
-): Promise<Destination> {
-    const bySlug = await destinationModel.findOne({
-        slug: DEFAULT_DESTINATION_SLUG,
-        destinationType: DestinationTypeEnum.CITY
-    });
-    if (bySlug) {
-        return bySlug;
-    }
-
-    const { items } = await destinationModel.findAll(
-        { destinationType: DestinationTypeEnum.CITY, deletedAt: null },
-        { page: 1, pageSize: 1, sortBy: 'slug', sortOrder: 'asc' }
-    );
-    const fallback = items[0];
-    if (!fallback) {
-        throw new Error(
-            `No CITY destination found in the database (tried slug "${DEFAULT_DESTINATION_SLUG}" and a generic CITY fallback). Run the required seed (pnpm --filter @repo/seed seed --required) before seedTestUsers.`
-        );
-    }
-    return fallback;
-}
-
-/**
  * Fetches every non-deleted amenity/feature catalog id whose
  * `applicableVerticals` includes `'accommodation'` (SPEC-266). Used to attach
  * "every amenity/feature" to a fully-featured host seed accommodation.
@@ -425,14 +374,12 @@ export async function ensureHostAccommodation(params: {
         return 'skipped';
     }
 
-    const destinationModel = new DestinationModel();
-    const destination = await resolveHostAccommodationDestination(destinationModel);
-    const coordinates = destination.location?.coordinates ?? DEFAULT_COORDINATES;
+    const { destinationId, coordinates } = await resolveHostAccommodationDestination();
 
     const coreFields = buildHostAccommodationCoreFields({
         spec,
         ownerId: userId,
-        destinationId: destination.id,
+        destinationId,
         coordinates
     });
 
@@ -448,7 +395,7 @@ export async function ensureHostAccommodation(params: {
         buildHostAccommodationBirthRow({ coreFields, actorId: userId })
     );
     const accommodationId = created.id;
-    await new DestinationService({}).updateAccommodationsCount(destination.id);
+    await new DestinationService({}).updateAccommodationsCount(destinationId);
 
     // ── Amenities + features: every catalog entry applicable to 'accommodation' ──
     const { amenityIds, featureIds } = await fetchAccommodationCatalogIds(db);

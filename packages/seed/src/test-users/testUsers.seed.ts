@@ -14,6 +14,9 @@ import {
     HOST_TRADE_OWNER_SLUG
 } from './hostTradeOwnership.js';
 import { markUserReady } from './markUserReady.js';
+import { isLocalSeedDatabase, readDatabaseName } from './unitListings.gate.js';
+import { ensureUnitListing } from './unitListings.js';
+import { EXAMPLE_UNIT_LISTINGS, UNIT_LISTING_OWNER_EMAILS } from './unitListings.schema.js';
 
 /**
  * Number of bcrypt salt rounds for hashing test user passwords.
@@ -48,7 +51,8 @@ export interface TestUserSpec {
 }
 
 /**
- * The 13 test users created by this seed — the non-billing remainder of the
+ * The 16 test users created by this seed: the three owners of listings with units (HOS-55)
+ * and the non-billing remainder of the
  * SPEC-143 Block 1 matrix (HOS-1416 demolished the legacy billing schema:
  * every plan/subscription/addon/billing-state fixture lost its subject and
  * was removed along with the billing machinery it drove).
@@ -134,6 +138,23 @@ export const TEST_USERS: readonly TestUserSpec[] = [
         email: 'complex-premium@local.test',
         displayName: 'Complex Premium',
         role: RoleEnum.CLIENT_MANAGER
+    },
+    // Owners of the example listings with units (HOS-55): one complex, one hotel, one hostel.
+    // HOSTs with no common accommodation, seeded only on a local or test database.
+    {
+        email: 'host-complejo@local.test',
+        displayName: 'Host Complejo',
+        role: RoleEnum.HOST
+    },
+    {
+        email: 'host-hotel@local.test',
+        displayName: 'Host Hotel',
+        role: RoleEnum.HOST
+    },
+    {
+        email: 'host-hostel@local.test',
+        displayName: 'Host Hostel',
+        role: RoleEnum.HOST
     }
 ] as const;
 
@@ -228,8 +249,9 @@ async function syncTestUserRoles(params: {
 }
 
 /**
- * Seeds 13 test users — the non-billing remainder of the SPEC-143 Block 1
- * matrix (HOS-1416 removed every plan/subscription/addon/billing-state
+ * Seeds 16 test users: the three owners of the example listings with units (HOS-55, only on a
+ * local or test database, see {@link ensureUnitListing}) and the non-billing remainder of the
+ * SPEC-143 Block 1 matrix (HOS-1416 removed every plan/subscription/addon/billing-state
  * fixture along with the legacy billing schema; see the `TEST_USERS`
  * docstring).
  *
@@ -282,7 +304,21 @@ export async function seedTestUsers(_context: SeedContext): Promise<void> {
     let created = 0;
     let skipped = 0;
 
-    for (const spec of TEST_USERS) {
+    // HOS-55: the listings with units never leave a developer or test database.
+    const isLocal = isLocalSeedDatabase({
+        databaseUrl: process.env.HOSPEDA_DATABASE_URL,
+        databaseName: await readDatabaseName(db)
+    });
+    const users = TEST_USERS.filter(
+        ({ email }) => isLocal || !UNIT_LISTING_OWNER_EMAILS.has(email)
+    );
+    if (!isLocal) {
+        logger.warn(
+            `${STATUS_ICONS.Warning}  Not a local or test database: the complex, hotel and hostel examples and their users are not seeded`
+        );
+    }
+
+    for (const spec of users) {
         try {
             // ── Idempotency: check by email ──────────────────────────────────
             const existing = await userModel.findOne({ email: spec.email });
@@ -365,7 +401,12 @@ export async function seedTestUsers(_context: SeedContext): Promise<void> {
 
             // ── Ensure a fully-featured accommodation for HOST users (HOS-30) ──
             // Idempotent: skips if the user already owns one.
-            if (spec.role === RoleEnum.HOST) {
+            const unitListing = EXAMPLE_UNIT_LISTINGS.find(
+                ({ ownerEmail }) => ownerEmail === spec.email
+            );
+            if (unitListing) {
+                await ensureUnitListing({ ownerId: userId, listing: unitListing, db });
+            } else if (spec.role === RoleEnum.HOST) {
                 await ensureHostAccommodation({ userId, spec, db });
 
                 // ── Ensure 2 owner promotions (1 active, 1 archived) for HOST users (BETA-89) ──
@@ -396,6 +437,6 @@ export async function seedTestUsers(_context: SeedContext): Promise<void> {
 
     logger.info(`${separator}`);
     logger.info(
-        `${STATUS_ICONS.Info}  Test users: ${created} created, ${skipped} skipped (${TEST_USERS.length} total)`
+        `${STATUS_ICONS.Info}  Test users: ${created} created, ${skipped} skipped (${users.length} total)`
     );
 }

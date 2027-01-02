@@ -12,11 +12,15 @@ const IMPORT =
     "import { AccommodationUnitModel, accommodationUnitModel, accommodationUnits } from '@repo/db';\n";
 const WRITE = `${IMPORT}tx.update(accommodationUnits).set({ status });\n`;
 
-/** A tree that passes: the writer and its two doors. */
+const [API_PORT, SEED_PORT] = DOORS.setStatuses as readonly [string, string];
+const [RULES_FILE] = DOORS.writeUnitStatuses as readonly [string];
+
+/** A tree that passes: the writer and its doors. */
 const CLEAN: Readonly<Record<string, string>> = {
     [WRITER_FILE]: WRITE,
-    [DOORS.setStatuses as string]: 'accommodationUnitModel.setStatuses(input);',
-    [DOORS.writeUnitStatuses as string]: 'args.tx.writeUnitStatuses(input);'
+    [API_PORT]: 'accommodationUnitModel.setStatuses(input);',
+    [SEED_PORT]: 'accommodationUnitModel.setStatuses(input);',
+    [RULES_FILE]: 'args.tx.writeUnitStatuses(input);'
 };
 
 const tempDirs: string[] = [];
@@ -91,7 +95,7 @@ describe('writes of the status', () => {
 });
 
 describe('the tree', () => {
-    it('accepts the writer and its two doors', () => {
+    it('accepts the writer and its doors', () => {
         expect(check(CLEAN).exitCode).toBe(0);
     });
 
@@ -102,12 +106,11 @@ describe('the tree', () => {
     });
 
     it('rejects a door used from another file, even from the one of the other door', () => {
-        const other = DOORS.setStatuses as string;
         const { output } = check({
             ...CLEAN,
-            [other]: 'm.setStatuses(a); tx.writeUnitStatuses(a);'
+            [API_PORT]: 'm.setStatuses(a); tx.writeUnitStatuses(a);'
         });
-        expect(output).toContain(`FAIL (door) ${other}:1 writeUnitStatuses`);
+        expect(output).toContain(`FAIL (door) ${API_PORT}:1 writeUnitStatuses`);
     });
 
     it('rejects a second write in the model, and a model that no longer writes', () => {
@@ -116,8 +119,12 @@ describe('the tree', () => {
     });
 
     it('rejects a door nobody uses', () => {
-        const { output } = check({ ...CLEAN, [DOORS.writeUnitStatuses as string]: '' });
+        const { output } = check({ ...CLEAN, [RULES_FILE]: '' });
         expect(output).toContain('no longer uses writeUnitStatuses');
+        // Each listed file has to use its door, not just one of them.
+        expect(check({ ...CLEAN, [SEED_PORT]: '' }).output).toContain(
+            `FAIL (door) ${SEED_PORT} no longer uses setStatuses`
+        );
     });
 
     it('rejects an empty tree', () => {

@@ -54,10 +54,17 @@ const SQL_WRITE =
 /** The one file that writes the column. */
 export const WRITER_FILE = 'packages/db/src/models/accommodation/accommodationUnit.model.ts';
 
-/** The two methods that lead to the writer, and the one file that may use each. */
-export const DOORS: Readonly<Record<string, string>> = {
-    setStatuses: 'apps/api/src/utils/listing-publication/unit-ports.ts',
-    writeUnitStatuses: 'packages/verticals/src/publication/unit-publication.ts'
+/**
+ * The two methods that lead to the writer, and the files that may use each. Every one of them has
+ * to use it. The second `setStatuses` is the port of the example data, which cannot import the
+ * API, runs only on a local or test database and publishes through `applyUnitVisibility`.
+ */
+export const DOORS: Readonly<Record<string, readonly string[]>> = {
+    setStatuses: [
+        'apps/api/src/utils/listing-publication/unit-ports.ts',
+        'packages/seed/src/test-users/unitListings.publication.ts'
+    ],
+    writeUnitStatuses: ['packages/verticals/src/publication/unit-publication.ts']
 };
 
 /** One write of the column, or one use of a door. */
@@ -221,7 +228,7 @@ export function run(args: { readonly root?: string } = {}): {
         const source = readFileSync(join(root, file), 'utf8');
         if (!HINT.test(source)) continue;
         for (const { rule, line, what } of findStatusWrites({ file, source })) {
-            if (rule === 'door' && DOORS[what] === file) usedDoors.add(what);
+            if (rule === 'door' && DOORS[what]?.includes(file)) usedDoors.add(`${what} ${file}`);
             else if (rule !== 'door' && file === WRITER_FILE) writes += 1;
             else failures.push(`FAIL (${rule}) ${file}:${line} ${what}`);
         }
@@ -231,8 +238,11 @@ export function run(args: { readonly root?: string } = {}): {
             `FAIL (writer) ${WRITER_FILE} must write the status once, and does ${writes}`
         );
     }
-    for (const [door, file] of Object.entries(DOORS)) {
-        if (!usedDoors.has(door)) failures.push(`FAIL (door) ${file} no longer uses ${door}`);
+    for (const [door, allowed] of Object.entries(DOORS)) {
+        for (const file of allowed) {
+            if (usedDoors.has(`${door} ${file}`)) continue;
+            failures.push(`FAIL (door) ${file} no longer uses ${door}`);
+        }
     }
     if (failures.length > 0) {
         return { exitCode: 1, output: [...failures, HOW_TO_FIX].join('\n') };
