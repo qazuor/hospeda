@@ -32,6 +32,9 @@ export const UNTRUSTED_DATA_SOURCES = [
     'provider_listing',
     // A host's display name, as a provider sees it on its usages (HOS-2332).
     'host_name',
+    // The name of a unit group of a complex or hotel, in a listing or as copied
+    // into an inquiry (HOS-4129).
+    'unit_name',
     // The free-text note a party left when declaring or rejecting a usage (HOS-2332).
     'usage_note'
 ] as const;
