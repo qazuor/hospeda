@@ -216,7 +216,7 @@ describe('check-seed-dual-write.sh (HOS-25 T-024)', () => {
     });
 
     it('AC-3: PASSES every demo-only exemption-list folder with no migration/marker', () => {
-        // Arrange: all 11 EXEMPT_DATA_DIR_PATTERNS folders + the two mixed-folder
+        // Arrange: all 12 EXEMPT_DATA_DIR_PATTERNS folders + the two mixed-folder
         // demo cases must stay green post-inversion (proves the inversion did not
         // introduce a wave of new required markers on already-safe PRs).
         for (const path of [
@@ -224,6 +224,7 @@ describe('check-seed-dual-write.sh (HOS-25 T-024)', () => {
             'packages/seed/src/data/accommodationExternalListing/001-l.json',
             'packages/seed/src/data/accommodationExternalReputation/001-r.json',
             'packages/seed/src/data/accommodationReview/001-review.json',
+            'packages/seed/src/data/accommodationUnits/example-unit-listings.json',
             'packages/seed/src/data/bookmark/001-bookmark.json',
             'packages/seed/src/data/destinationReview/001-review.json',
             'packages/seed/src/data/event/001-event.json',

@@ -1,0 +1,398 @@
+{
+    "listings": [
+        {
+            "key": "complex",
+            "ownerEmail": "host-complejo@local.test",
+            "slug": "complejo-las-tipas-ejemplo",
+            "family": "COMPLEX",
+            "type": "CABIN",
+            "unitNoun": "CABIN",
+            "name": "Complejo Las Tipas",
+            "street": "Camino a la Toma Vieja",
+            "number": "1450",
+            "summary": "Cabañas equipadas entre árboles, a pocos minutos del río y del centro.",
+            "description": "Complejo familiar con cabañas independientes para dos, cuatro y seis personas. Cada una tiene su propia galería, cocina equipada y lugar para el auto. Compartimos la pileta y el quincho con parrillas.",
+            "amenities": ["wifi", "parking", "pool", "bbq_grill"],
+            "groups": [
+                {
+                    "key": "cabana-2",
+                    "name": "Cabaña para dos",
+                    "description": "Monoambiente con cama matrimonial y deck al jardín.",
+                    "saleMode": "UNIT",
+                    "bathroomKind": "PRIVATE",
+                    "priceMinor": 6500000,
+                    "capacity": 2,
+                    "bedrooms": 1,
+                    "bathrooms": 1,
+                    "beds": [
+                        {
+                            "kind": "DOUBLE",
+                            "count": 1
+                        }
+                    ],
+                    "unitCount": 5,
+                    "amenities": ["air_conditioning", "full_kitchen", "smart_tv"],
+                    "photos": [
+                        {
+                            "url": "https://images.pexels.com/photos/6489103/pexels-photo-6489103.jpeg",
+                            "caption": "Altillo de la cabaña"
+                        },
+                        {
+                            "url": "https://images.pexels.com/photos/15586348/pexels-photo-15586348.jpeg",
+                            "caption": "Cabaña entre el verde"
+                        }
+                    ],
+                    "areaM2": 32
+                },
+                {
+                    "key": "cabana-4",
+                    "name": "Cabaña para cuatro",
+                    "description": "Dos dormitorios, living comedor y galería con parrilla propia.",
+                    "saleMode": "UNIT",
+                    "bathroomKind": "PRIVATE",
+                    "priceMinor": 9800000,
+                    "capacity": 4,
+                    "bedrooms": 2,
+                    "bathrooms": 1,
+                    "beds": [
+                        {
+                            "kind": "DOUBLE",
+                            "count": 1
+                        },
+                        {
+                            "kind": "SINGLE",
+                            "count": 2
+                        }
+                    ],
+                    "unitCount": 4,
+                    "amenities": ["air_conditioning", "heating", "full_kitchen", "fireplace"],
+                    "photos": [
+                        {
+                            "url": "https://images.pexels.com/photos/12566236/pexels-photo-12566236.jpeg",
+                            "caption": "Cabaña rústica"
+                        },
+                        {
+                            "url": "https://images.pexels.com/photos/12319415/pexels-photo-12319415.jpeg",
+                            "caption": "Cabaña en el monte"
+                        }
+                    ],
+                    "areaM2": 55
+                },
+                {
+                    "key": "cabana-6",
+                    "name": "Cabaña para seis",
+                    "description": "La más nueva. Todavía le faltan las fotos.",
+                    "saleMode": "UNIT",
+                    "bathroomKind": "PRIVATE",
+                    "priceMinor": 14500000,
+                    "capacity": 6,
+                    "bedrooms": 3,
+                    "bathrooms": 2,
+                    "beds": [
+                        {
+                            "kind": "QUEEN",
+                            "count": 1
+                        },
+                        {
+                            "kind": "BUNK",
+                            "count": 2
+                        }
+                    ],
+                    "unitCount": 3,
+                    "amenities": ["air_conditioning", "full_kitchen"],
+                    "photos": [],
+                    "areaM2": 80
+                }
+            ],
+            "commonAreas": [
+                {
+                    "kind": "POOL",
+                    "name": "Pileta",
+                    "description": "Pileta con solárium y reposeras.",
+                    "isPaidExtra": false,
+                    "schedule": "de 9 a 21"
+                },
+                {
+                    "kind": "BARBECUE",
+                    "name": "Quincho con parrillas",
+                    "description": "Quincho techado para compartir asados.",
+                    "isPaidExtra": true
+                }
+            ],
+            "outOfService": [
+                {
+                    "group": "cabana-2",
+                    "unit": 5
+                }
+            ],
+            "stored": [],
+            "occupancy": [
+                {
+                    "units": [
+                        {
+                            "group": "cabana-2",
+                            "unit": 1
+                        },
+                        {
+                            "group": "cabana-4",
+                            "unit": 1
+                        }
+                    ],
+                    "startsInDays": 14,
+                    "nights": 3,
+                    "note": "Reserva de ejemplo"
+                }
+            ]
+        },
+        {
+            "key": "hotel",
+            "ownerEmail": "host-hotel@local.test",
+            "slug": "hotel-puerto-viejo-ejemplo",
+            "family": "HOTEL",
+            "type": "HOTEL",
+            "unitNoun": "ROOM",
+            "name": "Hotel Puerto Viejo",
+            "street": "Calle Supremo Entrerriano",
+            "number": "320",
+            "summary": "Veinte habitaciones en pleno centro, con desayuno incluido y recepción las 24 horas.",
+            "description": "Hotel céntrico a pocas cuadras del puerto, con habitaciones dobles, triples y suites. Incluye desayuno, recepción permanente y cochera para los huéspedes.",
+            "amenities": ["wifi", "24h_reception", "breakfast", "elevator"],
+            "groups": [
+                {
+                    "key": "doble",
+                    "name": "Habitación doble",
+                    "description": "Habitación con cama matrimonial y escritorio.",
+                    "saleMode": "UNIT",
+                    "bathroomKind": "PRIVATE",
+                    "priceMinor": 8500000,
+                    "capacity": 2,
+                    "bedrooms": 1,
+                    "bathrooms": 1,
+                    "beds": [
+                        {
+                            "kind": "DOUBLE",
+                            "count": 1
+                        }
+                    ],
+                    "unitCount": 10,
+                    "amenities": ["air_conditioning", "smart_tv"],
+                    "photos": [
+                        {
+                            "url": "https://images.pexels.com/photos/271619/pexels-photo-271619.jpeg",
+                            "caption": "Habitación superior"
+                        },
+                        {
+                            "url": "https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg",
+                            "caption": "Habitación standard"
+                        }
+                    ],
+                    "areaM2": 20
+                },
+                {
+                    "key": "triple",
+                    "name": "Habitación triple",
+                    "description": "Ideal para familias chicas, con cama matrimonial y una individual.",
+                    "saleMode": "UNIT",
+                    "bathroomKind": "PRIVATE",
+                    "priceMinor": 11000000,
+                    "capacity": 3,
+                    "bedrooms": 1,
+                    "bathrooms": 1,
+                    "beds": [
+                        {
+                            "kind": "DOUBLE",
+                            "count": 1
+                        },
+                        {
+                            "kind": "SINGLE",
+                            "count": 1
+                        }
+                    ],
+                    "unitCount": 6,
+                    "amenities": ["air_conditioning", "smart_tv", "mini_bar"],
+                    "photos": [
+                        {
+                            "url": "https://images.pexels.com/photos/36816426/pexels-photo-36816426.jpeg",
+                            "caption": "Habitación matrimonial"
+                        },
+                        {
+                            "url": "https://images.pexels.com/photos/36767624/pexels-photo-36767624.jpeg",
+                            "caption": "Habitación luminosa"
+                        }
+                    ],
+                    "areaM2": 26
+                },
+                {
+                    "key": "suite",
+                    "name": "Suite con balcón",
+                    "description": "Suite amplia con balcón y jacuzzi.",
+                    "saleMode": "UNIT",
+                    "bathroomKind": "PRIVATE",
+                    "priceMinor": 17500000,
+                    "capacity": 4,
+                    "bedrooms": 1,
+                    "bathrooms": 1,
+                    "beds": [
+                        {
+                            "kind": "KING",
+                            "count": 1
+                        },
+                        {
+                            "kind": "SOFA_BED",
+                            "count": 1
+                        }
+                    ],
+                    "unitCount": 4,
+                    "amenities": ["air_conditioning", "smart_tv", "mini_bar", "jacuzzi", "balcony"],
+                    "photos": [
+                        {
+                            "url": "https://images.pexels.com/photos/34559240/pexels-photo-34559240.jpeg",
+                            "caption": "Habitación de lujo"
+                        },
+                        {
+                            "url": "https://images.pexels.com/photos/28962539/pexels-photo-28962539.jpeg",
+                            "caption": "Habitación con vista"
+                        }
+                    ],
+                    "areaM2": 42
+                }
+            ],
+            "commonAreas": [
+                {
+                    "kind": "DINING_ROOM",
+                    "name": "Salón de desayuno",
+                    "description": "Desayuno continental todas las mañanas.",
+                    "isPaidExtra": false,
+                    "schedule": "de 7 a 10"
+                },
+                {
+                    "kind": "PARKING",
+                    "name": "Cochera cubierta",
+                    "description": "Cochera dentro del hotel.",
+                    "isPaidExtra": true
+                }
+            ],
+            "outOfService": [],
+            "stored": [
+                {
+                    "group": "suite",
+                    "unit": 4
+                }
+            ],
+            "occupancy": []
+        },
+        {
+            "key": "hostel",
+            "ownerEmail": "host-hostel@local.test",
+            "slug": "hostel-la-costanera-ejemplo",
+            "family": "HOTEL",
+            "type": "HOSTEL",
+            "unitNoun": "ROOM",
+            "name": "Hostel La Costanera",
+            "street": "Boulevard Yrigoyen",
+            "number": "88",
+            "summary": "Dormis con cuchetas y habitaciones privadas a metros de la costanera.",
+            "description": "Hostel para viajeros, con dormitorios compartidos que se reservan por cama y habitaciones privadas. Cocina comunitaria, sala de estar y muy buena onda.",
+            "amenities": ["wifi", "breakfast", "luggage_storage"],
+            "groups": [
+                {
+                    "key": "dormi-6",
+                    "name": "Dormi de 6 camas",
+                    "description": "Dormitorio mixto con cuchetas, se paga por cama.",
+                    "saleMode": "BED",
+                    "bathroomKind": "SHARED",
+                    "priceMinor": 1800000,
+                    "capacity": 6,
+                    "bedrooms": 1,
+                    "bathrooms": 0,
+                    "beds": [
+                        {
+                            "kind": "BUNK",
+                            "count": 3
+                        }
+                    ],
+                    "unitCount": 2,
+                    "amenities": ["fan", "bed_linens"],
+                    "photos": [
+                        {
+                            "url": "https://images.pexels.com/photos/4907208/pexels-photo-4907208.jpeg",
+                            "caption": "Dormitorio compartido"
+                        },
+                        {
+                            "url": "https://images.pexels.com/photos/5137980/pexels-photo-5137980.jpeg",
+                            "caption": "Dormitorio con cuchetas"
+                        }
+                    ]
+                },
+                {
+                    "key": "dormi-8",
+                    "name": "Dormi de 8 camas",
+                    "description": "Dormitorio grande con cuchetas, se paga por cama.",
+                    "saleMode": "BED",
+                    "bathroomKind": "SHARED",
+                    "priceMinor": 1500000,
+                    "capacity": 8,
+                    "bedrooms": 1,
+                    "bathrooms": 0,
+                    "beds": [
+                        {
+                            "kind": "BUNK",
+                            "count": 4
+                        }
+                    ],
+                    "unitCount": 1,
+                    "amenities": ["fan"],
+                    "photos": [
+                        {
+                            "url": "https://images.pexels.com/photos/4907232/pexels-photo-4907232.jpeg",
+                            "caption": "Cucheta superior"
+                        }
+                    ]
+                },
+                {
+                    "key": "privada",
+                    "name": "Habitación privada",
+                    "description": "Habitación para dos con baño propio.",
+                    "saleMode": "UNIT",
+                    "bathroomKind": "PRIVATE",
+                    "priceMinor": 5500000,
+                    "capacity": 2,
+                    "bedrooms": 1,
+                    "bathrooms": 1,
+                    "beds": [
+                        {
+                            "kind": "DOUBLE",
+                            "count": 1
+                        }
+                    ],
+                    "unitCount": 4,
+                    "amenities": ["air_conditioning", "smart_tv", "towels"],
+                    "photos": [
+                        {
+                            "url": "https://images.pexels.com/photos/4907190/pexels-photo-4907190.jpeg",
+                            "caption": "Habitación luminosa"
+                        }
+                    ]
+                }
+            ],
+            "commonAreas": [
+                {
+                    "kind": "KITCHEN",
+                    "name": "Cocina comunitaria",
+                    "description": "Cocina equipada para preparar tus comidas.",
+                    "isPaidExtra": false,
+                    "schedule": "de 7 a 23"
+                },
+                {
+                    "kind": "LIVING_ROOM",
+                    "name": "Sala común",
+                    "description": "Sillones, juegos de mesa y mucha charla.",
+                    "isPaidExtra": false
+                }
+            ],
+            "outOfService": [],
+            "stored": [],
+            "occupancy": []
+        }
+    ]
+}

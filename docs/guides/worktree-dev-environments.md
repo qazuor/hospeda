@@ -245,7 +245,7 @@ users. Verify with `psql -d worktree_<slug> -c 'SELECT count(*) FROM venues'` an
 
 ## Test users
 
-After `wt:up`, the worktree DB has the 13 dev test users (every role × plan combo).
+After `wt:up`, the worktree DB has the 16 dev test users, including the owners of the example complex, hotel and hostel.
 Log in with `<slug>@local.test` / `Password123!`. The full matrix is in
 [`packages/seed/CLAUDE.md`](../../packages/seed/CLAUDE.md). `wt:up` ensures they
 exist (counts first, seeds only if missing).

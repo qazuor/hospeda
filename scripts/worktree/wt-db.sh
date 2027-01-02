@@ -70,6 +70,14 @@ runtime_conn() {
   printf '%s' "$conn"
 }
 
+# How many users packages/seed/src/test-users creates. Checked by scripts/__tests__/wt-stale-template.test.ts.
+TEST_USERS=16
+# Counts them in database $1. The example seed has @local.test owners of its own
+# (e2e-tourist, venue-owner-<name>): counted, they would hide that some are missing.
+count_test_users() {
+  pgsh "psql -U $DBUSER -d $1 -tAc \"SELECT count(*) FROM users WHERE email LIKE '%@local.test' AND email !~ '^(e2e-|venue-owner-)'\" 2>/dev/null" 2>/dev/null | tr -d '[:space:]' || true
+}
+
 # Derive a STABLE per-worktree DB slug.
 # The worktree PATH is the stable identity of a worktree: it does not change when
 # the branch is switched. Deriving from state.branch (the old behavior) caused a
@@ -257,7 +265,7 @@ case "$ACTION" in
     #      date with this checkout (create_worktree_db). Left unfinished by an
     #      earlier run (state.dbHealPending) → discard it and create it again.
     #   3. Has public.users table? No → auto-heal: run full provisioning chain.
-    #   4. Has >=13 @local.test users? No → seed test users only.
+    #   4. Has the 16 dev test users? No → seed test users only.
     # Always syncs set_conn + state after creation so env file + state are correct.
 
     # Step 1: resolve DB name — prefer state, fall back to branch-derived DBNAME.
@@ -320,9 +328,9 @@ case "$ACTION" in
     fi
 
     # Step 4: test users check.
-    COUNT="$(pgsh "psql -U $DBUSER -d $WTDB -tAc \"SELECT count(*) FROM users WHERE email LIKE '%@local.test'\" 2>/dev/null" 2>/dev/null | tr -d '[:space:]' || echo "0")"
-    if [ "${COUNT:-0}" -lt 13 ] 2>/dev/null; then
-      echo "  test users: $COUNT found, need 13 — seeding"
+    COUNT="$(count_test_users "$WTDB")"
+    if [ "${COUNT:-0}" -lt "$TEST_USERS" ] 2>/dev/null; then
+      echo "  test users: $COUNT found, need $TEST_USERS — seeding"
       CONN="$(runtime_conn "$WTDB")"
       wt_db_step "db:seed:test-users" "$ROOT" "$CONN" pnpm db:seed:test-users \
         || { echo "ERROR: pnpm db:seed:test-users failed"; exit 1; }
@@ -358,8 +366,8 @@ case "$ACTION" in
     echo "template '$TEMPLATE' refreshed" ;;
 
   ensure-test-users)
-    # Ensure the 13 dev test users (<slug>@local.test / Password123!) exist in
-    # the worktree DB. Idempotent — counts first, seeds only if count < 13.
+    # Ensure the 16 dev test users (<slug>@local.test / Password123!) exist in
+    # the worktree DB. Idempotent — counts first, seeds only if any is missing.
     # Requires the worktree DB to already exist (run wt-db.sh ensure-ready first).
     WTDB="$(wt_state_get '.db')"
     [ -z "$WTDB" ] && WTDB="$DBNAME"  # fallback to branch-derived name
@@ -377,18 +385,18 @@ case "$ACTION" in
       exit 1
     fi
 
-    COUNT="$(pgsh "psql -U $DBUSER -d $WTDB -tAc \"SELECT count(*) FROM users WHERE email LIKE '%@local.test'\" 2>/dev/null" 2>/dev/null | tr -d '[:space:]' || echo "")"
+    COUNT="$(count_test_users "$WTDB")"
     if [ -z "$COUNT" ]; then
       echo "WARN: could not query users table in $WTDB"
       exit 0
     fi
 
-    if [ "$COUNT" -ge 13 ] 2>/dev/null; then
+    if [ "$COUNT" -ge "$TEST_USERS" ] 2>/dev/null; then
       echo "test users present ($COUNT) — skip"
       exit 0
     fi
 
-    echo "test users: $COUNT found, need 13 — seeding"
+    echo "test users: $COUNT found, need $TEST_USERS — seeding"
     CONN="$(runtime_conn "$WTDB")"
     wt_db_step "db:seed:test-users" "$ROOT" "$CONN" pnpm db:seed:test-users \
       || { echo "ERROR: pnpm db:seed:test-users failed"; exit 1; }

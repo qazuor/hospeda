@@ -27,9 +27,27 @@ function findUser(email: string) {
 }
 
 describe('TEST_USERS matrix', () => {
-    it('should contain 13 test users (the non-billing remainder of the matrix)', () => {
+    it('should contain 16 test users (13 of the matrix and the 3 owners of units)', () => {
         // Assert
-        expect(TEST_USERS).toHaveLength(13);
+        expect(TEST_USERS).toHaveLength(16);
+    });
+
+    it('should leave the 13 users of the matrix as they were, before the owners of units', () => {
+        expect(TEST_USERS.slice(0, 13).map(({ email, role }) => `${email}:${role}`)).toEqual([
+            `editor@local.test:${RoleEnum.EDITOR}`,
+            `sponsor@local.test:${RoleEnum.SPONSOR}`,
+            `tourist-free@local.test:${RoleEnum.USER}`,
+            `host-basico@local.test:${RoleEnum.HOST}`,
+            `host-pro@local.test:${RoleEnum.HOST}`,
+            `host-premium@local.test:${RoleEnum.HOST}`,
+            `host-provider@local.test:${RoleEnum.HOST}`,
+            `venue-owner@local.test:${RoleEnum.VENUE_OWNER}`,
+            `experience-owner@local.test:${RoleEnum.EXPERIENCE_OWNER}`,
+            `host-venue@local.test:${RoleEnum.HOST}`,
+            `complex-basico@local.test:${RoleEnum.CLIENT_MANAGER}`,
+            `complex-pro@local.test:${RoleEnum.CLIENT_MANAGER}`,
+            `complex-premium@local.test:${RoleEnum.CLIENT_MANAGER}`
+        ]);
     });
 
     it('should retain the current venue fixture emails', () => {
@@ -96,7 +114,7 @@ describe('TEST_USERS matrix', () => {
         });
     });
 
-    it('should keep the four HOST fixtures for the accommodation/promotion/provider attachments', () => {
+    it('should keep the five HOST fixtures of the attachments, then the three owners of units', () => {
         // Arrange
         const hosts = TEST_USERS.filter((u) => u.role === RoleEnum.HOST);
 
@@ -106,7 +124,10 @@ describe('TEST_USERS matrix', () => {
             'host-pro@local.test',
             'host-premium@local.test',
             'host-provider@local.test',
-            'host-venue@local.test'
+            'host-venue@local.test',
+            'host-complejo@local.test',
+            'host-hotel@local.test',
+            'host-hostel@local.test'
         ]);
     });
 });

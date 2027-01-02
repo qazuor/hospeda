@@ -184,6 +184,7 @@ EXEMPT_DATA_DIR_PATTERNS=(
     '^packages/seed/src/data/accommodationExternalListing/'
     '^packages/seed/src/data/accommodationExternalReputation/'
     '^packages/seed/src/data/accommodationReview/'
+    '^packages/seed/src/data/accommodationUnits/'
     '^packages/seed/src/data/bookmark/'
     '^packages/seed/src/data/destinationReview/'
     '^packages/seed/src/data/event/'

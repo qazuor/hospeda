@@ -70,7 +70,7 @@ case "$tool" in
     d="$dbs/$db"; [ -d "$d" ] || exit 1
     case "$sql" in
       *"public.users"*) [ -f "$d/users" ] && echo users || echo missing ;;
-      *"@local.test"*) cat "$SBX/test-users" 2>/dev/null || echo 13 ;;
+      *"@local.test"*) cat "$SBX/test-users" 2>/dev/null || echo 16 ;;
       *"SELECT created_at"*) cat "$d/migrations" ;;
       *"SELECT fingerprint"*) [ -f "$d/fingerprint" ] && cat "$d/fingerprint" || exit 1 ;;
       *"INSERT INTO hospeda_tooling"*) printf '%s' "$sql" | sed -E "s/.*true,'[^']*','[^']*','([^']*)'.*/\\1/" > "$d/fingerprint" ;;
@@ -127,7 +127,7 @@ export interface WorktreeDbSandbox {
     readonly clearCalls: () => void;
     /** Makes the `pnpm` call that ends with `suffix` fail; `null` heals it. */
     readonly failOn: (suffix: string | null) => void;
-    /** Number of dev test users every fake database reports (13 by default). */
+    /** Number of dev test users every fake database reports (16 by default). */
     readonly setTestUsers: (count: number) => void;
     /** Makes every `createdb` fail, or work again. */
     readonly failCreatedb: (fails: boolean) => void;
