@@ -87,8 +87,16 @@ export function canReadUnits({
 /** The most rows one read of the media model returns. */
 const MAX_PHOTOS_READ = 200;
 
-/** Reads a complex or hotel without locking it, with the same refusals as {@link lockUnitListing}. */
-async function readUnitListing({
+/**
+ * Reads a complex or hotel without locking it, with the same refusals as {@link lockUnitListing}.
+ *
+ * @param input.accommodationId - The complex or hotel
+ * @param input.actor - Who reads it
+ * @param input.tx - Transaction client
+ * @throws {ServiceError} `NOT_FOUND` when it is missing, deleted or of somebody else, and
+ *   `FAMILY_HAS_NO_UNITS` when it is a common listing
+ */
+export async function readUnitListing({
     accommodationId,
     actor,
     tx

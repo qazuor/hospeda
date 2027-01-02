@@ -474,7 +474,7 @@ current behaviour, with the feature flag on or off: besides the refusals of its
 own change of family (`PUT /api/v1/protected/accommodations/{id}/family`), the only
 ones it answers are `FAMILY_HAS_NO_UNITS`, on the unit routes
 (`/api/v1/protected/accommodations/{id}/units`, `/units/occupancy/batch`, `/units/visibility`,
-`/units/calendar-sync/status`, `/unit-noun`, `/unit-groups`, `/common-areas`) and,
+`/units/calendar-sync/status`, `/units/stats`, `/unit-noun`, `/unit-groups`, `/common-areas`) and,
 as always, the two of a calendar connection (`CALENDAR_ALREADY_CONNECTED`,
 `CALENDAR_SELF_IMPORT`). `UNIT_REQUIRED` is the opposite case: a complex or hotel
 answers it on the calendar routes that do not name a unit.
