@@ -112,7 +112,8 @@ export function useAppForm<Input extends object, Output>({
         else focusFirstInvalid({ form: ref.current });
     }, [invalid]);
 
-    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    // Only these two members are used, so a button outside the form flow can submit too.
+    async function handleSubmit(event: Pick<FormEvent, 'preventDefault' | 'stopPropagation'>) {
         event.preventDefault();
         event.stopPropagation();
         if (submitting.current || form.state.isSubmitting) return;
