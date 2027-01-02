@@ -16,6 +16,7 @@ import {
     domainEvent,
     eq,
     features,
+    inArray,
     rAccommodationFeature,
     sql
 } from '@repo/db';
@@ -58,6 +59,8 @@ const service = new AccommodationConversionService({
     readPhotoCaps: async () => ({ gallery: 15, unitGroup: 5 })
 });
 let ownerId: string;
+/** Every owner with committed listings, for the cleanup. */
+let owners: string[] = [];
 let adminId: string;
 let targetId: string;
 let sourceId: string;
@@ -103,6 +106,7 @@ beforeEach(async () => {
     const db = getServiceTestDb();
     const scenario = await seedListings(db, 2);
     ownerId = scenario.ownerId;
+    owners = [ownerId];
     [targetId, sourceId] = scenario.listingIds as [string, string];
     await db
         .update(accommodations)
@@ -128,7 +132,7 @@ afterEach(async () => {
     const db = getServiceTestDb();
     await db.delete(accommodationConversions).where(eq(accommodationConversions.ownerId, ownerId));
     await db.delete(conversations).where(eq(conversations.accommodationId, sourceId));
-    await db.delete(accommodations).where(eq(accommodations.ownerId, ownerId));
+    await db.delete(accommodations).where(inArray(accommodations.ownerId, owners));
 });
 
 describe('fingerprint of a conversion (AC-18.3, AC-18.21)', () => {
@@ -310,6 +314,7 @@ describe('the hash is the one of the server', () => {
     it('refuses a plan with a photo or a listing of somebody else', async () => {
         const db = getServiceTestDb();
         const stranger = await seedListings(db, 1);
+        owners.push(stranger.ownerId);
         const [strangerListing] = stranger.listingIds as [string];
         const foreignPhoto = await addPhoto(strangerListing);
         const plan = await planFor(db, conversionId);

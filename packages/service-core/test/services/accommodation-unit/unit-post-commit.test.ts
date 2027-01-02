@@ -177,6 +177,7 @@ describe('every change of the units goes through runUnitChange', () => {
         'accommodation-unit-read.service.ts': 3, // Reads.
         'accommodation-common-area.service.ts': 1, // `list`, a read.
         'accommodation-family.service.ts': 1, // Only a draft; it records its own event.
+        'unit-stats.service.ts': 1, // A read.
         'unit-occupancy.service.ts': 1 // The calendar, which leaves none in a common listing either.
     };
     const directory = resolve(__dirname, '../../../src/services/accommodation-unit');
