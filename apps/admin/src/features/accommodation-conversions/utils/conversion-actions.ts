@@ -88,6 +88,7 @@ export type BlockReason =
     | 'otherVersion'
     | 'planOutdated'
     | 'noPreview'
+    | 'outdatedAcceptance'
     | 'impediments';
 
 /**
@@ -100,6 +101,7 @@ export function readBlock({
     isReading,
     preview,
     previewError,
+    previewHash,
     editor
 }: {
     readonly detail: ConversionAdminDetail;
@@ -108,6 +110,8 @@ export function readBlock({
     readonly isReading: boolean;
     readonly preview: ConversionPreviewResponse | undefined;
     readonly previewError: unknown;
+    /** The plan as the listings are now. Another than the accepted one cannot be applied. */
+    readonly previewHash: string | null;
     readonly editor: EditorState;
 }): BlockReason | null {
     if (isUnread) return 'unread';
@@ -122,6 +126,8 @@ export function readBlock({
         return readApiRefusal(previewError)?.status === 409 ? 'planOutdated' : 'noPreview';
     }
     if (!preview) return 'noPreview';
+    if (detail.status === 'ACCEPTED' && previewHash !== detail.planHash)
+        return 'outdatedAcceptance';
     return preview.impediments.length > 0 ? 'impediments' : null;
 }
 
@@ -152,6 +158,7 @@ export interface ActionNotice {
 
 /** The texts of what an action gave. */
 type OutcomeKey =
+    | 'alreadySent'
     | 'alreadyApplied'
     | 'planRequired'
     | 'busy'
@@ -214,8 +221,15 @@ export function describeActionResult({
     readonly result: ActionResult;
     readonly t: AdminTranslate;
 }): ActionNotice {
-    const { kind, action, error } = result;
-    if (kind === 'changed') return { tone: 'error', messages: [t(`${ROOT}.outcome.changed`)] };
+    const { kind, action, error, detail } = result;
+    if (kind === 'changed') {
+        // Somebody else already did it: there is nothing to try again.
+        if (detail?.status === LEAVES[action]) {
+            const key = action === 'apply' ? 'alreadyApplied' : 'alreadySent';
+            return { tone: 'info', messages: [t(`${ROOT}.outcome.${key}`)] };
+        }
+        return { tone: 'error', messages: [t(`${ROOT}.outcome.changed`)] };
+    }
     if (kind === 'unread') {
         const key = error instanceof UnitWriteError ? 'errors.offline' : 'outcome.unchecked';
         return { tone: 'error', messages: [t(`${ROOT}.${key}`)] };

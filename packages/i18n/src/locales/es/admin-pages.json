@@ -3705,6 +3705,7 @@
                 "otherVersion": "El plan guardado no es el que se cargó en el editor. Cargá la última versión antes de enviar o aplicar.",
                 "planOutdated": "El plan guardado ya no coincide con las fichas. Revisalo y guardalo de nuevo.",
                 "noPreview": "No se puede enviar ni aplicar sin la vista previa.",
+                "outdatedAcceptance": "Las fichas cambiaron después de que el dueño aceptó. Revisá el plan, guardalo y envialo de nuevo.",
                 "impediments": "No se puede enviar ni aplicar mientras haya impedimentos. Qué hacer:"
             }
         },
@@ -3724,6 +3725,7 @@
             "unread": "No pudimos volver a leer la conversión. Comprobá cómo quedó antes de seguir.",
             "unchecked": "No se envió nada: no pudimos comprobar que la conversión siga como la estás viendo.",
             "changed": "No se envió nada: la conversión cambió desde que la viste. La volvimos a leer: revisala y probá de nuevo.",
+            "alreadySent": "La conversión ya estaba enviada al dueño: la envió otra persona o un intento anterior.",
             "alreadyApplied": "La conversión ya estaba aplicada: la aplicó otra persona o un intento anterior.",
             "backToPrepared": "Algo cambió después de que el dueño aceptó. La conversión volvió a preparación y no cambió ninguna ficha. Revisala, guardá el plan si hace falta y enviala de nuevo.",
             "stale": "La conversión o sus fichas cambiaron mientras tanto. La volvimos a leer: revisala, guardá el plan si hace falta y probá de nuevo.",

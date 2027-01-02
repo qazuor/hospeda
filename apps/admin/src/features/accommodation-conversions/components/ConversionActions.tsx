@@ -101,6 +101,7 @@ export function ConversionActions({
         isReading: isDetailFetching || preview.isFetching,
         preview: data?.preview,
         previewError: preview.error,
+        previewHash: data?.planHash ?? null,
         editor
     });
     const shown = () => readShown({ detail, preview: data ?? null });

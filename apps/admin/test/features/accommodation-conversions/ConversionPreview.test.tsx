@@ -6,7 +6,7 @@ import { PermissionEnum } from '@repo/schemas';
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { merge, paidAddon, prepare, saved } from './conversion.actions.fixtures';
-import { GRILL, groupId, SECOND, TARGET, VIEW } from './conversion.fixtures';
+import { CITY, GRILL, groupId, SECOND, TARGET, VIEW } from './conversion.fixtures';
 import { network, ok, open, refuse, resetNetwork } from './conversion.harness';
 
 vi.unmock('@/hooks/use-translations');
@@ -38,6 +38,28 @@ describe('the six blocks', () => {
         expect((await block('Plan')).getByText('No se crean unidades nuevas.')).toBeVisible();
         expect((await block('Avisos')).getByText('No hay avisos.')).toBeVisible();
         expect((await block('Impedimentos')).getByText('No hay impedimentos.')).toBeVisible();
+    });
+
+    it('tells a corrected address with its reason', async () => {
+        prepare(
+            'PREPARED',
+            merge({
+                notices: [
+                    {
+                        code: 'ADDRESS_CORRECTED',
+                        listingId: SECOND,
+                        street: 'Urquiza',
+                        number: '45',
+                        destinationId: CITY,
+                        reason: 'Error de carga'
+                    }
+                ]
+            })
+        );
+        await open();
+        expect((await block('Avisos')).getByText(/Urquiza 45/)).toHaveTextContent(
+            /Dirección verificada de Cabaña Timbó: Urquiza 45.*Motivo: Error de carga/
+        );
     });
 
     it('show what the API answers, without working anything out', async () => {

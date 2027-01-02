@@ -134,6 +134,18 @@ describe('sending', () => {
         expect(network.sent).toEqual([]);
     });
 
+    it('says it was already sent when somebody else did it, and sends when the listings changed', async () => {
+        prepare('PREPARED', { ...merge(), planHash: 'hash-2' });
+        await open();
+        const button = await enabled(SEND);
+        becomes(saved('SENT'));
+        fireEvent.click(button);
+        expect(
+            await screen.findByText(/ya estaba enviada/, { selector: '[role="status"] p' })
+        ).toBeVisible();
+        expect(network.sent).toEqual([]);
+    });
+
     it('sends nothing when it cannot be checked', async () => {
         prepare('PREPARED');
         await open();
@@ -205,6 +217,8 @@ describe('applying', () => {
         // Argentina time: 01:30 UTC is the evening before.
         expect(screen.getByText('21/12/2026, 22:30')).toBeVisible();
         expect(await screen.findByRole('link', { name: 'Persona 002' })).toBeVisible();
+        // Who accepted is the owner.
+        expect(await screen.findByRole('link', { name: 'Persona 950' })).toBeVisible();
         expect(screen.queryByRole('button', { name: APPLY })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Guardar plan' })).toBeNull();
     });
@@ -243,6 +257,60 @@ describe('applying', () => {
         );
         if (after === 'PREPARED') expect(await enabled(SEND)).toBeVisible();
         if (after === 'ACCEPTED' && code !== 'CONVERSION_STALE') await enabled(APPLY);
+    });
+
+    it('says it is already applied when somebody else did it after it was opened', async () => {
+        prepare('ACCEPTED');
+        await open();
+        const button = await enabled(APPLY);
+        becomes(saved('APPLIED', { proposal: null }));
+        fireEvent.click(button);
+        fireEvent.click(dialog().getByRole('button', { name: CONFIRM_APPLY }));
+        const notice = await screen.findByText(/ya estaba aplicada/, {
+            selector: '[role="status"] p'
+        });
+        expect(notice).toBeVisible();
+        expect(screen.queryByText(/la conversión cambió desde que la viste/)).toBeNull();
+        expect(network.sent).toEqual([]);
+    });
+
+    it('is not offered when the listings changed after the owner accepted', async () => {
+        prepare('ACCEPTED', { ...merge(), planHash: 'hash-2' });
+        await open();
+        const button = await screen.findByRole('button', { name: APPLY });
+        await waitFor(() =>
+            expect(button).toHaveAccessibleDescription(/cambiaron después de que el dueño aceptó/)
+        );
+        expect(button).toBeDisabled();
+        expect(screen.getByRole('button', { name: CANCEL })).toBeEnabled();
+    });
+
+    it('names the only listing that disappears, and the new name of the one that stays', async () => {
+        const { lost, stays } = merge().preview;
+        prepare(
+            'ACCEPTED',
+            merge({
+                lost: { ...lost, listings: lost.listings.slice(0, 1) },
+                stays: { ...stays, name: 'El Bosque' }
+            })
+        );
+        await open();
+        fireEvent.click(await enabled(APPLY));
+        const text = screen.getByRole('alertdialog');
+        expect(text).toHaveTextContent(
+            'La ficha «Cabaña Timbó» desaparece y su dirección web va a llevar a «Cabaña Ceibo».'
+        );
+        expect(text).toHaveTextContent('La ficha que queda pasa a llamarse «El Bosque».');
+    });
+
+    it('says what one listing turns into when none disappears', async () => {
+        const { lost } = merge().preview;
+        prepare('ACCEPTED', merge({ lost: { ...lost, listings: [] } }));
+        await open();
+        fireEvent.click(await enabled(APPLY));
+        const text = screen.getByRole('alertdialog');
+        expect(text).toHaveTextContent('La ficha «Cabaña Ceibo» cambia de categoría: Complejo.');
+        expect(text).not.toHaveTextContent('desaparece');
     });
 
     it('offers to repeat when other changes got in the way', async () => {
