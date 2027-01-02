@@ -28,7 +28,7 @@
     gap: var(--space-4);
     box-sizing: border-box;
     min-inline-size: 0;
-    padding: var(--space-6);
+    padding: var(--space-4);
     border-radius: var(--radius-card);
     background-color: var(--core-card);
     box-shadow: var(--shadow-card);
@@ -112,8 +112,8 @@
     gap: var(--space-3);
 }
 
-@media (width < 30rem) {
+@media (width >= 30rem) {
     .block {
-        padding: var(--space-4);
+        padding: var(--space-6);
     }
 }
