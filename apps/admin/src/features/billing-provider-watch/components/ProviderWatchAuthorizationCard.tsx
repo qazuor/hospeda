@@ -253,7 +253,9 @@ export function ProviderWatchAuthorizationCard() {
                         {stored.consumedAt && (
                             <p data-testid="provider-watch-authorization-consumed">
                                 {translate('consumedAt', {
-                                    date: new Date(stored.consumedAt).toLocaleString(locale)
+                                    date: new Date(stored.consumedAt).toLocaleString(locale, {
+                                        hourCycle: 'h23'
+                                    })
                                 })}
                             </p>
                         )}

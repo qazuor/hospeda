@@ -113,17 +113,22 @@ export const OUTGOING_MAIL_SEND_STATUS_BY_SOURCE: Readonly<
 /**
  * The status the list shows for one mail (HOS-3771, AC-F7b-1.3/1.4): the last
  * delivery notice by `occurred_at` wins over the send row; without notices the
- * send's own status, mapped per origin.
+ * send's own status, mapped per origin. The queue stores a suppressed mail as
+ * `failed` with a `suppressed:<cause>` marker, and it reads as `suppressed`.
  *
- * @param input - Origin, the send row's stored status, and the last notice.
+ * @param input - Origin, the send row's stored status and marker, and the last notice.
  * @returns One of the closed status set.
  */
 export function resolveOutgoingMailStatus(input: {
     readonly source: OutgoingMailSource;
     readonly sendStatus: string;
     readonly deliveryEvent: MailDeliveryEventKind | null;
+    readonly lastError?: string | null;
 }): OutgoingMailStatus {
     if (input.deliveryEvent) return OUTGOING_MAIL_DELIVERY_EVENT_STATUS[input.deliveryEvent];
+    if (input.sendStatus === 'failed' && input.lastError?.startsWith('suppressed:')) {
+        return 'suppressed';
+    }
     return OUTGOING_MAIL_SEND_STATUS_BY_SOURCE[input.source][input.sendStatus] ?? 'failed';
 }
 

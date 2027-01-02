@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { calendarReason } from '@/features/calendar-connections/error-labels';
 import { fetchApi } from '@/lib/api/client';
 import { Route } from '@/routes/_authed/plataforma/calendarios';
 
@@ -29,7 +30,7 @@ const row = {
     status: CalendarSyncStatusEnum.ERROR,
     isActive: true,
     lastSyncAt: '2026-04-01T12:00:00Z',
-    lastErrorMessage: 'El calendario no responde'
+    lastErrorMessage: 'The feed responded with HTTP 404'
 };
 
 function page(items: readonly (typeof row)[] = [row]) {
@@ -99,7 +100,8 @@ it('opens on failed calendars with the accommodation, provider, run and reason, 
     const cells = within(screen.getAllByRole('row')[1]);
     expect(cells.getByText('Booking')).toBeVisible();
     expect(cells.getByText(/9:00/)).toBeVisible();
-    expect(cells.getByText(row.lastErrorMessage)).toBeVisible();
+    expect(cells.getByText('El calendario respondió con un error (HTTP 404)')).toBeVisible();
+    expect(cells.queryByText(row.lastErrorMessage)).not.toBeInTheDocument();
     expect(fetchApi).toHaveBeenCalledWith(
         expect.objectContaining({ path: expect.stringContaining('status=ERROR') })
     );
@@ -192,4 +194,24 @@ it.each([
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText(copy)).toBeVisible();
     expect(screen.queryByText('Calendario sincronizado')).not.toBeInTheDocument();
+});
+
+it.each([
+    ['The feed responded with HTTP 500', 'httpStatus'],
+    ['Google Calendar events.list failed with status 401', 'reconnect'],
+    // Also a usage limit or a feed that blocks robots: reconnecting would not fix it.
+    ['Google Calendar events.list failed with status 403', 'httpStatus'],
+    [
+        'Google Calendar connection has no refresh token — the host must reconnect the calendar',
+        'reconnect'
+    ],
+    ['The feed does not look like a valid iCalendar (.ics) document', 'notCalendar'],
+    ['Request timed out after 8000 ms', 'unreachable'],
+    ['Response body exceeds maximum allowed size of 3000000 bytes', 'tooLarge'],
+    ['HOS-663 REVOCATION_FAILED: upstream', 'revocation'],
+    ['something never seen', 'other']
+])('names the cause of %s', (message, reason) => {
+    expect(calendarReason({ message }).key).toBe(
+        `admin-pages.calendarConnections.reasons.${reason}`
+    );
 });

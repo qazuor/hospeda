@@ -209,7 +209,9 @@ it('names actors and changes, explains unconfirmed results and keeps unknown act
     expect(screen.getByText('ana@example.test')).toBeVisible();
     expect(screen.getByText(/cuenta borrada/i)).toBeVisible();
     expect(within(screen.getByRole('table')).getByText('Restauró')).toBeVisible();
-    expect(screen.getByText('rebuild-index')).toBeVisible();
+    expect(screen.getByText('Rebuild index')).toBeVisible();
+    // The person filter labels itself: only it and the column header say it.
+    expect(screen.getAllByText('Quién')).toHaveLength(1);
     expect((await screen.findAllByRole('link', { name: 'Fiesta de la Playa' }))[0]).toHaveAttribute(
         'href',
         `/contenido/eventos/${targetId}`

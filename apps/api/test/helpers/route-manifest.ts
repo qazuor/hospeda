@@ -24,6 +24,10 @@ import type { PermissionEnum } from '@repo/schemas';
 import type { Hono } from 'hono';
 import { readAdminMutationAuditDescriptor } from '../../src/middlewares/admin-mutation-audit';
 import { findAdminAuditExemption } from '../../src/middlewares/admin-mutation-audit.exemptions';
+import {
+    type AdminAuditIdentity,
+    deriveAdminAuditIdentity
+} from '../../src/middlewares/admin-mutation-audit.identity';
 import { isPermissionPrecheck } from '../../src/middlewares/require-conversation-permission.middleware';
 import {
     type RouteGateDescriptor,
@@ -63,6 +67,8 @@ export interface RouteManifestRow {
     readonly gates: readonly RouteGateDescriptor[];
     /** Whether the audit register sees the route. */
     readonly audit: RouteAudit;
+    /** Entity and action the register stores for a recorded route. */
+    readonly auditIdentity?: AdminAuditIdentity;
 }
 
 /** Hono's `RouterRoute` shape as exposed on `app.routes`. */
@@ -157,17 +163,21 @@ export const getRouteManifest = ({
         const exemption = findAdminAuditExemption({ method, routePath: path });
         let audit: RouteAudit = null;
         let checked = false;
+        let auditIdentity: AdminAuditIdentity | undefined;
         for (const [[handler, route]] of matched) {
             if (terminals.has(route)) break;
             const registered = unwrapHandler(handler);
             const gate = readRouteGateDescriptor({ handler: registered });
             if (gate) gates.push(gate);
             if (gate || isPermissionPrecheck({ handler: registered })) checked = true;
-            if (
-                method !== 'GET' &&
-                readAdminMutationAuditDescriptor({ handler: registered })?.recordsIntent
-            ) {
+            const descriptor = readAdminMutationAuditDescriptor({ handler: registered });
+            if (method !== 'GET' && descriptor?.recordsIntent) {
                 audit ??= checked ? 'recorded' : 'before-permission';
+                const derived = deriveAdminAuditIdentity({ method, routePath: path });
+                auditIdentity ??= {
+                    entity: descriptor.audit.entity ?? derived.entity,
+                    action: descriptor.audit.action ?? derived.action
+                };
             }
         }
         const requiredPermissions = [...new Set(gates.flatMap((g) => g.requiredPermissions))];
@@ -184,7 +194,8 @@ export const getRouteManifest = ({
             anyOfPermissions,
             ...(listingAccessOperation === undefined ? {} : { listingAccessOperation }),
             gates,
-            audit: exemption ? { exempt: exemption.reason } : audit
+            audit: exemption ? { exempt: exemption.reason } : audit,
+            ...(exemption || auditIdentity === undefined ? {} : { auditIdentity })
         };
     });
 

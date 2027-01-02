@@ -125,7 +125,16 @@ export function ManualInstallmentsTab({
                                         </span>
                                     )}
                                 </td>
-                                <td>{date(row.dueAt, MARKET_TIMEZONE)}</td>
+                                <td>
+                                    {/* The date only exists while a deadline is running. */}
+                                    {row.dueAt
+                                        ? date(row.dueAt, MARKET_TIMEZONE)
+                                        : t(
+                                              row.state === 'MANUAL_AWAITING'
+                                                  ? 'admin-billing.insights.manual.noDeadline'
+                                                  : 'admin-billing.insights.manual.dueNotApplicable'
+                                          )}
+                                </td>
                                 <td>
                                     {row.inReview
                                         ? t(stateLabels.review)

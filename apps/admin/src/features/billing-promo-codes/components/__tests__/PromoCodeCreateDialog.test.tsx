@@ -375,9 +375,9 @@ describe('HOS-4279 PromoCodeCreateDialog sends the same body for every effect an
                 change('Valor', '15');
                 check('Todas las verticales, incluidas las futuras');
                 check('Alojamientos');
-                check('Partners');
+                check('Aliados');
                 check('Experiencias');
-                check('Partners');
+                check('Aliados');
                 change('Cupo total de canjes', '50');
                 change('Válido desde (opcional)', '2030-06-01');
                 change('Válido hasta', '2030-06-30');

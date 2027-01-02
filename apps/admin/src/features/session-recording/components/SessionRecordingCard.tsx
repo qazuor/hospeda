@@ -108,7 +108,8 @@ function SessionRecordingCardBody() {
               '{{date}}',
               new Intl.DateTimeFormat('es', {
                   dateStyle: 'medium',
-                  timeStyle: 'short'
+                  timeStyle: 'short',
+                  hourCycle: 'h23'
               }).format(new Date(row.updatedAt))
           )
         : translate('neverChanged');

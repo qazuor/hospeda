@@ -6,6 +6,7 @@
         "apps/admin/test/guards/form-fields-match-api.guard.test.ts",
         "apps/admin/test/guards/no-flashy-toast.guard.test.ts",
         "apps/admin/test/lib/breadcrumb-labels.test.ts",
+        "apps/admin/test/lib/cron-presentation.test.ts",
         "apps/admin/test/lib/permission-category-groups.test.ts",
         "apps/api/test/cron/conversation-email-urls.test.ts",
         "apps/api/test/cron/email-outbox-template-registry.guard.test.ts",
@@ -28,6 +29,7 @@
         "apps/api/test/scripts/scripts-tsx-load.test.ts",
         "apps/api/test/scripts/scripts-tsx-template-render.test.ts",
         "apps/api/test/scripts/tsx-jsx-coverage.guard.test.ts",
+        "apps/api/test/static-guards/admin-audit-labels.guard.test.ts",
         "apps/api/test/static-guards/image-size-patched.guard.test.ts",
         "apps/api/test/static-guards/integration-suite-coverage.guard.test.ts",
         "apps/api/test/utils/zod-i18n-flow.test.ts",
@@ -374,6 +376,7 @@
             "test": [
                 "$TURBO_ROOT$/pnpm-lock.yaml",
                 "$TURBO_ROOT$/apps/api/route-contracts.json",
+                "$TURBO_ROOT$/apps/api/src/cron/schedules.manifest.ts",
                 "$TURBO_ROOT$/apps/api/src/routes/alliance/**",
                 "$TURBO_ROOT$/packages/service-core/src/services/newsletter/**",
                 "$TURBO_ROOT$/packages/service-core/test/services/newsletter/**"
@@ -381,6 +384,7 @@
             "test:coverage": [
                 "$TURBO_ROOT$/pnpm-lock.yaml",
                 "$TURBO_ROOT$/apps/api/route-contracts.json",
+                "$TURBO_ROOT$/apps/api/src/cron/schedules.manifest.ts",
                 "$TURBO_ROOT$/apps/api/src/routes/alliance/**",
                 "$TURBO_ROOT$/packages/service-core/src/services/newsletter/**",
                 "$TURBO_ROOT$/packages/service-core/test/services/newsletter/**"

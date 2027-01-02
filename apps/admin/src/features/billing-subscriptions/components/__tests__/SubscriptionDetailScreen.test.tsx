@@ -320,3 +320,28 @@ describe('HOS-2081 estados del detalle', () => {
         expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
     });
 });
+
+describe('HOS-4620 las confirmaciones de pago manual de un aliado dicen su marca', () => {
+    it('names the ally between the owner and the plan', () => {
+        permissions.current = [
+            PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
+            PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT
+        ];
+        detailHook.result.current = {
+            isLoading: false,
+            isError: false,
+            data: {
+                ...baseDetail,
+                vertical: 'partner',
+                paymentMethod: 'MANUAL',
+                partnerName: 'Marca del Río'
+            },
+            refetch: vi.fn()
+        };
+        renderScreen();
+        fireEvent.click(screen.getByRole('button', { name: 'Anotar transferencia suelta' }));
+        expect(
+            within(screen.getByRole('dialog')).getByText('Owner Name · Marca del Río · Plan Base')
+        ).toBeInTheDocument();
+    });
+});

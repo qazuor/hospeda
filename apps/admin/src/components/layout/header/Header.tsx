@@ -47,7 +47,7 @@ export function Header() {
     return (
         <header>
             <div className="bg-[var(--palette-river-100)]">
-                <div className="flex h-14 items-center gap-3 px-3 md:px-4">
+                <div className="flex h-14 items-center gap-2 px-3 md:gap-3 md:px-4">
                     {/* Mobile menu button — opens sidebar drawer */}
                     <button
                         type="button"
@@ -62,7 +62,7 @@ export function Header() {
                     <Link
                         to={ADMIN_HOME_PATH}
                         aria-label="Hospeda Admin"
-                        className="flex items-center gap-2 font-semibold text-sm"
+                        className="flex shrink-0 items-center gap-2 font-semibold text-sm"
                     >
                         <BrandWordmark
                             size="sm"
@@ -80,7 +80,7 @@ export function Header() {
                     <MainMenu />
 
                     {/* Right side actions */}
-                    <div className={cn('ml-auto flex items-center gap-2')}>
+                    <div className={cn('ml-auto flex items-center gap-1 sm:gap-2')}>
                         {/* Quick-create "+" button — config-driven via QuickCreate */}
                         <QuickCreate />
 

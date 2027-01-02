@@ -60,7 +60,7 @@ test.describe('TEST:V8b:7 AC:V8b:6 the action 25 confirmation names the Partner,
         const dialog = page.getByTestId('partner-empty-presence-dialog');
         await expect(dialog).toContainText(partnerName);
         await expect(dialog).toContainText('Este contenido se borra y no vuelve.');
-        await expect(dialog).toContainText('El Partner, su cobro y su postulación no se tocan.');
+        await expect(dialog).toContainText('El aliado, su cobro y su postulación no se tocan.');
         await expect(dialog.getByTestId('partner-empty-presence-confirm')).toBeDisabled();
 
         await dialog.getByTestId('partner-empty-presence-cancel').click();

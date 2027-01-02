@@ -202,7 +202,7 @@ describe('TEST:V8a:11 action 24 confirmation (unit)', () => {
         // Assert
         expect(dialog).toHaveTextContent('Juan Pérez');
         expect(dialog).toHaveTextContent('juan.perez@example.com');
-        expect(dialog).toHaveTextContent('No le queda cobro, ficha ni presencia de Partner');
+        expect(dialog).toHaveTextContent('No le queda cobro, ficha ni presencia de aliado');
         expect(dialog).toHaveTextContent('se seudonimiza');
         expect(dialog).toHaveTextContent('a pedido de su dueño');
         expect(dialog).not.toHaveTextContent('¿Estás seguro');

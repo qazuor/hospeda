@@ -95,9 +95,11 @@ export function DeliveriesPanel({ clientId, statusFilter }: DeliveriesPanelProps
 
     const columns = useMemo<ColumnDef<WireDelivery>[]>(() => {
         const formatDate = (value: string) =>
-            new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'medium' }).format(
-                new Date(value)
-            );
+            new Intl.DateTimeFormat(locale, {
+                dateStyle: 'short',
+                timeStyle: 'medium',
+                hourCycle: 'h23'
+            }).format(new Date(value));
         return [
             ...(clientId
                 ? []

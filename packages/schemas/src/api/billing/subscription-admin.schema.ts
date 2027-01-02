@@ -72,6 +72,8 @@ export const AdminSubscriptionListResponseSchema = z.object({
 
 /** One administrative subscription detail before HTTP date serialization. */
 export const AdminSubscriptionDetailSchema = AdminSubscriptionListItemSchema.extend({
+    /** Brand of the ally the subscription pays for; absent outside the partner vertical. */
+    partnerName: z.string().optional(),
     nextAmountMinor: z.number().int().nullable(),
     promos: z.array(
         z.object({

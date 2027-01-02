@@ -6,9 +6,11 @@ type Copy = (typeof es)['publicStats']['links'];
 
 function formatDate({ value, locale }: { readonly value: string | null; readonly locale: string }) {
     if (value === null) return null;
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-        new Date(value)
-    );
+    return new Intl.DateTimeFormat(locale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        hourCycle: 'h23'
+    }).format(new Date(value));
 }
 
 /** Table of the issued access links, with the revoke action of the active ones. */

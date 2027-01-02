@@ -7,6 +7,7 @@ import {
     getDb,
     gt,
     isNull,
+    partners,
     plans,
     planVersions,
     subscriptionPauses,
@@ -17,7 +18,8 @@ import type { AdminSubscriptionDetail } from '@repo/schemas';
 import {
     AdminSubscriptionDetailParamsSchema,
     AdminSubscriptionDetailSchema,
-    ServiceErrorCode
+    ServiceErrorCode,
+    VerticalEnum
 } from '@repo/schemas';
 import type { Actor } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
@@ -74,10 +76,20 @@ export async function getAdminSubscriptionDetail(
                     serviceEndsAt: subscriptions.serviceEndsAt,
                     succeedsId: subscriptions.succeedsId,
                     succeededById: subscriptions.succeededById,
-                    createdAt: subscriptions.createdAt
+                    createdAt: subscriptions.createdAt,
+                    partnerName: partners.name
                 })
                 .from(subscriptions)
                 .leftJoin(users, eq(subscriptions.userId, users.id))
+                // One live partner per account: only a partner subscription is named by it.
+                .leftJoin(
+                    partners,
+                    and(
+                        eq(subscriptions.vertical, VerticalEnum.PARTNER),
+                        eq(partners.ownerUserId, subscriptions.userId),
+                        isNull(partners.deletedAt)
+                    )
+                )
                 .leftJoin(planVersions, eq(subscriptions.planVersionId, planVersions.id))
                 .leftJoin(plans, eq(planVersions.planId, plans.id))
                 .leftJoin(billingOptions, eq(subscriptions.billingOptionId, billingOptions.id))
@@ -157,6 +169,7 @@ export async function getAdminSubscriptionDetail(
         status: row.status,
         class: row.class,
         vertical: row.vertical,
+        partnerName: row.partnerName ?? undefined,
         owner: describeAdminSubscriptionOwner({
             userId: row.userId,
             displayName: row.displayName,

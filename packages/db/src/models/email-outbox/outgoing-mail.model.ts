@@ -70,6 +70,7 @@ export function resolvedStatusExpression(): SQL {
             WHEN 'error' THEN 'failed'
             ELSE 'failed'
         END
+        WHEN m.send_status = 'failed' AND m.last_error LIKE 'suppressed:%' THEN 'suppressed'
         ELSE CASE m.send_status
             WHEN 'pending' THEN 'waiting'
             WHEN 'queued' THEN 'waiting'

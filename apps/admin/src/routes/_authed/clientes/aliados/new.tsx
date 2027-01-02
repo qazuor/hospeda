@@ -9,7 +9,7 @@ import { createActionTitle } from '@/lib/nav/menu-labels';
 
 export const Route = createFileRoute('/_authed/clientes/aliados/new')({
     component: PartnerCreatePage,
-    errorComponent: createErrorComponent('Partner'),
+    errorComponent: createErrorComponent('Aliado'),
     pendingComponent: createPendingComponent()
 });
 
@@ -25,15 +25,15 @@ function PartnerCreatePage() {
                         {createActionTitle({ id: 'newPartner' })}
                     </h1>
                     <p className="text-muted-foreground">
-                        Creá un partner. Queda sin dueño hasta que alguien lo reclame con el link
-                        del aviso.
+                        Creá un aliado. Queda sin dueño hasta que alguien lo reclame con el link del
+                        aviso.
                     </p>
                 </div>
 
                 <PartnerForm
                     withClaimEmail
                     isSubmitting={createMutation.isPending}
-                    submitLabel="Crear partner"
+                    submitLabel="Crear aliado"
                     onSubmit={async (data) => {
                         const created = await createMutation.mutateAsync(
                             data as AdminCreatePartner

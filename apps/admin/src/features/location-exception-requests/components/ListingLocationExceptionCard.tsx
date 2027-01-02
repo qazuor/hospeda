@@ -68,7 +68,8 @@ function CardBody({ vertical, listingId, listingName }: ListingLocationException
         code === 'ADDRESS_CHANGED' || code === 'GRANTED_DIRECTLY' || code === 'NOT_NEEDED'
             ? t(`admin-entities.locationException.supersededReasons.${code}`)
             : code;
-    const formatDate = (value: string) => new Date(value).toLocaleString(locale);
+    const formatDate = (value: string) =>
+        new Date(value).toLocaleString(locale, { hourCycle: 'h23' });
 
     const close = () => {
         setDialog(null);

@@ -28,6 +28,7 @@ function formatDateTime({ value, locale }: { readonly value: string; readonly lo
     return new Intl.DateTimeFormat(locale, {
         dateStyle: 'medium',
         timeStyle: 'short',
+        hourCycle: 'h23',
         timeZone: ARGENTINA_TIME
     }).format(new Date(value));
 }

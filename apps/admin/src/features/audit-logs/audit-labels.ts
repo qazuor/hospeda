@@ -1,39 +1,30 @@
 import { trans } from '@repo/i18n';
 
-const actions = {
-    create: 'admin-pages.auditChanges.actions.create',
-    update: 'admin-pages.auditChanges.actions.update',
-    delete: 'admin-pages.auditChanges.actions.delete',
-    restore: 'admin-pages.auditChanges.actions.restore',
-    publish: 'admin-pages.auditChanges.actions.publish',
-    unpublish: 'admin-pages.auditChanges.actions.unpublish',
-    approve: 'admin-pages.auditChanges.actions.approve',
-    reject: 'admin-pages.auditChanges.actions.reject'
-} as const;
+type AuditNameGroup = 'actions' | 'entities' | 'events';
 
-const entities = {
-    accommodations: 'admin-pages.auditChanges.entities.accommodations',
-    experiences: 'admin-pages.auditChanges.entities.experiences',
-    venues: 'admin-pages.auditChanges.entities.venues',
-    destinations: 'admin-pages.auditChanges.entities.destinations',
-    events: 'admin-pages.auditChanges.entities.events',
-    posts: 'admin-pages.auditChanges.entities.posts',
-    users: 'admin-pages.auditChanges.entities.users',
-    partners: 'admin-pages.auditChanges.entities.partners',
-    'host-trades': 'admin-pages.auditChanges.entities.hostTrades',
-    'billing-subscription': 'admin-pages.auditChanges.entities.subscriptions'
-} as const;
-
-/** Names a known audit action, retaining unknown action codes for investigation. */
-export function auditActionLabel({ action }: { readonly action: string }): string {
-    return Object.hasOwn(actions, action)
-        ? trans.es[actions[action as keyof typeof actions]]
-        : action;
+/** Spanish name of a recorded code, or the code as readable words when it has none. */
+function auditName({
+    group,
+    code
+}: {
+    readonly group: AuditNameGroup;
+    readonly code: string;
+}): string {
+    const key = `admin-pages.auditChanges.${group}.${code}`;
+    if (Object.hasOwn(trans.es, key)) return trans.es[key as keyof typeof trans.es];
+    const words = code.replace(/[-_.]+/g, ' ').trim();
+    return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** Names a known resource, retaining unknown resource codes for investigation. */
+/** Names an audit action or, for rows without one, the event that was recorded. */
+export function auditActionLabel({ action }: { readonly action: string }): string {
+    const group = Object.hasOwn(trans.es, `admin-pages.auditChanges.events.${action}`)
+        ? 'events'
+        : 'actions';
+    return auditName({ group, code: action });
+}
+
+/** Names an audited resource. */
 export function auditEntityLabel({ entity }: { readonly entity: string }): string {
-    return Object.hasOwn(entities, entity)
-        ? trans.es[entities[entity as keyof typeof entities]]
-        : entity;
+    return auditName({ group: 'entities', code: entity });
 }

@@ -100,7 +100,9 @@ export function FailedDeliveriesDialog({
                                         <td className="px-3 py-2 tabular-nums">{row.retryCount}</td>
                                         <td className="px-3 py-2 text-muted-foreground text-xs">
                                             {row.updatedAt
-                                                ? new Date(row.updatedAt).toLocaleString('es-AR')
+                                                ? new Date(row.updatedAt).toLocaleString('es-AR', {
+                                                      hourCycle: 'h23'
+                                                  })
                                                 : '—'}
                                         </td>
                                     </tr>

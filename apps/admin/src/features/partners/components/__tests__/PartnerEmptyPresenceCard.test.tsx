@@ -19,14 +19,14 @@ vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({
         t: (key: string, values?: { name?: string }) => {
             const messages: Record<string, string> = {
-                'admin-entities.partnerEmptyPresence.title': 'Vaciar la presencia del Partner',
+                'admin-entities.partnerEmptyPresence.title': 'Vaciar la presencia del aliado',
                 'admin-entities.partnerEmptyPresence.description': 'Descripción',
                 'admin-entities.partnerEmptyPresence.action': 'Vaciar presencia',
                 'admin-entities.partnerEmptyPresence.dialog.title': `Vaciar la presencia de ${values?.name ?? '{name}'}`,
                 'admin-entities.partnerEmptyPresence.dialog.deletes': `Contenido de ${values?.name ?? '{name}'}. Este contenido se borra y no vuelve.`,
                 'admin-entities.partnerEmptyPresence.dialog.pending': 'Pendiente',
                 'admin-entities.partnerEmptyPresence.dialog.untouched':
-                    'El Partner, su cobro y su postulación no se tocan.',
+                    'El aliado, su cobro y su postulación no se tocan.',
                 'admin-entities.partnerEmptyPresence.dialog.reasonLabel': 'Por qué',
                 'admin-entities.partnerEmptyPresence.dialog.reasonHelp': 'Ayuda',
                 'admin-entities.partnerEmptyPresence.dialog.cancel': 'Cancelar',
@@ -158,7 +158,7 @@ describe('PartnerEmptyPresenceCard', () => {
         mocks.hasPermission = false;
         setup();
         expect(screen.queryByTestId('partner-empty-presence')).not.toBeInTheDocument();
-        expect(screen.queryByText('Vaciar la presencia del Partner')).not.toBeInTheDocument();
+        expect(screen.queryByText('Vaciar la presencia del aliado')).not.toBeInTheDocument();
     });
 
     it('opens the destructive confirmation naming the Partner and explaining the effect', () => {
@@ -174,7 +174,7 @@ describe('PartnerEmptyPresenceCard', () => {
             )
         ).toBeInTheDocument();
         expect(dialog).toHaveTextContent('Este contenido se borra y no vuelve.');
-        expect(dialog).toHaveTextContent('El Partner, su cobro y su postulación no se tocan.');
+        expect(dialog).toHaveTextContent('El aliado, su cobro y su postulación no se tocan.');
     });
 
     it('requires a non-blank reason', () => {

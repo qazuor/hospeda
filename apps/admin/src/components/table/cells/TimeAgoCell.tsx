@@ -52,6 +52,7 @@ export const TimeAgoCell = ({ value, locale = defaultIntlLocale }: TimeAgoCellPr
                 month: 'short',
                 day: 'numeric',
                 hour: '2-digit',
+                hourCycle: 'h23',
                 minute: '2-digit'
             }
         });
@@ -59,7 +60,7 @@ export const TimeAgoCell = ({ value, locale = defaultIntlLocale }: TimeAgoCellPr
         const formattedTime = formatDate({
             date,
             locale,
-            options: { hour: '2-digit', minute: '2-digit' }
+            options: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
         });
 
         return (

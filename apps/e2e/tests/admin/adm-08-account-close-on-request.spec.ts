@@ -77,7 +77,7 @@ test.describe('TEST:V8a:11 action 24 confirmation says whose account it is and t
         // Assert: the confirmation says whose account it is and that nothing is left
         await expect(dialog).toContainText(identity.displayName);
         await expect(dialog).toContainText(identity.email);
-        await expect(dialog).toContainText('No le queda cobro, ficha ni presencia de Partner');
+        await expect(dialog).toContainText('No le queda cobro, ficha ni presencia de aliado');
         await expect(dialog).toContainText('se seudonimiza');
 
         // Assert: no reason, no closure

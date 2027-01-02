@@ -52,6 +52,7 @@ export function formatAbsoluteTime(iso: string, locale = 'es'): string {
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
+        hourCycle: 'h23',
         minute: '2-digit'
     }).format(date);
 }

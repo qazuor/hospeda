@@ -275,7 +275,7 @@ describe('TEST:1704:13 PlanCatalogScreen', () => {
             'Comer y salir',
             'Experiencias',
             'Turista',
-            'Partner'
+            'Aliado'
         ]);
     });
     it('requests the selected vertical with the exact API call', async () => {

@@ -290,7 +290,7 @@ describe('QuickCreate', () => {
             render(<QuickCreate />);
 
             const trigger = screen.getByTestId('qc-trigger');
-            expect(trigger).toHaveAttribute('aria-label', 'Quick create');
+            expect(trigger).toHaveAttribute('aria-label', 'Crear');
         });
 
         it('renders action labels in the dropdown', () => {

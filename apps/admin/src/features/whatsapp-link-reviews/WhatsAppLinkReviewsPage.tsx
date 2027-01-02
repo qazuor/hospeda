@@ -77,7 +77,8 @@ export function WhatsAppLinkReviewsPage() {
             {
                 id: 'requestedAt',
                 header: t(`${KEY}.columns.requestedAt`),
-                cell: ({ row }) => new Date(row.original.requestedAt).toLocaleString(locale)
+                cell: ({ row }) =>
+                    new Date(row.original.requestedAt).toLocaleString(locale, { hourCycle: 'h23' })
             },
             {
                 id: 'actions',

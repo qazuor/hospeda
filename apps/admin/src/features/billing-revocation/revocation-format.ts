@@ -22,7 +22,9 @@ const DAY_OPTIONS: Intl.DateTimeFormatOptions = {
 const INSTANT_OPTIONS: Intl.DateTimeFormatOptions = {
     ...DAY_OPTIONS,
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
+    // A sentence ending in "p. m." plus its own full stop reads as a double period.
+    hourCycle: 'h23'
 };
 
 /**

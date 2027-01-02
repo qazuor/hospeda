@@ -16,6 +16,7 @@ export function slotLabel({
         ? new Intl.DateTimeFormat(locale, {
               dateStyle: 'medium',
               timeStyle: 'short',
+              hourCycle: 'h23',
               timeZone: scheduleZone
           }).format(new Date(instant))
         : '—';
@@ -30,6 +31,7 @@ export function boundaryInput({ instant }: Readonly<{ instant?: string | Date | 
               month: '2-digit',
               day: '2-digit',
               hour: '2-digit',
+              hourCycle: 'h23',
               minute: '2-digit'
           })
               .format(new Date(instant))
