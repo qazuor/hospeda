@@ -730,15 +730,15 @@
             "cancel": "Cancelar",
             "reload": "Atualizar a página",
             "requestOnly": "Para transformar este anúncio em complexo, peça a mudança para nós.",
-            "locked": "Este anúncio já foi publicado: o que você escolheu não pode ser mudado por aqui.",
+            "locked": "Este anúncio já foi publicado ou tem uma mudança em andamento: o que você escolheu não pode ser mudado por aqui.",
             "discard": {
                 "title": "Passar para uma só hospedagem?",
                 "countChanged": "A quantidade mudou desde o nosso aviso.",
                 "description": {
-                    "feminine_one": "Você vai apagar a {{noun}} que cadastrou. Os textos e as fotos gerais ficam. As áreas comuns que você tiver cadastrado também são apagadas e os calendários de cada {{noun}} são desconectados.",
-                    "feminine_other": "Você vai apagar as {{count}} {{nouns}} que cadastrou. Os textos e as fotos gerais ficam. As áreas comuns que você tiver cadastrado também são apagadas e os calendários de cada {{noun}} são desconectados.",
-                    "masculine_one": "Você vai apagar o {{noun}} que cadastrou. Os textos e as fotos gerais ficam. As áreas comuns que você tiver cadastrado também são apagadas e os calendários de cada {{noun}} são desconectados.",
-                    "masculine_other": "Você vai apagar os {{count}} {{nouns}} que cadastrou. Os textos e as fotos gerais ficam. As áreas comuns que você tiver cadastrado também são apagadas e os calendários de cada {{noun}} são desconectados."
+                    "feminine_one": "Você vai apagar a {{noun}} que cadastrou. Os textos e as fotos gerais ficam. Você perde as fotos, as datas bloqueadas e os calendários de cada {{noun}}, e as áreas comuns. Depois é preciso cadastrar de novo preço, capacidade, dormitórios e banheiros.",
+                    "feminine_other": "Você vai apagar as {{count}} {{nouns}} que cadastrou. Os textos e as fotos gerais ficam. Você perde as fotos, as datas bloqueadas e os calendários de cada {{noun}}, e as áreas comuns. Depois é preciso cadastrar de novo preço, capacidade, dormitórios e banheiros.",
+                    "masculine_one": "Você vai apagar o {{noun}} que cadastrou. Os textos e as fotos gerais ficam. Você perde as fotos, as datas bloqueadas e os calendários de cada {{noun}}, e as áreas comuns. Depois é preciso cadastrar de novo preço, capacidade, dormitórios e banheiros.",
+                    "masculine_other": "Você vai apagar os {{count}} {{nouns}} que cadastrou. Os textos e as fotos gerais ficam. Você perde as fotos, as datas bloqueadas e os calendários de cada {{noun}}, e as áreas comuns. Depois é preciso cadastrar de novo preço, capacidade, dormitórios e banheiros."
                 },
                 "confirm": {
                     "feminine_one": "Apagar a {{noun}}",
@@ -760,7 +760,11 @@
                 "tooMany": "Muitas tentativas seguidas. Espere um momento e tente novamente.",
                 "unconfirmed": "Não conseguimos confirmar se a mudança foi feita. Atualize a página para ver como ficou.",
                 "generic": "Não conseguimos mudar o que você escolheu. Tente novamente."
-            }
+            },
+            "retry": "Tentar novamente",
+            "loadError": "Não conseguimos abrir o formulário. Verifique sua conexão.",
+            "losesStructure": "Ao passar para uma só hospedagem, as áreas comuns e os grupos que você cadastrou são apagados.",
+            "lockedSingle": "Este anúncio já foi publicado ou tem uma mudança em andamento, por isso não pode ser mudado por aqui. Se você ainda não pediu para transformá-lo em complexo, peça a mudança para nós."
         }
     }
 }

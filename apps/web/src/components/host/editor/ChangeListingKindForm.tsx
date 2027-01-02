@@ -12,7 +12,7 @@ import {
     AccommodationFamilyHttpBodySchema,
     type UnitNoun
 } from '@repo/schemas';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from '@/components/account/ui/Button';
 import { ConfirmDialog } from '@/components/account/ui/ConfirmDialog';
@@ -68,7 +68,7 @@ export interface ChangeListingKindFormProps extends ListingNow {
 interface PendingDiscard {
     readonly change: AccommodationFamilyHttpBody;
     readonly unitCount: number;
-    /** The count grew after the owner was first told. */
+    /** The count is no longer the one the owner was told before. */
     readonly hasChanged: boolean;
 }
 
@@ -116,6 +116,9 @@ export function ChangeListingKindForm({
     // same `isSubmitting` (HOS-2745). It stays taken once the page is leaving.
     const lockRef = useRef(false);
     const firstKindRef = useRef<HTMLInputElement>(null);
+    const lossNoteId = useId();
+    // Common areas and empty groups are deleted without the API asking first.
+    const losesStructure = family !== 'SINGLE' && kind === 'SINGLE';
 
     const { fieldErrors, validate, clearError } = useZodForm({
         schema: AccommodationFamilyHttpBodySchema,
@@ -207,11 +210,11 @@ export function ChangeListingKindForm({
     async function confirmDiscard({ change, unitCount: warned }: PendingDiscard): Promise<void> {
         if (lockRef.current) return;
         await attempt(async () => {
-            // Without the confirmation first: units added meanwhile would be deleted unannounced.
+            // Without the confirmation first: other units than the announced ones may be there now.
             let result = await send(change);
             if (!result.ok) {
                 const failure = readChangeKindFailure({ error: result.error, t });
-                if (failure.kind === 'discard' && failure.unitCount > warned) {
+                if (failure.kind === 'discard' && failure.unitCount !== warned) {
                     setDiscard({ change, unitCount: failure.unitCount, hasChanged: true });
                     return false;
                 }
@@ -326,6 +329,15 @@ export function ChangeListingKindForm({
                     </>
                 ) : null}
 
+                {losesStructure ? (
+                    <p
+                        id={lossNoteId}
+                        className={styles.warning}
+                    >
+                        {t(`${ROOT}.losesStructure`)}
+                    </p>
+                ) : null}
+
                 {notice ? (
                     <div
                         className="form-error-banner"
@@ -355,6 +367,7 @@ export function ChangeListingKindForm({
                         type="submit"
                         variant="accent"
                         loading={isSubmitting}
+                        aria-describedby={losesStructure ? lossNoteId : undefined}
                     >
                         {t(isSubmitting ? `${ROOT}.saving` : `${ROOT}.save`)}
                     </Button>

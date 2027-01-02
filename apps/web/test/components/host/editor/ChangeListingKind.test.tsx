@@ -81,6 +81,8 @@ async function open(props: Partial<ChangeListingKindProps> = {}) {
     renderKind(props);
     await settle();
     await user.click(openButton() as HTMLElement);
+    // The form is downloaded on demand.
+    await screen.findByRole('form');
     return user;
 }
 
@@ -183,6 +185,34 @@ describe('ChangeListingKind: what is offered', () => {
     });
 });
 
+describe('ChangeListingKind: what is lost without being asked', () => {
+    const WARNING =
+        'Al pasar a un solo alojamiento se borran las áreas comunes y los grupos que hayas cargado.';
+
+    it('warns a complex before it saves as one accommodation', async () => {
+        const user = await open();
+        expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+
+        await user.click(card(/Un alojamiento/));
+
+        expect(screen.getByText(WARNING)).toBeInTheDocument();
+        expect(save()).toHaveAccessibleDescription(WARNING);
+        expect(mocks.changeFamily).not.toHaveBeenCalled();
+
+        await user.click(card(/Un hotel/));
+        expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+        expect(save()).not.toHaveAccessibleDescription();
+    });
+
+    it('does not warn a common listing, which has none', async () => {
+        const user = await open({ family: undefined });
+
+        await user.click(card(/Un alojamiento/));
+
+        expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+    });
+});
+
 describe('ChangeListingKind: what it sends', () => {
     it('asks for a choice before saving', async () => {
         const user = await open();
@@ -266,7 +296,7 @@ describe('ChangeListingKind: what it sends', () => {
 
 describe('ChangeListingKind: units that would be deleted', () => {
     const FIRST =
-        'Vas a borrar las 6 cabañas que cargaste. Los textos y las fotos generales quedan. También se borran las áreas comunes que hayas cargado y se desconectan los calendarios de cada cabaña.';
+        'Vas a borrar las 6 cabañas que cargaste. Los textos y las fotos generales quedan. Se pierden las fotos, las fechas bloqueadas y los calendarios de cada cabaña, y las áreas comunes. Después tenés que volver a cargar precio, capacidad, dormitorios y baños.';
 
     it('says how many and deletes only after the owner confirms', async () => {
         mocks.changeFamily.mockResolvedValueOnce(units(6)).mockResolvedValueOnce(units(6));
@@ -326,6 +356,28 @@ describe('ChangeListingKind: units that would be deleted', () => {
         expect(sent().at(-1)?.confirmDiscard).toBe(true);
     });
 
+    it('asks again when there are fewer units than it said', async () => {
+        mocks.changeFamily
+            .mockResolvedValueOnce(units(6))
+            .mockResolvedValueOnce(units(5))
+            .mockResolvedValueOnce(units(5));
+
+        const user = await chooseSingle();
+        await user.click(
+            within(await dialog()).getByRole('button', { name: 'Borrar las cabañas' })
+        );
+
+        const alert = await dialog();
+        expect(alert).toHaveTextContent('La cantidad cambió desde que te avisamos.');
+        expect(alert).toHaveTextContent('Vas a borrar las 5 cabañas');
+        expect(sent().some((change) => change.confirmDiscard)).toBe(false);
+
+        await user.click(within(alert).getByRole('button', { name: 'Borrar las cabañas' }));
+
+        await waitFor(() => expect(mocks.reload).toHaveBeenCalled());
+        expect(sent().at(-1)?.confirmDiscard).toBe(true);
+    });
+
     it('confirms nothing when the units are already gone', async () => {
         mocks.changeFamily.mockResolvedValueOnce(units(6)).mockResolvedValueOnce(done);
 
@@ -362,7 +414,7 @@ describe('ChangeListingKind: refusals', () => {
         await chooseSingle({ family: undefined });
 
         const note = await screen.findByText(
-            'Para pasar esta ficha a complejo, pedinos el cambio.'
+            'Esta ficha ya se publicó o tiene un cambio en curso, así que no se puede cambiar desde acá. Si todavía no pediste pasarla a complejo, pedinos el cambio.'
         );
         expect(note).toHaveFocus();
         expect(openButton()).not.toBeInTheDocument();
@@ -373,7 +425,9 @@ describe('ChangeListingKind: refusals', () => {
 
         await chooseSingle();
 
-        expect(await screen.findByText(/Esta ficha ya se publicó/)).toBeInTheDocument();
+        expect(
+            await screen.findByText(/Esta ficha ya se publicó o tiene un cambio en curso/)
+        ).toBeInTheDocument();
         expect(screen.queryByText(/pedinos el cambio/)).not.toBeInTheDocument();
     });
 
@@ -437,6 +491,7 @@ describe('ChangeListingKind on "draft created"', () => {
         await settle();
 
         await user.click(openButton() as HTMLElement);
+        await screen.findByRole('form');
         await user.click(card(/Un alojamiento/));
         await user.click(save());
 

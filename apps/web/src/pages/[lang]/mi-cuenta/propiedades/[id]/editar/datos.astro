@@ -29,7 +29,7 @@ const resolution = await resolveEditorPage({
 
 if (resolution.redirect) return resolution.redirect;
 
-const { data, locale, accommodationId, sectionId } = resolution;
+const { data, locale, accommodationId, sectionId, viewer } = resolution;
 const { t } = createTranslations(locale);
 const trialDays = await resolveGenericOwnerTrialDays();
 ---
@@ -53,13 +53,16 @@ const trialDays = await resolveGenericOwnerTrialDays();
 		trialDays={trialDays}
 		client:load
 	/>
-	<ChangeListingKind
-		locale={locale}
-		accommodationId={accommodationId}
-		family={data.accommodation.family}
-		unitNoun={data.accommodation.unitNoun}
-		type={data.accommodation.type}
-		publicationStatus={data.accommodation.publicationStatus}
-		client:load
-	/>
+	{/* Only the owner: staff would be offered what their own account may do, not the owner's. */}
+	{viewer.ownsListing && (
+		<ChangeListingKind
+			locale={locale}
+			accommodationId={accommodationId}
+			family={data.accommodation.family}
+			unitNoun={data.accommodation.unitNoun}
+			type={data.accommodation.type}
+			publicationStatus={data.accommodation.publicationStatus}
+			client:load
+		/>
+	)}
 </EditorSectionLayout>

@@ -730,15 +730,15 @@
             "cancel": "Cancel",
             "reload": "Reload the page",
             "requestOnly": "To turn this listing into a complex, ask us for the change.",
-            "locked": "This listing has already been published: what you chose cannot be changed here.",
+            "locked": "This listing has already been published or has a change in progress: what you chose cannot be changed here.",
             "discard": {
                 "title": "Switch to a single accommodation?",
                 "countChanged": "The number changed since we told you.",
                 "description": {
-                    "feminine_one": "You are about to delete the {{noun}} you added. The general texts and photos stay. Any common areas you added are deleted too, and the calendars of each {{noun}} are disconnected.",
-                    "feminine_other": "You are about to delete the {{count}} {{nouns}} you added. The general texts and photos stay. Any common areas you added are deleted too, and the calendars of each {{noun}} are disconnected.",
-                    "masculine_one": "You are about to delete the {{noun}} you added. The general texts and photos stay. Any common areas you added are deleted too, and the calendars of each {{noun}} are disconnected.",
-                    "masculine_other": "You are about to delete the {{count}} {{nouns}} you added. The general texts and photos stay. Any common areas you added are deleted too, and the calendars of each {{noun}} are disconnected."
+                    "feminine_one": "You are about to delete the {{noun}} you added. The general texts and photos stay. You lose the photos, blocked dates and calendars of each {{noun}}, and the common areas. Afterwards you have to add price, guests, bedrooms and bathrooms again.",
+                    "feminine_other": "You are about to delete the {{count}} {{nouns}} you added. The general texts and photos stay. You lose the photos, blocked dates and calendars of each {{noun}}, and the common areas. Afterwards you have to add price, guests, bedrooms and bathrooms again.",
+                    "masculine_one": "You are about to delete the {{noun}} you added. The general texts and photos stay. You lose the photos, blocked dates and calendars of each {{noun}}, and the common areas. Afterwards you have to add price, guests, bedrooms and bathrooms again.",
+                    "masculine_other": "You are about to delete the {{count}} {{nouns}} you added. The general texts and photos stay. You lose the photos, blocked dates and calendars of each {{noun}}, and the common areas. Afterwards you have to add price, guests, bedrooms and bathrooms again."
                 },
                 "confirm": {
                     "feminine_one": "Delete the {{noun}}",
@@ -760,7 +760,11 @@
                 "tooMany": "Too many attempts in a row. Wait a moment and try again.",
                 "unconfirmed": "We could not confirm whether the change was made. Reload the page to see how it ended up.",
                 "generic": "We could not change what you chose. Please try again."
-            }
+            },
+            "retry": "Try again",
+            "loadError": "We could not open the form. Check your connection.",
+            "losesStructure": "Switching to a single accommodation deletes the common areas and groups you added.",
+            "lockedSingle": "This listing has already been published or has a change in progress, so it cannot be changed here. If you have not asked to turn it into a complex yet, ask us for the change."
         }
     }
 }

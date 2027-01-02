@@ -32,3 +32,15 @@
 .countChanged {
     display: block;
 }
+
+.warning {
+    margin: 0;
+    font: var(--app-body);
+    color: var(--core-foreground);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
