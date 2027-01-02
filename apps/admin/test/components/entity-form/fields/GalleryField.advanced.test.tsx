@@ -321,7 +321,7 @@ describe('GalleryField — delete with onDelete callback', () => {
 });
 
 describe('GalleryField — uploadError surface', () => {
-    it('propagates upload handler rejection to the role="alert" region', async () => {
+    it('tells a failed upload in words in the role="alert" region', async () => {
         const onChange = vi.fn();
         const onUpload = vi.fn().mockRejectedValue(new Error('Network 503'));
 
@@ -340,7 +340,8 @@ describe('GalleryField — uploadError surface', () => {
             expect(onUpload).toHaveBeenCalledTimes(1);
         });
         const alert = await screen.findByRole('alert');
-        expect(alert.textContent).toContain('Network 503');
+        expect(alert).toHaveTextContent(/errorBannerFallback|No pudimos|No se pud/);
+        expect(alert).not.toHaveTextContent('Network 503');
         // No successful uploads → onChange never runs.
         expect(onChange).not.toHaveBeenCalled();
     });
