@@ -546,9 +546,10 @@ describe('PlanCardCta', () => {
                 billingOptions={{ monthly: 'm1', annual: 'a1' }}
             />
         );
-        const root = await screen.findByTestId('pricing-card-cta');
+        // The root renders before the situation is read, so wait for the read itself.
+        const root = screen.getByTestId('pricing-card-cta');
+        await waitFor(() => expect(root).toHaveAttribute('data-loaded', 'true'));
         expect(root).toHaveAttribute('data-kind', 'checkout');
-        expect(root).toHaveAttribute('data-loaded', 'true');
         expect(screen.getByRole('link', { name: 'Suscribirme con pago mensual' })).toHaveAttribute(
             'href',
             '/es/suscriptores/checkout/?opcion=m1'
