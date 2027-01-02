@@ -161,7 +161,7 @@
             "AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT": "Este cambio necesita un acuerdo nuevo. Acá sólo podés bajar el precio sin cambiar las condiciones.",
             "AGREEMENT_VERSION_NO_CHANGE": "El importe es el mismo que el actual. Ingresá uno menor.",
             "AGREEMENT_END_MODE_NOT_AVAILABLE": "No podés finalizar el acuerdo de esta forma. Si todavía es una oferta, usá «Retirar oferta».",
-            "AGREEMENT_PAYER_AUTHORIZING": "El cliente está autorizando el pago o ya lo autorizó. Actualizá la página antes de seguir.",
+            "AGREEMENT_PAYER_AUTHORIZING": "El cliente está autorizando el pago o ya lo autorizó. Esperá un momento y revisá el detalle del acuerdo antes de seguir.",
             "AGREEMENT_NO_PAYER": "Este acuerdo todavía no tiene una suscripción de cobro. No hay estados para realinear.",
             "AGREEMENT_PAYER_STATE_UNSUPPORTED": "El cobro del acuerdo está pausado. No se pueden realinear sus suscripciones en ese estado.",
             "AGREEMENT_CHILD_ACT_ON_PAYER": "Hacé esta acción sobre el cobro del acuerdo, no sobre una de sus suscripciones.",
@@ -426,6 +426,38 @@
                 "tooLong": "El texto no puede superar los {{max}} caracteres.",
                 "save": "Guardar texto"
             }
+        },
+        "replace": {
+            "title": "Reemplazar oferta",
+            "action": "Reemplazar oferta",
+            "submitting": "Reemplazando…",
+            "confirm": "Revisé las condiciones y confirmo el reemplazo: la oferta anterior y su enlace dejan de funcionar.",
+            "customer": "Cliente: {{name}}",
+            "tradeName": "Nombre comercial: {{name}}",
+            "back": "Volver al detalle del acuerdo",
+            "unreadable": "No pudimos leer el acuerdo, así que no enviamos nada. Probá de nuevo.",
+            "unverified": "No pudimos confirmar si la oferta se reemplazó. Consultá el acuerdo antes de volver a intentarlo.",
+            "unchanged": "No pudimos confirmar la respuesta, pero la oferta sigue siendo la anterior. Podés volver a intentarlo.",
+            "recheck": "Consultar el acuerdo",
+            "gone": {
+                "activated": "El cliente ya activó el acuerdo, así que no queda una oferta para reemplazar.",
+                "expired": "La oferta venció, así que ya no se puede reemplazar.",
+                "withdrawn": "La oferta se retiró, así que ya no se puede reemplazar.",
+                "ended": "El acuerdo terminó, así que no queda una oferta para reemplazar.",
+                "replaced": "La oferta ya no es la que abriste: hay una versión distinta. Revisala en el detalle.",
+                "loweredInstead": "El cliente activó el acuerdo mientras confirmabas y el cambio entró como baja de precio. Revisalo en el detalle."
+            }
+        },
+        "withdraw": {
+            "action": "Retirar oferta",
+            "confirmation": "El enlace deja de funcionar, el pago pendiente se cancela y el cliente queda destrabado: ya no tiene que responder esta oferta para publicar. No se puede deshacer; para ofrecerle algo después hay que crear un acuerdo nuevo.",
+            "confirm": "Retirar la oferta",
+            "pending": "Retirando…",
+            "done": "Retiraste la oferta. El enlace ya no funciona y el cliente quedó destrabado.",
+            "closed": "Este acuerdo ya no tiene una oferta pendiente. Cerrá este aviso y revisá el detalle.",
+            "unchanged": "No pudimos confirmar la respuesta, pero la oferta sigue pendiente. Podés volver a intentarlo.",
+            "unverified": "No pudimos confirmar si la oferta se retiró. Consultá el acuerdo antes de volver a intentarlo.",
+            "recheck": "Consultar el acuerdo"
         }
     },
     "insights": {
@@ -675,6 +707,18 @@
         "chargesLeft_other": "Le quedan {{count}} cobros"
     },
     "planCatalogEditor": {
+        "privatePlans": {
+            "title": "Planes privados basados en este plan",
+            "include": "Aplicar lo nuevo a estos planes privados",
+            "excludeReason": "Motivo para dejarlos afuera",
+            "excludeReasonInvalid": "Escribí un motivo de entre 10 y 300 caracteres.",
+            "affected": "Planes que reciben lo nuevo:",
+            "additions": "Lo que se les agrega:",
+            "agreementsToNotify_one": "Hay {{count}} acuerdo vigente con estos planes: se le avisa al cliente.",
+            "agreementsToNotify_other": "Hay {{count}} acuerdos vigentes con estos planes: se les avisa a los clientes.",
+            "noAgreementsToNotify": "No hay acuerdos vigentes con estos planes.",
+            "keepWhatTheyHave": "Lo que esta versión quita o baja no les llega: los planes privados conservan lo que tienen."
+        },
         "intro": "Cada cambio publica una versión nueva e inmutable del plan. Sólo SUPER_ADMIN.",
         "vertical": "Vertical",
         "loading": "Leyendo el catálogo…",

@@ -1,3 +1,4 @@
+import { and, eq, plans } from '@repo/db';
 import type {
     PlanPublicationChange,
     PlanPublicationConfirmation,
@@ -8,7 +9,10 @@ import { loadEffects } from './plan-publication.reader.js';
 import { CONFIRMATION_MESSAGE } from './plan-publication.rejections.js';
 import type { CountAnchoredCustomersPort, PublicationContext } from './plan-publication.types.js';
 import { previewAdditionsToPrivatePlans } from './propagate-additions-to-private-plans.js';
-import { resolvePublicPlanChange } from './public-plan-launch-change.js';
+import {
+    publicationRemovesOrLowers,
+    resolvePublicPlanChange
+} from './public-plan-launch-change.js';
 
 /**
  * The key-by-key confirmation of action 18 (HOS-1436, piece V2, AC:V2:6). It
@@ -40,6 +44,16 @@ function buildChanges(input: { context: PublicationContext }): PlanPublicationCh
         if (!sameValue({ a: from, b: to })) changes.push({ key, kind: 'setting', from, to });
     }
     return changes;
+}
+
+/** Whether any private plan names this one as its origin. */
+async function hasPrivatePlans(input: { client: DrizzleClient; planId: string }): Promise<boolean> {
+    const rows = await input.client
+        .select({ id: plans.id })
+        .from(plans)
+        .where(and(eq(plans.visibility, 'PRIVATE'), eq(plans.originPlanId, input.planId)))
+        .limit(1);
+    return rows.length > 0;
 }
 
 /** Builds the confirmation, including the entitlements and limits deltas. */
@@ -100,6 +114,9 @@ export async function buildConfirmation(input: {
               change: { originPlanId: context.planId, ...launch }
           })
         : { affectedPlans: [], additions: [], agreementsToNotify: 0 };
+    const keepsTheirValues =
+        publicationRemovesOrLowers({ previous: previousEffects, content: context.content }) &&
+        (await hasPrivatePlans({ client, planId: context.planId }));
     const anchoredCustomers = await countAnchoredCustomers({
         planVersionId: context.previous?.id ?? null
     });
@@ -116,6 +133,7 @@ export async function buildConfirmation(input: {
             additions: [...privatePlans.additions],
             agreementsToNotify: privatePlans.agreementsToNotify
         },
+        ...(keepsTheirValues ? { privatePlansKeepTheirValues: true } : {}),
         prices: input.prices,
         message: CONFIRMATION_MESSAGE
     };

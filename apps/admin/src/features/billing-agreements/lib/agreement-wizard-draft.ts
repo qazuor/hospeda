@@ -3,7 +3,9 @@ import {
     type AgreementCreateRequest,
     AgreementCreateRequestSchema,
     type AgreementCustomer,
-    type AgreementLineInput
+    type AgreementLineInput,
+    type AgreementVersionTerms,
+    AgreementVersionTermsSchema
 } from '@repo/schemas';
 
 /** In-memory, incomplete terms; never persisted before an offer. */
@@ -37,6 +39,19 @@ export function createAgreementWizardDraft(): AgreementWizardDraft {
         amountMinor: null,
         graceDays: null
     };
+}
+
+/** The terms of a request, without the customer data a new version never carries. */
+export function versionTerms(request: AgreementCreateRequest): AgreementVersionTerms {
+    const { paymentMethod, cycle, amountMinor, graceDays, lines, items } = request;
+    return AgreementVersionTermsSchema.parse({
+        paymentMethod,
+        cycle,
+        amountMinor,
+        graceDays,
+        lines,
+        items
+    });
 }
 
 /** Validate the draft at the request boundary without creating an account. */

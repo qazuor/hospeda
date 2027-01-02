@@ -48,7 +48,11 @@ export function agreementReplacementDraft({
 }: {
     readonly detail: AdminAgreementDetailResponse;
 }): AgreementWizardDraft {
-    const version = detail.versions.find((row) => row.status === 'ACTIVE') ?? detail.versions[0];
+    // The terms in force, else the pending offer, else the last closed version.
+    const version =
+        detail.versions.find((row) => row.status === 'ACTIVE') ??
+        detail.versions.find((row) => row.status === 'OFFERED') ??
+        detail.versions[0];
     return parseAgreementPrefill({
         initialDraft: {
             ...version,

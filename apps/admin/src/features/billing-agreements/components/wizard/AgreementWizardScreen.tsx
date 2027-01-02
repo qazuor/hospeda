@@ -1,7 +1,6 @@
 import {
     type AdminAgreementEligibilityResponse,
     type AdminAgreementPreviewResponse,
-    AGREEMENT_DEFAULTS,
     AgreementCreateRequestSchema,
     PermissionEnum
 } from '@repo/schemas';
@@ -15,25 +14,29 @@ import { searchUsers } from '@/components/entity-form/fields/entity-selects/util
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import { useAuthContext } from '@/hooks/use-auth-context';
-import { usePlatformSetting } from '@/hooks/use-platform-setting';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAgreementCustomerLookup } from '../../hooks/useAgreementCustomerLookup';
 import { useAgreementOffer } from '../../hooks/useAgreementOffer';
+import type { AgreementOfferReplacement } from '../../hooks/useAgreementOfferReplacement';
 import { agreementEligibilityQuery } from '../../hooks/useAgreements';
 import { agreementErrorMessage } from '../../lib/agreement-error-message';
+import { replacementEligibility } from '../../lib/agreement-offer-state';
 import {
     type AgreementWizardDraft,
     agreementDraftToRequest,
     createAgreementWizardDraft,
-    currentAgreementEffect
+    currentAgreementEffect,
+    versionTerms
 } from '../../lib/agreement-wizard-draft';
 import { parseAgreementPrefill } from '../../lib/agreement-wizard-prefill';
-import { ChargingStep } from './ChargingStep';
+import { ChargingPanel } from './ChargingPanel';
 import { CustomerStep } from './CustomerStep';
 import { FreeItemsField } from './FreeItemsField';
 import { LinesStep } from './LinesStep';
+import { OfferRecoveryNotice } from './OfferRecoveryNotice';
+import { OfferGoneNotice, ReplaceOfferHeader, ReplaceOutcomeNotice } from './ReplaceOfferNotices';
 import { ReviewStep } from './ReviewStep';
 
 const STEPS = ['customerStep', 'linesStep', 'itemsStep', 'chargingStep', 'reviewStep'] as const;
@@ -52,6 +55,8 @@ interface AgreementWizardEntry {
     readonly initialDraft?: unknown;
     /** Label of a prefilled existing account; display only, never sent. */
     readonly initialCustomerName?: string;
+    /** Set to replace a pending offer: the customer and the trade name stay as they are. */
+    readonly replacement?: AgreementOfferReplacement;
 }
 
 /** Permission boundary keeps all customer reads inside the authorized subtree. */
@@ -64,7 +69,7 @@ export function AgreementWizardScreen(entry: AgreementWizardEntry) {
 }
 
 /** Opens a prefilled existing account only over eligibility read now, never over the cache. */
-function ReadyWizard({ initialDraft, initialCustomerName }: AgreementWizardEntry) {
+function ReadyWizard({ initialDraft, initialCustomerName, replacement }: AgreementWizardEntry) {
     const [draft] = useState(() => parseAgreementPrefill({ initialDraft }));
     const userId = draft.customer?.kind === 'EXISTING' ? draft.customer.userId : '';
     const query = useQuery({
@@ -91,6 +96,7 @@ function ReadyWizard({ initialDraft, initialCustomerName }: AgreementWizardEntry
         );
     return (
         <Wizard
+            replacement={replacement}
             initialDraft={initialDraft}
             initialCustomerName={initialCustomerName}
             initialEligibility={eligibility}
@@ -101,7 +107,8 @@ function ReadyWizard({ initialDraft, initialCustomerName }: AgreementWizardEntry
 function Wizard({
     initialDraft,
     initialCustomerName = '',
-    initialEligibility
+    initialEligibility,
+    replacement
 }: AgreementWizardEntry & {
     readonly initialEligibility?: AdminAgreementEligibilityResponse;
 }) {
@@ -109,7 +116,9 @@ function Wizard({
     const { user } = useAuthContext();
     const [draft, setDraft] = useState(() => parseAgreementPrefill({ initialDraft }));
     const [dirty, setDirty] = useState(false);
-    const [step, setStep] = useState(0);
+    // A replacement starts at the verticals: its customer is not open to change.
+    const firstStep = replacement ? 1 : 0;
+    const [step, setStep] = useState(firstStep);
     const [customerRevision, setCustomerRevision] = useState(0);
     const [customerChanged, setCustomerChanged] = useState(false);
     // Discarded terms are no longer a prefill: the next customer gets the Partner suggestion.
@@ -126,9 +135,11 @@ function Wizard({
     const locked = useRef(false);
     const navigate = useNavigate();
     const acts = useAgreementOffer();
+    const previewPending = acts.preview.isPending || Boolean(replacement?.previewPending);
     const busy =
         switchingCustomer ||
-        acts.preview.isPending ||
+        Boolean(replacement?.busy) ||
+        previewPending ||
         acts.offer.isPending ||
         acts.recover.isPending;
     const request = agreementDraftToRequest({ draft });
@@ -144,8 +155,6 @@ function Wizard({
         shownStep.current = step;
         heading.current?.focus();
     }, [step]);
-    const defaults = usePlatformSetting({ key: 'billing.agreementDefaults' });
-    const instructions = usePlatformSetting({ key: 'billing.manualPaymentInstructions' });
     const change = (patch: Partial<AgreementWizardDraft>) => {
         setDirty(true);
         setPreview(null);
@@ -166,9 +175,13 @@ function Wizard({
         setConflict(null);
         setNotFound(false);
         try {
-            finish((await acts.offer.mutateAsync(request)).agreementId);
+            if (!replacement) finish((await acts.offer.mutateAsync(request)).agreementId);
+            else if ((await replacement.submit(versionTerms(request))) === 'published')
+                finish(replacement.agreementId);
         } catch (cause) {
             setError(cause);
+            // A replacement settles its own unknown outcomes: here it is always a refusal.
+            if (replacement) return setPreview(null);
             const parsed = isApiError(cause) ? conflictSchema.safeParse(cause.body) : null;
             if (parsed?.success) setConflict(parsed.data.error.details.userId);
             else if (!isApiError(cause) || cause.status >= 500) setUncertain(true);
@@ -186,7 +199,9 @@ function Wizard({
         setPreview(null);
         setStep(4);
         try {
-            const result = await acts.preview.mutateAsync(request);
+            const result = replacement
+                ? await replacement.preview(versionTerms(request))
+                : await acts.preview.mutateAsync(request);
             setPreview(result);
             const existing = result.problems.find(
                 (problem) => problem.code === 'AGREEMENT_CUSTOMER_EXISTS'
@@ -209,17 +224,31 @@ function Wizard({
             }
         }
     });
+    if (replacement?.gone)
+        return (
+            <OfferGoneNotice
+                agreementId={replacement.agreementId}
+                reason={replacement.gone}
+            />
+        );
     return (
         <div className="space-y-6">
+            {replacement && (
+                <ReplaceOfferHeader
+                    agreementId={replacement.agreementId}
+                    customerName={customerName}
+                    tradeName={draft.tradeName}
+                />
+            )}
             <UnsavedChangesGuard
                 isDirty={() => dirty && !completed.current}
                 isSaving={() => locked.current}
             />
             <ol className="flex flex-wrap gap-4">
-                {STEPS.map((name, index) => (
+                {STEPS.slice(firstStep).map((name, index) => (
                     <li
                         key={name}
-                        aria-current={index === step ? 'step' : undefined}
+                        aria-current={index + firstStep === step ? 'step' : undefined}
                     >
                         {t(`admin-billing.agreements.wizard.${name}`)}
                     </li>
@@ -236,7 +265,14 @@ function Wizard({
                 <p role="status">{t('admin-billing.agreements.wizard.customerChanged')}</p>
             )}
             {Boolean(error) && <p role="alert">{agreementErrorMessage({ error, t })}</p>}
-            {step > 0 && !uncertain && (
+            {replacement && (
+                <ReplaceOutcomeNotice
+                    notice={replacement.notice}
+                    busy={busy}
+                    onRecheck={() => void replacement.recheck()}
+                />
+            )}
+            {step > firstStep && !uncertain && (
                 <Button
                     variant="outline"
                     disabled={busy}
@@ -249,52 +285,58 @@ function Wizard({
                     {t('admin-billing.agreements.wizard.back')}
                 </Button>
             )}
-            <div hidden={step !== 0}>
-                <CustomerStep
-                    key={customerRevision}
-                    draft={draft}
-                    initialEligibility={eligibility ?? undefined}
-                    initialName={customerName}
-                    actorId={user?.id ?? ''}
-                    lookup={(input) => lookup.mutateAsync(input)}
-                    searchUsers={searchUsers}
-                    readEligibility={(userId) =>
-                        client.fetchQuery({
-                            ...agreementEligibilityQuery({ userId }),
-                            staleTime: 0
-                        })
-                    }
-                    onChange={(patch, current, name) => {
-                        if (
-                            patch.customer !== undefined &&
-                            customerIdentity(draft.customer) !== null &&
-                            customerIdentity(patch.customer) !== customerIdentity(draft.customer)
-                        ) {
-                            if (draft.lines.length || draft.items.length || draft.paymentMethod)
-                                setCustomerChanged(true);
-                            setTermsDiscarded(true);
-                            change({
-                                ...createAgreementWizardDraft(),
-                                tradeName: draft.tradeName,
-                                internalNotes: draft.internalNotes,
-                                ...patch
-                            });
-                            itemsForm.reset({ items: [] });
-                        } else change(patch);
-                        if (current !== undefined) setEligibility(current);
-                        if (name !== undefined) setCustomerName(name);
-                    }}
-                    onDirty={() => setDirty(true)}
-                    onNext={() => setStep(1)}
-                />
-            </div>
+            {!replacement && (
+                <div hidden={step !== 0}>
+                    <CustomerStep
+                        key={customerRevision}
+                        draft={draft}
+                        initialEligibility={eligibility ?? undefined}
+                        initialName={customerName}
+                        actorId={user?.id ?? ''}
+                        lookup={(input) => lookup.mutateAsync(input)}
+                        searchUsers={searchUsers}
+                        readEligibility={(userId) =>
+                            client.fetchQuery({
+                                ...agreementEligibilityQuery({ userId }),
+                                staleTime: 0
+                            })
+                        }
+                        onChange={(patch, current, name) => {
+                            if (
+                                patch.customer !== undefined &&
+                                customerIdentity(draft.customer) !== null &&
+                                customerIdentity(patch.customer) !==
+                                    customerIdentity(draft.customer)
+                            ) {
+                                if (draft.lines.length || draft.items.length || draft.paymentMethod)
+                                    setCustomerChanged(true);
+                                setTermsDiscarded(true);
+                                change({
+                                    ...createAgreementWizardDraft(),
+                                    tradeName: draft.tradeName,
+                                    internalNotes: draft.internalNotes,
+                                    ...patch
+                                });
+                                itemsForm.reset({ items: [] });
+                            } else change(patch);
+                            if (current !== undefined) setEligibility(current);
+                            if (name !== undefined) setCustomerName(name);
+                        }}
+                        onDirty={() => setDirty(true)}
+                        onNext={() => setStep(1)}
+                    />
+                </div>
+            )}
             <div hidden={step !== 1}>
                 <LinesStep
                     key={customerIdentity(draft.customer) ?? 'none'}
                     active={step === 1}
                     prefilled={initialDraft !== undefined && !termsDiscarded}
                     lines={draft.lines}
-                    eligibility={eligibility}
+                    replacing={Boolean(replacement)}
+                    eligibility={
+                        replacement ? replacementEligibility({ eligibility }) : eligibility
+                    }
                     userId={draft.customer?.kind === 'EXISTING' ? draft.customer.userId : undefined}
                     onChange={(lines) => change({ lines })}
                     onNext={() => setStep(2)}
@@ -335,40 +377,20 @@ function Wizard({
                 </form>
             )}
             <div hidden={step !== 3}>
-                {(defaults.isPending || instructions.isPending) && (
-                    <p role="status">{t('admin-billing.agreements.wizard.loading')}</p>
-                )}
-                {(defaults.error || instructions.error) && (
-                    <div role="alert">
-                        <p>{t('admin-billing.agreements.genericError')}</p>
-                        <Button
-                            onClick={() => {
-                                void defaults.refetch();
-                                void instructions.refetch();
-                            }}
-                        >
-                            {t('admin-billing.agreements.settings.retry')}
-                        </Button>
-                    </div>
-                )}
-                {defaults.data && instructions.data && (
-                    <ChargingStep
-                        key={customerIdentity(draft.customer) ?? 'none'}
-                        draft={draft}
-                        defaults={defaults.data.row?.value ?? AGREEMENT_DEFAULTS}
-                        instructions={instructions.data.row?.value.text ?? ''}
-                        previousNotEnded={currentAgreementEffect({ eligibility }) === 'ENDING'}
-                        onChange={change}
-                        onNext={(request) => void review({ ...draft, ...request })}
-                    />
-                )}
+                <ChargingPanel
+                    draftKey={customerIdentity(draft.customer) ?? 'none'}
+                    draft={draft}
+                    previousNotEnded={currentAgreementEffect({ eligibility }) === 'ENDING'}
+                    onChange={change}
+                    onNext={(request) => void review({ ...draft, ...request })}
+                />
             </div>
             {step === 4 && (
                 <>
-                    {acts.preview.isPending && (
+                    {previewPending && (
                         <p role="status">{t('admin-billing.agreements.wizard.loading')}</p>
                     )}
-                    {!preview && !acts.preview.isPending && (
+                    {!preview && !previewPending && (
                         <Button onClick={() => void review(draft)}>
                             {t('admin-billing.agreements.settings.retry')}
                         </Button>
@@ -378,7 +400,8 @@ function Wizard({
                             request={request}
                             preview={preview}
                             busy={busy}
-                            uncertain={uncertain}
+                            uncertain={uncertain || replacement?.notice === 'unverified'}
+                            replacing={Boolean(replacement)}
                             customerName={customerName}
                             onOffer={() => void offer()}
                         />
@@ -435,44 +458,35 @@ function Wizard({
                         <p role="status">{t('admin-billing.agreements.review.notFound')}</p>
                     )}
                     {uncertain && (
-                        <div role="alert">
-                            <p>{t('admin-billing.agreements.review.uncertain')}</p>
-                            {found && <p>{t('admin-billing.agreements.review.found')}</p>}
-                            {found && (
-                                <Button onClick={() => finish(found)}>
-                                    {t('admin-billing.agreements.review.openFound')}
-                                </Button>
-                            )}
-                            <Button
-                                disabled={busy}
-                                onClick={async () => {
-                                    const request = agreementDraftToRequest({ draft });
-                                    if (!request || locked.current) return;
-                                    locked.current = true;
-                                    try {
-                                        const id = await acts.recover.mutateAsync({
-                                            body: request,
-                                            previousId:
-                                                eligibility?.currentAgreement?.agreementId ?? null
-                                        });
-                                        setError(undefined);
-                                        setFound(id);
-                                        // Offering again is safe: the server holds one pending
-                                        // offer per customer and refuses the second.
-                                        if (!id) {
-                                            setNotFound(true);
-                                            setUncertain(false);
-                                        }
-                                    } catch (cause) {
-                                        setError(cause);
-                                    } finally {
-                                        locked.current = false;
+                        <OfferRecoveryNotice
+                            found={found}
+                            busy={busy}
+                            onOpenFound={finish}
+                            onRecover={async () => {
+                                const request = agreementDraftToRequest({ draft });
+                                if (!request || locked.current) return;
+                                locked.current = true;
+                                try {
+                                    const id = await acts.recover.mutateAsync({
+                                        body: request,
+                                        previousId:
+                                            eligibility?.currentAgreement?.agreementId ?? null
+                                    });
+                                    setError(undefined);
+                                    setFound(id);
+                                    // Offering again is safe: the server holds one pending
+                                    // offer per customer and refuses the second.
+                                    if (!id) {
+                                        setNotFound(true);
+                                        setUncertain(false);
                                     }
-                                }}
-                            >
-                                {t('admin-billing.agreements.review.recover')}
-                            </Button>
-                        </div>
+                                } catch (cause) {
+                                    setError(cause);
+                                } finally {
+                                    locked.current = false;
+                                }
+                            }}
+                        />
                     )}
                 </>
             )}

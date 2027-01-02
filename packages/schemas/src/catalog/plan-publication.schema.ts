@@ -159,6 +159,11 @@ export const PlanPublicationConfirmationSchema = z.object({
     anchoredCustomers: z.number().int().nonnegative(),
     changes: z.array(PlanPublicationChangeSchema),
     privatePlans: PlanPublicationPrivatePlansSchema,
+    /**
+     * Present when the version removes or lowers something and private plans are based on the
+     * plan: they keep what they have (HOS-2211, AC-17.3).
+     */
+    privatePlansKeepTheirValues: z.boolean().optional(),
     /** Every cycle either version offers, changed or not (HOS-4516). */
     prices: z.array(PlanPublicationPriceSchema).default([]),
     message: z.string()

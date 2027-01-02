@@ -1,6 +1,9 @@
 /** HOS-3492 (AC-17.2, AC-17.7): what publishing a public version adds to it or raises in it. */
 import { describe, expect, it } from 'vitest';
-import { resolvePublicPlanChange } from '../../../src/services/plan-catalog/public-plan-launch-change.js';
+import {
+    publicationRemovesOrLowers,
+    resolvePublicPlanChange
+} from '../../../src/services/plan-catalog/public-plan-launch-change.js';
 
 const effects = (
     entitlements: readonly { key: string; planQuota: number | null }[] = [],
@@ -97,5 +100,42 @@ describe('resolvePublicPlanChange', () => {
                 content: content([{ key: 'plain', planQuota: 5, trialQuota: 1 }])
             })
         ).toBeNull();
+    });
+});
+
+describe('publicationRemovesOrLowers', () => {
+    const previous = effects(
+        [
+            { key: 'plain', planQuota: null },
+            { key: 'metered', planQuota: 5 }
+        ],
+        [{ key: 'photos', value: 3 }]
+    );
+    const same = [{ key: 'plain' }, { key: 'metered', planQuota: 5 }];
+    const photos = [{ key: 'photos', value: 3 }];
+
+    it('is false when everything stays or grows', () => {
+        expect(publicationRemovesOrLowers({ previous, content: content(same, photos) })).toBe(
+            false
+        );
+        expect(
+            publicationRemovesOrLowers({
+                previous,
+                content: content(
+                    [{ key: 'plain' }, { key: 'metered' }, { key: 'extra' }],
+                    [{ key: 'photos', value: 9 }]
+                )
+            })
+        ).toBe(false);
+    });
+
+    it.each([
+        ['a removed feature', content([{ key: 'metered', planQuota: 5 }], photos)],
+        ['a lower quota', content([{ key: 'plain' }, { key: 'metered', planQuota: 4 }], photos)],
+        ['a new cap', content([{ key: 'plain', planQuota: 5 }, same[1] as never], photos)],
+        ['a lower limit', content(same, [{ key: 'photos', value: 2 }])],
+        ['a removed limit', content(same)]
+    ])('is true for %s', (_name, next) => {
+        expect(publicationRemovesOrLowers({ previous, content: next })).toBe(true);
     });
 });
