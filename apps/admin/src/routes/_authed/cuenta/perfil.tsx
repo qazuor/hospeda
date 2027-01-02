@@ -10,14 +10,11 @@
  * `profile.bio` and `profile.avatarUrl`).
  */
 
-import { LoaderIcon, MailIcon, ShieldIcon, UserIcon } from '@repo/icons';
-import { getMediaUrl } from '@repo/media';
+import { LoaderIcon, MailIcon, UserIcon } from '@repo/icons';
 import { type ProfileEditInput, ProfileEditSchema, type UserProtected } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { createFileRoute } from '@tanstack/react-router';
+import { z } from 'zod';
 import { MainPageLayout } from '@/components/layout/MainPageLayout';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -28,7 +25,8 @@ import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUpdateUserProfile, useUserProfile } from '@/hooks/use-user-profile';
-import { fieldErrorText } from '@/lib/forms';
+import { checkPayload, fieldErrorText, refusalOr, SubmitNotice, useAppForm } from '@/lib/forms';
+import { ProfileHeaderCard } from './-components/ProfileHeaderCard';
 
 export const Route = createFileRoute('/_authed/cuenta/perfil')({
     component: MyProfilePage
@@ -50,9 +48,25 @@ function buildInitialValues(profile: UserProtected | undefined): ProfileEditInpu
 }
 
 /** The message under a field, when it has an error to show. */
-function FieldError({ errors }: { readonly errors: unknown }) {
-    const text = fieldErrorText({ errors });
-    return text ? <p className="mt-1 text-destructive text-xs">{text}</p> : null;
+function FieldError({
+    id,
+    notice,
+    errors
+}: {
+    readonly id: string;
+    /** Message of the last blocked save. */
+    readonly notice?: string;
+    readonly errors: unknown;
+}) {
+    const text = notice ?? fieldErrorText({ errors });
+    return text ? (
+        <p
+            id={`${id}-error`}
+            className="mt-1 text-destructive text-xs"
+        >
+            {text}
+        </p>
+    ) : null;
 }
 
 function MyProfilePage() {
@@ -67,21 +81,24 @@ function MyProfilePage() {
 
     const updateMutation = useUpdateUserProfile({ userId });
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .custom<ProfileEditInput>()
+            .superRefine(
+                checkPayload({
+                    schema: ProfileEditSchema,
+                    t: t as (key: string, params?: Record<string, unknown>) => string
+                })
+            )
+            .transform((value) => ProfileEditSchema.parse(value)),
         defaultValues: buildInitialValues(profile),
-        onSubmit: async ({ value }) => {
-            const parsed = ProfileEditSchema.safeParse(value);
-            if (!parsed.success) {
-                addToast({ message: t('admin-pages.profile.saveError'), variant: 'error' });
-                return;
-            }
-            try {
-                await updateMutation.mutateAsync(parsed.data);
-                addToast({ message: t('admin-pages.profile.saveSuccess'), variant: 'success' });
-            } catch {
-                addToast({ message: t('admin-pages.profile.saveError'), variant: 'error' });
-            }
-        }
+        resetOnSuccess: false,
+        onSave: async (data) => {
+            await updateMutation.mutateAsync(data);
+            addToast({ message: t('admin-pages.profile.saveSuccess'), variant: 'success' });
+        },
+        onSaveError: ({ error }) =>
+            refusalOr({ error, t, fallback: t('admin-pages.profile.saveError') })
     });
 
     if (isLoading) {
@@ -131,76 +148,23 @@ function MyProfilePage() {
     const roles =
         authUser?.roles && authUser.roles.length > 0 ? authUser.roles : (profile?.roles ?? []);
 
-    const isSaving = updateMutation.isPending;
+    const isSaving = isSubmitting || updateMutation.isPending;
 
     return (
         <MainPageLayout title={t('ui.pages.myProfile')}>
             <div className="mx-auto max-w-4xl space-y-6">
-                {/* Header card */}
-                <Card>
-                    <CardContent className="pt-6">
-                        <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-                            <Avatar className="h-20 w-20 flex-shrink-0">
-                                {avatarUrl ? (
-                                    <AvatarImage
-                                        src={getMediaUrl(avatarUrl, { preset: 'avatar' })}
-                                        alt={displayName}
-                                        loading="lazy"
-                                        decoding="async"
-                                    />
-                                ) : null}
-                                <AvatarFallback className="bg-primary font-bold text-3xl text-primary-foreground">
-                                    {initials}
-                                </AvatarFallback>
-                            </Avatar>
-
-                            <div className="flex-1 space-y-3 text-center sm:text-left">
-                                <div>
-                                    <h2 className="mb-1 font-bold text-2xl">{displayName}</h2>
-                                    {email && (
-                                        <p className="text-muted-foreground text-sm">{email}</p>
-                                    )}
-                                </div>
-                                <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
-                                    {/* HOS-296: render every held role as its own badge, not one "primary" role */}
-                                    {roles.map((r) => (
-                                        <Badge
-                                            key={r}
-                                            variant="secondary"
-                                            className="gap-1"
-                                        >
-                                            <ShieldIcon className="h-3 w-3" />
-                                            {r}
-                                        </Badge>
-                                    ))}
-                                    {emailVerified ? (
-                                        <Badge
-                                            variant="outline"
-                                            className="gap-1 border-success/40 text-success"
-                                        >
-                                            {t('admin-pages.profile.emailVerified')}
-                                        </Badge>
-                                    ) : (
-                                        <Badge
-                                            variant="outline"
-                                            className="gap-1 border-warning/40 text-warning"
-                                        >
-                                            {t('admin-pages.profile.emailNotVerified')}
-                                        </Badge>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                <ProfileHeaderCard
+                    avatarUrl={avatarUrl}
+                    displayName={displayName}
+                    initials={initials}
+                    email={email}
+                    emailVerified={emailVerified}
+                    roles={roles}
+                />
 
                 {/* Profile edit form */}
                 <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        form.handleSubmit();
-                    }}
+                    {...formProps}
                     className="space-y-6"
                 >
                     <Card>
@@ -239,16 +203,32 @@ function MyProfilePage() {
                                         <div>
                                             <Label htmlFor="displayName">
                                                 {t('admin-pages.profile.personalInfo.displayName')}{' '}
-                                                <span className="text-destructive">*</span>
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="text-destructive"
+                                                >
+                                                    *
+                                                </span>
                                             </Label>
                                             <Input
                                                 id="displayName"
+                                                name="displayName"
+                                                aria-invalid={Boolean(errors.displayName)}
+                                                aria-describedby={
+                                                    errors.displayName
+                                                        ? 'displayName-error'
+                                                        : undefined
+                                                }
                                                 value={field.state.value}
                                                 onChange={(e) => field.handleChange(e.target.value)}
                                                 onBlur={field.handleBlur}
                                                 disabled={isSaving}
                                             />
-                                            <FieldError errors={field.state.meta.errors} />
+                                            <FieldError
+                                                id="displayName"
+                                                notice={errors.displayName}
+                                                errors={field.state.meta.errors}
+                                            />
                                         </div>
                                     )}
                                 </form.Field>
@@ -269,16 +249,30 @@ function MyProfilePage() {
                                         <div>
                                             <Label htmlFor="firstName">
                                                 {t('admin-pages.profile.personalInfo.firstName')}{' '}
-                                                <span className="text-destructive">*</span>
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="text-destructive"
+                                                >
+                                                    *
+                                                </span>
                                             </Label>
                                             <Input
                                                 id="firstName"
+                                                name="firstName"
+                                                aria-invalid={Boolean(errors.firstName)}
+                                                aria-describedby={
+                                                    errors.firstName ? 'firstName-error' : undefined
+                                                }
                                                 value={field.state.value}
                                                 onChange={(e) => field.handleChange(e.target.value)}
                                                 onBlur={field.handleBlur}
                                                 disabled={isSaving}
                                             />
-                                            <FieldError errors={field.state.meta.errors} />
+                                            <FieldError
+                                                id="firstName"
+                                                notice={errors.firstName}
+                                                errors={field.state.meta.errors}
+                                            />
                                         </div>
                                     )}
                                 </form.Field>
@@ -299,16 +293,30 @@ function MyProfilePage() {
                                         <div>
                                             <Label htmlFor="lastName">
                                                 {t('admin-pages.profile.personalInfo.lastName')}{' '}
-                                                <span className="text-destructive">*</span>
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="text-destructive"
+                                                >
+                                                    *
+                                                </span>
                                             </Label>
                                             <Input
                                                 id="lastName"
+                                                name="lastName"
+                                                aria-invalid={Boolean(errors.lastName)}
+                                                aria-describedby={
+                                                    errors.lastName ? 'lastName-error' : undefined
+                                                }
                                                 value={field.state.value}
                                                 onChange={(e) => field.handleChange(e.target.value)}
                                                 onBlur={field.handleBlur}
                                                 disabled={isSaving}
                                             />
-                                            <FieldError errors={field.state.meta.errors} />
+                                            <FieldError
+                                                id="lastName"
+                                                notice={errors.lastName}
+                                                errors={field.state.meta.errors}
+                                            />
                                         </div>
                                     )}
                                 </form.Field>
@@ -332,6 +340,11 @@ function MyProfilePage() {
                                             </Label>
                                             <Input
                                                 id="phone"
+                                                name="phone"
+                                                aria-invalid={Boolean(errors.phone)}
+                                                aria-describedby={
+                                                    errors.phone ? 'phone-error' : undefined
+                                                }
                                                 type="tel"
                                                 placeholder="+541134567890"
                                                 value={field.state.value ?? ''}
@@ -339,7 +352,11 @@ function MyProfilePage() {
                                                 onBlur={field.handleBlur}
                                                 disabled={isSaving}
                                             />
-                                            <FieldError errors={field.state.meta.errors} />
+                                            <FieldError
+                                                id="phone"
+                                                notice={errors.phone}
+                                                errors={field.state.meta.errors}
+                                            />
                                         </div>
                                     )}
                                 </form.Field>
@@ -362,6 +379,11 @@ function MyProfilePage() {
                                         </Label>
                                         <Input
                                             id="avatarUrl"
+                                            name="avatarUrl"
+                                            aria-invalid={Boolean(errors.avatarUrl)}
+                                            aria-describedby={
+                                                errors.avatarUrl ? 'avatarUrl-error' : undefined
+                                            }
                                             type="url"
                                             placeholder="https://..."
                                             value={field.state.value ?? ''}
@@ -369,7 +391,11 @@ function MyProfilePage() {
                                             onBlur={field.handleBlur}
                                             disabled={isSaving}
                                         />
-                                        <FieldError errors={field.state.meta.errors} />
+                                        <FieldError
+                                            id="avatarUrl"
+                                            notice={errors.avatarUrl}
+                                            errors={field.state.meta.errors}
+                                        />
                                     </div>
                                 )}
                             </form.Field>
@@ -390,13 +416,20 @@ function MyProfilePage() {
                                         </Label>
                                         <Textarea
                                             id="bio"
+                                            name="bio"
+                                            aria-invalid={Boolean(errors.bio)}
+                                            aria-describedby={errors.bio ? 'bio-error' : undefined}
                                             rows={4}
                                             value={field.state.value ?? ''}
                                             onChange={(e) => field.handleChange(e.target.value)}
                                             onBlur={field.handleBlur}
                                             disabled={isSaving}
                                         />
-                                        <FieldError errors={field.state.meta.errors} />
+                                        <FieldError
+                                            id="bio"
+                                            notice={errors.bio}
+                                            errors={field.state.meta.errors}
+                                        />
                                     </div>
                                 )}
                             </form.Field>
@@ -439,6 +472,8 @@ function MyProfilePage() {
                             </div>
                         </CardContent>
                     </Card>
+
+                    <SubmitNotice {...noticeProps} />
 
                     {/* Submit row */}
                     <div className="flex justify-end gap-3">

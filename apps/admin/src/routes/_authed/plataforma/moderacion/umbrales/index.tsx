@@ -1,7 +1,7 @@
 import { PermissionEnum, updateContentModerationThresholdSchema } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { z } from 'zod';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,7 +18,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
 import { fetchApi } from '@/lib/api/client';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
-import { fieldErrorsText } from '@/lib/forms';
+import { checkPayload, fieldErrorsText, refusalOr, SubmitNotice, useAppForm } from '@/lib/forms';
 
 export const Route = createFileRoute('/_authed/plataforma/moderacion/umbrales/')({
     component: ModerationThresholdsPage,
@@ -117,21 +117,31 @@ function ModerationThresholdsForm({
     const updateMutation = useUpdateModerationThreshold({ errorNotice: 'silent' });
     const canUpdate = useHasPermission(PermissionEnum.MODERATION_THRESHOLD_UPDATE);
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors } = useAppForm({
+        schema: z
+            .custom<{ pending: number; reject: number }>()
+            .superRefine(
+                checkPayload({
+                    schema: updateContentModerationThresholdSchema,
+                    t: t as (key: string, params?: Record<string, unknown>) => string
+                })
+            )
+            .transform((value) => updateContentModerationThresholdSchema.parse(value)),
         defaultValues: {
             pending: defaultRow.pending,
             reject: defaultRow.reject
         },
-        onSubmit: async ({ value }) => {
-            const validation = updateContentModerationThresholdSchema.safeParse(value);
-            if (!validation.success) return;
-            try {
-                await updateMutation.mutateAsync({ id: defaultRow.id, data: validation.data });
-            } catch {
-                return; // The form renders the mutation error below.
-            }
+        resetOnSuccess: false,
+        onSave: async (data) => {
+            await updateMutation.mutateAsync({ id: defaultRow.id, data });
             void fetchResolvedThresholds();
-        }
+        },
+        onSaveError: ({ error }) =>
+            refusalOr({
+                error,
+                t,
+                fallback: t('content-moderation.thresholds.messages.updateError')
+            })
     });
 
     const fetchResolvedThresholds = async () => {
@@ -179,11 +189,7 @@ function ModerationThresholdsForm({
                 </CardHeader>
                 <CardContent>
                     <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            form.handleSubmit();
-                        }}
+                        {...formProps}
                         className="space-y-4"
                     >
                         <form.Field name="pending">
@@ -197,6 +203,11 @@ function ModerationThresholdsForm({
                                     </label>
                                     <Input
                                         id="pending"
+                                        name="pending"
+                                        aria-invalid={Boolean(errors.pending)}
+                                        aria-describedby={
+                                            errors.pending ? 'pending-error' : undefined
+                                        }
                                         type="number"
                                         min={0}
                                         max={1}
@@ -209,9 +220,16 @@ function ModerationThresholdsForm({
                                     <p className="text-muted-foreground text-xs">
                                         {t('content-moderation.thresholds.form.pendingHelp')}
                                     </p>
-                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
-                                        <p className="text-destructive text-xs">
-                                            {fieldErrorsText({ errors: field.state.meta.errors })}
+                                    {(errors.pending ??
+                                        fieldErrorsText({ errors: field.state.meta.errors })) && (
+                                        <p
+                                            id="pending-error"
+                                            className="text-destructive text-xs"
+                                        >
+                                            {errors.pending ??
+                                                fieldErrorsText({
+                                                    errors: field.state.meta.errors
+                                                })}
                                         </p>
                                     )}
                                 </div>
@@ -229,6 +247,11 @@ function ModerationThresholdsForm({
                                     </label>
                                     <Input
                                         id="reject"
+                                        name="reject"
+                                        aria-invalid={Boolean(errors.reject)}
+                                        aria-describedby={
+                                            errors.reject ? 'reject-error' : undefined
+                                        }
                                         type="number"
                                         min={0}
                                         max={1}
@@ -241,9 +264,16 @@ function ModerationThresholdsForm({
                                     <p className="text-muted-foreground text-xs">
                                         {t('content-moderation.thresholds.form.rejectHelp')}
                                     </p>
-                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
-                                        <p className="text-destructive text-xs">
-                                            {fieldErrorsText({ errors: field.state.meta.errors })}
+                                    {(errors.reject ??
+                                        fieldErrorsText({ errors: field.state.meta.errors })) && (
+                                        <p
+                                            id="reject-error"
+                                            className="text-destructive text-xs"
+                                        >
+                                            {errors.reject ??
+                                                fieldErrorsText({
+                                                    errors: field.state.meta.errors
+                                                })}
                                         </p>
                                     )}
                                 </div>
@@ -268,14 +298,7 @@ function ModerationThresholdsForm({
                             }
                         </form.Subscribe>
 
-                        {updateMutation.isError && (
-                            <p
-                                role="alert"
-                                className="text-destructive text-sm"
-                            >
-                                {t('content-moderation.thresholds.messages.updateError')}
-                            </p>
-                        )}
+                        <SubmitNotice {...noticeProps} />
                         {canUpdate && (
                             <Button
                                 type="submit"

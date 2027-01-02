@@ -11,7 +11,6 @@
  */
 
 import { AlertCircleIcon, LoaderIcon, SaveIcon } from '@repo/icons';
-import { useForm } from '@tanstack/react-form';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
@@ -39,27 +38,24 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAiAccess } from '@/lib/ai-access';
-import { getFriendlyErrorInfo, reportError } from '@/lib/errors';
+import { getFriendlyErrorInfo, isApiContractError, reportError } from '@/lib/errors';
+import { SubmitNotice, useAppForm } from '@/lib/forms';
 import { menuTitle } from '@/lib/nav/menu-labels';
 import {
     ALL_FEATURES,
     CLEARED_PARAM,
     DEFAULT_SETTINGS,
     getMaxTokensHint,
-    stripClearedParams,
     toFormValues
 } from './-components/ai-settings-features.utils';
+import { aiSettingsFormSchema } from './-components/ai-settings-form-schema';
 import {
     applyProviderToAllFeatures,
     buildModelOptions,
     buildProviderOptions,
     filterRenderableModels
 } from './-components/ai-settings-provider.utils';
-import {
-    buildTouchedKey,
-    type GuardedField,
-    validateSettingsForSave
-} from './-components/ai-settings-save-guard.utils';
+import { buildTouchedKey, type GuardedField } from './-components/ai-settings-save-guard.utils';
 
 export const Route = createFileRoute('/_authed/ia/ajustes')({
     beforeLoad: ({ context }) => requireAiAccess(context),
@@ -183,65 +179,56 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
         touchedRef.current.add(buildTouchedKey({ featureId, field }));
     };
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, clearNotice, isSubmitting } = useAppForm({
+        schema: aiSettingsFormSchema({
+            // Read at submit time: both change without a render.
+            baseline: () => baselineRef.current,
+            touched: () => touchedRef.current,
+            t: t as (key: string, params?: Record<string, unknown>) => string
+        }),
         defaultValues: defaults,
-        onSubmit: async ({ value }) => {
-            const guard = validateSettingsForSave({
-                values: value,
-                baseline: baselineRef.current,
-                touched: touchedRef.current,
-                featureIds: ALL_FEATURES
+        resetOnSuccess: false,
+        onSave: async (body) => {
+            const saved = await updateMutation.mutateAsync(body);
+            baselineRef.current = toFormValues(saved.value);
+            touchedRef.current.clear();
+            const savedValues = toFormValues(saved.value);
+            setDefaults(savedValues);
+            form.reset(savedValues);
+            addToast({
+                title: 'Configuración guardada',
+                message: 'La configuración de IA se actualizó correctamente.',
+                variant: 'success'
             });
-            if (!guard.ok) {
-                addToast({
-                    title: t('admin-pages.ai.settings.saveErrorTitle'),
-                    message:
-                        guard.reason === 'missing'
-                            ? t('admin-pages.ai.settings.saveBlockedMissing', {
-                                  count: guard.featureIds.length,
-                                  features: guard.featureIds
-                                      .map((id) => FEATURE_LABELS[id])
-                                      .join(', ')
-                              })
-                            : t('admin-pages.ai.settings.saveBlockedUntouched', {
-                                  field: guard.field,
-                                  feature: FEATURE_LABELS[guard.featureId]
-                              }),
-                    variant: 'error'
-                });
-                return;
-            }
-            try {
-                const saved = await updateMutation.mutateAsync(stripClearedParams(value));
-                baselineRef.current = toFormValues(saved.value);
-                touchedRef.current.clear();
-                const savedValues = toFormValues(saved.value);
-                setDefaults(savedValues);
-                form.reset(savedValues);
-                addToast({
-                    title: 'Configuración guardada',
-                    message: 'La configuración de IA se actualizó correctamente.',
-                    variant: 'success'
-                });
-            } catch (err) {
-                addToast({
-                    title: 'Error al guardar',
-                    message:
-                        err instanceof Error ? err.message : 'No se pudo guardar la configuración.',
-                    variant: 'error'
-                });
-            }
+        },
+        onSaveError: ({ error }) => {
+            if (isApiContractError(error)) return undefined;
+            return error instanceof Error ? error.message : 'No se pudo guardar la configuración.';
         }
     });
+    const saving = isSubmitting || updateMutation.isPending;
+    /** The attributes of one control, and the label the notice names it by. */
+    const control = (name: string, label: string) => ({
+        name,
+        'aria-label': label,
+        'aria-invalid': Boolean(errors[name]),
+        'aria-describedby': errors[name] ? `${name}-error` : undefined
+    });
+    const fieldMessage = (name: string) =>
+        errors[name] ? (
+            <p
+                id={`${name}-error`}
+                aria-hidden="true"
+                className="mt-1 text-destructive text-xs"
+            >
+                {errors[name]}
+            </p>
+        ) : null;
 
     return (
         <SidebarPageLayout>
             <form
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    form.handleSubmit();
-                }}
+                {...formProps}
                 className="space-y-6"
             >
                 {/* Header + Save */}
@@ -258,11 +245,9 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                         {(isDirty) => (
                             <Button
                                 type="submit"
-                                disabled={!isDirty || updateMutation.isPending}
+                                disabled={!isDirty || saving}
                             >
-                                {updateMutation.isPending && (
-                                    <LoaderIcon className="mr-2 h-4 w-4 animate-spin" />
-                                )}
+                                {saving && <LoaderIcon className="mr-2 h-4 w-4 animate-spin" />}
                                 <SaveIcon className="mr-2 h-4 w-4" />
                                 Guardar cambios
                             </Button>
@@ -363,6 +348,10 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                         </div>
                                         <Switch
                                             id={`feature-${featureId}`}
+                                            {...control(
+                                                `features.${featureId}.enabled`,
+                                                `${FEATURE_LABELS[featureId]}: Habilitado`
+                                            )}
                                             checked={field.state.value}
                                             onCheckedChange={field.handleChange}
                                         />
@@ -413,7 +402,13 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                                 );
                                                             }}
                                                         >
-                                                            <SelectTrigger className="mt-2">
+                                                            <SelectTrigger
+                                                                className="mt-2"
+                                                                {...control(
+                                                                    `features.${featureId}.primaryProvider`,
+                                                                    `${FEATURE_LABELS[featureId]}: Proveedor principal`
+                                                                )}
+                                                            >
                                                                 <SelectValue placeholder="Seleccioná un proveedor..." />
                                                             </SelectTrigger>
                                                             <SelectContent>
@@ -427,6 +422,9 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                                 ))}
                                                             </SelectContent>
                                                         </Select>
+                                                        {fieldMessage(
+                                                            `features.${featureId}.primaryProvider`
+                                                        )}
                                                         {isProviderDisabled ? (
                                                             <p className="mt-1 flex items-center gap-1 text-muted-foreground text-xs">
                                                                 <AlertCircleIcon className="h-3 w-3 shrink-0" />
@@ -482,6 +480,10 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                             </Label>
                                                             <Input
                                                                 id={`model-${featureId}`}
+                                                                {...control(
+                                                                    `features.${featureId}.model`,
+                                                                    `${FEATURE_LABELS[featureId]}: Modelo`
+                                                                )}
                                                                 value={field.state.value}
                                                                 onChange={(e) => {
                                                                     markTouched(featureId, 'model');
@@ -493,6 +495,9 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                                 placeholder="gpt-4o-mini"
                                                                 className="mt-2"
                                                             />
+                                                            {fieldMessage(
+                                                                `features.${featureId}.model`
+                                                            )}
                                                             <p className="mt-1 text-muted-foreground text-xs">
                                                                 No hay modelos en credenciales para
                                                                 este proveedor. Ingresá uno
@@ -518,7 +523,13 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                                 field.handleChange(val);
                                                             }}
                                                         >
-                                                            <SelectTrigger className="mt-2">
+                                                            <SelectTrigger
+                                                                className="mt-2"
+                                                                {...control(
+                                                                    `features.${featureId}.model`,
+                                                                    `${FEATURE_LABELS[featureId]}: Modelo`
+                                                                )}
+                                                            >
                                                                 <SelectValue placeholder="Seleccioná un modelo..." />
                                                             </SelectTrigger>
                                                             <SelectContent className="z-[1001]">
@@ -539,6 +550,9 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                                 ))}
                                                             </SelectContent>
                                                         </Select>
+                                                        {fieldMessage(
+                                                            `features.${featureId}.model`
+                                                        )}
                                                         <p className="mt-1 text-muted-foreground text-xs">
                                                             Modelos habilitados en credenciales para
                                                             este proveedor.
@@ -559,6 +573,10 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                             <Label htmlFor={`temp-${featureId}`}>Temperature</Label>
                                             <Input
                                                 id={`temp-${featureId}`}
+                                                {...control(
+                                                    `features.${featureId}.params.temperature`,
+                                                    `${FEATURE_LABELS[featureId]}: Temperature`
+                                                )}
                                                 type="number"
                                                 min={0}
                                                 max={2}
@@ -575,6 +593,9 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                 placeholder="0.7"
                                                 className="mt-2"
                                             />
+                                            {fieldMessage(
+                                                `features.${featureId}.params.temperature`
+                                            )}
                                         </div>
                                     )}
                                 </form.Field>
@@ -587,6 +608,10 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                             </Label>
                                             <Input
                                                 id={`tokens-${featureId}`}
+                                                {...control(
+                                                    `features.${featureId}.params.maxTokens`,
+                                                    `${FEATURE_LABELS[featureId]}: Max tokens`
+                                                )}
                                                 type="number"
                                                 min={1}
                                                 value={field.state.value ?? ''}
@@ -603,6 +628,7 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                 }
                                                 className="mt-2"
                                             />
+                                            {fieldMessage(`features.${featureId}.params.maxTokens`)}
                                             <p className="mt-1 text-muted-foreground text-xs">
                                                 {getMaxTokensHint({ featureId }).helpText}
                                             </p>
@@ -616,6 +642,10 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                             <Label htmlFor={`topp-${featureId}`}>Top P</Label>
                                             <Input
                                                 id={`topp-${featureId}`}
+                                                {...control(
+                                                    `features.${featureId}.params.topP`,
+                                                    `${FEATURE_LABELS[featureId]}: Top P`
+                                                )}
                                                 type="number"
                                                 min={0}
                                                 max={1}
@@ -632,6 +662,7 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                 placeholder="1.0"
                                                 className="mt-2"
                                             />
+                                            {fieldMessage(`features.${featureId}.params.topP`)}
                                         </div>
                                     )}
                                 </form.Field>
@@ -657,6 +688,10 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                             >
                                                 <SelectTrigger
                                                     id={`reasoning-${featureId}`}
+                                                    {...control(
+                                                        `features.${featureId}.params.reasoningEffort`,
+                                                        `${FEATURE_LABELS[featureId]}: ${t('admin-pages.ai.settings.reasoningEffortLabel')}`
+                                                    )}
                                                     className="mt-2"
                                                 >
                                                     <SelectValue
@@ -689,6 +724,9 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                     ))}
                                                 </SelectContent>
                                             </Select>
+                                            {fieldMessage(
+                                                `features.${featureId}.params.reasoningEffort`
+                                            )}
                                         </div>
                                     )}
                                 </form.Field>
@@ -696,6 +734,8 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                         </CardContent>
                     </Card>
                 ))}
+
+                <SubmitNotice {...noticeProps} />
 
                 {/* ── Footer Actions ────────────────────────────────────────── */}
                 <div className="flex justify-end gap-4 border-t pt-6">
@@ -707,19 +747,18 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                     variant="outline"
                                     onClick={() => {
                                         touchedRef.current.clear();
+                                        clearNotice();
                                         form.reset(baselineRef.current);
                                     }}
-                                    disabled={!isDirty || updateMutation.isPending}
+                                    disabled={!isDirty || saving}
                                 >
                                     Descartar cambios
                                 </Button>
                                 <Button
                                     type="submit"
-                                    disabled={!isDirty || updateMutation.isPending}
+                                    disabled={!isDirty || saving}
                                 >
-                                    {updateMutation.isPending && (
-                                        <LoaderIcon className="mr-2 h-4 w-4 animate-spin" />
-                                    )}
+                                    {saving && <LoaderIcon className="mr-2 h-4 w-4 animate-spin" />}
                                     <SaveIcon className="mr-2 h-4 w-4" />
                                     Guardar configuración
                                 </Button>

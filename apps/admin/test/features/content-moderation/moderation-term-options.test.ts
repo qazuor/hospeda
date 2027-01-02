@@ -207,19 +207,13 @@ describe('the moderation-term EDIT form (HOS-1068)', () => {
 
     it('does not answer a rejected value with silence', () => {
         const text = source();
-        // Bounded forwards from `onSubmit:`, not to some later landmark: the
-        // outer page component has its own `return (` ABOVE this handler, so
-        // slicing to that gave an empty string and a green-looking assertion.
-        const start = text.indexOf('onSubmit:');
-        expect(start, 'onSubmit handler not found in the edit route').toBeGreaterThan(-1);
-        const end = text.indexOf('\n    });', start);
-        expect(end, 'unterminated useForm call').toBeGreaterThan(start);
-        const handler = text.slice(start, end);
 
-        expect(
-            handler,
-            'The edit handler swallows validation failures again. A bare `return` on !success produces no save, no navigation and no message — and with no `validators` on the fields, nothing else in this form reports anything either.'
-        ).not.toMatch(/if\s*\(!validation\.success\)\s*return\s*;/);
-        expect(handler, 'validation failure must surface to the operator').toContain('addToast');
+        expect(text, 'validation must go through the shared form door').toMatch(
+            /useAppForm\(\{[\s\S]*checkPayload\(\{\s*schema: updateContentModerationTermSchema/
+        );
+        expect(text, 'a blocked or failed save must surface to the operator').toContain(
+            '<SubmitNotice {...noticeProps} />'
+        );
+        expect(text).toContain('onSaveError:');
     });
 });

@@ -31,15 +31,15 @@ describe('account/profile.tsx (editable profile, T-055)', () => {
             expect(profileSrc).toContain('useUpdateUserProfile');
         });
 
-        it('imports useForm from @tanstack/react-form', () => {
-            expect(profileSrc).toContain("from '@tanstack/react-form'");
-            expect(profileSrc).toContain('useForm');
+        it('builds the form through the shared useAppForm door', () => {
+            expect(profileSrc).toContain("from '@/lib/forms'");
+            expect(profileSrc).toContain('useAppForm({');
         });
 
         it('uses the common toast', () => {
             expect(profileSrc).toContain("from '@/hooks/use-toast'");
             expect(profileSrc).toContain("variant: 'success'");
-            expect(profileSrc).toContain("variant: 'error'");
+            expect(profileSrc).toContain('<SubmitNotice {...noticeProps} />');
             expect(profileSrc).not.toMatch(/flashy/i);
         });
     });
@@ -68,7 +68,8 @@ describe('account/profile.tsx (editable profile, T-055)', () => {
 
     describe('submit + validation', () => {
         it('parses values with ProfileEditSchema before submitting', () => {
-            expect(profileSrc).toContain('ProfileEditSchema.safeParse');
+            expect(profileSrc).toContain('schema: ProfileEditSchema,');
+            expect(profileSrc).toContain('ProfileEditSchema.parse(value)');
         });
 
         it('calls the update mutation in onSubmit', () => {
@@ -81,9 +82,9 @@ describe('account/profile.tsx (editable profile, T-055)', () => {
             );
         });
 
-        it('emits an error toast on failure', () => {
+        it('shows a failure in the notice of the form', () => {
             expect(profileSrc).toContain(
-                "addToast({ message: t('admin-pages.profile.saveError'), variant: 'error' })"
+                "refusalOr({ error, t, fallback: t('admin-pages.profile.saveError') })"
             );
         });
     });
