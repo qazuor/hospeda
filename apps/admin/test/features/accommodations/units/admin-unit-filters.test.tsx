@@ -363,6 +363,7 @@ describe('the category of a listing that exists', () => {
         );
 
     it('is read only and explains that changing it is a conversion', () => {
+        granted.delete(PermissionEnum.ACCOMMODATION_CONVERT);
         openFacts('COMPLEX', 'CABIN');
         const facts = within(screen.getByTestId('accommodation-family'));
         expect(facts.getByText('Complejo')).toBeVisible();
@@ -371,6 +372,14 @@ describe('the category of a listing that exists', () => {
         // The only thing to choose is the word.
         expect(facts.getAllByRole('combobox')).toHaveLength(1);
         expect(facts.queryByRole('option', { name: /Hotel/ })).toBeNull();
+    });
+
+    it('links to the conversions only for who can convert', () => {
+        openFacts('SINGLE', null);
+        expect(screen.getByRole('link', { name: 'Ver las conversiones' })).toHaveAttribute(
+            'href',
+            '/pendientes/conversiones'
+        );
     });
 
     it('has nothing to choose in a common listing', () => {
