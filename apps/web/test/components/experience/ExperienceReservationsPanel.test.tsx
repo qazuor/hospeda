@@ -46,6 +46,17 @@ describe('ExperienceReservationsPanel', () => {
         expect(card('ana').queryByRole('button')).not.toBeInTheDocument();
     });
 
+    it('shows the phone grouped for reading and dials the stored one', async () => {
+        await renderPanel([
+            row('ana', { contactPhone: '+541145678901', contactPhoneDisplay: '+54 11 4567-8901' })
+        ]);
+
+        expect(card('ana').getByRole('link', { name: '+54 11 4567-8901' })).toHaveAttribute(
+            'href',
+            'tel:+541145678901'
+        );
+    });
+
     it('confirms a request', async () => {
         await renderPanel([row('ana')]);
 

@@ -104,7 +104,7 @@ describe('use-accommodation-review-reply-moderation', () => {
 
     describe('recording a verdict', () => {
         it('should post the decision to the reply moderate endpoint', async () => {
-            mockFetchApi.mockResolvedValue({ data: { data: { id: 'reply-1' } } });
+            mockFetchApi.mockResolvedValue({ data: { id: 'reply-1' } });
 
             const { wrapper } = buildWrapper();
             const { result } = renderHook(() => useModerateAccommodationReviewReply(), {
@@ -125,7 +125,7 @@ describe('use-accommodation-review-reply-moderation', () => {
         });
 
         it('should omit an empty reason instead of sending a blank one', async () => {
-            mockFetchApi.mockResolvedValue({ data: { data: { id: 'reply-1' } } });
+            mockFetchApi.mockResolvedValue({ data: { id: 'reply-1' } });
 
             const { wrapper } = buildWrapper();
             const { result } = renderHook(() => useModerateAccommodationReviewReply(), {
@@ -139,7 +139,7 @@ describe('use-accommodation-review-reply-moderation', () => {
         });
 
         it('should invalidate the moderation root after a verdict', async () => {
-            mockFetchApi.mockResolvedValue({ data: { data: { id: 'reply-1' } } });
+            mockFetchApi.mockResolvedValue({ data: { id: 'reply-1' } });
 
             const { wrapper, queryClient } = buildWrapper();
             const invalidate = vi.spyOn(queryClient, 'invalidateQueries');

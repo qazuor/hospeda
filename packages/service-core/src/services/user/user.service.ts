@@ -281,11 +281,17 @@ export class UserService extends BaseCrudService<
             ctx: resolvedCtx,
             execute: async (validatedInput, validatedActor, execCtx) => {
                 checkCanFindOptions(validatedActor);
+                // Searching by email confirms that an account exists, as much as showing it.
+                const canSeeEmail = hasPermission(validatedActor, PermissionEnum.USER_READ_ALL);
 
                 const trimmedQ = validatedInput.q?.trim();
                 const additionalConditions: SQL[] =
                     trimmedQ && trimmedQ.length > 0
-                        ? [safeIlike(userTable.displayName, trimmedQ)]
+                        ? [
+                              canSeeEmail
+                                  ? sql`(${safeIlike(userTable.displayName, trimmedQ)} or ${safeIlike(userTable.email, trimmedQ)})`
+                                  : safeIlike(userTable.displayName, trimmedQ)
+                          ]
                         : [];
 
                 if (validatedInput.roles?.length) {
@@ -304,7 +310,8 @@ export class UserService extends BaseCrudService<
                 const options: EntityOptionsItem[] = items.map((item) => ({
                     id: item.id,
                     label: item.displayName ?? item.email,
-                    slug: item.slug
+                    slug: item.slug,
+                    ...(canSeeEmail && item.displayName ? { context: item.email } : {})
                 }));
 
                 return { items: options };

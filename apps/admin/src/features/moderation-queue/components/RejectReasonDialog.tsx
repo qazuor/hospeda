@@ -30,6 +30,8 @@ interface RejectReasonFormProps {
     readonly isPending: boolean;
     /** Whether the last attempt could not be saved. */
     readonly hasFailed: boolean;
+    /** Why it failed, when there is more to say than the generic text. */
+    readonly failureMessage?: string;
     readonly onCancel: () => void;
     /** Receives the trimmed reason, never empty. */
     readonly onConfirm: (reason: string) => void;
@@ -97,6 +99,7 @@ function RejectReasonForm({
     formRef,
     isPending,
     hasFailed,
+    failureMessage,
     onCancel,
     onConfirm
 }: RejectReasonFormProps & { readonly formRef: RefObject<HTMLFormElement | null> }) {
@@ -143,7 +146,7 @@ function RejectReasonForm({
                     className="text-destructive text-sm"
                     role="alert"
                 >
-                    {t('admin-pages.moderationDecision.failed')}
+                    {failureMessage ?? t('admin-pages.moderationDecision.failed')}
                 </p>
             ) : null}
             <DialogFooter>

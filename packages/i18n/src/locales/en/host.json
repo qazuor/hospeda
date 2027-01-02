@@ -1106,7 +1106,6 @@
                 "title": "Answered inquiries",
                 "empty": "No response data yet",
                 "avgTime": "Average response time",
-                "minutes": "min",
                 "notAvailable": "No data",
                 "error": "Error loading response time"
             },

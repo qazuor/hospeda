@@ -14,7 +14,7 @@ import {
     ModerationQueue,
     useModerationDecision
 } from '@/features/moderation-queue';
-import { ApiError } from '@/lib/errors';
+import { ApiContractError, ApiError } from '@/lib/errors';
 import { renderWithProviders } from '../../helpers/render-with-providers';
 
 // The texts are part of the criteria: read them from the catalog.
@@ -128,6 +128,41 @@ describe('ModerationQueue', () => {
             .mockImplementation(async ({ item }: ModerationDecisionInput<Photo>) => {
                 api.pending = api.pending.filter((id) => id !== item.id);
             });
+    });
+
+    describe('an answer nobody could read', () => {
+        const UNCERTAIN =
+            'La operación se envió, pero no pudimos leer el resultado. Revisá el estado antes de repetirla.';
+        const unreadable = () =>
+            new ApiContractError({
+                path: '/api/v1/admin/photos/a',
+                method: 'POST',
+                status: 200,
+                reason: 'INVALID'
+            });
+
+        it('says the result is uncertain and reads the queue again', async () => {
+            await openQueue({ pending: ['a', 'b'] });
+            api.decide.mockRejectedValue(unreadable());
+            const reads = api.list.mock.calls.length;
+
+            fireEvent.click(button('Aprobar: a'));
+
+            expect(await screen.findByText(UNCERTAIN)).toBeInTheDocument();
+            expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
+            await waitFor(() => expect(api.list.mock.calls.length).toBeGreaterThan(reads));
+            expect(api.decide).toHaveBeenCalledTimes(1);
+        });
+
+        it('says it next to the reason when rejecting', async () => {
+            await openQueue({ pending: ['a', 'b'] });
+            api.decide.mockRejectedValue(unreadable());
+
+            const dialog = reject('a', 'Foto borrosa');
+
+            expect(await within(dialog).findByRole('alert')).toHaveTextContent(UNCERTAIN);
+            expect(within(dialog).getByLabelText('Motivo')).toHaveValue('Foto borrosa');
+        });
     });
 
     describe('reading the queue', () => {

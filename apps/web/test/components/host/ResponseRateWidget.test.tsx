@@ -82,6 +82,19 @@ describe('ResponseRateWidget', () => {
         expect(screen.getByText(/25 min/i)).toBeInTheDocument();
     });
 
+    it('shows a long average in days, never as raw minutes', () => {
+        render(
+            <ResponseRateWidget
+                locale="es"
+                data={{ responseRatePct: 92, avgResponseTimeMinutes: 30925 }}
+                isLoading={false}
+                error={null}
+            />
+        );
+        expect(screen.getByText('21 días')).toBeInTheDocument();
+        expect(screen.queryByText(/30925/)).not.toBeInTheDocument();
+    });
+
     it('says «Sin datos» when avgResponseTimeMinutes is null', () => {
         render(
             <ResponseRateWidget

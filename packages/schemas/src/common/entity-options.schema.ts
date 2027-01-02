@@ -48,7 +48,9 @@ export const EntityOptionsItemSchema = z.object({
     /** Display name shown in the selector. */
     label: z.string().describe('Display name'),
     /** URL-friendly slug. */
-    slug: z.string().describe('Entity slug')
+    slug: z.string().describe('Entity slug'),
+    /** Tells two entities with the same name apart, such as the email of a person. */
+    context: z.string().optional().describe('What tells it apart from others with the same name')
 });
 
 /**

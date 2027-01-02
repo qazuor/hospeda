@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
+import { translateRefusalReason } from '@/lib/errors';
 import { formatShortDate } from '@/lib/format-helpers';
 import { useUserUnban } from '../hooks/useUserBan';
 
@@ -59,7 +60,15 @@ export function UnbanUserDialog({
                         })}
                     </p>
                 )}
-                {unban.isError && <p role="alert">{t('admin-pages.access.users.unban.failed')}</p>}
+                {unban.isError && (
+                    <p role="alert">
+                        {translateRefusalReason({
+                            error: unban.error,
+                            t,
+                            fallback: t('admin-pages.access.users.unban.failed')
+                        })}
+                    </p>
+                )}
                 <Button
                     type="button"
                     disabled={unban.isPending}

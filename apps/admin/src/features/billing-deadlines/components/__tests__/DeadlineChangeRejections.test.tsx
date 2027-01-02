@@ -1,7 +1,7 @@
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import { BillingDeadlineValuesSchema, VerticalDeadlineValuesSchema } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors/api-error';
 import { DeadlinesScreen } from '../DeadlinesScreen';
@@ -81,6 +81,22 @@ describe('AC:1704:12 TEST:1704:11 DeadlineChangeRejections', () => {
             VerticalDeadlineValuesSchema.safeParse({ ...vertical.values, '1': { days: 200 } }).error
                 ?.issues[0]?.message ?? ''
         );
+        expect(fetchApi).toHaveBeenCalledTimes(2);
+    });
+
+    it('names only its own fields when the deadline is blank (HOS-4619)', async () => {
+        fetchApi.mockImplementation(({ path }: { path: string }) =>
+            response(path.includes('vertical') ? vertical : billing)
+        );
+        renderScreen();
+        const row = await screen.findByTestId('deadline-row-1');
+        fireEvent.click(within(row).getByRole('button', { name: es.deadlinesEditor.edit }));
+        const days = within(row).getByLabelText(es.deadlinesEditor.fields.days);
+        fireEvent.change(days, { target: { value: '' } });
+        fireEvent.click(within(row).getByRole('button', { name: es.deadlinesEditor.review }));
+
+        await waitFor(() => expect(days).toBeInvalid());
+        expect(row).not.toHaveTextContent(/before(Archive|Deletion)Days/);
         expect(fetchApi).toHaveBeenCalledTimes(2);
     });
 

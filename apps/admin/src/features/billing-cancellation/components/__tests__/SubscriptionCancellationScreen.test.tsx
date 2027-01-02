@@ -232,6 +232,7 @@ describe('TEST:1696:3 AC:1696:3 cancellation screen', () => {
         expect(card().getByText('Motivo de la baja (opcional)')).toBeInTheDocument();
         expect(mutateAsync).not.toHaveBeenCalled();
         await user.click(card().getByTestId('subscription-cancellation-confirm'));
+        await user.click(screen.getByTestId('subscription-cancellation-confirm-act'));
         await waitFor(() =>
             expect(mutateAsync).toHaveBeenCalledWith({
                 subscriptionId: ID,
@@ -255,6 +256,7 @@ describe('TEST:1696:3 AC:1696:3 cancellation screen', () => {
         );
         await user.click(await screen.findByRole('option', { name: 'Pausa por temporada' }));
         await user.click(card().getByTestId('subscription-cancellation-confirm'));
+        await user.click(screen.getByTestId('subscription-cancellation-confirm-act'));
         await waitFor(() =>
             expect(mutateAsync).toHaveBeenCalledWith({
                 subscriptionId: ID,
@@ -320,6 +322,7 @@ describe('TEST:1696:3 AC:1696:3 cancellation screen', () => {
         const user = userEvent.setup({ delay: null });
         renderScreen();
         await user.click(card().getByTestId('subscription-cancellation-confirm'));
+        await user.click(screen.getByTestId('subscription-cancellation-confirm-act'));
         expect(await card().findByTestId('subscription-cancellation-notice')).toHaveTextContent(
             'La suscripción cambió desde que abriste esta pantalla'
         );
@@ -331,6 +334,7 @@ describe('TEST:1696:3 AC:1696:3 cancellation screen', () => {
         const user = userEvent.setup({ delay: null });
         renderScreen();
         await user.click(card().getByTestId('subscription-cancellation-confirm'));
+        await user.click(screen.getByTestId('subscription-cancellation-confirm-act'));
         expect(await card().findByTestId('subscription-cancellation-blocked')).toHaveTextContent(
             'La suscripción no está activa'
         );
@@ -340,6 +344,7 @@ describe('TEST:1696:3 AC:1696:3 cancellation screen', () => {
         const user = userEvent.setup({ delay: null });
         renderScreen();
         await user.click(card().getByTestId('subscription-cancellation-confirm'));
+        await user.click(screen.getByTestId('subscription-cancellation-confirm-act'));
         const result = await card().findByTestId('subscription-cancellation-result');
         expect(result).toHaveTextContent('sin servicio desde el 18/10/2026');
         expect(

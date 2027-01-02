@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { fetchApi } from '@/lib/api/client';
+import { translateRefusalReason } from '@/lib/errors';
 
 /** Confirms deletion and explains the fallback after the row is gone. */
 export function DeleteFeatureFlagDialog({
@@ -70,7 +71,11 @@ export function DeleteFeatureFlagDialog({
                         role="alert"
                         className="text-destructive text-sm"
                     >
-                        {t('admin-pages.featureFlags.delete.error')}
+                        {translateRefusalReason({
+                            error: remove.error,
+                            t,
+                            fallback: t('admin-pages.featureFlags.delete.error')
+                        })}
                     </p>
                 )}
                 <DialogFooter>

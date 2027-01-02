@@ -12,6 +12,7 @@
 import { formatNumber, toBcp47Locale } from '@repo/i18n/web';
 import type { JSX } from 'react';
 import type { ResponseRateData } from '@/lib/api/types';
+import { formatResponseTime } from '@/lib/format-response-time';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import styles from './ResponseRateWidget.module.css';
@@ -131,7 +132,7 @@ export function ResponseRateWidget({
     const avgTime =
         data.avgResponseTimeMinutes == null
             ? t('host.dashboard.analytics.responseRate.notAvailable', 'Sin datos')
-            : `${data.avgResponseTimeMinutes} ${t('host.dashboard.analytics.responseRate.minutes', 'min')}`;
+            : formatResponseTime({ minutes: data.avgResponseTimeMinutes, locale });
 
     return (
         <div className={rootClass}>

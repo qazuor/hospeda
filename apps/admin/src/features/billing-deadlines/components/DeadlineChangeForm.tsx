@@ -57,7 +57,11 @@ export function DeadlineChangeForm({
                 const draft = fromFormFields({ fields });
                 const parsed = schema.safeParse({ ...current.values, [String(keyNumber)]: draft });
                 if (parsed.success) return draft;
-                for (const issue of parsed.error.issues) {
+                const { issues } = parsed.error;
+                const own = issues.filter(({ path }) => String(path[0]) === String(keyNumber));
+                // The clash with another deadline follows from this one: say it only when this
+                // one is fine by itself, and as a notice, since its field is not on screen.
+                for (const issue of own.length > 0 ? own : issues) {
                     const index =
                         String(issue.path[0]) === String(keyNumber)
                             ? fields.findIndex((field) => field.name === issue.path[1])
@@ -65,7 +69,7 @@ export function DeadlineChangeForm({
                     ctx.issues.push({
                         code: 'custom',
                         input: draft,
-                        path: index < 0 ? issue.path : ['fields', index, 'text'],
+                        path: index < 0 ? [] : ['fields', index, 'text'],
                         message: issue.message
                     });
                 }

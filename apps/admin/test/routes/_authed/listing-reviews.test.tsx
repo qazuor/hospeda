@@ -170,7 +170,8 @@ describe.each([
             expect(fetchApi).toHaveBeenCalledWith({
                 path: `${base}/${review.id}/moderate`,
                 method: 'POST',
-                body: { decision, reason: 'Checked by staff' }
+                body: { decision, reason: 'Checked by staff' },
+                schema: expect.anything()
             })
         );
         const card = within(screen.getByText(review.content).closest('li') as HTMLElement);

@@ -303,6 +303,7 @@ export function ModerationQueue<TItem extends ModerationQueueItem>({
                 </AlertDialogContent>
             </AlertDialog>
             <RejectReasonDialog
+                failureMessage={failureMessage}
                 hasFailed={hasRejectFailed}
                 isPending={rejecting !== null && busyIds.has(rejecting.id)}
                 onCancel={() => setIsRejectOpen(false)}

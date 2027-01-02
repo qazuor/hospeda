@@ -33,7 +33,7 @@ import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { translateAdminApiError } from '@/lib/errors';
-import { FieldNotice, fieldErrorText, SubmitNotice, useAppForm } from '@/lib/forms';
+import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import type { ExchangeRateCreateInput } from '../types';
 import { ExchangeRateSourceEnum, ExchangeRateTypeEnum, PriceCurrencyEnum } from '../types';
 
@@ -288,13 +288,6 @@ export function ManualOverrideDialog({
                                                 />
                                             )}
                                         </FieldNotice>
-                                        {fieldErrorText({ errors: field.state.meta.errors }) && (
-                                            <p className="mt-1 text-destructive text-xs">
-                                                {fieldErrorText({
-                                                    errors: field.state.meta.errors
-                                                })}
-                                            </p>
-                                        )}
                                         <p className="mt-1 text-muted-foreground text-xs">
                                             {t(
                                                 'admin-billing.exchangeRates.manualOverrideDialog.fields.inverseRateHint'

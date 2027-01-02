@@ -105,6 +105,8 @@ export interface OwnerReservation {
     readonly shortCode: string;
     readonly contactName: string | null;
     readonly contactPhone: string | null;
+    /** `contactPhone` grouped for reading; absent when an older API answers. */
+    readonly contactPhoneDisplay?: string | null;
     readonly note: string | null;
     readonly decisionNote: string | null;
     readonly noShowCount: number;

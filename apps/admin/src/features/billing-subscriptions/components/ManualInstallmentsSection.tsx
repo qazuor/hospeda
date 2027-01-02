@@ -1,5 +1,5 @@
 import { type AdminSubscriptionDetailHttp, PermissionEnum } from '@repo/schemas';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
@@ -18,6 +18,8 @@ const STATUSES = {
     REGISTERED: 'admin-billing.subscriptionAdmin.manualInstallments.statuses.REGISTERED',
     DECLARED_UNPAID: 'admin-billing.subscriptionAdmin.manualInstallments.statuses.DECLARED_UNPAID'
 } as const;
+
+const SECTION_ID = 'pagos-manuales';
 
 /** Lists manual installments for inspection, gating writes separately from reads. */
 export function ManualInstallmentsSection({
@@ -40,6 +42,13 @@ export function ManualInstallmentsSection({
     const installments = useManualInstallments({ subscriptionId, enabled: manual && canRead });
     const [selected, setSelected] = useState<Selection | null>(null);
     const [uncertain, setUncertain] = useState<ReadonlySet<string>>(() => new Set());
+    const section = useRef<HTMLElement>(null);
+    const settled = !installments.isPending;
+    // The section mounts after the page loads, too late for the browser to follow the anchor.
+    useEffect(() => {
+        if (settled && window.location.hash === `#${SECTION_ID}`)
+            section.current?.scrollIntoView?.();
+    }, [settled]);
     if (!manual || !canRead) return null;
     const close = (unknown: boolean) => {
         if (unknown && selected) {
@@ -83,7 +92,8 @@ export function ManualInstallmentsSection({
 
     return (
         <section
-            id="pagos-manuales"
+            ref={section}
+            id={SECTION_ID}
             className="space-y-3 rounded-md border p-4"
         >
             <h2 className="font-semibold">

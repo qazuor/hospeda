@@ -356,7 +356,8 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
                                             <p className={styles.meta}>
                                                 {t('venue.reservations.panel.phone')}:{' '}
                                                 <a href={`tel:${reservation.contactPhone}`}>
-                                                    {reservation.contactPhone}
+                                                    {reservation.contactPhoneDisplay ??
+                                                        reservation.contactPhone}
                                                 </a>
                                             </p>
                                         )}

@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
+import { translateRefusalReason } from '@/lib/errors';
 import {
     type ReputationCollection,
     useDisableExternalReputation
@@ -75,7 +76,11 @@ export function DisableExternalReputationButton({
                             role="alert"
                             className="text-destructive"
                         >
-                            {t('admin-pages.externalReputation.error')}
+                            {translateRefusalReason({
+                                error: mutation.error,
+                                t,
+                                fallback: t('admin-pages.externalReputation.error')
+                            })}
                         </p>
                     )}
                     <AlertDialogFooter>

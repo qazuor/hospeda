@@ -14,7 +14,7 @@ import { useAuthContext } from '@/hooks/use-auth-context';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
-import { readApiRefusal } from '@/lib/errors';
+import { readApiRefusal, translateRefusalReason } from '@/lib/errors';
 import { useUserBan } from '../hooks/useUserBan';
 import { banExpiry } from '../utils/ban-expiry';
 
@@ -85,7 +85,11 @@ export function BanUserDialog({
                     ? t('admin-pages.access.users.ban.self')
                     : refusal === 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED'
                       ? t('admin-pages.access.users.ban.protected')
-                      : t('admin-pages.access.users.ban.failed')
+                      : translateRefusalReason({
+                            error,
+                            t,
+                            fallback: t('admin-pages.access.users.ban.failed')
+                        })
             );
         }
     }

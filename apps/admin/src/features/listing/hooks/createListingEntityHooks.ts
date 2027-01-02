@@ -20,9 +20,13 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
 import { fetchApi } from '@/lib/api/client';
 import { createEntityHooks } from '@/lib/factories/createEntityHooks';
 import { createEntityQueryKeys } from '@/lib/query-keys/factory';
+
+/** Only proves that the decision was answered: the lists read the review again. */
+const moderatedReviewSchema = z.object({ id: z.string() });
 
 // ---------------------------------------------------------------------------
 // Input types
@@ -221,13 +225,14 @@ export function createListingEntityHooks<TData extends { id: string }, TReview =
                     body.reason = reason;
                 }
 
-                const response = await fetchApi<{ data: unknown }>({
+                const response = await fetchApi({
                     path: `${apiEndpoint}/reviews/${reviewId}/moderate`,
                     method: 'POST',
-                    body
+                    body,
+                    schema: moderatedReviewSchema
                 });
 
-                return (response.data as { data?: unknown }).data;
+                return response.data;
             },
             onSuccess: async () => {
                 await Promise.all([
