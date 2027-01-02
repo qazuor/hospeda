@@ -1,5 +1,6 @@
 import { PermissionEnum } from '@repo/schemas';
 import { MARKET_TIMEZONE, startOfMarketDay } from '@repo/utils';
+import { Link } from '@tanstack/react-router';
 import { Filter } from '@/components/screen-shell/Filter';
 import { InsightPagination } from '@/components/screen-shell/InsightPagination';
 import { QueryState } from '@/components/screen-shell/QueryState';
@@ -8,6 +9,7 @@ import { ScreenShell } from '@/components/screen-shell/ScreenShell';
 import { useListSearch } from '@/components/screen-shell/useListSearch';
 import { Button } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
+import type { ManualSearch } from '../hooks/useCharges';
 import {
     type UnpaidRow,
     type UnpaidSearch,
@@ -17,6 +19,7 @@ import {
 } from '../hooks/useUnpaid';
 import { InsightCustomer, insightLabel } from './InsightCustomer';
 import { useInsightFormatting } from './insight-format';
+import { ManualInstallmentsTab } from './ManualInstallmentsTab';
 
 const states = {
     grace: 'admin-billing.insights.unpaid.grace',
@@ -60,6 +63,52 @@ function GraceDeadline({ value }: { readonly value: string | null }) {
 
 /** Shows the unpaid subscription list under the shared manual payments route. */
 export function UnpaidScreen({
+    search,
+    onSearch
+}: {
+    readonly search: UnpaidSearch | ManualSearch;
+    readonly onSearch: (search: Partial<UnpaidSearch> | Partial<ManualSearch>) => void;
+}) {
+    const { t } = useTranslations();
+    return (
+        <ScreenShell
+            title={t('admin-billing.insights.unpaid.title')}
+            permissions={{ required: PermissionEnum.BILLING_SUBSCRIPTION_INSPECT, granted: true }}
+        >
+            <nav className="flex gap-4">
+                <Link
+                    to="/clientes/pagos-manuales"
+                    search={{ tab: 'unpaid' }}
+                    aria-current={search.tab === 'unpaid' ? 'page' : undefined}
+                    className="underline"
+                >
+                    {t('admin-billing.insights.unpaid.tab')}
+                </Link>
+                <Link
+                    to="/clientes/pagos-manuales"
+                    search={{ tab: 'manual' }}
+                    aria-current={search.tab === 'manual' ? 'page' : undefined}
+                    className="underline"
+                >
+                    {t('admin-billing.insights.manual.tab')}
+                </Link>
+            </nav>
+            {search.tab === 'manual' ? (
+                <ManualInstallmentsTab
+                    search={search}
+                    onSearch={(next) => onSearch({ ...next, tab: 'manual' })}
+                />
+            ) : (
+                <UnpaidTab
+                    search={search}
+                    onSearch={(next) => onSearch({ ...next, tab: 'unpaid' })}
+                />
+            )}
+        </ScreenShell>
+    );
+}
+
+function UnpaidTab({
     search: routeSearch,
     onSearch
 }: {
@@ -78,11 +127,7 @@ export function UnpaidScreen({
     const rows = query.data?.items ?? [];
     const stale = query.isPlaceholderData;
     return (
-        <ScreenShell
-            title={t('admin-billing.insights.unpaid.title')}
-            permissions={{ required: PermissionEnum.BILLING_SUBSCRIPTION_INSPECT, granted: true }}
-        >
-            <h2 className="font-semibold">{t('admin-billing.insights.unpaid.tab')}</h2>
+        <>
             <div className="flex flex-wrap items-end gap-3">
                 <Filter
                     label={t('admin-billing.insights.trials.state')}
@@ -156,6 +201,6 @@ export function UnpaidScreen({
                     onPage={(page) => setSearch({ page })}
                 />
             )}
-        </ScreenShell>
+        </>
     );
 }

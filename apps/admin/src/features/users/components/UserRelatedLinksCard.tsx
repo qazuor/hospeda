@@ -7,14 +7,25 @@ import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 /** Shows permitted links to lists already narrowed to this account. */
 export function UserRelatedLinksCard({
     userId,
-    permissions
+    permissions,
+    email
 }: {
     readonly userId: string;
     readonly permissions: readonly PermissionEnum[];
+    readonly email?: string | null;
 }) {
     const { t } = useTranslations();
     const has = (permission: PermissionEnum) => permissions.includes(permission);
     const links = [
+        Boolean(email) && has(PermissionEnum.DIRECT_EMAIL_VIEW) && (
+            <Link
+                key="outgoingMail"
+                to={ADMIN_ROUTES.outgoingMail.list}
+                search={{ recipient: email ?? undefined }}
+            >
+                {t('admin-pages.access.users.relatedLinks.outgoingMail')}
+            </Link>
+        ),
         has(PermissionEnum.ACCOMMODATION_VIEW_ALL) && (
             <Link
                 key="accommodations"

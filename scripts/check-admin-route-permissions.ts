@@ -107,6 +107,10 @@ export interface ExpectedRoute {
 
 /** Routes the retired per-route tests pinned, keyed by path relative to {@link ROUTES_DIR}. */
 export const EXPECTED_ROUTES: Readonly<Record<string, ExpectedRoute>> = {
+    '_authed/plataforma/errores.tsx': {
+        permission: 'SYSTEM_MAINTENANCE_MODE',
+        renders: '<SentryIssuesPanel'
+    },
     '_authed/clientes/plazos.tsx': {
         permission: 'MAINTENANCE_MODE_WRITE',
         renders: '<DeadlinesScreen'
@@ -130,6 +134,14 @@ export const EXPECTED_ROUTES: Readonly<Record<string, ExpectedRoute>> = {
     '_authed/clientes/resumen.tsx': {
         permission: 'BILLING_SUBSCRIPTION_INSPECT',
         renders: '<BusinessSummaryScreen'
+    },
+    '_authed/plataforma/corridas.tsx': {
+        permission: 'SYSTEM_MAINTENANCE_MODE',
+        renders: '<ScreenShell'
+    },
+    '_authed/plataforma/calendarios.tsx': {
+        permission: 'ACCOMMODATION_UPDATE_ANY',
+        renders: '<ScreenShell'
     },
     '_authed/comunicacion/correo-saliente.tsx': {
         permission: 'DIRECT_EMAIL_VIEW',

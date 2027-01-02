@@ -55,11 +55,10 @@ function SignInPage(): React.JSX.Element {
     }, []);
 
     const redirectTo = sanitizeSigninRedirect({ redirect });
-    const forgotPasswordHref = buildAdminForgotPasswordHref({
-        siteUrl: env.VITE_SITE_URL,
-        adminUrl: env.VITE_ADMIN_URL,
-        locale
-    });
+    const adminUrl = env.VITE_ADMIN_URL;
+    const forgotPasswordHref = adminUrl
+        ? buildAdminForgotPasswordHref({ siteUrl: env.VITE_SITE_URL, adminUrl, locale })
+        : undefined;
 
     const resolveErrorMessage = (error: Parameters<typeof resolveAdminSignInError>[0]['error']) => {
         const resolved = resolveAdminSignInError({ error });

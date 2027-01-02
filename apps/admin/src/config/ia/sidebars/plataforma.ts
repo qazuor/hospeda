@@ -22,10 +22,37 @@ export const plataformaSidebar: SidebarInput = {
                 },
                 {
                     type: 'link',
+                    id: 'platform-cron-runs',
+                    label: 'Corridas',
+                    icon: 'ClockIcon',
+                    route: '/plataforma/corridas',
+                    permissions: ['SYSTEM_MAINTENANCE_MODE'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'platform-calendars',
+                    label: 'Calendarios',
+                    icon: 'ClockIcon',
+                    route: '/plataforma/calendarios',
+                    permissions: ['ACCOMMODATION_UPDATE_ANY'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
                     id: 'platform-app-logs',
                     label: 'Logs',
                     icon: 'LogsIcon',
                     route: '/plataforma/logs',
+                    permissions: ['SYSTEM_MAINTENANCE_MODE'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'platform-errors',
+                    label: 'Errores',
+                    icon: 'ShieldAlertIcon',
+                    route: '/plataforma/errores',
                     permissions: ['SYSTEM_MAINTENANCE_MODE'],
                     onMissing: 'hide'
                 },

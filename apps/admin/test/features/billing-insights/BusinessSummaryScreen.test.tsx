@@ -34,8 +34,15 @@ const fixture = InsightsMrrSchema.parse({
     generatedAt: '2027-01-01T10:00:00Z'
 });
 
+/** Answers only the MRR read; the month's money has its own suite and stays loading. */
+function answerMrr(data: typeof fixture) {
+    vi.mocked(fetchApi).mockImplementation(({ path }) =>
+        path.endsWith('/mrr') ? Promise.resolve({ status: 200, data }) : new Promise(() => {})
+    );
+}
+
 it('displays the server-normalized MRR and replaces the previous business dashboard', async () => {
-    vi.mocked(fetchApi).mockResolvedValue({ status: 200, data: fixture });
+    answerMrr(fixture);
     mountInsight(Route, '/clientes/resumen');
     expect(await screen.findByText('Resumen del negocio')).toBeVisible();
     expect(await screen.findByText('4 clientes')).toBeVisible();
@@ -47,13 +54,10 @@ it('displays the server-normalized MRR and replaces the previous business dashbo
 });
 
 it('shows the net total, temporary promo uplift separately, plus breakdowns and definition', async () => {
-    vi.mocked(fetchApi).mockResolvedValue({
-        status: 200,
-        data: {
-            ...fixture,
-            total: { ...fixture.total, mrrMinor: 1_500_000 },
-            temporaryPromosMinor: 200_000
-        }
+    answerMrr({
+        ...fixture,
+        total: { ...fixture.total, mrrMinor: 1_500_000 },
+        temporaryPromosMinor: 200_000
     });
     mountInsight(Route, '/clientes/resumen');
     expect(await screen.findByText(/\$\s*15\.000,00/)).toBeVisible();
@@ -72,9 +76,12 @@ it('shows the net total, temporary promo uplift separately, plus breakdowns and 
 });
 
 it('shows no data on initial failure and retries without fabricating revenue', async () => {
-    vi.mocked(fetchApi)
-        .mockRejectedValueOnce(new Error('Offline'))
-        .mockResolvedValue({ status: 200, data: fixture });
+    let attempts = 0;
+    vi.mocked(fetchApi).mockImplementation(async ({ path }) => {
+        if (path.endsWith('/mrr') && attempts++ === 0) throw new Error('Offline');
+        if (path.endsWith('/mrr')) return { status: 200, data: fixture };
+        return new Promise(() => {});
+    });
     mountInsight(Route, '/clientes/resumen');
     const retry = await screen.findByRole('button', { name: 'Reintentar' });
     expect(screen.getAllByText('Sin datos')).toHaveLength(2);

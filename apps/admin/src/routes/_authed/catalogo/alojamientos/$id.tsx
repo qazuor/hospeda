@@ -1,4 +1,4 @@
-import { type PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
+import { PermissionEnum, type PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
@@ -10,6 +10,7 @@ import { useAccommodationHeaderProps } from '@/features/accommodations/hooks/use
 import { useAccommodationPage } from '@/features/accommodations/hooks/useAccommodationPage';
 import { useAccommodationQuery } from '@/features/accommodations/hooks/useAccommodationQuery';
 import { EffectiveSetSubjectProvider } from '@/features/billing/effective-set-subject';
+import { DisableExternalReputationButton } from '@/features/listing/components/DisableExternalReputationButton';
 import { ListingModerationCard } from '@/features/listing/components/ListingModerationCard';
 import { ListingPurgeOnRequestCard } from '@/features/listing/components/ListingPurgeOnRequestCard';
 import { canEditListing } from '@/features/listing/config/listing-moderation-actions';
@@ -81,7 +82,13 @@ function AccommodationViewContent({
             {/* HOS-1493 action 23: the same action row as venue and
                 experience, with the px-6 inset of the entity card below. */}
             <div className="space-y-4 px-6 pt-6">
-                <div className="flex justify-end">
+                <div className="flex flex-wrap justify-end gap-2">
+                    <DisableExternalReputationButton
+                        key={id}
+                        collection="accommodations"
+                        id={id}
+                        permission={PermissionEnum.ACCOMMODATION_UPDATE_ANY}
+                    />
                     <ListingPurgeOnRequestCard
                         vertical="accommodation"
                         entityId={id}
