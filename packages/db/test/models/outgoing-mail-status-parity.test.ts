@@ -87,6 +87,20 @@ describe('HOS-3771 the SQL status rule and resolveOutgoingMailStatus agree', () 
         }
     });
 
+    it('a queue mail the system suppressed reads as suppressed, not as failed (HOS-4620)', () => {
+        const input = { source: 'queue', sendStatus: 'failed', deliveryEvent: null } as const;
+
+        expect(resolveOutgoingMailStatus({ ...input, lastError: 'suppressed:opt_out' })).toBe(
+            'suppressed'
+        );
+        expect(
+            resolveOutgoingMailStatus({ ...input, lastError: 'undeliverable:retries_exhausted' })
+        ).toBe('failed');
+        expect(SQL_TEXT).toMatch(
+            /WHEN m\.send_status = 'failed' AND m\.last_error LIKE 'suppressed:%' THEN 'suppressed'/
+        );
+    });
+
     it('both rules fall back to failed', () => {
         // Arrange: an unknown send status in the schema rule.
         const unknown = resolveOutgoingMailStatus({

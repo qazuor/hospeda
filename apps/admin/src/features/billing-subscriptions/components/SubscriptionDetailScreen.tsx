@@ -137,8 +137,11 @@ function DetailBody({ subscriptionId }: { readonly subscriptionId: string }) {
                     detail.owner
                         ? entityRefTitle({ entity: subscriptionOwnerRef(detail.owner), t })
                         : t('admin-billing.subscriptionAdmin.noOwner'),
+                    detail.partnerName,
                     detail.plan?.planName ?? t('admin-billing.subscriptionAdmin.noPlan')
-                ].join(' · ')}
+                ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 paymentMethod={detail.paymentMethod}
                 subscriptionStatus={detail.status}
                 detailRefreshing={query.isFetching || query.isError}

@@ -110,3 +110,15 @@ it('keeps unpaid usable while manual charges fail and retries manual charges', a
     expect(await screen.findByText('Nadie debe hoy.')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
 });
+
+it.each([
+    ['MANUAL_AWAITING', 'Sin fecha límite'],
+    ['MANUAL_UNPAID', 'No corresponde'],
+    ['PAID', 'No corresponde']
+])('says why a %s installment has no due date', async (state, text) => {
+    vi.mocked(fetchApi).mockResolvedValue(pageResponse([{ ...row, state, dueAt: null }]));
+    mountInsight(Route, `${path}?tab=manual`);
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText(text)).toBeVisible();
+    expect(within(table).queryByText('Sin datos')).not.toBeInTheDocument();
+});

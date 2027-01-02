@@ -11,7 +11,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { formatArs } from '../../src/lib/format-helpers';
+import {
+    formatArs,
+    formatDateWithSeconds,
+    formatDateWithTime,
+    formatLongDate
+} from '../../src/lib/format-helpers';
 
 describe('formatArs', () => {
     describe('when given a short locale code (HOS-950 regression)', () => {
@@ -20,5 +25,17 @@ describe('formatArs', () => {
 
             expect(result).toBe('$ 5.000,00');
         });
+    });
+});
+
+describe('HOS-4620 los instantes usan reloj de 24 horas', () => {
+    it.each([
+        formatDateWithTime,
+        formatDateWithSeconds,
+        formatLongDate
+    ])('%o never writes "p. m.", which doubles a sentence full stop', (format) => {
+        const text = format({ date: '2027-03-05T20:30:00Z', locale: 'es-AR' });
+        expect(text).toContain('17:30');
+        expect(text).not.toMatch(/[ap]\.\s*m\./);
     });
 });

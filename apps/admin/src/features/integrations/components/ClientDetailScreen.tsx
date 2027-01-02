@@ -33,9 +33,11 @@ export function ClientDetailScreen({ clientId }: ClientDetailScreenProps) {
     const client = query.data?.items.find((item) => item.id === clientId);
 
     const formatDate = (value: string) =>
-        new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(
-            new Date(value)
-        );
+        new Intl.DateTimeFormat(locale, {
+            dateStyle: 'short',
+            timeStyle: 'short',
+            hourCycle: 'h23'
+        }).format(new Date(value));
 
     return (
         <PermissionGate permissions={[PermissionEnum.INTEGRATION_CLIENT_VIEW]}>

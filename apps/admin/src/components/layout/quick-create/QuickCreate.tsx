@@ -175,7 +175,7 @@ export function QuickCreate() {
                     +
                 </span>
                 <ChevronDownIcon
-                    className="h-4 w-4"
+                    className="hidden h-4 w-4 sm:block"
                     aria-hidden="true"
                 />
             </DropdownMenuTrigger>

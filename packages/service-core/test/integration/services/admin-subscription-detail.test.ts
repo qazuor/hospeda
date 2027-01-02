@@ -2,6 +2,7 @@ import {
     billingOptions,
     courtesyGrants,
     eq,
+    partners,
     planVersions,
     subscriptionPauses,
     subscriptions,
@@ -213,6 +214,27 @@ describe('HOS-2081 el detalle de suscripción con su estado, plan, próximo cobr
             expect(await detail(owner.subscriptionId)).toEqual(
                 await expectedBase({ ...owner, nextChargeAt, serviceEndsAt })
             );
+        });
+
+        it('names the ally of a partner subscription, and of no other', async () => {
+            const owner = await seedAdminSubscriptionReadPrincipal({
+                token: crypto.randomUUID(),
+                label: 'ally'
+            });
+            await db()
+                .insert(partners)
+                .values({
+                    name: 'Marca del Río',
+                    slug: `marca-${crypto.randomUUID()}`,
+                    ownerUserId: owner.userId
+                });
+            expect((await detail(owner.subscriptionId)).partnerName).toBeUndefined();
+            const ally = await seedCourtesyPrincipal({
+                userId: owner.userId,
+                vertical: VerticalEnum.PARTNER
+            });
+            expect((await detail(ally.subscriptionId)).partnerName).toBe('Marca del Río');
+            await db().delete(partners).where(eq(partners.ownerUserId, owner.userId));
         });
 
         it('reads a customer pause written by the real pause service', async () => {

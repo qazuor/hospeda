@@ -16,6 +16,7 @@ export function slotLabel({
         ? new Intl.DateTimeFormat(locale, {
               dateStyle: 'medium',
               timeStyle: 'short',
+              hourCycle: 'h23',
               timeZone: scheduleZone
           }).format(new Date(instant))
         : '—';

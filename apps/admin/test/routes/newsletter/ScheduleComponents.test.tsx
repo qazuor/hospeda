@@ -505,7 +505,7 @@ describe('schedule components', () => {
 
         expect(screen.getByText('skipped')).toBeInTheDocument();
         expect(screen.getAllByText('afterEnd')).toHaveLength(2);
-        expect(screen.getAllByText(/9:00 AM/)).toHaveLength(3);
+        expect(screen.getAllByText(/09:00/)).toHaveLength(3);
     });
 
     it('isolates rendered HTML and presents actual excluded audience and skip diagnostics', () => {
