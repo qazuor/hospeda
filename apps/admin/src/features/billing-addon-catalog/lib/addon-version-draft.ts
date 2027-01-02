@@ -1,5 +1,50 @@
 import { formatCurrency } from '@repo/i18n';
 import type { AdminAddonCatalogResponse } from '@repo/schemas';
+import { AddonVersionContentSchema } from '@repo/schemas';
+import { z } from 'zod';
+
+/** Converts the displayed centavos to the same integer sent by the catalog editor. */
+export const addonPriceSchema = z
+    .string()
+    .refine(
+        (value) => value.trim() !== '' && Number.isInteger(Number(value)) && Number(value) > 0,
+        'admin-billing.addonCatalogEditor.invalid'
+    );
+
+/** Editable add-on version data before conversion to request content. */
+export const addonVersionFieldsSchema = z.object({
+    validity: AddonVersionContentSchema.shape.validity,
+    validityDays: z.string(),
+    scopeType: AddonVersionContentSchema.shape.scopeType,
+    entitlements: z.array(z.string()),
+    limits: z.array(z.object({ key: z.string(), value: z.string() })),
+    price: addonPriceSchema
+});
+
+/** Validates the version content and centavo amount without changing either payload. */
+export const addonVersionFormSchema = addonVersionFieldsSchema
+    .transform((draft) => ({
+        content: toAddonVersionContent({ draft }),
+        price: Number(draft.price)
+    }))
+    .pipe(z.object({ content: AddonVersionContentSchema, price: z.number() }));
+
+/** Maps version errors to the displayed rows, ignoring blanks omitted from the payload. */
+export function addonVersionFieldPath({
+    path,
+    draft
+}: {
+    readonly path: string;
+    readonly draft: AddonVersionDraft;
+}): string {
+    return submittedRowPath({
+        path,
+        rows: {
+            entitlements: draft.entitlements.map((key) => Boolean(key.trim())),
+            limits: draft.limits.map(({ key }) => Boolean(key.trim()))
+        }
+    });
+}
 
 /** One catalog row returned by the action 20 read endpoint. */
 export type CatalogAddon = AdminAddonCatalogResponse['items'][number];
@@ -104,3 +149,5 @@ export function diffAddonVersion({
             ];
         });
 }
+
+import { submittedRowPath } from '@/lib/forms/submitted-row-path';

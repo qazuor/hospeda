@@ -1,4 +1,5 @@
 import es from '@repo/i18n/locales/es/admin-billing.json';
+import entities from '@repo/i18n/locales/es/admin-entities.json';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -13,10 +14,16 @@ vi.mock('@/hooks/use-translations', () => ({
             const value = key
                 .split('.')
                 .slice(1)
-                .reduce((node: any, part) => node?.[part], es) as string;
+                .reduce<unknown>(
+                    (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+                    key.startsWith('admin-entities.') ? entities : es
+                );
             return Object.entries(args ?? {}).reduce(
-                (result, [name, item]) => result.replaceAll(`{${name}}`, String(item)),
-                value ?? key
+                (result, [name, item]) =>
+                    result
+                        .replaceAll(`{{${name}}}`, String(item))
+                        .replaceAll(`{${name}}`, String(item)),
+                typeof value === 'string' ? value : key
             );
         }
     })
@@ -63,15 +70,19 @@ const response = (data: unknown) => Promise.resolve({ data: { data } });
 
 describe('AC:1704:11 TEST:1704:10 DeadlineChangeFlow', () => {
     it('previews and confirms vertical changes with the read version, then refreshes that half', async () => {
+        fetchApi.mockReset();
+        let previewRequests = 0;
         fetchApi.mockImplementation(({ path, method }: { path: string; method?: string }) => {
             if (!method) return response(path.includes('vertical') ? vertical : billing);
-            if (path.endsWith('/preview'))
+            if (path.endsWith('/preview')) {
+                if (previewRequests++ === 0) return Promise.reject(new Error('offline'));
                 return response({
                     currentVersion: 7,
                     currentValue: { days: 90 },
                     newValue: { days: 120 },
                     message: 'Los relojes ya arrancados conservan la suya'
                 });
+            }
             return response({
                 ...vertical,
                 version: 8,
@@ -81,10 +92,22 @@ describe('AC:1704:11 TEST:1704:10 DeadlineChangeFlow', () => {
         renderScreen();
         const row = await screen.findByTestId('deadline-row-1');
         fireEvent.click(within(row).getByRole('button', { name: es.deadlinesEditor.edit }));
-        fireEvent.change(within(row).getByLabelText(es.deadlinesEditor.fields.days), {
-            target: { value: '120' }
-        });
-        fireEvent.click(within(row).getByRole('button', { name: es.deadlinesEditor.review }));
+        const days = within(row).getByLabelText(es.deadlinesEditor.fields.days);
+        const submit = within(row).getByRole('button', { name: es.deadlinesEditor.review });
+        fireEvent.change(days, { target: { value: '-1' } });
+        submit.focus();
+        fireEvent.click(submit);
+        expect(await within(row).findByRole('alert')).toHaveTextContent(
+            'Revisá los campos marcados: hay 3 para corregir.'
+        );
+        expect(days).toHaveFocus();
+        expect(previewRequests).toBe(0);
+        fireEvent.change(days, { target: { value: '120' } });
+        fireEvent.click(submit);
+        expect(await within(row).findByText(es.deadlinesEditor.errors.generic)).toBeVisible();
+        expect(days).toHaveValue('120');
+        expect(submit).toBeEnabled();
+        fireEvent.click(submit);
         const review = await within(row).findByTestId('deadline-review-1');
         expect(review).toHaveTextContent('90');
         expect(review).toHaveTextContent('120');
@@ -94,14 +117,19 @@ describe('AC:1704:11 TEST:1704:10 DeadlineChangeFlow', () => {
             method: 'POST',
             body: { key: 1, value: { days: 120 } }
         });
+        expect(fetchApi).toHaveBeenNthCalledWith(4, {
+            path: '/api/v1/admin/vertical-deadlines/preview',
+            method: 'POST',
+            body: { key: 1, value: { days: 120 } }
+        });
         fireEvent.click(within(review).getByRole('button', { name: es.deadlinesEditor.confirm }));
         expect(await within(row).findByRole('status')).toHaveTextContent('Publicada la versión 8.');
-        expect(fetchApi).toHaveBeenNthCalledWith(4, {
+        expect(fetchApi).toHaveBeenNthCalledWith(5, {
             path: '/api/v1/admin/vertical-deadlines',
             method: 'POST',
             body: { key: 1, value: { days: 120 }, expectedVersion: 7, confirmed: true }
         });
-        expect(fetchApi).toHaveBeenCalledTimes(5);
+        expect(fetchApi).toHaveBeenCalledTimes(6);
         expect(fetchApi).toHaveBeenLastCalledWith({ path: '/api/v1/admin/vertical-deadlines' });
     });
 

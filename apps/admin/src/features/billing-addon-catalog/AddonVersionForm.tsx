@@ -1,20 +1,18 @@
 import type { TranslationKey } from '@repo/i18n';
-import {
-    AddonVersionContentSchema,
-    type AddonVersionPublicationConfirmationSchema
-} from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import type { AddonVersionPublicationConfirmationSchema } from '@repo/schemas';
+import { useId, useState } from 'react';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
+import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import { AddonVersionFields } from './AddonVersionFields';
 import { AddonVersionReview } from './AddonVersionReview';
 import { useCreateAddonVersion, usePreviewAddonVersion } from './hooks/useAddonCatalog';
 import {
+    addonVersionFieldPath,
+    addonVersionFormSchema,
     type CatalogAddon,
-    toAddonVersionContent,
     toAddonVersionDraft
 } from './lib/addon-version-draft';
 
@@ -31,6 +29,7 @@ export function AddonVersionForm({
     onPublished: () => void;
 }) {
     const { t } = useTranslations();
+    const priceId = useId();
     const tr = (key: string, values?: Record<string, string | number>) =>
         t(`admin-billing.addonCatalogEditor.${key}` as TranslationKey, values);
     const product = addon.product;
@@ -42,51 +41,39 @@ export function AddonVersionForm({
         confirmation: z.infer<typeof AddonVersionPublicationConfirmationSchema>;
         proposed: NonNullable<typeof current>;
     } | null>(null);
-    const [error, setError] = useState<string | null>(null);
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: addonVersionFormSchema,
+        fieldPath: (path, draft) =>
+            addonVersionFieldPath({ path: path.replace(/^content\./, ''), draft }),
+        resetOnSuccess: false,
         defaultValues: toAddonVersionDraft({
             version: current ?? null,
             price: product?.price ?? null
         }),
-        onSubmit: async ({ value }) => {
+        onSave: async ({ content, price }) => {
             if (!product || !current) return;
-            setError(null);
-            const content = AddonVersionContentSchema.safeParse(
-                toAddonVersionContent({ draft: value })
-            );
-            const price = Number(value.price);
-            if (!content.success || !value.price.trim() || !Number.isInteger(price) || price <= 0) {
-                setError(tr('invalid'));
-                return;
-            }
-            try {
-                const versionId =
-                    createdVersionId ??
-                    (await create.mutateAsync({ addonId: addon.id, content: content.data })).id;
-                if (!createdVersionId) setCreatedVersionId(versionId);
-                const confirmation = await preview.mutateAsync({
-                    productId: product.id,
-                    input: { addonVersionId: versionId, price }
-                });
-                setReview({
-                    confirmation,
-                    proposed: { ...current, ...content.data, id: versionId }
-                });
-            } catch (reason) {
-                const rejection = isApiError(reason)
-                    ? RejectionSchema.safeParse(reason.body)
-                    : null;
-                const liveConflict =
-                    rejection?.success &&
-                    rejection.data.error.reason === 'ADDON_PRODUCT_HAS_LIVE_INSTANCES';
-                setError(
-                    liveConflict
-                        ? tr('livePriceConflict', { count: current.liveInstances })
-                        : isApiError(reason)
-                          ? tr('rejected', { message: reason.message })
-                          : tr('genericError')
-                );
-            }
+            const versionId =
+                createdVersionId ?? (await create.mutateAsync({ addonId: addon.id, content })).id;
+            if (!createdVersionId) setCreatedVersionId(versionId);
+            const confirmation = await preview.mutateAsync({
+                productId: product.id,
+                input: { addonVersionId: versionId, price }
+            });
+            setReview({
+                confirmation,
+                proposed: { ...current, ...content, id: versionId }
+            });
+        },
+        onSaveError: ({ error: reason }) => {
+            const rejection = isApiError(reason) ? RejectionSchema.safeParse(reason.body) : null;
+            const liveConflict =
+                rejection?.success &&
+                rejection.data.error.reason === 'ADDON_PRODUCT_HAS_LIVE_INSTANCES';
+            return liveConflict && current
+                ? tr('livePriceConflict', { count: current.liveInstances })
+                : isApiError(reason)
+                  ? tr('rejected', { message: reason.message })
+                  : tr('genericError');
         }
     });
     if (!product || !current) return <p>{tr('noProduct')}</p>;
@@ -105,11 +92,7 @@ export function AddonVersionForm({
             ) : (
                 <form
                     className="space-y-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        void form.handleSubmit();
-                    }}
+                    {...formProps}
                 >
                     {createdVersionId ? (
                         <p role="status">{tr('versionRetry', { name: addon.name })}</p>
@@ -119,6 +102,7 @@ export function AddonVersionForm({
                             {(draft) => (
                                 <AddonVersionFields
                                     draft={draft}
+                                    errors={errors}
                                     disabled={!!createdVersionId}
                                     onChange={(next) => {
                                         form.setFieldValue('validity', next.validity);
@@ -133,15 +117,29 @@ export function AddonVersionForm({
                     </div>
                     <form.Field name="price">
                         {(field) => (
-                            <label className="block space-y-1 text-sm">
+                            <label
+                                htmlFor={priceId}
+                                className="block space-y-1 text-sm"
+                            >
                                 {tr('price')}
-                                <input
-                                    className="h-10 w-full rounded-md border bg-background px-3"
-                                    type="number"
-                                    min="1"
-                                    value={field.state.value}
-                                    onChange={(event) => field.handleChange(event.target.value)}
-                                />
+                                <FieldNotice
+                                    name={field.name}
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <input
+                                            {...props}
+                                            id={priceId}
+                                            className="h-10 w-full rounded-md border bg-background px-3"
+                                            type="number"
+                                            min="1"
+                                            value={field.state.value}
+                                            onChange={(event) =>
+                                                field.handleChange(event.target.value)
+                                            }
+                                        />
+                                    )}
+                                </FieldNotice>
                             </label>
                         )}
                     </form.Field>
@@ -152,7 +150,7 @@ export function AddonVersionForm({
                                 .join(', ')
                         })}
                     </p>
-                    {error ? <p role="alert">{error}</p> : null}
+                    <SubmitNotice {...noticeProps} />
                     <div className="flex gap-2">
                         <Button
                             type="button"
@@ -164,7 +162,7 @@ export function AddonVersionForm({
                         <Button
                             data-testid="addon-version-preview"
                             type="submit"
-                            disabled={create.isPending || preview.isPending}
+                            disabled={isSubmitting || create.isPending || preview.isPending}
                         >
                             {tr('preview')}
                         </Button>

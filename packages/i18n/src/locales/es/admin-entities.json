@@ -1,7 +1,10 @@
 {
     "formErrors": {
         "unrecognizedKeys": "El formulario mandó datos que la API no acepta: {{keys}}. Avisá a soporte técnico.",
-        "undeclaredField": "El dato \"{{field}}\" (no está en esta pantalla)"
+        "undeclaredField": "El dato \"{{field}}\" (no está en esta pantalla)",
+        "submitOne": "Revisá el campo marcado.",
+        "submitMany": "Revisá los campos marcados: hay {{count}} para corregir.",
+        "invalidValue": "Revisá el valor de este campo."
     },
     "ratingDimensions": {
         "landscape": "Paisaje",

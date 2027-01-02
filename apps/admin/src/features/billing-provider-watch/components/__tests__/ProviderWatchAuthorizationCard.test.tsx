@@ -12,7 +12,7 @@ const fetchApi = vi.hoisted(() => vi.fn<(input: FetchApiInput) => Promise<FetchA
 const permissions = vi.hoisted(() => vi.fn<() => PermissionEnum[]>(() => []));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: permissions }));
-vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'en' }) }));
+vi.unmock('@/hooks/use-translations');
 
 const copy = es.settings.providerWatchAuthorization;
 const SETTING = '/api/v1/admin/platform-settings/billing.providerWatchAuthorization';
@@ -238,9 +238,13 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
         const monthInput = await screen.findByTestId('provider-watch-month');
         await user.clear(monthInput);
         await user.type(monthInput, '2026-13');
-        await waitFor(() => expect(screen.getByTestId('provider-watch-save')).not.toBeDisabled());
-        fireEvent.click(screen.getByTestId('provider-watch-save'));
-        expect(await screen.findByRole('alert')).toHaveTextContent(copy.invalidValue);
+        const save = screen.getByTestId('provider-watch-save');
+        await waitFor(() => expect(save).not.toBeDisabled());
+        save.focus();
+        fireEvent.click(save);
+        expect(await screen.findByRole('alert')).toHaveTextContent('Revisá el campo marcado.');
+        expect(monthInput).toHaveAccessibleDescription('Revisá el valor de este campo.');
+        expect(monthInput).toHaveFocus();
         expect(screen.queryByTestId('provider-watch-confirm')).toBeNull();
         expect(posts()).toHaveLength(0);
     });
@@ -349,6 +353,10 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
         });
         renderCard();
         await screen.findByTestId('provider-watch-account');
+        const month = screen.getByTestId('provider-watch-month');
+        const user = userEvent.setup({ delay: null });
+        await user.clear(month);
+        await user.type(month, '2026-11');
         await waitFor(() => expect(screen.getByTestId('provider-watch-save')).not.toBeDisabled());
         fireEvent.click(screen.getByTestId('provider-watch-save'));
         fireEvent.click(
@@ -358,5 +366,6 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
         );
         expect(await screen.findByRole('alert')).toHaveTextContent(copy.saveError);
         expect(screen.getByRole('alert')).not.toHaveTextContent('private server detail');
+        expect(month).toHaveValue('2026-11');
     });
 });

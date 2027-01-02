@@ -1,4 +1,13 @@
-import { useStore } from '@tanstack/react-form';
+import { useSelector } from '@tanstack/react-form';
+
+interface FormValuesSnapshot {
+    readonly values: Record<string, unknown>;
+}
+
+interface FormValuesStore {
+    get(): FormValuesSnapshot;
+    subscribe(listener: (snapshot: FormValuesSnapshot) => void): { unsubscribe(): void };
+}
 
 /**
  * What the panel uses of an entity form, whatever its fields are.
@@ -9,8 +18,8 @@ import { useStore } from '@tanstack/react-form';
 export interface AnyEntityForm {
     /** Snapshot of the form. It does not re-render: read values with {@link useFormValues}. */
     readonly state: { readonly values: Record<string, unknown> };
-    /** Store the form writes to, closed on purpose: only {@link useFormValues} opens it. */
-    readonly store: unknown;
+    /** Read-only view of the store the form writes to. */
+    readonly store: FormValuesStore;
     /** Writes one field. */
     setFieldValue(field: string, value: unknown): void;
     /** Goes back to the initial values. */
@@ -28,8 +37,5 @@ export function useFormValues({
 }: {
     readonly form: Pick<AnyEntityForm, 'store'>;
 }): Record<string, unknown> {
-    // TYPE-WORKAROUND: the store of the library is invariant in the values of the form, so no
-    // type fits every form. This is the only place of the entity form that opens it.
-    const store = form.store as Parameters<typeof useStore>[0];
-    return useStore(store, (state) => (state as AnyEntityForm['state']).values);
+    return useSelector(form.store, (state) => state.values);
 }

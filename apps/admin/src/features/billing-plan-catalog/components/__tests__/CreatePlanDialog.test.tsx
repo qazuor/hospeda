@@ -109,9 +109,12 @@ describe('TEST:1704:17 CreatePlanDialog', () => {
         fireEvent.click(
             screen.getByRole('button', { name: es.planCatalogEditor.createPlan.submit })
         );
+        const slug = document.getElementById('create-plan-slug');
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            es.planCatalogEditor.errors.invalid.split('{message}')[0]
+            'admin-entities.formErrors.invalidValue'
         );
+        expect(slug).toHaveAttribute('aria-invalid', 'true');
+        expect(slug).toHaveAccessibleDescription('admin-entities.formErrors.invalidValue');
         expect(fetchApi.mock.calls.filter(([request]) => request.method === 'POST')).toHaveLength(
             0
         );

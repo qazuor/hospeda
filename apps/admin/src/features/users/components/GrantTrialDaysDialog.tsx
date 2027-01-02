@@ -7,11 +7,12 @@
 import { formatDate } from '@repo/i18n';
 import { LoaderIcon } from '@repo/icons';
 import {
+    ADMIN_REOPEN_TRIAL_MAX_DAYS,
     AdminReopenTrialRequestSchema,
     type SubscribeDestinationVerticalSchema
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useId, useState } from 'react';
+import { useId } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -31,13 +32,38 @@ import {
 } from '@/features/users/hooks/useGrantTrialDays';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
-import { isApiError, translateAdminApiError } from '@/lib/errors';
+import { isApiError } from '@/lib/errors';
+import { SubmitNotice, useAppForm } from '@/lib/forms';
 
 const DAY_MS = 86_400_000;
 const KEY = 'admin-pages.access.users.trialSummary.grantDays' as const;
 
-/** Only the two fields the admin types; the bounds come from the reopen request schema. */
-const GrantTrialDaysFormSchema = AdminReopenTrialRequestSchema.pick({ days: true, reason: true });
+// Keep the server rules and transforms, replacing their default Zod prose with panel copy.
+function localizedField<Input, Output>({
+    schema,
+    message
+}: {
+    readonly schema: z.ZodType<Output, Input>;
+    readonly message: string;
+}) {
+    return z.transform((value: Input, ctx) => {
+        const parsed = schema.safeParse(value);
+        if (parsed.success) return parsed.data;
+        ctx.issues.push({ code: 'custom', message, input: value });
+        return z.NEVER;
+    });
+}
+
+const GrantTrialDaysFormSchema = z.object({
+    days: localizedField({
+        schema: AdminReopenTrialRequestSchema.shape.days,
+        message: `${KEY}.invalidDays`
+    }),
+    reason: localizedField({
+        schema: AdminReopenTrialRequestSchema.shape.reason,
+        message: `${KEY}.invalidReason`
+    })
+});
 
 /** Props of {@link GrantTrialDaysDialog}. */
 export interface GrantTrialDaysDialogProps {
@@ -54,7 +80,11 @@ export interface GrantTrialDaysDialogProps {
 }
 
 /** Dialog that grants trial days by extending or reopening. */
-export function GrantTrialDaysDialog({
+export function GrantTrialDaysDialog(props: GrantTrialDaysDialogProps) {
+    return props.open ? <OpenGrantTrialDaysDialog {...props} /> : null;
+}
+
+function OpenGrantTrialDaysDialog({
     open,
     onOpenChange,
     userId,
@@ -68,63 +98,29 @@ export function GrantTrialDaysDialog({
     const mutation = useGrantTrialDaysMutation();
     const daysId = useId();
     const reasonId = useId();
-    const [validation, setValidation] = useState<'days' | 'reason' | null>(null);
-
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: GrantTrialDaysFormSchema,
         defaultValues: { days: 30, reason: '' },
-        onSubmit: async ({ value }) => {
-            const parsed = GrantTrialDaysFormSchema.safeParse(value);
-            if (!parsed.success) {
-                setValidation(parsed.error.issues[0]?.path[0] === 'days' ? 'days' : 'reason');
-                return;
-            }
-            setValidation(null);
-            try {
-                const result = await mutation.mutateAsync({
-                    userId,
-                    vertical,
-                    mode,
-                    days: parsed.data.days,
-                    reason: parsed.data.reason
-                });
-                addToast({
-                    title: t(`${KEY}.successTitle`),
-                    message: t(`${KEY}.successMessage`, {
-                        date: formatDate({ date: result.endsAt, locale })
-                    }),
-                    variant: 'success'
-                });
-                onOpenChange(false);
-                form.reset();
-            } catch (error) {
-                addToast({
-                    title: t(`${KEY}.errorTitle`),
-                    message:
-                        isApiError(error) && error.status === 409
-                            ? t(`${KEY}.conflict`)
-                            : translateAdminApiError({
-                                  error: error as Parameters<
-                                      typeof translateAdminApiError
-                                  >[0]['error'],
-                                  t,
-                                  fallback: t(`${KEY}.errorTitle`)
-                              }),
-                    variant: 'error'
-                });
-            }
-        }
+        onSave: async ({ days, reason }) => {
+            const result = await mutation.mutateAsync({ userId, vertical, mode, days, reason });
+            addToast({
+                title: t(`${KEY}.successTitle`),
+                message: t(`${KEY}.successMessage`, {
+                    date: formatDate({ date: result.endsAt, locale })
+                }),
+                variant: 'success'
+            });
+            onOpenChange(false);
+        },
+        onSaveError: ({ error }) =>
+            isApiError(error) && error.status === 409 ? t(`${KEY}.conflict`) : undefined
     });
 
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open,
         isDirty: () => form.state.isDirty,
-        onOpenChange: (next) => {
-            if (!next) {
-                setValidation(null);
-                form.reset();
-            }
-            onOpenChange(next);
-        }
+        isPending: isSubmitting,
+        onOpenChange
     });
 
     return (
@@ -144,22 +140,20 @@ export function GrantTrialDaysDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <form
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        form.handleSubmit();
-                    }}
+                    {...formProps}
                     className="space-y-4"
                 >
+                    <SubmitNotice {...noticeProps} />
                     <form.Field name="days">
                         {(field) => (
                             <div className="space-y-1">
                                 <Label htmlFor={daysId}>{t(`${KEY}.daysLabel`)}</Label>
                                 <Input
                                     id={daysId}
+                                    name={field.name}
                                     type="number"
                                     min={1}
-                                    max={365}
+                                    max={ADMIN_REOPEN_TRIAL_MAX_DAYS}
                                     step={1}
                                     required
                                     value={field.state.value}
@@ -167,18 +161,20 @@ export function GrantTrialDaysDialog({
                                         field.handleChange(Number(event.target.value))
                                     }
                                     onBlur={field.handleBlur}
+                                    aria-invalid={Boolean(errors.days)}
+                                    aria-describedby={errors.days ? `${daysId}-error` : undefined}
                                 />
                                 <p className="text-muted-foreground text-xs">
                                     {t(`${KEY}.daysHint`)}
                                 </p>
-                                {validation === 'days' ? (
+                                {errors.days && (
                                     <p
-                                        role="alert"
+                                        id={`${daysId}-error`}
                                         className="text-destructive text-xs"
                                     >
-                                        {t(`${KEY}.invalidDays`)}
+                                        {errors.days}
                                     </p>
-                                ) : null}
+                                )}
                             </div>
                         )}
                     </form.Field>
@@ -188,29 +184,35 @@ export function GrantTrialDaysDialog({
                                 <Label htmlFor={reasonId}>{t(`${KEY}.reasonLabel`)}</Label>
                                 <Textarea
                                     id={reasonId}
+                                    name={field.name}
                                     required
                                     maxLength={1000}
                                     value={field.state.value}
                                     onChange={(event) => field.handleChange(event.target.value)}
                                     onBlur={field.handleBlur}
+                                    aria-invalid={Boolean(errors.reason)}
+                                    aria-describedby={
+                                        errors.reason ? `${reasonId}-error` : undefined
+                                    }
                                 />
                                 <p className="text-muted-foreground text-xs">
                                     {t(`${KEY}.reasonHint`)}
                                 </p>
-                                {validation === 'reason' ? (
+                                {errors.reason && (
                                     <p
-                                        role="alert"
+                                        id={`${reasonId}-error`}
                                         className="text-destructive text-xs"
                                     >
-                                        {t(`${KEY}.invalidReason`)}
+                                        {errors.reason}
                                     </p>
-                                ) : null}
+                                )}
                             </div>
                         )}
                     </form.Field>
                     <form.Subscribe selector={(state) => state.values.days}>
                         {(days) => {
-                            const valid = Number.isInteger(days) && days >= 1 && days <= 365;
+                            const valid =
+                                AdminReopenTrialRequestSchema.shape.days.safeParse(days).success;
                             if (!valid) return null;
                             const next =
                                 mode === 'extend'
@@ -238,15 +240,15 @@ export function GrantTrialDaysDialog({
                             type="button"
                             variant="outline"
                             onClick={() => handleOpenChange(false)}
-                            disabled={mutation.isPending}
+                            disabled={isSubmitting}
                         >
                             {t(`${KEY}.cancel`)}
                         </Button>
                         <Button
                             type="submit"
-                            disabled={mutation.isPending}
+                            disabled={isSubmitting}
                         >
-                            {mutation.isPending ? (
+                            {isSubmitting ? (
                                 <LoaderIcon className="mr-2 h-4 w-4 animate-spin" />
                             ) : null}
                             {t(`${KEY}.confirm`)}

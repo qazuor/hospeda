@@ -47,7 +47,6 @@ export function WhatsAppLinkReviewsPage() {
     const [page, setPage] = useState(1);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [resolution, setResolution] = useState<WhatsAppLinkReviewResolution | null>(null);
-    const [dialogError, setDialogError] = useState<string | null>(null);
     const resolve = useResolveWhatsAppLinkReviewMutation();
     const { data, isLoading, isError } = useWhatsAppLinkReviewsQuery({
         status,
@@ -101,27 +100,26 @@ export function WhatsAppLinkReviewsPage() {
 
     const closeDialog = () => {
         setResolution(null);
-        setDialogError(null);
     };
 
     const submit = async ({ reason }: { readonly reason: string }) => {
         if (!selectedId || !resolution) return;
-        try {
-            await resolve.mutateAsync({ id: selectedId, resolution, reason });
-            addToast({
-                variant: 'success',
-                message: t(resolution === 'revoke' ? `${KEY}.revoked` : `${KEY}.rejected`)
-            });
-            closeDialog();
-        } catch (error) {
-            const info = readWhatsAppLinkReviewError(error);
-            if (info.status === CONFLICT_STATUS || info.code === LINK_REVIEW_NOT_PENDING_CODE) {
-                addToast({ variant: 'error', message: t(`${KEY}.conflict.notPending`) });
-                closeDialog();
-                return;
-            }
-            setDialogError(t(`${KEY}.genericError`));
-        }
+        await resolve.mutateAsync({ id: selectedId, resolution, reason });
+        addToast({
+            variant: 'success',
+            message: t(resolution === 'revoke' ? `${KEY}.revoked` : `${KEY}.rejected`)
+        });
+        closeDialog();
+    };
+
+    const onSaveError = ({ error }: { readonly error: unknown }) => {
+        const info = readWhatsAppLinkReviewError(error);
+        if (info.status !== CONFLICT_STATUS && info.code !== LINK_REVIEW_NOT_PENDING_CODE) return;
+
+        const message = t(`${KEY}.conflict.notPending`);
+        addToast({ variant: 'error', message });
+        closeDialog();
+        return message;
     };
 
     const dialogKey = resolution === 'reject' ? 'rejectDialog' : 'revokeDialog';
@@ -264,9 +262,8 @@ export function WhatsAppLinkReviewsPage() {
                     confirmLabel={t(`${KEY}.${dialogKey}.confirm`)}
                     cancelLabel={t(`${KEY}.${dialogKey}.cancel`)}
                     destructive={resolution === 'revoke'}
-                    isPending={resolve.isPending}
-                    error={dialogError}
                     onSubmit={submit}
+                    onSaveError={onSaveError}
                 />
             </SidebarPageLayout>
         </RoutePermissionGuard>

@@ -78,13 +78,6 @@ updates:
     #     concatenation), so role+name queries like DestinationReviewSidebarCard
     #     stop matching. Dev-only (test env; real browsers unaffected). Lift
     #     with a dedicated jsdom upgrade + test sweep. Owner: HOS-62.
-    #   - @tanstack/react-form: 0.42.1 -> 1.33.0 is a 0.x -> 1.x major with a
-    #     genuine breaking API surface, and Dependabot bumping only the direct
-    #     dependency leaves the transitive @tanstack/form-core resolved at the
-    #     old 0.x version, so the build fails with [MISSING_EXPORT] on
-    #     mergeAndUpdate/FormGroupApi/uuid. apps/admin forms use
-    #     @tanstack/react-form as the mandated pattern (CLAUDE.md) — real prod
-    #     surface, not cosmetic. Owner: HOS-57.
     #   - better-auth / @better-auth/*: 1.6.23 -> 1.6.25 (a PATCH) makes the
     #     @better-auth/expo plugin object stop satisfying BetterAuthClientPlugin,
     #     so the plugin's actions fall out of the inferred client type and
@@ -109,7 +102,6 @@ updates:
     ignore:
       - dependency-name: 'zod'
       - dependency-name: 'jsdom'
-      - dependency-name: '@tanstack/react-form'
       - dependency-name: 'better-auth'
       - dependency-name: '@better-auth/*'
       - dependency-name: 'expo'
@@ -142,7 +134,7 @@ updates:
       # Real prod surface: DataTable is the mandated admin table pattern
       # (apps/admin/CLAUDE.md), also used by VirtualizedDataTable and
       # conversations/columns.tsx. Needs the official "Migrating to V9" sweep,
-      # not a version bump. Unlike zod/@tanstack/react-form/better-auth above,
+      # not a version bump. Unlike zod and better-auth above,
       # the break arrives in a MAJOR, so scope the gate to majors — 8.x
       # minor/patch (incl. security fixes) keep flowing through the normal
       # grouped PRs. Owner: HOS-574.

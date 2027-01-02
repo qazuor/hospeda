@@ -10,6 +10,7 @@
  *   of those;
  * - spreads what its hook returned (`<Queue {...decisions} />`) into a component that shows
  *   the text of a `failed` notice, as `ModerationQueue` does.
+ * - supplies the action as `useAppForm`'s `onSave` and renders that form's `SubmitNotice`.
  *
  * Blind spots: an action inside an object that is not an adapted action, a failure followed
  * through more than three functions or components, and an error state whose setter name does
@@ -192,6 +193,37 @@ export function createEvidence(graph: ModuleGraph) {
         return component && name ? { file: component.file, node: component.node, name } : undefined;
     };
 
+    /** The callback is owned by the shared form and its notice is rendered in this scope. */
+    const byAppForm = (file: string, value: ts.Node, scope: ts.Node): boolean => {
+        const entry = outermost(value).parent;
+        if (!ts.isPropertyAssignment(entry) && !ts.isShorthandPropertyAssignment(entry))
+            return false;
+        const options = entry.parent;
+        if (!ts.isObjectLiteralExpression(options) || property(options, 'onSave') !== value)
+            return false;
+        const call = options.parent;
+        if (!ts.isCallExpression(call) || call.arguments[0] !== options) return false;
+        const hook = graph.resolve({ file, expression: call.expression });
+        if (hook?.file !== 'lib/forms/use-app-form.ts' || hook.name !== 'useAppForm') return false;
+        const binding = outermost(call).parent;
+        if (!ts.isVariableDeclaration(binding) || !ts.isObjectBindingPattern(binding.name))
+            return false;
+        const notice = binding.name.elements.find(
+            (element) => (element.propertyName ?? element.name).getText() === 'noticeProps'
+        );
+        if (!notice || !ts.isIdentifier(notice.name)) return false;
+        return usesOf(scope, notice.name.text).some(({ parent }) => {
+            if (!ts.isJsxSpreadAttribute(parent)) return false;
+            const { tagName } = parent.parent.parent;
+            if (!ts.isIdentifier(tagName)) return false;
+            const component = graph.resolve({ file, expression: tagName });
+            return (
+                component?.file === 'lib/forms/SubmitNotice.tsx' &&
+                component.name === 'SubmitNotice'
+            );
+        });
+    };
+
     /** The action is the variable `name` of `scope`. */
     const byName = (file: string, scope: ts.Node, name: string, depth: number): boolean =>
         usesOf(scope, name).some((node) => {
@@ -236,6 +268,7 @@ export function createEvidence(graph: ModuleGraph) {
     /** Who runs `fn` (a caller in the same scope, or a component that gets it) shows it. */
     const byRunner = (file: string, fn: FunctionNode, scope: ts.Node, depth: number): boolean => {
         if (depth > MAX_DEPTH) return false;
+        if (byAppForm(file, fn, scope)) return true;
         const receiver = receiverOf(fn);
         if (receiver) return byCallback(file, receiver, depth);
         // `{ mutateAsync: (values) => action.mutateAsync(...) }`: an adapted action.
@@ -251,6 +284,7 @@ export function createEvidence(graph: ModuleGraph) {
         const name = functionName(fn);
         if (!name) return false;
         return usesOf(scope, name).some((node) => {
+            if (byAppForm(file, node, scope)) return true;
             if (ts.isCallExpression(node.parent) && node.parent.expression === node)
                 return caught(file, node.parent, scope, depth);
             const given = receiverOf(node);
@@ -260,12 +294,16 @@ export function createEvidence(graph: ModuleGraph) {
 
     /** A component that gets a callback shows the failure of running it. */
     const byCallback = (file: string, receiver: Receiver, depth: number): boolean => {
+        if (depth > MAX_DEPTH) return false;
         const target = componentOf(file, receiver);
         if (!target) return false;
         return usesOf(target.node, target.name).some((node) => {
             const isMember =
                 ts.isPropertyAccessExpression(node.parent) && node.parent.name === node;
             const callee = isMember ? node.parent : node;
+            if (byAppForm(target.file, callee, target.node)) return true;
+            const forwarded = receiverOf(callee);
+            if (forwarded) return byCallback(target.file, forwarded, depth + 1);
             const call = callee.parent;
             return (
                 ts.isCallExpression(call) &&

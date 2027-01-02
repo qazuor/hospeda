@@ -145,7 +145,17 @@ describe('PartnerApplicationPanelScreen', () => {
         const confirm = screen.getByRole('button', {
             name: 'admin-entities.partnerApplicationPanel.dialogs.cancelWait.confirm'
         });
-        expect(confirm).toBeDisabled();
+        const reason = screen.getByLabelText(
+            'admin-entities.partnerApplicationPanel.dialogs.reason'
+        );
+        expect(confirm).toBeEnabled();
+        confirm.focus();
+        fireEvent.click(confirm);
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'admin-entities.formErrors.submitOne'
+        );
+        expect(reason).toHaveFocus();
+        expect(mocks.cancelWait).not.toHaveBeenCalled();
         fireEvent.change(
             screen.getByLabelText('admin-entities.partnerApplicationPanel.dialogs.reason'),
             { target: { value: 'Review complete' } }
@@ -217,5 +227,18 @@ describe('PartnerApplicationPanelScreen', () => {
         );
         expect(await screen.findByRole('alert')).toBeInTheDocument();
         expect(screen.getByTestId('partner-application-action-dialog')).toBeInTheDocument();
+        fireEvent.keyDown(document, { key: 'Escape' });
+        fireEvent.click(
+            await screen.findByRole('button', { name: 'admin-common.unsavedChanges.leave' })
+        );
+        expect(screen.queryByTestId('partner-application-action-dialog')).not.toBeInTheDocument();
+        fireEvent.click(
+            within(row).getByRole('button', {
+                name: 'admin-entities.partnerApplicationPanel.actions.cancelWait'
+            })
+        );
+        expect(
+            screen.getByLabelText('admin-entities.partnerApplicationPanel.dialogs.reason')
+        ).toHaveValue('');
     });
 });

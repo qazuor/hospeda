@@ -1,4 +1,3 @@
-import es from '@repo/i18n/locales/es/admin-billing.json';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,31 +6,7 @@ import { ReferralProgramCard } from '../ReferralProgramCard';
 
 const fetchApi = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
-vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({
-        locale: 'es-AR',
-        tPlural: (key: string, count: number, params?: Record<string, unknown>) => {
-            const parts = key.split('.').slice(1);
-            const leaf = parts.pop();
-            const parent = parts.reduce((value: any, part) => value?.[part], es);
-            const template = parent?.[`${leaf}_${count === 1 ? 'one' : 'other'}`] ?? key;
-            return Object.entries({ ...params, count }).reduce(
-                (result: string, [name, value]) => result.replaceAll(`{{${name}}}`, String(value)),
-                template
-            );
-        },
-        t: (key: string, params?: Record<string, unknown>) => {
-            const text = key
-                .split('.')
-                .slice(1)
-                .reduce((value: any, part) => value?.[part], es) as string;
-            return Object.entries(params ?? {}).reduce(
-                (result, [name, value]) => result.replaceAll(`{{${name}}}`, String(value)),
-                text
-            );
-        }
-    })
-}));
+vi.unmock('@/hooks/use-translations');
 vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 
 const program = {
@@ -161,7 +136,8 @@ describe('HOS-3059 ReferralProgramCard', () => {
             target: { value: '0' }
         });
         fireEvent.click(screen.getByTestId('referral-program-save'));
-        expect(await screen.findByRole('alert')).toHaveTextContent('Revisá los valores');
+        expect(await screen.findByRole('alert')).toHaveTextContent('Revisá el campo marcado.');
+        expect(screen.getByTestId('referral-program-rewardMonths')).toHaveFocus();
         expect(fetchApi.mock.calls.filter(([arg]) => arg.method === 'PATCH')).toHaveLength(0);
     });
 
@@ -196,7 +172,11 @@ describe('HOS-3059 ReferralProgramCard', () => {
             target: { value: '7' }
         });
         fireEvent.click(screen.getByTestId('referral-program-save'));
-        expect(await screen.findByRole('alert')).toHaveTextContent('Revisá los valores');
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('Revisá el campo marcado.');
+        expect(alert).toHaveTextContent('Revisá los valores: los números deben ser enteros');
+        expect(alert).not.toHaveTextContent('annualCapMonths must be');
+        expect(screen.getByTestId('referral-program-annualCapMonths')).toHaveFocus();
         expect(fetchApi.mock.calls.filter(([arg]) => arg.method === 'PATCH')).toHaveLength(0);
     });
 
@@ -359,6 +339,10 @@ describe('HOS-3059 ReferralProgramCard', () => {
             expect(await screen.findByRole('alert')).toHaveTextContent(
                 'Los valores del programa no son válidos.'
             );
+            expect(screen.getByTestId('referral-program-refereePromoCodeId')).toHaveValue(
+                refereeB.id
+            );
+            expect(screen.getByTestId('referral-program-save')).toBeEnabled();
         });
     });
 });

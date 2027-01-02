@@ -9,7 +9,7 @@ vi.unmock('@/hooks/use-translations');
 let finishSave: () => void;
 let reopen: () => void;
 
-function Editor() {
+function Editor({ isPending = false }: { readonly isPending?: boolean }) {
     const [open, setOpen] = useState(true);
     finishSave = () => setOpen(false);
     reopen = () => setOpen(true);
@@ -21,6 +21,7 @@ function Editor() {
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open,
         isDirty: () => value !== '',
+        isPending,
         onOpenChange
     });
     return (
@@ -120,5 +121,15 @@ describe('dirty dialogs', () => {
         act(() => reopen());
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+
+    it.each(dismissals)('stays open on %s while a save is in flight', async (_name, dismiss) => {
+        const { container } = render(<Editor isPending />);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        dismiss(container);
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        act(() => finishSave());
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 });

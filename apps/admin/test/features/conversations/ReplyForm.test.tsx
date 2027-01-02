@@ -10,6 +10,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ReplyForm } from '@/features/conversations/components/ReplyForm';
+import { ApiError } from '@/lib/errors';
 import { expectNoUnhandledRejection } from '../../helpers/unhandled-rejection';
 
 // Mock useReplyMutation
@@ -108,14 +109,20 @@ describe('ReplyForm', () => {
 
     it('shows inline error when mutation fails', async () => {
         const error = new Error('MESSAGE_TOO_LONG');
-        mockUseReplyMutation.mockReturnValue(makeMutation({ isError: true, error }));
+        mockUseReplyMutation.mockReturnValue(
+            makeMutation({ mutateAsync: vi.fn().mockRejectedValue(error) })
+        );
         render(
             <ReplyForm
                 conversationId="conv-001"
                 status="OPEN"
             />
         );
-        expect(screen.getAllByText('conversations.errors.messageSendFailed')).toHaveLength(1);
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Reply' } });
+        fireEvent.click(screen.getByRole('button', { name: /conversations.thread.send/i }));
+        expect(await screen.findAllByText('conversations.errors.messageSendFailed')).toHaveLength(
+            1
+        );
         expect(screen.queryByText('MESSAGE_TOO_LONG')).not.toBeInTheDocument();
     });
 
@@ -139,7 +146,45 @@ describe('ReplyForm', () => {
         expect(submit).toBeEnabled();
     });
 
-    it('disables the submit button when textarea is empty', () => {
+    it('names API validation for a field outside the reply', async () => {
+        const mutateAsync = vi.fn().mockRejectedValue(
+            new ApiError('Invalid', {
+                status: 400,
+                body: {
+                    error: {
+                        code: 'VALIDATION_ERROR',
+                        messageKey: 'validationError.validation.failed',
+                        details: [
+                            {
+                                field: 'hiddenField',
+                                messageKey: 'conversations.errors.messageRequired',
+                                code: 'TOO_SMALL'
+                            }
+                        ]
+                    }
+                }
+            })
+        );
+        mockUseReplyMutation.mockReturnValue(makeMutation({ mutateAsync }));
+        render(
+            <ReplyForm
+                conversationId="conv-001"
+                status="OPEN"
+            />
+        );
+        const input = screen.getByRole('textbox');
+        fireEvent.change(input, { target: { value: 'Reply' } });
+        fireEvent.click(screen.getByRole('button', { name: /conversations.thread.send/i }));
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'El dato "hiddenField" (no está en esta pantalla)'
+        );
+        expect(input).toHaveValue('Reply');
+    });
+
+    it.each([
+        '',
+        '   '
+    ])('reports empty or whitespace-only replies (%j) at submit', async (value) => {
         mockUseReplyMutation.mockReturnValue(makeMutation());
         render(
             <ReplyForm
@@ -148,7 +193,14 @@ describe('ReplyForm', () => {
             />
         );
         const submitBtn = screen.getByRole('button', { name: /conversations.thread.send/i });
-        expect(submitBtn).toBeDisabled();
+        const input = screen.getByRole('textbox');
+        fireEvent.change(input, { target: { value } });
+        submitBtn.focus();
+        expect(submitBtn).toBeEnabled();
+        fireEvent.click(submitBtn);
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        expect(input).toHaveFocus();
+        expect(input).toHaveAttribute('aria-invalid', 'true');
     });
 
     it('enforces maxLength of 5000 on the textarea', () => {

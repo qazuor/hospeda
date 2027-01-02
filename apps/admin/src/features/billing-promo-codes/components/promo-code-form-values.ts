@@ -1,5 +1,6 @@
-import type { VerticalEnum } from '@repo/schemas';
+import { AdminPromoCodeCreateRequestSchema, VerticalEnum } from '@repo/schemas';
 import { getUtcInstantForLocalEndOfDay, getUtcInstantForLocalMidnight } from '@repo/utils';
+import { z } from 'zod';
 import { toMinorUnits } from '../promo-code-draft';
 
 export type PromoCodeFormValues = {
@@ -38,6 +39,56 @@ export const initialPromoCodeFormValues: PromoCodeFormValues = {
     usableWithAnotherActive: false,
     referralReferee: false
 };
+
+/** Validate the editable fields before constructing the existing two-step request. */
+export const promoCodeFormSchema = z
+    .object({
+        code: z.string(),
+        kind: z.enum(['DISCOUNT', 'TRIAL_EXTENSION']),
+        discountKind: z.enum(['PERCENTAGE', 'FIXED']),
+        value: z.string(),
+        durationKind: z.enum(['FIRST_CHARGE', 'N_CHARGES', 'FOREVER']),
+        durationCharges: z.string(),
+        extensionDays: z.string(),
+        allVerticals: z.boolean(),
+        verticals: z.array(z.enum(VerticalEnum)),
+        totalQuota: z.string(),
+        validFrom: z.string(),
+        validUntil: z.string(),
+        stackable: z.boolean(),
+        usableWithAnotherActive: z.boolean(),
+        referralReferee: z.boolean()
+    })
+    .transform((value, ctx): z.input<typeof AdminPromoCodeCreateRequestSchema> => {
+        if (value.kind === 'DISCOUNT' && value.discountKind === 'FIXED') {
+            try {
+                toMinorUnits({ pesos: value.value });
+            } catch {
+                ctx.issues.push({
+                    code: 'custom',
+                    input: value.value,
+                    path: ['value'],
+                    message: 'admin-billing.promoCodes.editor.form.invalid'
+                });
+                return z.NEVER;
+            }
+        }
+        for (const field of ['validFrom', 'validUntil'] as const) {
+            if (
+                /^\d{4}-\d{2}-\d{2}$/.test(value[field]) &&
+                !z.iso.date().safeParse(value[field]).success
+            ) {
+                ctx.issues.push({
+                    code: 'custom',
+                    input: value[field],
+                    path: [field],
+                    message: 'admin-billing.promoCodes.editor.form.invalid'
+                });
+            }
+        }
+        return ctx.issues.length ? z.NEVER : makePromoCodeCreateRequest(value);
+    })
+    .pipe(AdminPromoCodeCreateRequestSchema);
 
 /** Builds the request shape from the fields shown in the create form. */
 export function makePromoCodeCreateRequest(value: PromoCodeFormValues) {

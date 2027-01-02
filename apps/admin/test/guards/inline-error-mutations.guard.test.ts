@@ -203,6 +203,42 @@ describe('a new mutation of the panel', () => {
 });
 
 describe('scan of invented screens', () => {
+    it('requires a rendered notice for the app form that owns the save callback', () => {
+        const more = {
+            'lib/forms/use-app-form.ts': 'export function useAppForm() {}',
+            'lib/forms/SubmitNotice.tsx': 'export function SubmitNotice() {}',
+            'components/Editor.tsx': `import { useAppForm as useEditor } from '@/lib/forms/use-app-form';
+                import { SubmitNotice as Notice } from '@/lib/forms/SubmitNotice';
+                export function Editor({ submit }) {
+                    const { noticeProps: saveNotice } = useEditor({ onSave: submit });
+                    return <Notice {...saveNotice} />;
+                }`,
+            'components/Wrapper.tsx': `import { Editor } from './Editor';
+                export function Wrapper({ submit }) { return <Editor submit={submit} />; }`
+        };
+        const screen = `import { Wrapper } from '../components/Wrapper';
+            function Page() {
+                const save = useSaveThing();
+                const run = () => save.mutateAsync();
+                return <Wrapper submit={run} />;
+            }`;
+        expect(scanCase({ more, screen }).undeclared).toEqual([ACTION]);
+        expect(scanCase({ more, screen, meta: SILENT }).muted).toEqual([]);
+        expect(
+            scanCase({
+                more: {
+                    ...more,
+                    'components/Editor.tsx': more['components/Editor.tsx'].replace(
+                        '<Notice {...saveNotice} />',
+                        '<Notice />'
+                    )
+                },
+                screen,
+                meta: SILENT
+            }).muted
+        ).toHaveLength(1);
+    });
+
     it.each(Object.entries(SHOWN))('should ask for silent when the screen %s', (_name, screen) => {
         expect(scanCase({ screen })).toEqual({ undeclared: [ACTION], muted: [] });
         expect(scanCase({ screen, meta: SILENT })).toEqual({ undeclared: [], muted: [] });

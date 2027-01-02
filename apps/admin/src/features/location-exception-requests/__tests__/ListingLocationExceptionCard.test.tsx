@@ -20,8 +20,11 @@ vi.mock('@/components/auth/PermissionGate', () => ({
 }));
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({
-        t: (key: string, params?: Record<string, string>) =>
-            params ? `${key}|${JSON.stringify(params)}` : key,
+        t: (key: string, params?: Record<string, string>) => {
+            // A key echoed back reads as untranslated: give the field's message a text.
+            if (key.endsWith('.reasonInvalid')) return `es:${key}`;
+            return params ? `${key}|${JSON.stringify(params)}` : key;
+        },
         locale: 'es'
     })
 }));
@@ -78,6 +81,14 @@ beforeEach(() => {
         ]
     };
 });
+
+/** The refusal is on the field and in the summary of the dialog. */
+async function expectReasonRefused(field: HTMLElement) {
+    const message = `es:${KEY}.reasonInvalid`;
+    expect(await screen.findByTestId('form-error-summary')).toHaveTextContent(message);
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription(message);
+}
 
 describe('ListingLocationExceptionCard', () => {
     it('shows who, when and why, and the history newest first', () => {
@@ -151,7 +162,7 @@ describe('ListingLocationExceptionCard', () => {
         const field = screen.getByLabelText(`${KEY}.revokeDialog.reasonLabel`);
         fireEvent.change(field, { target: { value: 'corto' } });
         fireEvent.click(screen.getByText(`${KEY}.revokeDialog.confirm`));
-        await screen.findByText(`${KEY}.reasonInvalid`);
+        await expectReasonRefused(field);
         expect(mocks.mutateAsync).not.toHaveBeenCalled();
 
         fireEvent.change(field, { target: { value: 'El complejo se separo' } });

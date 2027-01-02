@@ -1,15 +1,38 @@
 import type { TranslationKey } from '@repo/i18n';
 import type { BillingCycle, CyclePriceConfirmation } from '@repo/schemas';
 import { CyclePricePreviewRequestSchema } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
+import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { usePreviewCyclePrice, useSetCyclePrice } from '../hooks/usePlanCatalog';
 
 const EDITABLE_CYCLES = ['monthly', 'annual'] as const satisfies readonly BillingCycle[];
+
+function createCyclePriceFormSchema({ planVersionId }: { readonly planVersionId: string }) {
+    return z
+        .object({
+            cycle: z.enum(EDITABLE_CYCLES),
+            // Any spelling of a positive integer the number input yields: "100.0", "1e5".
+            amount: z
+                .string()
+                .refine(
+                    (amount) => Number.isInteger(Number(amount)) && Number(amount) > 0,
+                    'admin-billing.planCatalogEditor.cyclePrice.invalid'
+                )
+        })
+        .transform(
+            ({ cycle, amount }): z.input<typeof CyclePricePreviewRequestSchema> => ({
+                planVersionId,
+                cycle,
+                amount: Number(amount)
+            })
+        )
+        .pipe(CyclePricePreviewRequestSchema);
+}
 
 function rejectionReason(error: unknown): string | null {
     if (!isApiError(error)) return null;
@@ -35,35 +58,31 @@ export function CyclePriceEditor({
     const root = 'admin-billing.planCatalogEditor.cyclePrice.';
     const previewMutation = usePreviewCyclePrice();
     const setMutation = useSetCyclePrice();
+    const writing = useRef(false);
+    const id = useId();
     const [preview, setPreview] = useState<CyclePriceConfirmation | null>(null);
     const [confirmed, setConfirmed] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [conflict, setConflict] = useState(false);
-    const form = useForm({
-        defaultValues: { cycle: 'monthly' as (typeof EDITABLE_CYCLES)[number], amount: '' },
-        onSubmit: async ({ value }) => {
+    const { form, formProps, noticeProps, errors, isSubmitting, clearNotice } = useAppForm({
+        schema: createCyclePriceFormSchema({ planVersionId }),
+        defaultValues: { cycle: 'monthly', amount: '' },
+        resetOnSuccess: false,
+        onSave: async (body) => {
             setError(null);
             setConflict(false);
             setPreview(null);
-            const parsed = CyclePricePreviewRequestSchema.safeParse({
-                planVersionId,
-                cycle: value.cycle,
-                amount: Number(value.amount)
-            });
-            if (!parsed.success) {
-                setError(tr(`${root}invalid`));
-                return;
-            }
-            try {
-                setPreview(await previewMutation.mutateAsync(parsed.data));
-            } catch (reason) {
-                setError(errorMessage(reason));
-                setConflict(isCyclePriceConflict(reason));
-            }
+            setConfirmed(false);
+            setPreview(await previewMutation.mutateAsync(body));
+        },
+        onSaveError: ({ error: reason }) => {
+            setConflict(isCyclePriceConflict(reason));
+            return errorMessage(reason);
         }
     });
     const submitPrice = async () => {
-        if (!preview || !confirmed || setMutation.isPending) return;
+        if (!preview || !confirmed || writing.current || setMutation.isPending) return;
+        writing.current = true;
         setError(null);
         setConflict(false);
         try {
@@ -76,7 +95,15 @@ export function CyclePriceEditor({
             onClose();
         } catch (reason) {
             setError(errorMessage(reason));
+            const stale =
+                isCyclePriceConflict(reason) || (isApiError(reason) && reason.status === 409);
             setConflict(isCyclePriceConflict(reason));
+            if (stale) {
+                setPreview(null);
+                setConfirmed(false);
+            }
+        } finally {
+            writing.current = false;
         }
     };
     const errorMessage = (reason: unknown) => {
@@ -95,67 +122,104 @@ export function CyclePriceEditor({
         >
             <h3 className="font-semibold">{tr(`${root}title`)}</h3>
             <form
+                {...formProps}
                 className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
                 onSubmit={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    void form.handleSubmit();
+                    if (writing.current) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        return;
+                    }
+                    void formProps.onSubmit(event);
                 }}
             >
                 <form.Field name="cycle">
                     {(field) => (
-                        <label className="space-y-1 text-sm">
+                        <label
+                            htmlFor={`${id}-cycle`}
+                            className="space-y-1 text-sm"
+                        >
                             {tr(`${root}cycle`)}
-                            <select
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                                value={field.state.value}
-                                onChange={(event) => {
-                                    field.handleChange(
-                                        event.target.value as typeof field.state.value
-                                    );
-                                    setPreview(null);
-                                    setConfirmed(false);
-                                    setError(null);
-                                    setConflict(false);
-                                }}
+                            <FieldNotice
+                                name={field.name}
+                                errors={errors}
                             >
-                                {EDITABLE_CYCLES.map((cycle) => (
-                                    <option
-                                        key={cycle}
-                                        value={cycle}
+                                {(props) => (
+                                    <select
+                                        {...props}
+                                        id={`${id}-cycle`}
+                                        disabled={setMutation.isPending}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        value={field.state.value}
+                                        onChange={(event) => {
+                                            field.handleChange(
+                                                event.target.value as typeof field.state.value
+                                            );
+                                            setPreview(null);
+                                            setConfirmed(false);
+                                            setError(null);
+                                            setConflict(false);
+                                            clearNotice();
+                                        }}
                                     >
-                                        {tr(`admin-billing.planCatalogEditor.cycles.${cycle}`)}
-                                    </option>
-                                ))}
-                            </select>
+                                        {EDITABLE_CYCLES.map((cycle) => (
+                                            <option
+                                                key={cycle}
+                                                value={cycle}
+                                            >
+                                                {tr(
+                                                    `admin-billing.planCatalogEditor.cycles.${cycle}`
+                                                )}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
+                            </FieldNotice>
                         </label>
                     )}
                 </form.Field>
                 <form.Field name="amount">
                     {(field) => (
-                        <label className="space-y-1 text-sm">
+                        <label
+                            htmlFor={`${id}-amount`}
+                            className="space-y-1 text-sm"
+                        >
                             {tr(`${root}amount`)}
-                            <input
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                                type="number"
-                                min="1"
-                                step="1"
-                                inputMode="numeric"
-                                value={field.state.value}
-                                onChange={(event) => {
-                                    field.handleChange(event.target.value);
-                                    setPreview(null);
-                                    setConfirmed(false);
-                                    setError(null);
-                                    setConflict(false);
-                                }}
-                            />
+                            <FieldNotice
+                                name={field.name}
+                                errors={errors}
+                            >
+                                {(props) => (
+                                    <input
+                                        {...props}
+                                        id={`${id}-amount`}
+                                        disabled={setMutation.isPending}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        type="number"
+                                        min="1"
+                                        step="1"
+                                        inputMode="numeric"
+                                        value={field.state.value}
+                                        onChange={(event) => {
+                                            field.handleChange(event.target.value);
+                                            setPreview(null);
+                                            setConfirmed(false);
+                                            setError(null);
+                                            setConflict(false);
+                                            clearNotice();
+                                        }}
+                                    />
+                                )}
+                            </FieldNotice>
                         </label>
                     )}
                 </form.Field>
+                <div className="sm:col-span-3">
+                    <SubmitNotice {...noticeProps} />
+                </div>
                 <Button
                     type="submit"
-                    disabled={previewMutation.isPending}
+                    disabled={isSubmitting || previewMutation.isPending || setMutation.isPending}
                 >
                     {tr(`${root}preview`)}
                 </Button>
@@ -166,10 +230,10 @@ export function CyclePriceEditor({
                     className="space-y-1"
                 >
                     <p>{error}</p>
-                    {conflict ? (
-                        <a href={ADMIN_ROUTES.planMigration.list}>{tr(`${root}migrationLink`)}</a>
-                    ) : null}
                 </div>
+            ) : null}
+            {conflict ? (
+                <a href={ADMIN_ROUTES.planMigration.list}>{tr(`${root}migrationLink`)}</a>
             ) : null}
             {preview ? (
                 <div

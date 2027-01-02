@@ -5,11 +5,14 @@ import { UnsavedChangesConfirmation } from '@/components/shared/UnsavedChangesGu
 export function useDirtyDialog({
     open,
     isDirty,
+    isPending = false,
     onOpenChange
 }: {
     /** Whether the guarded dialog is open. */
     readonly open: boolean;
     readonly isDirty: () => boolean;
+    /** While a save is in flight the dialog stays open, so that its failure is read. */
+    readonly isPending?: boolean;
     readonly onOpenChange: (open: boolean) => void;
 }) {
     const [confirmOpen, setConfirmOpen] = useState(false);
@@ -18,6 +21,7 @@ export function useDirtyDialog({
     if (!open && confirmOpen) setConfirmOpen(false);
 
     function handleOpenChange(open: boolean) {
+        if (!open && isPending) return;
         if (!open && isDirty()) {
             setConfirmOpen(true);
             return;
