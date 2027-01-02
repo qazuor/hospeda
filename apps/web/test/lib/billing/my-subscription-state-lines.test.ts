@@ -47,6 +47,20 @@ describe('resolveMySubscriptionStateLines', () => {
         expect(lines({})).toEqual([]);
     });
 
+    it('says why no plan change is offered while a charge is under review', () => {
+        const [line, ...rest] = lines({ planChangeUnderReview: true });
+        expect(rest).toEqual([]);
+        expect(line).toEqual({
+            testId: 'my-subscription-plan-change-under-review',
+            text: 'Estamos revisando un cobro de tu suscripción. Cuando terminemos vas a poder cambiar de plan.'
+        });
+        expect(lines({ planChangeUnderReview: false })).toEqual([]);
+        const open = { checkoutOpen: true, checkoutDeadline: DATE, target } as const;
+        expect(
+            lines({ planChangeUnderReview: true, succession: open }).map(({ testId }) => testId)
+        ).toEqual(['my-subscription-plan-change-checkout']);
+    });
+
     it('HOS-4525: tells a plan change Mercado Pago could not complete, and what stays', () => {
         const declinedPlanChange = {
             declinedAt: DATE,

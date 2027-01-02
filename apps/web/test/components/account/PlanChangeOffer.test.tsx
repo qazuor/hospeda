@@ -501,6 +501,10 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
             'La fecha del próximo cobro todavía se está confirmando. Intentá cambiar de plan más tarde.'
         ],
         [
+            'PREDECESSOR_MARKED_NOT_SUCCEEDABLE',
+            'Estamos revisando un cobro de tu suscripción. Cuando terminemos vas a poder cambiar de plan.'
+        ],
+        [
             'SCHEDULED_CHANGE_DUE',
             'Tu cambio de plan programado ya está en marcha. Cuando termine vas a poder elegir otro.'
         ]

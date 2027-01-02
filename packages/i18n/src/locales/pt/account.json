@@ -1064,6 +1064,7 @@
                     "same": "Você já tem essa opção de cobrança.",
                     "scheduled": "Você já tem uma mudança de plano agendada.",
                     "scheduledDue": "Sua mudança de plano agendada já está em andamento. Quando terminar, você vai poder escolher outra.",
+                    "underReview": "Estamos revisando uma cobrança da sua assinatura. Quando terminarmos, você poderá mudar de plano.",
                     "providerNotApplied": "O Mercado Pago não conseguiu aplicar a mudança. Seu plano atual continua ativo. Tente novamente mais tarde.",
                     "payerEmail": "Falta o e-mail com que você entra no Mercado Pago. Informe-o e tente novamente.",
                     "other": "Esta mudança não está disponível agora. Verifique sua assinatura e tente novamente."
@@ -3057,7 +3058,7 @@
         },
         "owner_unread_messages": {
             "label": "Mensagens de hóspedes",
-            "description": "Consultas não lidas sobre suas hospedagens"
+            "description": "Consultas não lidas sobre seus anúncios"
         },
         "benefit_usages_to_confirm": {
             "label": "Usos do benefício",

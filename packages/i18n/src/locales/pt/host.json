@@ -568,7 +568,7 @@
             },
             "location": {
                 "searchOnMap": "Buscar no mapa",
-                "searchHint": "Este campo apenas move o mapa para encontrar o ponto. O que você digitar aqui não é salvo. O endereço salvo é o de cima.",
+                "searchHint": "Serve para encontrar o ponto no mapa. Ao escolher um resultado, a rua e o número são preenchidos; o texto digitado aqui não é salvo.",
                 "searchPlaceholder": "Av. Belgrano 123, Concepción del Uruguay",
                 "useMyLocation": "Usar minha localização atual",
                 "mapSubtitle": "Localização no mapa",

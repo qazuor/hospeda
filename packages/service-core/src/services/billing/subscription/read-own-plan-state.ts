@@ -47,6 +47,7 @@ import { PAID_AFTER_CANCELLATION_TEMPLATE } from './paid-after-cancellation-noti
 import { buildPendingAuthorization } from './pending-authorization-block';
 import { readDeclinedPlanChanges } from './read-declined-plan-changes';
 import { readOpenSuccessors } from './read-open-successors';
+import { readPlanChangesUnderReview } from './read-plan-changes-under-review';
 import { readScheduledChanges } from './read-scheduled-changes';
 
 const logger = createLogger('read-own-subscriptions');
@@ -178,6 +179,9 @@ export async function readOwnSubscriptions(input: {
     // HOS-2381: the queued change is read back, so its notice survives a page reload.
     const scheduledChangesById = await readScheduledChanges({ subscriptionIds: ids, now });
     const openSuccessorsByPredecessor = await readOpenSuccessors({ predecessorIds: ids });
+    const underReviewIds = await readPlanChangesUnderReview({
+        subscriptionIds: rows.filter((row) => row.status === 'ACTIVE').map(({ id }) => id)
+    });
     const declinedChangesByPredecessor = await readDeclinedPlanChanges({
         predecessorIds: ids,
         now
@@ -342,6 +346,7 @@ export async function readOwnSubscriptions(input: {
                         : null,
                 promo: livePromos.length > 0 ? { endsAt: null } : null,
                 liveCourtesyMonths: liveCourtesyBySubscription.get(row.id) ?? 0,
+                planChangeUnderReview: underReviewIds.has(row.id),
                 scheduledChange: scheduledChangesById.get(row.id) ?? null,
                 pendingAuthorization: pendingAuthorizationById.get(row.id) ?? null,
                 succession: openSuccessorsByPredecessor.get(row.id) ?? null,

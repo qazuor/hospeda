@@ -62,6 +62,8 @@ export function PlanCardCta({
         readonly subscriptionId: string | null;
         readonly promo: boolean;
         readonly checkoutOpen: boolean;
+        /** A charge is under review: the change would be refused, so it is not offered. */
+        readonly underReview: boolean;
         readonly paymentMethod: 'CARD' | 'MANUAL';
         readonly courtesyMonths: number;
     } | null>(null);
@@ -91,6 +93,9 @@ export function PlanCardCta({
                                       subscriptionId: row.status === 'ACTIVE' ? row.id : null,
                                       promo: row.promo != null,
                                       checkoutOpen: row.succession?.checkoutOpen === true,
+                                      underReview:
+                                          row.status === 'ACTIVE' &&
+                                          row.planChangeUnderReview === true,
                                       paymentMethod: row.paymentMethod,
                                       courtesyMonths: totalCourtesyMonths({
                                           row,
@@ -280,8 +285,16 @@ export function PlanCardCta({
                     )}
                 </p>
             )}
+            {ownerNotice?.underReview &&
+                !ownerNotice.checkoutOpen &&
+                changeOptionIds.length > 0 && (
+                    <p data-testid="pricing-plan-change-under-review">
+                        {t('account.subscription.mine.planChange.reason.underReview')}
+                    </p>
+                )}
             {ownerNotice &&
                 !ownerNotice.checkoutOpen &&
+                !ownerNotice.underReview &&
                 changeOptionIds.map((id) => (
                     <button
                         key={id}

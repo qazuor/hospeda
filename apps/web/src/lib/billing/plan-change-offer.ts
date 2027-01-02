@@ -270,6 +270,8 @@ export function planChangeErrorMessage({
                           ? 'scheduled'
                           : reason === 'SCHEDULED_CHANGE_DUE'
                             ? 'scheduledDue'
-                            : 'other';
+                            : typeof reason === 'string' && reason.startsWith('PREDECESSOR_MARKED_')
+                              ? 'underReview'
+                              : 'other';
     return t(`account.subscription.mine.planChange.reason.${key}`);
 }

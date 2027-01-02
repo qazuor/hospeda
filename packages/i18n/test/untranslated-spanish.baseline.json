@@ -131,7 +131,6 @@
         "aiSearch.json:chat.restore",
         "aiSearch.json:nearbyDestinations.label",
         "auth-ui.json:loading",
-        "billing.json:checkout.signup.vertical.tourist",
         "billing.json:checkout.success.planDetails",
         "billing.json:plan.partner-gold.name",
         "billing.json:plan.partner-silver.name",
