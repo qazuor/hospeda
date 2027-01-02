@@ -5,6 +5,7 @@ import {
 import { useId } from 'react';
 import { Input } from '@/components/ui/input';
 import { useTranslations } from '@/hooks/use-translations';
+import { FieldNotice } from '@/lib/forms';
 import { boundaryInput, boundaryValue, scheduleKey } from './schedule-ui';
 
 /** Draft input for the recurrence and lifecycle limits fieldset. */
@@ -51,11 +52,14 @@ export function recurrencePayload({ value }: Readonly<{ value: RecurrenceDraft }
 export function RecurrenceFields({
     value,
     onChange,
-    disabled
+    disabled,
+    errors = {}
 }: Readonly<{
     value: RecurrenceDraft;
     onChange: (next: RecurrenceDraft) => void;
     disabled: boolean;
+    /** Messages of the last blocked save, by control name. */
+    errors?: Readonly<Record<string, string>>;
 }>) {
     const { t, locale } = useTranslations();
     const id = useId();
@@ -65,48 +69,76 @@ export function RecurrenceFields({
             className="grid gap-3 rounded-md border p-4 sm:grid-cols-2"
         >
             <legend className="px-2 font-semibold">{t(`${scheduleKey}.recurrence`)}</legend>
-            <label className="grid gap-1 text-sm">
+            <label
+                htmlFor={`${id}-frequency`}
+                className="grid gap-1 text-sm"
+            >
                 {t(`${scheduleKey}.frequencyLabel`)}
-                <select
-                    className="h-9 rounded-md border bg-background px-3"
-                    value={value.frequency}
-                    onChange={(e) => {
-                        const frequency = Object.values(Frequency).find(
-                            (item) => item === e.target.value
-                        );
-                        if (frequency) onChange({ ...value, frequency });
-                    }}
+                <FieldNotice
+                    name="frequency"
+                    errors={errors}
                 >
-                    {Object.values(Frequency).map((frequency) => (
-                        <option
-                            key={frequency}
-                            value={frequency}
+                    {(props) => (
+                        <select
+                            id={`${id}-frequency`}
+                            {...props}
+                            aria-label={t(`${scheduleKey}.frequencyLabel`)}
+                            className="h-9 rounded-md border bg-background px-3"
+                            value={value.frequency}
+                            onChange={(e) => {
+                                const frequency = Object.values(Frequency).find(
+                                    (item) => item === e.target.value
+                                );
+                                if (frequency) onChange({ ...value, frequency });
+                            }}
                         >
-                            {t(`${scheduleKey}.frequency.${frequency}`)}
-                        </option>
-                    ))}
-                </select>
+                            {Object.values(Frequency).map((frequency) => (
+                                <option
+                                    key={frequency}
+                                    value={frequency}
+                                >
+                                    {t(`${scheduleKey}.frequency.${frequency}`)}
+                                </option>
+                            ))}
+                        </select>
+                    )}
+                </FieldNotice>
             </label>
             {value.frequency === Frequency.WEEKLY && (
-                <label className="grid gap-1 text-sm">
+                <label
+                    htmlFor={`${id}-weekday`}
+                    className="grid gap-1 text-sm"
+                >
                     {t(`${scheduleKey}.weekday`)}
-                    <select
-                        className="h-9 rounded-md border bg-background px-3"
-                        value={value.weekday}
-                        onChange={(e) => onChange({ ...value, weekday: Number(e.target.value) })}
+                    <FieldNotice
+                        name="weekday"
+                        errors={errors}
                     >
-                        {[1, 2, 3, 4, 5, 6, 7].map((day) => (
-                            <option
-                                key={day}
-                                value={day}
+                        {(props) => (
+                            <select
+                                id={`${id}-weekday`}
+                                {...props}
+                                aria-label={t(`${scheduleKey}.weekday`)}
+                                className="h-9 rounded-md border bg-background px-3"
+                                value={value.weekday}
+                                onChange={(e) =>
+                                    onChange({ ...value, weekday: Number(e.target.value) })
+                                }
                             >
-                                {new Intl.DateTimeFormat(locale, {
-                                    weekday: 'long',
-                                    timeZone: 'UTC'
-                                }).format(new Date(Date.UTC(2024, 0, day)))}
-                            </option>
-                        ))}
-                    </select>
+                                {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+                                    <option
+                                        key={day}
+                                        value={day}
+                                    >
+                                        {new Intl.DateTimeFormat(locale, {
+                                            weekday: 'long',
+                                            timeZone: 'UTC'
+                                        }).format(new Date(Date.UTC(2024, 0, day)))}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                    </FieldNotice>
                 </label>
             )}
             {value.frequency === Frequency.MONTHLY && (
@@ -115,15 +147,26 @@ export function RecurrenceFields({
                     className="grid gap-1 text-sm"
                 >
                     {t(`${scheduleKey}.monthDay`)}
-                    <Input
-                        id={`${id}-month-day`}
-                        type="number"
-                        min={1}
-                        max={28}
-                        required
-                        value={value.monthDay}
-                        onChange={(e) => onChange({ ...value, monthDay: e.target.valueAsNumber })}
-                    />
+                    <FieldNotice
+                        name="monthDay"
+                        errors={errors}
+                    >
+                        {(props) => (
+                            <Input
+                                {...props}
+                                aria-label={t(`${scheduleKey}.monthDay`)}
+                                id={`${id}-month-day`}
+                                type="number"
+                                min={1}
+                                max={28}
+                                required
+                                value={value.monthDay}
+                                onChange={(e) =>
+                                    onChange({ ...value, monthDay: e.target.valueAsNumber })
+                                }
+                            />
+                        )}
+                    </FieldNotice>
                 </label>
             )}
             <label
@@ -131,38 +174,65 @@ export function RecurrenceFields({
                 className="grid gap-1 text-sm"
             >
                 {t(`${scheduleKey}.time`)}
-                <Input
-                    id={`${id}-time`}
-                    type="time"
-                    required
-                    value={value.time}
-                    onChange={(e) => onChange({ ...value, time: e.target.value })}
-                />
+                <FieldNotice
+                    name="time"
+                    errors={errors}
+                >
+                    {(props) => (
+                        <Input
+                            {...props}
+                            aria-label={t(`${scheduleKey}.time`)}
+                            id={`${id}-time`}
+                            type="time"
+                            required
+                            value={value.time}
+                            onChange={(e) => onChange({ ...value, time: e.target.value })}
+                        />
+                    )}
+                </FieldNotice>
             </label>
             <label
                 htmlFor={`${id}-ends`}
                 className="grid gap-1 text-sm"
             >
                 {t(`${scheduleKey}.endsAt`)}
-                <Input
-                    id={`${id}-ends`}
-                    type="datetime-local"
-                    value={value.endsAt}
-                    onChange={(e) => onChange({ ...value, endsAt: e.target.value })}
-                />
+                <FieldNotice
+                    name="endsAt"
+                    errors={errors}
+                >
+                    {(props) => (
+                        <Input
+                            {...props}
+                            aria-label={t(`${scheduleKey}.endsAt`)}
+                            id={`${id}-ends`}
+                            type="datetime-local"
+                            value={value.endsAt}
+                            onChange={(e) => onChange({ ...value, endsAt: e.target.value })}
+                        />
+                    )}
+                </FieldNotice>
             </label>
             <label
                 htmlFor={`${id}-max`}
                 className="grid gap-1 text-sm"
             >
                 {t(`${scheduleKey}.maxEditions`)}
-                <Input
-                    id={`${id}-max`}
-                    type="number"
-                    min={1}
-                    value={value.maxEditions}
-                    onChange={(e) => onChange({ ...value, maxEditions: e.target.value })}
-                />
+                <FieldNotice
+                    name="maxEditions"
+                    errors={errors}
+                >
+                    {(props) => (
+                        <Input
+                            {...props}
+                            aria-label={t(`${scheduleKey}.maxEditions`)}
+                            id={`${id}-max`}
+                            type="number"
+                            min={1}
+                            value={value.maxEditions}
+                            onChange={(e) => onChange({ ...value, maxEditions: e.target.value })}
+                        />
+                    )}
+                </FieldNotice>
             </label>
         </fieldset>
     );

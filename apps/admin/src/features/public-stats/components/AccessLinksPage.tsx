@@ -5,9 +5,9 @@ import {
     type PublicStatsAccessLink,
     PublicStatsAccessLinkCreateSchema
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { z } from 'zod';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -31,7 +31,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { env } from '@/env';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
+import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { checkPayload, FieldNotice, refusalOr, SubmitNotice, useAppForm } from '@/lib/forms';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { ACCESS_LINK_LOCALES, type AccessLinkLocale, buildAccessLinkUrl } from '../access-link-url';
 import { useAccessLinks, useCreateAccessLink, useRevokeAccessLink } from '../use-access-links';
@@ -189,24 +191,27 @@ function CreateLinkDialog({
     readonly copy: Copy;
     readonly locale: AccessLinkLocale;
 }) {
+    const { t } = useTranslations();
     const create = useCreateAccessLink();
     const [pageLocale, setPageLocale] = useState<AccessLinkLocale>(locale);
     const [createdUrl, setCreatedUrl] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
-    const [failed, setFailed] = useState(false);
-    const [labelError, setLabelError] = useState(false);
     const [siteUrlMissing, setSiteUrlMissing] = useState(false);
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, clearNotice, isSubmitting } = useAppForm({
+        schema: z
+            .custom<{ label: string; expiresInDays: number }>()
+            .superRefine(
+                checkPayload({
+                    schema: PublicStatsAccessLinkCreateSchema,
+                    t: t as (key: string, params?: Record<string, unknown>) => string,
+                    message: copy.labelRequired
+                })
+            )
+            .transform((value) => PublicStatsAccessLinkCreateSchema.parse(value)),
         defaultValues: { label: '', expiresInDays: 30 as number },
-        onSubmit: async ({ value }) => {
-            const parsed = PublicStatsAccessLinkCreateSchema.safeParse(value);
-            if (!parsed.success) {
-                setLabelError(true);
-                return;
-            }
-            setLabelError(false);
-            setFailed(false);
+        resetOnSuccess: false,
+        onSave: async (body) => {
             // Checked BEFORE creating: the token is shown once, so a link that cannot be
             // built (relative, unusable) must not burn it.
             const siteUrl = env.VITE_SITE_URL;
@@ -215,27 +220,20 @@ function CreateLinkDialog({
                 return;
             }
             setSiteUrlMissing(false);
-            try {
-                const created = await create.mutateAsync(parsed.data);
-                setCreatedUrl(
-                    buildAccessLinkUrl({
-                        siteUrl,
-                        locale: pageLocale,
-                        token: created.token
-                    })
-                );
-            } catch {
-                setFailed(true);
-            }
-        }
+            const created = await create.mutateAsync(body);
+            setCreatedUrl(
+                buildAccessLinkUrl({ siteUrl, locale: pageLocale, token: created.token })
+            );
+        },
+        onSaveError: ({ error }) => refusalOr({ error, t, fallback: copy.createError })
     });
+    const saving = isSubmitting || create.isPending;
 
     const close = () => {
         // The link is dropped from memory with the dialog: it cannot be shown again.
         setCreatedUrl(null);
         setCopied(false);
-        setFailed(false);
-        setLabelError(false);
+        clearNotice();
         setSiteUrlMissing(false);
         setPageLocale(locale);
         // Drops the mutation result: the raw token must not stay in the MutationCache.
@@ -248,6 +246,7 @@ function CreateLinkDialog({
         open,
         // Once the link exists the form was saved: there is nothing left to lose.
         isDirty: () => createdUrl === null && (form.state.isDirty || pageLocale !== locale),
+        isPending: saving,
         onOpenChange: (next) => {
             if (!next) close();
         }
@@ -267,10 +266,7 @@ function CreateLinkDialog({
             <DialogContent>
                 {createdUrl === null ? (
                     <form
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            void form.handleSubmit();
-                        }}
+                        {...formProps}
                         className="space-y-4"
                     >
                         <DialogHeader>
@@ -281,21 +277,23 @@ function CreateLinkDialog({
                             {(field) => (
                                 <div className="space-y-1">
                                     <Label htmlFor="link-label">{copy.labelField}</Label>
-                                    <Input
-                                        id="link-label"
-                                        value={field.state.value}
-                                        placeholder={copy.labelPlaceholder}
-                                        maxLength={120}
-                                        onChange={(event) => field.handleChange(event.target.value)}
-                                    />
-                                    {labelError && (
-                                        <p
-                                            className="text-destructive text-sm"
-                                            role="alert"
-                                        >
-                                            {copy.labelRequired}
-                                        </p>
-                                    )}
+                                    <FieldNotice
+                                        name={field.name}
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <Input
+                                                {...props}
+                                                id="link-label"
+                                                value={field.state.value}
+                                                placeholder={copy.labelPlaceholder}
+                                                maxLength={120}
+                                                onChange={(event) =>
+                                                    field.handleChange(event.target.value)
+                                                }
+                                            />
+                                        )}
+                                    </FieldNotice>
                                 </div>
                             )}
                         </form.Field>
@@ -305,6 +303,8 @@ function CreateLinkDialog({
                                     <Label htmlFor="link-expiry">{copy.expiryField}</Label>
                                     <select
                                         id="link-expiry"
+                                        name={field.name}
+                                        aria-invalid={Boolean(errors.expiresInDays)}
                                         className={SELECT_CLASS}
                                         value={field.state.value}
                                         onChange={(event) =>
@@ -343,14 +343,7 @@ function CreateLinkDialog({
                                 ))}
                             </select>
                         </div>
-                        {failed && (
-                            <p
-                                className="text-destructive text-sm"
-                                role="alert"
-                            >
-                                {copy.createError}
-                            </p>
-                        )}
+                        <SubmitNotice {...noticeProps} />
                         {siteUrlMissing && (
                             <p
                                 className="text-destructive text-sm"
@@ -371,13 +364,10 @@ function CreateLinkDialog({
                                 type="submit"
                                 // In jsdom a click on a submit button does not reach the form's
                                 // onSubmit (same as the config page); Enter still does.
-                                onClick={(event) => {
-                                    event.preventDefault();
-                                    void form.handleSubmit();
-                                }}
-                                disabled={create.isPending}
+                                onClick={(event) => void formProps.onSubmit(event)}
+                                disabled={saving}
                             >
-                                {create.isPending ? copy.creating : copy.create}
+                                {saving ? copy.creating : copy.create}
                             </Button>
                         </DialogFooter>
                     </form>

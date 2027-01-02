@@ -4,10 +4,12 @@ import {
     PermissionEnum,
     PUBLIC_STAT_METRIC_KEYS,
     PUBLIC_STATS_RANGES,
+    PublicStatsConfigValueSchema,
     type PublicStatsRange
 } from '@repo/schemas';
-import { useForm, useSelector } from '@tanstack/react-form';
-import { useState } from 'react';
+import { useSelector } from '@tanstack/react-form';
+import { type FormEvent, useState } from 'react';
+import { z } from 'zod';
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -24,7 +26,10 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useDebounce } from '@/hooks/use-debounce';
 import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platform-setting';
+import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { parseApiValidationErrors } from '@/lib/errors';
+import { checkPayload, refusalOr, SubmitNotice, useAppForm } from '@/lib/forms';
 import {
     configToFormValues,
     exactValueOf,
@@ -54,7 +59,6 @@ function PublicStatsAdminBody() {
     const [range, setRange] = useState<PublicStatsRange>(DEFAULT_PUBLIC_STATS_RANGE);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [saved, setSaved] = useState(false);
-    const [invalid, setInvalid] = useState(false);
     const latest = usePublicStatsLatest({ range });
 
     if (setting.isLoading) return <p data-testid="public-stats-loading">…</p>;
@@ -95,20 +99,13 @@ function PublicStatsAdminBody() {
                 setDialogOpen(open);
             }}
             saved={saved}
-            invalid={invalid}
             isSaving={mutation.isPending}
-            saveFailed={mutation.isError}
+            onSaveStart={() => setSaved(false)}
             onSave={async (config) => {
-                setInvalid(false);
-                try {
-                    await mutation.mutateAsync(config);
-                    setSaved(true);
-                    setDialogOpen(false);
-                } catch {
-                    setSaved(false);
-                }
+                await mutation.mutateAsync(config);
+                setSaved(true);
+                setDialogOpen(false);
             }}
-            onInvalid={() => setInvalid(true)}
         />
     );
 }
@@ -123,11 +120,9 @@ interface PublicStatsFormProps {
     readonly dialogOpen: boolean;
     readonly setDialogOpen: (open: boolean) => void;
     readonly saved: boolean;
-    readonly invalid: boolean;
     readonly isSaving: boolean;
-    readonly saveFailed: boolean;
+    readonly onSaveStart: () => void;
     readonly onSave: (config: NonNullable<ReturnType<typeof okConfig>>) => Promise<void>;
-    readonly onInvalid: () => void;
 }
 
 function okConfig(values: PublicStatsFormValues) {
@@ -137,18 +132,43 @@ function okConfig(values: PublicStatsFormValues) {
 
 function PublicStatsForm(props: PublicStatsFormProps) {
     const { copy, locale, range, latest } = props;
-    const form = useForm({
+    const { t } = useTranslations();
+    const translate = t as (key: string, params?: Record<string, unknown>) => string;
+    const { form, formProps, noticeProps, errors, clearNotice } = useAppForm({
+        schema: z
+            .custom<PublicStatsFormValues>()
+            .superRefine(
+                checkPayload({
+                    schema: PublicStatsConfigValueSchema,
+                    t: translate,
+                    message: copy.invalid
+                })
+            )
+            .transform((value) => PublicStatsConfigValueSchema.parse(value)),
         defaultValues: props.initial,
-        onSubmit: async ({ value }) => {
-            const config = okConfig(value);
-            if (!config) {
-                props.onInvalid();
-                return;
-            }
-            await props.onSave(config);
+        resetOnSuccess: false,
+        onSave: props.onSave,
+        onSaveError: ({ error }) => {
+            // Field errors are shown on the page: leave the confirmation to reach them.
+            const fields = parseApiValidationErrors({
+                error: (error as { readonly body?: unknown }).body,
+                t: translate,
+                untranslatedMessage: copy.invalid
+            });
+            if (Object.keys(fields).length > 0) props.setDialogOpen(false);
+            return refusalOr({ error, t, fallback: copy.saveError });
         }
     });
+    // `PublicStatsFormValues` is an interface: the generic reader types values as a record.
     const values = useSelector(form.store, (state) => state.values);
+    // An invalid draft is reported right away; only a valid one asks for confirmation.
+    const requestSave = (event: Pick<FormEvent, 'preventDefault' | 'stopPropagation'>) => {
+        event.preventDefault();
+        if (okConfig(form.state.values)) {
+            clearNotice();
+            props.setDialogOpen(true);
+        } else void formProps.onSubmit(event);
+    };
     const debounced = useDebounce(values, 300);
     const previewConfig = okConfig(debounced);
     const preview = usePublicStatsPreview({ range, config: previewConfig });
@@ -159,10 +179,8 @@ function PublicStatsForm(props: PublicStatsFormProps) {
         <form
             className="space-y-6"
             data-testid="public-stats-form"
-            onSubmit={(event) => {
-                event.preventDefault();
-                props.setDialogOpen(true);
-            }}
+            {...formProps}
+            onSubmit={requestSave}
         >
             <p className="text-muted-foreground text-sm">{copy.description}</p>
             <p
@@ -239,6 +257,8 @@ function PublicStatsForm(props: PublicStatsFormProps) {
                                             <form.Field name={`metrics.${key}.visible`}>
                                                 {(field) => (
                                                     <Switch
+                                                        name={field.name}
+                                                        aria-invalid={Boolean(errors[field.name])}
                                                         data-testid={`public-stats-visible-${key}`}
                                                         aria-label={`${copy.colVisible}: ${copy.metrics[key]}`}
                                                         checked={field.state.value}
@@ -251,6 +271,13 @@ function PublicStatsForm(props: PublicStatsFormProps) {
                                             <form.Field name={`metrics.${key}.minimum`}>
                                                 {(field) => (
                                                     <Input
+                                                        name={field.name}
+                                                        aria-invalid={Boolean(errors[field.name])}
+                                                        aria-describedby={
+                                                            errors[field.name]
+                                                                ? `${field.name}-error`
+                                                                : undefined
+                                                        }
                                                         type="number"
                                                         min={0}
                                                         step={1}
@@ -271,6 +298,15 @@ function PublicStatsForm(props: PublicStatsFormProps) {
                                                     />
                                                 )}
                                             </form.Field>
+                                            {errors[`metrics.${key}.minimum`] && (
+                                                <span
+                                                    id={`metrics.${key}.minimum-error`}
+                                                    aria-hidden="true"
+                                                    className="block text-destructive text-xs"
+                                                >
+                                                    {errors[`metrics.${key}.minimum`]}
+                                                </span>
+                                            )}
                                         </td>
                                     </tr>
                                 );
@@ -284,6 +320,8 @@ function PublicStatsForm(props: PublicStatsFormProps) {
                                 <Switch
                                     id="public-stats-hide-below"
                                     data-testid="public-stats-hide-below"
+                                    name="hideBelowMinimum"
+                                    aria-invalid={Boolean(errors.hideBelowMinimum)}
                                     checked={field.state.value}
                                     onCheckedChange={field.handleChange}
                                 />
@@ -304,6 +342,8 @@ function PublicStatsForm(props: PublicStatsFormProps) {
                                 <Switch
                                     id="public-stats-round"
                                     data-testid="public-stats-round"
+                                    name="roundValues"
+                                    aria-invalid={Boolean(errors.roundValues)}
                                     checked={field.state.value}
                                     onCheckedChange={field.handleChange}
                                 />
@@ -325,15 +365,8 @@ function PublicStatsForm(props: PublicStatsFormProps) {
                 copy={copy}
                 locale={locale}
             />
-            {props.invalid && (
-                <p
-                    className="text-destructive text-sm"
-                    role="alert"
-                >
-                    {copy.invalid}
-                </p>
-            )}
-            {props.saved && !props.saveFailed && (
+            {!props.dialogOpen && <SubmitNotice {...noticeProps} />}
+            {props.saved && (
                 <p
                     className="text-sm"
                     role="status"
@@ -349,19 +382,19 @@ function PublicStatsForm(props: PublicStatsFormProps) {
                     // the form's onSubmit here (the test of the save flow then never sees
                     // the dialog). Enter in a field still goes through the form's onSubmit,
                     // which has its own test; both paths only open the confirmation.
-                    onClick={(event) => {
-                        event.preventDefault();
-                        props.setDialogOpen(true);
-                    }}
+                    onClick={requestSave}
                     data-testid="public-stats-save"
-                    disabled={props.isSaving || previewConfig === null}
+                    disabled={props.isSaving}
                 >
                     {props.isSaving ? copy.saving : copy.save}
                 </Button>
                 <Button
                     type="button"
                     variant="outline"
-                    onClick={() => form.reset()}
+                    onClick={() => {
+                        clearNotice();
+                        form.reset();
+                    }}
                 >
                     {copy.reset}
                 </Button>
@@ -377,14 +410,10 @@ function PublicStatsForm(props: PublicStatsFormProps) {
                         <AlertDialogTitle>{copy.confirmTitle}</AlertDialogTitle>
                         <AlertDialogDescription>{copy.confirmBody}</AlertDialogDescription>
                     </AlertDialogHeader>
-                    {props.saveFailed && (
-                        <p
-                            className="text-destructive text-sm"
-                            role="alert"
-                            data-testid="public-stats-save-error"
-                        >
-                            {copy.saveError}
-                        </p>
+                    {noticeProps.message && (
+                        <div data-testid="public-stats-save-error">
+                            <SubmitNotice {...noticeProps} />
+                        </div>
                     )}
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={props.isSaving}>
@@ -393,8 +422,9 @@ function PublicStatsForm(props: PublicStatsFormProps) {
                         <Button
                             type="button"
                             disabled={props.isSaving}
-                            onClick={() => {
-                                void form.handleSubmit();
+                            onClick={(event) => {
+                                props.onSaveStart();
+                                void formProps.onSubmit(event);
                             }}
                         >
                             {copy.confirm}

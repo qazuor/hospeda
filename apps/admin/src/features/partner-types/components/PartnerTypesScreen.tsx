@@ -42,6 +42,7 @@ import {
 } from '@/hooks/use-partner-types';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { refusalOr } from '@/lib/forms';
 import { resolveI18nText } from '@/utils/i18n-text';
 import { partnerTypesKey } from '../lib/partner-type-form';
 import { PartnerTypeDialog } from './PartnerTypeDialog';
@@ -99,27 +100,31 @@ export function PartnerTypesScreen() {
 
     const handleSubmit = async (payload: Record<string, unknown>) => {
         if (!dialog) return;
-        try {
-            if (dialog.mode === 'create') {
-                await createMutation.mutateAsync(payload as PartnerTypeCreateInput);
-            } else {
-                await updateMutation.mutateAsync({
-                    id: dialog.row.id,
-                    data: payload as PartnerTypeUpdateInput
-                });
-            }
-            addToast({
-                message: t(
-                    partnerTypesKey({
-                        path: dialog.mode === 'create' ? 'messages.created' : 'messages.updated'
-                    })
-                ),
-                variant: 'success'
+        if (dialog.mode === 'create') {
+            await createMutation.mutateAsync(payload as PartnerTypeCreateInput);
+        } else {
+            await updateMutation.mutateAsync({
+                id: dialog.row.id,
+                data: payload as PartnerTypeUpdateInput
             });
-            setDialog(null);
-        } catch (error) {
-            toastFailure(error, 'messages.saveError');
         }
+        addToast({
+            message: t(
+                partnerTypesKey({
+                    path: dialog.mode === 'create' ? 'messages.created' : 'messages.updated'
+                })
+            ),
+            variant: 'success'
+        });
+        setDialog(null);
+    };
+
+    /** The same in-use refusal the delete names, shown inside the form. */
+    const saveErrorMessage = ({ error }: { readonly error: unknown }) => {
+        const inUse = readPartnerTypeInUse({ error });
+        return inUse.inUse
+            ? t(partnerTypesKey({ path: 'messages.inUse' }), { count: inUse.count ?? '?' })
+            : refusalOr({ error, t, fallback: t(partnerTypesKey({ path: 'messages.saveError' })) });
     };
 
     const handleDelete = async () => {
@@ -341,7 +346,8 @@ export function PartnerTypesScreen() {
                     mode={dialog.mode}
                     row={dialog.mode === 'edit' ? dialog.row : undefined}
                     isPending={createMutation.isPending || updateMutation.isPending}
-                    onSubmit={(payload) => void handleSubmit(payload)}
+                    onSubmit={handleSubmit}
+                    onSaveError={saveErrorMessage}
                     onOpenChange={(open) => {
                         if (!open) setDialog(null);
                     }}

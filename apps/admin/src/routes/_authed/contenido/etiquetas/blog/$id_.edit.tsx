@@ -77,15 +77,6 @@ function PostTagEditPage() {
                     </div>
                 )}
 
-                {updateMutation.isError && (
-                    <div
-                        className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-destructive text-sm"
-                        role="alert"
-                    >
-                        Error al guardar los cambios. Por favor revisá los datos e intentá de nuevo.
-                    </div>
-                )}
-
                 {!isLoading && !error && tag && (
                     <PostTagForm
                         mode="edit"

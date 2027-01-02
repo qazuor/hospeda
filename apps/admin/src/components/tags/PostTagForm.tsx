@@ -1,7 +1,7 @@
 import type { CreatePostTagInput, UpdatePostTagInput } from '@repo/schemas';
 import { CreatePostTagSchema, LifecycleStatusEnum, TagColorEnum } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { useEffect } from 'react';
+import { z } from 'zod';
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,14 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
+import {
+    checkPayload,
+    FieldNotice,
+    refusalOr,
+    SubmitNotice,
+    useAppForm,
+    useFormValues
+} from '@/lib/forms';
 import { PostTagColorBadge } from './PostTagColorBadge';
 
 /** Color options for the color select. */
@@ -114,23 +122,37 @@ export function PostTagForm(props: PostTagFormProps) {
         description: props.defaultValues?.description ?? '',
         lifecycleState: props.defaultValues?.lifecycleState ?? LifecycleStatusEnum.ACTIVE
     };
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .custom<FormValues>()
+            .superRefine(
+                checkPayload({
+                    schema: CreatePostTagSchema,
+                    t: t as (key: string, params?: Record<string, unknown>) => string
+                })
+            )
+            .transform((value) => value as z.input<typeof CreatePostTagSchema>)
+            .pipe(CreatePostTagSchema),
         defaultValues,
-        onSubmit: async ({ value }) => {
-            const parsed = CreatePostTagSchema.safeParse(value);
-            if (!parsed.success) return;
-            try {
-                await props.onSubmit(parsed.data);
-            } catch {
-                // The page shows the failure in its banner; the draft stays here.
-            }
-        }
+        resetOnSuccess: false,
+        onSave: async (data) => {
+            await props.onSubmit(data);
+        },
+        onSaveError: ({ error }) =>
+            refusalOr({
+                error,
+                t,
+                fallback: isCreate
+                    ? 'Error al crear la etiqueta. Por favor revisá los datos e intentá de nuevo.'
+                    : 'Error al guardar los cambios. Por favor revisá los datos e intentá de nuevo.'
+            })
     });
 
-    // Read name value for slug auto-generation
-    const nameValue = form.state.values.name;
-    const colorValue = form.state.values.color;
-    const lifecycleValue = form.state.values.lifecycleState;
+    // Subscribed: the slug follows the name and the selects are controlled.
+    const values = useFormValues({ form });
+    const nameValue = values.name as string;
+    const colorValue = values.color as string;
+    const lifecycleValue = values.lifecycleState as string;
 
     // Auto-generate slug from name in create mode only.
     useEffect(() => {
@@ -140,12 +162,8 @@ export function PostTagForm(props: PostTagFormProps) {
 
     return (
         <form
-            onSubmit={(e) => {
-                e.preventDefault();
-                void form.handleSubmit();
-            }}
+            {...formProps}
             className="space-y-6"
-            noValidate
             aria-label={formLabel}
         >
             <UnsavedChangesGuard
@@ -161,14 +179,21 @@ export function PostTagForm(props: PostTagFormProps) {
                         <Label htmlFor="pt-name">
                             Nombre <span className="text-destructive">*</span>
                         </Label>
-                        <Input
-                            id="pt-name"
-                            placeholder="Ej: Gastronomía, Trekking, Historia"
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            onBlur={field.handleBlur}
-                            aria-describedby="pt-name-error"
-                        />
+                        <FieldNotice
+                            name="name"
+                            errors={errors}
+                        >
+                            {(props) => (
+                                <Input
+                                    {...props}
+                                    id="pt-name"
+                                    placeholder="Ej: Gastronomía, Trekking, Historia"
+                                    value={field.state.value}
+                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onBlur={field.handleBlur}
+                                />
+                            )}
+                        </FieldNotice>
                     </div>
                 )}
             </form.Field>
@@ -180,14 +205,24 @@ export function PostTagForm(props: PostTagFormProps) {
                         <Label htmlFor="pt-slug">
                             URL amigable (slug) <span className="text-destructive">*</span>
                         </Label>
-                        <Input
-                            id="pt-slug"
-                            placeholder="Ej: gastronomia, guia-de-viaje"
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            onBlur={field.handleBlur}
-                            aria-describedby="pt-slug-hint"
-                        />
+                        <FieldNotice
+                            name="slug"
+                            errors={errors}
+                        >
+                            {(props) => (
+                                <Input
+                                    {...props}
+                                    id="pt-slug"
+                                    placeholder="Ej: gastronomia, guia-de-viaje"
+                                    value={field.state.value}
+                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onBlur={field.handleBlur}
+                                    aria-describedby={['pt-slug-hint', props['aria-describedby']]
+                                        .filter(Boolean)
+                                        .join(' ')}
+                                />
+                            )}
+                        </FieldNotice>
                         <p
                             id="pt-slug-hint"
                             className="text-muted-foreground text-xs"
@@ -208,16 +243,29 @@ export function PostTagForm(props: PostTagFormProps) {
                     value={colorValue}
                     onValueChange={(val) => form.setFieldValue('color', val)}
                 >
-                    <SelectTrigger id="pt-color">
-                        <SelectValue placeholder="Seleccionar color...">
-                            {colorValue && (
-                                <PostTagColorBadge
-                                    color={colorValue}
-                                    label={COLOR_OPTIONS.find((o) => o.value === colorValue)?.label}
-                                />
-                            )}
-                        </SelectValue>
-                    </SelectTrigger>
+                    <FieldNotice
+                        name="color"
+                        errors={errors}
+                    >
+                        {(props) => (
+                            <SelectTrigger
+                                id="pt-color"
+                                {...props}
+                            >
+                                <SelectValue placeholder="Seleccionar color...">
+                                    {colorValue && (
+                                        <PostTagColorBadge
+                                            color={colorValue}
+                                            label={
+                                                COLOR_OPTIONS.find((o) => o.value === colorValue)
+                                                    ?.label
+                                            }
+                                        />
+                                    )}
+                                </SelectValue>
+                            </SelectTrigger>
+                        )}
+                    </FieldNotice>
                     <SelectContent>
                         {COLOR_OPTIONS.map((option) => (
                             <SelectItem
@@ -239,14 +287,24 @@ export function PostTagForm(props: PostTagFormProps) {
                 {(field) => (
                     <div className="space-y-1.5">
                         <Label htmlFor="pt-icon">Icono (opcional)</Label>
-                        <Input
-                            id="pt-icon"
-                            placeholder="Ej: utensils, mountain, book"
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            onBlur={field.handleBlur}
-                            aria-describedby="pt-icon-hint"
-                        />
+                        <FieldNotice
+                            name="icon"
+                            errors={errors}
+                        >
+                            {(props) => (
+                                <Input
+                                    {...props}
+                                    id="pt-icon"
+                                    placeholder="Ej: utensils, mountain, book"
+                                    value={field.state.value}
+                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onBlur={field.handleBlur}
+                                    aria-describedby={['pt-icon-hint', props['aria-describedby']]
+                                        .filter(Boolean)
+                                        .join(' ')}
+                                />
+                            )}
+                        </FieldNotice>
                         <p
                             id="pt-icon-hint"
                             className="text-muted-foreground text-xs"
@@ -262,15 +320,28 @@ export function PostTagForm(props: PostTagFormProps) {
                 {(field) => (
                     <div className="space-y-1.5">
                         <Label htmlFor="pt-description">Descripción (opcional)</Label>
-                        <Textarea
-                            id="pt-description"
-                            placeholder="Descripción breve del tema de esta etiqueta..."
-                            rows={3}
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            onBlur={field.handleBlur}
-                            aria-describedby="pt-description-hint"
-                        />
+                        <FieldNotice
+                            name="description"
+                            errors={errors}
+                        >
+                            {(props) => (
+                                <Textarea
+                                    {...props}
+                                    id="pt-description"
+                                    placeholder="Descripción breve del tema de esta etiqueta..."
+                                    rows={3}
+                                    value={field.state.value}
+                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onBlur={field.handleBlur}
+                                    aria-describedby={[
+                                        'pt-description-hint',
+                                        props['aria-describedby']
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' ')}
+                                />
+                            )}
+                        </FieldNotice>
                         <p
                             id="pt-description-hint"
                             className="text-muted-foreground text-xs"
@@ -290,9 +361,19 @@ export function PostTagForm(props: PostTagFormProps) {
                     value={lifecycleValue}
                     onValueChange={(val) => form.setFieldValue('lifecycleState', val)}
                 >
-                    <SelectTrigger id="pt-lifecycle">
-                        <SelectValue placeholder="Seleccionar estado..." />
-                    </SelectTrigger>
+                    <FieldNotice
+                        name="lifecycleState"
+                        errors={errors}
+                    >
+                        {(props) => (
+                            <SelectTrigger
+                                id="pt-lifecycle"
+                                {...props}
+                            >
+                                <SelectValue placeholder="Seleccionar estado..." />
+                            </SelectTrigger>
+                        )}
+                    </FieldNotice>
                     <SelectContent>
                         {STATE_OPTIONS.map((option) => (
                             <SelectItem
@@ -306,11 +387,13 @@ export function PostTagForm(props: PostTagFormProps) {
                 </Select>
             </div>
 
+            <SubmitNotice {...noticeProps} />
+
             {/* Actions */}
             <div className="flex gap-3 pt-2">
                 <Button
                     type="submit"
-                    disabled={props.isSubmitting}
+                    disabled={props.isSubmitting || isSubmitting}
                     aria-busy={props.isSubmitting}
                 >
                     {props.isSubmitting ? 'Guardando...' : isCreate ? formLabel : 'Guardar cambios'}

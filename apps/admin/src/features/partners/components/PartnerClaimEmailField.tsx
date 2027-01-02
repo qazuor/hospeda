@@ -21,7 +21,13 @@ export function PartnerClaimEmailField({
                 htmlFor="partner-claim-email"
                 className="block font-medium text-foreground text-sm"
             >
-                Correo para el aviso de reclamo<span className="ml-1 text-destructive">*</span>
+                Correo para el aviso de reclamo
+                <span
+                    aria-hidden="true"
+                    className="ml-1 text-destructive"
+                >
+                    *
+                </span>
             </label>
             <input
                 id="partner-claim-email"
@@ -35,7 +41,11 @@ export function PartnerClaimEmailField({
                 disabled={disabled}
                 aria-required="true"
                 aria-invalid={Boolean(error)}
-                aria-describedby="partner-claim-email-help"
+                aria-describedby={
+                    error
+                        ? 'partner-claim-email-help partner-claim-email-error'
+                        : 'partner-claim-email-help'
+                }
             />
             <p
                 id="partner-claim-email-help"
@@ -43,7 +53,14 @@ export function PartnerClaimEmailField({
             >
                 Le llega el link para reclamar el Partner. No se guarda.
             </p>
-            {error && <p className="text-destructive text-xs">{error}</p>}
+            {error && (
+                <p
+                    id="partner-claim-email-error"
+                    className="text-destructive text-xs"
+                >
+                    {error}
+                </p>
+            )}
         </div>
     );
 }

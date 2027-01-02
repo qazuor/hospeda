@@ -3,8 +3,7 @@
  * @description Create / edit dialog for a provider trade category group
  * (HOS-919 T-043).
  *
- * TanStack Form holds the values; validation runs `schema.safeParse` through
- * the shared form validator on submit (no resolver library). Create validates
+ * `useAppForm` holds the values and validates the built body on submit. Create validates
  * against the create schema, edit against the strict update schema, so an edit
  * cannot smuggle a slug into the PATCH.
  */
@@ -14,8 +13,7 @@ import {
     HostTradeCategoryGroupCreateInputSchema,
     HostTradeCategoryGroupUpdateInputSchema
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -26,7 +24,13 @@ import {
 } from '@/components/ui/dialog';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
-import { validateFormWithZod } from '@/lib/validation/validate-form';
+import {
+    catalogFieldPath,
+    checkPayload,
+    type OnAppFormSaveError,
+    SubmitNotice,
+    useAppForm
+} from '@/lib/forms';
 import { buildGroupPayload, toBasicValues } from '../lib/catalog-form';
 import { catalogKey } from '../lib/i18n-keys';
 import { CatalogBasicFields, type CatalogBasicValues } from './CatalogBasicFields';
@@ -37,8 +41,10 @@ export interface HostTradeCategoryGroupDialogProps {
     /** The group being edited. Required in `edit` mode. */
     readonly row?: HostTradeCategoryGroupAdmin;
     readonly isPending: boolean;
-    /** Receives the validated request body. */
-    readonly onSubmit: (payload: Record<string, unknown>) => void;
+    /** Receives the validated request body; a rejection keeps the dialog open. */
+    readonly onSubmit: (payload: Record<string, unknown>) => Promise<void>;
+    /** The screen's own text for a refused save. */
+    readonly onSaveError?: OnAppFormSaveError;
     readonly onOpenChange: (open: boolean) => void;
 }
 
@@ -53,32 +59,36 @@ export function HostTradeCategoryGroupDialog({
     row,
     isPending,
     onSubmit,
+    onSaveError,
     onOpenChange
 }: HostTradeCategoryGroupDialogProps) {
     const { t } = useTranslations();
     const tAny = t as (key: string, params?: Record<string, unknown>) => string;
-    const [errors, setErrors] = useState<Record<string, string>>({});
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .object({ basics: z.custom<CatalogBasicValues>() })
+            .transform(({ basics }) => buildGroupPayload({ mode, values: basics }))
+            .superRefine(
+                checkPayload({
+                    schema:
+                        mode === 'create'
+                            ? HostTradeCategoryGroupCreateInputSchema
+                            : HostTradeCategoryGroupUpdateInputSchema,
+                    t: tAny
+                })
+            ),
         defaultValues: { basics: toBasicValues({ row }) as CatalogBasicValues },
-        onSubmit: ({ value }) => {
-            const payload = buildGroupPayload({ mode, values: value.basics });
-            const found = validateFormWithZod({
-                schema:
-                    mode === 'create'
-                        ? HostTradeCategoryGroupCreateInputSchema
-                        : HostTradeCategoryGroupUpdateInputSchema,
-                data: payload,
-                t: tAny
-            });
-            setErrors(found);
-            if (Object.keys(found).length === 0) onSubmit(payload);
-        }
+        fieldPath: catalogFieldPath,
+        onSave: onSubmit,
+        onSaveError
     });
+    const saving = isPending || isSubmitting;
 
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open: true,
         isDirty: () => form.state.isDirty,
+        isPending: saving,
         onOpenChange
     });
 
@@ -105,12 +115,8 @@ export function HostTradeCategoryGroupDialog({
                 </DialogHeader>
 
                 <form
-                    noValidate
+                    {...formProps}
                     data-testid="group-form"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void form.handleSubmit();
-                    }}
                     className="space-y-4"
                 >
                     <form.Field name="basics">
@@ -121,23 +127,24 @@ export function HostTradeCategoryGroupDialog({
                                 value={field.state.value}
                                 onChange={field.handleChange}
                                 errors={errors}
-                                disabled={isPending}
+                                disabled={saving}
                             />
                         )}
                     </form.Field>
 
+                    <SubmitNotice {...noticeProps} />
                     <DialogFooter>
                         <Button
                             type="button"
                             variant="outline"
-                            disabled={isPending}
+                            disabled={saving}
                             onClick={() => handleOpenChange(false)}
                         >
                             {t(catalogKey({ path: 'actions.cancel' }))}
                         </Button>
                         <Button
                             type="submit"
-                            disabled={isPending}
+                            disabled={saving}
                             data-testid="group-save"
                         >
                             {t(catalogKey({ path: 'actions.save' }))}

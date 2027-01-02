@@ -84,15 +84,10 @@ function QrCodeEditForm({
     const [tagIds, setTagIds] = useState<readonly string[]>(initialTagIds);
 
     const handleSubmit = async (payload: QrCodeCreateHttp | QrCodeUpdateHttp) => {
-        try {
-            await updateMutation.mutateAsync({ id, data: payload as QrCodeUpdateHttp });
-            await setTagsMutation.mutateAsync({ id, before: initialTagIds, after: tagIds });
-            addToast({ message: t('admin-qr-codes.messages.updated'), variant: 'success' });
-            navigate({ to: '/contenido/codigos-qr/$id', params: { id } });
-        } catch (error) {
-            addToast({ message: t('admin-qr-codes.messages.updateError'), variant: 'error' });
-            throw error;
-        }
+        await updateMutation.mutateAsync({ id, data: payload as QrCodeUpdateHttp });
+        await setTagsMutation.mutateAsync({ id, before: initialTagIds, after: tagIds });
+        addToast({ message: t('admin-qr-codes.messages.updated'), variant: 'success' });
+        navigate({ to: '/contenido/codigos-qr/$id', params: { id } });
     };
 
     return (

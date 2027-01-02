@@ -1107,7 +1107,6 @@
                 "title": "Consultas atendidas",
                 "empty": "Sem dados de resposta ainda",
                 "avgTime": "Tempo médio de resposta",
-                "minutes": "min",
                 "notAvailable": "Sem dados",
                 "error": "Erro ao carregar tempo de resposta"
             },

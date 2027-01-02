@@ -1,6 +1,8 @@
 import type { NewsletterCampaign, NewsletterContentTypeEnum } from '@repo/schemas';
-import { NewsletterCampaignLocaleFilterEnum } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
+import { CreateNewsletterCampaignSchema, NewsletterCampaignLocaleFilterEnum } from '@repo/schemas';
+import { z } from 'zod';
+import { useTranslations } from '@/hooks/use-translations';
+import { checkPayload, refusalOr, useAppForm } from '@/lib/forms';
 
 /** Form state keeps the rich document opaque to avoid excessive recursive inference. */
 export interface CampaignFormValues {
@@ -49,20 +51,42 @@ export function campaignSnapshot({ value }: { readonly value: CampaignFormValues
     ]);
 }
 
-/** Typed form factory shared with the extracted field components. */
-export function useCampaignEditorForm({
+/** Everything of the editor form but what a save does, which its screen owns. */
+export function useCampaignDoorOptions({ campaign }: { readonly campaign?: NewsletterCampaign }) {
+    const { t } = useTranslations();
+    const check = checkPayload({
+        schema: CreateNewsletterCampaignSchema,
+        t: t as (key: string, params?: Record<string, unknown>) => string
+    });
+    return {
+        schema: z.custom<CampaignFormValues>().superRefine((value, ctx) => {
+            check({ ...value, bodyJson: buildCampaignBody({ raw: value.bodyJson }) }, ctx);
+        }),
+        defaultValues: buildCampaignDefaults({ campaign }),
+        resetOnSuccess: false,
+        onSaveError: ({ error }: { readonly error: unknown }) =>
+            refusalOr({
+                error,
+                t,
+                fallback: t('admin-common.errorBoundary.generic.description')
+            })
+    };
+}
+
+/** The save door of the editor: validation, refusal notice and submit. */
+export function useCampaignEditorDoor({
     campaign,
     onSubmit
 }: {
     readonly campaign?: NewsletterCampaign;
     readonly onSubmit: (value: CampaignFormValues) => Promise<void>;
 }) {
-    return useForm({
-        defaultValues: buildCampaignDefaults({ campaign }),
-        onSubmit: async ({ value }) => {
-            await onSubmit(value);
-        }
-    });
+    return useAppForm({ ...useCampaignDoorOptions({ campaign }), onSave: onSubmit });
+}
+
+/** Typed form factory shared with the extracted field components. */
+export function useCampaignEditorForm(input: Parameters<typeof useCampaignEditorDoor>[0]) {
+    return useCampaignEditorDoor(input).form;
 }
 
 /** Concrete form API, inferred once instead of duplicating TanStack generics. */

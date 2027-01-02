@@ -1,6 +1,6 @@
 import type { Tag, TagUpdateInput } from '@repo/schemas';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
     Dialog,
     DialogContent,
@@ -9,6 +9,7 @@ import {
     DialogTitle,
     DialogTrigger
 } from '@/components/ui/dialog';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useUpdateOwnTag } from '@/hooks/use-own-tags';
 import { OwnTagForm } from './OwnTagForm';
 
@@ -33,6 +34,13 @@ interface EditOwnTagDialogProps {
 export function EditOwnTagDialog({ tag, trigger, onUpdated }: EditOwnTagDialogProps) {
     const [open, setOpen] = useState(false);
     const { mutateAsync, isPending } = useUpdateOwnTag(tag.id);
+    const dirtyRef = useRef<(() => boolean) | null>(null);
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => dirtyRef.current?.() ?? false,
+        isPending,
+        onOpenChange: setOpen
+    });
 
     async function handleSubmit(values: TagUpdateInput) {
         await mutateAsync(values);
@@ -43,7 +51,7 @@ export function EditOwnTagDialog({ tag, trigger, onUpdated }: EditOwnTagDialogPr
     return (
         <Dialog
             open={open}
-            onOpenChange={setOpen}
+            onOpenChange={handleOpenChange}
         >
             <DialogTrigger asChild>{trigger}</DialogTrigger>
             <DialogContent
@@ -60,6 +68,7 @@ export function EditOwnTagDialog({ tag, trigger, onUpdated }: EditOwnTagDialogPr
                     mode="edit"
                     onSubmit={handleSubmit}
                     isSubmitting={isPending}
+                    dirtyRef={dirtyRef}
                     defaultValues={{
                         name: tag.name,
                         color: tag.color,
@@ -69,6 +78,7 @@ export function EditOwnTagDialog({ tag, trigger, onUpdated }: EditOwnTagDialogPr
                     }}
                 />
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

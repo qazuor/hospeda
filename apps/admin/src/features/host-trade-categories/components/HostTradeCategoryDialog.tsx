@@ -15,8 +15,8 @@ import {
     HostTradeCategoryUpdateInputSchema,
     LifecycleStatusEnum
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -28,7 +28,13 @@ import {
 import { Label } from '@/components/ui/label';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
-import { validateFormWithZod } from '@/lib/validation/validate-form';
+import {
+    catalogFieldPath,
+    checkPayload,
+    type OnAppFormSaveError,
+    SubmitNotice,
+    useAppForm
+} from '@/lib/forms';
 import { resolveI18nText } from '@/utils/i18n-text';
 import {
     buildCategoryPayload,
@@ -48,8 +54,10 @@ export interface HostTradeCategoryDialogProps {
     /** Every group, active or not; the dialog decides which to offer. */
     readonly groups: readonly HostTradeCategoryGroupAdmin[];
     readonly isPending: boolean;
-    /** Receives the validated request body. */
-    readonly onSubmit: (payload: Record<string, unknown>) => void;
+    /** Receives the validated request body; a rejection keeps the dialog open. */
+    readonly onSubmit: (payload: Record<string, unknown>) => Promise<void>;
+    /** The screen's own text for a refused save. */
+    readonly onSaveError?: OnAppFormSaveError;
     readonly onOpenChange: (open: boolean) => void;
 }
 
@@ -65,11 +73,11 @@ export function HostTradeCategoryDialog({
     groups,
     isPending,
     onSubmit,
+    onSaveError,
     onOpenChange
 }: HostTradeCategoryDialogProps) {
     const { t } = useTranslations();
     const tAny = t as (key: string, params?: Record<string, unknown>) => string;
-    const [errors, setErrors] = useState<Record<string, string>>({});
 
     const groupOptions = useMemo(
         () =>
@@ -80,40 +88,37 @@ export function HostTradeCategoryDialog({
         [groups, row?.groupId]
     );
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .object({
+                basics: z.custom<CatalogBasicValues>(),
+                extra: z.custom<CategoryExtraValues>()
+            })
+            .transform(({ basics, extra }) => buildCategoryPayload({ mode, values: basics, extra }))
+            .superRefine(
+                checkPayload({
+                    schema:
+                        mode === 'create'
+                            ? HostTradeCategoryCreateInputSchema
+                            : HostTradeCategoryUpdateInputSchema,
+                    t: tAny
+                })
+            ),
         defaultValues: {
             basics: toBasicValues({ row }) as CatalogBasicValues,
             extra: toCategoryExtraValues({ row }) as CategoryExtraValues
         },
-        onSubmit: ({ value }) => {
-            const payload = buildCategoryPayload({
-                mode,
-                values: value.basics,
-                extra: value.extra
-            });
-            const found = validateFormWithZod({
-                schema:
-                    mode === 'create'
-                        ? HostTradeCategoryCreateInputSchema
-                        : HostTradeCategoryUpdateInputSchema,
-                data: payload,
-                t: tAny
-            });
-            setErrors(found);
-            if (Object.keys(found).length === 0) onSubmit(payload);
-        }
+        fieldPath: catalogFieldPath,
+        onSave: onSubmit,
+        onSaveError
     });
+    const saving = isPending || isSubmitting;
 
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open: true,
         isDirty: () => form.state.isDirty,
-        onOpenChange: (next) => {
-            if (!next) {
-                form.reset();
-                setErrors({});
-            }
-            onOpenChange(next);
-        }
+        isPending: saving,
+        onOpenChange
     });
 
     return (
@@ -139,12 +144,8 @@ export function HostTradeCategoryDialog({
                 </DialogHeader>
 
                 <form
-                    noValidate
+                    {...formProps}
                     data-testid="category-form"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void form.handleSubmit();
-                    }}
                     className="space-y-4"
                 >
                     <form.Field name="basics">
@@ -155,7 +156,7 @@ export function HostTradeCategoryDialog({
                                 value={field.state.value}
                                 onChange={field.handleChange}
                                 errors={errors}
-                                disabled={isPending}
+                                disabled={saving}
                             />
                         )}
                     </form.Field>
@@ -170,10 +171,14 @@ export function HostTradeCategoryDialog({
                                     </Label>
                                     <select
                                         id="category-group"
+                                        name="groupId"
                                         data-testid="category-group"
                                         value={field.state.value.groupId}
-                                        disabled={isPending}
+                                        disabled={saving}
                                         aria-invalid={Boolean(errors.groupId)}
+                                        aria-describedby={
+                                            errors.groupId ? 'category-group-error' : undefined
+                                        }
                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                         onChange={(event) =>
                                             field.handleChange({
@@ -200,6 +205,7 @@ export function HostTradeCategoryDialog({
                                     </select>
                                     {errors.groupId ? (
                                         <p
+                                            id="category-group-error"
                                             className="text-destructive text-xs"
                                             role="alert"
                                         >
@@ -210,7 +216,8 @@ export function HostTradeCategoryDialog({
 
                                 <KeywordsEditor
                                     value={field.state.value.keywords}
-                                    disabled={isPending}
+                                    errors={errors}
+                                    disabled={saving}
                                     onChange={(keywords) =>
                                         field.handleChange({ ...field.state.value, keywords })
                                     }
@@ -219,18 +226,19 @@ export function HostTradeCategoryDialog({
                         )}
                     </form.Field>
 
+                    <SubmitNotice {...noticeProps} />
                     <DialogFooter>
                         <Button
                             type="button"
                             variant="outline"
-                            disabled={isPending}
+                            disabled={saving}
                             onClick={() => handleOpenChange(false)}
                         >
                             {t(catalogKey({ path: 'actions.cancel' }))}
                         </Button>
                         <Button
                             type="submit"
-                            disabled={isPending}
+                            disabled={saving}
                             data-testid="category-save"
                         >
                             {t(catalogKey({ path: 'actions.save' }))}

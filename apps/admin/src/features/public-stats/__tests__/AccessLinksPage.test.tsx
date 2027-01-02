@@ -177,7 +177,11 @@ describe('AccessLinksPage (HOS-3217 F2)', () => {
         await user.click(await screen.findByTestId('new-link'));
         await user.click(screen.getByRole('button', { name: copy.create }));
 
-        expect(await screen.findByText(copy.labelRequired)).toBeInTheDocument();
+        // The field shows it and the notice lists it.
+        expect(await screen.findByRole('alert')).toHaveTextContent(copy.labelRequired);
+        expect(screen.getByLabelText(copy.labelField)).toHaveAccessibleDescription(
+            copy.labelRequired
+        );
         expect(fetchApi.mock.calls.some(([c]) => c.method === 'POST')).toBe(false);
     });
 

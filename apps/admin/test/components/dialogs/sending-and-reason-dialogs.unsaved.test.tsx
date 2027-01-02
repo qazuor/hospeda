@@ -195,7 +195,7 @@ const CASES: readonly DialogCase[] = [
                     isPending={false}
                     mode="edit"
                     onOpenChange={setOpen}
-                    onSubmit={() => setOpen(false)}
+                    onSubmit={async () => setOpen(false)}
                     row={
                         {
                             slug: 'group',
