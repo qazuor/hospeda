@@ -86,6 +86,8 @@ export const VenueReservationOwnerViewSchema = z.object({
     ...ViewBase,
     contactName: z.string().nullable(),
     contactPhone: z.string().nullable(),
+    /** `contactPhone` grouped for reading. Build `tel:` links from `contactPhone`. */
+    contactPhoneDisplay: z.string().nullable(),
     note: z.string().nullable(),
     checkedInAt: z.coerce.date().nullable(),
     /** OTHER NO_SHOW reservations of this guest at THIS venue (not anonymized). */

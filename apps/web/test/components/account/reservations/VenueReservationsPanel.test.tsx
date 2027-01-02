@@ -111,6 +111,26 @@ describe('VenueReservationsPanel: the day view', () => {
         });
     });
 
+    it('shows the phone grouped for reading and dials the stored one', async () => {
+        // Arrange
+        mockDay([item({ contactPhone: '+541145678901', contactPhoneDisplay: '+54 11 4567-8901' })]);
+
+        // Act
+        renderPanel();
+
+        // Assert
+        const link = await screen.findByRole('link', { name: '+54 11 4567-8901' });
+        expect(link).toHaveAttribute('href', 'tel:+541145678901');
+    });
+
+    it('falls back to the stored phone when the API sends no grouped one', async () => {
+        mockDay([item({ contactPhone: '+541145678901' })]);
+
+        renderPanel();
+
+        expect(await screen.findByRole('link', { name: '+541145678901' })).toBeInTheDocument();
+    });
+
     it('counts the pending requests of every upcoming date and opens each one (P-001)', async () => {
         // Arrange: nothing pending on the selected day, three on two other dates
         mockDay([], 0, [

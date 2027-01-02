@@ -86,6 +86,8 @@ export const ExperienceReservationGuestSchema = ReservationCoreSchema.extend({
 export const ExperienceReservationOwnerSchema = ReservationCoreSchema.extend({
     contactName: z.string().nullable(),
     contactPhone: z.string().nullable(),
+    /** `contactPhone` grouped for reading. Build `tel:` links from `contactPhone`. */
+    contactPhoneDisplay: z.string().nullable(),
     note: z.string().nullable()
 });
 /** One traveller reservation. */
@@ -115,6 +117,7 @@ export type ExperienceReservationOwner = z.infer<typeof ExperienceReservationOwn
 /** What staff sees of a reservation: no phone, no note (HOS-1040 OQ-8). */
 export const AdminExperienceReservationSchema = ExperienceReservationOwnerSchema.omit({
     contactPhone: true,
+    contactPhoneDisplay: true,
     note: true
 });
 /** Filters of the staff reservation list. */

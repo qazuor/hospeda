@@ -15,6 +15,7 @@ import {
     type VenueReservationOwnerView,
     VenueReservationStatusEnum
 } from '@repo/schemas';
+import { formatArgentinePhone } from '@repo/utils/phone';
 
 /** `HH:MM:SS` (what a `time` column returns) to the `HH:MM` the API speaks. */
 export function toReservationClock({ value }: { readonly value: string }): string {
@@ -55,6 +56,9 @@ export function projectOwnerView({
         cancelledAt: row.cancelledAt,
         contactName: row.contactName,
         contactPhone: row.contactPhone,
+        contactPhoneDisplay: row.contactPhone
+            ? formatArgentinePhone({ phone: row.contactPhone })
+            : null,
         note: row.note,
         checkedInAt: row.checkedInAt,
         noShowCount: Math.max(0, noShowCount - (row.status === 'NO_SHOW' ? 1 : 0)),

@@ -188,6 +188,7 @@ describe('VenueReservationOwnerViewSchema (AC-17)', () => {
         const keys = Object.keys(VenueReservationOwnerViewSchema.shape);
         expect(keys).toContain('contactName');
         expect(keys).toContain('contactPhone');
+        expect(keys).toContain('contactPhoneDisplay');
         expect(keys).toContain('note');
         expect(keys).toContain('shortCode');
         expect(keys).toContain('noShowCount');
