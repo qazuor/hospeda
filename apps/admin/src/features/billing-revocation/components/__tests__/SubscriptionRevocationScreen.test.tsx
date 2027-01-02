@@ -263,6 +263,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
         // Act
         await user.type(screen.getByTestId('subscription-revocation-note'), '  pidió por correo  ');
         await user.click(screen.getByTestId('subscription-revocation-confirm'));
+        await user.click(screen.getByTestId('subscription-revocation-confirm-act'));
 
         // Assert
         await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
@@ -281,6 +282,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
         // Act
         await user.type(screen.getByTestId('subscription-revocation-note'), '   ');
         await user.click(screen.getByTestId('subscription-revocation-confirm'));
+        await user.click(screen.getByTestId('subscription-revocation-confirm-act'));
 
         // Assert
         await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
@@ -301,6 +303,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
 
         // Act
         await user.click(screen.getByTestId('subscription-revocation-confirm'));
+        await user.click(screen.getByTestId('subscription-revocation-confirm-act'));
 
         // Assert
         const notice = await screen.findByTestId('subscription-revocation-notice');
@@ -323,6 +326,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
 
         // Act
         await user.click(screen.getByTestId('subscription-revocation-confirm'));
+        await user.click(screen.getByTestId('subscription-revocation-confirm-act'));
 
         // Assert
         await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
@@ -339,6 +343,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
 
         // Act
         await user.click(screen.getByTestId('subscription-revocation-confirm'));
+        await user.click(screen.getByTestId('subscription-revocation-confirm-act'));
 
         // Assert
         await waitFor(() =>
@@ -358,6 +363,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
 
         // Act
         await user.click(screen.getByTestId('subscription-revocation-confirm'));
+        await user.click(screen.getByTestId('subscription-revocation-confirm-act'));
 
         // Assert
         const result = await screen.findByTestId('subscription-revocation-result');
@@ -380,6 +386,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
 
         // Act
         await user.click(screen.getByTestId('subscription-revocation-confirm'));
+        await user.click(screen.getByTestId('subscription-revocation-confirm-act'));
 
         // Assert
         expect(await screen.findByTestId('subscription-revocation-unavailable')).toHaveTextContent(
@@ -397,6 +404,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
 
         // Act
         await user.click(screen.getByTestId('subscription-revocation-confirm'));
+        await user.click(screen.getByTestId('subscription-revocation-confirm-act'));
 
         // Assert
         await waitFor(() =>

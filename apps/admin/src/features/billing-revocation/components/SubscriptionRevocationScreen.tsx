@@ -30,7 +30,7 @@ import {
 } from '@repo/schemas';
 import { useId, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
-import { Button } from '@/components/ui/button';
+import { ConfirmActButton } from '@/components/shared/ConfirmActButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -264,15 +264,17 @@ function RevocationBody({ subscriptionId }: SubscriptionRevocationScreenProps) {
                             {t('admin-billing.subscriptionRevocation.noteHelp')}
                         </p>
                     </div>
-                    <Button
-                        type="button"
-                        variant="destructive"
-                        disabled={mutation.isPending}
-                        onClick={handleConfirm}
-                        data-testid="subscription-revocation-confirm"
-                    >
-                        {t('admin-billing.subscriptionRevocation.confirm')}
-                    </Button>
+                    <ConfirmActButton
+                        label={t('admin-billing.subscriptionRevocation.confirm')}
+                        title={t('admin-billing.subscriptionRevocation.ask.title')}
+                        description={t('admin-billing.subscriptionRevocation.ask.description')}
+                        subject={preview.data.subscription}
+                        confirmLabel={t('admin-billing.subscriptionRevocation.ask.confirm')}
+                        cancelLabel={t('admin-billing.subscriptionRevocation.ask.back')}
+                        isPending={mutation.isPending}
+                        onConfirm={() => void handleConfirm()}
+                        testId="subscription-revocation-confirm"
+                    />
                 </div>
             ) : null}
             <RevocationOpenRefunds subscriptionId={subscriptionId} />

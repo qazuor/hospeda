@@ -91,6 +91,7 @@ describe('TEST:1728:4 AC:1728:4', () => {
         );
 
         fireEvent.click(await screen.findByTestId('subscription-revocation-confirm'));
+        fireEvent.click(screen.getByTestId('subscription-revocation-confirm-act'));
 
         await waitFor(() =>
             expect(

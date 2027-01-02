@@ -4,8 +4,8 @@
  * subscription it is (HOS-4573), the motive, the current state, the three things the act does (cancel the
  * authorization, end the service now, request the refund of what is left of
  * the charge), the predecessor line when the charge belongs to the previous
- * row (AC:B5:22) and the last day of the window. It says what will happen; it
- * never asks whether the person is sure (audit §3 rule 1).
+ * row (AC:B5:22) and the last day of the window. It says what will happen;
+ * the button asks once more before acting (owner decision, 2027-01-01).
  */
 
 import type { SubscriptionRevocationPreviewResponse } from '@repo/schemas';
