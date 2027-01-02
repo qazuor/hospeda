@@ -23,7 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useTranslations } from '@/hooks/use-translations';
-import { formatCronDateTime } from '@/lib/cron-presentation';
+import { cronJobDescription, formatCronDateTime } from '@/lib/cron-presentation';
 import { describeError } from '@/lib/errors';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAcceptedCronRunQuery, useTriggerCronJobMutation } from '../hooks';
@@ -282,7 +282,9 @@ export function CronJobCard({ job }: CronJobCardProps) {
                     </div>
                 </div>
                 {/* Description */}
-                <p className="text-muted-foreground text-sm">{job.description}</p>
+                <p className="text-muted-foreground text-sm">
+                    {cronJobDescription({ name: job.name })}
+                </p>
                 <Link
                     className="w-fit text-sm underline"
                     to={ADMIN_ROUTES.cronRuns.list}

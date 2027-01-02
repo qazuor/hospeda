@@ -292,7 +292,7 @@ export function PartnerForm({
     return (
         <form
             {...formProps}
-            aria-label="Formulario de partner"
+            aria-label="Formulario de aliado"
         >
             <UnsavedChangesGuard
                 isDirty={() => hasFormChanges({ form })}
@@ -447,7 +447,7 @@ export function PartnerForm({
                         <form.Field name="logoUrl">
                             {(field) => (
                                 <FieldWrapper
-                                    label="Logo URL"
+                                    label="URL del logo"
                                     htmlFor={field.name}
                                     error={errorOf(field.name, field.state.meta)}
                                 >
@@ -524,7 +524,7 @@ export function PartnerForm({
                                     value={(field.state.value as string) ?? ''}
                                     onBlur={field.handleBlur}
                                     onChange={(e) => field.handleChange(e.target.value || null)}
-                                    placeholder="Descripción del partner (opcional, máx. 5000 caracteres)"
+                                    placeholder="Descripción del aliado (opcional, máx. 5000 caracteres)"
                                     rows={4}
                                     className={INPUT_CLASS}
                                     disabled={busy}

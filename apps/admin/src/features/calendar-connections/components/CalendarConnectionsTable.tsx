@@ -10,7 +10,12 @@ import { ReadTable } from '@/components/screen-shell/ReadTable';
 import { Button } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
-import { calendarProviderKeys, calendarRetryErrorKeys, calendarStatusKeys } from '../error-labels';
+import {
+    calendarProviderKeys,
+    calendarReason,
+    calendarRetryErrorKeys,
+    calendarStatusKeys
+} from '../error-labels';
 import { type CalendarRow, useRetryCalendarConnection } from '../hooks';
 
 const retryProviders: Record<OccupancySourceEnum, CalendarProviderToken | null> = {
@@ -84,6 +89,9 @@ export function CalendarConnectionsTable({
                 const outcome = outcomes.get(row.id);
                 const terminal = outcome?.status === 'error' && outcome.kind === 'terminal';
                 const provider = retryProviders[row.provider];
+                const reason = row.lastErrorMessage
+                    ? calendarReason({ message: row.lastErrorMessage })
+                    : null;
                 return (
                     <tr key={row.id}>
                         <td>
@@ -106,7 +114,9 @@ export function CalendarConnectionsTable({
                                 : dateTime.format(new Date(row.lastSyncAt))}
                         </td>
                         <td>
-                            {row.lastErrorMessage ?? t('admin-pages.calendarConnections.noData')}
+                            {reason
+                                ? t(reason.key, { status: reason.status })
+                                : t('admin-pages.calendarConnections.noData')}
                         </td>
                         <td>
                             {outcome && (

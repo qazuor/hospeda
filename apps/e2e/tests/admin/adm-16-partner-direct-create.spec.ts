@@ -58,7 +58,7 @@ test.describe('AC:V7:11 admin direct partner creation sends the claim notice wit
                 candidate.request().method() === 'POST' &&
                 candidate.ok()
         );
-        await page.getByRole('button', { name: 'Crear partner' }).click();
+        await page.getByRole('button', { name: 'Crear aliado' }).click();
         expect((await response).status()).toBeGreaterThanOrEqual(200);
 
         const partner = await execSQL<{ id: string; owner_user_id: string | null }>(

@@ -8,6 +8,7 @@
  * @module lib/cron-presentation
  */
 
+import { trans } from '@repo/i18n';
 import type { CronCategory } from '@repo/schemas';
 
 /** Spanish labels for each cron category. */
@@ -51,4 +52,12 @@ export const formatCronDateTime = (value: string | Date | null | undefined): str
         minute: '2-digit',
         hour12: false
     });
+};
+
+/** Spanish description of a job by its name; the API's own text is written for developers. */
+export const cronJobDescription = ({ name }: { readonly name: string }): string => {
+    const key = `admin-billing.cron.jobDescriptions.${name}`;
+    return Object.hasOwn(trans.es, key)
+        ? trans.es[key as keyof typeof trans.es]
+        : trans.es['admin-billing.cron.jobDescriptionUnknown'];
 };

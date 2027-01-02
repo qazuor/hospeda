@@ -85,7 +85,6 @@ function AuditChangesPage() {
             </p>
             <div className="flex flex-wrap items-end gap-3">
                 <div className="grid gap-1">
-                    <span>{t('admin-pages.auditChanges.columns.who')}</span>
                     <UserSelectField
                         config={{
                             id: 'actorId',

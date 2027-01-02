@@ -157,7 +157,7 @@ const partners: readonly Screen[] = [
         old: ['partners', example, 'edit'],
         route: '/aliados/$id_/edit',
         itemId: 'partners',
-        title: 'Editar partner',
+        title: 'Editar aliado',
         permission: P.PARTNER_MANAGE,
         denied: dashboard
     },

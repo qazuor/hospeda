@@ -141,9 +141,9 @@
             "description": "Gestiona actividades turísticas, excursiones y alquileres de equipos"
         },
         "partner": {
-            "singular": "Partner",
-            "plural": "Partners",
-            "description": "Gestiona partners y patrocinadores institucionales"
+            "singular": "Aliado",
+            "plural": "Aliados",
+            "description": "Gestiona aliados y patrocinadores institucionales"
         }
     },
     "experience": {
@@ -1042,8 +1042,8 @@
     },
     "allianceLeads": {
         "page": {
-            "empty": "No hay leads para mostrar.",
-            "loadError": "Error al cargar los leads. Intentá de nuevo."
+            "empty": "No hay contactos para mostrar.",
+            "loadError": "Error al cargar los contactos. Intentá de nuevo."
         },
         "filter": {
             "kindLabel": "Tipo:",
@@ -1052,8 +1052,8 @@
             "allStatuses": "Todos los estados"
         },
         "kind": {
-            "partner": "Partner",
-            "sponsor": "Sponsor",
+            "partner": "Aliado",
+            "sponsor": "Patrocinador",
             "editor": "Editor",
             "service_provider": "Prestador de servicios"
         },
@@ -1077,7 +1077,7 @@
             "creatingProvider": "Creando..."
         },
         "handle": {
-            "title": "Resolver lead",
+            "title": "Resolver contacto",
             "phoneLabel": "Teléfono",
             "detailsLabel": "Detalle del aplicante",
             "decisionLabel": "Decisión",
@@ -1087,8 +1087,8 @@
             "notePlaceholder": "Comentario interno para el equipo...",
             "submit": "Confirmar",
             "submitting": "Guardando...",
-            "successApproved": "Lead aprobado exitosamente.",
-            "successRejected": "Lead rechazado.",
+            "successApproved": "Contacto aprobado exitosamente.",
+            "successRejected": "Contacto rechazado.",
             "categoriesLabel": "Categorías elegidas",
             "categoryState": {
                 "inactive": "Inactiva",
@@ -1097,13 +1097,13 @@
             },
             "categoriesNote": "Si ninguna categoría está activa, el proveedor no se crea.",
             "catalogUnavailable": "No se pudo cargar el catálogo",
-            "warningNoActiveCategory": "Lead aprobado, pero el proveedor no se creó: ninguna de sus categorías está activa. Reactivá una categoría y tocá «Crear proveedor».",
-            "warningLegacy": "Lead aprobado, pero el proveedor no se creó: al lead le faltan datos para crearlo automáticamente."
+            "warningNoActiveCategory": "Contacto aprobado, pero el proveedor no se creó: ninguna de sus categorías está activa. Reactivá una categoría y tocá «Crear proveedor».",
+            "warningLegacy": "Contacto aprobado, pero el proveedor no se creó: al contacto le faltan datos para crearlo automáticamente."
         },
         "pagination": {
             "prev": "Anterior",
             "next": "Siguiente",
-            "info": "Página {{page}} de {{totalPages}} · {{total}} leads"
+            "info": "Página {{page}} de {{totalPages}} · {{total}} contactos"
         },
         "badge": {
             "providerNotCreated": "Proveedor no creado"
@@ -1113,7 +1113,7 @@
             "alreadyExists": "El proveedor ya existe",
             "error": "No se pudo crear el proveedor. Intentá de nuevo.",
             "stillNoCategory": "El proveedor sigue sin crearse: ninguna de las categorías elegidas está activa. Reactivá una y volvé a intentar.",
-            "missingData": "No se puede crear el proveedor automáticamente: al lead le faltan datos."
+            "missingData": "No se puede crear el proveedor automáticamente: al contacto le faltan datos."
         }
     },
     "hostTrade": {

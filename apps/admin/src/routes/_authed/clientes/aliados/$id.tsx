@@ -1,3 +1,4 @@
+import type { TranslationKey } from '@repo/i18n';
 import { PartnerContentReviewStateEnum, PermissionEnum } from '@repo/schemas';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
@@ -8,6 +9,7 @@ import { PartnerMentionsSection } from '@/features/partners/components/PartnerMe
 import { PartnerPresenceModerationCard } from '@/features/partners/components/PartnerPresenceModerationCard';
 import { usePartnerQuery } from '@/features/partners/hooks/usePartnerQuery';
 import { partnerTypeName } from '@/hooks/use-partner-types';
+import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { formatShortDate } from '@/lib/format-helpers';
 
@@ -23,16 +25,17 @@ const NEVER_SUBMITTED_LABEL = 'Sin contenido enviado';
 export const Route = createFileRoute('/_authed/clientes/aliados/$id')({
     component: PartnerViewPage,
     loader: async ({ params }) => ({ partnerId: params.id }),
-    errorComponent: createErrorComponent('Partner'),
+    errorComponent: createErrorComponent('Aliado'),
     pendingComponent: createPendingComponent()
 });
 
 function PartnerViewPage() {
     const { id } = Route.useParams();
     const query = usePartnerQuery(id);
+    const { t } = useTranslations();
 
     if (query.isLoading) {
-        return <div className="p-6">Cargando partner...</div>;
+        return <div className="p-6">Cargando aliado...</div>;
     }
 
     if (!query.data) {
@@ -71,7 +74,11 @@ function PartnerViewPage() {
                         {partner.partnerType ? partnerTypeName(partner.partnerType) : '—'}
                     </div>
                     <div>
-                        <span className="font-medium">Lifecycle:</span> {partner.lifecycleState}
+                        <span className="font-medium">Estado:</span>{' '}
+                        {partner.lifecycleState &&
+                            t(
+                                `admin-entities.states.lifecycle.${partner.lifecycleState.toLowerCase()}` as TranslationKey
+                            )}
                     </div>
                     <div>
                         <span className="font-medium">Revisión de contenido:</span>{' '}
@@ -86,7 +93,7 @@ function PartnerViewPage() {
                             : 'Sin aprobar'}
                     </div>
                     <div className="md:col-span-2">
-                        <span className="font-medium">Website:</span>{' '}
+                        <span className="font-medium">Sitio web:</span>{' '}
                         {partner.websiteUrl ?? 'Sin sitio web'}
                     </div>
                     <div className="md:col-span-2">
