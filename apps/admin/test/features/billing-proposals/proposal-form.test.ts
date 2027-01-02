@@ -212,7 +212,7 @@ describe('proposal form (HOS-3301)', () => {
             ...selected(),
             recipientName: 'Ada',
             recipientEmail: 'ada@example.com',
-            amount: '12.34',
+            amount: '12',
             linkedUserId: TOURIST_PLAN_ID
         };
         const create = toDraftInput({ form });
@@ -401,11 +401,11 @@ describe('proposal form (HOS-3301)', () => {
             ...form,
             recipientName: 'Ada Lovelace',
             recipientEmail: 'ada@example.com',
-            amount: '1234,56'
+            amount: '1234'
         };
 
         const body = toDraftInput({ form });
-        expect(body.amountMinor).toBe(123456);
+        expect(body.amountMinor).toBe(123400);
         expect(body.lines[0]?.entitlements).toEqual([{ key: 'partner_leads', quota: 11 }]);
         expect(CommercialProposalCreateInputSchema.safeParse(body).success).toBe(true);
     });

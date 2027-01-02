@@ -97,13 +97,15 @@ function world({
     version = {},
     others = [],
     now = NOW,
-    offered = catalog()
+    offered = catalog(),
+    quoted = []
 }: {
     readonly proposal?: Partial<typeof acceptedProposal> | null;
     readonly version?: Partial<typeof acceptedVersion>;
     readonly others?: readonly Record<string, unknown>[];
     readonly now?: Date;
     readonly offered?: ReturnType<typeof catalog>;
+    readonly quoted?: readonly Record<string, unknown>[];
 } = {}) {
     // Any other call fails: the conversion only reads.
     const proposalModel = {
@@ -112,10 +114,11 @@ function world({
     const versionModel = {
         listByProposal: vi.fn(async () => [...others, { ...acceptedVersion, ...version }])
     };
+    const readPlanVersions = vi.fn(async () => quoted);
     const service = new CommercialProposalService(
         {},
         {
-            catalogReader: { readCatalog: vi.fn(async () => offered) } as never,
+            catalogReader: { readCatalog: vi.fn(async () => offered), readPlanVersions } as never,
             labelResolver: {} as never,
             settingsReader: {} as never,
             clock: () => now,
@@ -135,7 +138,7 @@ function world({
             return { error: error as { code?: string; reason?: string } };
         }
     };
-    return { service, read, proposalModel, versionModel };
+    return { service, read, proposalModel, versionModel, readPlanVersions };
 }
 
 const draft = { ...acceptedVersion, id: OTHER, versionNumber: 2, status: 'DRAFT', issuedAt: null };
@@ -235,6 +238,7 @@ describe('getConversion data (AC-6.1, AC-6.6)', () => {
             paymentMethod: 'MANUAL',
             acceptedAt: ACCEPTED_AT,
             issuedAt: ISSUED_AT,
+            quotedPlans: [],
             priceAgeDays: 6,
             problems: []
         });
@@ -354,5 +358,39 @@ describe('getConversion problems (AC-6.3)', () => {
         expect(data?.problems).toEqual(
             problem ? [{ code: 'AMOUNT_OUT_OF_BOUNDS', path: 'amountMinor' }] : []
         );
+    });
+});
+
+describe('the quoted plan version (HOS-3330)', () => {
+    it.each([
+        true,
+        false
+    ])('should hand out what the quoted version holds, Tourist VIP %s', async (inheritsTouristVip) => {
+        const line = storedLine();
+        const { read, readPlanVersions } = world({
+            quoted: [
+                {
+                    planVersionId: line.planVersionId,
+                    inheritsTouristVip,
+                    entitlements: [{ key: 'publish_accommodations', quota: null }],
+                    baseEntitlements: [{ key: 'recover_own_listing', quota: null }],
+                    baseLimits: []
+                }
+            ]
+        });
+
+        const { data } = await read();
+
+        expect(readPlanVersions).toHaveBeenCalledExactlyOnceWith({
+            planVersionIds: [line.planVersionId]
+        });
+        expect(data?.quotedPlans).toEqual([
+            {
+                planVersionId: line.planVersionId,
+                inheritsTouristVip,
+                entitlements: [{ key: 'recover_own_listing', quota: null }],
+                limits: []
+            }
+        ]);
     });
 });

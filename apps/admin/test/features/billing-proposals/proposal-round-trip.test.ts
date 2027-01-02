@@ -50,9 +50,9 @@ const line = {
 };
 
 describe('saved proposal round trip', () => {
-    // 1, 5 and 100005 carry single-digit cents, which need zero padding.
+    // Whole pesos only: a total with cents is refused, never resubmitted (proposal-amount).
     it.each([
-        1, 5, 100, 100_005, 999_999_999
+        100, 500, 100_000, 100_000_500, 999_999_900
     ])('resubmits the same numbers untouched for an amount of %i minor units', (amountMinor) => {
         // Arrange
         const version = {

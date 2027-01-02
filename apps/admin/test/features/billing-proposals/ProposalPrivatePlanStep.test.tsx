@@ -11,7 +11,9 @@ import {
     equalPlan,
     line,
     PRIVATE_VERSION,
-    refusal
+    quotedPlan,
+    refusal,
+    writtenPlan
 } from './conversion-fixtures';
 
 vi.unmock('@/hooks/use-translations');
@@ -70,18 +72,72 @@ describe('ProposalPrivatePlanStep', () => {
         });
     });
 
-    it('should offer the equal plan that exists instead of a copy', async () => {
+    it('should offer both using the equal plan and creating one, choosing neither', async () => {
         state.plans = [equalPlan];
         show();
         fireEvent.click(await screen.findByRole('button', { name: 'Usar Plan igual' }));
-        expect(onSelect).toHaveBeenCalledWith(PRIVATE_VERSION);
-        expect(screen.queryByRole('button', { name: 'Crear y usar este plan' })).toBeNull();
+        expect(onSelect).toHaveBeenCalledExactlyOnceWith(PRIVATE_VERSION);
+        expect(screen.getByText(/el cliente va a ver ese nombre/i)).toBeVisible();
+        expect(await createButton()).toBeEnabled();
         expect(posts()).toHaveLength(0);
+    });
+
+    it('should create an own plan beside an equal one of another name', async () => {
+        const OTHER = '77777777-7777-4777-8777-777777777777';
+        state.plans = [equalPlan];
+        state.create = () =>
+            new Response(
+                JSON.stringify({ success: true, data: { planId: OTHER, planVersionId: OTHER } })
+            );
+        show();
+        await screen.findByRole('button', { name: 'Usar Plan igual' });
+        expect(onSelect).not.toHaveBeenCalled();
+        fireEvent.click(await createButton());
+        await waitFor(() => expect(onSelect).toHaveBeenCalledExactlyOnceWith(OTHER));
+        expect(posts()).toHaveLength(1);
+    });
+
+    it.each([
+        ['takes Tourist VIP away', true, false],
+        ['adds Tourist VIP', false, true]
+    ])('should keep what was quoted when a newer version %s', async (_, quotedVip, currentVip) => {
+        const current = state.options.basePlans[0] as (typeof state.options.basePlans)[number];
+        current.inheritsTouristVip = currentVip;
+        current.entitlements = [{ key: 'activate_trial', planQuota: null }];
+        const asQuoted = {
+            ...equalPlan,
+            currentVersion: { ...equalPlan.currentVersion, inheritsTouristVip: quotedVip }
+        };
+        state.plans = [asQuoted];
+        show({
+            conversion: {
+                ...conversion,
+                quotedPlans: [{ ...quotedPlan, inheritsTouristVip: quotedVip }]
+            } as never
+        });
+        // "Equal" is read against the quoted content too.
+        await screen.findByRole('button', { name: 'Usar Plan igual' });
+        fireEvent.click(await createButton());
+        await waitFor(() => expect(posts()).toHaveLength(1));
+        expect(JSON.parse(posts()[0]?.[0].init.body)).toMatchObject({
+            inheritsTouristVip: quotedVip,
+            entitlements: [
+                { key: 'recover_own_listing', planQuota: null },
+                { key: 'featured_listing', planQuota: null }
+            ]
+        });
+    });
+
+    it('should not create from a public plan that left the list', async () => {
+        state.options.basePlans = [];
+        show();
+        expect(await screen.findByText(/ya no está disponible/)).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Crear y usar este plan' })).toBeNull();
     });
 
     it('should pick the plan a lost answer did create, without writing again', async () => {
         state.create = () => {
-            state.plans = [equalPlan];
+            state.plans = [writtenPlan];
             throw new TypeError('Response lost');
         };
         show();
@@ -97,7 +153,7 @@ describe('ProposalPrivatePlanStep', () => {
         await screen.findByText(/el plan no aparece/);
         expect(screen.getByLabelText('Nombre del plan')).toBeDisabled();
         // The write lands late: the next press finds it and writes nothing.
-        state.plans = [equalPlan];
+        state.plans = [writtenPlan];
         fireEvent.click(await createButton());
         await waitFor(() => expect(onSelect).toHaveBeenCalledWith(PRIVATE_VERSION));
         expect(posts()).toHaveLength(1);

@@ -205,6 +205,7 @@
             "addLine": "Agregar {{vertical}}",
             "removeLine": "Quitar vertical",
             "customerChanged": "Cambiaste el cliente. Quitamos las verticales, los beneficios y las condiciones del cliente anterior; revisá la nueva oferta.",
+            "proposalDetached": "El acuerdo ya no queda vinculado a la propuesta, porque es para otra persona. Para usar otra cuenta con la propuesta, vinculala desde la propuesta.",
             "itemsHint": "El cliente ve estos beneficios y el equipo los cumple. El sistema no hace seguimiento.",
             "item": "Beneficio {{number}}",
             "addItem": "Agregar beneficio",

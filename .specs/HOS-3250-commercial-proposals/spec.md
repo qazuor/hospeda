@@ -345,6 +345,7 @@ One page with sections and a sticky action bar, not a multi-step wizard:
    that the customer never sees the plan's name.
 3. **Additional items**: up to 20 lines, reorderable.
 4. **Price**: total, cycle and payment method. Nothing here compares or suggests a price.
+   The builder takes whole pesos only, up to the largest amount an agreement can store (HOS-2211).
    With `CARD`, an amount outside the provider's bounds shows a non-blocking warning.
 5. **Validity and conditions**: days, plus the conditions text for this version, read-only, with
    "Use current conditions" when the setting changed.

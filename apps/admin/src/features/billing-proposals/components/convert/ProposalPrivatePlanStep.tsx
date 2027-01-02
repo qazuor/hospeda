@@ -20,6 +20,7 @@ import {
     clipPlanName,
     findEqualPrivatePlan,
     findLineBasePlan,
+    privatePlanSlug,
     toPrivatePlanRequest
 } from '../../lib/proposal-to-agreement';
 
@@ -44,7 +45,10 @@ export function ProposalPrivatePlanStep({
     onSelect
 }: {
     readonly line: CommercialProposalLine;
-    readonly conversion: Pick<CommercialProposalConversion, 'number' | 'lines' | 'problems'>;
+    readonly conversion: Pick<
+        CommercialProposalConversion,
+        'number' | 'lines' | 'problems' | 'quotedPlans'
+    >;
     /** The trade name as typed in the wizard so far. */
     readonly tradeName: string;
     /** The line's chosen plan version, or empty. */
@@ -73,18 +77,23 @@ export function ProposalPrivatePlanStep({
             vertical
         })
     });
+    // The public plan must still be on the list; what the new plan holds is what was quoted.
     const base = options.data ? findLineBasePlan({ line, options: options.data }) : null;
-    const equalIn = (rows: NonNullable<typeof plans.data>['plans']) =>
-        base && options.data
-            ? findEqualPrivatePlan({ line, base, options: options.data, plans: rows })
+    const quoted = conversion.quotedPlans.find((row) => row.planVersionId === line.planVersionId);
+    const equalIn = (rows: NonNullable<typeof plans.data>['plans'], slug?: string) =>
+        base && quoted && options.data
+            ? findEqualPrivatePlan({ line, quoted, options: options.data, plans: rows, slug })
             : null;
     const equal = equalIn(plans.data?.plans ?? []);
 
-    /** Reads the plans now; picks an equal one if it is there. `null` when the read failed. */
-    const reread = async (): Promise<'found' | 'absent' | null> => {
+    /**
+     * Reads the plans now and picks the one this name would create, if it is there: another
+     * equal plan is only used when staff says so. `null` when the read failed.
+     */
+    const reread = async (name: string): Promise<'found' | 'absent' | null> => {
         const result = await plans.refetch();
         if (result.isError || !result.data) return null;
-        const found = equalIn(result.data.plans);
+        const found = equalIn(result.data.plans, privatePlanSlug({ name }));
         if (!found) return 'absent';
         setState('idle');
         setError(null);
@@ -107,19 +116,19 @@ export function ProposalPrivatePlanStep({
         defaultValues: { name: null as string | null },
         onSubmit: ({ value, formApi }) =>
             exclusively(async () => {
-                if (!base) return;
+                if (!base || !quoted) return;
                 const name = value.name ?? suggested;
                 // Pinned: a later change of the trade name must not give a repeat another slug.
                 formApi.setFieldValue('name', name);
                 const parsed = CreatePrivatePlanRequestSchema.safeParse(
-                    toPrivatePlanRequest({ line, base, name })
+                    toPrivatePlanRequest({ line, quoted, name })
                 );
                 if (!parsed.success) {
                     setError('invalidName');
                     return;
                 }
                 setError(null);
-                const before = await reread();
+                const before = await reread(name);
                 if (before === null) setError({ cause: plans.error });
                 if (before !== 'absent') return;
                 try {
@@ -133,7 +142,7 @@ export function ProposalPrivatePlanStep({
                         return;
                     }
                     // The write may have landed, or a lost one may be what took the name.
-                    const after = await reread();
+                    const after = await reread(name);
                     if (after === 'found') return;
                     if (isSlugTaken(cause)) {
                         setState('idle');
@@ -194,24 +203,28 @@ export function ProposalPrivatePlanStep({
                         {t('admin-commercial-proposals.convert.retry')}
                     </Button>
                 </div>
-            ) : base ? (
-                equal ? (
-                    <div className="space-y-2">
-                        <p>
-                            {t('admin-commercial-proposals.convert.plan.existing', {
-                                name: equal.name
-                            })}
-                        </p>
-                        <Button
-                            type="button"
-                            onClick={() => onSelect(equal.currentVersion.planVersionId)}
-                        >
-                            {t('admin-commercial-proposals.convert.plan.useExisting', {
-                                name: equal.name
-                            })}
-                        </Button>
-                    </div>
-                ) : (
+            ) : base && quoted ? (
+                <div className="space-y-3">
+                    {equal && (
+                        <div className="space-y-2">
+                            <p>
+                                {t('admin-commercial-proposals.convert.plan.existing', {
+                                    name: equal.name
+                                })}
+                            </p>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() => onSelect(equal.currentVersion.planVersionId)}
+                            >
+                                {t('admin-commercial-proposals.convert.plan.useExisting', {
+                                    name: equal.name
+                                })}
+                            </Button>
+                            <p>{t('admin-commercial-proposals.convert.plan.orCreate')}</p>
+                        </div>
+                    )}
                     <form
                         className="space-y-2"
                         onSubmit={(event) => {
@@ -262,7 +275,10 @@ export function ProposalPrivatePlanStep({
                                 disabled={busy}
                                 onClick={() =>
                                     void exclusively(async () => {
-                                        if ((await reread()) === 'absent') setState('notCreated');
+                                        const name = form.state.values.name ?? suggested;
+                                        if ((await reread(name)) === 'absent') {
+                                            setState('notCreated');
+                                        }
                                     })
                                 }
                             >
@@ -281,7 +297,7 @@ export function ProposalPrivatePlanStep({
                             </Button>
                         )}
                     </form>
-                )
+                </div>
             ) : (
                 <p role="alert">{t('admin-commercial-proposals.convert.plan.baseMissing')}</p>
             )}

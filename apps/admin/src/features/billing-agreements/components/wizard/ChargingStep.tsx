@@ -41,7 +41,19 @@ export function ChargingStep({
     readonly onNext: (request: AgreementCreateRequest) => void;
 }) {
     const { t } = useTranslations();
-    const [amountBlurred, setAmountBlurred] = useState(false);
+    // A prefilled amount staff cannot send says why on arrival, not after leaving the field.
+    const [amountBlurred, setAmountBlurred] = useState(() => {
+        if (draft.amountMinor === null) return false;
+        const prefilled = validateAgreementCharge({
+            paymentMethod: draft.paymentMethod,
+            amount: String(draft.amountMinor / 100),
+            cycle: draft.cycle,
+            grace: '',
+            defaults,
+            previousNotEnded
+        });
+        return prefilled.amountInvalid || prefilled.rangeInvalid;
+    });
     const form = useForm({
         defaultValues: {
             paymentMethod: draft.paymentMethod,

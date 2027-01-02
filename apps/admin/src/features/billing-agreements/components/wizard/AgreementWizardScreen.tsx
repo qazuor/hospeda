@@ -19,6 +19,7 @@ import { useAgreementCustomerLookup } from '../../hooks/useAgreementCustomerLook
 import { useAgreementOffer } from '../../hooks/useAgreementOffer';
 import type { AgreementOfferReplacement } from '../../hooks/useAgreementOfferReplacement';
 import { agreementEligibilityQuery } from '../../hooks/useAgreements';
+import { customerIdentity, useProposalLink } from '../../hooks/useProposalLink';
 import { agreementErrorMessage } from '../../lib/agreement-error-message';
 import { replacementEligibility } from '../../lib/agreement-offer-state';
 import {
@@ -39,8 +40,6 @@ import { ReviewStep } from './ReviewStep';
 
 const STEPS = ['customerStep', 'linesStep', 'itemsStep', 'chargingStep', 'reviewStep'] as const;
 /** The same account or the same email: correcting a name is not another customer. */
-const customerIdentity = (customer: AgreementWizardDraft['customer']) =>
-    customer?.kind === 'EXISTING' ? customer.userId : customer?.email || null;
 const conflictSchema = z.object({
     error: z.object({
         reason: z.literal('AGREEMENT_CUSTOMER_EXISTS'),
@@ -139,6 +138,7 @@ function Wizard({
     const [notFound, setNotFound] = useState(false);
     const [found, setFound] = useState<string | null>(null);
     const [customerName, setCustomerName] = useState(initialCustomerName);
+    const proposal = useProposalLink({ customer: draft.customer });
     const [switchingCustomer, setSwitchingCustomer] = useState(false);
     const completed = useRef(false);
     const locked = useRef(false);
@@ -263,6 +263,9 @@ function Wizard({
             {customerChanged && (
                 <p role="status">{t('admin-billing.agreements.wizard.customerChanged')}</p>
             )}
+            {proposal.detached && (
+                <p role="alert">{t('admin-billing.agreements.wizard.proposalDetached')}</p>
+            )}
             {Boolean(error) && <p role="alert">{agreementErrorMessage({ error, t })}</p>}
             {replacement && (
                 <ReplaceOutcomeNotice
@@ -301,6 +304,10 @@ function Wizard({
                             })
                         }
                         onChange={(patch, current, name) => {
+                            const link =
+                                patch.customer === undefined
+                                    ? {}
+                                    : proposal.follow({ draft, next: patch.customer });
                             if (
                                 patch.customer !== undefined &&
                                 customerIdentity(draft.customer) !== null &&
@@ -314,9 +321,10 @@ function Wizard({
                                     ...createAgreementWizardDraft(),
                                     tradeName: draft.tradeName,
                                     internalNotes: draft.internalNotes,
-                                    ...patch
+                                    ...patch,
+                                    ...link
                                 });
-                            } else change(patch);
+                            } else change({ ...patch, ...link });
                             if (current !== undefined) setEligibility(current);
                             if (name !== undefined) setCustomerName(name);
                         }}
@@ -333,8 +341,9 @@ function Wizard({
                     lines={draft.lines}
                     replacing={Boolean(replacement)}
                     renderLineExtra={
-                        renderLineExtra &&
-                        ((input) => renderLineExtra({ ...input, tradeName: draft.tradeName }))
+                        draft.proposalId && renderLineExtra
+                            ? (input) => renderLineExtra({ ...input, tradeName: draft.tradeName })
+                            : undefined
                     }
                     eligibility={
                         replacement ? replacementEligibility({ eligibility }) : eligibility
@@ -408,6 +417,7 @@ function Wizard({
                                         customer: { kind: 'EXISTING', userId: conflict }
                                     });
                                     setEligibility(current);
+                                    proposal.adopt({ userId: conflict });
                                     setCustomerRevision((value) => value + 1);
                                     if (!draft.proposalId) {
                                         setCustomerChanged(true);

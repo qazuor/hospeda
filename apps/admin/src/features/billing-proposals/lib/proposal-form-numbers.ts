@@ -1,3 +1,4 @@
+import { parseAgreementAmount } from '@/features/billing-agreements/lib/agreement-amount';
 import type { ProposalForm } from './proposal-form';
 
 /** A field owns either its confirmed number or its invalid/unfinished text, never both. */
@@ -76,8 +77,7 @@ export function getProposalNumericBlockers({
                 paths.push(`lines.${lineIndex}.complements.${index}.quantity`);
         });
     });
-    const amount = parseAmountMinor({ amount: form.amount });
-    if (amount === null || amount <= 0) paths.push('amount');
+    if (parseAgreementAmount({ text: form.amount }) === null) paths.push('amount');
     return paths;
 }
 
@@ -103,14 +103,4 @@ export class ProposalFormValidationError extends Error {
         this.paths = paths;
         this.errorPath = paths[0];
     }
-}
-
-/** The amount already has a single text source; parse ungrouped pesos into safe centavos. */
-export function parseAmountMinor({ amount }: { readonly amount: string }): number | null {
-    const match = amount.trim().match(/^(\d+)(?:[.,](\d{1,2}))?$/);
-    if (!match?.[1]) return null;
-    const pesos = Number.parseInt(match[1], 10);
-    const cents = Number.parseInt((match[2] ?? '').padEnd(2, '0'), 10) || 0;
-    const value = pesos * 100 + cents;
-    return Number.isSafeInteger(value) ? value : null;
 }

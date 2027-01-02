@@ -5,6 +5,7 @@ import {
     type CommercialProposalPaymentMethod,
     VerticalEnum
 } from '@repo/schemas';
+import { parseAgreementAmount } from '@/features/billing-agreements/lib/agreement-amount';
 import {
     createUnselectedLine,
     findPlanOption,
@@ -13,11 +14,7 @@ import {
     lineWithPlan,
     type ProposalFormLine
 } from './proposal-form-line';
-import {
-    getProposalNumericBlockers,
-    type ProposalNumber,
-    parseAmountMinor
-} from './proposal-form-numbers';
+import { getProposalNumericBlockers, type ProposalNumber } from './proposal-form-numbers';
 
 /** Complete controlled state of the commercial proposal builder. */
 export interface ProposalForm {
@@ -468,7 +465,7 @@ export function getProposalFormWarnings({
             findPlanOption({ options, vertical: line.vertical, planVersionId: line.planVersionId })
                 ?.inheritsTouristVip
     );
-    const amountMinor = parseAmountMinor({ amount: form.amount });
+    const amountMinor = parseAgreementAmount({ text: form.amount });
     const outsideCardBounds =
         form.paymentMethod === 'CARD' &&
         amountMinor !== null &&
@@ -479,8 +476,6 @@ export function getProposalFormWarnings({
         ...(outsideCardBounds ? ['CARD_AMOUNT_OUT_OF_BOUNDS' as const] : [])
     ];
 }
-
-export { parseAmountMinor } from './proposal-form-numbers';
 
 /** Whether one line differs from its selected base plan. */
 export { isProposalLineAdjusted };

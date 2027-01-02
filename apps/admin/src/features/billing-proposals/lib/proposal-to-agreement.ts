@@ -3,17 +3,17 @@
  * reads or writes.
  */
 
-import {
-    type CommercialProposalConversion,
-    type CommercialProposalLine,
-    type CreatePrivatePlanRequest,
-    getCatalogKey,
-    type PrivatePlanListResponse,
-    type PrivatePlanOptionsResponse
+import type {
+    CommercialProposalConversion,
+    CommercialProposalLine,
+    CreatePrivatePlanRequest,
+    PrivatePlanListResponse,
+    PrivatePlanOptionsResponse
 } from '@repo/schemas';
 import { foldPrivatePlanComplements } from '@repo/verticals';
 
 type BasePlan = PrivatePlanOptionsResponse['basePlans'][number];
+type QuotedPlan = CommercialProposalConversion['quotedPlans'][number];
 type PrivatePlan = PrivatePlanListResponse['plans'][number];
 type PrivatePlanContent = Omit<CreatePrivatePlanRequest, 'name' | 'slug'>;
 
@@ -21,9 +21,6 @@ const PLAN_NAME_MAX = 120;
 const PLAN_SLUG_MAX = 64;
 const TRADE_NAME_MAX = 120;
 const CUSTOMER_NAME_MAX = 100;
-
-const isCommercial = ({ key }: { readonly key: string }) =>
-    getCatalogKey({ key })?.keyClass === 'COMMERCIAL';
 
 /**
  * The public plan a line starts from, or `null` when it is no longer among the options.
@@ -42,29 +39,27 @@ export function findLineBasePlan({
 
 /**
  * What the private plan of a line holds, WITHOUT its complements: the server folds them once
- * (D39). A proposal only quotes commercial keys, so every other key of the base plan is kept.
+ * (D39). A proposal only quotes commercial keys; every other key, and Tourist VIP, come from
+ * the version that was QUOTED, not from the one on sale now.
  *
- * @param input - The accepted line and its public base plan
+ * @param input - The accepted line and the quoted plan version
  */
 export function toPrivatePlanContent({
     line,
-    base
+    quoted
 }: {
     readonly line: CommercialProposalLine;
-    readonly base: BasePlan;
+    readonly quoted: QuotedPlan;
 }): PrivatePlanContent {
     return {
         vertical: line.vertical,
         basePlanVersionId: line.planVersionId,
-        inheritsTouristVip: base.inheritsTouristVip,
-        entitlements: [
-            ...base.entitlements.filter((row) => !isCommercial(row)),
-            ...line.entitlements.map(({ key, quota }) => ({ key, planQuota: quota }))
-        ],
-        limits: [
-            ...base.limits.filter((row) => !isCommercial(row)),
-            ...line.limits.map(({ key, value }) => ({ key, value }))
-        ],
+        inheritsTouristVip: quoted.inheritsTouristVip,
+        entitlements: [...quoted.entitlements, ...line.entitlements].map(({ key, quota }) => ({
+            key,
+            planQuota: quota
+        })),
+        limits: [...quoted.limits, ...line.limits].map(({ key, value }) => ({ key, value })),
         complements: line.complements.map(({ addonVersionId, quantity }) => ({
             addonVersionId,
             quantity
@@ -75,19 +70,19 @@ export function toPrivatePlanContent({
 /**
  * The request that creates the private plan of a line.
  *
- * @param input - The accepted line, its public base plan and the name staff confirmed
+ * @param input - The accepted line, the quoted plan version and the name staff confirmed
  */
 export function toPrivatePlanRequest({
     line,
-    base,
+    quoted,
     name
 }: {
     readonly line: CommercialProposalLine;
-    readonly base: BasePlan;
+    readonly quoted: QuotedPlan;
     readonly name: string;
 }): CreatePrivatePlanRequest {
     return {
-        ...toPrivatePlanContent({ line, base }),
+        ...toPrivatePlanContent({ line, quoted }),
         name: name.trim(),
         slug: privatePlanSlug({ name })
     };
@@ -116,20 +111,23 @@ const canonical = (rows: readonly string[]) => JSON.stringify([...rows].sort());
  * VIP, features, limits and complements. In doubt (an add-on that can no longer be read, or a
  * fold that fails) nothing is presented as equal.
  *
- * @param input - The line, its base plan, the complements' grants and the existing private plans
+ * @param input - The line, the quoted version, the complements' grants and the existing private
+ *   plans; `slug` narrows the search to the plan of that name
  */
 export function findEqualPrivatePlan({
     line,
-    base,
+    quoted,
     options,
-    plans
+    plans,
+    slug
 }: {
     readonly line: CommercialProposalLine;
-    readonly base: BasePlan;
+    readonly quoted: QuotedPlan;
     readonly options: PrivatePlanOptionsResponse;
     readonly plans: readonly PrivatePlan[];
+    readonly slug?: string;
 }): PrivatePlan | null {
-    const content = toPrivatePlanContent({ line, base });
+    const content = toPrivatePlanContent({ line, quoted });
     const complements = content.complements.flatMap((row) => {
         const option = options.complements.find(
             (item) => item.addonVersionId === row.addonVersionId
@@ -160,6 +158,7 @@ export function findEqualPrivatePlan({
     return (
         plans.find(
             (plan) =>
+                (slug === undefined || plan.slug === slug) &&
                 plan.vertical === line.vertical &&
                 plan.originPlan.planId === line.planId &&
                 plan.currentVersion.inheritsTouristVip === content.inheritsTouristVip &&

@@ -17,10 +17,10 @@ import {
     options,
     PROPOSAL,
     QUOTED_VERSION,
+    quotedPlan as quoted,
     USER
 } from './conversion-fixtures';
 
-const base = options.basePlans[0] as (typeof options.basePlans)[number];
 const parsedConversion = {
     ...conversion,
     acceptedAt: new Date(conversion.acceptedAt),
@@ -29,14 +29,18 @@ const parsedConversion = {
 
 describe('toPrivatePlanRequest', () => {
     it('should send an adjusted line with its complements apart', () => {
-        const request = toPrivatePlanRequest({ line, base, name: ' Hostería Sol · Alojamientos ' });
+        const request = toPrivatePlanRequest({
+            line,
+            quoted,
+            name: ' Hostería Sol · Alojamientos '
+        });
         expect(request).toEqual({
             vertical: 'accommodation',
             name: 'Hostería Sol · Alojamientos',
             slug: 'hosteria-sol-alojamientos',
             basePlanVersionId: QUOTED_VERSION,
             inheritsTouristVip: true,
-            // The BASE key of the plan stays; the commercial one the line dropped does not.
+            // The BASE key of the quoted version, then what the line sells.
             entitlements: [
                 { key: 'recover_own_listing', planQuota: null },
                 { key: 'featured_listing', planQuota: null }
@@ -56,7 +60,7 @@ describe('toPrivatePlanRequest', () => {
             limits: [{ key: 'max_photos_per_accommodation', label: 'Fotos', value: 10 }],
             complements: []
         };
-        expect(toPrivatePlanRequest({ line: plain, base, name: 'Plan' })).toMatchObject({
+        expect(toPrivatePlanRequest({ line: plain, quoted, name: 'Plan' })).toMatchObject({
             entitlements: [
                 { key: 'recover_own_listing', planQuota: null },
                 { key: 'priority_support', planQuota: null }
@@ -73,7 +77,8 @@ describe('toPrivatePlanRequest', () => {
 });
 
 describe('findEqualPrivatePlan', () => {
-    const find = (plan = equalPlan) => findEqualPrivatePlan({ line, base, options, plans: [plan] });
+    const find = (plan = equalPlan) =>
+        findEqualPrivatePlan({ line, quoted, options, plans: [plan] });
     const version = equalPlan.currentVersion;
 
     it('should find the plan that grants exactly the same', () => {
@@ -120,7 +125,7 @@ describe('findEqualPrivatePlan', () => {
     it('should present nothing as equal when an add-on can no longer be read', () => {
         const without = { ...options, complements: [] };
         expect(
-            findEqualPrivatePlan({ line, base, options: without, plans: [equalPlan] })
+            findEqualPrivatePlan({ line, quoted, options: without, plans: [equalPlan] })
         ).toBeNull();
     });
 });

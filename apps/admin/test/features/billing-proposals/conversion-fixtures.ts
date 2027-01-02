@@ -97,6 +97,21 @@ export const equalPlan: PrivatePlanListResponse['plans'][number] = {
     }
 };
 
+/** What the server read from the version the line was quoted on. */
+export const quotedPlan = {
+    planVersionId: QUOTED_VERSION,
+    inheritsTouristVip: true,
+    entitlements: [{ key: 'recover_own_listing', quota: null }],
+    limits: [] as { key: string; value: number }[]
+};
+
+/** The plan a confirmation of the suggested name writes. */
+export const writtenPlan: PrivatePlanListResponse['plans'][number] = {
+    ...equalPlan,
+    slug: 'hosteria-sol-alojamiento',
+    name: 'Hostería Sol · Alojamiento'
+};
+
 /** `GET /{id}/conversion` as the API sends it. */
 export const conversion = {
     id: PROPOSAL,
@@ -109,6 +124,7 @@ export const conversion = {
     },
     tradeName: 'Hostería Sol',
     lines: [line],
+    quotedPlans: [quotedPlan],
     items: ['Fotos profesionales'],
     amountMinor: 150000,
     currency: 'ARS',
@@ -128,8 +144,9 @@ export const refusal = (status: number, reason: string) =>
 export interface ConversionServer {
     conversion: typeof conversion;
     plans: PrivatePlanListResponse['plans'];
+    options: PrivatePlanOptionsResponse;
     lookup: unknown;
-    /** What a plan creation does; by default it writes {@link equalPlan}. */
+    /** What a plan creation does; by default it writes the plan it was asked for. */
     create: (() => Response | Promise<Response>) | null;
     offer: (() => Response) | null;
 }
@@ -138,6 +155,7 @@ export function conversionState(): ConversionServer {
     return {
         conversion: structuredClone(conversion),
         plans: [],
+        options: structuredClone(options),
         lookup: { found: false },
         create: null,
         offer: null
@@ -158,11 +176,12 @@ export function conversionApi(state: ConversionServer) {
                 currentAgreement: null,
                 publicationBlock: null
             });
-        if (url.includes('/private-plans/options')) return ok(options);
+        if (url.includes('/private-plans/options')) return ok(state.options);
         if (url.includes('/private-plans')) {
             if (init.method !== 'POST') return ok({ plans: state.plans });
             if (state.create) return state.create();
-            state.plans = [equalPlan];
+            const { name, slug } = JSON.parse(String(init.body));
+            state.plans = [...state.plans, { ...equalPlan, name, slug }];
             return ok({ planId: PRIVATE_PLAN, planVersionId: PRIVATE_VERSION });
         }
         if (url.endsWith('/preview'))

@@ -132,6 +132,8 @@ export function toProposalPlanVersion({
         ...toPlan(row),
         vertical: VerticalEnumSchema.parse(row.vertical),
         current: row.current,
-        sellable: row.sellable
+        sellable: row.sellable,
+        baseEntitlements: row.entitlements.filter((entry) => !isCommercial(entry)),
+        baseLimits: row.limits.filter((entry) => !isCommercial(entry))
     };
 }

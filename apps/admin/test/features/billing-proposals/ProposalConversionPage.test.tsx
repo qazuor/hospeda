@@ -9,6 +9,7 @@ import { renderWithProviders } from '../../helpers/render-with-providers';
 import {
     conversionApi,
     conversionState,
+    equalPlan,
     PRIVATE_VERSION,
     PROPOSAL,
     refusal,
@@ -73,7 +74,127 @@ const next = async () => {
     });
 };
 
+const click = async (element: HTMLElement) => {
+    await act(async () => {
+        fireEvent.click(element);
+    });
+};
+const offered = () => {
+    const call = api.http.mock.calls.find(([input]) => input.url.endsWith('/agreements'));
+    return JSON.parse(call?.[0].init.body);
+};
+/** Looks an email up on the customer step and fills in the account to create. */
+const newCustomer = async (email: string) => {
+    fireEvent.change(screen.getByLabelText('Buscá por correo o nombre'), {
+        target: { value: email }
+    });
+    await click(screen.getByRole('button', { name: 'Buscar' }));
+    fireEvent.change(screen.getByLabelText('Nombre del cliente'), { target: { value: 'Otra' } });
+    fireEvent.click(screen.getByLabelText('El cliente pidió que creemos su cuenta.'));
+    fireEvent.change(screen.getByLabelText('Nombre comercial'), { target: { value: 'Otro' } });
+    await next();
+};
+const DETACHED = /ya no queda vinculado a la propuesta/;
+
 describe('ProposalConversionPage', () => {
+    it('should keep every term and the proposal when the customer turns out to exist', async () => {
+        const respond = conversionApi(state);
+        let previews = 0;
+        api.http.mockImplementation(async (input) => {
+            if (input.url.endsWith('/preview') && previews++ === 0)
+                return new Response(
+                    JSON.stringify({
+                        success: true,
+                        data: {
+                            valid: false,
+                            blocking: [],
+                            warnings: [],
+                            problems: [
+                                {
+                                    code: 'AGREEMENT_CUSTOMER_EXISTS',
+                                    vertical: null,
+                                    params: { userId: USER }
+                                }
+                            ]
+                        }
+                    })
+                );
+            return respond(input);
+        });
+        open();
+        await screen.findByLabelText('Nombre del cliente');
+        fireEvent.click(screen.getByLabelText('El cliente pidió que creemos su cuenta.'));
+        await next();
+        await click(await screen.findByRole('button', { name: 'Crear y usar este plan' }));
+        await screen.findByText('El plan de esta línea ya está elegido.');
+        await next();
+        await next();
+        await next();
+        await click(await screen.findByRole('button', { name: 'Usar la cuenta existente' }));
+        await act(async () => {});
+        expect(screen.queryByText(DETACHED)).toBeNull();
+        for (let step = 0; step < 4; step++) await next();
+        await click(await screen.findByLabelText(/Revisé las condiciones/));
+        await click(screen.getByRole('button', { name: 'Ofrecer' }));
+        expect(offered()).toMatchObject({
+            proposalId: PROPOSAL,
+            customer: { kind: 'EXISTING', userId: USER },
+            lines: [{ vertical: 'accommodation', planVersionId: PRIVATE_VERSION }],
+            items: ['Fotos profesionales'],
+            amountMinor: 150000,
+            cycle: 'annual',
+            paymentMethod: 'CARD'
+        });
+    });
+
+    it('should stop being the conversion when another person is chosen', async () => {
+        state.plans = [{ ...equalPlan, vertical: 'partner' as typeof equalPlan.vertical }];
+        open();
+        await screen.findByLabelText('Nombre del cliente');
+        await newCustomer('otro@example.com');
+        expect(await screen.findByText(DETACHED)).toBeVisible();
+        await screen.findByText(/Partner sugerido/);
+        await screen.findByRole('option', { name: 'Plan igual' });
+        fireEvent.change(screen.getByLabelText('Elegí un plan'), {
+            target: { value: PRIVATE_VERSION }
+        });
+        expect(screen.queryByText('Plan privado de esta línea')).toBeNull();
+        await next();
+        await next();
+        fireEvent.click(screen.getByLabelText('Tarjeta (Mercado Pago)'));
+        fireEvent.change(screen.getByLabelText('Importe en pesos enteros'), {
+            target: { value: '1500' }
+        });
+        await next();
+        await click(await screen.findByLabelText(/Revisé las condiciones/));
+        await click(screen.getByRole('button', { name: 'Ofrecer' }));
+        expect(offered()).toMatchObject({ customer: { email: 'otro@example.com' } });
+        expect(offered()).not.toHaveProperty('proposalId');
+    });
+
+    it('should stay the conversion when the same person is looked up again', async () => {
+        open();
+        await screen.findByLabelText('Nombre del cliente');
+        await newCustomer('ANA@example.com');
+        expect(screen.queryByText(DETACHED)).toBeNull();
+        await click(screen.getByRole('button', { name: /Agregar.*Alojamiento/ }));
+        expect(await screen.findByText('Plan privado de esta línea')).toBeVisible();
+    });
+
+    it('should say why a prefilled amount with cents cannot be sent, on arrival', async () => {
+        state.conversion.customer.linkedUserId = USER;
+        state.conversion.amountMinor = 150050;
+        open();
+        await screen.findByText(/Cliente elegido/);
+        await next();
+        await click(await screen.findByRole('button', { name: 'Crear y usar este plan' }));
+        await screen.findByText('El plan de esta línea ya está elegido.');
+        await next();
+        await next();
+        expect(screen.getByLabelText('Importe en pesos enteros')).toHaveValue('1500.5');
+        expect(screen.getByText(/Escribí el importe sólo con números/)).toBeVisible();
+    });
+
     it('should open on the linked account without looking any email up', async () => {
         state.conversion.customer.linkedUserId = USER;
         open();

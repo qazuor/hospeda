@@ -153,7 +153,9 @@ describe('CommercialProposalService.getDetail', () => {
             ...catalogPlan(),
             vertical: VerticalEnum.ACCOMMODATION,
             current: false,
-            sellable: false
+            sellable: false,
+            baseEntitlements: [],
+            baseLimits: []
         };
         const { service: built, readPlanVersions } = service({ bases: [base] });
         const result = await built.getDetail({ actor, id: PROPOSAL });

@@ -72,7 +72,7 @@ function ready(): ProposalForm {
         }),
         recipientName: 'Client',
         recipientEmail: 'client@example.com',
-        amount: '100.00'
+        amount: '100'
     };
 }
 
@@ -135,7 +135,7 @@ describe('proposal numeric serialization', () => {
             invalid: '0',
             correction: '3'
         },
-        { label: /price.amount/, path: 'amount', invalid: '1.234,56', correction: '1234.56' }
+        { label: /price.amount/, path: 'amount', invalid: '1.234,56', correction: '1234' }
     ];
     for (const entry of cases) {
         it.each([
@@ -208,7 +208,7 @@ describe('proposal numeric serialization', () => {
             });
             expect(CommercialProposalCreateInputSchema.safeParse(create).success).toBe(true);
             expect(CommercialProposalDraftUpdateInputSchema.safeParse(update).success).toBe(true);
-            const expected = entry.path === 'amount' ? 123456 : Number(entry.correction);
+            const expected = entry.path === 'amount' ? 123400 : Number(entry.correction);
             const bodyPath = entry.path === 'amount' ? 'amountMinor' : entry.path;
             const atPath = (body: unknown) =>
                 bodyPath

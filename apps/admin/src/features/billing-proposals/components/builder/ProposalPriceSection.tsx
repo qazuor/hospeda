@@ -15,9 +15,11 @@ import {
     SelectValue
 } from '@/components/ui/select';
 import {
-    getProposalFormWarnings,
-    parseAmountMinor
-} from '@/features/billing-proposals/lib/proposal-form';
+    MAX_AGREEMENT_AMOUNT_MINOR,
+    parseAgreementAmount
+} from '@/features/billing-agreements/lib/agreement-amount';
+import { getProposalFormWarnings } from '@/features/billing-proposals/lib/proposal-form';
+import { formatProposalTotal } from '@/features/billing-proposals/lib/proposal-format';
 import { useTranslations } from '@/hooks/use-translations';
 import type { ProposalFormSectionProps } from './ProposalRecipientSection';
 
@@ -34,11 +36,10 @@ export function ProposalPriceSection({
     errors
 }: ProposalPriceSectionProps) {
     const { t } = useTranslations();
-    const parsedAmount = parseAmountMinor({ amount: form.amount });
+    const parsedAmount = parseAgreementAmount({ text: form.amount });
     const amountError =
         Boolean(errors?.amountMinor || errors?.amount) ||
-        ((form.amountTouched || form.amount !== '') &&
-            (parsedAmount === null || parsedAmount <= 0));
+        ((form.amountTouched || form.amount !== '') && parsedAmount === null);
     const hasCardWarning = getProposalFormWarnings({ form, options }).includes(
         'CARD_AMOUNT_OUT_OF_BOUNDS'
     );
@@ -55,7 +56,7 @@ export function ProposalPriceSection({
                     <Input
                         id="proposal-amount"
                         data-error-path="amountMinor"
-                        inputMode="decimal"
+                        inputMode="numeric"
                         value={form.amount}
                         aria-invalid={amountError}
                         aria-describedby={amountError ? 'proposal-amount-error' : undefined}
@@ -69,7 +70,11 @@ export function ProposalPriceSection({
                             id="proposal-amount-error"
                             className="text-destructive text-sm"
                         >
-                            {t('admin-commercial-proposals.builder.validation.amount')}
+                            {t('admin-commercial-proposals.builder.validation.amount', {
+                                max: formatProposalTotal({
+                                    amountMinor: MAX_AGREEMENT_AMOUNT_MINOR
+                                })
+                            })}
                         </p>
                     ) : null}
                 </div>
