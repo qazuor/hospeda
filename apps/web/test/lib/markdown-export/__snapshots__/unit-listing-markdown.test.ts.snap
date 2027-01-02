@@ -1,0 +1,144 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the twin of a common listing does not change > is byte for byte the same in en 1`] = `
+"# River House
+
+House by the river.
+
+- Web page: https://hospeda.com.ar/en/alojamientos/casa-del-rio/
+
+## Description {#descripcion}
+
+A lovely house.
+
+## Location {#ubicacion}
+
+**Destination:** [Colón](https://hospeda.com.ar/en/destinos/colon/)
+
+## Details {#detalles}
+
+- **Type:** House
+- **Capacity (guests):** 4
+- **Bedrooms:** 2
+- **Beds:** 3
+- **Bathrooms:** 1
+
+## Services and amenities {#servicios}
+
+### Amenities
+
+- WiFi
+
+### Features
+
+- River view
+
+## Prices {#precios}
+
+**From:** ARS 50,000 per night
+
+## Frequently asked questions {#preguntas-frecuentes}
+
+### Are pets allowed?
+
+Yes, with notice.
+
+## Ratings {#valoraciones}
+
+4.5 out of 5 (10 reviews)
+"
+`;
+
+exports[`the twin of a common listing does not change > is byte for byte the same in es 1`] = `
+"# Casa del Río
+
+Casa frente al río.
+
+- Página web: https://hospeda.com.ar/es/alojamientos/casa-del-rio/
+
+## Descripción {#descripcion}
+
+Una casa **hermosa**.
+
+## Ubicación {#ubicacion}
+
+**Destino:** [Colón](https://hospeda.com.ar/es/destinos/colon/)
+
+## Detalles {#detalles}
+
+- **Tipo:** Casa
+- **Capacidad (personas):** 4
+- **Dormitorios:** 2
+- **Camas:** 3
+- **Baños:** 1
+
+## Servicios y comodidades {#servicios}
+
+### Comodidades
+
+- WiFi
+
+### Características
+
+- Vista al río
+
+## Precios {#precios}
+
+**Desde:** $ 50.000 por noche
+
+## Preguntas frecuentes {#preguntas-frecuentes}
+
+### ¿Aceptan mascotas?
+
+Sí, con aviso previo.
+
+## Valoraciones {#valoraciones}
+
+4.5 de 5 (10 reseñas)
+"
+`;
+
+exports[`the twin of a common listing does not change > is byte for byte the same in pt 1`] = `
+"# Casa del Río
+
+Casa frente al río.
+
+- Página na web: https://hospeda.com.ar/pt/alojamientos/casa-del-rio/
+- Esta ficha não está traduzida para este idioma; o conteúdo é exibido em espanhol.
+- [Versão canônica (espanhol)](https://hospeda.com.ar/es/alojamientos/casa-del-rio.md)
+
+## Descrição {#descripcion}
+
+Una casa **hermosa**.
+
+## Localização {#ubicacion}
+
+**Destino turístico:** [Colón](https://hospeda.com.ar/pt/destinos/colon/)
+
+## Detalhes {#detalles}
+
+- **Tipo de anúncio:** Casa
+- **Capacidade (hóspedes):** 4
+- **Quartos:** 2
+- **Leitos:** 3
+- **Banheiros:** 1
+
+## Serviços e comodidades {#servicios}
+
+### Comodidades oferecidas
+
+- WiFi
+
+### Características do imóvel
+
+- Vista para o rio
+
+## Preços {#precios}
+
+**A partir de:** ARS 50.000 por noite
+
+## Avaliações {#valoraciones}
+
+4.5 de 5 (10 avaliações)
+"
+`;

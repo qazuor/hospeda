@@ -29,6 +29,13 @@ import {
     resolveText,
     translateOr
 } from './render-context';
+import {
+    buildCommonAreasSection,
+    buildUnitCategoryLine,
+    buildUnitPriceLine,
+    buildUnitsSection,
+    readListingUnits
+} from './unit-markdown';
 
 /** Input every listing renderer takes. */
 export interface ListingMarkdownInput {
@@ -59,7 +66,8 @@ function resolveListingTexts({ payload, context }: ListingMarkdownInput) {
 }
 
 /**
- * Markdown twin of an accommodation detail page.
+ * Markdown twin of an accommodation detail page. A complex or hotel (HOS-55) swaps the single
+ * capacity and price for its groups and common areas.
  *
  * @param input - See {@link ListingMarkdownInput}.
  * @returns The Markdown document.
@@ -71,6 +79,8 @@ export function buildAccommodationMarkdown(input: ListingMarkdownInput): string 
 
     const type = readString(payload, 'type');
     const extraInfo = readRecord(payload, 'extraInfo');
+    // `undefined` for a common listing, whose document does not change.
+    const units = readListingUnits({ payload });
     const details: string[] = [];
     if (type) {
         details.push(
@@ -84,12 +94,16 @@ export function buildAccommodationMarkdown(input: ListingMarkdownInput): string 
             })
         );
     }
-    const counts = [
-        ['capacity', 'capacity'],
-        ['bedrooms', 'bedrooms'],
-        ['beds', 'beds'],
-        ['bathrooms', 'bathrooms']
-    ] as const;
+    if (units) details.push(buildUnitCategoryLine({ context, units, type }));
+    // The single counts of a complex or hotel are derived from its groups: never said.
+    const counts = units
+        ? []
+        : ([
+              ['capacity', 'capacity'],
+              ['bedrooms', 'bedrooms'],
+              ['beds', 'beds'],
+              ['bathrooms', 'bathrooms']
+          ] as const);
     for (const [field, label] of counts) {
         const value = readNumber(extraInfo, field);
         if (value !== null && value > 0) {
@@ -104,13 +118,14 @@ export function buildAccommodationMarkdown(input: ListingMarkdownInput): string 
 
     const price = readRecord(payload, 'price');
     const amount = readNumber(price, 'price');
-    const prices =
-        amount !== null && amount > 0
-            ? renderLabelled({
-                  label: t('common.markdownExport.labels.priceFrom'),
-                  value: `${formatPrice({ amount, currency: readString(price, 'currency') || 'ARS', locale })} ${t('common.markdownExport.labels.perNight')}`
-              })
-            : '';
+    const prices = units
+        ? buildUnitPriceLine({ context, units })
+        : amount !== null && amount > 0
+          ? renderLabelled({
+                label: t('common.markdownExport.labels.priceFrom'),
+                value: `${formatPrice({ amount, currency: readString(price, 'currency') || 'ARS', locale })} ${t('common.markdownExport.labels.perNight')}`
+            })
+          : '';
 
     const features = readRecords(payload, 'features')
         .map((item) => readString(item, 'slug'))
@@ -142,6 +157,7 @@ export function buildAccommodationMarkdown(input: ListingMarkdownInput): string 
                 heading: t('common.markdownExport.sections.details'),
                 body: details.map((line) => `- ${line}`).join('\n')
             },
+            ...(units ? [buildUnitsSection({ context, units })] : []),
             buildServicesSection({
                 context,
                 groups: [
@@ -152,6 +168,7 @@ export function buildAccommodationMarkdown(input: ListingMarkdownInput): string 
                     { label: t('common.markdownExport.labels.features'), items: features }
                 ]
             }),
+            ...(units ? [buildCommonAreasSection({ context, units })] : []),
             { key: 'prices', heading: t('common.markdownExport.sections.prices'), body: prices },
             buildFaqSection({ context }),
             buildReviewsSection({ context, payload })

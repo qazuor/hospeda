@@ -61,3 +61,4 @@ export {
     resolveUnitGroupMissing,
     type UnitGroupMissing
 } from './unit-readiness';
+export { UnitStatsService } from './unit-stats.service';

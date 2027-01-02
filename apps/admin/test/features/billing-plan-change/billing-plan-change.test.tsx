@@ -1,13 +1,21 @@
 import es from '@repo/i18n/locales/es/admin-billing.json';
-import billingEs from '@repo/i18n/locales/es/billing.json';
 import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { isRedirect } from '@tanstack/react-router';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { BillingPlanChangeScreen } from '@/features/billing-plan-change/components/BillingPlanChangeScreen';
+import { planChangeOptionsPath } from '@/features/billing-plan-change/hooks/useBillingPlanChange';
 import { ApiError } from '@/lib/errors';
-import { BillingPlanChangeScreen } from '../components/BillingPlanChangeScreen';
-import { planChangeOptionsPath } from '../hooks/useBillingPlanChange';
+import {
+    currentId,
+    id,
+    inspection,
+    nothingToChoose,
+    option,
+    press,
+    targetId
+} from './plan-change-screen.fixtures';
 
 const fetchApi = vi.fn();
 vi.mock('@tanstack/react-router', async (importOriginal) => importOriginal());
@@ -15,56 +23,11 @@ let permissions: PermissionEnum[] = [PermissionEnum.BILLING_CHANGE_SUBSCRIPTION_
 vi.mock('@/lib/api/client', () => ({ fetchApi: (...args: unknown[]) => fetchApi(...args) }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: () => permissions }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ isLoading: false }) }));
-vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({
-        locale: 'es',
-        t: (key: string, params?: Record<string, unknown>) => {
-            let value: unknown = key.startsWith('billing.') ? billingEs : es;
-            const translationKey = key.startsWith('billing.')
-                ? key.replace('billing.', '')
-                : key.replace('admin-billing.', '');
-            for (const segment of translationKey.split('.'))
-                value =
-                    typeof value === 'object' && value !== null
-                        ? (value as Record<string, unknown>)[segment]
-                        : undefined;
-            return typeof value === 'string'
-                ? Object.entries(params ?? {}).reduce(
-                      (text, [name, item]) => text.replaceAll(`{${name}}`, String(item)),
-                      value
-                  )
-                : key;
-        }
-    })
-}));
-const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-const currentId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-const targetId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
-const inspection = {
-    status: 'ACTIVE',
-    billingOptionId: currentId,
-    subject: { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', displayName: 'Cliente Uno' },
-    currentPlan: { planName: 'Professional', planSlug: 'owner-pro', cycle: 'monthly' }
-};
-const option = (
-    billingOptionId: string,
-    planName: string,
-    current: boolean,
-    planSlug = 'owner-pro',
-    amountMinor = 10000,
-    direction: 'UP' | 'DOWN' = 'DOWN'
-) => ({
-    billingOptionId,
-    planId: crypto.randomUUID(),
-    planVersionId: crypto.randomUUID(),
-    planName,
-    planSlug,
-    cycle: 'monthly',
-    amountMinor,
-    currency: 'ARS',
-    current,
-    direction: current ? 'NONE' : direction
-});
+vi.mock(
+    '@/hooks/use-translations',
+    async () => (await import('./translations-mock')).translationsMock
+);
+
 function setup(
     result: object,
     optionsError?: Error,
@@ -91,6 +54,8 @@ function setup(
                     }
                 }
             });
+        if (path.includes('/plan-change-preview'))
+            return Promise.resolve({ data: nothingToChoose });
         return Promise.resolve({ data: { data: inspectionOverride } });
     });
     render(
@@ -131,7 +96,7 @@ describe('ACC_10 admin plan change screen', () => {
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.note), {
             target: { value: 'Cliente aceptó' }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
+        await press(es.subscriptionPlanChange.review);
         expect(screen.getByTestId('billing-plan-change-confirmation').textContent).toContain(
             'Cliente Uno: de Profesional a Básico'
         );
@@ -144,7 +109,7 @@ describe('ACC_10 admin plan change screen', () => {
         expect(screen.getByTestId('billing-plan-change-confirmation').textContent).toContain(
             '$\u00a0200,00'
         );
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.confirm }));
+        await press(es.subscriptionPlanChange.confirm);
         await waitFor(() =>
             expect(fetchApi).toHaveBeenCalledWith({
                 path: `/api/v1/admin/billing-subscription/${id}/plan-change`,
@@ -183,7 +148,7 @@ describe('ACC_10 admin plan change screen', () => {
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
             target: { value: targetId }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
+        await press(es.subscriptionPlanChange.review);
         expect(screen.getByTestId('billing-plan-change-confirmation').textContent).toContain(
             es.subscriptionPlanChange.previewNeedsCheckout
         );
@@ -205,7 +170,7 @@ describe('ACC_10 admin plan change screen', () => {
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
             target: { value: targetId }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
+        await press(es.subscriptionPlanChange.review);
         const confirmation =
             screen.getByTestId('billing-plan-change-confirmation').textContent ?? '';
         // A same-cycle downgrade is always applied at the end of the cycle, even when the
@@ -232,8 +197,8 @@ describe('ACC_10 admin plan change screen', () => {
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
             target: { value: targetId }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.confirm }));
+        await press(es.subscriptionPlanChange.review);
+        await press(es.subscriptionPlanChange.confirm);
         expect((await screen.findByTestId(`billing-plan-change-${outcome}`)).textContent).toContain(
             message
         );
@@ -250,7 +215,11 @@ describe('ACC_10 admin plan change screen', () => {
                 status: 422,
                 code: 'VALIDATION_ERROR',
                 body: {
-                    error: { details: { reason: 'PARTNER_PLAN_CHANGE_UNSUPPORTED' } }
+                    success: false,
+                    error: {
+                        code: 'VALIDATION_ERROR',
+                        details: { reason: 'PARTNER_PLAN_CHANGE_UNSUPPORTED' }
+                    }
                 }
             })
         );
@@ -300,12 +269,12 @@ describe('ACC_10 admin plan change screen', () => {
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
             target: { value: targetId }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
+        await press(es.subscriptionPlanChange.review);
         expect(screen.getByTestId('billing-plan-change-confirmation')).toBeTruthy();
         // The subscription leaves ACTIVE after the preview rendered but before the
         // operator confirms: the submit guard must read the current status and stop.
         mutableInspection.status = 'PAST_DUE';
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.confirm }));
+        await press(es.subscriptionPlanChange.confirm);
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(
             fetchApi.mock.calls.filter(
@@ -332,8 +301,8 @@ describe('HOS-2238 admin plan change refusals', () => {
         fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
             target: { value: targetId }
         });
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
-        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.confirm }));
+        await press(es.subscriptionPlanChange.review);
+        await press(es.subscriptionPlanChange.confirm);
     }
 
     it('explains a subscription without a declared payer email instead of the generic error', async () => {
@@ -341,6 +310,7 @@ describe('HOS-2238 admin plan change refusals', () => {
             new ApiError('Unprocessable', {
                 status: 422,
                 body: {
+                    success: false,
                     error: {
                         code: 'VALIDATION_ERROR',
                         reason: 'PAYER_EMAIL_UNDECLARED',
@@ -352,6 +322,32 @@ describe('HOS-2238 admin plan change refusals', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
             es.subscriptionPlanChange.payerEmailUndeclared
         );
+    });
+
+    it('keeps the destination fixed while the change is being sent', async () => {
+        // Arrange: the answer stays pending, so a refusal could still arrive for this option.
+        let refuse: (error: unknown) => void = () => undefined;
+        const pending = new Promise((_resolve, reject) => {
+            refuse = reject;
+        });
+        setup({});
+        const answer = fetchApi.getMockImplementation();
+        fetchApi.mockImplementation((input: { method?: string; path: string }) =>
+            input.method === 'POST' ? pending : answer?.(input)
+        );
+        await screen.findByText('Cliente: Cliente Uno');
+        const destination = screen.getByLabelText(es.subscriptionPlanChange.destination);
+        fireEvent.change(destination, { target: { value: targetId } });
+        await press(es.subscriptionPlanChange.review);
+
+        // Act
+        await press(es.subscriptionPlanChange.confirm);
+
+        // Assert
+        await waitFor(() => expect(destination).toBeDisabled());
+        refuse(new ApiError('Conflict', { status: 409, body: { error: {} } }));
+        await waitFor(() => expect(destination).toBeEnabled());
+        expect(destination).toHaveValue(targetId);
     });
 
     it('keeps the generic error for any other refusal', async () => {

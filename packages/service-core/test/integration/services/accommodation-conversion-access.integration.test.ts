@@ -11,9 +11,10 @@ import {
     inArray
 } from '@repo/db';
 import { RoleEnum, ServiceErrorCode } from '@repo/schemas';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import type { Actor } from '../../../src/types';
 import {
+    cleanCommittedListings,
     expectError,
     mergeInput,
     newService,
@@ -23,6 +24,8 @@ import {
     seedUser
 } from './accommodation-conversion.helpers';
 import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
+
+afterEach(cleanCommittedListings);
 
 afterAll(async () => {
     await closeServiceTestPool();

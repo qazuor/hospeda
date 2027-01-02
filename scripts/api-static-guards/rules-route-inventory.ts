@@ -61,7 +61,8 @@ import {
 // HOS-4054: +1 (accommodation/protected/units/conversion.ts GET, the owner's open conversion, READ_OWN via listingAccess, no permission).
 // HOS-4028: +1 (accommodation/protected/units/unitGroupMedia.ts, the owner's photos of a unit group, READ_OWN via listingAccess, no permission).
 // HOS-4098: +1 (accommodation/protected/units/calendarGoogle.ts GET, lists the calendars of the Google account of a unit, owner-scoped via assertOccupancyManageAccess, no write permission).
-const EXPECTED_GET_PROTECTED_COUNT = 155;
+// HOS-4123: +1 (accommodation/protected/units/unitStats.ts, the owner's statistics by unit group, READ_OWN + view_unit_stats via listingAccess, no permission).
+const EXPECTED_GET_PROTECTED_COUNT = 156;
 /** HOS-1703: empty on purpose; add a file only with a linked owner decision. */
 const PENDING_OWNER_DECISION: readonly string[] = [];
 

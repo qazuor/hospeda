@@ -240,6 +240,60 @@ export type OwnerUnits = z.infer<typeof OwnerUnitsSchema>;
 export const OwnerUnitVisibilitySchema = OwnerUnitsSchema.pick({ groups: true, usage: true });
 export type OwnerUnitVisibility = z.infer<typeof OwnerUnitVisibilitySchema>;
 
+/** Days that `GET /units/stats` covers, today included: the only period there is for now. */
+export const UNIT_STATS_WINDOW_DAYS = 30;
+
+/** Query of `GET /units/stats`. */
+export const UnitStatsQuerySchema = z.object({
+    days: z.coerce.number().pipe(z.literal(UNIT_STATS_WINDOW_DAYS)).default(UNIT_STATS_WINDOW_DAYS)
+});
+export type UnitStatsQuery = z.output<typeof UnitStatsQuerySchema>;
+
+/** Occupied nights over possible nights, 0 to 100 with one decimal; `null` without possible nights. */
+const OccupancyPctSchema = z.number().min(0).max(100).nullable();
+
+/** What happened with one unit group in the period. */
+export const OwnerUnitGroupStatsSchema = z.object({
+    groupId: z.uuid(),
+    name: z.string(),
+    /** Times its photos or its inquiry were opened, one per visitor and day. */
+    opened: z.number().int().min(0),
+    /** Inquiries that name it. One that names two groups counts in both. */
+    inquiries: z.number().int().min(0),
+    /** WhatsApp clicks that came from it. */
+    whatsappClicks: z.number().int().min(0),
+    /** Nights occupied, its units added up. */
+    occupiedNights: z.number().int().min(0),
+    /** Nights in which its units existed since they were first published. */
+    possibleNights: z.number().int().min(0),
+    occupancyPct: OccupancyPctSchema
+});
+export type OwnerUnitGroupStats = z.infer<typeof OwnerUnitGroupStatsSchema>;
+
+/**
+ * Answer of `GET /units/stats`. The totals are of the whole listing and NOT the sum of the rows:
+ * an inquiry for two groups is one, and a deleted group has no row but still counts.
+ */
+export const OwnerUnitStatsSchema = z.object({
+    /** First day, `YYYY-MM-DD`, in Argentina. */
+    from: OccupancyDateSchema,
+    /** Last day, inclusive: today in Argentina. */
+    to: OccupancyDateSchema,
+    unitNoun: UnitNounSchema,
+    totals: z.object({
+        /** Every inquiry to the listing, `generalInquiries` included. */
+        inquiries: z.number().int().min(0),
+        /** Every WhatsApp click of the listing, the ones outside any group included. */
+        whatsappClicks: z.number().int().min(0),
+        occupancyPct: OccupancyPctSchema
+    }),
+    /** Inquiries that name no group. They are in no row. */
+    generalInquiries: z.number().int().min(0),
+    /** Every live group, in the owner's order, also with zeros. */
+    groups: z.array(OwnerUnitGroupStatsSchema)
+});
+export type OwnerUnitStats = z.infer<typeof OwnerUnitStatsSchema>;
+
 /** Longest stay the public availability read accepts, in nights. */
 export const MAX_UNIT_AVAILABILITY_NIGHTS = 366;
 

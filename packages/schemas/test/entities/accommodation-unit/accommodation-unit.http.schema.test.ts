@@ -9,6 +9,7 @@ import {
     UnitGroupPatchHttpBodySchema,
     UnitGroupUpdateSchema,
     UnitNounHttpBodySchema,
+    UnitStatsQuerySchema,
     UnitVisibilityHttpBodySchema
 } from '../../../src/entities/accommodation-unit/index.js';
 
@@ -133,5 +134,15 @@ describe('choosing units', () => {
         [{ publish: [] }, 'invalid']
     ])('refuses a change of visibility: %#', (body, key) => {
         expect(keysOf(UnitVisibilityHttpBodySchema.safeParse(body))).toEqual([key]);
+    });
+});
+
+describe('the period of the statistics by group (HOS-4123)', () => {
+    it.each([[{}], [{ days: '30' }], [{ days: 30 }]])('is 30 days: %j', (query) => {
+        expect(UnitStatsQuerySchema.parse(query)).toEqual({ days: 30 });
+    });
+
+    it.each(['7', '29', '31', '30.5', '', 'month'])('refuses %j', (days) => {
+        expect(UnitStatsQuerySchema.safeParse({ days }).success).toBe(false);
     });
 });

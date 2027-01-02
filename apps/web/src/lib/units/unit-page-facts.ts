@@ -61,17 +61,29 @@ function isPriced(group: PublicUnitGroup): group is PublicUnitGroup & { readonly
     return group.price !== null && Number.isFinite(group.price) && group.price > 0;
 }
 
-/**
- * The cheapest published group. At the same price a whole unit goes before a bed, as on the search
- * cards (`unit-group-summaries.ts` in `@repo/db`).
- */
-function resolveFromPrice(unitGroups: readonly PublicUnitGroup[]): UnitPageFacts['price'] {
-    const [cheapest] = unitGroups
+/** The groups with a price, the cheapest first. */
+function cheapestFirst(unitGroups: readonly PublicUnitGroup[]) {
+    return unitGroups
         .filter(isPriced)
         .sort(
             (a, b) =>
                 a.price - b.price || Number(a.saleMode === 'BED') - Number(b.saleMode === 'BED')
         );
+}
+
+/**
+ * The cheapest published group, which is the "From" price of the listing. At the same price a whole
+ * unit goes before a bed, as on the search cards (`unit-group-summaries.ts` in `@repo/db`).
+ *
+ * @param input.unitGroups - The public groups of the listing.
+ * @returns The price; `onRequest` when no group has one.
+ */
+export function resolveFromPrice({
+    unitGroups
+}: {
+    readonly unitGroups: readonly PublicUnitGroup[];
+}): UnitPageFacts['price'] {
+    const [cheapest] = cheapestFirst(unitGroups);
     return {
         amount: cheapest?.price ?? null,
         currency: cheapest?.currency ?? null,
@@ -79,6 +91,27 @@ function resolveFromPrice(unitGroups: readonly PublicUnitGroup[]): UnitPageFacts
         onRequest: !cheapest,
         isFrom: true
     };
+}
+
+/**
+ * The lowest and highest loaded prices, in the currency of the "From" price: amounts of two
+ * currencies are never compared.
+ *
+ * @param input.unitGroups - The public groups of the listing.
+ * @returns The range, or `null` when no group has a price.
+ */
+export function resolveUnitPriceRange({
+    unitGroups
+}: {
+    readonly unitGroups: readonly PublicUnitGroup[];
+}): { readonly from: number; readonly to: number; readonly currency: string } | null {
+    const priced = cheapestFirst(unitGroups);
+    const [cheapest] = priced;
+    if (!cheapest) return null;
+    const amounts = priced
+        .filter(({ currency }) => currency === cheapest.currency)
+        .map(({ price }) => price);
+    return { from: cheapest.price, to: Math.max(...amounts), currency: cheapest.currency };
 }
 
 /** "For 2, 4 and 6 people", from the sizes that are loaded; `null` when none is. */
@@ -263,7 +296,7 @@ export function buildUnitPageFacts({
               : [];
 
     return {
-        price: resolveFromPrice(units.unitGroups),
+        price: resolveFromPrice({ unitGroups: units.unitGroups }),
         quickFacts: {
             // The narrow layout hides the pills: this row has to say the same.
             compact: [

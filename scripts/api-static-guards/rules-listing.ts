@@ -294,8 +294,9 @@ const emailUnverifiedDeclarations: ApiStaticRule = {
         // HOS-4469: +1 (accommodation/protected/units/getUnits.ts).
         // HOS-4473: +1 (accommodation/protected/units/getCommonAreas.ts).
         // HOS-4028: +1 (accommodation/protected/units/unitGroupMedia.ts, the photos of a group).
-        if (count('READ_OWN', true) !== 34)
-            violations.push(`expected 34 GET READ_OWN routes, found ${count('READ_OWN', true)}`);
+        // HOS-4123: +1 (accommodation/protected/units/unitStats.ts, the statistics by group).
+        if (count('READ_OWN', true) !== 35)
+            violations.push(`expected 35 GET READ_OWN routes, found ${count('READ_OWN', true)}`);
         const readOwn = rows
             .filter(({ text }) => isGet(text) && access(text) === 'READ_OWN')
             .map(({ file }) => file);

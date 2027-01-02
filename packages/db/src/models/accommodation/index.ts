@@ -1,4 +1,5 @@
 export * from './accommodation.model.ts';
+export * from './accommodation-unit-stats.query.ts';
 export * from './accommodationCalendarSync.model.ts';
 export * from './accommodationCommonArea.model.ts';
 export * from './accommodationConversion.model.ts';
