@@ -320,7 +320,8 @@ describe('buildUnitsContextBlock', () => {
             for (let maxChars = 300; maxChars < 1300; maxChars += 7) {
                 const block = build({ groups, maxChars });
                 outsideFences(block);
-                expect(block.isWellFormed()).toBe(true);
+                // Half a surrogate pair is an invalid character.
+                expect(block).not.toMatch(/\p{Cs}/u);
             }
         });
     });
