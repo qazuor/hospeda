@@ -111,7 +111,7 @@ describe('CommentsTable', () => {
 
     it('displays the entity type badge', () => {
         render(<CommentsTable items={[makeComment({ entityType: EntityTypeEnum.EVENT })]} />);
-        expect(screen.getByText('EVENT')).toBeInTheDocument();
+        expect(screen.getByText('comments.list.filters.entityTypeEvent')).toBeInTheDocument();
     });
 
     it('renders the moderation state badge for each comment', () => {
