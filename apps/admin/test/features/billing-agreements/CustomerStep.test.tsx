@@ -18,7 +18,8 @@ const eligibility: AdminAgreementEligibilityResponse = {
     hasPartnerProfile: false,
     warnings: [],
     blocking: [],
-    currentAgreement: null
+    currentAgreement: null,
+    publicationBlock: null
 };
 function open(result: AgreementCustomerLookupResponse, actorId = 'staff') {
     const lookup = vi.fn().mockResolvedValue(result);

@@ -333,7 +333,8 @@ describe('admin agreement response schemas (HOS-3467)', () => {
             hasPartnerProfile: false,
             warnings: [],
             blocking: [],
-            currentAgreement: null
+            currentAgreement: null,
+            publicationBlock: null
         };
         expect(AdminAgreementEligibilityResponseSchema.parse(valid)).toEqual(valid);
         expect(
@@ -502,7 +503,8 @@ describe('admin agreement response schemas (HOS-3467)', () => {
             hasPartnerProfile: false,
             warnings: [],
             blocking: [],
-            currentAgreement: null
+            currentAgreement: null,
+            publicationBlock: null
         };
         expect(
             AdminAgreementEligibilityResponseSchema.safeParse({

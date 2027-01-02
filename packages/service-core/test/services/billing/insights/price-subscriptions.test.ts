@@ -27,9 +27,12 @@ function row(overrides: Partial<MoneySubscription>): MoneySubscription {
 
 describe('priceSubscriptions, AC-F7a-1.2', () => {
     it.each([
-        ['an agreement class', { class: 'ACUERDO' }, 'UNKNOWN_KIND'],
+        [
+            'an agreement class with no method',
+            { class: 'ACUERDO', paymentMethod: null },
+            'UNKNOWN_KIND'
+        ],
         ['a receipt tombstone', { class: 'LAPIDA' }, 'UNKNOWN_KIND'],
-        ['an agreement payment method', { paymentMethod: 'AGREEMENT' }, 'UNKNOWN_KIND'],
         ['no payment method', { paymentMethod: null }, 'UNKNOWN_KIND'],
         [
             'a complement paid by agreement',

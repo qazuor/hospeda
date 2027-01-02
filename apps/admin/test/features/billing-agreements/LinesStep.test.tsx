@@ -25,6 +25,7 @@ const eligibility: AdminAgreementEligibilityResponse = {
     claimed: true,
     hasPartnerProfile: false,
     currentAgreement: null,
+    publicationBlock: null,
     warnings: [],
     blocking: []
 };

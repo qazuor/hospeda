@@ -71,32 +71,3 @@ describe('PublishReadyDialog — first publish paused', () => {
         expect(window.location.href).toBe('');
     });
 });
-
-describe('PublishReadyDialog — unanswered agreement proposal (HOS-4549)', () => {
-    it('says how to continue instead of the generic error', async () => {
-        publishMock.mockResolvedValue({
-            ok: false,
-            error: {
-                status: 409,
-                code: 'ALREADY_EXISTS',
-                reason: 'AGREEMENT_RESPONSE_REQUIRED',
-                message: 'An agreement proposal is awaiting your response'
-            }
-        });
-        const user = userEvent.setup({ delay: null });
-        render(
-            <PublishReadyDialog
-                isOpen
-                onClose={vi.fn()}
-                locale="es"
-                accommodationId="acc-1"
-                startsTrial={false}
-                trialDays={null}
-            />
-        );
-
-        await user.click(screen.getByText('Publicar ahora'));
-
-        expect(await screen.findByText(/Tenés una propuesta sin responder/)).toBeInTheDocument();
-    });
-});

@@ -8,6 +8,7 @@ import type { ApiError } from '@/lib/api/types';
 import type { AgreedPlanEntry } from '@/lib/billing/agreed-plan-view';
 import { agreementResponseErrorKey } from '@/lib/billing/agreement-refusal';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
+import { formatPrice } from '@/lib/format-utils';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { Button } from '../ui';
 import styles from './AgreedPlanCard.module.css';
@@ -19,11 +20,14 @@ import { AgreementTerms } from './AgreementTerms';
 export function AgreementResponsePanel({
     entry,
     locale,
-    accountEmail
+    accountEmail,
+    onContinued
 }: {
     readonly entry: AgreedPlanEntry;
     readonly locale: SupportedLocale;
     readonly accountEmail: string;
+    /** Takes over from the page reload once the offer was left, as on a publish surface. */
+    readonly onContinued?: () => void;
 }) {
     const t = createT(locale);
     const messageId = useId();
@@ -261,6 +265,27 @@ export function AgreementResponsePanel({
                                             </li>
                                         ))}
                                     </ul>
+                                    {preview.comparison && (
+                                        <p>
+                                            {t(
+                                                'billing.agreements.response.higherPrice',
+                                                undefined,
+                                                {
+                                                    amount: formatPrice({
+                                                        amount:
+                                                            preview.comparison.differenceMinor /
+                                                            100,
+                                                        currency: preview.comparison.currency,
+                                                        locale,
+                                                        showDecimals: true
+                                                    }),
+                                                    cycle: t(
+                                                        `billing.agreements.response.perCycle.${preview.comparison.cycle}`
+                                                    )
+                                                }
+                                            )}
+                                        </p>
+                                    )}
                                     <Button
                                         disabled={busy}
                                         onClick={() =>
@@ -276,6 +301,7 @@ export function AgreementResponsePanel({
                                                 setDialog(null);
                                                 if (result.data.status === 'CLOSING')
                                                     setClosing(true);
+                                                else if (onContinued) onContinued();
                                                 else {
                                                     setFinished(true);
                                                     scheduleSubscriptionRefresh({ delayMs: 0 });

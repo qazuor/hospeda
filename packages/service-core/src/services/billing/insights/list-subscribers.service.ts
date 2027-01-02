@@ -210,7 +210,8 @@ export function listSubscribers(input: ListSubscribersInput, ports: Ports) {
         });
         const items = await Promise.all(
             page.map(async ({ row, charge }) => {
-                const { userId, vertical, situation, title, internal, annualMinor } = row;
+                const { userId, vertical, situation, title, internal, annualMinor, agreementId } =
+                    row;
                 const subscriptionId = title?.subscriptionId ?? null;
                 const storedPlan = planById.get(title?.planId ?? '');
                 return {
@@ -218,6 +219,7 @@ export function listSubscribers(input: ListSubscribersInput, ports: Ports) {
                     vertical,
                     situation,
                     subscriptionId,
+                    agreementId,
                     planId: title?.planId ?? null,
                     plan: storedPlan
                         ? await resolvePlanDisplayName({ vertical, plan: storedPlan })

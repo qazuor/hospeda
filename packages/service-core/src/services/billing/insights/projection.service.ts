@@ -29,13 +29,15 @@ export async function readChargeProjection(
         statuses: ['ACTIVE', 'GRACE_PERIOD'],
         executor
     });
-    const unscheduledCount = population.filter(({ nextChargeAt }) => nextChargeAt === null).length;
-    const rows = population.flatMap((row) =>
+    const prices = await priceSubscriptions({ rows: population, executor });
+    // A child of an agreement is never charged: no date of its own is not a missing date.
+    const chargeable = population.filter(({ id }) => prices.get(id)?.kind !== 'INCLUDED');
+    const unscheduledCount = chargeable.filter(({ nextChargeAt }) => nextChargeAt === null).length;
+    const rows = chargeable.flatMap((row) =>
         row.nextChargeAt && row.nextChargeAt < until
             ? [{ ...row, nextChargeAt: row.nextChargeAt }]
             : []
     );
-    const prices = await priceSubscriptions({ rows, executor });
     let unpricedCount = EMPTY_TOTAL;
     for (const row of rows) {
         const priced = prices.get(row.id);

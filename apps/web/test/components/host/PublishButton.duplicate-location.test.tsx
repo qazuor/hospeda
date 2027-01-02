@@ -93,8 +93,9 @@ describe('PublishButton one-address rule (HOS-1810)', () => {
 });
 
 describe('PublishButton with an unanswered agreement proposal (HOS-4549)', () => {
+    // AGREEMENT_RESPONSE_REQUIRED opens the response panel instead (HOS-4560):
+    // see PublishButton.agreement-response.test.tsx.
     it.each([
-        ['AGREEMENT_RESPONSE_REQUIRED', /Tenés una propuesta sin responder/],
         ['AGREEMENT_RESPONSE_CLOSING', /Estamos cerrando el intento de pago/]
     ])('says what to do for %s instead of asking to retry', async (reason, text) => {
         publishMock.mockResolvedValue({

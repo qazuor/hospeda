@@ -31,7 +31,12 @@ export interface MrrGroup {
 /** The monthly recurring revenue of the business. Amounts in centavos. */
 export interface BusinessMrr {
     readonly total: MrrGroup & Pick<Mrr, 'annualRunRateMinor'>;
-    readonly byKind: { readonly principal: MrrGroup; readonly addon: MrrGroup };
+    readonly byKind: {
+        readonly principal: MrrGroup;
+        readonly addon: MrrGroup;
+        /** Agreement payers, whose amount belongs to no vertical or plan. */
+        readonly agreement: MrrGroup;
+    };
     readonly byVertical: readonly (MrrGroup & { readonly vertical: string | null })[];
     /** Principals only: an add-on has no plan. */
     readonly byPlan: readonly (MrrGroup & {
@@ -168,8 +173,8 @@ async function countWithoutFirstCharge(input: {
  *
  * Only `ACTIVE` and `GRACE_PERIOD` add up, with every discount applied, and a first credited
  * charge is not required. Each subtotal is rounded on its own, so they may differ from the total
- * by some centavos: the total is the figure. Agreements have no known price yet and come in
- * `unpricedCount`.
+ * by some centavos: the total is the figure. An agreement adds once, on its payer and in
+ * `byKind.agreement`; its children add nothing and are not unknown.
  *
  * @param input.actor - Whoever reads; needs `BILLING_SUBSCRIPTION_INSPECT`.
  * @param ports - The clock that decides which courtesies are live, and an optional transaction.
@@ -193,6 +198,7 @@ export async function readBusinessMrr(
     for (const row of rows) {
         const charging = CHARGING.has(row.status);
         const price = prices.get(row.id);
+        if (price?.kind === 'INCLUDED') continue;
         if (price?.kind === 'PRICED') (charging ? counted : leaving).push({ ...row, price });
         else unknown[charging ? 'charging' : 'leaving'] += 1;
     }
@@ -217,9 +223,13 @@ export async function readBusinessMrr(
         total: { ...total, subscriptions: counted.length },
         byKind: {
             principal: groupOf(counted.filter((row) => row.price.source === 'PLAN')),
-            addon: groupOf(counted.filter((row) => row.price.source === 'ADDON'))
+            addon: groupOf(counted.filter((row) => row.price.source === 'ADDON')),
+            agreement: groupOf(counted.filter((row) => row.price.source === 'AGREEMENT'))
         },
-        byVertical: groupsBy(counted, (row) => row.vertical).map(({ key, group }) => ({
+        byVertical: groupsBy(
+            counted.filter((row) => row.price.source !== 'AGREEMENT'),
+            (row) => row.vertical
+        ).map(({ key, group }) => ({
             vertical: key,
             ...group
         })),

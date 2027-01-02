@@ -223,6 +223,10 @@ describe('agreement review regressions', () => {
             payerStatus: offered ? 'PENDING_AUTHORIZATION' : 'CANCEL_SCHEDULED',
             serviceEndsAt: offered ? null : '2026-12-27T12:00:00.000Z'
         });
+        // The reason is the publication guard's own: only an unanswered offer blocks.
+        expect(result.body.data.publicationBlock).toBe(
+            offered ? 'AGREEMENT_RESPONSE_REQUIRED' : null
+        );
         expect(await snapshot()).toEqual(before);
     });
     it('refuses NEW preview with the actor mailbox', async () => {

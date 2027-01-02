@@ -1359,6 +1359,12 @@
             "forgone": "Estos planes, complementos y extras de tu propuesta no se incluyen al seguir sin acuerdo:",
             "closing": "Estamos cerrando el intento de pago. Cuando termine vas a poder continuar desde Mi cuenta.",
             "continued": "Ya podés continuar sin el acuerdo desde Mi cuenta.",
+            "higherPrice": "Con los planes públicos comparados pagarías {{amount}} más por {{cycle}}.",
+            "perCycle": {
+                "monthly": "mes",
+                "annual": "año"
+            },
+            "continuedPublish": "Seguís sin acuerdo. Cuando quieras, tocá publicar otra vez.",
             "contact": "Contactá a Hospeda para continuar con la propuesta.",
             "back": "Volver a la propuesta",
             "error": "No pudimos completar la acción. Intentá nuevamente.",

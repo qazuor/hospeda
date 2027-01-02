@@ -1530,12 +1530,30 @@
             ]
         },
         {
+            "file": "packages/service-core/src/services/billing/insights/price-agreements.ts",
+            "symbol": "readAgreementRowFacts",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "A child reaches its payer through payer_subscription_id; the class only lets the payer be its own source of terms.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                },
+                {
+                    "code": "eq(payer.id, subscriptions.payerSubscriptionId)"
+                }
+            ]
+        },
+        {
             "file": "packages/service-core/src/services/billing/insights/price-subscriptions.ts",
             "symbol": "priceSubscriptions",
-            "sites": 1,
+            "sites": 2,
             "decision": "EXCLUDES_CHILDREN",
-            "reason": "A child is dropped before the class is read: its money is on the payer.",
+            "reason": "A child is taken first, and comes back INCLUDED with no amount of its own; the later read of PRINCIPAL never sees it.",
             "evidence": [
+                {
+                    "code": "row.class === 'PRINCIPAL' && row.paymentMethod === 'AGREEMENT'"
+                },
                 {
                     "code": "!PRICED_PAYMENT_METHODS.has(row.paymentMethod)"
                 },

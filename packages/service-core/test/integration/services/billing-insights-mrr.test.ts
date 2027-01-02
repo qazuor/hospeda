@@ -81,7 +81,8 @@ describe('readBusinessMrr', () => {
             });
             expect(mrr.byKind).toEqual({
                 principal: { mrrMinor: 5_000_000, subscriptions: 5 },
-                addon: { mrrMinor: 200_000, subscriptions: 1 }
+                addon: { mrrMinor: 200_000, subscriptions: 1 },
+                agreement: { mrrMinor: 0, subscriptions: 0 }
             });
             expect(mrr.byVertical).toEqual([
                 { vertical: 'accommodation', mrrMinor: 5_000_000, subscriptions: 5 },

@@ -12,6 +12,8 @@ export const SUBSCRIBER_SITUATIONS = [
     'GRACE',
     /** Active or in the grace period, with no known price. */
     'PRICE_UNKNOWN',
+    /** Paid by an agreement, whose payer carries the price. */
+    'VIA_AGREEMENT',
     /** Suspended for not paying. */
     'UNPAID',
     /** Paused by a temporary courtesy. */

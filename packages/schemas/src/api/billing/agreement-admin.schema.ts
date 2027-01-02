@@ -375,6 +375,13 @@ export const AdminAgreementEligibilityResponseSchema = z.strictObject({
             payerStatus: AdminSubscriptionStatusSchema.nullable(),
             serviceEndsAt: z.string().datetime().nullable()
         })
+        .nullable(),
+    /**
+     * Why an unanswered or still closing offer stops this customer from publishing something
+     * not already covered (AC-19.4), as the publication guard decides it; null when nothing does.
+     */
+    publicationBlock: z
+        .enum(['AGREEMENT_RESPONSE_REQUIRED', 'AGREEMENT_RESPONSE_CLOSING'])
         .nullable()
 });
 /** Parsed answer of `GET /customers/:userId/eligibility`. */

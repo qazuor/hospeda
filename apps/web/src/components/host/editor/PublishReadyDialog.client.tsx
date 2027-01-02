@@ -20,6 +20,7 @@
 
 import { type JSX, useState } from 'react';
 import { PaidSignupsPausedNotice } from '@/components/billing/PaidSignupsPausedNotice';
+import { PublishAgreementOutlet } from '@/components/host/PublishAgreementOutlet.client';
 import {
     Dialog,
     DialogBody,
@@ -57,7 +58,8 @@ type DialogState =
     | 'publishing'
     | 'error'
     | 'subscriptionRequired'
-    | 'firstPublishPaused';
+    | 'firstPublishPaused'
+    | 'agreementResponse';
 
 /**
  * The "your listing is ready" dialog.
@@ -76,6 +78,8 @@ export function PublishReadyDialog({
     const [state, setState] = useState<DialogState>('offering');
     /** HOS-4549: the one refusal with its own sentence; a retry cannot change it. */
     const [refusal, setRefusal] = useState<string | null>(null);
+    /** HOS-4560: the customer left the offer here; publishing again is theirs to press. */
+    const [leftAgreement, setLeftAgreement] = useState(false);
     /** Row 21 (HOS-1492): shown only after the server's `subscription_required`. */
     const subscribeToPublish = buildSubscribeToPublishCopy({ t, vertical: 'accommodation' });
 
@@ -86,6 +90,7 @@ export function PublishReadyDialog({
     async function handlePublish(): Promise<void> {
         setState('publishing');
         setRefusal(null);
+        setLeftAgreement(false);
         const result = await accommodationEditApi.publish({ id: accommodationId });
 
         if (result.ok) {
@@ -124,10 +129,11 @@ export function PublishReadyDialog({
             setState('firstPublishPaused');
             return;
         }
-        if (
-            result.error.reason === 'AGREEMENT_RESPONSE_REQUIRED' ||
-            result.error.reason === 'AGREEMENT_RESPONSE_CLOSING'
-        ) {
+        if (result.error.reason === 'AGREEMENT_RESPONSE_REQUIRED') {
+            setState('agreementResponse');
+            return;
+        }
+        if (result.error.reason === 'AGREEMENT_RESPONSE_CLOSING') {
             setRefusal(translateApiError({ error: result.error, t }));
         }
         setState('error');
@@ -166,8 +172,24 @@ export function PublishReadyDialog({
                     >
                         {subscribeToPublish.body}
                     </p>
+                ) : state === 'agreementResponse' ? (
+                    <PublishAgreementOutlet
+                        locale={locale}
+                        onContinued={() => {
+                            setLeftAgreement(true);
+                            setState('offering');
+                        }}
+                    />
                 ) : (
                     <>
+                        {leftAgreement && (
+                            <p
+                                className={styles.text}
+                                role="status"
+                            >
+                                {t('billing.agreements.response.continuedPublish')}
+                            </p>
+                        )}
                         <p className={styles.text}>
                             {t(
                                 'host.properties.editor.publishReady.body',
@@ -207,7 +229,7 @@ export function PublishReadyDialog({
                     >
                         {t('host.properties.card.publishSubscriptionRequiredCta', 'Ver planes')}
                     </a>
-                ) : state === 'firstPublishPaused' ? (
+                ) : state === 'firstPublishPaused' || state === 'agreementResponse' ? (
                     <button
                         type="button"
                         className={styles.secondary}

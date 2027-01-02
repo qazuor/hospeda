@@ -16,7 +16,8 @@ export const eligibility = {
     hasPartnerProfile: false,
     warnings: [],
     blocking: [],
-    currentAgreement: null
+    currentAgreement: null,
+    publicationBlock: null
 };
 const response = (data: unknown) => new Response(JSON.stringify({ success: true, data }));
 /** Fake admin API of the wizard screen. */

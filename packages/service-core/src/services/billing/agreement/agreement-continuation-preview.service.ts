@@ -1,7 +1,7 @@
 /**
  * What the owner gives up by continuing without their offered agreement (HOS-4550, AC-19.6). It
- * lists the offer's own content and only consequences that are certain: no price claim, since no
- * comparable public quote exists yet.
+ * lists the offer's own content, only consequences that are certain, and a price claim only when a
+ * complete public quote backs it (HOS-4561).
  *
  * @module services/billing/agreement/agreement-continuation-preview.service
  */
@@ -18,6 +18,7 @@ import {
     LIVE_SUBSCRIPTION_STATUSES,
     subscriptions
 } from '@repo/db';
+import { createLogger } from '@repo/logger';
 import {
     type AgreementContinuationPreview,
     AgreementContinuationPreviewSchema
@@ -25,7 +26,10 @@ import {
 import { getLocalDateString, MARKET_TIMEZONE } from '@repo/utils';
 import { agreementResponseClosing } from './agreement-customer-response.ts';
 import { agreementNotFound, agreementVersionNotOffered } from './agreement-errors.ts';
+import { quoteAgreementPublicComparison } from './agreement-public-price-comparison.ts';
 import { agreementOfferExpired, isAgreementOfferExpired } from './agreement-response-window.ts';
+
+const logger = createLogger('agreement-continuation-preview');
 
 /** Whether the customer's own subscriptions are already charged on different days. */
 async function datesKnownToDiffer(tx: DrizzleClient, userId: string): Promise<boolean> {
@@ -51,7 +55,7 @@ async function datesKnownToDiffer(tx: DrizzleClient, userId: string): Promise<bo
  * Previews "continue without an agreement" for the offered version.
  *
  * @param input - The owner, the agreement, the version on screen and the clock
- * @returns The offer's content, the certain consequences and `comparison: null`
+ * @returns The offer's content, the certain consequences and the public price comparison, if any
  * @throws {ServiceError} 404 foreign or unknown; 409 `AGREEMENT_VERSION_NOT_OFFERED` for a stale
  *   or closed version, `AGREEMENT_RESPONSE_CLOSING` while its exit is pending and
  *   `AGREEMENT_OFFER_EXPIRED`
@@ -108,6 +112,20 @@ export async function readAgreementContinuationPreview(input: {
                 ? 'BILLING_DATES_DIFFER'
                 : 'BILLING_DATES_MAY_DIFFER'
         ],
-        comparison: null
+        comparison: await quoteAgreementPublicComparison({
+            tx,
+            lines: terms.lines,
+            items: terms.items,
+            amountMinor: terms.version.amountMinor,
+            currency: terms.version.currency,
+            cycle: terms.version.cycle
+        }).catch((error: unknown) => {
+            // The quote is an extra: failing to price it must not stop the customer leaving.
+            logger.warn(
+                { agreementId, versionId, error: String(error) },
+                'Agreement public price comparison failed'
+            );
+            return null;
+        })
     });
 }
