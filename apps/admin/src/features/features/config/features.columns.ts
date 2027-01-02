@@ -4,6 +4,7 @@ import type { ApplicableVertical } from '@repo/schemas';
 import { PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { createElement, Fragment } from 'react';
+import { unnamedOptionLabel } from '@/components/entity-form/fields/entity-selects/utils/unnamed-label';
 import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import { IconNameCell } from '@/components/entity-list/IconNameCell';
@@ -110,7 +111,7 @@ export const createFeaturesColumns = (t: ColumnTFunction): readonly ColumnConfig
         },
         linkHandler: (row) => ({ to: `${ADMIN_ROUTES.features.list}/${row.id}` }),
         widgetRenderer: (row) => {
-            const displayName = resolveFeatureLabel(row.slug, row.id);
+            const displayName = resolveFeatureLabel(row.slug, unnamedOptionLabel());
             return createElement(
                 Link,
                 {
@@ -204,7 +205,7 @@ export const createFeaturesColumns = (t: ColumnTFunction): readonly ColumnConfig
         widgetRenderer: (row) =>
             createElement(InlineFeaturedCell<Partial<Feature>>, {
                 entityId: row.id,
-                entityName: resolveFeatureLabel(row.slug, row.id),
+                entityName: resolveFeatureLabel(row.slug, unnamedOptionLabel()),
                 entityLabelKey: 'admin-entities.entities.feature.singular',
                 checked: row.isFeatured ?? false,
                 permission: PermissionEnum.FEATURE_FEATURED_TOGGLE,
@@ -237,7 +238,7 @@ export const createFeaturesColumns = (t: ColumnTFunction): readonly ColumnConfig
                 ? createElement(DeletedRowBadge)
                 : createElement(InlineStateSelectCell<Partial<Feature>>, {
                       entityId: row.id,
-                      entityName: resolveFeatureLabel(row.slug, row.id),
+                      entityName: resolveFeatureLabel(row.slug, unnamedOptionLabel()),
                       entityLabelKey: 'admin-entities.entities.feature.singular',
                       field: 'lifecycleState',
                       currentValue: row.lifecycleState,
@@ -284,7 +285,7 @@ export const createFeaturesColumns = (t: ColumnTFunction): readonly ColumnConfig
                 row.deletedAt
                     ? createElement(RestoreRowButton, {
                           entityId: row.id,
-                          entityName: resolveFeatureLabel(row.slug, row.id),
+                          entityName: resolveFeatureLabel(row.slug, unnamedOptionLabel()),
                           entityLabel: t('admin-entities.entities.feature.singular'),
                           permission: PermissionEnum.FEATURE_DELETE,
                           useRestoreMutation: useRestoreFeatureMutation,
@@ -293,7 +294,7 @@ export const createFeaturesColumns = (t: ColumnTFunction): readonly ColumnConfig
                       })
                     : createElement(DeleteRowButton, {
                           entityId: row.id,
-                          entityName: resolveFeatureLabel(row.slug, row.id),
+                          entityName: resolveFeatureLabel(row.slug, unnamedOptionLabel()),
                           entityLabel: t('admin-entities.entities.feature.singular'),
                           permission: PermissionEnum.FEATURE_DELETE,
                           useDeleteMutation: useDeleteFeatureMutation,

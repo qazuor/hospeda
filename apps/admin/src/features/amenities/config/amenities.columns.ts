@@ -4,6 +4,7 @@ import type { ApplicableVertical } from '@repo/schemas';
 import { PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { createElement, Fragment } from 'react';
+import { unnamedOptionLabel } from '@/components/entity-form/fields/entity-selects/utils/unnamed-label';
 import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import { IconNameCell } from '@/components/entity-list/IconNameCell';
@@ -97,7 +98,7 @@ export const createAmenitiesColumns = (t: ColumnTFunction): readonly ColumnConfi
         },
         linkHandler: (row) => ({ to: `${ADMIN_ROUTES.amenities.list}/${row.id}` }),
         widgetRenderer: (row) => {
-            const displayName = resolveAmenityLabel(row.slug, row.id);
+            const displayName = resolveAmenityLabel(row.slug, unnamedOptionLabel());
             return createElement(
                 Link,
                 {
@@ -184,7 +185,7 @@ export const createAmenitiesColumns = (t: ColumnTFunction): readonly ColumnConfi
         widgetRenderer: (row) =>
             createElement(InlineFeaturedCell<Partial<Amenity>>, {
                 entityId: row.id,
-                entityName: resolveAmenityLabel(row.slug, row.id),
+                entityName: resolveAmenityLabel(row.slug, unnamedOptionLabel()),
                 entityLabelKey: 'admin-entities.entities.amenity.singular',
                 checked: row.isFeatured ?? false,
                 permission: PermissionEnum.AMENITY_FEATURED_TOGGLE,
@@ -217,7 +218,7 @@ export const createAmenitiesColumns = (t: ColumnTFunction): readonly ColumnConfi
                 ? createElement(DeletedRowBadge)
                 : createElement(InlineStateSelectCell<Partial<Amenity>>, {
                       entityId: row.id,
-                      entityName: resolveAmenityLabel(row.slug, row.id),
+                      entityName: resolveAmenityLabel(row.slug, unnamedOptionLabel()),
                       entityLabelKey: 'admin-entities.entities.amenity.singular',
                       field: 'lifecycleState',
                       currentValue: row.lifecycleState,
@@ -264,7 +265,7 @@ export const createAmenitiesColumns = (t: ColumnTFunction): readonly ColumnConfi
                 row.deletedAt
                     ? createElement(RestoreRowButton, {
                           entityId: row.id,
-                          entityName: resolveAmenityLabel(row.slug, row.id),
+                          entityName: resolveAmenityLabel(row.slug, unnamedOptionLabel()),
                           entityLabel: t('admin-entities.entities.amenity.singular'),
                           permission: PermissionEnum.AMENITY_DELETE,
                           useRestoreMutation: useRestoreAmenityMutation,
@@ -273,7 +274,7 @@ export const createAmenitiesColumns = (t: ColumnTFunction): readonly ColumnConfi
                       })
                     : createElement(DeleteRowButton, {
                           entityId: row.id,
-                          entityName: resolveAmenityLabel(row.slug, row.id),
+                          entityName: resolveAmenityLabel(row.slug, unnamedOptionLabel()),
                           entityLabel: t('admin-entities.entities.amenity.singular'),
                           permission: PermissionEnum.AMENITY_DELETE,
                           useDeleteMutation: useDeleteAmenityMutation,

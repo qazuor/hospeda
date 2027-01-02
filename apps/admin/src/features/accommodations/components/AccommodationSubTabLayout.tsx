@@ -4,6 +4,7 @@ import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { accommodationTabs, PageTabs } from '@/components/layout/PageTabs';
 import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { EffectiveSetSubjectProvider } from '@/features/billing/effective-set-subject';
+import { useTranslations } from '@/hooks/use-translations';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAccommodationQuery } from '../hooks/useAccommodationQuery';
 
@@ -15,8 +16,8 @@ export interface AccommodationSubTabLayoutProps {
     readonly accommodationId: string;
     /**
      * Display name of the accommodation. Shown as the page `<h1>` and used to
-     * resolve the entity segment in the breadcrumb. Falls back to the ID while
-     * loading so the layout never has an empty heading.
+     * resolve the entity segment in the breadcrumb. While unknown the heading
+     * says the kind of record, never its id.
      */
     readonly entityName?: string;
     /** Content rendered below the tabs. */
@@ -41,7 +42,12 @@ export function AccommodationSubTabLayout({
     entityName,
     children
 }: AccommodationSubTabLayoutProps) {
-    const displayName = entityName?.trim() ? entityName : accommodationId;
+    const { t } = useTranslations();
+    // Never the id. Without data only the kind is known; a blank name is said as such.
+    const displayName =
+        entityName === undefined
+            ? t('admin-entities.entities.accommodation.singular')
+            : entityName.trim() || t('admin-common.entityRef.types.accommodation.unnamed');
     const {
         data: accommodation,
         isLoading,

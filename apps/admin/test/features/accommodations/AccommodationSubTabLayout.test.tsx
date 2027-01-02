@@ -54,7 +54,7 @@ describe('AccommodationSubTabLayout', () => {
         expect(heading.textContent).toBe('Retiro Soleado');
     });
 
-    it('falls back to the accommodation id when entityName is missing', () => {
+    it('says the kind of record, never the id, when entityName is missing', () => {
         render(
             <AccommodationSubTabLayout accommodationId={accommodationId}>
                 <div>section content</div>
@@ -62,10 +62,11 @@ describe('AccommodationSubTabLayout', () => {
         );
 
         const heading = screen.getByRole('heading', { level: 1 });
-        expect(heading.textContent).toBe(accommodationId);
+        expect(heading.textContent).toBe('admin-entities.entities.accommodation.singular');
+        expect(heading.textContent).not.toContain(accommodationId);
     });
 
-    it('falls back to the accommodation id when entityName is whitespace only', () => {
+    it('says it has no name when entityName is whitespace only', () => {
         render(
             <AccommodationSubTabLayout
                 accommodationId={accommodationId}
@@ -75,7 +76,9 @@ describe('AccommodationSubTabLayout', () => {
             </AccommodationSubTabLayout>
         );
 
-        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(accommodationId);
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+            'admin-common.entityRef.types.accommodation.unnamed'
+        );
     });
 
     it('passes the entity context to the breadcrumb', () => {
