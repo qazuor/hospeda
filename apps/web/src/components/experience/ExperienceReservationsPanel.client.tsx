@@ -187,7 +187,7 @@ export function ExperienceReservationsPanel({
                                         <p className={styles.meta}>
                                             {t('listing.departures.panel.phone')}:{' '}
                                             <a href={`tel:${item.contactPhone}`}>
-                                                {item.contactPhone}
+                                                {item.contactPhoneDisplay ?? item.contactPhone}
                                             </a>
                                         </p>
                                     )}

@@ -4,6 +4,7 @@ import type {
     ExperienceReservationGuest,
     ExperienceReservationOwner
 } from '@repo/schemas';
+import { formatArgentinePhone } from '@repo/utils/phone';
 import { canApplyExperienceReservationAction, isWithinGuestCancel } from './rules';
 
 const core = ({ reservation, startsAt }: ExperienceReservationRecord) => ({
@@ -41,7 +42,13 @@ export function toGuestView({
 /** What the owner reads: contact data, never the account email. */
 export function toOwnerView(record: ExperienceReservationRecord): ExperienceReservationOwner {
     const { contactName, contactPhone, note } = record.reservation;
-    return { ...core(record), contactName, contactPhone, note };
+    return {
+        ...core(record),
+        contactName,
+        contactPhone,
+        contactPhoneDisplay: contactPhone ? formatArgentinePhone({ phone: contactPhone }) : null,
+        note
+    };
 }
 
 /** What staff reads: the owner view without phone or note. */
