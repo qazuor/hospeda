@@ -112,6 +112,19 @@ function planChangeLine({ row, t, locale }: LineInput): readonly MySubscriptionS
     ];
 }
 
+/** A charge under review: why no plan change is offered meanwhile. */
+function planChangeUnderReviewLine({ row, t }: LineInput): readonly MySubscriptionStateLine[] {
+    // An open plan change already has its own line and actions.
+    if (row.status !== 'ACTIVE' || !row.planChangeUnderReview || row.succession?.checkoutOpen)
+        return [];
+    return [
+        {
+            testId: 'my-subscription-plan-change-under-review',
+            text: t('account.subscription.mine.planChange.reason.underReview')
+        }
+    ];
+}
+
 /** The last plan change, when Mercado Pago could not complete its payment (HOS-4525). */
 function planChangeDeclinedLine({ row, t }: LineInput): readonly MySubscriptionStateLine[] {
     if (!row.declinedPlanChange || row.succession?.checkoutOpen) return [];
@@ -281,6 +294,7 @@ export function resolveMySubscriptionStateLines(
         ...(LINES_BY_STATUS[input.row.status]?.(input) ?? []),
         ...scheduledChangeLine(input),
         ...planChangeLine(input),
+        ...planChangeUnderReviewLine(input),
         ...planChangeDeclinedLine(input)
     ];
 }

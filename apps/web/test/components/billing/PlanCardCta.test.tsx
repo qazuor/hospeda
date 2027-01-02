@@ -88,6 +88,47 @@ describe('PlanCardCta', () => {
         );
         expect(screen.getByTestId('pricing-card-cta').querySelectorAll('button')).toHaveLength(0);
     });
+    it.each([
+        ['another plan', 'v2', { monthly: 'm2', annual: null }],
+        ['the other period of the current plan', 'v1', { monthly: 'm1', annual: 'a1' }]
+    ])('explains a charge under review instead of offering %s', async (_name, versionId, options) => {
+        pricingSituation.mockResolvedValue({
+            ok: true,
+            data: {
+                situation: 'SUBSCRIBED',
+                status: 'ACTIVE',
+                planVersionId: 'v1',
+                billingOptionId: 'm1'
+            }
+        });
+        listMine.mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [
+                    {
+                        vertical: 'accommodation',
+                        status: 'ACTIVE',
+                        promo: null,
+                        succession: null,
+                        planChangeUnderReview: true,
+                        paymentMethod: 'CARD'
+                    }
+                ]
+            }
+        });
+        render(
+            <PlanCardCta
+                locale="es"
+                vertical="accommodation"
+                planVersionId={versionId}
+                billingOptions={options}
+            />
+        );
+        expect(await screen.findByTestId('pricing-plan-change-under-review')).toHaveTextContent(
+            'Estamos revisando un cobro de tu suscripción.'
+        );
+        expect(screen.getByTestId('pricing-card-cta').querySelectorAll('button')).toHaveLength(0);
+    });
     it('TEST:B8b:25 shows promo loss in the pricing confirmation', async () => {
         pricingSituation.mockResolvedValue({
             ok: true,

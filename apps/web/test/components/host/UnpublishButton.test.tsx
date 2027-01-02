@@ -130,6 +130,30 @@ describe('TEST:V8a:7 UnpublishButton — rows 2 and 25 in the confirmation', () 
     });
 });
 
+describe('UnpublishButton: live reservations', () => {
+    it('says they are not cancelled when the card passes the note', () => {
+        const note = es.t('listing.owner.actions.unpublishReservationsNote');
+        render(
+            <UnpublishButton
+                listingId="venue-1"
+                vertical="venue"
+                locale="es"
+                label="Despublicar"
+                confirmText="¿Despublicar este local?"
+                confirmYes="Sí, despublicar"
+                confirmNo="Cancelar"
+                errorText="Error"
+                reservationsNote={note}
+                startConfirming
+            />
+        );
+
+        expect(screen.getByTestId('unpublish-reservations-note')).toHaveTextContent(
+            'no se cancelan'
+        );
+    });
+});
+
 describe('TEST:B13b:2 AC:B13b:2 — la confirmación nombra los destaques recurrentes y ofrece la baja; sin destaques, no dice nada de ellos', () => {
     it('names two live addons and links their listing to withdrawal', () => {
         renderConfirming({ trialRunning: false, recurringListingAddons: 2 });

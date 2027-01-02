@@ -105,3 +105,10 @@
         inline-size: 100%;
     }
 }
+
+/* The server-rendered «authorize the change» line is out of date the moment the
+   attempt is cancelled; the page reloads a couple of seconds later. */
+.item:has([data-testid="my-subscription-plan-change-cancelled"])
+[data-testid="my-subscription-plan-change-checkout"] {
+    display: none;
+}

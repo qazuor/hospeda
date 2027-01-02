@@ -244,6 +244,20 @@ describe('TEST:V8a:7 one notice per kind (AC:V8a:6)', () => {
         expect(noticesOf({ row: draft })).toEqual([]);
     });
 
+    it.each([
+        ['published, then unpublished by the owner', S.PUBLISHED, S.DRAFT],
+        ['back to draft, then published by the owner', S.DRAFT, S.PUBLISHED]
+    ])('row 30: a lift is not shown once it is false (%s)', (_case, returnedTo, now) => {
+        // Arrange
+        const moved = row({
+            publicationStatus: now,
+            lastLift: { at: daysAgo(5), returnedTo }
+        });
+
+        // Act + Assert
+        expect(noticesOf({ row: moved })).toEqual([]);
+    });
+
     it('row 30: a lift is not shown once the listing is moderated again', () => {
         // Arrange
         const moderated = row({

@@ -141,6 +141,11 @@ describe('MySubscriptions SSR block', () => {
         expect(article).toContain('vertical={row.vertical as PricingSituationVertical}');
         expect([...article.matchAll(/<PlanChangeOffer client:visible/gu)]).toHaveLength(1);
     });
+    it('does not offer a plan change while a charge is under review', () => {
+        expect(source).toContain(
+            "{!row.succession?.checkoutOpen && !row.planChangeUnderReview && row.status === 'ACTIVE' && <PlanChangeOffer"
+        );
+    });
     it('passes current and deferred courtesy months to the plan offer', () => {
         expect(source).toContain(
             'totalCourtesyMonths({ row, deferredCourtesies: result.deferredCourtesies })'

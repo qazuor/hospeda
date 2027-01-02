@@ -1064,6 +1064,7 @@
                     "same": "Ya tenés esa opción de facturación.",
                     "scheduled": "Ya tenés un cambio de plan programado.",
                     "scheduledDue": "Tu cambio de plan programado ya está en marcha. Cuando termine vas a poder elegir otro.",
+                    "underReview": "Estamos revisando un cobro de tu suscripción. Cuando terminemos vas a poder cambiar de plan.",
                     "providerNotApplied": "Mercado Pago no pudo aplicar el cambio. Tu plan actual sigue vigente. Intentá de nuevo más tarde.",
                     "payerEmail": "Falta el correo con el que entrás a Mercado Pago. Ingresalo y volvé a intentar.",
                     "other": "No se puede hacer este cambio ahora. Revisá tu suscripción e intentá de nuevo."
@@ -3057,7 +3058,7 @@
         },
         "owner_unread_messages": {
             "label": "Mensajes de huéspedes",
-            "description": "Consultas sin leer sobre tus alojamientos"
+            "description": "Consultas sin leer sobre tus publicaciones"
         },
         "benefit_usages_to_confirm": {
             "label": "Usos del beneficio",

@@ -143,10 +143,10 @@ describe('SignupCheckout — B3 UI (B3.md:1045-1053)', () => {
     });
 
     it.each([
-        'es',
-        'en',
-        'pt'
-    ] as const)('HOS-2752 names the tourist plan "Turista VIP", never a bare "VIP", in %s', (locale) => {
+        ['es', 'Turista VIP'],
+        ['en', 'Tourist VIP'],
+        ['pt', 'Turista VIP']
+    ] as const)('HOS-2752 names the tourist plan in full, never a bare "VIP", in %s', (locale, name) => {
         render(
             <SignupCheckout
                 {...props}
@@ -164,7 +164,7 @@ describe('SignupCheckout — B3 UI (B3.md:1045-1053)', () => {
         const values = [
             ...screen.getByTestId('signup-checkout-plan-summary').querySelectorAll('dd')
         ].map((dd) => dd.textContent);
-        expect(values[0]).toBe('Turista VIP');
+        expect(values[0]).toBe(name);
         expect(values).not.toContain('VIP');
     });
 
@@ -336,7 +336,7 @@ describe('SignupCheckout — B3 UI (B3.md:1045-1053)', () => {
 
     it.each([
         ['es', 'Tu plan actual ya incluye los beneficios de Turista VIP'],
-        ['en', 'Your current plan already includes Turista VIP benefits'],
+        ['en', 'Your current plan already includes Tourist VIP benefits'],
         ['pt', 'Seu plano atual já inclui os benefícios do Turista VIP']
     ] as const)('renders inherited VIP copy in locale %s', async (locale, expectedCopy) => {
         start.mockResolvedValue({
