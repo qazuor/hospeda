@@ -40,6 +40,7 @@ import {
     protectedReorderUnitGroupsRoute,
     protectedSetUnitNounRoute
 } from './unitGroups';
+import { protectedUnitStatsRoute } from './unitStats';
 import { protectedAddUnitsRoute, protectedPatchUnitRoute } from './units';
 import { protectedUnitVisibilityRoute } from './visibility';
 
@@ -60,6 +61,7 @@ app.route('/', protectedAddUnitsRoute);
 app.route('/', protectedUnitOccupancyBatchRoute);
 app.route('/', protectedUnitVisibilityRoute);
 app.route('/', protectedUnitCalendarSyncStatusRoute);
+app.route('/', protectedUnitStatsRoute);
 app.route('/', protectedPatchUnitRoute);
 app.route('/', protectedDeleteUnitRoute);
 app.route('/', protectedGetCommonAreasRoute);

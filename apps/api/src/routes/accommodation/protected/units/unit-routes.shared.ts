@@ -27,7 +27,8 @@ import {
     type OwnedUnitGroup,
     type ServiceOutput,
     UnitDeletionService,
-    UnitOccupancyService
+    UnitOccupancyService,
+    UnitStatsService
 } from '@repo/service-core';
 // Same module instance `utils/response-helpers` compares against (see sectionStates.ts).
 import { ServiceError } from '@repo/service-core/types';
@@ -53,6 +54,9 @@ export const commonAreaService = new AccommodationCommonAreaService({ logger: ap
 
 /** Blocks and frees nights of several units by hand. */
 export const unitOccupancyService = new UnitOccupancyService({ logger: apiLogger });
+
+/** Counts what happened with each group. */
+export const unitStatsService = new UnitStatsService({ logger: apiLogger });
 
 /** Reads the units of a listing. */
 export const unitReadService = new AccommodationUnitReadService({ logger: apiLogger });
