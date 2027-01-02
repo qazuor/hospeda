@@ -4,8 +4,10 @@
  * `scripts/lib/admin-raw-id-sites.ts` reads the panel sources as syntax trees and reports:
  * an id as a JSX child or in a text prop or property (`title`, `label`, `description`,
  * `message`, …), also through a template, `||`, `??`, a ternary, `String(…)` or `.slice(…)`;
- * an id as the fallback of a name (`name ?? id`); a truncated id; a table column keyed by an id
- * with no cell of its own; an id handed to `t()`; and "UUID" in the Spanish `admin-*.json`.
+ * an id as the fallback of a name (`name ?? id`, also a longer chain); a truncated id; a table
+ * column keyed by an id with no cell of its own, or whose `cell`/`widgetRenderer` returns one; a
+ * list of ids, or a `.map()` that picks ids, joined with a readable separator; an id handed to
+ * `t()`; and "UUID" in the Spanish `admin-*.json`.
  *
  * The places that existed when the rule was written are counted per file in {@link LIST_PATH},
  * and that list only shrinks:
@@ -16,8 +18,8 @@
  *    `origin/staging`; a file git takes for renamed keeps the amount of its old name. Only a
  *    base that can be read and has no list skips this rule: the change that creates it.
  *
- * A file with fewer places than its entry gets a notice; `--update` lowers the list and never
- * raises it. Some entries are technical ids on purpose (the JSON of an audit entry, logs, the
+ * A file with fewer places than its entry fails too, or the free room could be filled again;
+ * `--update` lowers the list and never raises it. Some entries are technical ids on purpose (the JSON of an audit entry, logs, the
  * conversation id of the AI playground): they stay listed.
  *
  * ## What it does NOT see
@@ -30,7 +32,10 @@
  * - anything read from an object named `…errors` (`errors.ownerId` is a field's message);
  * - an id handed to a function other than `t`/`tr`/`translate`/`tPlural`/`tAny`, or to a
  *   component prop with another name (`value`, `reference`, `entityId`);
- * - a column built by a factory, or keyed by `id:` alone or `accessorFn`;
+ * - a column built by a factory, keyed by `id:` alone or `accessorFn`, or a cell that reads
+ *   through a call (`getValue()`) or is a function declared elsewhere;
+ * - `join()` without a space or `·` in its separator, and a list of ids under another name
+ *   (`selected.join(', ')`);
  * - one place swapped for another in the same file: it compares amounts;
  * - a file moved without `git add`: its new name starts at 0.
  *
@@ -64,7 +69,6 @@ export interface RawIdBase {
 /** The verdict of the check. */
 export interface RawIdVerdict {
     readonly failures: readonly string[];
-    readonly notices: readonly string[];
 }
 
 const countByFile = (sites: readonly RawIdSite[]): Record<string, number> => {
@@ -87,7 +91,6 @@ export function evaluate({
 }): RawIdVerdict {
     const counts = countByFile(sites);
     const failures: string[] = [];
-    const notices: string[] = [];
     for (const [file, count] of Object.entries(counts)) {
         const allowed = list[file] ?? 0;
         if (count <= allowed) continue;
@@ -114,11 +117,11 @@ export function evaluate({
                 );
         }
         if ((counts[file] ?? 0) < count)
-            notices.push(
+            failures.push(
                 `${file}: down from ${count} to ${counts[file] ?? 0}. Run ${UPDATE} to lower the list.`
             );
     }
-    return { failures, notices };
+    return { failures };
 }
 
 /** Reads the list, refusing any other shape. */
@@ -247,11 +250,10 @@ function main(): number {
             console.log(`check-admin-raw-ids: ${LIST_PATH} has ${Object.keys(files).length} files`);
             return 0;
         }
-        const { failures, notices, summary } = runCheck({
+        const { failures, summary } = runCheck({
             repoRoot,
             baselineSha: process.env.CI_BASELINE_SHA
         });
-        for (const notice of notices) console.log(`NOTICE: ${notice}`);
         for (const failure of failures) console.error(failure);
         (failures.length ? console.error : console.log)(
             `check-admin-raw-ids: ${failures.length ? 'FAIL' : 'OK'} — ${summary}`

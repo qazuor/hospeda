@@ -15,6 +15,7 @@ export type RawIdKind =
     | 'fallback'
     | 'truncated'
     | 'column'
+    | 'joined'
     | 'translation-param'
     | 'uuid-copy';
 
@@ -34,6 +35,9 @@ const TEXT_PROPS =
 const TRANSLATORS = /^(?:t|tr|tAny|translate|tPlural)$/;
 const SHAPERS = /^(?:slice|substring|substr|toString|toUpperCase|toLowerCase|trim|join)$/;
 const CUTTERS = /^(?:slice|substring|substr)$/;
+const CELLS = /^(?:cell|widgetRenderer)$/;
+/** A separator a person reads. `join(',')` builds a query string. */
+const READABLE_SEPARATOR = /[\s·]/;
 
 /** Takes off the syntax that does not change a value: parentheses, `as`, `!`, `satisfies`. */
 function bare(node: ts.Expression): ts.Expression {
@@ -62,6 +66,44 @@ const isFieldError = (node: ts.Expression): boolean =>
 
 const isFallbackOperator = (kind: ts.SyntaxKind) =>
     kind === ts.SyntaxKind.QuestionQuestionToken || kind === ts.SyntaxKind.BarBarToken;
+
+/** Whether some operand of a `??` / `||` chain is a name a person reads. */
+function offersAName(node: ts.Expression): boolean {
+    const value = bare(node);
+    if (ts.isBinaryExpression(value) && isFallbackOperator(value.operatorToken.kind))
+        return offersAName(value.left) || offersAName(value.right);
+    return HUMAN_NAME.test(lastName(value) ?? '');
+}
+
+/** What a function gives back, without looking inside the functions it declares. */
+function returnedBy(fn: ts.FunctionLikeDeclaration): readonly ts.Expression[] {
+    const { body } = fn;
+    if (!body) return [];
+    if (!ts.isBlock(body)) return [body];
+    const returned: ts.Expression[] = [];
+    const visit = (node: ts.Node): void => {
+        if (ts.isFunctionLike(node)) return;
+        if (ts.isReturnStatement(node) && node.expression) returned.push(node.expression);
+        ts.forEachChild(node, visit);
+    };
+    ts.forEachChild(body, visit);
+    return returned;
+}
+
+const isWrittenFunction = (node: ts.Node): node is ts.ArrowFunction | ts.FunctionExpression =>
+    ts.isArrowFunction(node) || ts.isFunctionExpression(node);
+
+/** The ids a `.join()` writes: those of a list of ids, or those its `.map()` picks. */
+function idsJoined(list: ts.Expression): readonly ts.Expression[] {
+    const value = bare(list);
+    if (/(?:Ids|IDs|^ids)$/.test(lastName(value) ?? '')) return [value];
+    if (!ts.isCallExpression(value) || !ts.isPropertyAccessExpression(value.expression)) return [];
+    const { name, expression } = value.expression;
+    const [callback] = value.arguments;
+    if (name.text === 'map' && callback && isWrittenFunction(callback))
+        return returnedBy(callback).flatMap(idsShownBy);
+    return idsJoined(expression);
+}
 
 /** The ids whose value ends up in the text an expression produces. */
 function idsShownBy(node: ts.Expression): readonly ts.Expression[] {
@@ -145,6 +187,16 @@ export function findRawIdSites({
                 for (const id of idsShownBy(callee.expression))
                     if (ONE_ID_NAME.test(lastName(id) ?? '')) report(id, 'truncated');
             }
+            const [separator] = call.arguments;
+            if (
+                ts.isPropertyAccessExpression(callee) &&
+                callee.name.text === 'join' &&
+                separator &&
+                ts.isStringLiteralLike(separator) &&
+                READABLE_SEPARATOR.test(separator.text)
+            ) {
+                for (const id of idsJoined(callee.expression)) report(id, 'joined');
+            }
             const caller = lastName(callee);
             if (caller === null || !TRANSLATORS.test(caller)) return;
             for (const argument of call.arguments) {
@@ -164,12 +216,20 @@ export function findRawIdSites({
             if (
                 ts.isBinaryExpression(node) &&
                 isFallbackOperator(node.operatorToken.kind) &&
-                HUMAN_NAME.test(lastName(node.left) ?? '')
+                offersAName(node.left)
             )
                 reportShown(node.right, 'fallback');
             if (ts.isConditionalExpression(node) && HUMAN_NAME.test(lastName(node.whenTrue) ?? ''))
                 reportShown(node.whenFalse, 'fallback');
             if (ts.isCallExpression(node)) readCall(node);
+            if (
+                (ts.isPropertyAssignment(node) || ts.isMethodDeclaration(node)) &&
+                CELLS.test(keyOf(node.name) ?? '')
+            ) {
+                const drawer = ts.isMethodDeclaration(node) ? node : node.initializer;
+                if (ts.isMethodDeclaration(drawer) || isWrittenFunction(drawer))
+                    for (const value of returnedBy(drawer)) reportShown(value, 'column');
+            }
             if (
                 ts.isJsxExpression(node) &&
                 node.expression &&

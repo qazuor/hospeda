@@ -27,6 +27,19 @@ describe('what shows an id', () => {
         ['a name with ??', 'const a = user.name ?? user.id;', 'fallback'],
         ['a name with ||', 'const a = owner.displayName || ownerId;', 'fallback'],
         ['a name in a ternary', 'const a = user.email ? user.email : user.id;', 'fallback'],
+        ['a longer chain of names', 'const a = x.name ?? x.email ?? x.id;', 'fallback'],
+        [
+            'a cell that returns it',
+            'const a = { cell: ({ row }) => row.original.userId };',
+            'column'
+        ],
+        [
+            'a cell with a body',
+            'const a = { cell({ row }) { return row.original.id; } };',
+            'column'
+        ],
+        ['joined picked ids', "const a = items.map((i) => i.id).join(', ');", 'joined'],
+        ['a joined list of ids', "const a = row.userIds.join(', ');", 'joined'],
         ['a slice', 'const a = row.id.slice(0, 8);', 'truncated'],
         [
             'a slice in JSX, counted once',
@@ -43,6 +56,7 @@ describe('what shows an id', () => {
     it.each([
         ['a DOM id', 'const a = <label htmlFor={inputId} id={labelId} key={row.id} />;'],
         ['a name', 'const a = <p>{row.name}</p>;'],
+        ['ids joined for a query', "const a = items.map((i) => i.id).join(',');"],
         ['the message of a field', 'const a = <p>{errors.destinationId}</p>;'],
         ['an element behind a condition', 'const a = <p>{userId && <Name userId={userId} />}</p>;'],
         ['a column with a cell', "const a = { accessorKey: 'ownerId', cell: () => null };"],
@@ -90,10 +104,7 @@ describe('the list only shrinks', () => {
     it('accepts the places already listed', () => {
         const list = { [FILE]: 1 };
 
-        expect(evaluate({ sites: [site], list, base: base(list) })).toEqual({
-            failures: [],
-            notices: []
-        });
+        expect(evaluate({ sites: [site], list, base: base(list) })).toEqual({ failures: [] });
     });
 
     it('fails when the list grows over the base', () => {
@@ -116,11 +127,11 @@ describe('the list only shrinks', () => {
         expect(failures).toEqual([]);
     });
 
-    it('only warns when a file improved', () => {
-        const verdict = evaluate({ sites: [], list: { [FILE]: 1 }, base: noBase });
+    it('fails when a file improved and the list was not lowered', () => {
+        const { failures } = evaluate({ sites: [], list: { [FILE]: 1 }, base: noBase });
 
-        expect(verdict.failures).toEqual([]);
-        expect(verdict.notices).toEqual([expect.stringContaining('down from 1 to 0')]);
+        expect(failures).toEqual([expect.stringContaining('down from 1 to 0')]);
+        expect(failures[0]).toContain('pnpm check:admin-raw-ids --update');
     });
 
     it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:admin-raw-ids' }))(
