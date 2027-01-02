@@ -249,11 +249,12 @@ describe('AC-23.1: the price of an agreement is on its payer only', () => {
             const mrr = await readBusinessMrr({ actor }, ports);
             const summary = await summarizeSubscribers({ actor }, ports);
 
-            for (const id of ids) expect(prices.get(id)?.kind).toBe('UNPRICED');
-            expect(mrr.unpricedCount).toBe(4);
+            expect(prices.get(agreement.payerId)?.kind).toBe('UNPRICED');
+            for (const id of agreement.childIds) expect(prices.get(id)?.kind).toBe('INCLUDED');
+            expect(mrr.unpricedCount).toBe(1);
             expect(mrr.total.mrrMinor).toBe(STANDALONE);
-            expect(summary.unpricedCount).toBe(4);
-            expect(summary.bySituation).toMatchObject({ PRICE_UNKNOWN: 4, VIA_AGREEMENT: 0 });
+            expect(summary.unpricedCount).toBe(1);
+            expect(summary.bySituation).toMatchObject({ PRICE_UNKNOWN: 1, VIA_AGREEMENT: 3 });
         });
     });
 });

@@ -90,6 +90,8 @@ function agreementPrice(input: {
     readonly facts: AgreementRowFacts;
 }): SubscriptionPrice {
     const { agreementId, terms } = input.facts;
+    // A child has no price of its own: unreadable terms count once, on the payer.
+    if (!input.payer) return { kind: 'INCLUDED', agreementId };
     if (!terms) return { kind: 'UNPRICED', reason: 'NO_ANCHOR', agreementId };
     const price = priced({
         source: 'AGREEMENT',
@@ -98,9 +100,7 @@ function agreementPrice(input: {
         cycle: terms.cycle,
         promos: []
     });
-    // A child whose payer's terms cannot be read stays unknown, never silently zero.
-    if (price.kind !== 'PRICED') return { ...price, agreementId };
-    return input.payer ? { ...price, agreementId } : { kind: 'INCLUDED', agreementId };
+    return { ...price, agreementId };
 }
 
 /** Reads the recurring product behind each complement subscription. */

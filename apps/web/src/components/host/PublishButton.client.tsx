@@ -35,7 +35,7 @@ import {
     DUPLICATE_LOCATION_REASON,
     parsePublishRequirementsReason
 } from '@repo/schemas';
-import { type JSX, useEffect, useState } from 'react';
+import { type JSX, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/account/ui/Button';
 import { LinkButton } from '@/components/account/ui/LinkButton';
 import { PaidSignupsPausedNotice } from '@/components/billing/PaidSignupsPausedNotice';
@@ -207,6 +207,14 @@ export function PublishButton({
     const [capAddon, setCapAddon] = useState<CapAddonOffer | null>(null);
     /** HOS-4560: the customer left the offer here; publishing again is theirs to press. */
     const [leftAgreement, setLeftAgreement] = useState(false);
+    /** The response panel replaces the button, so leaving it hands the focus back. */
+    const publishRef = useRef<HTMLButtonElement>(null);
+    const refocusPublish = useRef(false);
+    useEffect(() => {
+        if (state !== 'idle' || !refocusPublish.current) return;
+        refocusPublish.current = false;
+        publishRef.current?.focus();
+    }, [state]);
     const { t } = createTranslations(locale);
     useEffect(() => {
         if (state !== 'limitReached') return;
@@ -366,7 +374,12 @@ export function PublishButton({
                 <PublishAgreementOutlet
                     locale={locale}
                     onContinued={() => {
+                        refocusPublish.current = true;
                         setLeftAgreement(true);
+                        setState('idle');
+                    }}
+                    onClose={() => {
+                        refocusPublish.current = true;
                         setState('idle');
                     }}
                 />
@@ -426,7 +439,12 @@ export function PublishButton({
     if (state === 'idle' || state === 'error') {
         return (
             <span style={{ display: 'contents' }}>
-                <Button onClick={handleRequestConfirm}>{label}</Button>
+                <Button
+                    ref={publishRef}
+                    onClick={handleRequestConfirm}
+                >
+                    {label}
+                </Button>
                 {leftAgreement && (
                     <span
                         role="status"

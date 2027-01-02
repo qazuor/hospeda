@@ -6,7 +6,7 @@ import {
 } from '@/lib/api/endpoints-protected-agreements';
 import type { ApiError } from '@/lib/api/types';
 import type { AgreedPlanEntry } from '@/lib/billing/agreed-plan-view';
-import { agreementResponseErrorKey } from '@/lib/billing/agreement-refusal';
+import { agreementOfferGoneKey, agreementResponseErrorKey } from '@/lib/billing/agreement-refusal';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 import { formatPrice } from '@/lib/format-utils';
 import { createT, type SupportedLocale } from '@/lib/i18n';
@@ -21,13 +21,16 @@ export function AgreementResponsePanel({
     entry,
     locale,
     accountEmail,
-    onContinued
+    onContinued,
+    onOfferGone
 }: {
     readonly entry: AgreedPlanEntry;
     readonly locale: SupportedLocale;
     readonly accountEmail: string;
     /** Takes over from the page reload once the offer was left, as on a publish surface. */
     readonly onContinued?: () => void;
+    /** Takes over when the server says the offer is over, with the key that explains it. */
+    readonly onOfferGone?: (input: { readonly messageKey: string }) => void;
 }) {
     const t = createT(locale);
     const messageId = useId();
@@ -52,6 +55,11 @@ export function AgreementResponsePanel({
     const manual = entry.version.paymentMethod === 'MANUAL';
     const acceptBlocked = !manual && entry.authorize?.allowed !== true;
     function showError(failure: ApiError) {
+        const goneKey = agreementOfferGoneKey(failure);
+        if (goneKey && onOfferGone) {
+            onOfferGone({ messageKey: goneKey });
+            return;
+        }
         setError(agreementResponseErrorKey(failure));
         if (failure.reason === 'AGREEMENT_RESPONSE_CLOSING') {
             setClosing(true);
@@ -85,7 +93,9 @@ export function AgreementResponsePanel({
                 return;
             }
             if (result.data.versionId !== entry.version.versionId) {
-                setError('billing.agreements.errors.AGREEMENT_VERSION_NOT_OFFERED');
+                const messageKey = 'billing.agreements.errors.AGREEMENT_VERSION_NOT_OFFERED';
+                if (onOfferGone) onOfferGone({ messageKey });
+                else setError(messageKey);
                 return;
             }
             setPreview(result.data);

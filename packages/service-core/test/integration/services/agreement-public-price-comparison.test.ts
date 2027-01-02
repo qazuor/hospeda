@@ -31,13 +31,15 @@ interface Benefits {
     readonly limit?: number;
     readonly quota?: number | null;
     readonly vip?: boolean;
+    /** A benefit granted without a quota, on top of the quota one. */
+    readonly flag?: boolean;
 }
 
 async function catalogKeys(tx: Tx) {
     const rows = await tx.select().from(db.catalogKeys);
-    const [first, second] = rows;
-    if (!first || !second) throw new Error('The catalog keys are migrated');
-    return { entitlement: first.key, limit: second.key };
+    const [first, second, third] = rows;
+    if (!first || !second || !third) throw new Error('The catalog keys are migrated');
+    return { entitlement: first.key, limit: second.key, flag: third.key };
 }
 
 async function version(
@@ -75,6 +77,13 @@ async function version(
         planQuota: quota,
         trialQuota: quota
     });
+    if (benefits.flag)
+        await tx.insert(db.planVersionEntitlements).values({
+            planVersionId: row.id,
+            key: keys.flag,
+            planQuota: null,
+            trialQuota: null
+        });
     await tx
         .insert(db.planVersionLimits)
         .values({ planVersionId: row.id, key: keys.limit, value: benefits.limit ?? 10 });
@@ -234,6 +243,26 @@ describe('quoteAgreementPublicComparison', () => {
             const v = await pair(tx, 'venue', 902, { price: 900_000, ...options });
 
             expect(await quote(tx, [a.line, v.line])).toBeNull();
+        });
+    });
+
+    it.each([
+        ['lacks a benefit without quota', { own: { flag: true } }],
+        ['adds a benefit without quota', { published: { flag: true } }]
+    ] as const)('gives no quote when the public plan %s', async (_case, options) => {
+        await rolledBack(async (tx) => {
+            const a = await pair(tx, 'accommodation', 901, { price: 900_000, ...options });
+
+            expect(await quote(tx, [a.line])).toBeNull();
+        });
+    });
+
+    it('quotes when both plans grant the same benefit without quota', async () => {
+        await rolledBack(async (tx) => {
+            const benefits = { own: { flag: true }, published: { flag: true } };
+            const a = await pair(tx, 'accommodation', 901, { price: 900_000, ...benefits });
+
+            expect(await quote(tx, [a.line])).not.toBeNull();
         });
     });
 

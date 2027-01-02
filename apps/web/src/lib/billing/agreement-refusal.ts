@@ -48,3 +48,22 @@ export function agreementResponseErrorKey({
         ? 'billing.agreements.errors.AGREEMENT_NOT_LIVE'
         : 'billing.agreements.response.error';
 }
+
+/**
+ * The explanation for a refusal that says the offer itself is over (gone, withdrawn or expired),
+ * or `null` when the offer may still be answered.
+ */
+export function agreementOfferGoneKey({
+    status,
+    reason
+}: {
+    readonly status: number;
+    readonly reason?: string;
+}): string | null {
+    if (reason === 'AGREEMENT_OFFER_EXPIRED') return 'billing.agreements.card.OFFER_EXPIRED';
+    if (reason === 'AGREEMENT_VERSION_NOT_OFFERED')
+        return 'billing.agreements.errors.AGREEMENT_VERSION_NOT_OFFERED';
+    return status === 404 && reason === undefined
+        ? 'billing.agreements.errors.AGREEMENT_NOT_LIVE'
+        : null;
+}

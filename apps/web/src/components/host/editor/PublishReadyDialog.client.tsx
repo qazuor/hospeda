@@ -18,7 +18,7 @@
  * turns into the plans link, exactly like the card's button does.
  */
 
-import { type JSX, useState } from 'react';
+import { type JSX, useEffect, useRef, useState } from 'react';
 import { PaidSignupsPausedNotice } from '@/components/billing/PaidSignupsPausedNotice';
 import { PublishAgreementOutlet } from '@/components/host/PublishAgreementOutlet.client';
 import {
@@ -80,11 +80,25 @@ export function PublishReadyDialog({
     const [refusal, setRefusal] = useState<string | null>(null);
     /** HOS-4560: the customer left the offer here; publishing again is theirs to press. */
     const [leftAgreement, setLeftAgreement] = useState(false);
+    /** The response panel takes the button's place, so leaving it hands the focus back. */
+    const publishRef = useRef<HTMLButtonElement>(null);
+    const refocusPublish = useRef(false);
+    useEffect(() => {
+        if (state !== 'offering' || !refocusPublish.current) return;
+        refocusPublish.current = false;
+        publishRef.current?.focus();
+    }, [state]);
     /** Row 21 (HOS-1492): shown only after the server's `subscription_required`. */
     const subscribeToPublish = buildSubscribeToPublishCopy({ t, vertical: 'accommodation' });
 
     if (!isOpen) {
         return null;
+    }
+
+    /** Closing the dialog also leaves the response panel: a reopened dialog offers to publish. */
+    function handleClose(): void {
+        if (state === 'agreementResponse') setState('offering');
+        onClose();
     }
 
     async function handlePublish(): Promise<void> {
@@ -144,12 +158,12 @@ export function PublishReadyDialog({
     return (
         <Dialog
             isOpen={isOpen}
-            onClose={onClose}
+            onClose={handleClose}
             ariaLabelledBy={titleId}
             size="sm"
         >
             <DialogHeader
-                onClose={onClose}
+                onClose={handleClose}
                 titleId={titleId}
                 closeLabel={t('common.close', 'Cerrar')}
             >
@@ -176,7 +190,12 @@ export function PublishReadyDialog({
                     <PublishAgreementOutlet
                         locale={locale}
                         onContinued={() => {
+                            refocusPublish.current = true;
                             setLeftAgreement(true);
+                            setState('offering');
+                        }}
+                        onClose={() => {
+                            refocusPublish.current = true;
                             setState('offering');
                         }}
                     />
@@ -233,7 +252,7 @@ export function PublishReadyDialog({
                     <button
                         type="button"
                         className={styles.secondary}
-                        onClick={onClose}
+                        onClick={handleClose}
                     >
                         {t('host.properties.editor.publishReady.keepEditing', 'Seguir editando')}
                     </button>
@@ -242,7 +261,7 @@ export function PublishReadyDialog({
                         <button
                             type="button"
                             className={styles.secondary}
-                            onClick={onClose}
+                            onClick={handleClose}
                         >
                             {t(
                                 'host.properties.editor.publishReady.keepEditing',
@@ -250,6 +269,7 @@ export function PublishReadyDialog({
                             )}
                         </button>
                         <button
+                            ref={publishRef}
                             type="button"
                             className={styles.primary}
                             onClick={handlePublish}

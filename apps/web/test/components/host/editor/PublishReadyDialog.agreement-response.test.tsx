@@ -106,10 +106,70 @@ describe('PublishReadyDialog with an unanswered agreement proposal', () => {
         );
 
         expect(await screen.findByRole('button', { name: 'Publicar ahora' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Publicar ahora' })).toHaveFocus();
         expect(screen.getByRole('status')).toHaveTextContent('tocá publicar otra vez');
         await act(async () => {});
         expect(api.publish).toHaveBeenCalledTimes(1);
         await user.click(screen.getByRole('button', { name: 'Publicar ahora' }));
         expect(api.publish).toHaveBeenCalledTimes(2);
+    });
+
+    const dialog = (isOpen: boolean, onClose = vi.fn()) => (
+        <PublishReadyDialog
+            isOpen={isOpen}
+            onClose={onClose}
+            locale="es"
+            accommodationId="acc-1"
+            startsTrial={false}
+            trialDays={0}
+        />
+    );
+
+    async function openPanel(onClose = vi.fn()) {
+        const user = userEvent.setup({ delay: null });
+        const view = render(dialog(true, onClose));
+        await user.click(screen.getByRole('button', { name: 'Publicar ahora' }));
+        return { user, view };
+    }
+
+    it.each([
+        [
+            'the offer is gone',
+            () => api.mine.mockResolvedValue({ ok: true, data: { agreements: [] } })
+        ],
+        ['the read fails', () => api.mine.mockRejectedValue(new Error('network'))],
+        ['the offer is answerable', () => {}]
+    ])('returns to the publish button by keyboard when %s', async (_case, arrange) => {
+        arrange();
+        const onClose = vi.fn();
+        const { user } = await openPanel(onClose);
+        await screen.findByRole(_case === 'the offer is answerable' ? 'heading' : 'alert', {
+            name: _case === 'the offer is answerable' ? /propuesta sin responder/ : undefined
+        });
+
+        screen.getByRole('button', { name: 'Volver' }).focus();
+        await user.keyboard('{Enter}');
+
+        expect(screen.getByRole('button', { name: 'Publicar ahora' })).toHaveFocus();
+        expect(onClose).not.toHaveBeenCalled();
+        await act(async () => {});
+        expect(api.publish).toHaveBeenCalledTimes(1);
+        await user.keyboard('{Enter}');
+        expect(api.publish).toHaveBeenCalledTimes(2);
+    });
+
+    it('offers publishing again when it is closed from the panel and reopened', async () => {
+        const onClose = vi.fn();
+        const { user, view } = await openPanel(onClose);
+        await screen.findByRole('button', { name: 'Seguir sin acuerdo' });
+
+        await user.click(screen.getByRole('button', { name: 'Seguir editando' }));
+        expect(onClose).toHaveBeenCalledTimes(1);
+        view.rerender(dialog(false, onClose));
+        view.rerender(dialog(true, onClose));
+
+        expect(await screen.findByRole('button', { name: 'Publicar ahora' })).toBeEnabled();
+        expect(screen.queryByRole('button', { name: 'Seguir sin acuerdo' })).toBeNull();
+        expect(api.publish).toHaveBeenCalledTimes(1);
     });
 });
