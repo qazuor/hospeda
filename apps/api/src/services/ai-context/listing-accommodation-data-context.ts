@@ -6,10 +6,16 @@ import {
     rAccommodationAmenity,
     rAccommodationFeature
 } from '@repo/db';
+import type { AccommodationPublicUnitFields } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { and, eq } from 'drizzle-orm';
 import { apiLogger } from '../../utils/logger.js';
-import type { IaDataEntry, NameOnlyEntity } from '../accommodation-ai-context.js';
+import type {
+    AccommodationWithRelations,
+    IaDataEntry,
+    NameOnlyEntity
+} from '../accommodation-ai-context.js';
+import { buildPublicUnitFields } from '../accommodation-units/public-unit-projection.js';
 
 /**
  * Row ceiling for the amenity/feature reads. Higher than the render caps so the
@@ -181,5 +187,38 @@ export async function safeLoadIaData(accommodationId: string): Promise<IaDataEnt
             'accommodation-ai-context: failed to load iaData; continuing with empty list'
         );
         return [];
+    }
+}
+
+/**
+ * Loads the units and common areas of a complex or hotel (HOS-55), as the public page shows them
+ * and without their photos. A common listing asks nothing.
+ *
+ * The publication status is left out on purpose: with it, a listing in DRAFT would answer the draft
+ * units of its preview, and the chat never knows a draft, stored or out-of-service unit.
+ *
+ * @param input.accommodation - The listing row.
+ * @returns The public unit fields, or `null` for a common listing and when the read fails. The
+ *   context builder tells a failure from a listing without units: it never falls back to the single
+ *   price and capacity of the row.
+ */
+export async function safeLoadUnitFields({
+    accommodation: { id, family = 'SINGLE', unitNoun = null }
+}: {
+    readonly accommodation: Pick<AccommodationWithRelations, 'id' | 'family' | 'unitNoun'>;
+}): Promise<AccommodationPublicUnitFields | null> {
+    if (family === 'SINGLE') return null;
+    try {
+        const listing = { id, family, unitNoun };
+        return await buildPublicUnitFields({ listing, unitPhotoCap: 0, includePhotos: false });
+    } catch (error) {
+        apiLogger.warn(
+            {
+                accommodationId: id,
+                error: error instanceof Error ? error.message : String(error)
+            },
+            'accommodation-ai-context: failed to load units; continuing without their detail'
+        );
+        return null;
     }
 }
