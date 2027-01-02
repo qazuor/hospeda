@@ -10,9 +10,10 @@ import {
     inArray
 } from '@repo/db';
 import { PublicationStatusEnum, ServiceErrorCode } from '@repo/schemas';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { AccommodationConversionService } from '../../../src/services/accommodation-conversion';
 import {
+    cleanCommittedListings,
     expectError,
     flagsOff,
     mergeInput,
@@ -26,6 +27,8 @@ import {
     staffActor
 } from './accommodation-conversion.helpers';
 import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
+
+afterEach(cleanCommittedListings);
 
 afterAll(async () => {
     await closeServiceTestPool();

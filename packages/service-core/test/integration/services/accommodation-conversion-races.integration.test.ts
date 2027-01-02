@@ -3,8 +3,9 @@
  */
 import { accommodationConversions, eq } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import {
+    cleanCommittedListings,
     newService,
     ownerActor,
     planFor,
@@ -16,6 +17,8 @@ import {
     storedHash
 } from './accommodation-conversion.helpers';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
+
+afterEach(cleanCommittedListings);
 
 afterAll(async () => {
     await closeServiceTestPool();

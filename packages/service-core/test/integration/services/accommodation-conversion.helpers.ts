@@ -8,6 +8,7 @@ import {
     type DrizzleClient,
     destinations,
     eq,
+    inArray,
     users
 } from '@repo/db';
 import {
@@ -94,7 +95,29 @@ export async function seedListings(
         );
     }
 
+    if (tx === getServiceTestDb()) {
+        committed.owners.push(ownerId);
+        committed.listings.push(...listingIds);
+    }
     return { ownerId, destinationId, listingIds };
+}
+
+const committed = { owners: [] as string[], listings: [] as string[] };
+
+/**
+ * Deletes what {@link seedListings} committed: a race needs committed rows, and a published
+ * listing left behind reaches the searches and audiences of other suites.
+ */
+export async function cleanCommittedListings(): Promise<void> {
+    const db = getServiceTestDb();
+    const { owners, listings } = committed;
+    if (listings.length === 0) return;
+    await db
+        .delete(accommodationConversions)
+        .where(inArray(accommodationConversions.ownerId, owners));
+    await db.delete(accommodations).where(inArray(accommodations.id, listings));
+    committed.owners = [];
+    committed.listings = [];
 }
 
 /**

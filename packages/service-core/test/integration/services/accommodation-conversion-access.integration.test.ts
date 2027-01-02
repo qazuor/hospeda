@@ -7,15 +7,14 @@ import {
     accommodationConversions,
     accommodations,
     type DrizzleClient,
-    destinations,
     eq,
-    inArray,
-    users
+    inArray
 } from '@repo/db';
 import { RoleEnum, ServiceErrorCode } from '@repo/schemas';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import type { Actor } from '../../../src/types';
 import {
+    cleanCommittedListings,
     expectError,
     mergeInput,
     newService,
@@ -25,6 +24,8 @@ import {
     seedUser
 } from './accommodation-conversion.helpers';
 import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
+
+afterEach(cleanCommittedListings);
 
 afterAll(async () => {
     await closeServiceTestPool();
@@ -102,7 +103,7 @@ describe('accommodation conversion repeated request access', () => {
     it('does not hand it to the new owner either when both requests race', async () => {
         const db = getServiceTestDb();
         const service = newService();
-        const { ownerId, destinationId, listingIds } = await seedListings(db, 2);
+        const { ownerId, listingIds } = await seedListings(db, 2);
         const [targetId, sourceId] = listingIds as [string, string];
         const input = mergeInput(targetId, [sourceId]);
         const newOwnerId = crypto.randomUUID();
@@ -126,13 +127,5 @@ describe('accommodation conversion repeated request access', () => {
             ServiceErrorCode.CONVERSION_SOURCES_INVALID,
             'ALREADY_IN_CONVERSION'
         );
-
-        // The race needs committed rows, and a published listing left behind reaches other suites.
-        await db
-            .delete(accommodationConversions)
-            .where(eq(accommodationConversions.ownerId, ownerId));
-        await db.delete(accommodations).where(inArray(accommodations.id, listingIds));
-        await db.delete(destinations).where(eq(destinations.id, destinationId));
-        await db.delete(users).where(inArray(users.id, [ownerId, newOwnerId]));
     });
 });
