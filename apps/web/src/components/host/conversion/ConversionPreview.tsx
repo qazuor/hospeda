@@ -8,8 +8,15 @@
 import { type ReactNode, useId } from 'react';
 import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { createTranslations } from '@/lib/i18n';
+import {
+    type ConversionPlanContext,
+    type HiddenByDraft,
+    resolveHiddenByDraft
+} from '@/lib/units/conversion-plan';
+import { joinList } from '@/lib/units/unit-beds';
 import { buildUrl } from '@/lib/urls';
 import styles from './Conversion.module.css';
+import { ConversionUnits } from './ConversionUnits';
 import {
     type ConversionTextInput,
     describeCatalogIds,
@@ -90,8 +97,25 @@ function NamedList({
     );
 }
 
+/** Warnings that tell something that is gone, or may be. One nobody knows counts as such. */
+function tellsLoss({ code }: ConversionTextInput['preview']['notices'][number]): boolean {
+    switch (code) {
+        case 'ADDRESS_CORRECTED':
+        case 'PRICE_CORRECTED':
+        case 'GROUP_INCOMPLETE':
+        case 'NO_COVER':
+            return false;
+        default:
+            return true;
+    }
+}
+
 /** The listing that stays, as it will be. */
-function StaysBlock({ preview, locale }: Omit<ConversionTextInput, 'names'>) {
+function StaysBlock({
+    preview,
+    hidden,
+    locale
+}: Omit<ConversionTextInput, 'names'> & { readonly hidden: HiddenByDraft | null }) {
     const { t } = createTranslations(locale);
     const { stays, lost } = preview;
     const root = `${ROOT}.stays`;
@@ -148,41 +172,11 @@ function StaysBlock({ preview, locale }: Omit<ConversionTextInput, 'names'>) {
                 ]}
             />
             <h3 className={styles.subtitle}>{t(`${root}.units`)}</h3>
-            {stays.groups.length === 0 ? (
-                <p className={styles.text}>{t(`${root}.noUnits`)}</p>
-            ) : (
-                <ul className={styles.groups}>
-                    {stays.groups.map((group) => (
-                        <li
-                            key={group.id}
-                            className={styles.group}
-                        >
-                            <span className={styles.strong}>
-                                {group.name || t(`${root}.empty`)}
-                            </span>
-                            <span>
-                                {t(`${root}.quantity`, undefined, { count: group.unitCount })}
-                            </span>
-                            <span>
-                                {group.capacity === null
-                                    ? t(`${root}.noCapacity`)
-                                    : t(`${root}.capacity`, undefined, { count: group.capacity })}
-                            </span>
-                            <span>
-                                {group.priceMinor === null
-                                    ? t(`${root}.noPrice`)
-                                    : t(`${root}.price`, undefined, {
-                                          price: formatAmount({
-                                              amount: group.priceMinor / 100,
-                                              currency: group.currency,
-                                              locale
-                                          })
-                                      })}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            )}
+            <ConversionUnits
+                preview={preview}
+                hidden={hidden}
+                locale={locale}
+            />
         </ConversionBlock>
     );
 }
@@ -216,13 +210,16 @@ function LostBlock({ preview, names, locale }: ConversionTextInput) {
     const { t } = createTranslations(locale);
     const root = `${ROOT}.lost`;
     const { listings, items, featureIds, amenityIds } = preview.lost;
-    const isNothing = [listings, items, featureIds, amenityIds].every(({ length }) => length === 0);
+    const isEmpty = [listings, items, featureIds, amenityIds].every(({ length }) => length === 0);
+    const isNothing = isEmpty && !preview.notices.some(tellsLoss);
     return (
         <ConversionBlock
             title={t(`${root}.title`)}
             tone={isNothing ? undefined : 'danger'}
         >
-            {isNothing ? <p className={styles.text}>{t(`${root}.none`)}</p> : null}
+            {isEmpty ? (
+                <p className={styles.text}>{t(`${root}.${isNothing ? 'none' : 'seeWarnings'}`)}</p>
+            ) : null}
             <NamedList
                 label={t(`${root}.listings`)}
                 items={listings.map(({ name }) => name)}
@@ -244,19 +241,35 @@ function LostBlock({ preview, names, locale }: ConversionTextInput) {
     );
 }
 
+/** Props of {@link ConversionPreview}. */
+export interface ConversionPreviewProps extends ConversionTextInput {
+    /** The listings of the owner today. `null` when they could not be read. */
+    readonly listings: ConversionPlanContext['listings'];
+    /** The owner already accepted: what stops it does not stop the answer. */
+    readonly isAccepted: boolean;
+}
+
 /**
  * The proposal in plain words.
  *
- * @param props - The preview, the names it does not carry and the locale
+ * @param props - See {@link ConversionPreviewProps}
  */
-export function ConversionPreview({ preview, names, locale }: ConversionTextInput) {
+export function ConversionPreview({
+    preview,
+    names,
+    listings,
+    isAccepted,
+    locale
+}: ConversionPreviewProps) {
     const { t } = createTranslations(locale);
     const { notices, impediments } = preview;
+    const hidden = resolveHiddenByDraft({ preview, listings });
+    const blocked = `${ROOT}.blocked${isAccepted ? '.accepted' : ''}`;
     return (
         <>
             {impediments.length > 0 ? (
                 <ConversionBlock
-                    title={t(`${ROOT}.blocked.title`)}
+                    title={t(`${blocked}.title`)}
                     tone="danger"
                 >
                     <ul className={styles.list}>
@@ -266,11 +279,26 @@ export function ConversionPreview({ preview, names, locale }: ConversionTextInpu
                             </li>
                         ))}
                     </ul>
-                    <p className={styles.text}>{t(`${ROOT}.blocked.help`)}</p>
+                    <p className={styles.text}>{t(`${blocked}.help`)}</p>
+                </ConversionBlock>
+            ) : null}
+            {hidden ? (
+                <ConversionBlock
+                    title={t(`${ROOT}.hidden.title`)}
+                    tone="danger"
+                >
+                    <p className={styles.text}>
+                        {hidden.published.length > 0
+                            ? t(`${ROOT}.hidden.published`, undefined, {
+                                  names: joinList({ items: hidden.published, locale })
+                              })
+                            : t(`${ROOT}.hidden.text`)}
+                    </p>
                 </ConversionBlock>
             ) : null}
             <StaysBlock
                 preview={preview}
+                hidden={hidden}
                 locale={locale}
             />
             {notices.length > 0 ? (

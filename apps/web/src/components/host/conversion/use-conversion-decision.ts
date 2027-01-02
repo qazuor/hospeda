@@ -18,7 +18,10 @@ export type DecisionNotice =
     | 'NOT_ACCEPTED'
     | 'NOT_DECLINED'
     | 'STILL_OPEN'
-    | 'UNCONFIRMED';
+    | 'UNCONFIRMED'
+    | 'SIGN_IN'
+    | 'VERIFY_EMAIL'
+    | 'FORBIDDEN';
 
 /** What the owner is answering. */
 export type DecisionAction = 'accept' | 'decline';
@@ -41,6 +44,21 @@ export interface ConversionDecision {
 /** The API did not refuse: the answer may have arrived or not. */
 function isUnknownOutcome(status: number): boolean {
     return status === 0 || status === 408 || status >= 500;
+}
+
+/** Who answers cannot do it now: trying again changes nothing until they solve it. */
+function readAccessNotice({
+    status,
+    code,
+    reason
+}: {
+    readonly status: number;
+    readonly code?: string;
+    readonly reason?: string;
+}): DecisionNotice | null {
+    if (status === 401) return 'SIGN_IN';
+    if (status !== 403) return null;
+    return [code, reason].includes('EMAIL_NOT_VERIFIED') ? 'VERIFY_EMAIL' : 'FORBIDDEN';
 }
 
 /**
@@ -72,7 +90,7 @@ export function useConversionDecision({
             accommodationId: conversion.targetAccommodationId
         });
         if (!read.ok && read.error.status !== 404) {
-            setNotice('UNCONFIRMED');
+            setNotice(read.error.status === 401 ? 'SIGN_IN' : 'UNCONFIRMED');
             return;
         }
         const next = read.ok ? read.data : null;
@@ -112,7 +130,10 @@ export function useConversionDecision({
             await reread(action, code === 'CONVERSION_STALE');
             return;
         }
-        setNotice(action === 'accept' ? 'NOT_ACCEPTED' : 'NOT_DECLINED');
+        setNotice(
+            readAccessNotice(result.error) ??
+                (action === 'accept' ? 'NOT_ACCEPTED' : 'NOT_DECLINED')
+        );
     }
 
     /** One thing at a time, and the focus on what happened at the end. */

@@ -6,11 +6,12 @@
  */
 
 import type { OwnerConversionDetail } from '@repo/schemas';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Alert, type AlertTone } from '@/components/account/ui/Alert';
 import { Button } from '@/components/account/ui/Button';
 import { ConfirmDialog } from '@/components/account/ui/ConfirmDialog';
 import { LinkButton } from '@/components/account/ui/LinkButton';
+import { buildLoginRedirect } from '@/lib/auth-redirect';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { formatNoticeInstant } from '@/lib/listing/listing-notices';
 import { type ConversionPlanContext, resolveConversionCoverage } from '@/lib/units/conversion-plan';
@@ -23,6 +24,7 @@ import {
     type ConversionDecision,
     useConversionDecision
 } from './conversion/use-conversion-decision';
+import { VerifyEmailAction } from './conversion/VerifyEmailAction';
 
 /** Props of {@link ConversionReview}. */
 export interface ConversionReviewProps {
@@ -33,6 +35,8 @@ export interface ConversionReviewProps {
     readonly initial: OwnerConversionDetail;
     readonly names: ConversionNames;
     readonly planContext: ConversionPlanContext;
+    /** The email of the account, to verify it when the answer needs it. */
+    readonly accountEmail: string;
     /** A support session inside the account: it reads and does not answer. */
     readonly isReadOnly: boolean;
 }
@@ -55,6 +59,12 @@ function describeState({
         const date = acceptedAt
             ? formatNoticeInstant({ iso: new Date(acceptedAt).toISOString(), locale })
             : null;
+        if (preview.impediments.length > 0) {
+            return {
+                tone: 'warning',
+                text: date ? say('ACCEPTED_BLOCKED_ON', { date }) : say('ACCEPTED_BLOCKED')
+            };
+        }
         const accepted = date ? say('ACCEPTED_ON', { date }) : say('ACCEPTED');
         return resolveConversionCoverage(preview) === 'REQUIRED'
             ? { tone: 'success', text: `${accepted} ${say('ACCEPTED_NEEDS_PLAN')}` }
@@ -88,6 +98,57 @@ function ClosedLink({
             </LinkButton>
         </div>
     );
+}
+
+/** What to do about the last thing that happened, when there is something. */
+function renderNoticeAction({
+    decision: { notice, pending, check },
+    accountEmail,
+    locale
+}: {
+    readonly decision: ConversionDecision;
+    readonly accountEmail: string;
+    readonly locale: SupportedLocale;
+}): ReactNode {
+    const { t } = createTranslations(locale);
+    switch (notice) {
+        case 'UNCONFIRMED':
+            return (
+                <Button
+                    variant="secondary"
+                    loading={pending === 'check'}
+                    onClick={() => void check()}
+                >
+                    {t(`${ROOT}.notice.check`)}
+                </Button>
+            );
+        case 'SIGN_IN':
+            return (
+                <LinkButton
+                    href={buildLoginRedirect({ locale, currentUrl: window.location.pathname })}
+                >
+                    {t(`${ROOT}.notice.signIn`)}
+                </LinkButton>
+            );
+        case 'VERIFY_EMAIL':
+            return (
+                <VerifyEmailAction
+                    email={accountEmail}
+                    locale={locale}
+                />
+            );
+        case 'FORBIDDEN':
+            return (
+                <LinkButton
+                    variant="secondary"
+                    href={buildUrl({ locale, path: 'contacto' })}
+                >
+                    {t(`${ROOT}.plan.options.contact`)}
+                </LinkButton>
+            );
+        default:
+            return null;
+    }
 }
 
 /** The two answers, with the confirmation of the decline. */
@@ -159,16 +220,18 @@ export function ConversionReview({
     initial,
     names,
     planContext,
+    accountEmail,
     isReadOnly
 }: ConversionReviewProps) {
     const { t } = createTranslations(locale);
     const decision = useConversionDecision({ initial });
-    const { conversion, isGone, notice, pending, statusRef, check } = decision;
+    const { conversion, isGone, notice, statusRef } = decision;
     const { status, kind, targetFamily, targetAccommodationId, preview, planHash } = conversion;
     const isOpen =
         !isGone && status !== 'APPLIED' && status !== 'DECLINED' && status !== 'CANCELLED';
     const state = describeState({ conversion, isGone, locale });
-    const isUnconfirmed = notice === 'UNCONFIRMED';
+    // Nobody knows how the proposal is until it can be read again.
+    const isUnconfirmed = notice === 'UNCONFIRMED' || notice === 'SIGN_IN';
     const isAnswerable = isOpen && status === 'SENT' && !isUnconfirmed;
     const canAccept = preview !== null && planHash !== null && preview.impediments.length === 0;
 
@@ -183,17 +246,7 @@ export function ConversionReview({
                     <Alert
                         tone={isUnconfirmed ? 'danger' : 'warning'}
                         locale={locale}
-                        action={
-                            isUnconfirmed ? (
-                                <Button
-                                    variant="secondary"
-                                    loading={pending === 'check'}
-                                    onClick={() => void check()}
-                                >
-                                    {t(`${ROOT}.notice.check`)}
-                                </Button>
-                            ) : undefined
-                        }
+                        action={renderNoticeAction({ decision, accountEmail, locale })}
                     >
                         {t(`${ROOT}.notice.${notice}`)}
                     </Alert>
@@ -229,6 +282,8 @@ export function ConversionReview({
                     <ConversionPreview
                         preview={preview}
                         names={names}
+                        listings={planContext.listings}
+                        isAccepted={status === 'ACCEPTED'}
                         locale={locale}
                     />
                     <ConversionPlan

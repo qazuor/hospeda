@@ -11,6 +11,7 @@ import { plansPathForVertical } from '@/lib/billing/addon-purchase';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import {
     type ConversionPlanContext,
+    type PlanChangeWay,
     readCap,
     resolveConversionCoverage,
     resolvePlanOffer,
@@ -98,7 +99,7 @@ function UnitCounts({ preview, locale }: Pick<ConversionPlanProps, 'preview' | '
     );
 }
 
-/** The change that waits for its date, and what it means here. */
+/** The change, or the end, that waits for its date, and what it does to the units. */
 function ScheduledChange({
     preview,
     context,
@@ -107,24 +108,79 @@ function ScheduledChange({
     const { t } = createTranslations(locale);
     const { now } = context;
     if (now.state === 'UNREAD' || now.state === 'NONE' || !now.scheduled) return null;
-    const { date, name } = now.scheduled;
+    const root = `${ROOT}.scheduled`;
+    const { kind, date, name } = now.scheduled;
     const fits = scheduledPlanFits({ preview, context });
+    const what =
+        kind === 'END'
+            ? t(`${root}.end`, undefined, { date, plan: now.name })
+            : name
+              ? t(`${root}.date`, undefined, { date, plan: name })
+              : t(`${root}.noName`, undefined, { date });
+    const effect = fits === null ? 'unknown' : fits ? 'fits' : 'notEnough';
     return (
         <p className={styles.text}>
-            {[
-                name
-                    ? t(`${ROOT}.scheduled.date`, undefined, { date, plan: name })
-                    : t(`${ROOT}.scheduled.noName`, undefined, { date }),
-                fits === null ? '' : t(`${ROOT}.scheduled.${fits ? 'fits' : 'notEnough'}`),
-                t(`${ROOT}.scheduled.waits`)
-            ]
-                .filter(Boolean)
-                .join(' ')}
+            {`${what} ${t(`${root}.${kind === 'END' ? 'endEffect' : effect}`)}`}
         </p>
     );
 }
 
-/** The plans that are enough, and the way to the normal change. */
+/** Ways the page of the subscription solves. The rest need the team. */
+const WAYS_OF_THE_TEAM: readonly PlanChangeWay['kind'][] = ['MANUAL', 'GRANTED'];
+
+/** What to do to get another plan: only where it can be changed it says "change". */
+function PlanWay({ context: { now }, locale }: Pick<ConversionPlanProps, 'context' | 'locale'>) {
+    const { t } = createTranslations(locale);
+    const root = `${ROOT}.options`;
+    const isContracted = now.state === 'LIVE' || now.state === 'INACTIVE';
+    const kind = isContracted ? now.change.kind : null;
+    const date = isContracted ? now.change.date : null;
+    const isOfTheTeam = kind !== null && WAYS_OF_THE_TEAM.includes(kind);
+    const isDirect = kind === null || kind === 'OPEN';
+    return (
+        <>
+            <p className={styles.text}>
+                {isDirect
+                    ? t(`${root}.help`)
+                    : t(`${root}.way.${kind}${date ? '_DATE' : ''}`, undefined, {
+                          date: date ?? ''
+                      })}
+            </p>
+            <div className={styles.actions}>
+                {isOfTheTeam ? (
+                    <ContactLink locale={locale} />
+                ) : (
+                    <LinkButton
+                        variant={isDirect ? 'primary' : 'secondary'}
+                        href={buildUrl({
+                            locale,
+                            path: kind
+                                ? 'mi-cuenta/suscripcion'
+                                : plansPathForVertical({ vertical: 'accommodation' })
+                        })}
+                    >
+                        {t(`${root}.${kind === null ? 'see' : isDirect ? 'change' : 'manage'}`)}
+                    </LinkButton>
+                )}
+            </div>
+        </>
+    );
+}
+
+/** The way to write to the team. */
+function ContactLink({ locale }: Pick<ConversionPlanProps, 'locale'>) {
+    const { t } = createTranslations(locale);
+    return (
+        <LinkButton
+            variant="secondary"
+            href={buildUrl({ locale, path: 'contacto' })}
+        >
+            {t(`${ROOT}.options.contact`)}
+        </LinkButton>
+    );
+}
+
+/** The plans that are enough, and the way to get one. */
 function PlanOptions({
     preview,
     context,
@@ -140,17 +196,11 @@ function PlanOptions({
                     {t(`${root}.${offer.state === 'NOT_ENOUGH' ? 'notEnough' : 'noneOnSale'}`)}
                 </p>
                 <div className={styles.actions}>
-                    <LinkButton
-                        variant="secondary"
-                        href={buildUrl({ locale, path: 'contacto' })}
-                    >
-                        {t(`${root}.contact`)}
-                    </LinkButton>
+                    <ContactLink locale={locale} />
                 </div>
             </>
         );
     }
-    const hasSubscription = context.now.state === 'LIVE' || context.now.state === 'INACTIVE';
     const upTo = (value: number): string => {
         const cap = readCap({ value });
         return cap === null ? t(`${root}.unlimited`) : t(`${root}.upTo`, undefined, { count: cap });
@@ -183,21 +233,16 @@ function PlanOptions({
                     </ul>
                 </>
             ) : (
-                <p className={styles.text}>{t(`${root}.unread`)}</p>
+                <p className={styles.text}>
+                    {offer.state === 'CURRENT'
+                        ? t(`${root}.current`, undefined, { plan: offer.name })
+                        : t(`${root}.unread`)}
+                </p>
             )}
-            <p className={styles.text}>{t(`${root}.help`)}</p>
-            <div className={styles.actions}>
-                <LinkButton
-                    href={buildUrl({
-                        locale,
-                        path: hasSubscription
-                            ? 'mi-cuenta/suscripcion'
-                            : plansPathForVertical({ vertical: 'accommodation' })
-                    })}
-                >
-                    {t(`${root}.${hasSubscription ? 'change' : 'see'}`)}
-                </LinkButton>
-            </div>
+            <PlanWay
+                context={context}
+                locale={locale}
+            />
         </>
     );
 }
@@ -217,14 +262,20 @@ export function ConversionPlan({
     const { t } = createTranslations(locale);
     const coverage = resolveConversionCoverage({ plan: preview.plan });
     // A change already asked for that will be enough leaves nothing else to choose.
-    const needsPlan = coverage !== 'COVERED' && scheduledPlanFits({ preview, context }) !== true;
+    const needsPlan =
+        coverage !== 'COVERED' &&
+        coverage !== 'HELD' &&
+        scheduledPlanFits({ preview, context }) !== true;
+    const isNonePublished = preview.plan.units.every(({ status }) => status === 'DRAFT');
     return (
         <ConversionBlock title={t(`${ROOT}.title`)}>
             <p className={styles.strong}>{t(`${ROOT}.unchanged`)}</p>
             <p className={styles.text}>
                 {coverage === 'REQUIRED'
                     ? requiredText({ context, locale })
-                    : t(`${ROOT}.${coverage}`)}
+                    : t(
+                          `${ROOT}.${coverage === 'COVERED' && isNonePublished ? 'COVERED_DRAFT' : coverage}`
+                      )}
             </p>
             {coverage === 'REQUIRED' ? null : (
                 <UnitCounts

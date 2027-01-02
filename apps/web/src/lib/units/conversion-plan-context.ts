@@ -4,17 +4,27 @@
  * that fails is said as such: it never becomes "you have no plan".
  */
 
-import { LimitKeyEnum, PublicPlanCatalogResponseSchema, VerticalEnum } from '@repo/schemas';
+import {
+    LimitKeyEnum,
+    type ListingNoticesResponse,
+    PublicationStatusEnum,
+    PublicPlanCatalogResponseSchema,
+    VerticalEnum
+} from '@repo/schemas';
 import { apiClient } from '@/lib/api/client';
-import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
+import { billingSubscriptionApi, publishApi } from '@/lib/api/endpoints-protected';
+import type { ApiResult } from '@/lib/api/types';
 import { getPlanName } from '@/lib/billing/plan-name';
 import { formatSelfCancelDate, parseOwnSubscriptions } from '@/lib/billing/self-cancel';
-import { loadUnitUsage, type UnitFamily, type UnitUsage } from '@/lib/billing/unit-usage';
+import { readUnitUsage, type UnitFamily, type UnitUsage } from '@/lib/billing/unit-usage';
 import { createTranslations, type SupportedLocale, type TranslationFn } from '@/lib/i18n';
 import type {
     ConversionPlanContext,
     ConversionPlanOption,
-    OwnerPlanNow
+    OwnerListing,
+    OwnerPlanNow,
+    PlanChangeWay,
+    ScheduledPlanChange
 } from '@/lib/units/conversion-plan';
 
 type OwnSubscriptions = NonNullable<ReturnType<typeof parseOwnSubscriptions>>;
@@ -37,6 +47,31 @@ function isInactive({ status }: OwnSubscription): boolean {
 }
 
 /**
+ * How the owner gets another plan from a subscription. The page of the subscription only offers the
+ * change on an ACTIVE one, and the server refuses it to who pays by hand.
+ */
+function readChangeWay({
+    row: { status, pause, paymentMethod, succession },
+    locale
+}: {
+    readonly row: OwnSubscription;
+    readonly locale: SupportedLocale;
+}): PlanChangeWay {
+    const of = (kind: PlanChangeWay['kind'], iso?: string | null): PlanChangeWay => ({
+        kind,
+        date: iso ? formatSelfCancelDate({ iso, locale }) : null
+    });
+    if (paymentMethod === 'MANUAL') return of('MANUAL');
+    if (status === 'CANCEL_SCHEDULED') return of('ENDING');
+    if (succession?.checkoutOpen) return of('CHECKOUT_OPEN');
+    if (status === 'GRACE_PERIOD') return of('GRACE');
+    if (status === 'PAUSED') {
+        return pause?.reason === 'COURTESY' ? of('COURTESY', pause.planChangeFrom) : of('PAUSED');
+    }
+    return of(status === 'SUSPENDED' ? 'SUSPENDED' : 'OPEN');
+}
+
+/**
  * What the owner has contracted for accommodations.
  *
  * @param input.own - The subscriptions, or `null` when they could not be read
@@ -54,35 +89,49 @@ export function readOwnerPlanNow({
     const rows = own.subscriptions.filter(
         ({ vertical }) => vertical === VerticalEnum.ACCOMMODATION
     );
-    const live = rows.find(isCovering);
+    const live = rows.find(({ status }) => status === 'ACTIVE') ?? rows.find(isCovering);
     const grant = own.permanentGrants?.find(
         ({ vertical }) => vertical === VerticalEnum.ACCOMMODATION
     );
-    if (!live && grant) {
-        return { state: 'LIVE', name: getPlanName({ plan: grant.plan, t }), scheduled: null };
+    // A gift stays when a cancelled subscription ends.
+    if (grant && (!live || live.status === 'CANCEL_SCHEDULED')) {
+        return {
+            state: 'LIVE',
+            slug: grant.plan.slug,
+            name: getPlanName({ plan: grant.plan, t }),
+            change: { kind: 'GRANTED', date: null },
+            scheduled: null
+        };
     }
     const row = live ?? rows.find(isInactive);
     if (!row) return { state: 'NONE' };
     return {
         state: live ? 'LIVE' : 'INACTIVE',
+        slug: row.plan.slug,
         name: getPlanName({ plan: row.plan, t }),
-        scheduled: readScheduled({ change: row.scheduledChange, locale, t })
+        change: readChangeWay({ row, locale }),
+        scheduled: readScheduled({ row, locale, t })
     };
 }
 
-/** The change that waits for its date, in words. */
+/** The change, or the end, that waits for its date. */
 function readScheduled({
-    change,
+    row: { status, serviceEndsAt, scheduledChange: change },
     locale,
     t
 }: {
-    readonly change: OwnSubscription['scheduledChange'];
+    readonly row: OwnSubscription;
     readonly locale: SupportedLocale;
     readonly t: TranslationFn;
-}) {
+}): ScheduledPlanChange | null {
+    if (status === 'CANCEL_SCHEDULED') {
+        const end = serviceEndsAt ? formatSelfCancelDate({ iso: serviceEndsAt, locale }) : null;
+        return end ? { kind: 'END', date: end, slug: null, name: null } : null;
+    }
     const date = change ? formatSelfCancelDate({ iso: change.effectiveAt, locale }) : null;
     if (!change || !date) return null;
     return {
+        kind: 'CHANGE',
         date,
         slug: change.target?.slug ?? null,
         name: change.target ? getPlanName({ plan: change.target, t }) : null
@@ -120,6 +169,22 @@ function readLoaded({ usage }: { readonly usage: UnitUsage }) {
     return { complexUnits: of('COMPLEX'), hotelRooms: of('HOTEL') };
 }
 
+/** The listings of the owner today. `null` when the answer cannot be used. */
+function readListings({
+    result
+}: {
+    readonly result: ApiResult<ListingNoticesResponse> | null;
+}): readonly OwnerListing[] | null {
+    if (!result?.ok || !Array.isArray(result.data?.items)) return null;
+    const { DRAFT, PUBLISHED, UNPUBLISHED_BY_BILLING } = PublicationStatusEnum;
+    return result.data.items.map(({ listingId, name, publicationStatus }) => ({
+        id: listingId,
+        name,
+        isDraft: publicationStatus === DRAFT,
+        isPublished: publicationStatus === PUBLISHED || publicationStatus === UNPUBLISHED_BY_BILLING
+    }));
+}
+
 /**
  * Loads what the page says of plans.
  *
@@ -135,17 +200,19 @@ export async function loadConversionPlanContext({
     readonly locale: SupportedLocale;
 }): Promise<ConversionPlanContext> {
     const { t } = createTranslations(locale);
-    const [own, options, usage] = await Promise.all([
+    const [own, options, notices] = await Promise.all([
         billingSubscriptionApi
             .listMine({ cookieHeader })
             .then((result) => parseOwnSubscriptions({ result }))
             .catch(() => null),
         loadPlanOptions({ t }).catch(() => null),
-        loadUnitUsage({ cookieHeader })
+        publishApi.listingNotices({ vertical: 'accommodation', cookieHeader }).catch(() => null)
     ]);
+    const usage = notices ? readUnitUsage({ result: notices }) : null;
     return {
         now: readOwnerPlanNow({ own, locale }),
         options,
-        loaded: usage ? readLoaded({ usage }) : null
+        loaded: usage ? readLoaded({ usage }) : null,
+        listings: readListings({ result: notices })
     };
 }
