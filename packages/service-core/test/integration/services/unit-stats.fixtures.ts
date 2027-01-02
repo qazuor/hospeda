@@ -28,16 +28,34 @@ export const LONG_AGO = new Date('2029-01-01T12:00:00.000Z');
 /** The complex of the running test. */
 export let ids: Awaited<ReturnType<typeof seedAccommodation>>;
 
+/** The complexes of {@link onAnotherComplex}, until they are deleted. */
+const others: (typeof ids)[] = [];
+
 /** Seeds a complex without groups. */
 export async function seedStatsComplex() {
     ids = await seedAccommodation(getServiceTestDb());
     await setListing({ family: 'COMPLEX', unitNoun: 'CABIN' });
 }
 
+/** Runs the fixtures on the complex of another owner, and comes back to the one of the test. */
+export async function onAnotherComplex(fill: () => Promise<void>) {
+    const own = ids;
+    await seedStatsComplex();
+    others.push(ids);
+    try {
+        await fill();
+    } finally {
+        ids = own;
+    }
+}
+
 /** Deletes what the test committed. */
 export async function cleanStatsComplex() {
+    for (const complex of [ids, ...others.splice(0)]) await deleteComplex(complex);
+}
+
+async function deleteComplex({ accommodationId, destinationId, userId }: typeof ids) {
     const db = getServiceTestDb();
-    const { accommodationId, destinationId, userId } = ids;
     await db.delete(entityInteractions).where(eq(entityInteractions.entityId, accommodationId));
     await db.delete(conversations).where(eq(conversations.accommodationId, accommodationId));
     await db.delete(accommodations).where(eq(accommodations.id, accommodationId));

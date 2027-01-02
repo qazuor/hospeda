@@ -179,7 +179,10 @@ describe('GET /{id}/units/stats', () => {
     });
 
     it('asks support for the plan of the owner, not for their own', async () => {
-        const support = person([PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT]);
+        const support = person([
+            PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT,
+            PermissionEnum.ACCOMMODATION_VIEW_ALL
+        ]);
         state.owner = STRANGER;
         expect((await request(PATH, support)).status).toBe(403);
 

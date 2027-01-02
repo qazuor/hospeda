@@ -31,6 +31,7 @@ import {
     interact,
     LONG_AGO,
     occupy,
+    onAnotherComplex,
     seedStatsComplex,
     setListing
 } from './unit-stats.fixtures';
@@ -124,6 +125,24 @@ describe('what the owner sees (AC-13.2)', () => {
                 }
             ]
         });
+    });
+
+    it('has nothing of another listing', async () => {
+        const unit = await addUnit(await addGroup('Para 4'));
+        await occupy(unit, ['2030-05-01']);
+        const before = await read();
+
+        await onAnotherComplex(async () => {
+            const group = await addGroup('Ajeno');
+            await occupy(await addUnit(group), ['2030-05-01', '2030-05-02']);
+            await interact(UNIT_GROUP_VIEW, group);
+            await interact(WHATSAPP_CLICK, group);
+            await interact(WHATSAPP_CLICK, null, { visitorHash: 'v2' });
+            await ask([group]);
+            await ask(null);
+        });
+
+        expect(await read()).toEqual(before);
     });
 
     it('has nothing of a guest, and no id of a conversation or a unit', async () => {
