@@ -162,6 +162,14 @@ export function PromoCodeCreateDialog({
                             >
                                 <p>
                                     <strong>
+                                        {key('admin-billing.promoCodes.editor.columns.code')}:
+                                    </strong>{' '}
+                                    <span data-testid="promo-code-confirmation-code">
+                                        {candidate?.code}
+                                    </span>
+                                </p>
+                                <p>
+                                    <strong>
                                         {key('admin-billing.promoCodes.editor.columns.effect')}:
                                     </strong>{' '}
                                     <span data-testid="promo-code-confirmation-effect">

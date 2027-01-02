@@ -149,15 +149,15 @@
             "placeholder": "Ej: BILLING"
         },
         "requestId": {
-            "label": "Request ID",
+            "label": "ID del pedido",
             "placeholder": "ID de correlación"
         },
         "userId": {
-            "label": "User ID",
-            "placeholder": "UUID del usuario"
+            "label": "Usuario",
+            "placeholder": "Pegá el ID de la persona"
         },
         "path": {
-            "label": "Path",
+            "label": "Dirección",
             "placeholder": "Ej: /api/v1/admin"
         },
         "loggedAt": {
@@ -176,7 +176,7 @@
         },
         "actorId": {
             "label": "Actor",
-            "placeholder": "UUID del actor"
+            "placeholder": "Pegá el ID de la persona"
         },
         "loggedAt": {
             "label": "Fecha del evento"
@@ -185,8 +185,8 @@
     "mcpActivity": {
         "userId": {
             "label": "Usuario",
-            "placeholder": "UUID del usuario",
-            "invalidHint": "Pegá el UUID completo"
+            "placeholder": "Pegá el ID de la persona",
+            "invalidHint": "Pegá el ID completo"
         },
         "tool": {
             "label": "Herramienta",

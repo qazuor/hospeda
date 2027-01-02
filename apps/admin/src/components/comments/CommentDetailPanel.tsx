@@ -185,7 +185,13 @@ export function CommentDetailPanel({ comment }: CommentDetailPanelProps) {
                         <span className="font-medium">
                             {t('comments.detail.entityType' as TranslationKey)}
                         </span>
-                        <Badge variant="secondary">{comment.entityType}</Badge>
+                        <Badge variant="secondary">
+                            {t(
+                                (comment.entityType === 'POST'
+                                    ? 'comments.list.filters.entityTypePost'
+                                    : 'comments.list.filters.entityTypeEvent') as TranslationKey
+                            )}
+                        </Badge>
                     </div>
                     <div>
                         <span className="font-medium">

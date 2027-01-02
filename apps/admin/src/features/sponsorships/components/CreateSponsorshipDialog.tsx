@@ -211,7 +211,7 @@ export function CreateSponsorshipDialog({ open, onOpenChange }: CreateSponsorshi
                     />
                 )}
                 <FormErrorSummary errors={{ ...errors, _form: submitError }} />
-                <div className="grid gap-4 py-2">
+                <div className="grid gap-4 py-2 [&>*]:min-w-0">
                     <div className="grid gap-2">
                         {open && (
                             <PermissionGate
@@ -282,7 +282,7 @@ export function CreateSponsorshipDialog({ open, onOpenChange }: CreateSponsorshi
                         )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
                         <div className="grid gap-2">
                             <Label htmlFor="cs-target-type">Tipo de contenido*</Label>
                             <Select
@@ -332,7 +332,7 @@ export function CreateSponsorshipDialog({ open, onOpenChange }: CreateSponsorshi
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
                         <div className="grid gap-2">
                             <Label htmlFor="cs-starts">Inicio*</Label>
                             <Input
@@ -356,7 +356,7 @@ export function CreateSponsorshipDialog({ open, onOpenChange }: CreateSponsorshi
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
                         <div className="grid gap-2">
                             <Label htmlFor="cs-slug">Slug (opcional)</Label>
                             <Input
