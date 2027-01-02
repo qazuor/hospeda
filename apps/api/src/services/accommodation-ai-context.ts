@@ -303,10 +303,16 @@ export function buildMarkdownContext(
     // rendered. FAQs are scanned pre-render (buildFencedFaqLines only
     // sanitizes and word-cuts each string, then may budget later ones out), so
     // the scan can only OVER-detect — it never hides a rendered pet word.
-    lines.push(
-        ...buildListingPetsLines({
+    // The groups are scanned uncut, and units that could not be read inform nothing (HOS-55).
+    const unitGroups = family === 'SINGLE' ? [] : units?.unitGroups;
+    const petsLines =
+        unitGroups &&
+        buildListingPetsLines({
             policies: accommodation.policies,
-            amenitySlugs: cappedAmenities.map((amenity) => amenity.name),
+            amenitySlugs: [
+                ...cappedAmenities.map((amenity) => amenity.name),
+                ...unitGroups.flatMap((group) => group.amenities.map(({ slug }) => slug))
+            ],
             featureSlugs: cappedFeatures.map((feature) => feature.name),
             texts: [
                 truncatedSummary,
@@ -315,8 +321,8 @@ export function buildMarkdownContext(
                 ...cappedIaData.flatMap((entry) => renderIaDataTexts(entry)),
                 ...cappedFaqs.map((faq) => `${faq.question} ${faq.answer}`)
             ]
-        }).lines
-    );
+        }).lines;
+    lines.push(...(petsLines ?? []));
 
     // --- Pricing ---
     if (accommodation.price?.price != null && !unitsBlock) {

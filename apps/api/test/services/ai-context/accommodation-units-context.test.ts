@@ -479,6 +479,23 @@ describe('buildMarkdownContext with units', () => {
         expect(build(UNITS)).toContain('**Mascotas**: no figura información');
         expect(build({ ...UNITS, unitGroups })).not.toContain('no figura información');
     });
+
+    it('does not say it either when the size limit cuts that amenity, or the units were not read', () => {
+        const others = Array.from({ length: 30 }, (_, index) => amenity(`a_long_amenity_${index}`));
+        const unitGroups = Array.from({ length: 50 }, (_, index) =>
+            makeGroup({
+                name: `${index} ${'n'.repeat(90)}`,
+                amenities: [...others, amenity('pet_friendly')]
+            })
+        );
+        const context = build({ ...UNITS, unitGroups });
+
+        expect(
+            buildUnitsContextBlock({ ...UNITS, groups: unitGroups, locale: 'es' }).block
+        ).not.toMatch(/mascota/i);
+        expect(context).not.toContain('no figura información');
+        expect(build(null)).not.toContain('no figura información');
+    });
 });
 
 describe('assembleAccommodationContext with units', () => {
