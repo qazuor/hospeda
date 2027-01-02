@@ -4,7 +4,7 @@
  * a live status, oldest first, each with its anchored plan version.
  */
 
-import { eq, subscriptions } from '@repo/db';
+import { eq, reconciliationMarks, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import {
     readOwnPlanState,
@@ -12,6 +12,7 @@ import {
 } from '../../../src/services/billing/subscription/read-own-plan-state.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { providerHarness } from './support/complement-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns.js';
 import { retirePauseRows, seedPausePrincipal } from './support/pause-fixtures.js';
 
 const DAY_MS = 86_400_000;
@@ -181,6 +182,39 @@ describe('readOwnSubscriptions (HOS-2328)', () => {
 
         // Assert
         expect(rows).toEqual([]);
+    });
+
+    it('flags an ACTIVE subscription only while it has an open reconciliation mark', async () => {
+        // Arrange: one marked ACTIVE, one clean ACTIVE, one marked PAUSED
+        const harness = providerHarness();
+        const marked = await seedPausePrincipal({ harness });
+        const clean = await seedPausePrincipal({ harness });
+        const paused = await seedPausePrincipal({ harness, status: 'PAUSED' });
+        const now = new Date();
+        const flagOf = async ({ userId }: { readonly userId: string }) =>
+            (await readOwnSubscriptions({ userId, now })).map((row) => row.planChangeUnderReview);
+        await getServiceTestDb()
+            .insert(reconciliationMarks)
+            .values(
+                [marked, paused].map(({ subscriptionId }) => ({
+                    subscriptionId,
+                    reason: 'DIVERGENCIA_DE_MONTO' as const
+                }))
+            );
+
+        // Act
+        const open = await flagOf(marked);
+        const others = [await flagOf(clean), await flagOf(paused)];
+        await getServiceTestDb()
+            .update(reconciliationMarks)
+            .set(liftedMarkColumns({ liftedAt: now, liftedBy: marked.userId }))
+            .where(eq(reconciliationMarks.subscriptionId, marked.subscriptionId));
+        const lifted = await flagOf(marked);
+
+        // Assert
+        expect(open).toEqual([true]);
+        expect(others).toEqual([[false], [false]]);
+        expect(lifted).toEqual([false]);
     });
 
     it('leaves out a row that stopped being PRINCIPAL', async () => {
