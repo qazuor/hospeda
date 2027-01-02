@@ -170,6 +170,39 @@ describe('wt-db.sh ensure-ready on a freshly cloned database', () => {
         expect(sbx.migrations(DB)).toEqual([100, 200, 300]);
     });
 
+    it.each([
+        { count: 13, seeds: true },
+        { count: 16, seeds: false }
+    ])('with $count test users, seeds again: $seeds', ({ count, seeds }) => {
+        sbx.seedDb({
+            name: TEMPLATE,
+            migrations: [100, 200, 300],
+            fingerprint: sbx.checkoutFingerprint()
+        });
+        sbx.setTestUsers(count);
+
+        sbx.run('wt-db.sh', 'ensure-ready');
+
+        expect(sbx.calls().includes('pnpm db:seed:test-users')).toBe(seeds);
+    });
+
+    it('counts every user of the test-users seed, and none of the example seed', () => {
+        const root = path.resolve(import.meta.dirname, '../..');
+        const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
+        const script = read('scripts/worktree/wt-db.sh');
+        const ignored = new RegExp(script.match(/email !~ '([^']+)'/)?.[1] ?? 'missing');
+        const emails = [
+            ...read('packages/seed/src/test-users/testUsers.seed.ts').matchAll(
+                /\bemail: '([^']+@local\.test)'/g
+            )
+        ].map(([, email]) => email as string);
+
+        expect(script).toContain(`\nTEST_USERS=${emails.length}\n`);
+        expect(emails.filter((email) => ignored.test(email))).toEqual([]);
+        expect(ignored.test('venue-owner-julieta@local.test')).toBe(true);
+        expect(ignored.test('e2e-tourist@local.test')).toBe(true);
+    });
+
     it('never sends Cloudinary credentials to any step', () => {
         sbx.seedDb({ name: TEMPLATE, migrations: [100, 300], fingerprint: 'old' });
         sbx.setTestUsers(0);

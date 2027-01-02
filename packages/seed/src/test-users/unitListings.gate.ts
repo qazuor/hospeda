@@ -12,10 +12,13 @@ import { type DrizzleClient, sql } from '@repo/db';
 /** Hosts a developer or CI database is reached through. */
 const LOCAL_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
 
+/** Docker networks: `scripts/worktree/wt-db.sh` reaches the container by its own address. */
+const DOCKER_HOST = /^(172\.(1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}$/;
+
 /**
  * Names of the databases of local development, worktrees, e2e and integration tests. Staging is
  * `hospeda_staging` and production `postgres`: a host check alone would let both in, because on
- * the server they are reached through a published port on localhost.
+ * the server they are reached through a published port on localhost or a Docker address.
  */
 const LOCAL_DATABASE_NAME =
     /^(hospeda_dev|hospeda_template|hospeda_test|hospeda_e2e|hospeda_it_[a-z0-9_]+|worktree_[A-Za-z0-9_-]+)$/;
@@ -37,7 +40,9 @@ export function isLocalSeedDatabase({
     readonly databaseName: string;
 }): boolean {
     if (!databaseUrl || !URL.canParse(databaseUrl)) return false;
-    return LOCAL_HOSTS.has(new URL(databaseUrl).hostname) && LOCAL_DATABASE_NAME.test(databaseName);
+    const { hostname } = new URL(databaseUrl);
+    const isLocalHost = LOCAL_HOSTS.has(hostname) || DOCKER_HOST.test(hostname);
+    return isLocalHost && LOCAL_DATABASE_NAME.test(databaseName);
 }
 
 /**

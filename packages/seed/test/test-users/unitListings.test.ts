@@ -96,6 +96,21 @@ describe('isLocalSeedDatabase', () => {
         expect(isLocalSeedDatabase({ databaseUrl: url, databaseName })).toBe(true);
     });
 
+    // `runtime_conn` of scripts/worktree/wt-db.sh puts the address of the container.
+    it.each([
+        '172.16.0.2',
+        '172.21.0.3',
+        '172.31.0.2',
+        '192.168.96.2'
+    ])('accepts a worktree database at the Docker address %s, and never staging', (host) => {
+        const databaseUrl = `postgresql://user:pass@${host}:5432/x`;
+        const isLocal = (databaseName: string) =>
+            isLocalSeedDatabase({ databaseUrl, databaseName });
+        expect(isLocal('worktree_hos_55')).toBe(true);
+        expect(isLocal('hospeda_staging')).toBe(false);
+        expect(isLocal('postgres')).toBe(false);
+    });
+
     // On the server both are reached through a published port on localhost.
     it.each([
         'hospeda_staging',
@@ -109,6 +124,9 @@ describe('isLocalSeedDatabase', () => {
     it.each([
         'postgresql://user:pass@hospeda-postgres:5432/hospeda_dev',
         'postgresql://user:pass@216.238.103.219:5432/hospeda_dev',
+        'postgresql://user:pass@172.15.0.3:5432/hospeda_dev',
+        'postgresql://user:pass@172.32.0.3:5432/hospeda_dev',
+        'postgresql://user:pass@172.21.0.3.example.com:5432/hospeda_dev',
         'not a url',
         undefined
     ])('refuses the host of %s', (databaseUrl) => {
