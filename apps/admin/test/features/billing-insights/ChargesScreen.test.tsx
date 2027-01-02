@@ -36,6 +36,7 @@ const provider: ChargeRow = {
     internal: false,
     vertical: 'accommodation',
     concept: 'Plan mensual',
+    agreementId: null,
     state: 'PAID',
     reasonCode: null,
     amountMinor: 123456,

@@ -526,6 +526,7 @@
             "title": "Cobros",
             "date": "Fecha",
             "concept": "Concepto",
+            "agreementVerticalNote": "El filtro por vertical también muestra los acuerdos que la incluyen, con el cobro completo. No reparte los ingresos entre verticales.",
             "amount": "Monto",
             "state": "Estado",
             "source": "Origen",

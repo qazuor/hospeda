@@ -1,9 +1,11 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import type { DrizzleClient } from '@repo/db';
+import { type DrizzleClient, getDb } from '@repo/db';
 import { getLocalMonthWindow } from '@repo/utils';
 import type { Actor } from '../../../types/index.js';
+import { agreementPeriodEnd } from '../agreement/manual-agreement-calendar.js';
 import { assertAdminSubscriptionReadPermitted } from '../subscription/admin-subscription-read-authorization.js';
 import { projectCharges } from './charge-projection.js';
+import { readOpenAgreementInstallmentAmounts } from './price-agreements.js';
 import { priceSubscriptions } from './price-subscriptions.js';
 import { readMoneySubscriptions } from './read-money-subscriptions.js';
 
@@ -38,18 +40,35 @@ export async function readChargeProjection(
             ? [{ ...row, nextChargeAt: row.nextChargeAt }]
             : []
     );
+    const open = await readOpenAgreementInstallmentAmounts({
+        charges: rows.map(({ id, nextChargeAt }) => ({ subscriptionId: id, nextChargeAt })),
+        now,
+        db: executor ?? getDb()
+    });
     let unpricedCount = EMPTY_TOTAL;
     for (const row of rows) {
         const priced = prices.get(row.id);
+        const firstAmountMinor = open.get(row.id);
+        // A MANUAL agreement is charged on its own calendar: the 1st of the market month.
+        const manualAgreement = row.class === 'ACUERDO' && row.paymentMethod === 'MANUAL';
         const price =
-            priced?.kind === 'PRICED'
+            priced?.kind === 'PRICED' && firstAmountMinor !== null
                 ? {
                       listAmountMinor: priced.listAmountMinor,
                       everyMonths: priced.everyMonths,
                       promos: priced.promos.map((promo) => ({
                           ...promo,
                           charges: promo.remainingCharges
-                      }))
+                      })),
+                      firstAmountMinor,
+                      periodEndOf: manualAgreement
+                          ? (periodStart: Date) =>
+                                agreementPeriodEnd({
+                                    paymentMethod: 'MANUAL',
+                                    cycleMonths: priced.everyMonths,
+                                    periodStart
+                                }).periodEnd
+                          : undefined
                   }
                 : null;
         const projected = projectCharges({ price, nextChargeAt: row.nextChargeAt, now, until });

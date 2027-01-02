@@ -24,8 +24,12 @@ import {
     resolveManualPaymentAmounts
 } from '../../../src/index.js';
 import { issueReceipt } from '../../../src/services/billing/payment/issue-receipt.js';
-import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import { buildManualReceiptSnapshot } from '../../../src/services/billing/payment/receipt-snapshot.js';
+import { seedAgreement } from './agreement-fixtures.js';
+import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers.js';
+import { seedDecrease } from './support/agreement-insights-fixtures.js';
 import { seedInsightsPrincipal, seedInsightsPromo } from './support/insights-fixtures.js';
+import { seedMoneyManualPayment } from './support/insights-money-fixtures.js';
 
 const PRICE = 3_000_000;
 const LATER_PRICE = 4_500_000;
@@ -376,4 +380,63 @@ describe('AC-F7a-1.10: an open or declared unpaid installment', () => {
 it('has no entry for an id without a row, and asks nothing for an empty list', async () => {
     expect(await resolveOne(crypto.randomUUID())).toBeUndefined();
     expect((await resolveManualPaymentAmounts({ manualPaymentIds: [] })).size).toBe(0);
+});
+
+it('prices an agreement installment by its receipt, else by the version of its period', async () => {
+    await withServiceTestTransaction(async (tx) => {
+        const agreement = await seedAgreement({ tx, paymentMethod: 'MANUAL', amountMinor: 9000 });
+        const installment = (periodStart: string, status: 'REGISTERED' | 'AWAITING') =>
+            seedMoneyManualPayment(tx, {
+                subscriptionId: agreement.payerId,
+                registeredBy: agreement.userId,
+                registeredAt: new Date(periodStart),
+                periodStart: new Date(periodStart),
+                status,
+                covers: status === 'REGISTERED'
+            });
+        const receipted = await installment('2026-08-01T03:00:00.000Z', 'REGISTERED');
+        const [payer] = await tx
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, agreement.payerId));
+        if (!payer) throw new Error('agreement payer missing');
+        const period = new Date('2026-08-01T03:00:00.000Z');
+        await issueReceipt({
+            tx,
+            source: { kind: 'MANUAL_PAYMENT', manualPaymentId: receipted },
+            payer: null,
+            issuedAt: period,
+            snapshot: await buildManualReceiptSnapshot({
+                tx,
+                subscription: payer,
+                priceAt: period,
+                periodStart: period
+            })
+        });
+        const old = await installment('2026-09-01T03:00:00.000Z', 'REGISTERED');
+        await seedDecrease(tx, {
+            payerId: agreement.payerId,
+            versionId: agreement.versionId,
+            amountMinor: 6000,
+            activatedAt: new Date('2026-09-15T12:00:00.000Z')
+        });
+        const open = await installment('2026-10-01T03:00:00.000Z', 'AWAITING');
+
+        const amounts = await resolveManualPaymentAmounts({
+            manualPaymentIds: [receipted, old, open],
+            executor: tx
+        });
+
+        expect(amounts.get(receipted)).toMatchObject({
+            kind: 'KNOWN',
+            amountMinor: 9000,
+            source: 'RECEIPT'
+        });
+        expect(amounts.get(old)).toMatchObject({
+            kind: 'KNOWN',
+            amountMinor: 9000,
+            source: 'PERIOD_PRICE'
+        });
+        expect(amounts.get(open)).toMatchObject({ kind: 'EXPECTED', amountMinor: 6000 });
+    });
 });

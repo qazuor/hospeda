@@ -96,6 +96,8 @@ it('paginates mixed charges in Argentine days and preserves ISO dates and unknow
                 }
             ]
         });
+        // None of these rows belongs to an agreement, so the concept filter leaves nothing.
+        expect(await read('concept=AGREEMENT')).toMatchObject({ total: 0, items: [] });
         expect(await read('source=MANUAL&state=MANUAL_AWAITING')).toMatchObject({
             total: 1,
             items: [{ id: manual }]

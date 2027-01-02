@@ -2,7 +2,9 @@ import { eq, subscriptions } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, expect, it } from 'vitest';
 import { readChargeProjection } from '../../../src/index.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, withServiceTestTransaction } from './helpers.js';
+import { seedDecrease } from './support/agreement-insights-fixtures.js';
 import { seedInsightsPrincipal, seedInsightsPromo } from './support/insights-fixtures.js';
 import {
     hideCommittedAccounts,
@@ -108,5 +110,77 @@ it('counts eligible subscriptions with no next charge date separately from unkno
         expect(result.months.map(({ charges, amountMinor }) => [charges, amountMinor])).toEqual(
             Array.from({ length: 6 }, () => [0, 0])
         );
+    });
+});
+
+const lines = [{ vertical: 'accommodation' }, { vertical: 'venue' }] as const;
+
+it('projects a MANUAL agreement on its calendar and each installment at its price', async () => {
+    await withServiceTestTransaction(async (executor) => {
+        await hideCommittedAccounts(executor);
+        const monthly = await seedAgreement({
+            tx: executor,
+            paymentMethod: 'MANUAL',
+            amountMinor: 9000,
+            lines
+        });
+        await seedDecrease(executor, {
+            payerId: monthly.payerId,
+            versionId: monthly.versionId,
+            amountMinor: 6000,
+            activatedAt: new Date('2026-10-05T12:00:00Z')
+        });
+        // December 20 in the market: the next installment is February 1st, not January 20.
+        const annual = await seedAgreement({
+            tx: executor,
+            paymentMethod: 'MANUAL',
+            cycle: 'annual',
+            amountMinor: 120_000,
+            lines
+        });
+        const late = await seedAgreement({
+            tx: executor,
+            paymentMethod: 'MANUAL',
+            amountMinor: 100,
+            lines
+        });
+        for (const [id, nextChargeAt] of [
+            [monthly.payerId, '2026-10-01T03:00:00Z'],
+            [annual.payerId, '2027-03-01T03:00:00Z'],
+            [late.payerId, '2026-12-20T15:00:00Z']
+        ] as const)
+            await executor
+                .update(subscriptions)
+                .set({ nextChargeAt: new Date(nextChargeAt) })
+                .where(eq(subscriptions.id, id));
+
+        const projection = await readChargeProjection(
+            { actor, executor },
+            { clock: { now: () => now } }
+        );
+
+        expect(projection).toMatchObject({
+            unpricedCount: 0,
+            unscheduledCount: 0,
+            months: [
+                { month: '2026-10', amountMinor: 9000, charges: 1 },
+                { month: '2026-11', amountMinor: 6000, charges: 1 },
+                { month: '2026-12', amountMinor: 6100, charges: 2 },
+                { month: '2027-01', amountMinor: 6000, charges: 1 },
+                { month: '2027-02', amountMinor: 6100, charges: 2 },
+                { month: '2027-03', amountMinor: 126_100, charges: 3 }
+            ]
+        });
+    });
+});
+
+it('counts a payer without a date once and its children never', async () => {
+    await withServiceTestTransaction(async (executor) => {
+        await hideCommittedAccounts(executor);
+        await seedAgreement({ tx: executor, lines });
+
+        expect(
+            await readChargeProjection({ actor, executor }, { clock: { now: () => now } })
+        ).toMatchObject({ unscheduledCount: 1, unpricedCount: 0 });
     });
 });

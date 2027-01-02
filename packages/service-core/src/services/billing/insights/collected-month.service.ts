@@ -1,5 +1,5 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import { and, type DrizzleClient, eq, getDb, sql } from '@repo/db';
+import { and, type DrizzleClient, eq, getDb, sql, subscriptions } from '@repo/db';
 import type { Actor } from '../../../types/index.js';
 import { assertAdminSubscriptionReadPermitted } from '../subscription/admin-subscription-read-authorization.js';
 import { parseInsightsMonth } from './insights-month.js';
@@ -36,29 +36,34 @@ export async function readCollectedMonth(
     const db = executor ?? getDb();
     const events = moneyEventsQuery();
     const inMonth = sql`${events.creditedAt} >= ${from.toISOString()} AND ${events.creditedAt} < ${to.toISOString()}`;
+    // One row per subscription, so the join never multiplies a payment.
+    const ofAgreement = sql<boolean>`coalesce(${subscriptions.class} = 'ACUERDO', false)`;
     const source = sql<string>`CASE WHEN ${events.source} = 'MANUAL' THEN 'manual' WHEN ${events.addonInstanceId} IS NULL THEN 'subscriptions' ELSE 'oneTimeAddons' END`;
     const rows = await db
         .select({
             bucket: events.bucket,
             source,
+            agreement: ofAgreement,
             amount: sql<string | null>`sum(${events.amountMinor})`,
             count: sql<string>`count(*)`,
             missing: sql<string>`count(*) FILTER (WHERE ${events.amountMinor} IS NULL)`
         })
         .from(events)
+        .leftJoin(subscriptions, eq(subscriptions.id, events.subscriptionId))
         .where(
             sql`${events.bucket} = 'UNDATED' OR (${events.bucket} IN ('CREDITED', 'IN_REVIEW') AND ${inMonth})`
         )
-        .groupBy(events.bucket, source);
+        .groupBy(events.bucket, source, ofAgreement);
     const manual = await db
-        .select({ id: events.id })
+        .select({ id: events.id, agreement: ofAgreement })
         .from(events)
+        .leftJoin(subscriptions, eq(subscriptions.id, events.subscriptionId))
         .where(and(eq(events.source, 'MANUAL'), eq(events.bucket, 'CREDITED'), inMonth));
     const amounts = await resolveManualPaymentAmounts({
         manualPaymentIds: manual.map(({ id }) => id),
         executor: db
     });
-    const bySource = { subscriptions: 0, manual: 0, oneTimeAddons: 0 };
+    const bySource = { subscriptions: 0, manual: 0, oneTimeAddons: 0, agreements: 0 };
     const inReview = { knownMinor: 0, count: 0, withoutAmountCount: EMPTY_TOTAL };
     const undated = { amountMinor: EMPTY_TOTAL, count: 0 };
     let payments = 0;
@@ -70,7 +75,7 @@ export async function readCollectedMonth(
         if (row.bucket === 'CREDITED') {
             payments += count;
             if (row.source === 'subscriptions' || row.source === 'oneTimeAddons') {
-                bySource[row.source] = amount;
+                bySource[row.agreement ? 'agreements' : row.source] = amount;
                 withoutAmountCount += missing;
             }
         } else if (row.bucket === 'IN_REVIEW') {
@@ -82,10 +87,10 @@ export async function readCollectedMonth(
             undated.count += count;
         }
     }
-    for (const { id } of manual) {
+    for (const { id, agreement } of manual) {
         const amount = amounts.get(id);
-        if (amount?.kind === 'KNOWN')
-            bySource.manual = integer(bySource.manual + amount.amountMinor);
+        const key = agreement ? 'agreements' : 'manual';
+        if (amount?.kind === 'KNOWN') bySource[key] = integer(bySource[key] + amount.amountMinor);
         else withoutAmountCount++;
     }
     const adjustments = await readMoneyEventAdjustments({ from, to, executor: db });
@@ -107,7 +112,9 @@ export async function readCollectedMonth(
                 openChargebackForEvent({ db, eventId: events.id })
             )
         );
-    const grossMinor = integer(bySource.subscriptions + bySource.manual + bySource.oneTimeAddons);
+    const grossMinor = integer(
+        bySource.subscriptions + bySource.manual + bySource.oneTimeAddons + bySource.agreements
+    );
     return {
         month,
         grossMinor,

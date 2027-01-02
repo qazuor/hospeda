@@ -21,6 +21,9 @@ const date = z.iso.datetime();
 export const InsightsChargesQuerySchema = z.object({
     state: InsightsChargeStateSchema.optional(),
     source: source.optional(),
+    /** Only the charges of agreement payers. */
+    concept: z.enum(['AGREEMENT']).optional(),
+    /** An agreement matches every vertical it includes; its money is not split between them. */
     vertical: VerticalEnumSchema.optional(),
     inReview: createBooleanQueryParam('Filter by reconciliation review'),
     from: z.iso.date().optional(),
@@ -49,6 +52,8 @@ export const InsightsChargeSchema = z.object({
     internal: z.boolean(),
     vertical: z.string().nullable(),
     concept: z.string().nullable(),
+    /** The agreement whose payer was charged; null for any other charge. */
+    agreementId: z.string().uuid().nullable(),
     state: InsightsChargeStateSchema.nullable(),
     reasonCode: z.string().nullable(),
     amountMinor: z.number().int().nullable(),

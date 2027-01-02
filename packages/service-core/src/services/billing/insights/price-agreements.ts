@@ -88,3 +88,69 @@ export async function readAgreementRowFacts(input: {
         })
     );
 }
+
+/**
+ * What a MANUAL agreement's already-open installment asks for: the amount of the version in force
+ * at its period start, not today's (HOS-3767). An installment is open once its date has arrived.
+ * Two queries whatever the number of payers.
+ *
+ * @param input - The running charges, the instant, and the connection.
+ * @returns The amount by payer id, null when no single version covers the period. A charge that
+ *   is not a due MANUAL agreement installment gets no entry.
+ */
+export async function readOpenAgreementInstallmentAmounts(input: {
+    readonly charges: readonly {
+        readonly subscriptionId: string;
+        readonly nextChargeAt: Date | null;
+    }[];
+    readonly now: Date;
+    readonly db: DrizzleClient;
+}): Promise<ReadonlyMap<string, number | null>> {
+    const { db, now } = input;
+    const due = new Map(
+        input.charges.flatMap(({ subscriptionId, nextChargeAt }) =>
+            nextChargeAt && nextChargeAt <= now ? [[subscriptionId, nextChargeAt] as const] : []
+        )
+    );
+    if (due.size === 0) return new Map();
+    const payers = await db
+        .select({
+            id: subscriptions.id,
+            createdAt: subscriptions.createdAt,
+            versionId: agreementVersions.id,
+            agreementId: agreementVersions.agreementId
+        })
+        .from(subscriptions)
+        .innerJoin(agreementVersions, eq(agreementVersions.id, subscriptions.agreementVersionId))
+        .where(
+            and(
+                inArray(subscriptions.id, [...due.keys()]),
+                eq(subscriptions.paymentMethod, 'MANUAL')
+            )
+        );
+    if (payers.length === 0) return new Map();
+    const versions = await db
+        .select()
+        .from(agreementVersions)
+        .where(
+            inArray(agreementVersions.agreementId, [
+                ...new Set(payers.map(({ agreementId }) => agreementId))
+            ])
+        );
+    return new Map(
+        payers.map((payer): [string, number | null] => {
+            const periodStart = due.get(payer.id) ?? now;
+            const amount = agreementAmountAt({
+                versions: versions.filter(({ agreementId }) => agreementId === payer.agreementId),
+                payer: {
+                    paymentMethod: 'MANUAL',
+                    createdAt: payer.createdAt,
+                    agreementVersionId: payer.versionId
+                },
+                at: periodStart,
+                purpose: { kind: 'PERIOD', chargeCreatedAt: periodStart }
+            });
+            return [payer.id, amount.kind === 'COMPARABLE' ? amount.amountMinor : null];
+        })
+    );
+}

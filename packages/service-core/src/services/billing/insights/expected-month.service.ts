@@ -5,6 +5,7 @@ import { assertAdminSubscriptionReadPermitted } from '../subscription/admin-subs
 import { isOverdueCharge, isUpcomingCharge } from './charge-timing.js';
 import { readCollectedMonth } from './collected-month.service.js';
 import { parseInsightsMonth } from './insights-month.js';
+import { readOpenAgreementInstallmentAmounts } from './price-agreements.js';
 import { readSubscriberPopulation, type SubscriberCharge } from './subscriber-population.js';
 
 function sumCharges(charges: readonly SubscriberCharge[]) {
@@ -32,9 +33,20 @@ export async function readExpectedMonth(
                 { clock: frozenClock }
             );
             const population = await readSubscriberPopulation({ executor }, { clock: frozenClock });
-            const charges = population.rows.flatMap(({ charging }) => charging);
+            const running = population.rows.flatMap(({ charging }) => charging);
+            const open = await readOpenAgreementInstallmentAmounts({
+                charges: running,
+                now,
+                db: executor
+            });
+            const charges = running.map((charge) => {
+                const amount = open.get(charge.subscriptionId);
+                return amount === undefined ? charge : { ...charge, amountMinor: amount };
+            });
             const collectedSubscriptionsMinor =
-                collected.bySource.subscriptions + collected.bySource.manual;
+                collected.bySource.subscriptions +
+                collected.bySource.manual +
+                collected.bySource.agreements;
             const upcoming = sumCharges(
                 charges.filter((charge) => isUpcomingCharge(charge, now, nextMonthStart))
             );

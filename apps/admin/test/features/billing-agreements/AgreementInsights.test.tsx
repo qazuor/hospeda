@@ -2,9 +2,14 @@
  * HOS-3765 (AC-23.8): the business panel reads an agreement as one payer with a price and child
  * rows labelled «Por acuerdo» that link to it.
  */
-import { InsightsMrrSchema, InsightsSubscriberSchema, SUBSCRIBER_SITUATIONS } from '@repo/schemas';
+import {
+    InsightsChargeSchema,
+    InsightsMrrSchema,
+    InsightsSubscriberSchema,
+    SUBSCRIBER_SITUATIONS
+} from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MrrSection } from '@/features/billing-insights/components/MrrSection';
 import { SubscribersScreen } from '@/features/billing-insights/components/SubscribersScreen';
@@ -13,7 +18,9 @@ import {
     type SubscriberRow
 } from '@/features/billing-insights/hooks/useSubscribers';
 import { fetchApi } from '@/lib/api/client';
+import { Route as ChargesRoute } from '@/routes/_authed/clientes/cobros';
 import { Route as UnpaidRoute } from '@/routes/_authed/clientes/pagos-manuales';
+import { Route as SummaryRoute } from '@/routes/_authed/clientes/resumen';
 import { customer, mountInsight, pageResponse } from '../billing-insights/insight-test-helpers';
 
 vi.unmock('@tanstack/react-router');
@@ -177,5 +184,86 @@ describe('agreements in the business panel', () => {
         mountInsight(UnpaidRoute, '/clientes/pagos-manuales');
 
         expect(await screen.findByRole('cell', { name: 'Acuerdos' })).toBeVisible();
+    });
+
+    it('shows an agreement charge under its concept, linked, and filters by it', async () => {
+        const charge = InsightsChargeSchema.parse({
+            id: 'be7aa24c-8e7b-4c08-93c9-748b552bd0dd',
+            source: 'PROVIDER',
+            method: 'CARD',
+            subscriptionId: payer.subscriptionId,
+            addonInstanceId: null,
+            customer: { id: customer.id, displayName: 'Ana Test', email: null },
+            internal: false,
+            vertical: null,
+            concept: null,
+            agreementId,
+            state: 'PAID',
+            reasonCode: null,
+            amountMinor: 150000,
+            amountKind: 'CREDITED',
+            refundedMinor: 0,
+            inReview: false,
+            createdAt: '2027-01-01T15:00:00Z',
+            creditedAt: '2027-01-01T15:00:00Z',
+            undated: false,
+            periodStart: null,
+            dueAt: null
+        });
+        vi.mocked(fetchApi).mockResolvedValue(pageResponse([charge]) as never);
+
+        mountInsight(ChargesRoute, '/clientes/cobros');
+
+        const row = await screen.findByRole('row', { name: /Ana Test/ });
+        expect(within(row).getByText('Acuerdos')).toBeVisible();
+        expect(within(row).getByRole('link', { name: 'Ver el acuerdo' })).toHaveAttribute(
+            'href',
+            `/clientes/acuerdos/${agreementId}`
+        );
+        expect(screen.queryByText(/No reparte los ingresos/)).toBeNull();
+
+        fireEvent.change(screen.getByRole('combobox', { name: 'Concepto' }), {
+            target: { value: 'AGREEMENT' }
+        });
+        await waitFor(() =>
+            expect(vi.mocked(fetchApi).mock.calls.at(-1)?.[0].path).toContain('concept=AGREEMENT')
+        );
+        fireEvent.change(screen.getByRole('combobox', { name: 'Vertical' }), {
+            target: { value: 'venue' }
+        });
+        expect(await screen.findByText(/No reparte los ingresos/)).toBeVisible();
+    });
+
+    it('shows what agreements collected apart from the other sources', async () => {
+        vi.mocked(fetchApi).mockImplementation(async ({ path }) => {
+            if (path.endsWith('/mrr') || path.endsWith('/expected'))
+                return new Promise<never>(() => {});
+            return {
+                status: 200,
+                data: {
+                    month: '2027-01',
+                    grossMinor: 150000,
+                    bySource: {
+                        subscriptions: 0,
+                        manual: 0,
+                        oneTimeAddons: 0,
+                        agreements: 150000
+                    },
+                    refundsMinor: 0,
+                    chargebacksLostMinor: 0,
+                    netMinor: 150000,
+                    payments: 1,
+                    withoutAmountCount: 0,
+                    inReview: { knownMinor: 0, count: 0, withoutAmountCount: 0 },
+                    undated: { amountMinor: 0, count: 0 },
+                    disputedMinor: 0
+                }
+            } as never;
+        });
+
+        mountInsight(SummaryRoute, '/clientes/resumen');
+
+        const label = await screen.findByText('Acuerdos', { selector: 'dt' });
+        expect(within(label.parentElement as HTMLElement).getByText(/1\.500/)).toBeVisible();
     });
 });

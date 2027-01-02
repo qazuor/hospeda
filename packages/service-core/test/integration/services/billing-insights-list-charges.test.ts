@@ -2,6 +2,7 @@ import { eq, payments, subscriptions, users } from '@repo/db';
 import { PermissionEnum, VerticalEnum } from '@repo/schemas';
 import { afterAll, expect, it } from 'vitest';
 import { listCharges } from '../../../src/index.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, withServiceTestTransaction } from './helpers.js';
 import { seedInsightsPrincipal } from './support/insights-fixtures.js';
 import {
@@ -320,5 +321,77 @@ it('lists upheld chargebacks as CHARGED_BACK for subscriptions and one-time add-
         const filtered = await listCharges({ actor, executor, q, state: 'CHARGED_BACK' });
         expect(filtered.total).toBe(2);
         expect(filtered.items.map(({ id }) => id).sort()).toEqual(ids.sort());
+    });
+});
+
+it('shows an agreement charge once, under its concept and every vertical it includes', async () => {
+    await withServiceTestTransaction(async (executor) => {
+        const marker = `agreement-${crypto.randomUUID()}`;
+        const agreement = await seedAgreement({
+            tx: executor,
+            amountMinor: 4000,
+            lines: [{ vertical: 'accommodation' }, { vertical: 'venue' }]
+        });
+        await executor
+            .update(users)
+            .set({ displayName: marker })
+            .where(eq(users.id, agreement.userId));
+        const common = await seedInsightsPrincipal(executor);
+        await executor
+            .update(users)
+            .set({ displayName: `${marker}-common` })
+            .where(eq(users.id, common.userId));
+        const actor = {
+            id: agreement.userId,
+            roles: [],
+            permissions: [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT]
+        };
+        const first = await seedMoneyPayment(executor, {
+            subscriptionId: agreement.payerId,
+            factAt: may,
+            receiptAt: may,
+            amount: 4000
+        });
+        const second = await seedMoneyPayment(executor, {
+            subscriptionId: agreement.payerId,
+            factAt: apr,
+            receiptAt: apr,
+            amount: 4000
+        });
+        const plain = await seedMoneyPayment(executor, {
+            subscriptionId: common.id,
+            factAt: may,
+            receiptAt: may,
+            amount: 100
+        });
+        const read = (filters: Partial<Parameters<typeof listCharges>[0]>) =>
+            listCharges({ actor, executor, q: marker, ...filters });
+
+        for (const vertical of [VerticalEnum.ACCOMMODATION, VerticalEnum.VENUE]) {
+            const pages = await Promise.all(
+                [1, 2].map((page) => read({ concept: 'AGREEMENT', vertical, page, pageSize: 1 }))
+            );
+            expect(pages.map(({ total }) => total)).toEqual([2, 2]);
+            expect(pages.flatMap(({ items }) => items.map(({ id }) => id))).toEqual([
+                first,
+                second
+            ]);
+            expect(pages[0]?.items[0]).toMatchObject({
+                amountMinor: 4000,
+                amountKind: 'CREDITED',
+                agreementId: agreement.agreementId,
+                subscriptionId: agreement.payerId,
+                vertical: null
+            });
+        }
+        expect((await read({ vertical: VerticalEnum.EXPERIENCE })).total).toBe(0);
+        expect((await read({ concept: 'AGREEMENT' })).total).toBe(2);
+        const accommodation = await read({ vertical: VerticalEnum.ACCOMMODATION });
+        expect(accommodation.total).toBe(3);
+        expect(accommodation.items.find(({ id }) => id === plain)).toMatchObject({
+            agreementId: null,
+            vertical: 'accommodation',
+            amountMinor: 100
+        });
     });
 });

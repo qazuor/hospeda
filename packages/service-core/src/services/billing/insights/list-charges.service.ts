@@ -2,6 +2,8 @@ import {
     addonInstances,
     addonProducts,
     addons,
+    agreementVersionLines,
+    agreementVersions,
     and,
     count,
     type DrizzleClient,
@@ -23,6 +25,7 @@ import {
     users
 } from '@repo/db';
 import { InsightsChargeStateSchema, ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
+import { exists } from 'drizzle-orm';
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types/index.js';
 import { assertAdminSubscriptionReadPermitted } from '../subscription/admin-subscription-read-authorization.js';
@@ -42,6 +45,7 @@ const filtersSchema = z
     .strictObject({
         state: InsightsChargeStateSchema.optional(),
         source: z.enum(['PROVIDER', 'MANUAL']).optional(),
+        concept: z.enum(['AGREEMENT']).optional(),
         vertical: VerticalEnumSchema.optional(),
         inReview: z.boolean().optional(),
         from: z.date().optional(),
@@ -86,6 +90,7 @@ export async function listCharges({
         throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'Invalid charge filters');
     const {
         source,
+        concept,
         state,
         inReview,
         vertical,
@@ -119,6 +124,23 @@ export async function listCharges({
     const partiallyRefunded = sql`${manualRefund} > 0`;
     const rejected = sql<boolean>`${isNotNull(payments.rejectionObservedAt)}`;
     const lost = sql<boolean>`${upheldChargebackForEvent({ db, eventId })}`;
+    // A payer has no vertical: it belongs to every one its lines include. EXISTS, never a join,
+    // so several lines cannot repeat the charge.
+    const includedByAgreement = (value: string) =>
+        exists(
+            db
+                .select({ one: sql`1` })
+                .from(agreementVersionLines)
+                .where(
+                    and(
+                        eq(
+                            agreementVersionLines.agreementVersionId,
+                            subscriptions.agreementVersionId
+                        ),
+                        eq(agreementVersionLines.vertical, value)
+                    )
+                )
+        );
 
     // Keep selections structurally nonempty so Drizzle infers a partial select with joins.
     const joined = <
@@ -138,6 +160,7 @@ export async function listCharges({
             .leftJoin(subscriptions, eq(subscriptions.id, event.subscriptionId))
             .leftJoin(planVersions, eq(planVersions.id, subscriptions.planVersionId))
             .leftJoin(plans, eq(plans.id, planVersions.planId))
+            .leftJoin(agreementVersions, eq(agreementVersions.id, subscriptions.agreementVersionId))
             .leftJoin(
                 addonInstances,
                 or(
@@ -155,8 +178,12 @@ export async function listCharges({
 
     const base = and(
         source ? eq(event.source, source) : undefined,
+        concept ? eq(subscriptions.class, 'ACUERDO') : undefined,
         vertical
-            ? sql`(${eventVertical} = ${vertical} OR (${isNull(subscriptions.vertical)} AND ${vertical} = ANY(${addonVerticals})))`
+            ? or(
+                  sql`(${eventVertical} = ${vertical} OR (${isNull(subscriptions.vertical)} AND ${vertical} = ANY(${addonVerticals})))`,
+                  includedByAgreement(vertical)
+              )
             : undefined,
         inReview === undefined ? undefined : eq(bucketReview, inReview),
         from ? sql`${filterDate} >= ${from.toISOString()}` : undefined,
@@ -207,6 +234,7 @@ export async function listCharges({
         displayName: users.displayName,
         vertical: eventVertical,
         concept: sql<string | null>`coalesce(${addons.name}, ${plans.name})`,
+        agreementId: agreementVersions.agreementId,
         createdAt: event.createdAt,
         creditedAt: event.creditedAt,
         bucket: event.bucket,
@@ -266,6 +294,7 @@ export async function listCharges({
             internal: row.internal,
             vertical: row.vertical,
             concept: row.concept,
+            agreementId: row.agreementId,
             state: chargeState({
                 ...row,
                 fullyRefunded: fullyRefunded(amount, refundedMinor),

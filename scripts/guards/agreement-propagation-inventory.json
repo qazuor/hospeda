@@ -1505,15 +1505,44 @@
             ]
         },
         {
-            "file": "packages/service-core/src/services/billing/insights/list-trials.service.ts",
-            "symbol": "listTrials",
+            "file": "packages/service-core/src/services/billing/insights/collected-month.service.ts",
+            "symbol": "readCollectedMonth",
             "sites": 1,
-            "decision": "EXCLUDES_CHILDREN",
-            "reason": "The paid date of a trial is a covered period of a PRINCIPAL. A child has none, its money is on the payer, so an agreement shows no paid date.",
-            "awaits": "owner decision: how a commercial agreement counts in the business numbers of the panel",
+            "decision": "ADMITS_PAYER",
+            "reason": "Only tells a payer's money apart, into its own source. A child is never charged, so it adds nothing.",
             "evidence": [
                 {
-                    "code": ".innerJoin(subscriptions, eq(subscriptions.id, coveredPeriods.subscriptionId))"
+                    "code": "sql<boolean>`coalesce(${subscriptions.class} = 'ACUERDO', false)`"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/insights/trial-paid-period.ts",
+            "symbol": "trialPaidPeriodCondition",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "A PRINCIPAL counts by its own covered periods, of which a child has none; a child is followed to its payer, whose periods count from the day the child joined.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'PRINCIPAL')"
+                },
+                {
+                    "code": "eq(child.payerSubscriptionId, subscriptions.id)"
+                },
+                {
+                    "code": "gte(coveredPeriods.creditedAt, child.createdAt)"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/insights/list-charges.service.ts",
+            "symbol": "listCharges",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The AGREEMENT concept lists the charges of payer rows. A child is never charged, so it has no money event to list.",
+            "evidence": [
+                {
+                    "code": "concept ? eq(subscriptions.class, 'ACUERDO') : undefined"
                 }
             ]
         },
@@ -1574,19 +1603,6 @@
             "evidence": [
                 {
                     "code": "ne(subscriptions.class, 'LAPIDA')"
-                }
-            ]
-        },
-        {
-            "file": "packages/service-core/src/services/billing/insights/trial-conversion.service.ts",
-            "symbol": "readTrialConversion",
-            "sites": 1,
-            "decision": "EXCLUDES_CHILDREN",
-            "reason": "A trial converts through a covered period of a PRINCIPAL. A child has none, its money is on the payer, so an agreement does not count as a conversion.",
-            "awaits": "owner decision: how a commercial agreement counts in the business numbers of the panel",
-            "evidence": [
-                {
-                    "code": ".innerJoin(subscriptions, eq(subscriptions.id, coveredPeriods.subscriptionId))"
                 }
             ]
         },

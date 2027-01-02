@@ -31,7 +31,13 @@ export const InsightsProjectionSchema = z.object({
 export const InsightsCollectedMonthSchema = z.object({
     month: InsightsMonthSchema,
     grossMinor: money,
-    bySource: z.object({ subscriptions: money, manual: money, oneTimeAddons: money }),
+    /** Disjoint: an agreement payer's money is only in `agreements`, whatever its method. */
+    bySource: z.object({
+        subscriptions: money,
+        manual: money,
+        oneTimeAddons: money,
+        agreements: money
+    }),
     refundsMinor: money,
     chargebacksLostMinor: money,
     netMinor: money,

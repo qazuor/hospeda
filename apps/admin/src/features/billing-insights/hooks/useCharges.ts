@@ -52,6 +52,7 @@ export function useCharges({ search }: { readonly search: ChargeSearch }) {
             const params = new URLSearchParams();
             if (search.state) params.set('state', search.state);
             if (search.source) params.set('source', search.source);
+            if (search.concept) params.set('concept', search.concept);
             if (search.vertical) params.set('vertical', search.vertical);
             if (search.inReview !== undefined) params.set('inReview', String(search.inReview));
             if (search.from) params.set('from', search.from);

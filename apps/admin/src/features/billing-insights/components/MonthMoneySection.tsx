@@ -139,7 +139,7 @@ export function MonthMoneySection({
             >
                 {actual && (
                     <>
-                        <dl className="grid gap-3 sm:grid-cols-3">
+                        <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                             <MoneyCard
                                 label={t('admin-billing.insights.monthMoney.subscriptions')}
                                 amount={actual.bySource.subscriptions}
@@ -151,6 +151,10 @@ export function MonthMoneySection({
                             <MoneyCard
                                 label={t('admin-billing.insights.monthMoney.addons')}
                                 amount={actual.bySource.oneTimeAddons}
+                            />
+                            <MoneyCard
+                                label={t('admin-billing.insights.agreement')}
+                                amount={actual.bySource.agreements}
                             />
                         </dl>
                         <ul className="space-y-1 text-sm">

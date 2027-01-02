@@ -2,7 +2,9 @@ import { type DrizzleClient, eq, users } from '@repo/db';
 import { PermissionEnum, RoleEnum, TrialStatusEnum, VerticalEnum } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { type ListTrialsQuery, listTrials } from '../../../src/index.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, withServiceTestTransaction } from './helpers.js';
+import { joinChildren } from './support/agreement-insights-fixtures.js';
 import {
     seedCoveragePlanVersion,
     seedCoverageSubscription,
@@ -235,6 +237,55 @@ describe('the query', () => {
             await expect(list(tx, { window: '30d' as never })).rejects.toMatchObject({
                 code: 'VALIDATION_ERROR'
             });
+        });
+    });
+});
+
+describe('AC-23.6: when a trial was paid by an agreement', () => {
+    it('names the first payer credit since the child joined, in its vertical only', async () => {
+        await alone(async (tx) => {
+            const joined = new Date('2026-12-05T15:00:00.000Z');
+            const first = new Date('2026-12-08T15:00:00.000Z');
+            const clock = { startedAt: STARTED, endsAt: new Date('2026-12-15T15:00:00.000Z') };
+            const seedAgreed = async (vertical: 'accommodation' | 'venue') => {
+                const agreement = await seedAgreement({ tx, lines: [{ vertical }] });
+                await joinChildren(tx, agreement.childIds, joined);
+                await seedInsightsTrial(tx, {
+                    userId: agreement.userId,
+                    status: TrialStatusEnum.TRIAL_CONVERTED,
+                    clock
+                });
+                return agreement;
+            };
+            const own = await seedAgreed('accommodation');
+            for (const at of [new Date('2026-12-03T15:00:00.000Z'), first, new Date(NOW)])
+                await seedMoneyPayment(tx, {
+                    subscriptionId: own.payerId,
+                    factAt: at,
+                    coveredAt: at
+                });
+            const elsewhere = await seedAgreed('venue');
+            await seedMoneyPayment(tx, {
+                subscriptionId: elsewhere.payerId,
+                factAt: first,
+                coveredAt: first
+            });
+            const unallocated = await seedAgreed('accommodation');
+            await seedMoneyManualPayment(tx, {
+                subscriptionId: unallocated.payerId,
+                registeredBy: unallocated.userId,
+                registeredAt: first,
+                entry: 'UNALLOCATED',
+                covers: false
+            });
+
+            const { items, total } = await list(tx, { state: 'CONVERTED' });
+
+            const paidAt = new Map(items.map((row) => [row.customer.id, row.paidAt]));
+            expect(total).toBe(3);
+            expect(paidAt.get(own.userId)).toEqual(first);
+            expect(paidAt.get(elsewhere.userId)).toBeNull();
+            expect(paidAt.get(unallocated.userId)).toBeNull();
         });
     });
 });

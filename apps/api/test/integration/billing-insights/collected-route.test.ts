@@ -70,7 +70,8 @@ it('returns distinct sources, refunds and chargeback losses', async () => {
             bySource: {
                 subscriptions: before.bySource.subscriptions + 800,
                 manual: before.bySource.manual + 450,
-                oneTimeAddons: before.bySource.oneTimeAddons + 300
+                oneTimeAddons: before.bySource.oneTimeAddons + 300,
+                agreements: before.bySource.agreements
             },
             payments: before.payments + 3,
             grossMinor: before.grossMinor + 1550,

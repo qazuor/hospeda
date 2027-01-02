@@ -7,6 +7,10 @@ export interface ProjectionPrice {
     readonly listAmountMinor: number;
     readonly everyMonths: number;
     readonly promos: readonly ScheduledPromoDiscount[];
+    /** Amount of the first charge, when its period is already open at another price. */
+    readonly firstAmountMinor?: number;
+    /** The calendar of this subscription when it is not the monthly UTC one. */
+    readonly periodEndOf?: (periodStart: Date) => Date;
 }
 
 /** One projected charge. Overdue charges keep their anchor but are booked this month. */
@@ -16,7 +20,7 @@ export interface ProjectedCharge {
     readonly amountMinor: number;
 }
 
-/** Projects actual UTC billing dates up to an exclusive limit, with one catch-up charge at most. */
+/** Projects billing dates up to an exclusive limit, with one catch-up charge at most. */
 export function projectCharges({
     price,
     nextChargeAt,
@@ -33,6 +37,10 @@ export function projectCharges({
     if (!inHorizon || price === null) return { charges: [], unpricedCount };
 
     const schedule = composePromoSchedule(price);
+    const periodEndOf =
+        price.periodEndOf ??
+        ((periodStart: Date) =>
+            billingPeriodEnd({ periodStart, everyMonths: price.everyMonths }).periodEnd);
     const charges: ProjectedCharge[] = [];
     let chargeAt = nextChargeAt;
     let amountMinor = schedule.amountMinor;
@@ -45,12 +53,14 @@ export function projectCharges({
                 step++;
             }
             const window = getLocalMonthWindow({ instant: chargeAt < now ? now : chargeAt });
-            charges.push({ chargeAt, month: window.monthLabel.slice(0, 7), amountMinor });
+            charges.push({
+                chargeAt,
+                month: window.monthLabel.slice(0, 7),
+                amountMinor:
+                    charges.length === 0 ? (price.firstAmountMinor ?? amountMinor) : amountMinor
+            });
         }
-        chargeAt = billingPeriodEnd({
-            periodStart: chargeAt,
-            everyMonths: price.everyMonths
-        }).periodEnd;
+        chargeAt = periodEndOf(chargeAt);
     }
     return { charges, unpricedCount };
 }

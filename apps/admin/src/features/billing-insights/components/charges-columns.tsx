@@ -3,6 +3,7 @@ import { MARKET_TIMEZONE } from '@repo/utils';
 import { Link } from '@tanstack/react-router';
 import { EntityRef, EntityRefText } from '@/components/entity-ref/EntityRef';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import type { ChargeRow } from '../hooks/useCharges';
 import { useInsightFormatting } from './insight-format';
 
@@ -97,7 +98,9 @@ export function ChargeCells({ row, stale }: { readonly row: ChargeRow; readonly 
             context: []
         }) ||
         undefined;
-    const concept = visibleText(row.concept);
+    const concept = row.agreementId
+        ? t('admin-billing.insights.agreement')
+        : visibleText(row.concept);
     return (
         <>
             <td className="p-3">
@@ -130,6 +133,15 @@ export function ChargeCells({ row, stale }: { readonly row: ChargeRow; readonly 
                 {concept ?? conceptType ?? noData}
                 {concept && conceptType && (
                     <span className="block text-muted-foreground">{conceptType}</span>
+                )}
+                {row.agreementId && !stale && (
+                    <Link
+                        className="block underline"
+                        to={ADMIN_ROUTES.agreements.detail}
+                        params={{ agreementId: row.agreementId }}
+                    >
+                        {t('admin-billing.insights.viewAgreement')}
+                    </Link>
                 )}
             </td>
             <td className="p-3">
