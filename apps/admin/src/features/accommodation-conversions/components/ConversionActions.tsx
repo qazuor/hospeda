@@ -74,8 +74,8 @@ export function ConversionActions({
 }: ConversionActionsProps) {
     const { t, locale } = useTranslations();
     const canConvert = useHasPermission(PermissionEnum.ACCOMMODATION_CONVERT);
-    const { run, recheck, isPending } = useConversionActions({ id: detail.id });
-    const [result, setResult] = useState<ActionResult | null>(null);
+    const { mutateAction, recheck, isPending } = useConversionActions({ id: detail.id });
+    const [result, setResultNotice] = useState<ActionResult | null>(null);
     const [running, setRunning] = useState<ConversionAction | null>(null);
     const [isChecking, setIsChecking] = useState(false);
     const [asked, setAsked] = useState<Asked | null>(null);
@@ -106,13 +106,18 @@ export function ConversionActions({
     const shown = () => readShown({ detail, preview: data ?? null });
 
     async function act(action: ConversionAction, seen: ShownConversion): Promise<void> {
-        setResult(null);
+        setResultNotice(null);
         setRunning(action);
-        const next = await run({ action, shown: seen });
-        setRunning(null);
-        if (!next) return;
-        setResult(next);
-        if (next.detail) onActed(next.detail);
+        try {
+            const next = await mutateAction({ action, shown: seen });
+            if (!next) return;
+            setResultNotice(next);
+            if (next.detail) onActed(next.detail);
+        } catch (error) {
+            setResultNotice({ kind: 'unread', action, error, detail: null });
+        } finally {
+            setRunning(null);
+        }
     }
 
     async function check(): Promise<void> {
@@ -120,7 +125,7 @@ export function ConversionActions({
         const read = await recheck();
         setIsChecking(false);
         if (!read) return onRetry();
-        setResult((now) => now && { ...now, detail: read });
+        setResultNotice((now) => now && { ...now, detail: read });
         onActed(read);
     }
 

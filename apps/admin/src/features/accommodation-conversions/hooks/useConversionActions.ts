@@ -81,8 +81,9 @@ export interface ConversionActionInput {
 }
 
 /**
- * The three actions of a conversion. `run` answers `null` when another one is on its way, so two
- * clicks send one request. `recheck` reads the conversion after an answer that could not be read.
+ * The three actions of a conversion. `mutateAction` answers `null` when another one is on its way, so two
+ * clicks send one request, and rejects only when it could not start: nothing was sent. `recheck`
+ * reads the conversion after an answer that could not be read.
  */
 export function useConversionActions({ id }: { readonly id: string }) {
     const client = useQueryClient();
@@ -128,14 +129,11 @@ export function useConversionActions({ id }: { readonly id: string }) {
     /** Of this screen or of one that was left while its request was on the way. */
     const isPending = useIsMutating({ mutationKey }) > 0;
 
-    async function run(input: ConversionActionInput): Promise<ActionResult | null> {
+    async function mutateAction(input: ConversionActionInput): Promise<ActionResult | null> {
         if (isRunning.current || client.isMutating({ mutationKey }) > 0) return null;
         isRunning.current = true;
         try {
             return await mutation.mutateAsync(input);
-        } catch (error) {
-            // Only what stops it before starting gets here: nothing was sent.
-            return { kind: 'unread', action: input.action, error, detail: null };
         } finally {
             isRunning.current = false;
         }
@@ -145,5 +143,5 @@ export function useConversionActions({ id }: { readonly id: string }) {
     const recheck = (): Promise<ConversionAdminDetail | null> =>
         readDetail({ client, id }).catch(() => null);
 
-    return { run, recheck, isPending };
+    return { mutateAction, recheck, isPending };
 }

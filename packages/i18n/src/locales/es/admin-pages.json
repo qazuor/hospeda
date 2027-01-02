@@ -3691,7 +3691,7 @@
                 "title": "¿Aplicar la conversión?",
                 "noUndo": "No se puede deshacer.",
                 "mergeOne": "La ficha {{names}} desaparece y su dirección web va a llevar a «{{target}}».",
-                "mergeMany": "Las fichas {{names}} desaparecen y sus direcciones web van a llevar a «{{target}}».",
+                "mergeMany": "Las fichas que desaparecen: {{names}}. Sus direcciones web van a llevar a «{{target}}».",
                 "convert": "La ficha «{{target}}» cambia de categoría: {{family}}.",
                 "renamed": "La ficha que queda pasa a llamarse «{{name}}».",
                 "confirm": "Aplicar, sin deshacer"

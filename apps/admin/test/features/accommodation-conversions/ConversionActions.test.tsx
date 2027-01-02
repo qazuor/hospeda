@@ -3,8 +3,9 @@
  * is confirmed, sent once and read again after a failure is what matters here.
  */
 import { PermissionEnum } from '@repo/schemas';
+import { onlineManager } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { merge, moved, PREPARED, prepare, saved } from './conversion.actions.fixtures';
 import { conversion, SECOND } from './conversion.fixtures';
 import { change, clickTwice, network, ok, open, refuse, resetNetwork } from './conversion.harness';
@@ -25,6 +26,8 @@ beforeEach(() => {
     resetNetwork();
     auth.permissions = [PermissionEnum.ACCOMMODATION_CONVERT];
 });
+
+afterEach(() => onlineManager.setOnline(true));
 
 const enabled = async (name: string) => {
     const button = await screen.findByRole('button', { name });
@@ -143,6 +146,16 @@ describe('sending', () => {
 });
 
 describe('applying', () => {
+    it('says so, and sends nothing, without a connection', async () => {
+        prepare('ACCEPTED');
+        await open();
+        fireEvent.click(await enabled(APPLY));
+        onlineManager.setOnline(false);
+        fireEvent.click(dialog().getByRole('button', { name: CONFIRM_APPLY }));
+        expect(await screen.findByText(/No hay conexión/)).toBeVisible();
+        expect(network.sent).toEqual([]);
+    });
+
     it('names the listings that disappear and the one that stays, and that it is final', async () => {
         prepare('ACCEPTED');
         await open();
@@ -150,7 +163,7 @@ describe('applying', () => {
         const text = screen.getByRole('alertdialog');
         expect(text).toHaveTextContent('No se puede deshacer.');
         expect(text).toHaveTextContent(
-            'Las fichas «Cabaña Timbó» y «Cabaña Sauce» desaparecen y sus direcciones web van a llevar a «Cabaña Ceibo».'
+            'Las fichas que desaparecen: «Cabaña Timbó» y «Cabaña Sauce». Sus direcciones web van a llevar a «Cabaña Ceibo».'
         );
     });
 
