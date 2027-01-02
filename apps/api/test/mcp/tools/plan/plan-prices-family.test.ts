@@ -21,11 +21,14 @@ import {
 } from './my-plan.harness';
 
 const places = vi.hoisted(() => vi.fn());
-const flag = vi.hoisted(() => ({ enabled: false }));
+const flag = vi.hoisted(() => ({ enabled: false, fails: false }));
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
-    canUseAccommodationFamilies: async () => flag.enabled,
+    canUseAccommodationFamilies: async () => {
+        if (flag.fails) throw new Error('flag store down');
+        return flag.enabled;
+    },
     readOwnPlanState: (...args: unknown[]) => mocks.readOwnPlanState(...args)
 }));
 vi.mock('../../../../src/services/billing-addon/owner-recurring-addons.service', () => ({
@@ -112,6 +115,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
     resetWorld();
+    flag.fails = false;
     places.mockReset().mockResolvedValue(6);
 });
 
@@ -145,6 +149,21 @@ describe('get_plan_prices of complexes and hotels', () => {
         expect(single).not.toHaveProperty('unitCaps');
         expect(complex?.family).toBe('COMPLEX');
         expect(complex).not.toHaveProperty('unitCaps');
+    });
+
+    it('hides every cap when the function could not be read', async () => {
+        flag.fails = true;
+        mocks.readSellablePlanCatalog.mockResolvedValue({ plans: [COMPLEX] });
+        expect((await readPlans())[0]).not.toHaveProperty('unitCaps');
+    });
+
+    it('never offers a family the answer does not sell (AC-14.4)', () => {
+        expect(getPlanPricesTool.description).toContain(
+            'never mention a family that no plan in the answer has'
+        );
+        expect(getMyPlanTool.description).toContain(
+            'when it is absent, do not mention unit or room caps'
+        );
     });
 
     it('names only what the sellable catalog returns', async () => {
@@ -201,6 +220,14 @@ describe('get_my_plan of complexes and hotels', () => {
         expect(result?.entitlements).toHaveLength(1);
         expect(result).not.toHaveProperty('unitCaps');
         expect(places).not.toHaveBeenCalled();
+    });
+
+    it('hides every unit key when the function could not be read', async () => {
+        flag.fails = true;
+        arrangePlan(UNIT_LIMITS);
+        const result = await includes();
+        expect(result?.entitlements).toHaveLength(1);
+        expect(result).not.toHaveProperty('unitCaps');
     });
 
     it('shows no cap the plan does not store', async () => {

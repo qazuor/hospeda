@@ -114,7 +114,7 @@ export interface UnitsReadiness {
 
 /** What the model is told about the calculated values. */
 export const CALCULATED_FROM_UNITS_NOTE =
-    'Calculated from the units: the price is the lowest one ("Desde") and the capacity is that of the largest unit, not a sum. They cannot be edited on the listing: change the unit groups in the panel.';
+    'Calculated from the units: the price is the lowest one ("Desde") and the capacity is that of the largest unit, not a sum. While the listing is published only units that are published and in service count, so a group in draft or in repair may be cheaper or larger. They cannot be edited on the listing: change the unit groups in the panel.';
 
 /** Counts units by state. */
 function countUnits({ units }: { readonly units: readonly OwnerUnit[] }): UnitCounts {

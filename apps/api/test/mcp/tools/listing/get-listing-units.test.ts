@@ -275,7 +275,7 @@ describe('get_listing with units', () => {
             price: 50000,
             currency: 'ARS',
             capacity: 6,
-            note: expect.stringContaining('cannot be edited')
+            note: expect.stringMatching(/published and in service count.*cannot be edited/)
         });
         for (const [field, value] of Object.entries(data)) {
             if (!/unit|family|calculated/i.test(field)) continue;
