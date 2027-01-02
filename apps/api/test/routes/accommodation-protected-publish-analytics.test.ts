@@ -91,6 +91,7 @@ vi.mock('../../src/utils/logger.js', () => ({
 // Import app AFTER mocks are set up
 // ---------------------------------------------------------------------------
 import { initApp } from '../../src/app.js';
+import { markAlreadyPublished } from '../../src/services/listing-publication/already-published';
 import type { AppOpenAPI } from '../../src/types.js';
 
 // ---------------------------------------------------------------------------
@@ -181,5 +182,20 @@ describe('POST /:id/publish analytics (HOS-2119 T-072)', () => {
         expect(res.status).toBe(201);
         expect(mockCapture).toHaveBeenCalledTimes(1);
         expect(mockCapture.mock.calls[0]?.[0]).not.toHaveProperty('visitor');
+    });
+    it('emits nothing when the listing was already published (no-op republish answers 200)', async () => {
+        // Smoke finding (01/01/2027): republishing a published listing used to 404. It now
+        // answers 200, and must not report a second publication to analytics.
+        mockPublish.mockResolvedValue(
+            markAlreadyPublished({ result: { ...PUBLISHED_ACCOMMODATION } })
+        );
+
+        const res = await app.request(BASE_URL, {
+            method: 'POST',
+            headers: { ...baseHeaders, 'user-agent': 'UA/1' }
+        });
+
+        expect(res.status).toBe(200);
+        expect(mockCapture).not.toHaveBeenCalled();
     });
 });
