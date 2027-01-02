@@ -112,18 +112,27 @@ function DetailBody({ subscriptionId }: { readonly subscriptionId: string }) {
                     ) : null}
                 </section>
             ) : null}
-            <ManualInstallmentsSection
-                key={subscriptionId}
+            {detail.class !== 'ACUERDO' && detail.paymentMethod !== 'AGREEMENT' && (
+                <>
+                    <ManualInstallmentsSection
+                        key={subscriptionId}
+                        subscriptionId={subscriptionId}
+                        paymentMethod={detail.paymentMethod}
+                        subscriptionStatus={detail.status}
+                        detailRefreshing={query.isFetching || query.isError}
+                    />
+                    <LateManualPaymentSection
+                        subscriptionId={subscriptionId}
+                        paymentMethod={detail.paymentMethod}
+                    />
+                </>
+            )}
+            <SubscriptionActionLinks
                 subscriptionId={subscriptionId}
+                class={detail.class}
                 paymentMethod={detail.paymentMethod}
-                subscriptionStatus={detail.status}
-                detailRefreshing={query.isFetching || query.isError}
+                agreementId={detail.agreementId}
             />
-            <LateManualPaymentSection
-                subscriptionId={subscriptionId}
-                paymentMethod={detail.paymentMethod}
-            />
-            <SubscriptionActionLinks subscriptionId={subscriptionId} />
         </div>
     );
 }
@@ -168,16 +177,22 @@ function DetailFields({
             <Field
                 label={t('admin-billing.subscriptionAdmin.detail.vertical')}
                 value={
-                    detail.vertical
-                        ? t(
-                              `admin-billing.subscriptionAdmin.verticals.${detail.vertical}` as TranslationKey
-                          )
-                        : unknown
+                    detail.class === 'ACUERDO'
+                        ? t('admin-billing.subscriptionAdmin.agreedPlan')
+                        : detail.vertical
+                          ? t(
+                                `admin-billing.subscriptionAdmin.verticals.${detail.vertical}` as TranslationKey
+                            )
+                          : unknown
                 }
             />
             <Field
                 label={t('admin-billing.subscriptionAdmin.detail.plan')}
-                value={detail.plan?.planName ?? unknown}
+                value={
+                    detail.class === 'ACUERDO'
+                        ? t('admin-billing.subscriptionAdmin.agreedPlan')
+                        : (detail.plan?.planName ?? unknown)
+                }
             />
             <Field
                 label={t('admin-billing.subscriptionAdmin.detail.planVersion')}

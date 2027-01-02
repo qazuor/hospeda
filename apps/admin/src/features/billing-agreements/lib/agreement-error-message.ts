@@ -1,8 +1,11 @@
 import type { TranslationKey } from '@repo/i18n';
 import {
     AgreementProblemCodeSchema,
+    DECLARE_MANUAL_UNPAID_REJECTIONS,
     PRIVATE_PLAN_COMPLEMENT_REFUSALS,
-    REGISTER_MANUAL_PAYMENT_REJECTIONS
+    REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS,
+    REGISTER_MANUAL_PAYMENT_REJECTIONS,
+    REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS
 } from '@repo/schemas';
 import { z } from 'zod';
 import { isApiError } from '@/lib/errors';
@@ -10,6 +13,9 @@ import { isApiError } from '@/lib/errors';
 const reasons = new Set<string>([
     ...AgreementProblemCodeSchema.options,
     ...REGISTER_MANUAL_PAYMENT_REJECTIONS,
+    ...DECLARE_MANUAL_UNPAID_REJECTIONS,
+    ...REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS,
+    ...REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS,
     'ACCOUNT_ALREADY_CLAIMED',
     'ADMINISTRATIVE_ACTION_FORBIDDEN',
     'AGREEMENT_RESPONSE_REQUIRED',

@@ -28,6 +28,7 @@ export async function summarizeOutgoingMail({
               ? ('no_notices' as const)
               : ('unknown' as const);
     return {
+        asOf: now.toISOString(),
         windows: windows.map((window) => ({
             ...window,
             delivered:

@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { agreementErrorMessage } from '@/features/billing-agreements/lib/agreement-error-message';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiContractError, isApiError } from '@/lib/errors';
@@ -30,6 +31,7 @@ export function ManualInstallmentDialog<Preview, Result>({
     title,
     description,
     editableProof = false,
+    agreement = false,
     renderPreview,
     renderResult,
     alternative,
@@ -41,6 +43,7 @@ export function ManualInstallmentDialog<Preview, Result>({
     readonly title: string;
     readonly description: string;
     readonly editableProof?: boolean;
+    readonly agreement?: boolean;
     readonly renderPreview: (preview: Preview) => ReactNode;
     readonly renderResult: (result: Result) => ReactNode;
     readonly alternative?: { readonly label: string; readonly follow: () => void };
@@ -108,7 +111,13 @@ export function ManualInstallmentDialog<Preview, Result>({
                             />
                         </div>
                     ) : null}
-                    {failure ? <p role="alert">{failure.message}</p> : null}
+                    {failure ? (
+                        <p role="alert">
+                            {agreement && !failure.uncertain
+                                ? agreementErrorMessage({ error: error ?? preview.error, t })
+                                : failure.message}
+                        </p>
+                    ) : null}
                     {failure?.openInstallment && alternative ? (
                         <Button
                             variant="outline"

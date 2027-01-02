@@ -39,6 +39,9 @@ export const ADMIN_ROUTES = {
     appLogs: {
         list: '/plataforma/logs'
     },
+    sentryIssues: {
+        list: '/plataforma/errores'
+    },
     attractions: {
         list: '/catalogo/atracciones',
         detail: '/catalogo/atracciones/$id',
@@ -210,6 +213,8 @@ export const ADMIN_ROUTES = {
     unpaid: { list: '/clientes/pagos-manuales' },
     businessSummary: { list: '/clientes/resumen' },
     outgoingMail: { list: '/comunicacion/correo-saliente' },
+    calendarConnections: { list: '/plataforma/calendarios' },
+    cronRuns: { list: '/plataforma/corridas' },
     subscriptions: {
         list: '/clientes/suscripciones',
         detail: '/clientes/suscripciones/$subscriptionId',

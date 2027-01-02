@@ -38,6 +38,7 @@ vi.mock('@tanstack/react-router', () => ({
             options: routeOptions,
             useSearch: vi.fn(() => ({ page: 1, pageSize: 20 })),
             useParams: vi.fn(() => ({})),
+            useNavigate: () => vi.fn(),
             useLoaderData: vi.fn(() => null)
         })
 }));

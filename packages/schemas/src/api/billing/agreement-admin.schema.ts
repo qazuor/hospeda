@@ -285,6 +285,32 @@ export const AdminAgreementDetailResponseSchema = z.strictObject({
     endedAt: z.string().datetime().nullable(),
     internalNotes: z.string().nullable(),
     versions: z.array(AdminAgreementVersionSchema).min(1),
+    /** Bounded, version-scoped history; the detail read always answers it. */
+    responseHistory: z.strictObject({
+        states: z.array(
+            z.strictObject({
+                versionId: z.string().uuid(),
+                interestedAt: z.string().datetime().nullable(),
+                waitingForTitles: z.boolean(),
+                responseExpiresAt: z.string().datetime().nullable()
+            })
+        ),
+        adjustments: z
+            .array(
+                z.strictObject({
+                    id: z.string().uuid(),
+                    versionId: z.string().uuid(),
+                    message: z.string(),
+                    createdAt: z.string().datetime()
+                })
+            )
+            .max(100),
+        hasMore: z.boolean(),
+        /** Current activation titles, classified by the domain, never by the browser. */
+        warnings: z.array(AgreementOfferWarningSchema),
+        /** Terms of the offered version that the activation refuses today. */
+        problems: AdminAgreementPreviewResponseSchema.shape.problems
+    }),
     /** The payer the realign rule resolves; `children` are only its children (AC-10.2). */
     payer: z
         .strictObject({

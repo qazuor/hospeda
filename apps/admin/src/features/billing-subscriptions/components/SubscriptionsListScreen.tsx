@@ -12,6 +12,7 @@ import { formatDateWithTime } from '@/lib/format-helpers';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import type { AdminSubscriptionStatus } from '../hooks/useAdminSubscriptions';
 import { useAdminSubscriptions } from '../hooks/useAdminSubscriptions';
+import { AgreementReference } from './AgreementReference';
 
 const STATUS_VALUES: readonly AdminSubscriptionStatus[] = [
     'PENDING_AUTHORIZATION',
@@ -108,13 +109,30 @@ function SubscriptionsBody({
                 id: 'vertical',
                 header: t('admin-billing.subscriptionAdmin.columns.vertical'),
                 enableSorting: false,
-                cell: ({ row }) => (row.vertical ? verticalLabel(row.vertical) : unknown)
+                cell: ({ row }) =>
+                    row.class === 'ACUERDO'
+                        ? t('admin-billing.subscriptionAdmin.agreedPlan')
+                        : row.vertical
+                          ? verticalLabel(row.vertical)
+                          : unknown
             },
             {
                 id: 'plan',
                 header: t('admin-billing.subscriptionAdmin.columns.plan'),
                 enableSorting: false,
-                cell: ({ row }) => row.plan?.planName ?? unknown
+                cell: ({ row }) => (
+                    <>
+                        {row.class === 'ACUERDO'
+                            ? t('admin-billing.subscriptionAdmin.agreedPlan')
+                            : (row.plan?.planName ?? unknown)}
+                        {row.paymentMethod === 'AGREEMENT' && row.agreementId && (
+                            <AgreementReference
+                                agreementId={row.agreementId}
+                                className="block text-primary underline"
+                            />
+                        )}
+                    </>
+                )
             },
             {
                 id: 'class',

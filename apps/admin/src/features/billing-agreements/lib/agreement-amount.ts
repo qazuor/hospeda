@@ -26,7 +26,7 @@ export function validateAgreementCharge({
 }: {
     readonly paymentMethod: 'CARD' | 'MANUAL' | null;
     readonly amount: string;
-    readonly cycle: 'monthly' | 'annual';
+    readonly cycle: 'monthly' | 'annual' | '';
     readonly grace: string;
     readonly defaults: AgreementDefaultsValue;
     readonly previousNotEnded: boolean;
@@ -42,7 +42,7 @@ export function validateAgreementCharge({
         paymentMethod === 'CARD' &&
         (graceDays === null ||
             !Number.isSafeInteger(graceDays) ||
-            graceDays >= AGREEMENT_CYCLE_MIN_DAYS[cycle]);
+            (cycle !== '' && graceDays >= AGREEMENT_CYCLE_MIN_DAYS[cycle]));
     const previousInvalid = paymentMethod === 'MANUAL' && previousNotEnded;
     return {
         amountMinor,
@@ -53,6 +53,7 @@ export function validateAgreementCharge({
         previousInvalid,
         valid:
             paymentMethod !== null &&
+            cycle !== '' &&
             !amountInvalid &&
             !rangeInvalid &&
             !graceInvalid &&

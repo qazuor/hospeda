@@ -43,6 +43,7 @@ import {
     ServiceError
 } from '@repo/service-core';
 import { calculatePagination } from '../../utils/pagination.js';
+import { readAdminAgreementResponses } from './read-admin-agreement-responses.js';
 
 type Version = typeof agreementVersions.$inferSelect;
 
@@ -273,6 +274,11 @@ export async function readAdminAgreement(input: {
         endReason: agreement.endReason,
         endedAt: agreement.endedAt?.toISOString() ?? null,
         internalNotes: agreement.internalNotes,
+        responseHistory: await readAdminAgreementResponses({
+            db,
+            versionIds,
+            offeredVersionId: versions.find((version) => version.status === 'OFFERED')?.id
+        }),
         versions: versions.map((version) => ({
             versionId: version.id,
             versionNumber: version.versionNumber,

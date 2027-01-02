@@ -16,6 +16,8 @@ const SHOWN_INLINE = { errorNotice: 'silent' } as const;
 export function usePrivatePlans({ vertical }: { readonly vertical?: Vertical } = {}) {
     return useQuery({
         queryKey: [...keys, 'list', vertical],
+        // A prefilled wizard decides "no longer offered" over a catalog read now.
+        refetchOnMount: 'always',
         queryFn: async ({ signal }) =>
             (
                 await fetchApi({

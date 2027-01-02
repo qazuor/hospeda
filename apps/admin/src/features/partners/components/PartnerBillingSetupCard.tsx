@@ -4,14 +4,20 @@ import {
     PermissionEnum,
     type PlanPaymentMethod
 } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { z } from 'zod';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
+import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { formatMinorUnits } from '@/lib/format-helpers';
-import { partnerBillingSetupCycleKey } from '../hooks/usePartnerBillingSetup';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
+import {
+    partnerBillingSetupCycleKey,
+    usePartnerBillingSetupPreview
+} from '../hooks/usePartnerBillingSetup';
 import { usePartnerManualPayments } from '../hooks/usePartnerManualPayments';
 import { PartnerBillingSetupDialog } from './PartnerBillingSetupDialog';
 
@@ -142,6 +148,10 @@ function PartnerBillingSetupContent({ partnerId, ownerUserId }: PartnerBillingSe
     const [notes, setNotes] = useState<Record<string, string>>({});
     const billing = usePartnerManualPayments(partnerId, ownerUserId ?? '');
     const subscription = billing.subscription;
+    const permissions = useUserPermissions();
+    const canConfigure = permissions.includes(PermissionEnum.PARTNER_CONFIGURE_BILLING);
+    const preview = usePartnerBillingSetupPreview(partnerId, canConfigure);
+    const agreement = preview.data?.agreement;
     return (
         <Card data-testid="partner-billing-setup-card">
             <CardHeader>
@@ -150,6 +160,23 @@ function PartnerBillingSetupContent({ partnerId, ownerUserId }: PartnerBillingSe
                 </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+                {agreement && (
+                    <>
+                        <p>{t('admin-entities.partnerBillingSetup.coveredByAgreement')}</p>
+                        <PermissionGate permissions={[PermissionEnum.BILLING_MANAGE_AGREEMENTS]}>
+                            <Link
+                                to={ADMIN_ROUTES.agreements.detail}
+                                params={{ agreementId: agreement.agreementId }}
+                                className="text-primary underline"
+                            >
+                                {t('admin-entities.partnerBillingSetup.viewAgreement')}
+                            </Link>
+                        </PermissionGate>
+                    </>
+                )}
+                {canConfigure && preview.isError && (
+                    <p role="alert">{t('admin-entities.partnerBillingSetup.readError')}</p>
+                )}
                 {billing.isLoading ? (
                     <p>{t('admin-entities.partnerBillingSetup.loading')}</p>
                 ) : null}
@@ -159,7 +186,7 @@ function PartnerBillingSetupContent({ partnerId, ownerUserId }: PartnerBillingSe
                 {billing.isRegisterError ? (
                     <p role="alert">{t('admin-entities.partnerBillingSetup.registerError')}</p>
                 ) : null}
-                {!billing.isLoading && !billing.isError && subscription ? (
+                {!agreement && !billing.isLoading && !billing.isError && subscription ? (
                     <>
                         <p>
                             {subscription.plan?.planName ??
@@ -224,27 +251,33 @@ function PartnerBillingSetupContent({ partnerId, ownerUserId }: PartnerBillingSe
                         )}
                     </>
                 ) : null}
-                {!billing.isLoading && !billing.isError && !subscription ? (
+                {!billing.isLoading && !billing.isError && !subscription && !agreement ? (
                     <>
                         <p className="text-muted-foreground text-sm">
                             {t('admin-entities.partnerBillingSetup.state')}
                         </p>
-                        <PermissionGate permissions={[PermissionEnum.PARTNER_CONFIGURE_BILLING]}>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setOpen(true)}
-                            >
-                                {t('admin-entities.partnerBillingSetup.configure')}
-                            </Button>
-                            <PartnerBillingSetupDialog
-                                partnerId={partnerId}
-                                open={open}
-                                onOpenChange={setOpen}
-                            />
-                        </PermissionGate>
+                        {preview.data?.agreement === null &&
+                            !preview.isFetching &&
+                            !preview.isError && (
+                                <PermissionGate
+                                    permissions={[PermissionEnum.PARTNER_CONFIGURE_BILLING]}
+                                >
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => setOpen(true)}
+                                    >
+                                        {t('admin-entities.partnerBillingSetup.configure')}
+                                    </Button>
+                                </PermissionGate>
+                            )}
                     </>
                 ) : null}
+                <PartnerBillingSetupDialog
+                    partnerId={partnerId}
+                    open={open}
+                    onOpenChange={setOpen}
+                />
             </CardContent>
         </Card>
     );

@@ -94,6 +94,7 @@ export function AgreementEndDialog({ detail }: { readonly detail: AdminAgreement
                     <Link
                         className="underline"
                         to={ADMIN_ROUTES.agreements.create}
+                        search={{ fromAgreement: detail.agreementId }}
                     >
                         {t('admin-billing.agreements.list.newAgreement')}
                     </Link>

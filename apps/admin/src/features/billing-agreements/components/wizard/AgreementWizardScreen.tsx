@@ -6,7 +6,7 @@ import {
     PermissionEnum
 } from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -29,6 +29,7 @@ import {
     createAgreementWizardDraft,
     currentAgreementEffect
 } from '../../lib/agreement-wizard-draft';
+import { parseAgreementPrefill } from '../../lib/agreement-wizard-prefill';
 import { ChargingStep } from './ChargingStep';
 import { CustomerStep } from './CustomerStep';
 import { FreeItemsField } from './FreeItemsField';
@@ -38,7 +39,7 @@ import { ReviewStep } from './ReviewStep';
 const STEPS = ['customerStep', 'linesStep', 'itemsStep', 'chargingStep', 'reviewStep'] as const;
 /** The same account or the same email: correcting a name is not another customer. */
 const customerIdentity = (customer: AgreementWizardDraft['customer']) =>
-    customer?.kind === 'EXISTING' ? customer.userId : (customer?.email ?? null);
+    customer?.kind === 'EXISTING' ? customer.userId : customer?.email || null;
 const conflictSchema = z.object({
     error: z.object({
         reason: z.literal('AGREEMENT_CUSTOMER_EXISTS'),
@@ -46,30 +47,80 @@ const conflictSchema = z.object({
     })
 });
 
+/** Entry data of a prefilled wizard; it is untrusted and parsed field by field. */
+interface AgreementWizardEntry {
+    readonly initialDraft?: unknown;
+    /** Label of a prefilled existing account; display only, never sent. */
+    readonly initialCustomerName?: string;
+}
+
 /** Permission boundary keeps all customer reads inside the authorized subtree. */
-export function AgreementWizardScreen() {
+export function AgreementWizardScreen(entry: AgreementWizardEntry) {
     return (
         <PermissionGate permissions={[PermissionEnum.BILLING_MANAGE_AGREEMENTS]}>
-            <Wizard />
+            <ReadyWizard {...entry} />
         </PermissionGate>
     );
 }
 
-function Wizard() {
+/** Opens a prefilled existing account only over eligibility read now, never over the cache. */
+function ReadyWizard({ initialDraft, initialCustomerName }: AgreementWizardEntry) {
+    const [draft] = useState(() => parseAgreementPrefill({ initialDraft }));
+    const userId = draft.customer?.kind === 'EXISTING' ? draft.customer.userId : '';
+    const query = useQuery({
+        ...agreementEligibilityQuery({ userId }),
+        enabled: Boolean(userId),
+        staleTime: 0,
+        refetchOnMount: 'always'
+    });
+    const { t } = useTranslations();
+    const [eligibility, setEligibility] = useState<AdminAgreementEligibilityResponse>();
+    // Latched: a later reread that fails must never unmount what staff already edited.
+    if (!eligibility && query.isFetchedAfterMount && !query.isError && query.data)
+        setEligibility(query.data);
+    if (userId && !eligibility)
+        return query.isError && !query.isFetching ? (
+            <div role="alert">
+                <p>{agreementErrorMessage({ error: query.error, t })}</p>
+                <Button onClick={() => void query.refetch()}>
+                    {t('admin-billing.agreements.settings.retry')}
+                </Button>
+            </div>
+        ) : (
+            <p role="status">{t('admin-billing.agreements.wizard.loading')}</p>
+        );
+    return (
+        <Wizard
+            initialDraft={initialDraft}
+            initialCustomerName={initialCustomerName}
+            initialEligibility={eligibility}
+        />
+    );
+}
+
+function Wizard({
+    initialDraft,
+    initialCustomerName = '',
+    initialEligibility
+}: AgreementWizardEntry & {
+    readonly initialEligibility?: AdminAgreementEligibilityResponse;
+}) {
     const { t } = useTranslations();
     const { user } = useAuthContext();
-    const [draft, setDraft] = useState(createAgreementWizardDraft);
+    const [draft, setDraft] = useState(() => parseAgreementPrefill({ initialDraft }));
     const [dirty, setDirty] = useState(false);
     const [step, setStep] = useState(0);
     const [customerRevision, setCustomerRevision] = useState(0);
     const [customerChanged, setCustomerChanged] = useState(false);
+    // Discarded terms are no longer a prefill: the next customer gets the Partner suggestion.
+    const [termsDiscarded, setTermsDiscarded] = useState(false);
     const [preview, setPreview] = useState<AdminAgreementPreviewResponse | null>(null);
     const [error, setError] = useState<unknown>();
     const [conflict, setConflict] = useState<string | null>(null);
     const [uncertain, setUncertain] = useState(false);
     const [notFound, setNotFound] = useState(false);
     const [found, setFound] = useState<string | null>(null);
-    const [customerName, setCustomerName] = useState('');
+    const [customerName, setCustomerName] = useState(initialCustomerName);
     const [switchingCustomer, setSwitchingCustomer] = useState(false);
     const completed = useRef(false);
     const locked = useRef(false);
@@ -81,7 +132,9 @@ function Wizard() {
         acts.offer.isPending ||
         acts.recover.isPending;
     const request = agreementDraftToRequest({ draft });
-    const [eligibility, setEligibility] = useState<AdminAgreementEligibilityResponse | null>(null);
+    const [eligibility, setEligibility] = useState<AdminAgreementEligibilityResponse | null>(
+        initialEligibility ?? null
+    );
     const lookup = useAgreementCustomerLookup();
     const client = useQueryClient();
     const heading = useRef<HTMLHeadingElement>(null);
@@ -214,10 +267,12 @@ function Wizard() {
                     onChange={(patch, current, name) => {
                         if (
                             patch.customer !== undefined &&
+                            customerIdentity(draft.customer) !== null &&
                             customerIdentity(patch.customer) !== customerIdentity(draft.customer)
                         ) {
                             if (draft.lines.length || draft.items.length || draft.paymentMethod)
                                 setCustomerChanged(true);
+                            setTermsDiscarded(true);
                             change({
                                 ...createAgreementWizardDraft(),
                                 tradeName: draft.tradeName,
@@ -237,6 +292,7 @@ function Wizard() {
                 <LinesStep
                     key={customerIdentity(draft.customer) ?? 'none'}
                     active={step === 1}
+                    prefilled={initialDraft !== undefined && !termsDiscarded}
                     lines={draft.lines}
                     eligibility={eligibility}
                     userId={draft.customer?.kind === 'EXISTING' ? draft.customer.userId : undefined}
@@ -351,6 +407,7 @@ function Wizard() {
                                     itemsForm.reset({ items: [] });
                                     setCustomerRevision((value) => value + 1);
                                     setCustomerChanged(true);
+                                    setTermsDiscarded(true);
                                     setConflict(null);
                                     setError(undefined);
                                     setStep(0);

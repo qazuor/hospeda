@@ -284,6 +284,13 @@ describe('admin agreement response schemas (HOS-3467)', () => {
             endReason: null,
             endedAt: null,
             internalNotes: null,
+            responseHistory: {
+                states: [],
+                adjustments: [],
+                warnings: [],
+                problems: [],
+                hasMore: false
+            },
             versions: [detailVersion],
             payer: {
                 subscriptionId: ID,
@@ -401,6 +408,22 @@ describe('admin agreement response schemas (HOS-3467)', () => {
             endReason: null,
             endedAt: null,
             internalNotes: null,
+            responseHistory: {
+                states: [
+                    {
+                        versionId: ID,
+                        interestedAt: null,
+                        waitingForTitles: true,
+                        responseExpiresAt: null
+                    }
+                ],
+                adjustments: [
+                    { id: ID, versionId: ID, message: 'x', createdAt: '2027-03-01T03:00:00.000Z' }
+                ],
+                problems: [],
+                warnings: [],
+                hasMore: false
+            },
             versions: [detailVersion],
             payer: {
                 subscriptionId: ID,
@@ -442,6 +465,21 @@ describe('admin agreement response schemas (HOS-3467)', () => {
             { ...detail, openInstallment: { ...detail.openInstallment, leaked: 1 } },
             { ...detail, customer: { ...detail.customer, leaked: 1 } },
             { ...detail, payer: { ...detail.payer, leaked: 1 } },
+            { ...detail, responseHistory: { ...detail.responseHistory, leaked: 1 } },
+            {
+                ...detail,
+                responseHistory: {
+                    ...detail.responseHistory,
+                    states: [{ ...detail.responseHistory.states[0], leaked: 1 }]
+                }
+            },
+            {
+                ...detail,
+                responseHistory: {
+                    ...detail.responseHistory,
+                    adjustments: [{ ...detail.responseHistory.adjustments[0], leaked: 1 }]
+                }
+            },
             { ...detail, children: [{ ...detail.children[0], leaked: 1 }] },
             { ...detail, link: { ...detail.link, leaked: 1 } },
             {

@@ -41,3 +41,17 @@ describe('integer pesos', () => {
         ).toBe(true);
     });
 });
+
+describe('unchosen cycle', () => {
+    it('is not a valid charge yet', () => {
+        const input = {
+            paymentMethod: 'CARD' as const,
+            amount: '1000',
+            grace: '5',
+            defaults: AGREEMENT_DEFAULTS,
+            previousNotEnded: false
+        };
+        expect(validateAgreementCharge({ ...input, cycle: 'monthly' }).valid).toBe(true);
+        expect(validateAgreementCharge({ ...input, cycle: '' }).valid).toBe(false);
+    });
+});

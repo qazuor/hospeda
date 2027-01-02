@@ -1,6 +1,7 @@
-import type { AdminSubscriptionDetailHttp } from '@repo/schemas';
+import { type AdminSubscriptionDetailHttp, PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { useTranslations } from '@/hooks/use-translations';
+import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { formatMinorUnits, formatShortDate } from '@/lib/format-helpers';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
@@ -11,6 +12,12 @@ export function SubscriptionMoneySection({
     readonly detail: AdminSubscriptionDetailHttp;
 }) {
     const { t, tPlural } = useTranslations();
+    const permissions = useUserPermissions();
+    // A child has no payments of its own; a payer's are an act of its agreement (AC-10.4).
+    const offersRefunds =
+        detail.paymentMethod !== 'AGREEMENT' &&
+        (detail.class !== 'ACUERDO' ||
+            permissions.includes(PermissionEnum.BILLING_MANAGE_AGREEMENTS));
     const unknown = t('admin-billing.insights.unknown');
     const money = (amountMinor: number | null) =>
         amountMinor === null ? unknown : formatMinorUnits({ amountMinor, currency: 'ARS' });
@@ -72,13 +79,15 @@ export function SubscriptionMoneySection({
                     </dd>
                 </div>
             </dl>
-            <Link
-                to={ADMIN_ROUTES.subscriptions.refunds}
-                params={{ subscriptionId: detail.id }}
-                className="underline"
-            >
-                {t('admin-billing.insights.paymentsAndRefunds')}
-            </Link>
+            {offersRefunds && (
+                <Link
+                    to={ADMIN_ROUTES.subscriptions.refunds}
+                    params={{ subscriptionId: detail.id }}
+                    className="underline"
+                >
+                    {t('admin-billing.insights.paymentsAndRefunds')}
+                </Link>
+            )}
         </section>
     );
 }

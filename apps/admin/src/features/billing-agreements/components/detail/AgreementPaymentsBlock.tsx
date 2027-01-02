@@ -7,6 +7,7 @@ import {
     formatAgreementDay,
     formatMarketDay
 } from '../../lib/agreement-format';
+import { AgreementPaymentExceptions } from './AgreementPaymentExceptions';
 import { RegisterInstallmentDialog } from './RegisterInstallmentDialog';
 
 /** Manual installment and permission-gated registration, without leaving the agreement. */
@@ -81,6 +82,7 @@ export function AgreementPaymentsBlock({
                         }
                     />
                 )}
+                <AgreementPaymentExceptions detail={detail} />
             </CardContent>
         </Card>
     );

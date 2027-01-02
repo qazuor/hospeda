@@ -13,9 +13,11 @@ const MARKS = {
 export function UnallocatedPaymentDialog({
     subscriptionId,
     alternative,
+    agreement = false,
     onClose
 }: {
     readonly subscriptionId: string;
+    readonly agreement?: boolean;
     readonly alternative?: { readonly label: string; readonly follow: () => void };
     readonly onClose: (uncertain: boolean) => void;
 }) {
@@ -23,6 +25,7 @@ export function UnallocatedPaymentDialog({
     return (
         <ManualInstallmentDialog
             subscriptionId={subscriptionId}
+            agreement={agreement}
             confirmationId="unallocated"
             action={unallocatedPaymentAction({ subscriptionId })}
             title={t('admin-billing.subscriptionAdmin.manualInstallments.unallocated.title')}

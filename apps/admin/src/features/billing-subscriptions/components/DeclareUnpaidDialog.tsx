@@ -12,16 +12,19 @@ const NOTICE = {
 export function DeclareUnpaidDialog({
     subscriptionId,
     installmentId,
+    agreement = false,
     onClose
 }: {
     readonly subscriptionId: string;
     readonly installmentId: string;
+    readonly agreement?: boolean;
     readonly onClose: (uncertain: boolean) => void;
 }) {
     const { t } = useTranslations();
     return (
         <ManualInstallmentDialog
             subscriptionId={subscriptionId}
+            agreement={agreement}
             confirmationId={`declare:${installmentId}`}
             action={declareUnpaidAction({ subscriptionId, installmentId })}
             title={t('admin-billing.subscriptionAdmin.manualInstallments.declare.title')}
@@ -29,7 +32,13 @@ export function DeclareUnpaidDialog({
                 'admin-billing.subscriptionAdmin.manualInstallments.declare.description'
             )}
             renderPreview={() => (
-                <p>{t('admin-billing.subscriptionAdmin.manualInstallments.declare.effect')}</p>
+                <p>
+                    {t(
+                        agreement
+                            ? 'admin-billing.agreements.payments.unpaidWarning'
+                            : 'admin-billing.subscriptionAdmin.manualInstallments.declare.effect'
+                    )}
+                </p>
             )}
             renderResult={({ notice }) => <p>{t(NOTICE[notice])}</p>}
             onClose={onClose}

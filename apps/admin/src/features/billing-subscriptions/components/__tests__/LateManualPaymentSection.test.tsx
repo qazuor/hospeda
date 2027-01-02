@@ -1,5 +1,3 @@
-/** TEST:B13a:19 (component level) — the MP4 confirmation of fila 10-bis (HOS-1640). */
-
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -96,16 +94,14 @@ function arrangeApi(preview: Record<string, unknown>) {
             if (path === MP4_PATH && method === 'POST')
                 return {
                     data: {
-                        data: {
-                            effect: preview.effect,
-                            nextChargeAt: '2026-09-03T12:00:00.000Z',
-                            periodStart: '2026-08-03T12:00:00.000Z',
-                            reimputedFrom: null,
-                            receiptId: null
-                        }
+                        effect: preview.effect,
+                        nextChargeAt: '2026-09-03T12:00:00.000Z',
+                        periodStart: '2026-08-03T12:00:00.000Z',
+                        reimputedFrom: null,
+                        receiptId: null
                     }
                 };
-            if (path === MP4_PATH) return { data: { data: preview } };
+            if (path === MP4_PATH) return { data: preview };
             throw new Error(`unexpected ${path}`);
         }
     );
@@ -180,7 +176,6 @@ describe('HOS-1640 manual installments section', () => {
     });
 
     it('reviews before confirming, then registers with the proof reference', async () => {
-        // Arrange
         arrangeApi(basePreview);
         renderSection();
 
@@ -193,11 +188,13 @@ describe('HOS-1640 manual installments section', () => {
         expect(
             await screen.findByText(L.resultS7.replace('{nextChargeAt}', '2026-09-03'))
         ).toBeTruthy();
-        expect(state.fetchApi).toHaveBeenCalledWith({
-            path: MP4_PATH,
-            method: 'POST',
-            body: { proofRef: 'transfer-77' }
-        });
+        expect(state.fetchApi).toHaveBeenCalledWith(
+            expect.objectContaining({
+                path: MP4_PATH,
+                method: 'POST',
+                body: { proofRef: 'transfer-77' }
+            })
+        );
     });
 });
 

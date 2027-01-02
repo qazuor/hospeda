@@ -1,9 +1,14 @@
 import {
+    AgreementAbandonResponseSchema,
+    AgreementApplyResponseSchema,
     AgreementClaimLinkResponseSchema,
     type AgreementEndInput,
     AgreementEndResponseSchema,
     AgreementIssueLinkResponseSchema,
-    AgreementRealignResponseSchema
+    AgreementRealignResponseSchema,
+    type AgreementVersionApplyInput,
+    AgreementVersionPublicationResponseSchema,
+    type AgreementVersionTerms
 } from '@repo/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchApi, noContent } from '@/lib/api/client';
@@ -16,6 +21,47 @@ const SHOWN_INLINE = { errorNotice: 'silent' } as const;
 export function useAgreementMutations({ agreementId }: { readonly agreementId: string }) {
     const client = useQueryClient();
     const invalidate = () => client.invalidateQueries({ queryKey: agreementKeys.all });
+    const publish = useMutation({
+        mutationFn: async (body: AgreementVersionTerms) =>
+            (
+                await fetchApi({
+                    path: `/api/v1/admin/billing/agreements/${agreementId}/versions`,
+                    method: 'POST',
+                    body,
+                    schema: AgreementVersionPublicationResponseSchema
+                })
+            ).data,
+        onSettled: invalidate,
+        meta: SHOWN_INLINE
+    });
+    const apply = useMutation({
+        mutationFn: async ({
+            versionId,
+            ...body
+        }: AgreementVersionApplyInput & { readonly versionId: string }) =>
+            (
+                await fetchApi({
+                    path: `/api/v1/admin/billing/agreements/${agreementId}/versions/${versionId}/apply`,
+                    method: 'POST',
+                    body,
+                    schema: AgreementApplyResponseSchema
+                })
+            ).data,
+        onSettled: invalidate,
+        meta: SHOWN_INLINE
+    });
+    const abandon = useMutation({
+        mutationFn: async ({ versionId }: { readonly versionId: string }) =>
+            (
+                await fetchApi({
+                    path: `/api/v1/admin/billing/agreements/${agreementId}/versions/${versionId}/abandon`,
+                    method: 'POST',
+                    schema: AgreementAbandonResponseSchema
+                })
+            ).data,
+        onSettled: invalidate,
+        meta: SHOWN_INLINE
+    });
     const claimLink = useMutation({
         mutationFn: async () =>
             (
@@ -92,5 +138,5 @@ export function useAgreementMutations({ agreementId }: { readonly agreementId: s
         onSettled: invalidate,
         meta: SHOWN_INLINE
     });
-    return { claimLink, revokeLink, issueLink, end, realign };
+    return { claimLink, revokeLink, issueLink, end, realign, publish, apply, abandon };
 }

@@ -8,6 +8,7 @@ import {
 } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
+import { agreementKeys } from '@/features/billing-agreements/hooks/useAgreements';
 import { fetchApi } from '@/lib/api/client';
 import { adminSubscriptionDetailQueryKey } from './useAdminSubscriptionDetail';
 import { buildManualPaymentsPath, manualPaymentsQueryKey } from './useLateManualPayment';
@@ -88,6 +89,7 @@ export function useManualInstallmentActions<Preview, Result>({
     const refresh = useCallback(
         () =>
             Promise.all([
+                queryClient.invalidateQueries({ queryKey: agreementKeys.all }),
                 queryClient.invalidateQueries({
                     queryKey: manualPaymentsQueryKey({ subscriptionId })
                 }),

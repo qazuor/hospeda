@@ -70,6 +70,7 @@ const routeLoaders = import.meta.glob<RouteModule>('../src/routes/_authed/**/*.t
 
 /** [route module under routes/_authed, page-specific heading text or null]. */
 const MODULES: ReadonlyArray<readonly [string, string | null]> = [
+    ['plataforma/errores', 'Errores'],
     ['pendientes/fotos/index', 'admin-pages.photoQueue.title'],
     ['plataforma/permisos', 'admin-pages.titles.accessPermissions'],
     ['plataforma/roles', 'admin-pages.titles.accessRoles'],
@@ -80,6 +81,8 @@ const MODULES: ReadonlyArray<readonly [string, string | null]> = [
     ['clientes/pagos-manuales', 'admin-billing.insights.unpaid.title'],
     ['clientes/resumen', 'Resumen del negocio'],
     ['comunicacion/correo-saliente', 'admin-pages.outgoingMail.title'],
+    ['plataforma/calendarios', 'admin-pages.calendarConnections.title'],
+    ['plataforma/corridas', 'admin-pages.cronRuns.title'],
     ['clientes/usuarios/$id_.edit', null],
     ['clientes/usuarios/$id_.permissions', null],
     ['clientes/usuarios/index', 'admin-entities.list.title'],

@@ -161,11 +161,20 @@ export function ChargingStep({
                             value={field.state.value}
                             onChange={(event) => {
                                 const cycle =
-                                    event.target.value === 'annual' ? 'annual' : 'monthly';
+                                    event.target.value === 'annual'
+                                        ? 'annual'
+                                        : event.target.value === 'monthly'
+                                          ? 'monthly'
+                                          : '';
                                 field.handleChange(cycle);
                                 onChange({ cycle });
                             }}
                         >
+                            {field.state.value === '' && (
+                                <option value="">
+                                    {t('admin-billing.agreements.terms.cycle')}
+                                </option>
+                            )}
                             <option value="monthly">
                                 {t('admin-billing.agreements.wizard.monthly')}
                             </option>
@@ -217,7 +226,11 @@ export function ChargingStep({
                                                 id="agreement-grace"
                                                 type="number"
                                                 min={0}
-                                                max={AGREEMENT_CYCLE_MIN_DAYS[value.cycle] - 1}
+                                                max={
+                                                    value.cycle
+                                                        ? AGREEMENT_CYCLE_MIN_DAYS[value.cycle] - 1
+                                                        : undefined
+                                                }
                                                 value={field.state.value}
                                                 onChange={(event) => {
                                                     field.handleChange(event.target.value);
@@ -226,7 +239,7 @@ export function ChargingStep({
                                                     });
                                                 }}
                                             />
-                                            {result.graceInvalid && (
+                                            {result.graceInvalid && value.cycle && (
                                                 <p role="alert">
                                                     {t(
                                                         'admin-billing.agreements.wizard.invalidGrace',

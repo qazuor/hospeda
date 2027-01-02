@@ -7,6 +7,7 @@ import { QueryState } from '@/components/screen-shell/QueryState';
 import { ScreenShell } from '@/components/screen-shell/ScreenShell';
 import { parseListSearch, useListSearch } from '@/components/screen-shell/useListSearch';
 import { Button } from '@/components/ui-wrapped';
+import { MailStatusSummary } from '@/features/outgoing-mail/components/MailStatusSummary';
 import { OutgoingMailDetail } from '@/features/outgoing-mail/components/OutgoingMailDetail';
 import { OutgoingMailTable } from '@/features/outgoing-mail/components/OutgoingMailTable';
 import {
@@ -68,6 +69,8 @@ function OutgoingMailPage() {
             title={t('admin-pages.outgoingMail.title')}
             permissions={{ required: PermissionEnum.DIRECT_EMAIL_VIEW, granted: true }}
         >
+            <MailStatusSummary />
+            {search.pendingAsOf && <p>{t('admin-pages.outgoingMail.pendingFilter')}</p>}
             <form
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
@@ -129,7 +132,7 @@ function OutgoingMailPage() {
                         <input
                             className="rounded border bg-background px-3 py-2"
                             type="date"
-                            value={search[key] ?? ''}
+                            value={search[key]?.slice(0, 10) ?? ''}
                             onChange={(event) =>
                                 setSearch({ [key]: event.target.value || undefined })
                             }
@@ -157,6 +160,7 @@ function OutgoingMailPage() {
                         !search.source &&
                         !search.fromDate &&
                         !search.toDate &&
+                        !search.pendingAsOf &&
                         !search.recipientUserId
                         ? 'admin-pages.outgoingMail.emptyRecipient'
                         : 'admin-pages.outgoingMail.emptyFiltered'

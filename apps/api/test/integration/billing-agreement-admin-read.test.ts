@@ -1,5 +1,7 @@
 import {
+    agreementAdjustmentRequests,
     agreementLinks,
+    agreementResponseStates,
     agreements,
     agreementVersionLines,
     agreementVersions,
@@ -7,11 +9,15 @@ import {
     getDb,
     manualPaymentModel,
     partners,
+    permanentGrants,
+    permanentGrantVerticals,
+    planVersions,
+    platformSettings,
     subscriptions,
     users
 } from '@repo/db';
 import { FakePaymentProvider } from '@repo/payments/fake';
-import { PermissionEnum } from '@repo/schemas';
+import { AGREEMENT_DEFAULTS, PermissionEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openReconciliationMark } from '../../../../packages/service-core/src/services/billing/reconciliation/open-reconciliation-mark.service';
 import { seedAgreement } from '../../../../packages/service-core/test/integration/services/agreement-fixtures';
@@ -52,6 +58,124 @@ afterAll(async () => {
 });
 
 describe('admin agreement reads', () => {
+    it('returns bounded response history belonging only to the requested agreement', async () => {
+        const db = getDb();
+        const f = await db.transaction((tx) => seedAgreement({ tx }));
+        const other = await db.transaction((tx) => seedAgreement({ tx }));
+        await db.insert(agreementResponseStates).values({
+            agreementVersionId: f.versionId,
+            waitingForTitles: true,
+            interestedAt: clock.now(),
+            interestActorId: f.userId
+        });
+        await db.insert(agreementAdjustmentRequests).values([
+            ...Array.from({ length: 101 }, (_, index) => ({
+                versionId: f.versionId,
+                customerUserId: f.userId,
+                message: `Adjustment ${index}`,
+                requestId: crypto.randomUUID(),
+                createdAt: clock.now()
+            })),
+            {
+                versionId: other.versionId,
+                customerUserId: other.userId,
+                message: 'Other customer',
+                requestId: crypto.randomUUID(),
+                createdAt: clock.now()
+            }
+        ]);
+        const result = await read(`/${f.agreementId}`);
+        expect(result.response.status).toBe(200);
+        const history = result.body.data.responseHistory;
+        expect(history.states).toEqual([
+            {
+                versionId: f.versionId,
+                interestedAt: clock.now().toISOString(),
+                waitingForTitles: true,
+                responseExpiresAt: null
+            }
+        ]);
+        expect(history.adjustments).toHaveLength(100);
+        expect(history.hasMore).toBe(true);
+        expect(
+            history.adjustments.every((row: { versionId: string }) => row.versionId === f.versionId)
+        ).toBe(true);
+        expect(JSON.stringify(history)).not.toContain('Other customer');
+        expect((await read(`/${f.agreementId}`, false)).response.status).toBe(403);
+    });
+    it('answers what blocks the pending offer, and nothing without one', async () => {
+        const db = getDb();
+        const f = await db.transaction((tx) =>
+            seedAgreement({ tx, state: 'PENDING', amountMinor: 3000 })
+        );
+        // The cap was lowered under the offer: the terms themselves are refused today.
+        await db.insert(platformSettings).values({
+            key: 'billing.agreementDefaults',
+            value: { ...AGREEMENT_DEFAULTS, maxChargeMinor: 2000 },
+            updatedBy: f.userId
+        });
+        const [anchor] = await db
+            .select({ planId: planVersions.planId, planVersionId: planVersions.id })
+            .from(planVersions)
+            .innerJoin(
+                agreementVersionLines,
+                eq(agreementVersionLines.planVersionId, planVersions.id)
+            )
+            .where(eq(agreementVersionLines.agreementVersionId, f.versionId));
+        if (!anchor) throw new Error('Missing fixture line');
+        const [grant] = await db
+            .insert(permanentGrants)
+            .values({
+                beneficiaryUserId: f.userId,
+                grantedBy: f.userId,
+                includesAddons: false,
+                reason: 'Earlier access',
+                affectedSubscriptionIds: []
+            })
+            .returning({ id: permanentGrants.id });
+        if (!grant) throw new Error('Missing fixture grant');
+        await db.insert(permanentGrantVerticals).values({
+            permanentGrantId: grant.id,
+            vertical: 'venue',
+            planId: anchor.planId,
+            floorPlanVersionId: anchor.planVersionId
+        });
+        const responseExpiresAt = new Date('2027-04-01T12:00:00.000Z');
+        await db.insert(agreementResponseStates).values({
+            agreementVersionId: f.versionId,
+            waitingForTitles: false,
+            responseExpiresAt,
+            readyAt: clock.now()
+        });
+        const pending = (await read(`/${f.agreementId}`)).body.data.responseHistory;
+        expect(pending.warnings).toEqual([
+            expect.objectContaining({
+                reason: 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
+                row: expect.objectContaining({ id: grant.id, vertical: 'venue' })
+            })
+        ]);
+        expect(pending.problems).toEqual([
+            expect.objectContaining({ code: 'AGREEMENT_AMOUNT_OUT_OF_RANGE' })
+        ]);
+        await db
+            .delete(platformSettings)
+            .where(eq(platformSettings.key, 'billing.agreementDefaults'));
+        expect(pending.states).toEqual([
+            expect.objectContaining({ responseExpiresAt: responseExpiresAt.toISOString() })
+        ]);
+
+        await db
+            .update(agreementVersions)
+            .set({ status: 'WITHDRAWN', closedAt: clock.now() })
+            .where(eq(agreementVersions.id, f.versionId));
+        await db
+            .update(agreements)
+            .set({ status: 'WITHDRAWN', endReason: 'WITHDRAWN', endedAt: clock.now() })
+            .where(eq(agreements.id, f.agreementId));
+        const closed = (await read(`/${f.agreementId}`)).body.data.responseHistory;
+        expect(closed.warnings).toEqual([]);
+        expect(closed.problems).toEqual([]);
+    });
     it('shows the open manual installment and an unclaimed customer', async () => {
         const db = getDb();
         const f = await db.transaction((tx) =>
@@ -150,6 +274,20 @@ describe('admin agreement reads', () => {
             vertical: line.vertical,
             planVersionId: line.planVersionId
         });
+        // Response state exists only for the INITIAL version (database trigger); a replacement
+        // can still carry its own adjustment request.
+        await db.insert(agreementResponseStates).values({
+            agreementVersionId: f.versionId,
+            waitingForTitles: false,
+            interestedAt: clock.now(),
+            interestActorId: f.userId
+        });
+        await db.insert(agreementAdjustmentRequests).values(
+            [
+                { versionId: f.versionId, message: 'Original version request' },
+                { versionId: replacement, message: 'Replacement version request' }
+            ].map((row) => ({ ...row, customerUserId: f.userId, requestId: crypto.randomUUID() }))
+        );
         await db
             .update(subscriptions)
             .set({ status: 'SUSPENDED' })
@@ -170,6 +308,25 @@ describe('admin agreement reads', () => {
             expect.objectContaining({ misaligned: true, status: 'SUSPENDED' })
         ]);
         expect(detail.body.data.versions).toHaveLength(2);
+        expect(detail.body.data.responseHistory.states).toEqual([
+            expect.objectContaining({
+                versionId: f.versionId,
+                interestedAt: clock.now().toISOString()
+            })
+        ]);
+        expect(detail.body.data.responseHistory.adjustments).toHaveLength(2);
+        expect(detail.body.data.responseHistory.adjustments).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({
+                    versionId: f.versionId,
+                    message: 'Original version request'
+                }),
+                expect.objectContaining({
+                    versionId: replacement,
+                    message: 'Replacement version request'
+                })
+            ])
+        );
         expect(detail.body.data.customer.hasPartnerProfile).toBe(false);
         expect(detail.body.data.link.state).toBe('OPEN');
         expect(detail.body.data.openInstallment).toBeNull();
