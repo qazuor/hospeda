@@ -460,6 +460,12 @@
             "why": "La acción 7 devuelve lifted_at recién escrito por S15 para auditar qué marca se levantó; no lo relee como estado de origen y no corresponde a una fila del glosario."
         },
         {
+            "file": "packages/service-core/src/services/billing/subscription/read-plan-changes-under-review.ts",
+            "symbol": "readPlanChangesUnderReview",
+            "row": 2,
+            "why": "Mi suscripción y la página de planes no ofrecen el cambio que checkSuccessionTarget rechazaría por una marca abierta; sólo lectura."
+        },
+        {
             "file": "packages/service-core/src/services/billing/subscription/succession-target-guard.ts",
             "symbol": "checkSuccessionTarget",
             "row": 2,

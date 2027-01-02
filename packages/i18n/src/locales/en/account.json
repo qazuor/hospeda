@@ -1064,6 +1064,7 @@
                     "same": "You already have that billing option.",
                     "scheduled": "You already have a scheduled plan change.",
                     "scheduledDue": "Your scheduled plan change is already under way. Once it finishes you can choose another one.",
+                    "underReview": "We are reviewing a charge on your subscription. Once we finish, you will be able to change plans.",
                     "providerNotApplied": "Mercado Pago couldn't apply the change. Your current plan remains active. Please try again later.",
                     "payerEmail": "The email you use to log in to Mercado Pago is missing. Enter it and try again.",
                     "other": "This change isn't available now. Check your subscription and try again."
@@ -3057,7 +3058,7 @@
         },
         "owner_unread_messages": {
             "label": "Guest messages",
-            "description": "Unread inquiries about your accommodations"
+            "description": "Unread inquiries about your listings"
         },
         "benefit_usages_to_confirm": {
             "label": "Benefit uses",

@@ -54,18 +54,15 @@ export function resolveUnpublishedBecause(input: {
 }
 
 /**
- * A lift that left the listing unpublished no longer describes it once the
- * listing is anything else (published again by the owner or the reconciler):
- * its advice («unpublish another one») would be stale (HOS-1997).
+ * A lift says where it left the listing («published again», «back to draft»).
+ * Once the listing is in any other status (the owner unpublished it, the
+ * reconciler published it) that sentence, and its advice, is false (HOS-1997).
  */
 function liftOutcomeIsStale(input: {
     readonly returnedTo: PublicationStatusEnum;
     readonly status: PublicationStatusEnum;
 }): boolean {
-    return (
-        input.returnedTo === PublicationStatusEnum.UNPUBLISHED_BY_BILLING &&
-        input.status !== PublicationStatusEnum.UNPUBLISHED_BY_BILLING
-    );
+    return input.returnedTo !== input.status;
 }
 
 const TRIAL_STATUSES: ReadonlySet<string> = new Set(Object.values(TrialStatusEnum));

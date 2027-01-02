@@ -216,6 +216,7 @@
                 "venue": "¿Despublicar este local? Dejará de aparecer en el sitio.",
                 "experience": "¿Despublicar esta experiencia? Dejará de aparecer en el sitio."
             },
+            "unpublishReservationsNote": "Si tenés reservas pedidas o confirmadas, no se cancelan: seguís viéndolas y respondiéndolas desde «Reservas».",
             "deleteConfirm": {
                 "venue": "¿Eliminar este local? Se borra su contenido, sale del sitio y no se puede recuperar.",
                 "experience": "¿Eliminar esta experiencia? Se borra su contenido, sale del sitio y no se puede recuperar."

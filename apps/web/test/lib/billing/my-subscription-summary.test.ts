@@ -47,16 +47,16 @@ describe('resolveMySubscriptionSummary — TEST:1755:5', () => {
 
 describe('resolveMySubscriptionSummary tourist plan name — HOS-2752', () => {
     it.each([
-        'es',
-        'en',
-        'pt'
-    ] as const)('shows "Turista VIP", not the bare catalog "VIP", in %s', (locale) => {
+        ['es', 'Turista VIP'],
+        ['en', 'Tourist VIP'],
+        ['pt', 'Turista VIP']
+    ] as const)('shows the full plan name, not the bare catalog "VIP", in %s', (locale, name) => {
         const t = createTranslations(locale).t;
         const tourist = row({
             vertical: 'tourist',
             plan: { ...row().plan, slug: 'tourist-vip', name: 'VIP' }
         });
-        expect(resolveMySubscriptionSummary({ row: tourist, locale, t }).title).toBe('Turista VIP');
+        expect(resolveMySubscriptionSummary({ row: tourist, locale, t }).title).toBe(name);
     });
 
     it('keeps the catalog name for every other vertical', () => {

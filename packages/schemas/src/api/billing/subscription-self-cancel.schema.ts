@@ -120,6 +120,11 @@ export const OwnSubscriptionsResponseSchema = z.object({
                 .nullable()
                 .optional(),
             /**
+             * A charge of this ACTIVE subscription is under review (an open reconciliation mark),
+             * so a plan change is not offered until a person settles it. Absent means `false`.
+             */
+            planChangeUnderReview: z.boolean().optional(),
+            /**
              * HOS-2381: the change queued on this subscription (`subscription_scheduled_change`),
              * with the instant it takes effect; null when nothing is queued.
              */

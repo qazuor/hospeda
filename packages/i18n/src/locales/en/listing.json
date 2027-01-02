@@ -216,6 +216,7 @@
                 "venue": "Unpublish this venue? It will no longer appear on the site.",
                 "experience": "Unpublish this experience? It will no longer appear on the site."
             },
+            "unpublishReservationsNote": "If you have requested or confirmed reservations, they are not cancelled: you can still see and answer them from «Reservations».",
             "deleteConfirm": {
                 "venue": "Delete this venue? Its content is erased, it leaves the site and it can't be recovered.",
                 "experience": "Delete this experience? Its content is erased, it leaves the site and it can't be recovered."

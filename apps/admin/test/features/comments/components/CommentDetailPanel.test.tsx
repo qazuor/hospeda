@@ -133,7 +133,7 @@ describe('CommentDetailPanel', () => {
     describe('Entity section', () => {
         it('shows the entity type badge', () => {
             render(<CommentDetailPanel comment={baseComment} />);
-            expect(screen.getByText('POST')).toBeInTheDocument();
+            expect(screen.getByText('comments.list.filters.entityTypePost')).toBeInTheDocument();
         });
 
         it('renders a link to the post page for POST entityType', () => {
