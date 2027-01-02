@@ -103,7 +103,7 @@ const listWith = async (requestedUnits: unknown, items = 1) => {
     } as never);
     const outcome = await runTool({ definition: listInquiriesTool, actor, input: {}, context });
     if (!outcome.ok) throw new Error(JSON.stringify(outcome));
-    return outcome.data as { inquiries: WithUnits[] };
+    return outcome.data;
 };
 
 const manyLines = (length: number) =>

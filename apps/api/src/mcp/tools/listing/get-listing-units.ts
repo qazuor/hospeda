@@ -193,7 +193,7 @@ export async function readListingUnits({
             family,
             unitNoun: read?.unitNoun ?? null,
             unitTotals: read && totals && { groups: read.groups.length, ...totals },
-            unitGroups: read && read.groups.map(toListingUnitGroup),
+            unitGroups: read ? read.groups.map(toListingUnitGroup) : null,
             ...(unitUsage === undefined ? {} : { unitUsage }),
             calculatedFromUnits: {
                 price: row.price?.price ?? null,
