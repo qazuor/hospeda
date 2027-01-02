@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
-import { addonVersionFormSchema, toAddonVersionDraft } from '../lib/addon-version-draft';
+import {
+    addonVersionFormSchema,
+    toAddonVersionDraft
+} from '@/features/billing-addon-catalog/lib/addon-version-draft';
 
 const draft = toAddonVersionDraft({ version: null, price: 100 });
 const pathsOf = (value: unknown) =>
