@@ -372,3 +372,74 @@ describe('HOS-2238 admin plan change refusals', () => {
         expect(screen.getByRole('alert')).toHaveTextContent(es.subscriptionPlanChange.error);
     });
 });
+
+describe('AC-14.15 regression: what does not involve complexes or hotels reads as before', () => {
+    const commonDowngrade =
+        'Confirmá el cambio de Cliente Uno: de Profesional a Básico. Se aplica al cierre del ciclo, el 01/12/2026. El nuevo monto ya rige en Mercado Pago desde que confirmás.Próximo cobro: $\u00a0200,00';
+
+    it.each([
+        ['accommodation', 'DOWN', 'PERIOD_END', commonDowngrade],
+        ['gastronomy', 'DOWN', 'PERIOD_END', commonDowngrade],
+        ['experience', 'DOWN', 'PERIOD_END', commonDowngrade],
+        [
+            'accommodation',
+            'UP',
+            'IMMEDIATE',
+            `Confirmá el cambio de Cliente Uno: de Profesional a Básico. ${es.subscriptionPlanChange.previewNeedsCheckout}Próximo cobro: $\u00a0200,00`
+        ]
+    ] as const)('%s %s', async (vertical, direction, timing, text) => {
+        fetchApi.mockImplementation(({ path }: { path: string }) => {
+            if (path === planChangeOptionsPath(id))
+                return Promise.resolve({
+                    data: {
+                        data: {
+                            subscriptionId: id,
+                            vertical,
+                            nextChargeAt: '2026-12-01T03:00:00.000Z',
+                            currentCycle: 'monthly',
+                            options: [
+                                { ...option(currentId, 'Professional', true), timing: null },
+                                {
+                                    ...option(
+                                        targetId,
+                                        'Basic',
+                                        false,
+                                        'owner-basico',
+                                        20000,
+                                        direction
+                                    ),
+                                    timing
+                                }
+                            ]
+                        }
+                    }
+                });
+            if (path.includes('/plan-change-preview'))
+                return Promise.resolve({
+                    data: {
+                        data: {
+                            outcome: 'DOWNGRADE',
+                            amountMinor: 20000,
+                            effectiveAt: '2026-12-01T03:00:00.000Z',
+                            listingsToUnpublish: 2
+                        }
+                    }
+                });
+            return Promise.resolve({ data: { data: inspection } });
+        });
+        render(
+            <QueryClientProvider
+                client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+            >
+                <BillingPlanChangeScreen subscriptionId={id} />
+            </QueryClientProvider>
+        );
+        await screen.findByText('Cliente: Cliente Uno');
+        fireEvent.change(screen.getByLabelText(es.subscriptionPlanChange.destination), {
+            target: { value: targetId }
+        });
+        fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.review }));
+        expect(screen.getByTestId('billing-plan-change-confirmation').textContent).toBe(text);
+        expect(screen.queryByRole('checkbox')).toBeNull();
+    });
+});
