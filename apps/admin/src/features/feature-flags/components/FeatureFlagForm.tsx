@@ -23,7 +23,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { buildRoleLabelKey } from '@/features/users/utils/role-label';
 import { useTranslations } from '@/hooks/use-translations';
 import { fetchApi } from '@/lib/api/client';
-import { ApiError } from '@/lib/errors';
+import { ApiError, translateRefusalReason } from '@/lib/errors';
 
 const USER_FIELDS = ['forceOnUserIds', 'forceOffUserIds'] as const;
 const sameMembers = (a: readonly string[], b: readonly string[]) =>
@@ -36,6 +36,7 @@ export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) 
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [failure, setFailure] = useState('');
     // Fixed when the form opens: a reload while editing must not turn an untouched field into a
     // change that overwrites what someone else saved.
     const [initial] = useState(() => ({
@@ -70,6 +71,7 @@ export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) 
         defaultValues: initial,
         onSubmit: async ({ value }) => {
             setErrors({});
+            setFailure('');
             const global = getFeatureFlagDefinition({ key: value.key })?.scope === 'global';
             if (!global && value.forceOffUserIds.some((id) => value.forceOnUserIds.includes(id))) {
                 setErrors({ forceOffUserIds: 'form.overlap' });
@@ -137,7 +139,9 @@ export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) 
                 ) {
                     setErrors({ key: 'form.duplicate' });
                 } else {
-                    setErrors({ form: 'dialog.error' });
+                    setFailure(
+                        translateRefusalReason({ error, t, fallback: text('dialog.error') })
+                    );
                 }
                 return;
             }
@@ -309,6 +313,14 @@ export function FeatureFlagForm({ flag }: { readonly flag?: FeatureFlagAdmin }) 
                     )}
                 </fieldset>
                 {fieldError('form')}
+                {failure && (
+                    <p
+                        role="alert"
+                        className="text-destructive text-sm"
+                    >
+                        {failure}
+                    </p>
+                )}
                 <div className="flex gap-3">
                     <Button
                         type="submit"

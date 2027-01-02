@@ -9,7 +9,7 @@ import {
 } from '@repo/schemas';
 import { useId, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
-import { Button } from '@/components/ui/button';
+import { ConfirmActButton } from '@/components/shared/ConfirmActButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import {
@@ -22,7 +22,7 @@ import {
 import { useToast } from '@/components/ui/ToastProvider';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
-import { isApiError } from '@/lib/errors';
+import { isApiError, translateRefusalReason } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 import { formatCancellationDate } from '../cancellation-format';
 import {
@@ -154,11 +154,12 @@ function CancellationBody({ subscriptionId }: SubscriptionCancellationScreenProp
                 return;
             }
             addToast({
-                title: t('admin-billing.subscriptionCancellation.loadError'),
-                message:
-                    error instanceof Error
-                        ? error.message
-                        : t('admin-billing.subscriptionCancellation.loadError'),
+                title: t('admin-billing.subscriptionCancellation.title'),
+                message: translateRefusalReason({
+                    error,
+                    t,
+                    fallback: t('common.apiError.GENERIC')
+                }),
                 variant: 'error'
             });
         }
@@ -265,30 +266,39 @@ function CancellationBody({ subscriptionId }: SubscriptionCancellationScreenProp
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <Button
+                            <ConfirmActButton
                                 className="h-auto min-h-10 w-full whitespace-normal py-2 text-center sm:w-auto"
-                                type="button"
-                                variant="destructive"
-                                disabled={mutation.isPending}
-                                onClick={handleConfirm}
-                                data-testid="subscription-cancellation-confirm"
-                            >
-                                {mutation.isPending
-                                    ? t('admin-billing.subscriptionCancellation.pending')
-                                    : t(
-                                          CANCELLATION_CONFIRM_KEYS[
-                                              preview.data.origin as ConfirmableCancellationOrigin
-                                          ],
-                                          preview.data.origin === 'ACTIVE'
-                                              ? {
-                                                    date: formatCancellationDate({
-                                                        iso: preview.data.serviceEndsAt,
-                                                        locale
-                                                    })
-                                                }
-                                              : undefined
-                                      )}
-                            </Button>
+                                label={
+                                    mutation.isPending
+                                        ? t('admin-billing.subscriptionCancellation.pending')
+                                        : t(
+                                              CANCELLATION_CONFIRM_KEYS[
+                                                  preview.data
+                                                      .origin as ConfirmableCancellationOrigin
+                                              ],
+                                              preview.data.origin === 'ACTIVE'
+                                                  ? {
+                                                        date: formatCancellationDate({
+                                                            iso: preview.data.serviceEndsAt,
+                                                            locale
+                                                        })
+                                                    }
+                                                  : undefined
+                                          )
+                                }
+                                title={t('admin-billing.subscriptionCancellation.ask.title')}
+                                description={t(
+                                    'admin-billing.subscriptionCancellation.ask.description'
+                                )}
+                                subject={preview.data.subscription}
+                                confirmLabel={t(
+                                    'admin-billing.subscriptionCancellation.ask.confirm'
+                                )}
+                                cancelLabel={t('admin-billing.subscriptionCancellation.ask.back')}
+                                isPending={mutation.isPending}
+                                onConfirm={() => void handleConfirm()}
+                                testId="subscription-cancellation-confirm"
+                            />
                         </>
                     )}
                 </div>

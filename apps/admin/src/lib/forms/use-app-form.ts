@@ -3,13 +3,7 @@ import { createFormHook, createFormHookContexts, useSelector } from '@tanstack/r
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { ZodType } from 'zod';
 import { useTranslations } from '@/hooks/use-translations';
-import {
-    contractErrorMessage,
-    isApiContractError,
-    isApiError,
-    parseApiValidationErrors,
-    translateRefusalReason
-} from '@/lib/errors';
+import { isApiError, parseApiValidationErrors, translateRefusalReason } from '@/lib/errors';
 import { fieldErrorText } from './field-error-text';
 import { badInputControls, focusFirstInvalid } from './focus-first-invalid';
 import { isShowableProse } from './is-showable-prose';
@@ -185,14 +179,11 @@ export function useAppForm<Input extends object, Output>({
                     : {
                           message:
                               customMessage ??
-                              // An unreadable answer to a write: it may have been saved.
-                              (isApiContractError(error)
-                                  ? contractErrorMessage({ error, t })
-                                  : translateRefusalReason({
-                                        error,
-                                        t,
-                                        fallback: t('error.form.save-failed')
-                                    }))
+                              translateRefusalReason({
+                                  error,
+                                  t,
+                                  fallback: t('error.form.save-failed')
+                              })
                       }
             );
         } finally {

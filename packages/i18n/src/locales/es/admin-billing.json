@@ -155,7 +155,9 @@
             "empty": "Todavía no hay cobros.",
             "filteredEmpty": "Ningún cobro coincide con estos filtros.",
             "unknownReason": "Rechazado ({{code}})",
-            "sources": { "PROVIDER": "Mercado Pago" },
+            "sources": {
+                "PROVIDER": "Mercado Pago"
+            },
             "states": {
                 "CHARGED_BACK": "Contracargo",
                 "PAID": "Pagado",
@@ -237,7 +239,10 @@
             "customer": "Cliente",
             "since": "Antigüedad"
         },
-        "methods": { "CARD": "Tarjeta", "MANUAL": "Manual" },
+        "methods": {
+            "CARD": "Tarjeta",
+            "MANUAL": "Manual"
+        },
         "cycles": {
             "monthly": "{{amount}} por mes",
             "quarterly": "{{amount}} por trimestre",
@@ -2401,6 +2406,12 @@
                 "noMessage": "Mercado Pago rechazó la devolución (sin detalle registrado)",
                 "noDetail": "sin detalle adicional"
             }
+        },
+        "ask": {
+            "title": "¿Revocar esta suscripción?",
+            "description": "Se cancela el débito, se corta el servicio ahora y se pide la devolución. No se puede deshacer.",
+            "confirm": "Sí, revocar",
+            "back": "Volver"
         }
     },
     "reconciliationMarks": {
@@ -2839,6 +2850,12 @@
             "SWITCHING_PLATFORM": "Me paso a otra plataforma",
             "TECHNICAL_PROBLEMS": "Tuve problemas técnicos",
             "OTHER": "Otro motivo"
+        },
+        "ask": {
+            "title": "¿Dar de baja esta suscripción?",
+            "description": "Esta baja no devuelve plata y no se puede deshacer desde el panel.",
+            "confirm": "Sí, dar de baja",
+            "back": "Volver"
         }
     },
     "subscriptionPause": {

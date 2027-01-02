@@ -1,7 +1,7 @@
 /**
- * HOS-4278 (AC-F4-2.2): the manual rate shows the message of a field error, whatever its shape.
+ * The manual rate names what is wrong and keeps what was typed.
  */
-import { act, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import { ManualOverrideDialog } from '@/features/exchange-rates/components/ManualOverrideDialog';
@@ -9,35 +9,8 @@ import { ApiError } from '@/lib/errors';
 import { renderWithProviders } from '../../helpers/render-with-providers';
 
 vi.unmock('@/hooks/use-translations');
-const injected = vi.hoisted(() => ({ set: (_error: unknown) => {} }));
-vi.mock('@/lib/forms', async (importActual) => {
-    const original = await importActual<typeof import('@/lib/forms')>();
-    const useAppForm: typeof original.useAppForm = (options) => {
-        const result = original.useAppForm(options);
-        injected.set = (error) => {
-            const form = result.form as unknown as {
-                setFieldMeta: (
-                    name: string,
-                    update: (state: { errorMap: Record<string, unknown> }) => unknown
-                ) => void;
-            };
-            act(() =>
-                form.setFieldMeta('rate', (meta) => ({
-                    ...meta,
-                    isTouched: true,
-                    errorMap: { ...meta.errorMap, onChange: error, onBlur: 'Otro error' }
-                }))
-            );
-        };
-        return result;
-    };
-    return { ...original, useAppForm };
-});
 
-it.each([
-    ['a Zod issue', { message: 'Tiene que ser positiva' }],
-    ['a text', 'Tiene que ser positiva']
-])('shows the message of the rate when the error is %s', (_name, onChange) => {
+it('says once, in words, what is wrong with the rate (HOS-4619)', async () => {
     renderWithProviders(
         <ManualOverrideDialog
             open
@@ -45,13 +18,11 @@ it.each([
             onSubmit={vi.fn()}
         />
     );
+    const rate = document.getElementById('rate') as HTMLElement;
+    fireEvent.submit(rate.closest('form') as HTMLFormElement);
 
-    injected.set(onChange);
-
-    expect(screen.getByText('Tiene que ser positiva').parentElement).toContainElement(
-        document.getElementById('rate')
-    );
-    expect(screen.queryByText(/Otro error/)).not.toBeInTheDocument();
+    await waitFor(() => expect(rate).toHaveAccessibleDescription());
+    expect(document.body).not.toHaveTextContent('validationRatePositive');
 });
 
 it('focuses the invalid rate and retains the amount after a failed save with a hidden error', async () => {

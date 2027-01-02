@@ -7,7 +7,11 @@ function controlLabel(
 ) {
     const label = control.labels?.[0]?.cloneNode(true);
     if (label instanceof HTMLElement) {
-        for (const child of label.querySelectorAll('[aria-hidden="true"]')) child.remove();
+        // A label that wraps its control would add the text of the control to the name.
+        for (const child of label.querySelectorAll(
+            '[aria-hidden="true"], select, textarea, button'
+        ))
+            child.remove();
     }
     return control.getAttribute('aria-label') || label?.textContent?.trim() || control.name;
 }

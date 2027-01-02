@@ -5264,7 +5264,7 @@
             "max": "El email no puede superar los 320 caracteres."
         },
         "reason": {
-            "required": "Escribí el motivo de la anulación.",
+            "required": "Escribí el motivo.",
             "max": "El motivo no puede superar los 2000 caracteres."
         }
     },

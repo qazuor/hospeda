@@ -18,16 +18,52 @@ export const addonVersionFieldsSchema = z.object({
     scopeType: AddonVersionContentSchema.shape.scopeType,
     entitlements: z.array(z.string()),
     limits: z.array(z.object({ key: z.string(), value: z.string() })),
-    price: addonPriceSchema
+    price: z.string()
 });
 
+/**
+ * Validates converted values and the typed price in one pass, so a blank price does not hide the
+ * rest of what is missing.
+ */
+export function checkWithPrice<Target extends z.ZodType>({
+    target,
+    value,
+    price,
+    pricePath,
+    ctx
+}: {
+    readonly target: Target;
+    readonly value: unknown;
+    readonly price: string;
+    readonly pricePath: readonly string[];
+    readonly ctx: z.RefinementCtx;
+}): z.output<Target> {
+    const parsed = target.safeParse(value);
+    const typed = addonPriceSchema.safeParse(price);
+    if (parsed.success && typed.success) return parsed.data;
+    const at = pricePath.join('.');
+    const issues = [
+        // The typed price says it better than the number it became, when it has something to say.
+        ...(parsed.error?.issues ?? []).filter(
+            ({ path }) => typed.success || path.join('.') !== at
+        ),
+        ...(typed.error?.issues ?? []).map(({ message }) => ({ path: [...pricePath], message }))
+    ];
+    for (const { path, message } of issues)
+        ctx.issues.push({ code: 'custom', input: value, path, message });
+    return z.NEVER;
+}
+
 /** Validates the version content and centavo amount without changing either payload. */
-export const addonVersionFormSchema = addonVersionFieldsSchema
-    .transform((draft) => ({
-        content: toAddonVersionContent({ draft }),
-        price: Number(draft.price)
-    }))
-    .pipe(z.object({ content: AddonVersionContentSchema, price: z.number() }));
+export const addonVersionFormSchema = addonVersionFieldsSchema.transform((draft, ctx) =>
+    checkWithPrice({
+        target: z.object({ content: AddonVersionContentSchema, price: z.int() }),
+        value: { content: toAddonVersionContent({ draft }), price: Number(draft.price) },
+        price: draft.price,
+        pricePath: ['price'],
+        ctx
+    })
+);
 
 /** Maps version errors to the displayed rows, ignoring blanks omitted from the payload. */
 export function addonVersionFieldPath({

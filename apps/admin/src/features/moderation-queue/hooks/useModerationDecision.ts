@@ -6,7 +6,8 @@
 import { MODERATION_ALREADY_RESOLVED_REASON } from '@repo/schemas';
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { readApiRefusal } from '@/lib/errors';
+import { useTranslations } from '@/hooks/use-translations';
+import { contractErrorMessage, isApiContractError, readApiRefusal } from '@/lib/errors';
 import type {
     ModerationDecisionInput,
     ModerationNotice,
@@ -41,6 +42,7 @@ export function useModerationDecision<TItem extends ModerationQueueItem>({
     refusalMessage
 }: UseModerationDecisionInput<TItem>) {
     const queryClient = useQueryClient();
+    const { t } = useTranslations();
     const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(() => new Set());
     const [notice, setNotice] = useState<ModerationNotice | null>(null);
     const [failureMessage, setFailureMessage] = useState<string>();
@@ -66,6 +68,13 @@ export function useModerationDecision<TItem extends ModerationQueueItem>({
         try {
             await mutateAsync(input);
         } catch (error) {
+            if (isApiContractError(error)) {
+                // It may have been saved: say so and read the queue again.
+                setFailureMessage(contractErrorMessage({ error, t }));
+                setNotice('failed');
+                void refresh(id);
+                return 'failed';
+            }
             const reason = readApiRefusal(error)?.reason;
             if (reason !== MODERATION_ALREADY_RESOLVED_REASON) {
                 setFailureMessage(reason ? refusalMessage?.(reason) : undefined);

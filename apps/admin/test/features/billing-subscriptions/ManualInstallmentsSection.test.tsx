@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import {
     confirmation,
     INSTALLMENT,
@@ -17,6 +17,32 @@ import {
 const title = 'Registrar pago';
 const nextChargeAt = '2027-03-05T12:00:00Z';
 const preview = { ...previewIds, effect: 'S29', nextChargeAt };
+
+afterEach(() => {
+    window.location.hash = '';
+    vi.restoreAllMocks();
+});
+
+it.each([
+    ['#pagos-manuales', 1],
+    ['', 0]
+])('with the anchor "%s" it scrolls to the section %i times', async (hash, times) => {
+    const scrolled = vi.fn();
+    // The test setup stubs it on `HTMLElement`, so that is the one to watch.
+    vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
+        this: HTMLElement
+    ) {
+        scrolled(this.id);
+    });
+    window.location.hash = hash;
+    show({ preview });
+
+    await screen.findByRole('button', { name: title });
+
+    await waitFor(() =>
+        expect(scrolled.mock.calls).toEqual(Array.from({ length: times }, () => ['pagos-manuales']))
+    );
+});
 
 it.each([
     ['S29', 'la suscripción se activa'],

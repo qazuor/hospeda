@@ -639,7 +639,14 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                                                             : 'opacity-0'
                                                     )}
                                                 />
-                                                <span>{option.label}</span>
+                                                <span className="min-w-0">
+                                                    {option.label}
+                                                    {option.context && (
+                                                        <span className="block truncate text-muted-foreground text-xs">
+                                                            {option.context}
+                                                        </span>
+                                                    )}
+                                                </span>
                                             </CommandItem>
                                         ))}
                                 </CommandGroup>

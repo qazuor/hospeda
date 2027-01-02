@@ -131,7 +131,12 @@
         "accommodation_review": "Avaliação de hospedagem",
         "destination_review": "Avaliação de destino",
         "tag": "Etiqueta",
-        "amenity": "Comodidade"
+        "amenity": "Comodidade",
+        "venue": "Lugar para comer",
+        "experience": "Experiência",
+        "pointOfInterest": "Ponto de interesse",
+        "attraction": "Atração",
+        "partner": "Parceiro"
     },
     "messages": {
         "revalidateSuccess": "Páginas revalidadas com sucesso",

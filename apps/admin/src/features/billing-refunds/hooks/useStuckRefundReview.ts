@@ -63,7 +63,7 @@ export interface StuckRefundReview {
     /** The refund to confirm, named; `null` while there is nothing to confirm. */
     readonly refund: StuckRefund | null;
     readonly isReading: boolean;
-    readonly failure: StuckRefundReadFailure | null;
+    readonly error: StuckRefundReadFailure | null;
     /** Opens the confirm step, reading the refund first when its id was typed. */
     readonly open: () => void;
     /** Leaves the confirm step and forgets what was read. */
@@ -90,6 +90,8 @@ export function useStuckRefundReview({
 }): StuckRefundReview {
     const [isOpen, setIsOpen] = useState(false);
     const { mutate, reset, data, error, isPending } = useMutation({
+        // The form shows the failure itself; the general notice would say «ya existe» for a 409.
+        meta: { errorNotice: 'silent' },
         mutationFn: async (id: string): Promise<StuckRefund> => {
             const response = await fetchApi({
                 path: buildStuckRefundPath({ refundId: id }),
@@ -115,7 +117,7 @@ export function useStuckRefundReview({
     return {
         refund: isOpen && isKnown ? known : null,
         isReading: isPending,
-        failure: error ? describeStuckRefundReadError({ error }) : null,
+        error: error ? describeStuckRefundReadError({ error }) : null,
         open: () => {
             if (!StuckRefundParamsSchema.safeParse({ refundId }).success) return;
             setIsOpen(true);

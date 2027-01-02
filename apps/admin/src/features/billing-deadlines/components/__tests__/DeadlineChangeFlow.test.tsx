@@ -97,9 +97,7 @@ describe('AC:1704:11 TEST:1704:10 DeadlineChangeFlow', () => {
         fireEvent.change(days, { target: { value: '-1' } });
         submit.focus();
         fireEvent.click(submit);
-        expect(await within(row).findByRole('alert')).toHaveTextContent(
-            'Revisá los campos marcados: hay 3 para corregir.'
-        );
+        expect(await within(row).findByRole('alert')).toHaveTextContent('Revisá el campo marcado.');
         expect(days).toHaveFocus();
         expect(previewRequests).toBe(0);
         fireEvent.change(days, { target: { value: '120' } });

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useModerationReason } from '@/hooks/use-moderation-reason';
 import { useTranslations } from '@/hooks/use-translations';
+import { translateRefusalReason } from '@/lib/errors';
 import type { ModerateReviewInput } from '../hooks/createListingEntityHooks';
 
 const statusKeys = {
@@ -50,6 +51,7 @@ interface ListingReviewsSectionProps<TReview extends Review> {
         readonly mutate: (input: ModerateReviewInput) => void;
         readonly isPending: boolean;
         readonly isError: boolean;
+        readonly error?: unknown;
     };
     readonly renderDimensions?: (review: TReview) => ReactNode;
 }
@@ -98,7 +100,13 @@ export function ListingReviewsSection<TReview extends Review>({
                 </select>
             </label>
             {moderate.isError && (
-                <p role="alert">{t('admin-pages.listingReviews.moderateError')}</p>
+                <p role="alert">
+                    {translateRefusalReason({
+                        error: moderate.error,
+                        t,
+                        fallback: t('admin-pages.listingReviews.moderateError')
+                    })}
+                </p>
             )}
             {reviews.isError ? (
                 <p role="alert">{t('admin-pages.listingReviews.loadError')}</p>

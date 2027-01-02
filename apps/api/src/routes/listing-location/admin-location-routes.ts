@@ -23,6 +23,7 @@ import {
     listingLocationModel
 } from '@repo/db';
 import {
+    type EntityRef,
     LocationDuplicatesQuerySchema,
     LocationDuplicatesResponseSchema,
     LocationExceptionApproveInputSchema,
@@ -34,7 +35,7 @@ import {
     LocationExceptionResultSchema,
     LocationExceptionRevokeInputSchema,
     LocationExceptionStateSchema,
-    type PermissionEnum,
+    PermissionEnum,
     ServiceErrorCode
 } from '@repo/schemas';
 import {
@@ -270,7 +271,7 @@ export function createAdminLocationRoutes(args: {
         requestQuery: LocationDuplicatesQuerySchema.shape,
         responseSchema: LocationDuplicatesResponseSchema,
         handler: async (
-            _ctx: Context,
+            ctx: Context,
             _params: Record<string, unknown>,
             _body: unknown,
             query?: Record<string, unknown>
@@ -282,14 +283,25 @@ export function createAdminLocationRoutes(args: {
                 pageSize
             });
             const type = vertical === 'accommodation' ? 'accommodation' : 'venue';
+            const { permissions } = getActorFromContext(ctx);
+            const canName = {
+                accommodation: permissions.includes(PermissionEnum.ACCOMMODATION_VIEW_ALL),
+                venue: permissions.includes(PermissionEnum.VENUE_VIEW_ALL),
+                user: permissions.includes(PermissionEnum.USER_READ_ALL)
+            };
+            const refs = result.items.flatMap((group) =>
+                group.listings.flatMap(({ id, ownerId }) => [
+                    { type, id } as const,
+                    { type: 'user', id: ownerId } as const
+                ])
+            );
             const { refFor } = await resolveEntityRefs({
-                refs: result.items.flatMap((group) =>
-                    group.listings.flatMap(({ id, ownerId }) => [
-                        { type, id },
-                        { type: 'user' as const, id: ownerId }
-                    ])
-                )
+                refs: refs.filter((ref) => canName[ref.type])
             });
+            const nameOf = (ref: (typeof refs)[number]): EntityRef =>
+                canName[ref.type]
+                    ? refFor(ref)
+                    : { ...ref, status: 'forbidden', name: null, context: [] };
             return {
                 ...result,
                 page,
@@ -298,8 +310,8 @@ export function createAdminLocationRoutes(args: {
                     ...group,
                     listings: group.listings.map((listing) => ({
                         ...listing,
-                        target: refFor({ type, id: listing.id }),
-                        owner: refFor({ type: 'user', id: listing.ownerId })
+                        target: nameOf({ type, id: listing.id }),
+                        owner: nameOf({ type: 'user', id: listing.ownerId })
                     }))
                 }))
             };

@@ -57,7 +57,7 @@ describe('TEST:1696:3 AC:1696:3 cancellation hook', () => {
         expect(result.current.data).toEqual(PREVIEW);
     });
     it('POSTs the preview origin and trimmed note', async () => {
-        mockedFetchApi.mockResolvedValue({ data: { success: true, data: RESULT }, status: 200 });
+        mockedFetchApi.mockResolvedValue({ data: RESULT, status: 200 });
         const { result } = renderHook(() => useCancelSubscriptionMutation(), {
             wrapper: wrapper(client())
         });
@@ -69,11 +69,12 @@ describe('TEST:1696:3 AC:1696:3 cancellation hook', () => {
         expect(mockedFetchApi).toHaveBeenCalledWith({
             path: PATH,
             method: 'POST',
-            body: { expectedOrigin: 'SUSPENDED', note: 'support asked' }
+            body: { expectedOrigin: 'SUSPENDED', note: 'support asked' },
+            schema: expect.anything()
         });
     });
     it('POSTs no note when omitted or blank', async () => {
-        mockedFetchApi.mockResolvedValue({ data: { success: true, data: RESULT }, status: 200 });
+        mockedFetchApi.mockResolvedValue({ data: RESULT, status: 200 });
         const { result } = renderHook(() => useCancelSubscriptionMutation(), {
             wrapper: wrapper(client())
         });
@@ -86,18 +87,20 @@ describe('TEST:1696:3 AC:1696:3 cancellation hook', () => {
         expect(mockedFetchApi).toHaveBeenNthCalledWith(1, {
             path: PATH,
             method: 'POST',
-            body: { expectedOrigin: 'SUSPENDED' }
+            body: { expectedOrigin: 'SUSPENDED' },
+            schema: expect.anything()
         });
         expect(mockedFetchApi).toHaveBeenNthCalledWith(2, {
             path: PATH,
             method: 'POST',
-            body: { expectedOrigin: 'SUSPENDED' }
+            body: { expectedOrigin: 'SUSPENDED' },
+            schema: expect.anything()
         });
         expect(mockedFetchApi.mock.calls[0]?.[0]?.body).not.toHaveProperty('note');
         expect(mockedFetchApi.mock.calls[1]?.[0]?.body).not.toHaveProperty('note');
     });
     it('TEST:1878:24b includes only a chosen reason and keeps expectedOrigin required', async () => {
-        mockedFetchApi.mockResolvedValue({ data: { success: true, data: RESULT }, status: 200 });
+        mockedFetchApi.mockResolvedValue({ data: RESULT, status: 200 });
         const { result } = renderHook(() => useCancelSubscriptionMutation(), {
             wrapper: wrapper(client())
         });
@@ -110,7 +113,8 @@ describe('TEST:1696:3 AC:1696:3 cancellation hook', () => {
         expect(mockedFetchApi).toHaveBeenNthCalledWith(1, {
             path: PATH,
             method: 'POST',
-            body: { expectedOrigin: 'SUSPENDED' }
+            body: { expectedOrigin: 'SUSPENDED' },
+            schema: expect.anything()
         });
         expect(mockedFetchApi).toHaveBeenNthCalledWith(2, {
             path: PATH,
@@ -118,11 +122,12 @@ describe('TEST:1696:3 AC:1696:3 cancellation hook', () => {
             body: {
                 expectedOrigin: 'SUSPENDED',
                 reason: CancellationReasonEnum.SEASONAL_PAUSE
-            }
+            },
+            schema: expect.anything()
         });
     });
     it('invalidates the preview after success', async () => {
-        mockedFetchApi.mockResolvedValue({ data: { success: true, data: RESULT }, status: 200 });
+        mockedFetchApi.mockResolvedValue({ data: RESULT, status: 200 });
         const qc = client();
         const invalidate = vi.spyOn(qc, 'invalidateQueries');
         const { result } = renderHook(() => useCancelSubscriptionMutation(), {

@@ -89,6 +89,27 @@ describe('TEST:B13b:3 AC:B13b:3 creating an addon keeps its first version when p
     });
 });
 
+it('marks every blank field at once and focuses the first (HOS-4619)', async () => {
+    fetchApi.mockReset();
+    render(
+        <QueryClientProvider client={new QueryClient()}>
+            <CreateAddonDialog
+                open
+                onOpenChange={vi.fn()}
+                onCreated={vi.fn()}
+            />
+        </QueryClientProvider>
+    );
+    const texts = es.addonCatalogEditor;
+    fireEvent.click(screen.getByTestId('addon-create-submit'));
+
+    // The label wraps its message too, so only how it starts is fixed.
+    const field = (label: string) => screen.getByLabelText((text) => text.startsWith(label));
+    await waitFor(() => expect(field(texts.slug)).toHaveFocus());
+    for (const label of [texts.slug, texts.name, texts.price]) expect(field(label)).toBeInvalid();
+    expect(fetchApi).not.toHaveBeenCalled();
+});
+
 describe('CreateAddonDialog dismissal (HOS-3928)', () => {
     const pressEscape = () => fireEvent.keyDown(document, { key: 'Escape' });
 

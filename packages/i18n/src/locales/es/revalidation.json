@@ -131,7 +131,12 @@
         "accommodation_review": "Reseña de alojamiento",
         "destination_review": "Reseña de destino",
         "tag": "Etiqueta",
-        "amenity": "Amenidad"
+        "amenity": "Amenidad",
+        "venue": "Lugar para comer y salir",
+        "experience": "Experiencia",
+        "pointOfInterest": "Punto de interés",
+        "attraction": "Atracción",
+        "partner": "Aliado"
     },
     "messages": {
         "revalidateSuccess": "Páginas revalidadas correctamente",

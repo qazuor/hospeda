@@ -94,7 +94,11 @@ export function CommentsTable({ items }: CommentsTableProps) {
                             <td className="px-4 py-3">
                                 <div className="flex flex-col gap-1">
                                     <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 font-medium text-xs uppercase">
-                                        {item.entityType}
+                                        {t(
+                                            (item.entityType === 'POST'
+                                                ? 'comments.list.filters.entityTypePost'
+                                                : 'comments.list.filters.entityTypeEvent') as TranslationKey
+                                        )}
                                     </span>
                                     <Link
                                         to="/contenido/comentarios/$commentId"

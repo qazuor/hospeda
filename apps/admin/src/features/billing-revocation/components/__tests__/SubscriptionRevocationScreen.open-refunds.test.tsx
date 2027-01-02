@@ -142,6 +142,7 @@ describe('TEST:1711:12 AC:1711:11 open-refunds placement on the S36 screen', () 
         );
         expect(screen.getByTestId('open-refunds-probe')).toBeInTheDocument();
         fireEvent.click(screen.getByTestId('subscription-revocation-confirm'));
+        fireEvent.click(screen.getByTestId('subscription-revocation-confirm-act'));
         await waitFor(() =>
             expect(screen.getByTestId('subscription-revocation-result')).toBeInTheDocument()
         );

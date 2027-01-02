@@ -62,8 +62,7 @@ describe('TEST:1728:4 AC:1728:4', () => {
         const fetchMock = vi.mocked(fetchApi);
         let previewGets = 0;
         fetchMock.mockImplementation(async (input) => {
-            if (input.path === path && input.method === 'POST')
-                return { data: { data: result } } as never;
+            if (input.path === path && input.method === 'POST') return { data: result } as never;
             if (input.path === path) {
                 previewGets += 1;
                 if (previewGets === 1) return { data: { data: preview } } as never;
@@ -91,6 +90,7 @@ describe('TEST:1728:4 AC:1728:4', () => {
         );
 
         fireEvent.click(await screen.findByTestId('subscription-revocation-confirm'));
+        fireEvent.click(screen.getByTestId('subscription-revocation-confirm-act'));
 
         await waitFor(() =>
             expect(

@@ -124,6 +124,7 @@ test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billin
 
         const actStartedAt = world.fakeServer.now();
         await screen.getByTestId('subscription-revocation-confirm').click();
+        await page.getByTestId('subscription-revocation-confirm-act').click();
         await expect(screen.getByTestId('subscription-revocation-result')).toBeVisible();
         const { cancelled, refund } = await assertRevoked({
             subscriptionId,
@@ -180,6 +181,7 @@ test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billin
 
         const actStartedAt = world.fakeServer.now();
         await screen.getByTestId('subscription-revocation-confirm').click();
+        await page.getByTestId('subscription-revocation-confirm-act').click();
         await expect(screen.getByTestId('subscription-revocation-result')).toBeVisible();
         const { cancelled, refund } = await assertRevoked({
             subscriptionId,
@@ -219,6 +221,7 @@ test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billin
         const payment = await readCreditedPayment(subscriptionId, world!.fakeServer.now());
 
         await screen.getByTestId('subscription-revocation-confirm').click();
+        await page.getByTestId('subscription-revocation-confirm-act').click();
         await expect(screen.getByTestId('subscription-revocation-result')).toBeVisible();
         const [requested] = await refundsForPayment(payment.id);
         expect(await refundsForPayment(payment.id)).toHaveLength(1);
@@ -270,6 +273,7 @@ test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billin
         const payment = await readCreditedPayment(subscriptionId, world!.fakeServer.now());
 
         await screen.getByTestId('subscription-revocation-confirm').click();
+        await page.getByTestId('subscription-revocation-confirm-act').click();
         await expect(screen.getByTestId('subscription-revocation-result')).toBeVisible();
         const [requested] = await refundsForPayment(payment.id);
         expect(await refundsForPayment(payment.id)).toHaveLength(1);
