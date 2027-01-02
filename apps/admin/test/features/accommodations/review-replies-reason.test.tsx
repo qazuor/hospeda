@@ -87,7 +87,8 @@ describe('reason to reject an owner reply (AC-F2-1.3)', () => {
                 {
                     path: '/api/v1/admin/accommodations/reviews/replies/reply-1/moderate',
                     method: 'POST',
-                    body: { decision: 'REJECTED', reason: 'Insulta al huésped' }
+                    body: { decision: 'REJECTED', reason: 'Insulta al huésped' },
+                    schema: expect.anything()
                 }
             ])
         );

@@ -90,7 +90,8 @@ const screens = [
         expected: {
             path: `/api/v1/admin/${vertical}s/reviews/replies/reply-1/moderate`,
             method: 'POST',
-            body: { decision: 'REJECTED', reason: 'Es publicidad' }
+            body: { decision: 'REJECTED', reason: 'Es publicidad' },
+            schema: expect.anything()
         }
     }))
 ];
