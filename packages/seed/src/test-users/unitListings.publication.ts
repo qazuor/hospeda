@@ -81,6 +81,9 @@ function buildSeedUnitPorts(tx: DrizzleClient): UnitPublicationTransaction {
  *
  * Every unit whose group is complete goes out, except the stored ones, which are stored.
  *
+ * The listing clock (`inactive_since`) is left as the birth stamped it a moment before: its
+ * writers are a closed list (GUARD:G-R6-B).
+ *
  * @param input.listingId - The draft listing
  * @param input.ownerId - Its owner, who publishes it
  * @param input.storedUnitIds - The units that wait for room in the plan
@@ -103,7 +106,6 @@ export async function publishSeedListing({
             listingId,
             from: PublicationStatusEnum.DRAFT,
             to: PublicationStatusEnum.PUBLISHED,
-            inactiveSince: now,
             actorId: ownerId
         });
         const listing = await listingPublicationModel.readListing({ tx, vertical, listingId });
@@ -146,7 +148,6 @@ export async function publishSeedListing({
             listingId,
             from: PublicationStatusEnum.DRAFT,
             to: PublicationStatusEnum.PUBLISHED,
-            inactiveSince: now,
             actorType: 'owner',
             actorId: ownerId,
             correlationId: randomUUID()

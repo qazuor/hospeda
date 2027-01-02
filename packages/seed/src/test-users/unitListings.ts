@@ -209,7 +209,7 @@ async function ensureListingContent({ listing, accommodationId, db }: Context): 
     });
     for (const [index, row] of rows.entries()) {
         const id = fixtureId(listing.key, 'photo', String(index));
-        if (await mediaModel.findOne({ id })) continue;
+        if (await mediaModel.findOne({ id, unitGroupId: null })) continue;
         await mediaModel.create({ ...row, id });
     }
 }
