@@ -26,6 +26,9 @@
  *   amenities, features.
  *
  * All of it is the owner's own text, returned as is (§6.6 covers guest text).
+ *
+ * A complex or hotel also tells its units (HOS-4129, `get-listing-units.ts`). Only this
+ * tool adds them, never `readOwnListingDetail`, which the write tools share.
  */
 
 import {
@@ -52,8 +55,10 @@ import {
     fetchVenueFeatures
 } from '../../../utils/listing-catalog-relations';
 import { defineTool, type ToolErrorPayload, type ToolHandlerResult } from '../tool-definition';
+import { UNTRUSTED_DATA_NOTICE } from '../untrusted-data';
 import { buildListingContext, type ListingContext } from './get-listing-context';
 import { buildListingReadiness, type ListingReadiness } from './get-listing-readiness';
+import { fitUnitGroupsToBudget, type ListingUnits, readListingUnits } from './get-listing-units';
 import { listingRefusalLink, readListingRef } from './listing-refusal-actions';
 import {
     type ListingToolVertical,
@@ -322,8 +327,14 @@ export async function readOwnListingRow(args: {
     });
 }
 
-/** `get_listing` result: the detail plus where it is and what it offers (HOS-2377). */
-export type ListingDetailWithContext = ListingDetail & ListingContext & ListingReadiness;
+/**
+ * `get_listing` result: the detail plus where it is and what it offers (HOS-2377), and
+ * the units of a complex or hotel (HOS-4129).
+ */
+export type ListingDetailWithContext = ListingDetail &
+    ListingContext &
+    ListingReadiness &
+    Partial<ListingUnits>;
 
 /**
  * `get_listing`: read-only, available to an unverified email exactly as the
@@ -332,8 +343,7 @@ export type ListingDetailWithContext = ListingDetail & ListingContext & ListingR
 export const getListingTool = defineTool({
     name: 'get_listing',
     title: 'Ver publicación',
-    description:
-        'Reads one listing the connected Hospeda user owns: its name, publication status, public URL (only when published), where it is (address and destination name) and what it offers (amenityNames and featureNames: the características, servicios and comodidades as Spanish names, capped; get_listing_amenities has the full grouped catalog). Use it for «qué características tiene», «qué servicios/comodidades ofrece» and «dónde queda». It also reports how complete the listing is: photos ({ count, hasMain }: approved photos a visitor sees; a photo waiting for review is not counted), calendar (accommodations only: { hasFutureBlockedOrOccupiedDays }, whether the calendar has blocked or occupied days from today on; it does not store availability and is NOT a publish requirement, so never call a listing incomplete because of it) and publishReadiness ({ complete, missing }: the same measure the panel uses, each missing item with the editor section where it is completed). Use them for «¿mi ficha está completa?», and never say a listing is complete when publishReadiness says otherwise. It also returns the fields update_listing_basic can change. Accommodations return summary, description, phone, website, amenities and features (accommodations have no opening hours). Venues and experiences return description, openingHours, contactInfo, amenities and features. Amenities and features come as { id, slug }. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and id from list_my_listings.',
+    description: `Reads one listing the connected Hospeda user owns: its name, publication status, public URL (only when published), where it is (address and destination name) and what it offers (amenityNames and featureNames: the características, servicios and comodidades as Spanish names, capped; get_listing_amenities has the full grouped catalog). Use it for «qué características tiene», «qué servicios/comodidades ofrece» and «dónde queda». It also reports how complete the listing is: photos ({ count, hasMain }: approved photos a visitor sees; a photo waiting for review is not counted), calendar (accommodations only: { hasFutureBlockedOrOccupiedDays }, whether the calendar has blocked or occupied days from today on; it does not store availability and is NOT a publish requirement, so never call a listing incomplete because of it) and publishReadiness ({ complete, missing }: the same measure the panel uses, each missing item with the editor section where it is completed). Use them for «¿mi ficha está completa?», and never say a listing is complete when publishReadiness says otherwise. It also returns the fields update_listing_basic can change. Accommodations return summary, description, phone, website, amenities and features (accommodations have no opening hours). Venues and experiences return description, openingHours, contactInfo, amenities and features. Amenities and features come as { id, slug }. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and id from list_my_listings. An accommodation with "family" COMPLEX or HOTEL has several units under one listing, and adds: unitNoun (what the user calls them), unitTotals (every group and unit, by state; outOfService are in repair), unitGroups (each kind of unit: name, soldBy UNIT or BED, units by state, people per unit, price per night and currency, and "missing", what it lacks to be published: name, price, capacity, bedrooms, bathrooms or photo; its units have no data of their own, so they lack the same), unitUsage (places of the plan used over ALL the listings of that kind: say it as «6 de 8»; max null means there is no limit, told by maxLabel) and publishReadiness.units (how many groups and units are not ready). When unitGroupsOmitted is present some groups were left out to fit the answer: use unitTotals for how many there are, and say that the list is partial. A null block could not be read: never read it as zero. calculatedFromUnits holds the price and capacity of the whole listing: they are calculated from the units, and neither they nor any unit field can be changed with update_listing_basic or any other tool here; units are edited in the panel. In these listings the calendar covers all the units together. ${UNTRUSTED_DATA_NOTICE}`,
     inputSchema: GetListingInputSchema,
     isWrite: false,
     emailUnverifiedOperation: 'READ_OWN',
@@ -341,7 +351,11 @@ export const getListingTool = defineTool({
         const ref = readListingRef({ input });
         return ref === undefined ? undefined : listingRefusalLink({ error, ref });
     },
-    handler: async ({ actor, input }): Promise<ToolHandlerResult<ListingDetailWithContext>> => {
+    handler: async ({
+        actor,
+        input,
+        context: { locale }
+    }): Promise<ToolHandlerResult<ListingDetailWithContext>> => {
         const detail = await readOwnListingDetail({
             actor,
             vertical: input.vertical,
@@ -361,7 +375,23 @@ export const getListingTool = defineTool({
             amenities: detail.data.amenities,
             features: detail.data.features
         });
-        const readiness = await buildListingReadiness({ row: owned.row, vertical: input.vertical });
-        return { data: { ...detail.data, ...context, ...readiness } };
+        const units =
+            input.vertical === VerticalEnum.ACCOMMODATION
+                ? await readListingUnits({
+                      actor,
+                      row: owned.row as Accommodation,
+                      locale: locale ?? 'es'
+                  })
+                : undefined;
+        const readiness = await buildListingReadiness({
+            row: owned.row,
+            vertical: input.vertical,
+            ...(units ? { units: units.readiness } : {})
+        });
+        return {
+            data: fitUnitGroupsToBudget({
+                detail: { ...detail.data, ...context, ...readiness, ...units?.fields }
+            })
+        };
     }
 });

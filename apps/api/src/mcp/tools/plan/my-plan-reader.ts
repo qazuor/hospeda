@@ -13,7 +13,8 @@
  *   `GET /protected/publish/trial-summary/{vertical}`, plus `readOwnTrialPlan`
  *   for the trial plan's catalog row;
  * - includes: the cached effective set (`getListingAccessPorts().effectiveSet`
- *   and `toEffectiveSetView`), so a catalog change shows with no code change;
+ *   and `toEffectiveSetView`), so a catalog change shows with no code change; the
+ *   unit caps of complexes and hotels go apart, with their use (`splitUnitKeys`);
  * - add-ons: `readOwnerAddonHoldings`, the read behind
  *   `GET /billing-addon/instances`;
  * - inherited Tourist VIP (HOS-2398): the cached TOURIST effective set read the
@@ -70,6 +71,7 @@ import {
     type MyPlanResult,
     type MyPlanVertical
 } from './my-plan-types';
+import { splitUnitKeys } from './unit-caps';
 
 const DAY_MS = 86_400_000;
 
@@ -100,7 +102,11 @@ async function readIncludes(input: {
     const { userId, vertical, locale } = input;
     try {
         const effective = await getListingAccessPorts().effectiveSet({ userId, vertical });
-        return labelView(toEffectiveSetView({ effective, userId, vertical }), locale);
+        const { view, unitCaps } = await splitUnitKeys({
+            view: toEffectiveSetView({ effective, userId, vertical }),
+            locale
+        });
+        return { ...labelView(view, locale), ...(unitCaps.length > 0 ? { unitCaps } : {}) };
     } catch (error) {
         apiLogger.warn(
             { userId, vertical, error: error instanceof Error ? error.message : String(error) },
