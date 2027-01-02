@@ -61,7 +61,6 @@ export function ListingModerationActions({
     const mutation = useModerateListingMutation();
     const [action, setAction] = useState<ListingModerationActionKind | null>(null);
     const [open, setOpen] = useState(false);
-    const [saveError, setSaveError] = useState<string | null>(null);
     const [result, setResult] = useState<ListingModerationResponse | null>(null);
     const actions = state.isError
         ? []
@@ -73,36 +72,36 @@ export function ListingModerationActions({
         ? displayCalendarDate(state.data.fixRequest.suggestedDate)
         : null;
     const onConfirm = async (body: ListingModerationAction) => {
-        try {
-            const response = await mutation.mutateAsync({ vertical, id: entityId, body });
-            setResult(response);
-            setOpen(false);
-            addToast({
-                title: t('admin-entities.listingModeration.successTitle'),
-                message: t('admin-entities.listingModeration.successMessage', {
-                    status: statusLabel(response.publicationStatus)
-                }),
-                variant: 'success'
-            });
-        } catch (error) {
-            adminLogger.error('[ListingModerationActions] Failed to moderate', {
-                vertical,
-                entityId,
-                error
-            });
-            const result = describeModerationError({ action: body.action, error });
-            const refusal = readApiRefusal(error);
-            if (refusal?.code !== 'ALREADY_EXISTS' || refusal.status !== 409) {
-                setSaveError(t(result.messageKey));
-                return;
-            }
-            setOpen(false);
-            addToast({
-                title: t('admin-entities.listingModeration.errors.title'),
-                message: t(result.messageKey),
-                variant: result.variant
-            });
+        const response = await mutation.mutateAsync({ vertical, id: entityId, body });
+        setResult(response);
+        setOpen(false);
+        addToast({
+            title: t('admin-entities.listingModeration.successTitle'),
+            message: t('admin-entities.listingModeration.successMessage', {
+                status: statusLabel(response.publicationStatus)
+            }),
+            variant: 'success'
+        });
+    };
+    const onSaveError = ({ error }: { readonly error: unknown }) => {
+        adminLogger.error('[ListingModerationActions] Failed to moderate', {
+            vertical,
+            entityId,
+            error
+        });
+        if (!action) return undefined;
+        const result = describeModerationError({ action, error });
+        const refusal = readApiRefusal(error);
+        if (refusal?.code !== 'ALREADY_EXISTS' || refusal.status !== 409) {
+            return t(result.messageKey);
         }
+        setOpen(false);
+        addToast({
+            title: t('admin-entities.listingModeration.errors.title'),
+            message: t(result.messageKey),
+            variant: result.variant
+        });
+        return undefined;
     };
     return (
         <div className="space-y-3">
@@ -174,7 +173,6 @@ export function ListingModerationActions({
                         onClick={() => {
                             setAction(item);
                             setOpen(true);
-                            setSaveError(null);
                         }}
                         data-testid={`listing-moderation-action-${item}`}
                     >
@@ -190,7 +188,7 @@ export function ListingModerationActions({
                     open={open}
                     onOpenChange={setOpen}
                     isPending={mutation.isPending}
-                    saveError={saveError}
+                    onSaveError={onSaveError}
                     onConfirm={onConfirm}
                 />
             ) : null}

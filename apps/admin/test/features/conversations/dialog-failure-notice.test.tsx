@@ -117,6 +117,10 @@ describe('conversation dialogs when the API fails', () => {
 
         await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        if (entry.name === 'block') {
+            fireEvent.click(screen.getByRole('button', { name: entry.open }));
+            expect(within(screen.getByRole('alertdialog')).getByRole('textbox')).toHaveValue('');
+        }
     });
 
     it.each(CASES)('should not close the $name dialog while the request runs', async (entry) => {
@@ -138,6 +142,11 @@ describe('conversation dialogs when the API fails', () => {
         expect(await screen.findByText(entry.failure)).toBeInTheDocument();
         expect(cancel).toBeEnabled();
         fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+        if (entry.name === 'block') {
+            fireEvent.click(
+                await screen.findByRole('button', { name: 'admin-common.unsavedChanges.leave' })
+            );
+        }
         await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     });
 

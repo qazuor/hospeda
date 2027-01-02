@@ -1,12 +1,11 @@
 import type { TranslationKey } from '@repo/i18n';
 import {
-    AddonVersionContentSchema,
     CreateAddonProductRequestSchema,
     CreateAddonRequestSchema,
     VerticalEnum
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -18,10 +17,45 @@ import {
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { hasFormChanges } from '@/lib/form-changes';
+import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import { AddonVersionFields } from './AddonVersionFields';
 import { useCreateAddon, useCreateAddonProduct } from './hooks/useAddonCatalog';
 import { addonCatalogErrorMessage } from './lib/addon-catalog-error';
-import { toAddonVersionContent, toAddonVersionDraft } from './lib/addon-version-draft';
+import {
+    addonVersionFieldPath,
+    addonVersionFieldsSchema,
+    toAddonVersionContent,
+    toAddonVersionDraft
+} from './lib/addon-version-draft';
+
+const pendingId = '00000000-0000-4000-8000-000000000000';
+const createAddonSchema = z
+    .object({
+        slug: z.string(),
+        name: z.string(),
+        description: z.string(),
+        version: addonVersionFieldsSchema,
+        chargeKind: CreateAddonProductRequestSchema.shape.chargeKind,
+        cycle: CreateAddonProductRequestSchema.shape.cycle.unwrap(),
+        verticals: z.array(z.enum(VerticalEnum))
+    })
+    .transform((value) => ({
+        addon: {
+            slug: value.slug.trim(),
+            name: value.name.trim(),
+            description: value.description.trim() || null,
+            firstVersion: toAddonVersionContent({ draft: value.version })
+        },
+        product: {
+            addonId: pendingId,
+            versionId: pendingId,
+            price: Number(value.version.price),
+            chargeKind: value.chargeKind,
+            cycle: value.chargeKind === 'PERIODICO' ? value.cycle : null,
+            compatibleVerticals: value.verticals
+        }
+    }))
+    .pipe(z.object({ addon: CreateAddonRequestSchema, product: CreateAddonProductRequestSchema }));
 
 type CreateValues = {
     slug: string;
@@ -41,15 +75,16 @@ export function CreateAddonDialog({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onCreated: () => void;
+    onCreated: (name: string) => void;
 }) {
     const { t } = useTranslations();
+    const id = useId();
     const tr = (key: string, values?: Record<string, string | number>) =>
         t(`admin-billing.addonCatalogEditor.${key}` as TranslationKey, values);
     const createAddon = useCreateAddon();
     const createProduct = useCreateAddonProduct();
     const [created, setCreated] = useState<{ addonId: string; versionId: string } | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const productAttempted = useRef(false);
     const defaultValues: CreateValues = {
         slug: '',
         name: '',
@@ -59,79 +94,49 @@ export function CreateAddonDialog({
         cycle: 'monthly',
         verticals: [VerticalEnum.ACCOMMODATION]
     };
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting, clearNotice } = useAppForm({
+        schema: createAddonSchema,
+        fieldPath: (path, values) => {
+            const field = path
+                .replace(/^(?:addon|product)\./, '')
+                .replace(/^firstVersion\./, 'version.')
+                .replace(/^(?:compatibleVerticals|verticals)(?:\[\d+\]|\.\d+)?$/, 'verticals')
+                .replace(/^price$/, 'version.price');
+            return field.startsWith('version.')
+                ? `version.${addonVersionFieldPath({ path: field.slice('version.'.length), draft: values.version })}`
+                : field;
+        },
         defaultValues,
-        onSubmit: async ({ value }) => {
-            setError(null);
-            const version = AddonVersionContentSchema.safeParse(
-                toAddonVersionContent({ draft: value.version })
-            );
-            const price = Number(value.version.price);
-            if (
-                !version.success ||
-                !value.version.price.trim() ||
-                !Number.isInteger(price) ||
-                price <= 0
-            ) {
-                setError(tr('invalid'));
-                return;
+        onSave: async ({ addon, product }) => {
+            productAttempted.current = Boolean(created);
+            let ids = created;
+            if (!ids) {
+                const result = await createAddon.mutateAsync(addon);
+                ids = { addonId: result.addon.id, versionId: result.version.id };
+                setCreated(ids);
             }
-            const addon = CreateAddonRequestSchema.safeParse({
-                slug: value.slug.trim(),
-                name: value.name.trim(),
-                description: value.description.trim() || null,
-                firstVersion: version.data
-            });
-            if (!addon.success) {
-                setError(tr('invalid'));
-                return;
-            }
-            const productDraft = {
-                addonId: created?.addonId ?? '00000000-0000-4000-8000-000000000000',
-                versionId: created?.versionId ?? '00000000-0000-4000-8000-000000000000',
-                price,
-                chargeKind: value.chargeKind,
-                cycle: value.chargeKind === 'PERIODICO' ? value.cycle : null,
-                compatibleVerticals: value.verticals
-            };
-            if (!CreateAddonProductRequestSchema.safeParse(productDraft).success) {
-                setError(tr('invalid'));
-                return;
-            }
-            let productAttempted = false;
-            try {
-                const ids =
-                    created ??
-                    (await createAddon.mutateAsync(addon.data).then((result) => ({
-                        addonId: result.addon.id,
-                        versionId: result.version.id
-                    })));
-                if (!created) setCreated(ids);
-                productAttempted = true;
-                await createProduct.mutateAsync({ ...productDraft, ...ids });
-                setCreated(null);
-                form.reset();
-                onCreated();
-                onOpenChange(false);
-            } catch (reason) {
-                setError(
-                    addonCatalogErrorMessage({
-                        error: reason,
-                        t,
-                        fallback: productAttempted ? tr('productFailed') : tr('genericError')
-                    })
-                );
-            }
-        }
+            productAttempted.current = true;
+            await createProduct.mutateAsync({ ...product, ...ids });
+            setCreated(null);
+            onCreated(addon.name);
+            onOpenChange(false);
+        },
+        onSaveError: ({ error }) =>
+            addonCatalogErrorMessage({
+                error,
+                t,
+                fallback: productAttempted.current ? tr('productFailed') : tr('genericError')
+            })
     });
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open,
         // Once the add-on exists nothing is lost on close: the draft stays for the product retry.
         isDirty: () => !created && hasFormChanges({ form }),
+        isPending: isSubmitting || createAddon.isPending || createProduct.isPending,
         onOpenChange: (next) => {
             if (!next && !created) {
                 form.reset();
-                setError(null);
+                clearNotice();
             }
             onOpenChange(next);
         }
@@ -148,53 +153,93 @@ export function CreateAddonDialog({
                 </DialogHeader>
                 <form
                     className="space-y-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        void form.handleSubmit();
-                    }}
+                    {...formProps}
                 >
                     {created ? (
-                        <p role="status">{tr('productRetry', { versionId: created.versionId })}</p>
+                        <p role="status">
+                            {tr('productRetry', { name: form.state.values.name.trim() })}
+                        </p>
                     ) : null}
                     <div className="grid gap-3 sm:grid-cols-2">
                         <form.Field name="slug">
                             {(field) => (
-                                <label className="space-y-1 text-sm">
+                                <label
+                                    htmlFor={`${id}-slug`}
+                                    className="space-y-1 text-sm"
+                                >
                                     {tr('slug')}
-                                    <input
-                                        className="h-10 w-full rounded-md border bg-background px-3"
-                                        disabled={!!created}
-                                        value={field.state.value}
-                                        onChange={(event) => field.handleChange(event.target.value)}
-                                    />
+                                    <FieldNotice
+                                        name={field.name}
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <input
+                                                {...props}
+                                                id={`${id}-slug`}
+                                                className="h-10 w-full rounded-md border bg-background px-3"
+                                                disabled={!!created}
+                                                value={field.state.value}
+                                                onChange={(event) =>
+                                                    field.handleChange(event.target.value)
+                                                }
+                                            />
+                                        )}
+                                    </FieldNotice>
                                 </label>
                             )}
                         </form.Field>
                         <form.Field name="name">
                             {(field) => (
-                                <label className="space-y-1 text-sm">
+                                <label
+                                    htmlFor={`${id}-name`}
+                                    className="space-y-1 text-sm"
+                                >
                                     {tr('name')}
-                                    <input
-                                        className="h-10 w-full rounded-md border bg-background px-3"
-                                        disabled={!!created}
-                                        value={field.state.value}
-                                        onChange={(event) => field.handleChange(event.target.value)}
-                                    />
+                                    <FieldNotice
+                                        name={field.name}
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <input
+                                                {...props}
+                                                id={`${id}-name`}
+                                                className="h-10 w-full rounded-md border bg-background px-3"
+                                                disabled={!!created}
+                                                value={field.state.value}
+                                                onChange={(event) =>
+                                                    field.handleChange(event.target.value)
+                                                }
+                                            />
+                                        )}
+                                    </FieldNotice>
                                 </label>
                             )}
                         </form.Field>
                     </div>
                     <form.Field name="description">
                         {(field) => (
-                            <label className="block space-y-1 text-sm">
+                            <label
+                                htmlFor={`${id}-description`}
+                                className="block space-y-1 text-sm"
+                            >
                                 {tr('description')}
-                                <textarea
-                                    className="w-full rounded-md border bg-background p-3"
-                                    disabled={!!created}
-                                    value={field.state.value}
-                                    onChange={(event) => field.handleChange(event.target.value)}
-                                />
+                                <FieldNotice
+                                    name={field.name}
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <textarea
+                                            {...props}
+                                            id={`${id}-description`}
+                                            className="w-full rounded-md border bg-background p-3"
+                                            disabled={!!created}
+                                            value={field.state.value}
+                                            onChange={(event) =>
+                                                field.handleChange(event.target.value)
+                                            }
+                                        />
+                                    )}
+                                </FieldNotice>
                             </label>
                         )}
                     </form.Field>
@@ -203,48 +248,72 @@ export function CreateAddonDialog({
                             <div className={created ? 'pointer-events-none opacity-60' : ''}>
                                 <AddonVersionFields
                                     draft={draft}
+                                    errors={errors}
+                                    pathPrefix="version."
                                     onChange={(next) => form.setFieldValue('version', next)}
                                     disabled={!!created}
                                 />
                             </div>
                         )}
                     </form.Subscribe>
-                    <form.Subscribe selector={(state) => state.values.version.price}>
-                        {(price) => (
-                            <label className="block space-y-1 text-sm">
+                    <form.Field name="version.price">
+                        {(field) => (
+                            <label
+                                htmlFor={`${id}-price`}
+                                className="block space-y-1 text-sm"
+                            >
                                 {tr('price')}
-                                <input
-                                    className="h-10 w-full rounded-md border bg-background px-3"
-                                    type="number"
-                                    min="1"
-                                    value={price}
-                                    onChange={(event) =>
-                                        form.setFieldValue('version', {
-                                            ...form.state.values.version,
-                                            price: event.target.value
-                                        })
-                                    }
-                                />
+                                <FieldNotice
+                                    name="version.price"
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <input
+                                            {...props}
+                                            id={`${id}-price`}
+                                            className="h-10 w-full rounded-md border bg-background px-3"
+                                            type="number"
+                                            min="1"
+                                            value={field.state.value}
+                                            onChange={(event) =>
+                                                field.handleChange(event.target.value)
+                                            }
+                                        />
+                                    )}
+                                </FieldNotice>
                             </label>
                         )}
-                    </form.Subscribe>
+                    </form.Field>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <form.Field name="chargeKind">
                             {(field) => (
-                                <label className="space-y-1 text-sm">
+                                <label
+                                    htmlFor={`${id}-kind`}
+                                    className="space-y-1 text-sm"
+                                >
                                     {tr('chargeKind')}
-                                    <select
-                                        className="h-10 w-full rounded-md border bg-background px-3"
-                                        value={field.state.value}
-                                        onChange={(event) =>
-                                            field.handleChange(
-                                                event.target.value as CreateValues['chargeKind']
-                                            )
-                                        }
+                                    <FieldNotice
+                                        name={field.name}
+                                        errors={errors}
                                     >
-                                        <option value="PERIODICO">{tr('recurring')}</option>
-                                        <option value="UNA_VEZ">{tr('oneTime')}</option>
-                                    </select>
+                                        {(props) => (
+                                            <select
+                                                {...props}
+                                                id={`${id}-kind`}
+                                                className="h-10 w-full rounded-md border bg-background px-3"
+                                                value={field.state.value}
+                                                onChange={(event) =>
+                                                    field.handleChange(
+                                                        event.target
+                                                            .value as CreateValues['chargeKind']
+                                                    )
+                                                }
+                                            >
+                                                <option value="PERIODICO">{tr('recurring')}</option>
+                                                <option value="UNA_VEZ">{tr('oneTime')}</option>
+                                            </select>
+                                        )}
+                                    </FieldNotice>
                                 </label>
                             )}
                         </form.Field>
@@ -255,34 +324,46 @@ export function CreateAddonDialog({
                                 ) : (
                                     <form.Field name="cycle">
                                         {(field) => (
-                                            <label className="space-y-1 text-sm">
+                                            <label
+                                                htmlFor={`${id}-cycle`}
+                                                className="space-y-1 text-sm"
+                                            >
                                                 {tr('cycle')}
-                                                <select
-                                                    className="h-10 w-full rounded-md border bg-background px-3"
-                                                    value={field.state.value}
-                                                    onChange={(event) =>
-                                                        field.handleChange(
-                                                            event.target
-                                                                .value as CreateValues['cycle']
-                                                        )
-                                                    }
+                                                <FieldNotice
+                                                    name={field.name}
+                                                    errors={errors}
                                                 >
-                                                    {(
-                                                        [
-                                                            'monthly',
-                                                            'quarterly',
-                                                            'semiannual',
-                                                            'annual'
-                                                        ] as const
-                                                    ).map((cycle) => (
-                                                        <option
-                                                            key={cycle}
-                                                            value={cycle}
+                                                    {(props) => (
+                                                        <select
+                                                            {...props}
+                                                            id={`${id}-cycle`}
+                                                            className="h-10 w-full rounded-md border bg-background px-3"
+                                                            value={field.state.value}
+                                                            onChange={(event) =>
+                                                                field.handleChange(
+                                                                    event.target
+                                                                        .value as CreateValues['cycle']
+                                                                )
+                                                            }
                                                         >
-                                                            {tr(`cycles.${cycle}`)}
-                                                        </option>
-                                                    ))}
-                                                </select>
+                                                            {(
+                                                                [
+                                                                    'monthly',
+                                                                    'quarterly',
+                                                                    'semiannual',
+                                                                    'annual'
+                                                                ] as const
+                                                            ).map((cycle) => (
+                                                                <option
+                                                                    key={cycle}
+                                                                    value={cycle}
+                                                                >
+                                                                    {tr(`cycles.${cycle}`)}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    )}
+                                                </FieldNotice>
                                             </label>
                                         )}
                                     </form.Field>
@@ -298,22 +379,33 @@ export function CreateAddonDialog({
                                     {Object.values(VerticalEnum).map((vertical) => (
                                         <label
                                             key={vertical}
+                                            htmlFor={`${id}-${vertical}`}
                                             className="flex items-center gap-2 text-sm"
                                         >
-                                            <input
-                                                type="checkbox"
-                                                checked={verticals.includes(vertical)}
-                                                onChange={(event) =>
-                                                    form.setFieldValue(
-                                                        'verticals',
-                                                        event.target.checked
-                                                            ? [...verticals, vertical]
-                                                            : verticals.filter(
-                                                                  (value) => value !== vertical
-                                                              )
-                                                    )
-                                                }
-                                            />
+                                            <FieldNotice
+                                                name="verticals"
+                                                errors={errors}
+                                            >
+                                                {(props) => (
+                                                    <input
+                                                        {...props}
+                                                        id={`${id}-${vertical}`}
+                                                        type="checkbox"
+                                                        checked={verticals.includes(vertical)}
+                                                        onChange={(event) =>
+                                                            form.setFieldValue(
+                                                                'verticals',
+                                                                event.target.checked
+                                                                    ? [...verticals, vertical]
+                                                                    : verticals.filter(
+                                                                          (value) =>
+                                                                              value !== vertical
+                                                                      )
+                                                            )
+                                                        }
+                                                    />
+                                                )}
+                                            </FieldNotice>
                                             {tr(`verticalNames.${vertical}`)}
                                         </label>
                                     ))}
@@ -321,11 +413,11 @@ export function CreateAddonDialog({
                             )}
                         </form.Subscribe>
                     </fieldset>
-                    {error ? <p role="alert">{error}</p> : null}
+                    <SubmitNotice {...noticeProps} />
                     <Button
                         data-testid="addon-create-submit"
                         type="submit"
-                        disabled={createAddon.isPending || createProduct.isPending}
+                        disabled={isSubmitting || createAddon.isPending || createProduct.isPending}
                     >
                         {created ? tr('retryProduct') : tr('create')}
                     </Button>

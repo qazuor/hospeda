@@ -38,7 +38,7 @@ describe('TEST:B13b:3 AC:B13b:3 creating an addon keeps its first version when p
                     id: '33333333-3333-4333-8333-333333333333',
                     addonId: '11111111-1111-4111-8111-111111111111',
                     versionId: '22222222-2222-4222-8222-222222222222',
-                    price: 100,
+                    price: 1500049,
                     currency: 'ARS',
                     chargeKind: 'PERIODICO',
                     cycle: 'monthly',
@@ -63,7 +63,7 @@ describe('TEST:B13b:3 AC:B13b:3 creating an addon keeps its first version when p
             target: { value: 'Featured' }
         });
         fireEvent.change(screen.getByLabelText(es.addonCatalogEditor.price), {
-            target: { value: '100' }
+            target: { value: '1500049' }
         });
         fireEvent.click(screen.getByTestId('addon-create-submit'));
         expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -76,16 +76,48 @@ describe('TEST:B13b:3 AC:B13b:3 creating an addon keeps its first version when p
             '/api/v1/admin/billing-addon-products',
             '/api/v1/admin/billing-addon-products'
         ]);
-        expect(fetchApi.mock.calls[2][0].body).toMatchObject({
+        const product = {
             addonId: '11111111-1111-4111-8111-111111111111',
             versionId: '22222222-2222-4222-8222-222222222222',
-            price: 100
-        });
+            price: 1500049,
+            chargeKind: 'PERIODICO',
+            cycle: 'monthly',
+            compatibleVerticals: ['accommodation']
+        };
+        expect(fetchApi.mock.calls[1][0].body).toEqual(product);
+        expect(fetchApi.mock.calls[2][0].body).toEqual(product);
     });
 });
 
 describe('CreateAddonDialog dismissal (HOS-3928)', () => {
     const pressEscape = () => fireEvent.keyDown(document, { key: 'Escape' });
+
+    it('opens with defaults after discarding an add-on that was not created', async () => {
+        const client = new QueryClient();
+        const onOpenChange = vi.fn();
+        const dialog = (open: boolean) => (
+            <QueryClientProvider client={client}>
+                <CreateAddonDialog
+                    open={open}
+                    onOpenChange={onOpenChange}
+                    onCreated={vi.fn()}
+                />
+            </QueryClientProvider>
+        );
+        const { rerender } = render(dialog(true));
+        const slug = es.addonCatalogEditor.slug;
+        fireEvent.change(screen.getByLabelText(slug), { target: { value: 'unfinished' } });
+        pressEscape();
+        fireEvent.click(
+            await screen.findByRole('button', { name: 'admin-common.unsavedChanges.leave' })
+        );
+        expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+        rerender(dialog(false));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        rerender(dialog(true));
+        expect(screen.getByLabelText(slug)).toHaveValue('');
+        expect(screen.getByLabelText(es.addonCatalogEditor.price)).toHaveValue(null);
+    });
 
     it('asks before dropping a draft, but keeps the product retry of a created add-on', async () => {
         fetchApi.mockReset();

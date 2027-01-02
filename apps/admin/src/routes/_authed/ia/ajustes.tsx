@@ -381,7 +381,7 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                 const providersMap = providers ?? {};
                                                 const options = buildProviderOptions({
                                                     knownProviders,
-                                                    currentValue: field.state.value,
+                                                    currentValue: field.state.value ?? '',
                                                     providers: providersMap,
                                                     notListedSuffix: t(
                                                         'admin-pages.ai.settings.notListed'
@@ -389,8 +389,8 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                 });
                                                 const isStub = field.state.value === 'stub';
                                                 const isProviderDisabled =
-                                                    providersMap[field.state.value]?.enabled ===
-                                                    false;
+                                                    providersMap[field.state.value ?? '']
+                                                        ?.enabled === false;
 
                                                 return (
                                                     <div>
@@ -524,7 +524,8 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                             <SelectContent className="z-[1001]">
                                                                 {buildModelOptions({
                                                                     models,
-                                                                    currentValue: field.state.value,
+                                                                    currentValue:
+                                                                        field.state.value ?? '',
                                                                     notListedSuffix: t(
                                                                         'admin-pages.ai.settings.notListed'
                                                                     )

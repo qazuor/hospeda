@@ -27,6 +27,7 @@ const mockSoftDelete = vi.fn();
 const mockHardDelete = vi.fn();
 const mockRestore = vi.fn();
 const mockNavigate = vi.fn();
+vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 
 vi.mock('@/hooks/use-comment-moderation', () => ({
     useModerateComment: () => ({ mutate: mockModerate, isPending: false }),
@@ -77,6 +78,13 @@ const baseComment = {
     id: 'comment-uuid-001',
     entityType: EntityTypeEnum.POST,
     entityId: 'entity-uuid-001',
+    target: {
+        type: 'post' as const,
+        id: 'entity-uuid-001',
+        status: 'ok' as const,
+        name: 'Winter guide',
+        context: []
+    },
     authorId: 'author-uuid-001',
     authorName: 'María López',
     content: 'Este es el contenido completo del comentario sin truncamiento alguno.',
@@ -130,15 +138,19 @@ describe('CommentDetailPanel', () => {
 
         it('renders a link to the post page for POST entityType', () => {
             render(<CommentDetailPanel comment={baseComment} />);
-            const link = screen.getByTestId('entity-link');
+            const link = screen.getByRole('link', { name: 'Winter guide' });
             expect(link).toBeInTheDocument();
             expect(link).toHaveAttribute('href', '/contenido/blog/$id');
         });
 
         it('renders a link to the event page for EVENT entityType', () => {
-            const comment = { ...baseComment, entityType: EntityTypeEnum.EVENT };
+            const comment = {
+                ...baseComment,
+                entityType: EntityTypeEnum.EVENT,
+                target: { ...baseComment.target, type: 'event', name: 'Beach festival' } as const
+            };
             render(<CommentDetailPanel comment={comment} />);
-            const link = screen.getByTestId('entity-link');
+            const link = screen.getByRole('link', { name: 'Beach festival' });
             expect(link).toHaveAttribute('href', '/contenido/eventos/$id');
         });
     });

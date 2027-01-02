@@ -1,7 +1,9 @@
 import type { TranslationKey } from '@repo/i18n';
 import { BILLING_CYCLES, type BillingCycle } from '@repo/schemas';
+import { useId } from 'react';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatMinorUnits } from '@/lib/format-helpers';
+import { FieldNotice } from '@/lib/forms';
 
 type CyclePrices = Partial<Record<BillingCycle, string>>;
 
@@ -12,18 +14,21 @@ type CyclePrices = Partial<Record<BillingCycle, string>>;
 export function PlanVersionCyclePrices({
     cycles,
     prices,
+    errors,
     onCyclesChange,
     onPricesChange,
     priced
 }: {
     readonly cycles: readonly BillingCycle[];
     readonly prices: CyclePrices;
+    readonly errors: Readonly<Record<string, string>>;
     readonly onCyclesChange: (cycles: BillingCycle[]) => void;
     readonly onPricesChange: (prices: CyclePrices) => void;
     /** A plan that is never sold (trial, pre-trial, floor) carries no prices. */
     readonly priced: boolean;
 }) {
     const { t } = useTranslations();
+    const id = useId();
     const root = 'admin-billing.planCatalogEditor.';
     const tr = (key: string, values?: Record<string, string>) =>
         t(`${root}${key}` as TranslationKey, values);
@@ -39,34 +44,57 @@ export function PlanVersionCyclePrices({
                         key={cycle}
                         className="flex flex-wrap items-center gap-3"
                     >
-                        <label className="flex min-w-32 items-center gap-2">
-                            <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={(event) =>
-                                    onCyclesChange(
-                                        event.target.checked
-                                            ? [...cycles, cycle]
-                                            : cycles.filter((item) => item !== cycle)
-                                    )
-                                }
-                            />
+                        <label
+                            htmlFor={`${id}-${cycle}`}
+                            className="flex min-w-32 items-center gap-2"
+                        >
+                            <FieldNotice
+                                name="cycles"
+                                errors={errors}
+                            >
+                                {(props) => (
+                                    <input
+                                        {...props}
+                                        id={`${id}-${cycle}`}
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={(event) =>
+                                            onCyclesChange(
+                                                event.target.checked
+                                                    ? [...cycles, cycle]
+                                                    : cycles.filter((item) => item !== cycle)
+                                            )
+                                        }
+                                    />
+                                )}
+                            </FieldNotice>
                             {name}
                         </label>
                         {checked && priced ? (
                             <>
-                                <input
-                                    aria-label={tr('form.cyclePrice', { cycle: name })}
-                                    className="h-10 rounded-md border bg-background px-3"
-                                    type="number"
-                                    min="1"
-                                    step="1"
-                                    inputMode="numeric"
-                                    value={prices[cycle] ?? ''}
-                                    onChange={(event) =>
-                                        onPricesChange({ ...prices, [cycle]: event.target.value })
-                                    }
-                                />
+                                <FieldNotice
+                                    name={`prices.${cycle}`}
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <input
+                                            {...props}
+                                            aria-label={tr('form.cyclePrice', { cycle: name })}
+                                            className="h-10 rounded-md border bg-background px-3"
+                                            type="number"
+                                            min="1"
+                                            step="1"
+                                            inputMode="numeric"
+                                            value={prices[cycle] ?? ''}
+                                            onChange={(event) =>
+                                                onPricesChange({
+                                                    ...prices,
+                                                    [cycle]: event.target.value
+                                                })
+                                            }
+                                        />
+                                    )}
+                                </FieldNotice>
                                 <span
                                     className="text-muted-foreground text-sm"
                                     data-testid={`cycle-price-hint-${cycle}`}

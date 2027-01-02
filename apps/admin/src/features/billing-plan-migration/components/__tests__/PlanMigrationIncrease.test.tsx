@@ -8,10 +8,11 @@ const fetchApi = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-translations', async () => {
     const es = await import('@repo/i18n/locales/es/admin-pages.json');
+    const entities = await import('@repo/i18n/locales/es/admin-entities.json');
     function translate(key: string, values?: Record<string, string | number>) {
         const parts = key.split('.').slice(1);
-        let node: unknown = es.default;
-        for (const part of parts) node = (node as Record<string, unknown>)[part];
+        let node: unknown = key.startsWith('admin-entities.') ? entities.default : es.default;
+        for (const part of parts) node = (node as Record<string, unknown> | undefined)?.[part];
         return Object.entries(values ?? {}).reduce(
             (copy, [name, value]) =>
                 copy
@@ -253,7 +254,7 @@ describe('AC:B12:9 el aumento se lanza por la acción 17 con el motivo «aumento
             });
         });
         fireEvent.click(screen.getByTestId('plan-migration-preview-button'));
-        expect(await screen.findByTestId('plan-migration-error')).toHaveTextContent(
+        expect(await screen.findByRole('alert')).toHaveTextContent(
             'La versión nueva no ofrece todos los ciclos de los clientes.'
         );
     });

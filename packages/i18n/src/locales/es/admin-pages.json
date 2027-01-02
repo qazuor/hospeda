@@ -771,8 +771,8 @@
             "filter": {
                 "vertical": "Vertical",
                 "allVerticals": "Todas las verticales",
-                "listingId": "Ficha (UUID)",
-                "listingIdPlaceholder": "UUID de la ficha",
+                "listingId": "Ficha",
+                "listingNeedsVertical": "Elegí una vertical para buscar por ficha.",
                 "from": "Desde",
                 "to": "Hasta",
                 "reset": "Restablecer"
@@ -2552,11 +2552,12 @@
             "venues": "Comercios (Comer y salir)"
         },
         "columns": {
-            "address": "Dirección normalizada",
+            "address": "Dirección",
             "listings": "Fichas",
             "owners": "Dueños"
         },
         "sameOwner": "El mismo dueño",
+        "addressUnavailable": "Dirección no disponible",
         "differentOwners": "Dueños distintos",
         "grantException": "Conceder excepción",
         "empty": "No hay direcciones repetidas.",

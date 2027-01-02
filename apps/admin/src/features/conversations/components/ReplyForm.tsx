@@ -9,13 +9,12 @@
  */
 
 import type { TranslationKey } from '@repo/i18n';
-import { useForm } from '@tanstack/react-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
 import { translateRefusalReason } from '@/lib/errors';
-import { fieldErrorText } from '@/lib/forms';
+import { FieldNotice, fieldErrorText, SubmitNotice, useAppForm } from '@/lib/forms';
 import { useReplyMutation } from '../hooks/useReplyMutation';
 import type { ConversationStatus } from '../types';
 
@@ -32,7 +31,8 @@ const MAX_LENGTH = 5000;
 const bodyValidator = z
     .string()
     .min(1, 'conversations.errors.messageRequired')
-    .max(MAX_LENGTH, 'conversations.errors.messageTooLong');
+    .max(MAX_LENGTH, 'conversations.errors.messageTooLong')
+    .refine((body) => body.trim().length > 0, 'conversations.errors.messageRequired');
 
 /**
  * Form for submitting an owner reply. Hidden when status is CLOSED or BLOCKED.
@@ -43,16 +43,18 @@ export function ReplyForm({ conversationId, status }: ReplyFormProps) {
     const { t } = useTranslations();
     const mutation = useReplyMutation();
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z.object({ body: bodyValidator }),
         defaultValues: { body: '' },
-        onSubmit: async ({ value }) => {
-            try {
-                await mutation.mutateAsync({ conversationId, body: value.body });
-            } catch {
-                return; // The form renders the mutation error below.
-            }
-            form.reset();
-        }
+        onSave: async ({ body }) => {
+            await mutation.mutateAsync({ conversationId, body });
+        },
+        onSaveError: ({ error }) =>
+            translateRefusalReason({
+                error,
+                t,
+                fallback: t('conversations.errors.messageSendFailed')
+            })
     });
 
     // Hide form when conversation cannot receive messages
@@ -62,10 +64,7 @@ export function ReplyForm({ conversationId, status }: ReplyFormProps) {
 
     return (
         <form
-            onSubmit={(e) => {
-                e.preventDefault();
-                form.handleSubmit();
-            }}
+            {...formProps}
             className="flex flex-col gap-2"
         >
             <form.Field
@@ -81,19 +80,27 @@ export function ReplyForm({ conversationId, status }: ReplyFormProps) {
                     const errorKey = fieldErrorText({ errors: field.state.meta.errors });
                     return (
                         <div className="flex flex-col gap-1">
-                            <Textarea
-                                id={field.name}
+                            <FieldNotice
                                 name={field.name}
-                                value={field.state.value}
-                                onBlur={field.handleBlur}
-                                onChange={(e) => field.handleChange(e.target.value)}
-                                placeholder={t('conversations.thread.replyPlaceholder')}
-                                rows={3}
-                                maxLength={MAX_LENGTH}
-                                disabled={mutation.isPending}
-                                aria-label={t('conversations.thread.replyPlaceholder')}
-                            />
+                                errors={errors}
+                            >
+                                {(props) => (
+                                    <Textarea
+                                        {...props}
+                                        id={field.name}
+                                        value={field.state.value}
+                                        onBlur={field.handleBlur}
+                                        onChange={(e) => field.handleChange(e.target.value)}
+                                        placeholder={t('conversations.thread.replyPlaceholder')}
+                                        rows={3}
+                                        maxLength={MAX_LENGTH}
+                                        disabled={mutation.isPending}
+                                        aria-label={t('conversations.thread.replyPlaceholder')}
+                                    />
+                                )}
+                            </FieldNotice>
 
+                            <SubmitNotice {...noticeProps} />
                             {/* Character counter */}
                             <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground text-xs">
@@ -106,18 +113,14 @@ export function ReplyForm({ conversationId, status }: ReplyFormProps) {
                                 <Button
                                     type="submit"
                                     size="sm"
-                                    disabled={
-                                        mutation.isPending ||
-                                        field.state.value.length === 0 ||
-                                        Boolean(field.state.meta.errors.length)
-                                    }
+                                    disabled={isSubmitting || mutation.isPending}
                                 >
                                     {t('conversations.thread.send')}
                                 </Button>
                             </div>
 
                             {/* Field validation error */}
-                            {field.state.meta.isTouched && errorKey && (
+                            {!errors.body && field.state.meta.isTouched && errorKey && (
                                 <p className="text-destructive text-xs">
                                     {/* The validator above answers with translation keys. */}
                                     {t(errorKey as TranslationKey)}
@@ -127,17 +130,6 @@ export function ReplyForm({ conversationId, status }: ReplyFormProps) {
                     );
                 }}
             </form.Field>
-
-            {/* Inline mutation error (422 and other API errors) */}
-            {mutation.isError && (
-                <p className="text-destructive text-xs">
-                    {translateRefusalReason({
-                        error: mutation.error,
-                        t,
-                        fallback: t('conversations.errors.messageSendFailed')
-                    })}
-                </p>
-            )}
         </form>
     );
 }

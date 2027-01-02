@@ -52,6 +52,20 @@ it('guards the close paths of dialogs with editable fields', () => {
     expect(violations).toEqual([]);
 });
 
+it('keeps a dialog that saves through useAppForm open while the save is in flight', () => {
+    // A refusal shows inside the dialog and its mutation is silent: closed, it is shown nowhere.
+    const violations = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((path) => {
+        if (!path.endsWith('.tsx') || path.includes('__tests__')) return false;
+        const source = readFileSync(`src/${path}`, 'utf8');
+        return (
+            /\buseAppForm\s*[(<]/.test(source) &&
+            /\buseDirtyDialog\s*\(/.test(source) &&
+            !/\bisPending:/.test(source)
+        );
+    });
+    expect(violations).toEqual([]);
+});
+
 it('keeps no exception for a dialog that no longer needs one', () => {
     const stale = [...EXCEPTIONS.keys()].filter(
         (path) => !writableDialog.test(readFileSync(`src/${path}`, 'utf8'))

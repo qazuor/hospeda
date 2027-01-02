@@ -5,6 +5,7 @@
  * actions gated by `canResolve`, the reason dialogs refusing a short reason, and
  * the 409 handling.
  */
+import { trans } from '@repo/i18n';
 import type { WhatsAppLinkReviewDetail, WhatsAppLinkReviewListItem } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -33,7 +34,11 @@ vi.mock('@/components/layout/SidebarPageLayout', () => ({
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({
         t: (key: string, params?: Record<string, string>) =>
-            params ? `${key}|${JSON.stringify(params)}` : key,
+            key.startsWith('validation.')
+                ? (trans.es[key] ?? key)
+                : params
+                  ? `${key}|${JSON.stringify(params)}`
+                  : key,
         locale: 'es'
     })
 }));
@@ -276,7 +281,7 @@ describe('WhatsAppLinkReviewsPage', () => {
 
             fireEvent.click(screen.getByText(`${KEY}.revokeDialog.confirm`));
             expect(await screen.findByRole('alert')).toHaveTextContent(
-                'whatsappLinkReview.reason.min'
+                'El motivo debe tener al menos 10 caracteres'
             );
             expect(mocks.mutateAsync).not.toHaveBeenCalled();
 
@@ -314,7 +319,7 @@ describe('WhatsAppLinkReviewsPage', () => {
             fireEvent.click(screen.getByText(`${KEY}.revokeDialog.confirm`));
 
             expect(await screen.findByRole('alert')).toHaveTextContent(
-                'whatsappLinkReview.reason.max'
+                'El motivo no puede superar los 500 caracteres'
             );
             expect(mocks.mutateAsync).not.toHaveBeenCalled();
         });
@@ -389,7 +394,7 @@ describe('WhatsAppLinkReviewsPage', () => {
 
             fireEvent.click(screen.getByText(`${KEY}.rejectDialog.confirm`));
 
-            expect(await screen.findByRole('alert')).toHaveTextContent(`${KEY}.genericError`);
+            expect(await screen.findByRole('alert')).toHaveTextContent('error.form.save-failed');
             expect(mocks.addToast).not.toHaveBeenCalled();
         });
     });

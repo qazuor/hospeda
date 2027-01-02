@@ -1,10 +1,11 @@
 import type { TranslationKey } from '@repo/i18n';
 import type { BillingDeadlineValuesSchema, VerticalDeadlineValuesSchema } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
+import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import { DEADLINE_HALVES } from '../config/deadline-halves';
 import {
     type DeadlineHalf,
@@ -41,27 +42,43 @@ export function DeadlineChangeForm({
     } | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
-    const form = useForm({
-        defaultValues: { fields: initialFields },
-        onSubmit: async ({ value }) => {
-            setError(null);
-            const draft = fromFormFields({ fields: value.fields });
-            const parsed = schema.safeParse({ ...current.values, [String(keyNumber)]: draft });
-            if (!parsed.success) {
-                setError(
-                    translate('admin-billing.deadlinesEditor.errors.invalid', {
-                        message: parsed.error.issues[0]?.message ?? ''
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .object({
+                fields: z.array(
+                    z.object({
+                        name: z.string(),
+                        kind: z.enum(['number', 'list']),
+                        text: z.string()
                     })
-                );
-                return;
-            }
-            try {
-                const result = await preview.mutateAsync({ key: keyNumber, value: draft });
-                setReview({ value: draft, preview: result });
-            } catch (reason) {
-                setError(errorMessage(reason));
-            }
-        }
+                )
+            })
+            .transform(({ fields }, ctx) => {
+                const draft = fromFormFields({ fields });
+                const parsed = schema.safeParse({ ...current.values, [String(keyNumber)]: draft });
+                if (parsed.success) return draft;
+                for (const issue of parsed.error.issues) {
+                    const index =
+                        String(issue.path[0]) === String(keyNumber)
+                            ? fields.findIndex((field) => field.name === issue.path[1])
+                            : -1;
+                    ctx.issues.push({
+                        code: 'custom',
+                        input: draft,
+                        path: index < 0 ? issue.path : ['fields', index, 'text'],
+                        message: issue.message
+                    });
+                }
+                return z.NEVER;
+            }),
+        defaultValues: { fields: initialFields },
+        resetOnSuccess: false,
+        onSave: async (draft) => {
+            setError(null);
+            const result = await preview.mutateAsync({ key: keyNumber, value: draft });
+            setReview({ value: draft, preview: result });
+        },
+        onSaveError: ({ error }) => errorMessage(error)
     });
 
     const errorMessage = (reason: unknown) => {
@@ -138,11 +155,7 @@ export function DeadlineChangeForm({
 
     return (
         <form
-            onSubmit={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                void form.handleSubmit();
-            }}
+            {...formProps}
             className="space-y-3"
         >
             <form.Field
@@ -165,13 +178,25 @@ export function DeadlineChangeForm({
                                             `admin-billing.deadlinesEditor.fields.${item.name}`
                                         )}
                                     </span>
-                                    <input
-                                        id={`deadline-${keyNumber}-${item.name}`}
-                                        className="w-full rounded-md border px-3 py-2"
-                                        inputMode={item.kind === 'list' ? 'text' : 'numeric'}
-                                        value={input.state.value}
-                                        onChange={(event) => input.handleChange(event.target.value)}
-                                    />
+                                    <FieldNotice
+                                        name={input.name}
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <input
+                                                {...props}
+                                                id={`deadline-${keyNumber}-${item.name}`}
+                                                className="w-full rounded-md border px-3 py-2"
+                                                inputMode={
+                                                    item.kind === 'list' ? 'text' : 'numeric'
+                                                }
+                                                value={input.state.value}
+                                                onChange={(event) =>
+                                                    input.handleChange(event.target.value)
+                                                }
+                                            />
+                                        )}
+                                    </FieldNotice>
                                     {item.kind === 'list' && (
                                         <span className="text-muted-foreground">
                                             {translate('admin-billing.deadlinesEditor.listHelp')}
@@ -183,11 +208,11 @@ export function DeadlineChangeForm({
                     ))
                 }
             </form.Field>
-            {error && <p role="alert">{error}</p>}
+            <SubmitNotice {...noticeProps} />
             <div className="flex gap-2">
                 <Button
                     type="submit"
-                    disabled={preview.isPending}
+                    disabled={isSubmitting || preview.isPending}
                 >
                     {translate('admin-billing.deadlinesEditor.review')}
                 </Button>

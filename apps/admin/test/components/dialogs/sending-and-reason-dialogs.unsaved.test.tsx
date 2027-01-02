@@ -110,7 +110,7 @@ const CASES: readonly DialogCase[] = [
                 confirmLabel="Confirm"
                 description="Description"
                 initialReason="The owner asked for it"
-                invalidMessage="Invalid"
+                invalidMessageKey="admin-entities.locationException.reasonInvalid"
                 onOpenChange={setOpen}
                 onSubmit={() => setOpen(false)}
                 open={open}

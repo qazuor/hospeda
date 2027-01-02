@@ -17,6 +17,7 @@ import type { TranslationKey } from '@repo/i18n';
 import type { EntityCommentAdminItem } from '@repo/schemas';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -190,27 +191,12 @@ export function CommentDetailPanel({ comment }: CommentDetailPanelProps) {
                         <span className="font-medium">
                             {t('comments.detail.entityId' as TranslationKey)}{' '}
                         </span>
-                        {comment.entityType === 'POST' ? (
-                            <Link
-                                to={ADMIN_ROUTES.posts.detail}
-                                params={{ id: comment.entityId }}
-                                className="font-mono text-primary text-xs hover:underline"
-                                data-testid="entity-link"
-                            >
-                                {comment.entityId}
-                            </Link>
-                        ) : comment.entityType === 'EVENT' ? (
-                            <Link
-                                to={ADMIN_ROUTES.events.detail}
-                                params={{ id: comment.entityId }}
-                                className="font-mono text-primary text-xs hover:underline"
-                                data-testid="entity-link"
-                            >
-                                {comment.entityId}
-                            </Link>
-                        ) : (
-                            <span className="font-mono text-xs">{comment.entityId}</span>
-                        )}
+                        {comment.target ? (
+                            <EntityRef
+                                entity={comment.target}
+                                variant="detail"
+                            />
+                        ) : null}
                     </div>
                 </div>
             </Card>

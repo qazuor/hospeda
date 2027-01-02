@@ -5,6 +5,7 @@
  * The rule applies to accommodation and venue only; experiences are out.
  */
 import { z } from 'zod';
+import { EntityRefSchema } from './entity-ref.schema.js';
 
 /**
  * Machine-readable reason of the 409 `ALREADY_EXISTS` answered when a listing is
@@ -54,7 +55,15 @@ export type LocationDuplicatesQuery = z.infer<typeof LocationDuplicatesQuerySche
 /** One group of published listings that share a place key. */
 export const LocationDuplicateGroupSchema = z.object({
     locationKey: z.string(),
-    listings: z.array(z.object({ id: z.string().uuid(), ownerId: z.string().uuid() })),
+    listings: z.array(
+        z.object({
+            id: z.string().uuid(),
+            ownerId: z.string().uuid(),
+            address: z.string().nullable().optional(),
+            target: EntityRefSchema.optional(),
+            owner: EntityRefSchema.optional()
+        })
+    ),
     ownerCount: z.number().int(),
     sameOwner: z.boolean()
 });

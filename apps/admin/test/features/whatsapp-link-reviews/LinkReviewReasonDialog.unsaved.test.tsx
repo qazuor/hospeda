@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { LinkReviewReasonDialog } from '@/features/whatsapp-link-reviews/components/LinkReviewReasonDialog';
-import { expectDraftIsGuarded, UNSAVED_CHANGES_KEYS } from '../../helpers/expect-draft-is-guarded';
+import { expectDraftIsGuarded } from '../../helpers/expect-draft-is-guarded';
 import { renderWithProviders } from '../../helpers/render-with-providers';
+
+vi.unmock('@/hooks/use-translations');
 
 const onSubmit = vi.fn();
 
@@ -38,6 +40,15 @@ function Harness() {
 const field = () => screen.getByLabelText('Motivo');
 
 describe('LinkReviewReasonDialog with unsaved text', () => {
+    it.each(['', '   '])('focuses the reason when submitting %j', async (value) => {
+        renderWithProviders(<Harness />);
+        fireEvent.change(field(), { target: { value } });
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+        expect(await screen.findByText('Revisá el campo marcado.')).toBeVisible();
+        expect(field()).toHaveAttribute('aria-invalid', 'true');
+        expect(field()).toHaveFocus();
+    });
+
     it('asks before discarding a reason and opens empty afterwards', async () => {
         const user = userEvent.setup({ delay: null });
         renderWithProviders(<Harness />);
@@ -46,8 +57,7 @@ describe('LinkReviewReasonDialog with unsaved text', () => {
             user,
             field,
             value: 'El número es de otra persona',
-            cancelName: 'Cancelar',
-            names: UNSAVED_CHANGES_KEYS
+            cancelName: 'Cancelar'
         });
         expect(onSubmit).not.toHaveBeenCalled();
         await user.click(screen.getByRole('button', { name: 'Abrir' }));
@@ -71,5 +81,7 @@ describe('LinkReviewReasonDialog with unsaved text', () => {
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
         expect(onSubmit).toHaveBeenCalledWith({ reason: 'El número es de otra persona' });
+        await user.click(screen.getByRole('button', { name: 'Abrir' }));
+        expect(field()).toHaveValue('');
     });
 });

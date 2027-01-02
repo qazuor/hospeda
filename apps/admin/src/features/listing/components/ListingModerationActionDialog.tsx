@@ -13,7 +13,7 @@
  * - `LIFT`: `keepFixRequest` (off by default: lifting closes the request).
  *
  * The body is built per action and passed through
- * `ListingModerationActionSchema.safeParse` before `onConfirm` receives it, so
+ * `ListingModerationActionSchema` before `onConfirm` receives it, so
  * the route never gets a body its schema would refuse. TanStack Form, the
  * admin's form standard (molde: `BlockDialog`).
  */
@@ -24,8 +24,8 @@ import {
     ListingModerationActionSchema,
     type ListingModerationState
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
+import { z } from 'zod';
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -40,7 +40,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
+import { FieldNotice, type OnAppFormSaveError, SubmitNotice, useAppForm } from '@/lib/forms';
 import type { ListingModerationActionKind } from '../config/listing-moderation-actions';
 
 /** Max length of the reason, the same the API schema enforces. */
@@ -122,7 +124,7 @@ function buildBody({
 }: {
     readonly action: ListingModerationActionKind;
     readonly values: ModerationFormValues;
-}): Record<string, unknown> {
+}): z.input<typeof ListingModerationActionSchema> {
     const reason = values.reason.trim();
     switch (action) {
         case 'REQUEST_FIX':
@@ -150,7 +152,7 @@ export interface ListingModerationActionDialogProps {
     /** Whether the moderation request is in flight. */
     readonly isPending: boolean;
     /** Translated server refusal, if the dialog is still actionable. */
-    readonly saveError?: string | null;
+    readonly onSaveError?: OnAppFormSaveError;
     /** Receives the validated body of the action. */
     readonly onConfirm: (body: ListingModerationAction) => Promise<void>;
 }
@@ -162,17 +164,28 @@ export interface ListingModerationActionDialogProps {
  * @param props - The action, the listing name, the open state and the confirm handler.
  */
 export function ListingModerationActionDialog({
+    onConfirm,
+    ...props
+}: ListingModerationActionDialogProps) {
+    return props.open ? (
+        <OpenModerationDialog
+            {...props}
+            onConfirm={onConfirm}
+        />
+    ) : null;
+}
+
+function OpenModerationDialog({
     action,
     entityName,
     recurringListingAddons,
     open,
     onOpenChange,
     isPending,
-    saveError,
+    onSaveError,
     onConfirm
 }: ListingModerationActionDialogProps) {
     const { t } = useTranslations();
-    const [invalid, setInvalid] = useState(false);
     const reasonId = useId();
     const reasonHelpId = useId();
     const dateId = useId();
@@ -180,40 +193,38 @@ export function ListingModerationActionDialog({
     const formId = useId();
     const copy = DIALOG_COPY[action];
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .object({
+                reason: z.string().trim().min(1, 'admin-entities.listingModeration.errors.invalid'),
+                suggestedDate: z.string(),
+                keepFixRequest: z.boolean()
+            })
+            .transform(
+                (values): z.input<typeof ListingModerationActionSchema> =>
+                    buildBody({ action, values })
+            )
+            .pipe(ListingModerationActionSchema),
         defaultValues: DEFAULT_VALUES,
-        onSubmit: async ({ value }) => {
-            const parsed = ListingModerationActionSchema.safeParse(
-                buildBody({ action, values: value })
-            );
-            if (!parsed.success) {
-                setInvalid(true);
-                return;
-            }
-            setInvalid(false);
-            await onConfirm(parsed.data);
-        }
+        onSave: onConfirm,
+        onSaveError
     });
-
-    useEffect(() => {
-        if (!open) {
-            form.reset();
-            setInvalid(false);
-        }
-    }, [open, form]);
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => form.state.isDirty,
+        isPending: isPending || isSubmitting,
+        onOpenChange
+    });
 
     return (
         <AlertDialog
             open={open}
-            onOpenChange={onOpenChange}
+            onOpenChange={handleOpenChange}
         >
             <AlertDialogContent data-testid="listing-moderation-dialog">
                 <form
                     id={formId}
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        form.handleSubmit();
-                    }}
+                    {...formProps}
                     className="space-y-4"
                 >
                     <AlertDialogHeader>
@@ -253,17 +264,31 @@ export function ListingModerationActionDialog({
                                 <Label htmlFor={reasonId}>
                                     {t('admin-entities.listingModeration.reasonLabel')}
                                 </Label>
-                                <Textarea
-                                    id={reasonId}
+                                <FieldNotice
                                     name={field.name}
-                                    value={field.state.value}
-                                    onBlur={field.handleBlur}
-                                    onChange={(event) => field.handleChange(event.target.value)}
-                                    aria-describedby={reasonHelpId}
-                                    required
-                                    maxLength={REASON_MAX_LENGTH}
-                                    data-testid="listing-moderation-reason"
-                                />
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <Textarea
+                                            {...props}
+                                            id={reasonId}
+                                            value={field.state.value}
+                                            onBlur={field.handleBlur}
+                                            onChange={(event) =>
+                                                field.handleChange(event.target.value)
+                                            }
+                                            aria-describedby={[
+                                                reasonHelpId,
+                                                props['aria-describedby']
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' ')}
+                                            required
+                                            maxLength={REASON_MAX_LENGTH}
+                                            data-testid="listing-moderation-reason"
+                                        />
+                                    )}
+                                </FieldNotice>
                                 <p
                                     id={reasonHelpId}
                                     className="text-muted-foreground text-xs"
@@ -283,15 +308,24 @@ export function ListingModerationActionDialog({
                                             'admin-entities.listingModeration.dialog.requestFix.suggestedDateLabel'
                                         )}
                                     </Label>
-                                    <Input
-                                        id={dateId}
-                                        type="date"
+                                    <FieldNotice
                                         name={field.name}
-                                        value={field.state.value}
-                                        onBlur={field.handleBlur}
-                                        onChange={(event) => field.handleChange(event.target.value)}
-                                        data-testid="listing-moderation-suggested-date"
-                                    />
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <Input
+                                                {...props}
+                                                id={dateId}
+                                                type="date"
+                                                value={field.state.value}
+                                                onBlur={field.handleBlur}
+                                                onChange={(event) =>
+                                                    field.handleChange(event.target.value)
+                                                }
+                                                data-testid="listing-moderation-suggested-date"
+                                            />
+                                        )}
+                                    </FieldNotice>
                                 </div>
                             )}
                         </form.Field>
@@ -301,12 +335,22 @@ export function ListingModerationActionDialog({
                         <form.Field name="keepFixRequest">
                             {(field) => (
                                 <div className="flex items-start gap-3">
-                                    <Switch
-                                        id={keepId}
-                                        checked={field.state.value}
-                                        onCheckedChange={(checked) => field.handleChange(checked)}
-                                        data-testid="listing-moderation-keep-fix-request"
-                                    />
+                                    <FieldNotice
+                                        name={field.name}
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <Switch
+                                                {...props}
+                                                id={keepId}
+                                                checked={field.state.value}
+                                                onCheckedChange={(checked) =>
+                                                    field.handleChange(checked)
+                                                }
+                                                data-testid="listing-moderation-keep-fix-request"
+                                            />
+                                        )}
+                                    </FieldNotice>
                                     <div className="space-y-1">
                                         <Label htmlFor={keepId}>
                                             {t(
@@ -324,43 +368,23 @@ export function ListingModerationActionDialog({
                         </form.Field>
                     ) : null}
 
-                    {invalid ? (
-                        <p
-                            className="text-destructive text-xs"
-                            role="alert"
-                        >
-                            {t('admin-entities.listingModeration.errors.invalid')}
-                        </p>
-                    ) : null}
-
-                    {saveError && !isPending && (
-                        <p
-                            role="alert"
-                            className="text-destructive text-sm"
-                        >
-                            {saveError}
-                        </p>
-                    )}
+                    <SubmitNotice {...noticeProps} />
                     <AlertDialogFooter>
                         <AlertDialogCancel data-testid="listing-moderation-cancel">
                             {t('admin-entities.listingModeration.cancel')}
                         </AlertDialogCancel>
-                        <form.Subscribe selector={(state) => state.values.reason}>
-                            {(reason) => (
-                                <Button
-                                    type="button"
-                                    onClick={() => form.handleSubmit()}
-                                    variant={copy.confirmVariant}
-                                    disabled={reason.trim().length === 0 || isPending}
-                                    data-testid="listing-moderation-confirm"
-                                >
-                                    {t(copy.confirm)}
-                                </Button>
-                            )}
-                        </form.Subscribe>
+                        <Button
+                            type="submit"
+                            variant={copy.confirmVariant}
+                            disabled={isSubmitting || isPending}
+                            data-testid="listing-moderation-confirm"
+                        >
+                            {t(copy.confirm)}
+                        </Button>
                     </AlertDialogFooter>
                 </form>
             </AlertDialogContent>
+            {confirmDialog}
         </AlertDialog>
     );
 }

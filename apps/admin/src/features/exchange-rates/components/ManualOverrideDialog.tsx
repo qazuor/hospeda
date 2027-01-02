@@ -8,8 +8,9 @@
 import type { ApiErrorShape } from '@repo/i18n';
 import { formatNumber } from '@repo/i18n';
 import { LoaderIcon } from '@repo/icons';
-import { useForm } from '@tanstack/react-form';
+import { ExchangeRateCreateInputSchema } from '@repo/schemas';
 import { useEffect } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -32,7 +33,7 @@ import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { translateAdminApiError } from '@/lib/errors';
-import { fieldErrorText } from '@/lib/forms';
+import { FieldNotice, fieldErrorText, SubmitNotice, useAppForm } from '@/lib/forms';
 import type { ExchangeRateCreateInput } from '../types';
 import { ExchangeRateSourceEnum, ExchangeRateTypeEnum, PriceCurrencyEnum } from '../types';
 
@@ -43,6 +44,28 @@ interface ManualOverrideDialogProps {
     isSubmitting?: boolean;
 }
 
+const manualRateSchema = z
+    .object({
+        fromCurrency: z.enum(PriceCurrencyEnum),
+        toCurrency: z.enum(PriceCurrencyEnum),
+        rate: z
+            .number()
+            .positive('admin-billing.exchangeRates.manualOverrideDialog.validationRatePositive'),
+        rateType: z.enum(ExchangeRateTypeEnum),
+        expiresAt: z.string()
+    })
+    .transform(
+        ({ expiresAt, ...value }): z.input<typeof ExchangeRateCreateInputSchema> => ({
+            ...value,
+            inverseRate: 1 / value.rate,
+            source: ExchangeRateSourceEnum.MANUAL,
+            isManualOverride: true,
+            fetchedAt: new Date(),
+            expiresAt: expiresAt ? new Date(expiresAt) : null
+        })
+    )
+    .pipe(ExchangeRateCreateInputSchema);
+
 export function ManualOverrideDialog({
     open,
     onOpenChange,
@@ -52,7 +75,15 @@ export function ManualOverrideDialog({
     const { addToast } = useToast();
     const { t, locale } = useTranslations();
 
-    const form = useForm({
+    const {
+        form,
+        formProps,
+        noticeProps,
+        errors,
+        isSubmitting: saving,
+        clearNotice
+    } = useAppForm({
+        schema: manualRateSchema,
         defaultValues: {
             fromCurrency: PriceCurrencyEnum.USD,
             toCurrency: PriceCurrencyEnum.ARS,
@@ -60,57 +91,23 @@ export function ManualOverrideDialog({
             rateType: ExchangeRateTypeEnum.OFICIAL,
             expiresAt: '' // ISO datetime-local format
         },
-        onSubmit: async ({ value }) => {
-            try {
-                // Validate rate is positive
-                if (value.rate <= 0) {
-                    addToast({
-                        title: t(
-                            'admin-billing.exchangeRates.manualOverrideDialog.validationError'
-                        ),
-                        message: t(
-                            'admin-billing.exchangeRates.manualOverrideDialog.validationRatePositive'
-                        ),
-                        variant: 'error'
-                    });
-                    return;
-                }
+        onSave: async (payload) => {
+            await onSubmit(payload);
 
-                // Build payload
-                const payload: ExchangeRateCreateInput = {
-                    fromCurrency: value.fromCurrency,
-                    toCurrency: value.toCurrency,
-                    rate: value.rate,
-                    inverseRate: 1 / value.rate,
-                    rateType: value.rateType,
-                    source: ExchangeRateSourceEnum.MANUAL,
-                    isManualOverride: true,
-                    fetchedAt: new Date(),
-                    expiresAt: value.expiresAt ? new Date(value.expiresAt) : null
-                };
+            addToast({
+                title: t('admin-billing.exchangeRates.manualOverrideDialog.successTitle'),
+                message: t('admin-billing.exchangeRates.manualOverrideDialog.successMessage'),
+                variant: 'success'
+            });
 
-                await onSubmit(payload);
-
-                addToast({
-                    title: t('admin-billing.exchangeRates.manualOverrideDialog.successTitle'),
-                    message: t('admin-billing.exchangeRates.manualOverrideDialog.successMessage'),
-                    variant: 'success'
-                });
-
-                onOpenChange(false);
-                form.reset();
-            } catch (error) {
-                addToast({
-                    title: t('admin-billing.exchangeRates.manualOverrideDialog.errorTitle'),
-                    message: translateAdminApiError({
-                        error: error as ApiErrorShape,
-                        t,
-                        fallback: t('admin-billing.exchangeRates.manualOverrideDialog.errorMessage')
-                    }),
-                    variant: 'error'
-                });
-            }
-        }
+            onOpenChange(false);
+        },
+        onSaveError: ({ error }) =>
+            translateAdminApiError({
+                error: error as ApiErrorShape,
+                t,
+                fallback: t('admin-billing.exchangeRates.manualOverrideDialog.errorMessage')
+            })
     });
 
     // Reset form when dialog closes
@@ -137,8 +134,12 @@ export function ManualOverrideDialog({
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
         open,
         isDirty: () => form.state.isDirty,
+        isPending: saving || isSubmitting,
         onOpenChange: (next) => {
-            if (!next) form.reset();
+            if (!next) {
+                form.reset();
+                clearNotice();
+            }
             onOpenChange(next);
         }
     });
@@ -159,11 +160,7 @@ export function ManualOverrideDialog({
                 </DialogHeader>
 
                 <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        form.handleSubmit();
-                    }}
+                    {...formProps}
                     className="space-y-6"
                 >
                     {/* Currency Pair */}
@@ -190,9 +187,19 @@ export function ManualOverrideDialog({
                                                 field.handleChange(value as PriceCurrencyEnum)
                                             }
                                         >
-                                            <SelectTrigger id="fromCurrency">
-                                                <SelectValue />
-                                            </SelectTrigger>
+                                            <FieldNotice
+                                                name={field.name}
+                                                errors={errors}
+                                            >
+                                                {(props) => (
+                                                    <SelectTrigger
+                                                        {...props}
+                                                        id="fromCurrency"
+                                                    >
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                )}
+                                            </FieldNotice>
                                             <SelectContent>
                                                 <SelectItem value="USD">USD</SelectItem>
                                                 <SelectItem value="ARS">ARS</SelectItem>
@@ -218,9 +225,19 @@ export function ManualOverrideDialog({
                                                 field.handleChange(value as PriceCurrencyEnum)
                                             }
                                         >
-                                            <SelectTrigger id="toCurrency">
-                                                <SelectValue />
-                                            </SelectTrigger>
+                                            <FieldNotice
+                                                name={field.name}
+                                                errors={errors}
+                                            >
+                                                {(props) => (
+                                                    <SelectTrigger
+                                                        {...props}
+                                                        id="toCurrency"
+                                                    >
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                )}
+                                            </FieldNotice>
                                             <SelectContent>
                                                 <SelectItem value="ARS">ARS</SelectItem>
                                                 <SelectItem value="USD">USD</SelectItem>
@@ -251,18 +268,26 @@ export function ManualOverrideDialog({
                                             )}{' '}
                                             <span className="text-destructive">*</span>
                                         </Label>
-                                        <Input
-                                            id="rate"
-                                            type="number"
-                                            min={0}
-                                            step={0.0001}
-                                            value={field.state.value}
-                                            onChange={(e) =>
-                                                field.handleChange(Number(e.target.value))
-                                            }
-                                            onBlur={field.handleBlur}
-                                            placeholder="1234.5678"
-                                        />
+                                        <FieldNotice
+                                            name={field.name}
+                                            errors={errors}
+                                        >
+                                            {(props) => (
+                                                <Input
+                                                    {...props}
+                                                    id="rate"
+                                                    type="number"
+                                                    min={0}
+                                                    step={0.0001}
+                                                    value={field.state.value}
+                                                    onChange={(e) =>
+                                                        field.handleChange(Number(e.target.value))
+                                                    }
+                                                    onBlur={field.handleBlur}
+                                                    placeholder="1234.5678"
+                                                />
+                                            )}
+                                        </FieldNotice>
                                         {fieldErrorText({ errors: field.state.meta.errors }) && (
                                             <p className="mt-1 text-destructive text-xs">
                                                 {fieldErrorText({
@@ -295,9 +320,19 @@ export function ManualOverrideDialog({
                                                 field.handleChange(value as ExchangeRateTypeEnum)
                                             }
                                         >
-                                            <SelectTrigger id="rateType">
-                                                <SelectValue />
-                                            </SelectTrigger>
+                                            <FieldNotice
+                                                name={field.name}
+                                                errors={errors}
+                                            >
+                                                {(props) => (
+                                                    <SelectTrigger
+                                                        {...props}
+                                                        id="rateType"
+                                                    >
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                )}
+                                            </FieldNotice>
                                             <SelectContent>
                                                 <SelectItem value="oficial">
                                                     {t(
@@ -340,13 +375,21 @@ export function ManualOverrideDialog({
                                             'admin-billing.exchangeRates.manualOverrideDialog.fields.expiresAt'
                                         )}
                                     </Label>
-                                    <Input
-                                        id="expiresAt"
-                                        type="datetime-local"
-                                        value={field.state.value}
-                                        onChange={(e) => field.handleChange(e.target.value)}
-                                        onBlur={field.handleBlur}
-                                    />
+                                    <FieldNotice
+                                        name={field.name}
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <Input
+                                                {...props}
+                                                id="expiresAt"
+                                                type="datetime-local"
+                                                value={field.state.value}
+                                                onChange={(e) => field.handleChange(e.target.value)}
+                                                onBlur={field.handleBlur}
+                                            />
+                                        )}
+                                    </FieldNotice>
                                     <p className="mt-1 text-muted-foreground text-xs">
                                         {t(
                                             'admin-billing.exchangeRates.manualOverrideDialog.fields.expiresAtHint'
@@ -357,18 +400,19 @@ export function ManualOverrideDialog({
                         </form.Field>
                     </div>
 
+                    <SubmitNotice {...noticeProps} />
                     <DialogFooter>
                         <Button
                             type="button"
                             variant="outline"
                             onClick={() => handleOpenChange(false)}
-                            disabled={isSubmitting}
+                            disabled={saving || isSubmitting}
                         >
                             {t('admin-billing.exchangeRates.manualOverrideDialog.cancelButton')}
                         </Button>
                         <Button
                             type="submit"
-                            disabled={isSubmitting}
+                            disabled={saving || isSubmitting}
                         >
                             {isSubmitting && <LoaderIcon className="mr-2 h-4 w-4 animate-spin" />}
                             {t('admin-billing.exchangeRates.manualOverrideDialog.createButton')}

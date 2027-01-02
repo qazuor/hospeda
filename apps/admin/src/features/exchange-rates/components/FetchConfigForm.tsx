@@ -7,8 +7,9 @@
 
 import type { ApiErrorShape } from '@repo/i18n';
 import { LoaderIcon } from '@repo/icons';
-import { useForm } from '@tanstack/react-form';
+import { ExchangeRateConfigUpdateInputSchema } from '@repo/schemas';
 import { useEffect } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +25,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { translateAdminApiError } from '@/lib/errors';
+import { FieldNotice, SubmitNotice, useAppForm, useFormValues } from '@/lib/forms';
 import type { ExchangeRateConfig, ExchangeRateConfigUpdateInput } from '../types';
 import { ExchangeRateTypeEnum } from '../types';
 
@@ -33,11 +35,42 @@ interface FetchConfigFormProps {
     isSubmitting?: boolean;
 }
 
+const fetchConfigSchema = z
+    .object({
+        defaultRateType: z.enum(ExchangeRateTypeEnum),
+        dolarApiFetchIntervalMinutes: z
+            .number()
+            .min(5, 'admin-billing.exchangeRates.fetchConfig.validationDolarApi')
+            .max(60, 'admin-billing.exchangeRates.fetchConfig.validationDolarApi'),
+        exchangeRateApiFetchIntervalHours: z
+            .number()
+            .min(1, 'admin-billing.exchangeRates.fetchConfig.validationExchangeRateApi')
+            .max(24, 'admin-billing.exchangeRates.fetchConfig.validationExchangeRateApi'),
+        showConversionDisclaimer: z.boolean(),
+        disclaimerText: z.string(),
+        enableAutoFetch: z.boolean()
+    })
+    .transform(
+        (value): z.input<typeof ExchangeRateConfigUpdateInputSchema> => ({
+            ...value,
+            disclaimerText: value.disclaimerText || null
+        })
+    )
+    .pipe(ExchangeRateConfigUpdateInputSchema);
+
 export function FetchConfigForm({ config, onSubmit, isSubmitting = false }: FetchConfigFormProps) {
     const { addToast } = useToast();
     const { t } = useTranslations();
 
-    const form = useForm({
+    const {
+        form,
+        formProps,
+        noticeProps,
+        errors,
+        isSubmitting: saving
+    } = useAppForm({
+        schema: fetchConfigSchema,
+        resetOnSuccess: false,
         defaultValues: {
             defaultRateType:
                 (config?.defaultRateType as ExchangeRateTypeEnum) || ExchangeRateTypeEnum.OFICIAL,
@@ -47,64 +80,23 @@ export function FetchConfigForm({ config, onSubmit, isSubmitting = false }: Fetc
             disclaimerText: config?.disclaimerText || '',
             enableAutoFetch: config?.enableAutoFetch ?? true
         },
-        onSubmit: async ({ value }) => {
-            try {
-                // Validate intervals
-                if (
-                    value.dolarApiFetchIntervalMinutes < 5 ||
-                    value.dolarApiFetchIntervalMinutes > 60
-                ) {
-                    addToast({
-                        title: t('admin-billing.exchangeRates.fetchConfig.validationError'),
-                        message: t('admin-billing.exchangeRates.fetchConfig.validationDolarApi'),
-                        variant: 'error'
-                    });
-                    return;
-                }
+        onSave: async (payload) => {
+            await onSubmit(payload);
 
-                if (
-                    value.exchangeRateApiFetchIntervalHours < 1 ||
-                    value.exchangeRateApiFetchIntervalHours > 24
-                ) {
-                    addToast({
-                        title: t('admin-billing.exchangeRates.fetchConfig.validationError'),
-                        message: t(
-                            'admin-billing.exchangeRates.fetchConfig.validationExchangeRateApi'
-                        ),
-                        variant: 'error'
-                    });
-                    return;
-                }
-
-                const payload: ExchangeRateConfigUpdateInput = {
-                    defaultRateType: value.defaultRateType,
-                    dolarApiFetchIntervalMinutes: value.dolarApiFetchIntervalMinutes,
-                    exchangeRateApiFetchIntervalHours: value.exchangeRateApiFetchIntervalHours,
-                    showConversionDisclaimer: value.showConversionDisclaimer,
-                    disclaimerText: value.disclaimerText || null,
-                    enableAutoFetch: value.enableAutoFetch
-                };
-
-                await onSubmit(payload);
-
-                addToast({
-                    title: t('admin-billing.exchangeRates.fetchConfig.successTitle'),
-                    message: t('admin-billing.exchangeRates.fetchConfig.successMessage'),
-                    variant: 'success'
-                });
-            } catch (error) {
-                addToast({
-                    title: t('admin-billing.exchangeRates.fetchConfig.errorTitle'),
-                    message: translateAdminApiError({
-                        error: error as ApiErrorShape,
-                        t,
-                        fallback: t('admin-billing.exchangeRates.fetchConfig.errorMessage')
-                    }),
-                    variant: 'error'
-                });
-            }
-        }
+            addToast({
+                title: t('admin-billing.exchangeRates.fetchConfig.successTitle'),
+                message: t('admin-billing.exchangeRates.fetchConfig.successMessage'),
+                variant: 'success'
+            });
+        },
+        onSaveError: ({ error }) =>
+            translateAdminApiError({
+                error: error as ApiErrorShape,
+                t,
+                fallback: t('admin-billing.exchangeRates.fetchConfig.errorMessage')
+            })
     });
+    const { showConversionDisclaimer: showDisclaimerValue } = useFormValues({ form });
 
     // Update form when config changes
     useEffect(() => {
@@ -131,15 +123,9 @@ export function FetchConfigForm({ config, onSubmit, isSubmitting = false }: Fetc
         );
     }
 
-    const showDisclaimerValue = form.state.values.showConversionDisclaimer;
-
     return (
         <form
-            onSubmit={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                form.handleSubmit();
-            }}
+            {...formProps}
             className="space-y-8"
         >
             {/* Default Rate Type */}
@@ -161,9 +147,19 @@ export function FetchConfigForm({ config, onSubmit, isSubmitting = false }: Fetc
                                     field.handleChange(value as ExchangeRateTypeEnum)
                                 }
                             >
-                                <SelectTrigger id="defaultRateType">
-                                    <SelectValue />
-                                </SelectTrigger>
+                                <FieldNotice
+                                    name={field.name}
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <SelectTrigger
+                                            {...props}
+                                            id="defaultRateType"
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                    )}
+                                </FieldNotice>
                                 <SelectContent>
                                     <SelectItem value="oficial">
                                         {t('admin-billing.exchangeRates.rateTypes.oficial')}
@@ -209,15 +205,25 @@ export function FetchConfigForm({ config, onSubmit, isSubmitting = false }: Fetc
                                         'admin-billing.exchangeRates.fetchConfig.fields.dolarApiInterval'
                                     )}
                                 </Label>
-                                <Input
-                                    id="dolarApiFetchIntervalMinutes"
-                                    type="number"
-                                    min={5}
-                                    max={60}
-                                    value={field.state.value}
-                                    onChange={(e) => field.handleChange(Number(e.target.value))}
-                                    onBlur={field.handleBlur}
-                                />
+                                <FieldNotice
+                                    name={field.name}
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <Input
+                                            {...props}
+                                            id="dolarApiFetchIntervalMinutes"
+                                            type="number"
+                                            min={5}
+                                            max={60}
+                                            value={field.state.value}
+                                            onChange={(e) =>
+                                                field.handleChange(Number(e.target.value))
+                                            }
+                                            onBlur={field.handleBlur}
+                                        />
+                                    )}
+                                </FieldNotice>
                                 <p className="mt-2 text-muted-foreground text-sm">
                                     {t(
                                         'admin-billing.exchangeRates.fetchConfig.fields.dolarApiIntervalHint'
@@ -235,15 +241,25 @@ export function FetchConfigForm({ config, onSubmit, isSubmitting = false }: Fetc
                                         'admin-billing.exchangeRates.fetchConfig.fields.exchangeRateApiInterval'
                                     )}
                                 </Label>
-                                <Input
-                                    id="exchangeRateApiFetchIntervalHours"
-                                    type="number"
-                                    min={1}
-                                    max={24}
-                                    value={field.state.value}
-                                    onChange={(e) => field.handleChange(Number(e.target.value))}
-                                    onBlur={field.handleBlur}
-                                />
+                                <FieldNotice
+                                    name={field.name}
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <Input
+                                            {...props}
+                                            id="exchangeRateApiFetchIntervalHours"
+                                            type="number"
+                                            min={1}
+                                            max={24}
+                                            value={field.state.value}
+                                            onChange={(e) =>
+                                                field.handleChange(Number(e.target.value))
+                                            }
+                                            onBlur={field.handleBlur}
+                                        />
+                                    )}
+                                </FieldNotice>
                                 <p className="mt-2 text-muted-foreground text-sm">
                                     {t(
                                         'admin-billing.exchangeRates.fetchConfig.fields.exchangeRateApiIntervalHint'
@@ -276,16 +292,24 @@ export function FetchConfigForm({ config, onSubmit, isSubmitting = false }: Fetc
                                         )}
                                     </p>
                                 </div>
-                                <Switch
-                                    id="showConversionDisclaimer"
-                                    checked={field.state.value}
-                                    onCheckedChange={field.handleChange}
-                                />
+                                <FieldNotice
+                                    name={field.name}
+                                    errors={errors}
+                                >
+                                    {(props) => (
+                                        <Switch
+                                            {...props}
+                                            id="showConversionDisclaimer"
+                                            checked={field.state.value}
+                                            onCheckedChange={field.handleChange}
+                                        />
+                                    )}
+                                </FieldNotice>
                             </div>
                         )}
                     </form.Field>
 
-                    {showDisclaimerValue && (
+                    {showDisclaimerValue === true && (
                         <form.Field name="disclaimerText">
                             {(field) => (
                                 <div>
@@ -294,16 +318,24 @@ export function FetchConfigForm({ config, onSubmit, isSubmitting = false }: Fetc
                                             'admin-billing.exchangeRates.fetchConfig.fields.disclaimerText'
                                         )}
                                     </Label>
-                                    <Textarea
-                                        id="disclaimerText"
-                                        value={field.state.value}
-                                        onChange={(e) => field.handleChange(e.target.value)}
-                                        onBlur={field.handleBlur}
-                                        placeholder={t(
-                                            'admin-common.placeholders.billing.exchangeRateDisclaimer'
+                                    <FieldNotice
+                                        name={field.name}
+                                        errors={errors}
+                                    >
+                                        {(props) => (
+                                            <Textarea
+                                                {...props}
+                                                id="disclaimerText"
+                                                value={field.state.value}
+                                                onChange={(e) => field.handleChange(e.target.value)}
+                                                onBlur={field.handleBlur}
+                                                placeholder={t(
+                                                    'admin-common.placeholders.billing.exchangeRateDisclaimer'
+                                                )}
+                                                rows={4}
+                                            />
                                         )}
-                                        rows={4}
-                                    />
+                                    </FieldNotice>
                                     <p className="mt-2 text-muted-foreground text-sm">
                                         {t(
                                             'admin-billing.exchangeRates.fetchConfig.fields.disclaimerTextHint'
@@ -336,11 +368,19 @@ export function FetchConfigForm({ config, onSubmit, isSubmitting = false }: Fetc
                                     )}
                                 </p>
                             </div>
-                            <Switch
-                                id="enableAutoFetch"
-                                checked={field.state.value}
-                                onCheckedChange={field.handleChange}
-                            />
+                            <FieldNotice
+                                name={field.name}
+                                errors={errors}
+                            >
+                                {(props) => (
+                                    <Switch
+                                        {...props}
+                                        id="enableAutoFetch"
+                                        checked={field.state.value}
+                                        onCheckedChange={field.handleChange}
+                                    />
+                                )}
+                            </FieldNotice>
                         </div>
                     )}
                 </form.Field>
@@ -350,12 +390,13 @@ export function FetchConfigForm({ config, onSubmit, isSubmitting = false }: Fetc
             <div className="flex justify-end">
                 <Button
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={saving || isSubmitting}
                 >
                     {isSubmitting && <LoaderIcon className="mr-2 h-4 w-4 animate-spin" />}
                     {t('admin-billing.exchangeRates.fetchConfig.saveButton')}
                 </Button>
             </div>
+            <SubmitNotice {...noticeProps} />
         </form>
     );
 }

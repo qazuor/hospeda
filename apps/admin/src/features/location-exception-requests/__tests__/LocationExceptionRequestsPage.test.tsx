@@ -26,8 +26,11 @@ vi.mock('@/components/layout/SidebarPageLayout', () => ({
 }));
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({
-        t: (key: string, params?: Record<string, string>) =>
-            params ? `${key}|${JSON.stringify(params)}` : key,
+        t: (key: string, params?: Record<string, string>) => {
+            // A key echoed back reads as untranslated: give the field's message a text.
+            if (key.endsWith('.reasonInvalid')) return `es:${key}`;
+            return params ? `${key}|${JSON.stringify(params)}` : key;
+        },
         locale: 'es'
     })
 }));
@@ -106,6 +109,14 @@ beforeEach(() => {
     mocks.mutateAsync.mockResolvedValue({});
 });
 
+/** The refusal is on the field and in the summary of the dialog. */
+async function expectReasonRefused(field: HTMLElement) {
+    const message = `es:${KEY}.reasonInvalid`;
+    expect(await screen.findByTestId('form-error-summary')).toHaveTextContent(message);
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription(message);
+}
+
 describe('LocationExceptionRequestsPage', () => {
     it('lists the row with listing link, owner, address and colliding listing, PENDING by default', () => {
         render(<PageWithVertical />);
@@ -175,11 +186,10 @@ describe('LocationExceptionRequestsPage', () => {
     it('refuses an edited approve reason shorter than 10 characters', async () => {
         render(<PageWithVertical />);
         fireEvent.click(screen.getByText(`${KEY}.approve`));
-        fireEvent.change(screen.getByLabelText(`${KEY}.approveDialog.reasonLabel`), {
-            target: { value: 'corto' }
-        });
+        const field = screen.getByLabelText(`${KEY}.approveDialog.reasonLabel`);
+        fireEvent.change(field, { target: { value: 'corto' } });
         fireEvent.click(screen.getByText(`${KEY}.approveDialog.confirm`));
-        expect(await screen.findByText(`${KEY}.reasonInvalid`)).toBeInTheDocument();
+        await expectReasonRefused(field);
         expect(mocks.mutateAsync).not.toHaveBeenCalled();
     });
 
@@ -190,12 +200,12 @@ describe('LocationExceptionRequestsPage', () => {
         expect(field).toHaveValue('');
 
         fireEvent.click(screen.getByText(`${KEY}.rejectDialog.confirm`));
-        expect(await screen.findByText(`${KEY}.reasonInvalid`)).toBeInTheDocument();
+        await expectReasonRefused(field);
         expect(mocks.mutateAsync).not.toHaveBeenCalled();
 
         fireEvent.change(field, { target: { value: 'short' } });
         fireEvent.click(screen.getByText(`${KEY}.rejectDialog.confirm`));
-        await screen.findByText(`${KEY}.reasonInvalid`);
+        await expectReasonRefused(field);
         expect(mocks.mutateAsync).not.toHaveBeenCalled();
 
         fireEvent.change(field, { target: { value: 'No corresponde la excepcion' } });

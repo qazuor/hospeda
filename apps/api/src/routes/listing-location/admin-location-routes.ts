@@ -42,6 +42,7 @@ import {
     getLocationExceptionState,
     grantLocationException,
     rejectLocationExceptionRequest,
+    resolveEntityRefs,
     revokeLocationException
 } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
@@ -280,7 +281,28 @@ export function createAdminLocationRoutes(args: {
                 page,
                 pageSize
             });
-            return { ...result, page, pageSize };
+            const type = vertical === 'accommodation' ? 'accommodation' : 'venue';
+            const { refFor } = await resolveEntityRefs({
+                refs: result.items.flatMap((group) =>
+                    group.listings.flatMap(({ id, ownerId }) => [
+                        { type, id },
+                        { type: 'user' as const, id: ownerId }
+                    ])
+                )
+            });
+            return {
+                ...result,
+                page,
+                pageSize,
+                items: result.items.map((group) => ({
+                    ...group,
+                    listings: group.listings.map((listing) => ({
+                        ...listing,
+                        target: refFor({ type, id: listing.id }),
+                        owner: refFor({ type: 'user', id: listing.ownerId })
+                    }))
+                }))
+            };
         }
     });
 

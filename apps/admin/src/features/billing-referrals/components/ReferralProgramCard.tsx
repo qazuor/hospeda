@@ -2,10 +2,11 @@ import type { TranslationKey } from '@repo/i18n';
 import {
     type AdminReferralProgram,
     type AdminReferralProgramUpdate,
+    AdminReferralProgramUpdateSchema,
     ReferralProgramValuesSchema
 } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { useEffect, useState } from 'react';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -13,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
+import { FieldNotice, SubmitNotice, useAppForm } from '@/lib/forms';
 import { adminLogger } from '@/utils/logger';
 import { useRefereePromoCodes } from '../../billing-promo-codes/hooks/usePromoCodes';
 import {
@@ -61,17 +63,6 @@ export function ReferralProgramCard() {
     );
 }
 
-function valuesToNumbers(program: AdminReferralProgram) {
-    return {
-        rewardMonths: program.rewardMonths,
-        holdDays: program.holdDays,
-        annualCapMonths: program.annualCapMonths,
-        cookieDays: program.cookieDays,
-        enabled: program.enabled,
-        refereePromoCodeId: program.refereePromoCodeId
-    };
-}
-
 type ProgramFormValues = {
     rewardMonths: string;
     holdDays: string;
@@ -93,6 +84,54 @@ function valuesOf(program: AdminReferralProgram): ProgramFormValues {
     };
 }
 
+function createProgramFormSchema({ baseline }: { readonly baseline: AdminReferralProgram }) {
+    const number = z
+        .string()
+        .trim()
+        .min(1, 'admin-billing.referrals.program.invalid')
+        .transform(Number);
+    return z
+        .object({
+            rewardMonths: number,
+            holdDays: number,
+            annualCapMonths: number,
+            cookieDays: number,
+            enabled: z.boolean(),
+            refereePromoCodeId: z.string().transform((value) => value || null)
+        })
+        .transform((draft, ctx) => {
+            const parsed = ReferralProgramValuesSchema.safeParse(draft);
+            if (parsed.success) return parsed.data;
+            // The shared rules answer in English; the field keeps the screen's own sentence.
+            for (const { path } of parsed.error.issues) {
+                ctx.issues.push({
+                    code: 'custom',
+                    path: [...path],
+                    message: 'admin-billing.referrals.program.invalid',
+                    input: draft
+                });
+            }
+            return z.NEVER;
+        })
+        .transform((current, ctx): AdminReferralProgramUpdate => {
+            const changed = Object.fromEntries(
+                Object.entries(current).filter(
+                    ([name, value]) => baseline[name as keyof typeof current] !== value
+                )
+            );
+            if (Object.keys(changed).length === 0) {
+                ctx.issues.push({
+                    code: 'custom',
+                    message: 'admin-billing.referrals.program.noChanges',
+                    input: current
+                });
+                return z.NEVER;
+            }
+            return { ...changed, expectedUpdatedAt: baseline.updatedAt };
+        })
+        .pipe(AdminReferralProgramUpdateSchema);
+}
+
 /**
  * The editable form. `baseline` is the program the editor started from, and its
  * `updatedAt` is what a save sends as `expectedUpdatedAt`. A background refetch
@@ -110,71 +149,41 @@ function ReferralProgramForm({
     const { addToast } = useToast();
     const mutation = useUpdateReferralProgramMutation();
     const refereeCodes = useRefereePromoCodes();
-    const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [baseline, setBaseline] = useState(program);
     const key = (value: string) => t(value as TranslationKey);
 
-    const form = useForm({
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: createProgramFormSchema({ baseline }),
+        resetOnSuccess: false,
         defaultValues: valuesOf(program),
-        onSubmit: async ({ value }) => {
-            setErrorMessage(null);
-            if (NUMBER_FIELDS.some((name) => value[name].trim() === '')) {
-                setErrorMessage(key('admin-billing.referrals.program.invalid'));
-                return;
-            }
-            const current = {
-                rewardMonths: Number(value.rewardMonths),
-                holdDays: Number(value.holdDays),
-                annualCapMonths: Number(value.annualCapMonths),
-                cookieDays: Number(value.cookieDays),
-                enabled: value.enabled,
-                refereePromoCodeId:
-                    value.refereePromoCodeId === '' ? null : value.refereePromoCodeId
-            };
-            const changed = Object.fromEntries(
-                Object.entries(current).filter(
-                    ([name, next]) => baseline[name as keyof typeof current] !== next
-                )
-            );
-            if (Object.keys(changed).length === 0) {
-                setErrorMessage(key('admin-billing.referrals.program.noChanges'));
-                return;
-            }
-            const merged = ReferralProgramValuesSchema.safeParse({
-                ...valuesToNumbers(baseline),
-                ...changed
+        onSave: async (body) => {
+            const saved = await mutation.mutateAsync(body);
+            setBaseline(saved);
+            form.reset(valuesOf(saved));
+            addToast({
+                title: key('admin-billing.referrals.toasts.programSavedTitle'),
+                message: key('admin-billing.referrals.toasts.programSavedMessage'),
+                variant: 'success'
             });
-            if (!merged.success) {
-                setErrorMessage(key('admin-billing.referrals.program.invalid'));
-                return;
+        },
+        onSaveError: ({ error }) => {
+            adminLogger.error('[ReferralProgramForm] Failed to save the program', { error });
+            const reason = isApiError(error)
+                ? (error.body as { error?: { reason?: unknown } } | undefined)?.error?.reason
+                : undefined;
+            if (reason === 'REFERRAL_PROGRAM_STALE') {
+                void reload()
+                    .then((fresh) => {
+                        if (fresh) {
+                            setBaseline(fresh);
+                            form.reset(valuesOf(fresh));
+                        }
+                    })
+                    .catch((reloadError: unknown) =>
+                        adminLogger.error('[ReferralProgramForm] Failed to reload', { reloadError })
+                    );
             }
-            const body: AdminReferralProgramUpdate = {
-                ...changed,
-                expectedUpdatedAt: baseline.updatedAt
-            };
-            try {
-                const saved = await mutation.mutateAsync(body);
-                setBaseline(saved);
-                form.reset(valuesOf(saved));
-                addToast({
-                    title: key('admin-billing.referrals.toasts.programSavedTitle'),
-                    message: key('admin-billing.referrals.toasts.programSavedMessage'),
-                    variant: 'success'
-                });
-            } catch (error) {
-                adminLogger.error('[ReferralProgramForm] Failed to save the program', { error });
-                const reason = isApiError(error)
-                    ? (error.body as { error?: { reason?: unknown } } | undefined)?.error?.reason
-                    : undefined;
-                setErrorMessage(referralRejectionLabel({ reason, t: key }));
-                if (reason === 'REFERRAL_PROGRAM_STALE') {
-                    const fresh = await reload();
-                    if (fresh) {
-                        setBaseline(fresh);
-                        form.reset(valuesOf(fresh));
-                    }
-                }
-            }
+            return referralRejectionLabel({ reason, t: key });
         }
     });
 
@@ -189,11 +198,7 @@ function ReferralProgramForm({
         <form
             className="space-y-4"
             data-testid="referral-program-form"
-            noValidate
-            onSubmit={(event) => {
-                event.preventDefault();
-                void form.handleSubmit();
-            }}
+            {...formProps}
         >
             {NUMBER_FIELDS.map((name) => (
                 <form.Field
@@ -205,15 +210,23 @@ function ReferralProgramForm({
                             <Label htmlFor={`referral-program-${name}`}>
                                 {key(`admin-billing.referrals.program.${name}`)}
                             </Label>
-                            <Input
-                                id={`referral-program-${name}`}
-                                data-testid={`referral-program-${name}`}
-                                type="number"
-                                min={name === 'holdDays' ? 0 : 1}
-                                step={1}
-                                value={field.state.value}
-                                onChange={(event) => field.handleChange(event.target.value)}
-                            />
+                            <FieldNotice
+                                name={field.name}
+                                errors={errors}
+                            >
+                                {(props) => (
+                                    <Input
+                                        {...props}
+                                        id={`referral-program-${name}`}
+                                        data-testid={`referral-program-${name}`}
+                                        type="number"
+                                        min={name === 'holdDays' ? 0 : 1}
+                                        step={1}
+                                        value={field.state.value}
+                                        onChange={(event) => field.handleChange(event.target.value)}
+                                    />
+                                )}
+                            </FieldNotice>
                         </div>
                     )}
                 </form.Field>
@@ -243,34 +256,44 @@ function ReferralProgramForm({
                             <Label htmlFor="referral-program-refereePromoCodeId">
                                 {key('admin-billing.referrals.program.refereePromoCodeId')}
                             </Label>
-                            <select
-                                id="referral-program-refereePromoCodeId"
-                                data-testid="referral-program-refereePromoCodeId"
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                                disabled={refereeCodes.isLoading}
-                                value={field.state.value}
-                                onChange={(event) => field.handleChange(event.target.value)}
+                            <FieldNotice
+                                name={field.name}
+                                errors={errors}
                             >
-                                <option value="">
-                                    {key('admin-billing.referrals.program.refereePromoCodeNone')}
-                                </option>
-                                {field.state.value !== '' && !selectedIsOpen ? (
-                                    <option value={field.state.value}>
-                                        {t(
-                                            'admin-billing.referrals.program.refereePromoCodeClosed' as TranslationKey,
-                                            { code: selected?.code ?? field.state.value }
-                                        )}
-                                    </option>
-                                ) : null}
-                                {open.map((code) => (
-                                    <option
-                                        key={code.id}
-                                        value={code.id}
+                                {(props) => (
+                                    <select
+                                        {...props}
+                                        id="referral-program-refereePromoCodeId"
+                                        data-testid="referral-program-refereePromoCodeId"
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        disabled={refereeCodes.isLoading}
+                                        value={field.state.value}
+                                        onChange={(event) => field.handleChange(event.target.value)}
                                     >
-                                        {code.code}
-                                    </option>
-                                ))}
-                            </select>
+                                        <option value="">
+                                            {key(
+                                                'admin-billing.referrals.program.refereePromoCodeNone'
+                                            )}
+                                        </option>
+                                        {field.state.value !== '' && !selectedIsOpen ? (
+                                            <option value={field.state.value}>
+                                                {t(
+                                                    'admin-billing.referrals.program.refereePromoCodeClosed' as TranslationKey,
+                                                    { code: selected?.code ?? field.state.value }
+                                                )}
+                                            </option>
+                                        ) : null}
+                                        {open.map((code) => (
+                                            <option
+                                                key={code.id}
+                                                value={code.id}
+                                            >
+                                                {code.code}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
+                            </FieldNotice>
                             {selected ? (
                                 <p
                                     data-testid="referral-program-refereePromoCodeEffect"
@@ -298,7 +321,7 @@ function ReferralProgramForm({
                     );
                 }}
             </form.Field>
-            {errorMessage ? <p role="alert">{errorMessage}</p> : null}
+            <SubmitNotice {...noticeProps} />
             <p className="text-muted-foreground text-xs">
                 {t('admin-billing.referrals.program.updatedAt' as TranslationKey, {
                     date: new Intl.DateTimeFormat(locale, {
@@ -310,7 +333,7 @@ function ReferralProgramForm({
             <Button
                 type="submit"
                 data-testid="referral-program-save"
-                disabled={mutation.isPending}
+                disabled={isSubmitting || mutation.isPending}
             >
                 {key('admin-billing.referrals.program.save')}
             </Button>

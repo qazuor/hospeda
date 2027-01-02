@@ -1,10 +1,9 @@
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import { PermissionEnum, ProviderWatchAuthorizeInputSchema } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
+import { z } from 'zod';
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -21,6 +20,7 @@ import { usePlatformSetting } from '@/hooks/use-platform-setting';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { formatMinorUnits } from '@/lib/format-helpers';
+import { FieldNotice, SubmitNotice, useAppForm, useFormValues } from '@/lib/forms';
 import {
     useAuthorizeProviderWatch,
     useProviderWatchAccount,
@@ -63,77 +63,80 @@ function AuthorizationForm(props: {
     readonly translate: Translate;
     readonly confirmedAccountId: string;
     readonly onValid: (value: Pending) => void;
-    readonly onInvalid: () => void;
 }) {
-    const { stored, expectedMinor, disabled, translate, confirmedAccountId, onValid, onInvalid } =
-        props;
+    const { stored, expectedMinor, disabled, translate, confirmedAccountId, onValid } = props;
     const defaultValues: FormValues = {
         month: stored?.month ?? currentMarketMonth(),
         maxChargeMinor: String(expectedMinor)
     };
-    const form = useForm({
-        defaultValues,
-        onSubmit: ({ value }) => {
-            const parsed = ProviderWatchAuthorizeInputSchema.safeParse({
-                month: value.month.trim(),
-                // Never typed: the exact amount the API computed.
+    const { form, formProps, noticeProps, errors, isSubmitting } = useAppForm({
+        schema: z
+            .object({ month: z.string().trim(), maxChargeMinor: z.string() })
+            .transform(({ month }) => ({
+                month,
                 maxChargeMinor: expectedMinor,
                 confirmedAccountId
-            });
-            if (parsed.success) {
-                onValid({ month: parsed.data.month, maxChargeMinor: parsed.data.maxChargeMinor });
-            } else onInvalid();
-        }
+            }))
+            .pipe(ProviderWatchAuthorizeInputSchema),
+        defaultValues,
+        resetOnSuccess: false,
+        onSave: ({ month, maxChargeMinor }) => onValid({ month, maxChargeMinor })
     });
+    const values = useFormValues({ form });
     return (
         <form
             className="space-y-3"
-            noValidate
-            onSubmit={(event) => {
-                event.preventDefault();
-                form.handleSubmit();
-            }}
+            {...formProps}
         >
             <form.Field name="month">
                 {(field) => (
                     <div className="space-y-1.5">
                         <Label htmlFor="provider-watch-month">{translate('monthLabel')}</Label>
-                        <Input
-                            id="provider-watch-month"
-                            data-testid="provider-watch-month"
-                            value={field.state.value}
-                            disabled={disabled}
-                            onChange={(event) => field.handleChange(event.target.value)}
-                            onBlur={field.handleBlur}
-                        />
+                        <FieldNotice
+                            name={field.name}
+                            errors={errors}
+                        >
+                            {(props) => (
+                                <Input
+                                    {...props}
+                                    id="provider-watch-month"
+                                    data-testid="provider-watch-month"
+                                    value={field.state.value}
+                                    disabled={disabled}
+                                    onChange={(event) => field.handleChange(event.target.value)}
+                                    onBlur={field.handleBlur}
+                                />
+                            )}
+                        </FieldNotice>
                     </div>
                 )}
             </form.Field>
-            <form.Field name="maxChargeMinor">
-                {(field) => (
-                    <div className="space-y-1.5">
-                        <Label htmlFor="provider-watch-max-charge">
-                            {translate('maxChargeLabel')}
-                        </Label>
+            <div className="space-y-1.5">
+                <Label htmlFor="provider-watch-max-charge">{translate('maxChargeLabel')}</Label>
+                <FieldNotice
+                    name="maxChargeMinor"
+                    errors={errors}
+                >
+                    {(props) => (
                         <Input
+                            {...props}
                             id="provider-watch-max-charge"
                             data-testid="provider-watch-max-charge"
                             inputMode="numeric"
-                            value={field.state.value}
+                            value={String(values.maxChargeMinor ?? '')}
                             readOnly
                             disabled={disabled}
                         />
-                        <p className="text-muted-foreground text-xs">
-                            {translate('maxChargeHint')}
-                        </p>
-                    </div>
-                )}
-            </form.Field>
+                    )}
+                </FieldNotice>
+                <p className="text-muted-foreground text-xs">{translate('maxChargeHint')}</p>
+            </div>
+            <SubmitNotice {...noticeProps} />
             <Button
                 type="submit"
                 variant="outline"
                 data-testid="provider-watch-save"
-                disabled={disabled}
+                disabled={disabled || isSubmitting}
             >
                 {translate('save')}
             </Button>
@@ -157,13 +160,35 @@ export function ProviderWatchAuthorizationCard() {
     const preview = useProviderWatchAuthorizationPreview({ enabled: canWrite });
     const mutation = useAuthorizeProviderWatch();
     const [pending, setPending] = useState<Pending | null>(null);
-    const [invalid, setInvalid] = useState(false);
     const copy = es.settings.providerWatchAuthorization;
     const translate: Translate = (key, values = {}) =>
         Object.entries(values).reduce(
             (text, [name, value]) => text.replaceAll(`{${name}}`, value),
             copy[key]
         );
+    const {
+        formProps: confirmationProps,
+        noticeProps: confirmationNotice,
+        isSubmitting: confirming,
+        clearNotice: clearConfirmationNotice
+    } = useAppForm({
+        schema: z
+            .object({})
+            .transform(
+                (): z.input<typeof ProviderWatchAuthorizeInputSchema> => ({
+                    month: pending?.month ?? '',
+                    maxChargeMinor: pending?.maxChargeMinor ?? 0,
+                    confirmedAccountId: account.data?.id ?? ''
+                })
+            )
+            .pipe(ProviderWatchAuthorizeInputSchema),
+        defaultValues: {},
+        onSave: async (body) => {
+            setPending(null);
+            await mutation.mutateAsync(body);
+        },
+        onSaveError: () => translate('saveError')
+    });
 
     const stored = query.data?.row?.value ?? null;
     const month = currentMarketMonth();
@@ -290,35 +315,25 @@ export function ProviderWatchAuthorizationCard() {
                         )}
                     </div>
                 )}
-                {invalid && (
-                    <p
-                        className="text-destructive text-sm"
-                        role="alert"
-                    >
-                        {translate('invalidValue')}
-                    </p>
-                )}
-                {mutation.isError && (
-                    <p
-                        className="text-destructive text-sm"
-                        role="alert"
-                    >
-                        {translate('saveError')}
-                    </p>
-                )}
+                <SubmitNotice {...confirmationNotice} />
                 {!query.isLoading && (
                     <AuthorizationForm
                         key={preview.data?.expectedMaxChargeMinor ?? 'pending'}
                         stored={stored}
                         expectedMinor={preview.data?.expectedMaxChargeMinor ?? 0}
-                        disabled={!canWrite || !account.data || !preview.data || mutation.isPending}
+                        disabled={
+                            !canWrite ||
+                            !account.data ||
+                            !preview.data ||
+                            mutation.isPending ||
+                            confirming
+                        }
                         translate={translate}
                         confirmedAccountId={account.data?.id ?? ''}
                         onValid={(value) => {
-                            setInvalid(false);
+                            clearConfirmationNotice();
                             setPending(value);
                         }}
-                        onInvalid={() => setInvalid(true)}
                     />
                 )}
                 <AlertDialog
@@ -328,46 +343,46 @@ export function ProviderWatchAuthorizationCard() {
                     }}
                 >
                     <AlertDialogContent data-testid="provider-watch-confirm">
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>
-                                {translate(
-                                    preview.data?.measurements.length === 0
-                                        ? 'confirmTitleDaily'
-                                        : 'confirmTitle'
-                                )}
-                            </AlertDialogTitle>
-                            <AlertDialogDescription>
-                                {pending
-                                    ? translate(
-                                          // No money-moving measurement, never "the sum is 0" (HOS-1512).
-                                          preview.data?.measurements.length === 0
-                                              ? 'confirmSaveReadOnly'
-                                              : 'confirmSave',
-                                          {
-                                              month: pending.month,
-                                              account: accountLabel,
-                                              amount: formatArs(pending.maxChargeMinor)
-                                          }
-                                      )
-                                    : ''}
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>{translate('cancel')}</AlertDialogCancel>
-                            <AlertDialogAction
-                                disabled={mutation.isPending || !account.data}
-                                onClick={() => {
-                                    if (pending && account.data) {
-                                        mutation.mutate({
-                                            ...pending,
-                                            confirmedAccountId: account.data.id
-                                        });
-                                    }
-                                }}
-                            >
-                                {translate('save')}
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
+                        <form
+                            {...confirmationProps}
+                            className="space-y-4"
+                        >
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>
+                                    {translate(
+                                        preview.data?.measurements.length === 0
+                                            ? 'confirmTitleDaily'
+                                            : 'confirmTitle'
+                                    )}
+                                </AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    {pending
+                                        ? translate(
+                                              // No money-moving measurement, never "the sum is 0" (HOS-1512).
+                                              preview.data?.measurements.length === 0
+                                                  ? 'confirmSaveReadOnly'
+                                                  : 'confirmSave',
+                                              {
+                                                  month: pending.month,
+                                                  account: accountLabel,
+                                                  amount: formatArs(pending.maxChargeMinor)
+                                              }
+                                          )
+                                        : ''}
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel type="button">
+                                    {translate('cancel')}
+                                </AlertDialogCancel>
+                                <Button
+                                    type="submit"
+                                    disabled={confirming || mutation.isPending || !account.data}
+                                >
+                                    {translate('save')}
+                                </Button>
+                            </AlertDialogFooter>
+                        </form>
                     </AlertDialogContent>
                 </AlertDialog>
             </CardContent>

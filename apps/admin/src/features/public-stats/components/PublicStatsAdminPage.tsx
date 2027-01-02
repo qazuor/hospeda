@@ -6,7 +6,7 @@ import {
     PUBLIC_STATS_RANGES,
     type PublicStatsRange
 } from '@repo/schemas';
-import { useForm, useStore } from '@tanstack/react-form';
+import { useForm, useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import {
     AlertDialog,
@@ -148,12 +148,7 @@ function PublicStatsForm(props: PublicStatsFormProps) {
             await props.onSave(config);
         }
     });
-    // TYPE-WORKAROUND: same cast as EntityFormProvider; the typed store selector is `unknown`.
-    const formStore = (form as unknown as { readonly store: Parameters<typeof useStore>[0] }).store;
-    const values = useStore(
-        formStore,
-        (state) => (state as { values: PublicStatsFormValues }).values
-    );
+    const values = useSelector(form.store, (state) => state.values);
     const debounced = useDebounce(values, 300);
     const previewConfig = okConfig(debounced);
     const preview = usePublicStatsPreview({ range, config: previewConfig });

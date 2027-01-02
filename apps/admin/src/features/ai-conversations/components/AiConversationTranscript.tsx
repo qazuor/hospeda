@@ -6,8 +6,10 @@
  * @module features/ai-conversations/components/AiConversationTranscript
  */
 
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AiUsageBlockState } from '@/features/ai-usage/components/AiUsageBlockState';
+import { useEntityRefs } from '@/hooks/use-entity-refs';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import { useAiConversationQuery } from '../hooks';
@@ -24,6 +26,9 @@ export interface AiConversationTranscriptProps {
 export function AiConversationTranscript({ id }: AiConversationTranscriptProps) {
     const { t } = useTranslations();
     const { data, isLoading, isError } = useAiConversationQuery(id);
+    const identity = data ? { type: data.entityType, id: data.entityId } : undefined;
+    const refs = useEntityRefs({ refs: identity ? [identity] : [] });
+    const entity = identity ? refs.refFor(identity) : undefined;
 
     if (isLoading) {
         return (
@@ -49,11 +54,20 @@ export function AiConversationTranscript({ id }: AiConversationTranscriptProps) 
                 <CardDescription>
                     {t(
                         `admin-pages.ai.conversations.verticals.${data.entityType}` as 'admin-pages.ai.conversations.verticals.accommodation'
-                    )}{' '}
-                    <span className="font-mono text-xs">{data.entityId}</span>
+                    )}
                     {' · '}
                     {formatDateWithTime({ date: data.startedAt })}
                 </CardDescription>
+                {refs.loadError ? (
+                    <EntityRef loadError={refs.loadError} />
+                ) : entity ? (
+                    <EntityRef
+                        entity={entity}
+                        variant="detail"
+                    />
+                ) : (
+                    <span>{t('admin-common.listStates.loading')}</span>
+                )}
             </CardHeader>
             <CardContent>
                 {data.turns.length === 0 ? (
