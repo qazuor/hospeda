@@ -17,15 +17,15 @@ export function StuckRefundReadNotice({ review }: { readonly review: StuckRefund
     const { t } = useTranslations();
     if (review.isReading)
         return <p role="status">{t('admin-billing.proposedRefunds.operateById.loading')}</p>;
-    if (!review.failure) return null;
+    if (!review.error) return null;
     return (
         <div
             role="alert"
             className="space-y-2"
             data-testid="stuck-refund-read-failure"
         >
-            <p>{t(review.failure.messageKey)}</p>
-            {review.failure.canRetry ? (
+            <p>{t(review.error.messageKey)}</p>
+            {review.error.canRetry ? (
                 <Button
                     variant="outline"
                     onClick={review.open}
